@@ -53,7 +53,7 @@ export default function MintHomePage() {
         <p className="mb-6 max-w-2xl text-sm leading-relaxed text-ink/65" id="pay-to-note">
           The payment&rsquo;s <code>payTo</code> is the address the 402 challenge tells the payer to send USDC to. This
           deployment&rsquo;s configured address is{" "}
-          <span className="mt-1 block break-all font-mono text-[12px] text-ink/80">{defaultPayTo}</span>
+          <span className="mt-1 block min-w-0 break-all pr-2 font-mono text-[12px] text-ink/80">{defaultPayTo}</span>
           <span className="mt-1 block">
             (<code>MINT402_PAY_TO</code>); any payout address you enter below replaces it on the minted challenge and the
             receipt.
@@ -114,6 +114,20 @@ export default function MintHomePage() {
           <p className="mt-3 text-xs leading-relaxed text-ink/50">
             It does not deploy a Worker per seller, move money, or list the endpoint on a third-party index. The receipt
             says so too, because a proof that overstates what happened is not a proof.
+          </p>
+          <p className="mt-3 text-xs leading-relaxed text-ink/50">
+            Minting requires accepting the{" "}
+            <Link className="underline" href="/mint/policy">
+              terms and policy
+            </Link>
+            : we record the wallet, source URL, acceptance time and terms hash. We do not verify that the data is
+            accurate, lawful to resell or yours to sell — quality is the market&rsquo;s job, while illegal content can
+            be{" "}
+            <Link className="underline" href="/mint/report">
+              reported to the named queue
+            </Link>
+            . The listing shows{" "}
+            <span className="font-mono">source: seller-declared</span> with your URL.
           </p>
         </section>
       </main>

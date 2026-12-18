@@ -49,7 +49,8 @@ export interface DecisionExportRow {
   decision?: string | null;
   reason_codes?: unknown;
   payer?: string | null;
-  amount_usdc?: number | string | null;
+  /** Exact decimal text from `amount_usdc::text`; written to the file verbatim. */
+  amount_usdc?: string | null;
   pay_to?: string | null;
   tx_hash?: string | null;
   source?: string | null;

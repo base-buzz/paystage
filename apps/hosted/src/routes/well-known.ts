@@ -238,6 +238,16 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
       receipt: { type: "object", description: "Signed receipt: what was checked, against which lists, at when." },
     },
   },
+  "outstanding-auths": {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "Outstanding EIP-3009 authorisations",
+    type: "object",
+    required: ["listed", "evaluated"],
+    properties: {
+      listed: { type: "object", description: "The outstanding authorisations found on chain." },
+      evaluated: { type: "object", description: "Each authorisation judged against the spend policy." },
+    },
+  },
   intel402: {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     title: "intel402 seller/category/cost answer",

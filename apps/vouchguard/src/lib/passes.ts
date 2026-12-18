@@ -23,6 +23,7 @@
 import { buildStoredApplePass, type PassAssets } from "@paystage/pass";
 import { readAuthConfig, type AuthEnv, type Session } from "./auth.ts";
 import { markPassUpdated, type PassUpdateResult } from "./pass-updates.ts";
+import { passLimits, type PassLimits } from "./pass-limits.ts";
 import { passAssetBytes } from "./pass-assets.generated.ts";
 import {
   readRevocationSigningKey,
@@ -47,8 +48,18 @@ export interface PassRow {
   holder_address?: string | null;
   max_per_call_usdc: string | number;
   max_per_day_usdc: string | number;
+  /** The lifetime / 30-day cap (#1079). Absent on a table that predates the column. */
+  max_total_usdc?: string | number | null;
   expires_at: string;
   payees: string[] | null;
+  /** CAIP-2 ids the pass is limited to (#1079); absent on a table that predates the column. */
+  allowed_networks?: string[] | null;
+  /**
+   * The serial of the signed mandate this pass records (#937). `null` on a row issued by the
+   * dashboard form, which is a local record and not a signed authority. When present, it is the
+   * serial the card's QR and the VERIFY link point at.
+   */
+  mandate_serial?: string | null;
   created_at: string;
   revoked_at: string | null;
 }
@@ -59,8 +70,13 @@ export interface OwnedPass {
   id: string;
   maxPerCallUsdc: string;
   maxPerDayUsdc: string;
+  /** The lifetime / 30-day cap; `null` on a legacy row with no such column value. */
+  maxTotalUsdc?: string | null;
   expiresAt: string;
   payees: string[];
+  allowedNetworks?: string[];
+  /** The signed mandate serial this pass records; absent on a locally-issued row (#937). */
+  mandateSerial?: string | null;
   createdAt: string;
   revokedAt: string | null;
   status: PassStatus;
@@ -108,6 +124,8 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "invalid-amount": "Enter a positive amount in dollars, for example 0.50.",
   "invalid-expiry": "Choose an expiry in the future.",
   "invalid-payees": "Add at least one allowed payee.",
+  "invalid-networks": "A network must be a CAIP-2 id such as eip155:8453.",
+  "invalid-cap": "Enter a positive lifetime cap in dollars, or leave it blank for a pass with only a daily limit.",
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
   "sign-in-required": "Sign in to issue a pass.",
   "wallet-issuing-not-configured": "This deployment has no service key, so a wallet session cannot write a pass. Set VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY on the Worker and deploy again.",
@@ -187,11 +205,45 @@ const SELECT_COLUMNS = [
   "holder_address",
   "max_per_call_usdc",
   "max_per_day_usdc",
+  "max_total_usdc",
+  "expires_at",
+  "payees",
+  "allowed_networks",
+  "mandate_serial",
+  "created_at",
+  "revoked_at",
+].join(",");
+
+/**
+ * The columns a project had before `sql/pass_limits.sql` and `sql/pass_mandate.sql` were applied.
+ * A read that asks for a column the live table does not have answers `400 · 42703`; the dashboard
+ * then retries once with this list, so deploying the code before the DDL is applied does not blank
+ * the pass list. A legacy row has no lifetime cap, which the page renders as "none" rather than
+ * inventing one.
+ */
+const SELECT_COLUMNS_BEFORE_LIMITS = [
+  "id",
+  "owner_id",
+  "owner_email_hash",
+  "holder_address",
+  "max_per_call_usdc",
+  "max_per_day_usdc",
   "expires_at",
   "payees",
   "created_at",
   "revoked_at",
 ].join(",");
+
+/** A PostgREST `42703` body, read through a clone so the caller can still classify the response. */
+async function isUndefinedColumn(response: Response): Promise<boolean> {
+  if (response.status !== 400) return false;
+  try {
+    const body = (await response.clone().json()) as { code?: unknown };
+    return body !== null && typeof body === "object" && body.code === "42703";
+  } catch {
+    return false;
+  }
+}
 
 function passStatus(row: Pick<PassRow, "revoked_at" | "expires_at">, now: Date): PassStatus {
   if (row.revoked_at) return "revoked";
@@ -205,8 +257,11 @@ export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
     id: row.id,
     maxPerCallUsdc: String(row.max_per_call_usdc),
     maxPerDayUsdc: String(row.max_per_day_usdc),
+    maxTotalUsdc: row.max_total_usdc === null || row.max_total_usdc === undefined ? null : String(row.max_total_usdc),
     expiresAt: row.expires_at,
     payees: Array.isArray(row.payees) ? row.payees : [],
+    allowedNetworks: Array.isArray(row.allowed_networks) ? row.allowed_networks : [],
+    mandateSerial: typeof row.mandate_serial === "string" && row.mandate_serial !== "" ? row.mandate_serial : null,
     createdAt: row.created_at,
     revokedAt: row.revoked_at,
     status: passStatus(row, now),
@@ -244,14 +299,20 @@ export async function listPasses(session: Session, options: StoreCallOptions = {
   });
   const fetchImpl = options.fetchImpl ?? fetch;
   try {
-    const response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}?${params.toString()}`, {
-      headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${session.accessToken}`,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-    });
+    const request = (query: URLSearchParams) =>
+      fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}?${query.toString()}`, {
+        headers: {
+          apikey: config.key,
+          Authorization: `Bearer ${session.accessToken}`,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      });
+    let response = await request(params);
+    if (response.status === 400 && (await isUndefinedColumn(response))) {
+      params.set("select", SELECT_COLUMNS_BEFORE_LIMITS);
+      response = await request(params);
+    }
     if (!response.ok) return failureFromResponse(response, statusFor(response));
     const rows = (await response.json()) as unknown;
     if (!Array.isArray(rows)) return storeFailure("invalid-response");
@@ -335,6 +396,25 @@ export function normalisePayees(value: unknown): string[] | null {
   return [...seen];
 }
 
+/**
+ * A CAIP-2 network id. The pattern is deliberately structural (`namespace:reference`), not a chain
+ * allow-list: the pass should refuse a malformed id, not refuse a chain this code has not heard of.
+ */
+export function normaliseNetworks(value: unknown): string[] | null {
+  const raw = Array.isArray(value) ? value : typeof value === "string" ? value.split(/[\n,]/) : null;
+  if (!raw) return null;
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (typeof entry !== "string") return null;
+    const network = entry.trim();
+    if (!network) continue;
+    if (!/^[a-z0-9-]+:[A-Za-z0-9]{1,64}$/.test(network)) return null;
+    seen.add(network);
+  }
+  if (seen.size === 0 || seen.size > 10) return null;
+  return [...seen];
+}
+
 function normaliseExpiry(value: unknown, now: Date): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const text = value.trim();
@@ -348,8 +428,12 @@ function normaliseExpiry(value: unknown, now: Date): string | null {
 export interface IssuePassInput {
   maxPerCallUsdc: unknown;
   maxPerDayUsdc: unknown;
+  /** #1079: the lifetime / 30-day cap. Optional so an older caller keeps working. */
+  maxTotalUsdc?: unknown;
   expiresAt: unknown;
   payees: unknown;
+  /** #1079: CAIP-2 ids. Optional; the operator envelope sends `["eip155:8453"]`. */
+  allowedNetworks?: unknown;
   /** Optional: the wallet that will hold the pass and may later sign in with it (#1256). */
   holderAddress?: unknown;
 }
@@ -385,6 +469,19 @@ export async function issuePass(session: Session, input: IssuePassInput, options
   if (!maxPerCall) return storeFailure("invalid-amount");
   const maxPerDay = normaliseAmount(input?.maxPerDayUsdc);
   if (!maxPerDay) return storeFailure("invalid-amount");
+  const maxTotal = input?.maxTotalUsdc === undefined || input?.maxTotalUsdc === null || input?.maxTotalUsdc === ""
+    ? null
+    : normaliseAmount(input.maxTotalUsdc);
+  if (input?.maxTotalUsdc !== undefined && input?.maxTotalUsdc !== null && input?.maxTotalUsdc !== "" && !maxTotal) {
+    return storeFailure("invalid-amount");
+  }
+  const allowedNetworks =
+    input?.allowedNetworks === undefined || input?.allowedNetworks === null || input?.allowedNetworks === ""
+      ? []
+      : normaliseNetworks(input.allowedNetworks);
+  if (input?.allowedNetworks !== undefined && input?.allowedNetworks !== null && input?.allowedNetworks !== "" && allowedNetworks === null) {
+    return storeFailure("invalid-networks");
+  }
   const expiresAt = normaliseExpiry(input?.expiresAt, now);
   if (!expiresAt) return storeFailure("invalid-expiry");
   const payees = normalisePayees(input?.payees);
@@ -407,8 +504,12 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     owner_email_hash: ownerEmail,
     max_per_call_usdc: maxPerCall,
     max_per_day_usdc: maxPerDay,
+    max_total_usdc: maxTotal,
     expires_at: expiresAt,
     payees,
+    allowed_networks: allowedNetworks,
+    // The dashboard's own form does not have a signed mandate to name (#937).
+    mandate_serial: null,
     created_at: now.toISOString(),
     revoked_at: null,
     // Omitted, not nulled, when the deployment has not applied the #1256 migration: a pass issued with no holder address
@@ -443,6 +544,79 @@ export async function issuePass(session: Session, input: IssuePassInput, options
       return storeFailure("write-refused");
     }
     return { ok: true, pass: toOwnedPass(inserted, now) };
+  } catch {
+    return storeFailure("store-unreachable");
+  }
+}
+
+/**
+ * Lower (or set) the lifetime cap on an existing pass (#1079).
+ *
+ * The read that follows uses the same `listPasses` path, so the next dashboard render and the next
+ * `.pkpass` build both see the new number. There is no cache between the write and the read: the
+ * PostgREST calls are `cache: "no-store"` and the page is `force-dynamic`.
+ *
+ * Ownership is sent as a filter as well as being enforced by RLS: `owner_id` for an email session,
+ * `holder_address` with the service key for a wallet session. Another account's id answers
+ * `not-found` rather than changing it.
+ */
+export async function setPassCap(
+  session: Session,
+  id: string,
+  maxTotalUsdc: unknown,
+  options: StoreCallOptions = {},
+): Promise<IssueResult> {
+  const owner = ownerForRevoke(session);
+  if (!owner) return storeFailure("not-authorised");
+  const cap = normaliseAmount(maxTotalUsdc);
+  if (!cap) return storeFailure("invalid-amount");
+  const env = options.env ?? (await runtimeEnv());
+  const config = readAuthConfig(env);
+  if (!config) return storeFailure("auth-not-configured");
+
+  let headers: Record<string, string>;
+  if (owner.wallet) {
+    const serviceKey = (env.VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
+    if (!serviceKey) return storeFailure("wallet-issuing-not-configured");
+    headers = {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Prefer: "return=representation",
+    };
+  } else {
+    headers = {
+      apikey: config.key,
+      Authorization: `Bearer ${session.accessToken}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Prefer: "return=representation",
+    };
+  }
+
+  const params = new URLSearchParams({ id: `eq.${id}` });
+  if (owner.wallet) params.set("holder_address", `eq.${owner.value}`);
+  else params.set("owner_id", `eq.${owner.value}`);
+  const fetchImpl = options.fetchImpl ?? fetch;
+  try {
+    const response = await fetchImpl(`${config.url}/rest/v1/${PASSES_TABLE}?${params.toString()}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ max_total_usdc: cap }),
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      const reason = response.status === 401 || response.status === 403 ? "not-authorised" : "write-refused";
+      return failureFromResponse(response, reason);
+    }
+    const body = (await response.json()) as unknown;
+    const updated = Array.isArray(body) ? (body[0] as PassRow | undefined) : undefined;
+    const owned = updated && (owner.wallet
+      ? String(updated.holder_address ?? "").toLowerCase() === owner.value
+      : updated.owner_id === owner.value);
+    if (!updated || !owned) return storeFailure("not-found");
+    return { ok: true, pass: toOwnedPass(updated, options.now ?? new Date()) };
   } catch {
     return storeFailure("store-unreachable");
   }
@@ -716,15 +890,22 @@ function bundledPassAssets(): PassAssets {
  */
 export function storedPassToRecord(pass: OwnedPass) {
   const holder = pass.holderAddress ? `${pass.holderAddress.slice(0, 6)}…${pass.holderAddress.slice(-4)}` : "this account";
+  const limits: PassLimits = passLimits(pass);
   return {
-    serial: pass.id,
+    // A mandate-backed row prints the mandate's serial, because that is the page the QR opens
+    // (#937). A form-issued row has no mandate, so the legacy `pass.id` stays as the display serial;
+    // the detail page says plainly that such a row has no verification page.
+    serial: pass.mandateSerial ?? pass.id,
     principal: holder,
     agent: "your agent",
-    perPayment: pass.maxPerCallUsdc,
-    windowAmount: pass.maxPerDayUsdc,
+    perPayment: limits.perCallUsdc,
+    windowAmount: limits.per24hUsdc,
     windowSeconds: 86_400,
+    ...(limits.totalCapUsdc === null ? {} : { totalCap: limits.totalCapUsdc, totalWindowDays: 30 }),
+    payees: limits.payees,
+    allowedNetworks: limits.allowedNetworks,
     issuedAt: pass.createdAt,
-    expiresAt: pass.expiresAt,
+    expiresAt: limits.expiresAt,
     fundedFrom: "account credits",
   };
 }

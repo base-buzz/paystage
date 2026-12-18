@@ -179,6 +179,7 @@ frameworks, a policy schema and a skill — hence ten packages and ten tools in 
 | `@paystage/x402-guarded-client` | the gate installed in @x402/fetch and @x402/axios, fail-closed before signing | [npm](https://www.npmjs.com/package/@paystage/x402-guarded-client) |
 | `@paystage/agentkit-provider` | guarded x402 action provider for @coinbase/agentkit | [npm](https://www.npmjs.com/package/@paystage/agentkit-provider) |
 | `@paystage/ai-sdk` | the same gate as Vercel AI SDK tools | [npm](https://www.npmjs.com/package/@paystage/ai-sdk) |
+| `@paystage/ask` | one importable approval card — web component, no framework, no custody | in this repo — first publish pending |
 | `@paystage/auth-watch` | outstanding ERC-20 / Permit2 / EIP-3009 authorisations | [npm](https://www.npmjs.com/package/@paystage/auth-watch) |
 | `@paystage/channel` | read-only x402 deposit-channel state | [npm](https://www.npmjs.com/package/@paystage/channel) |
 | `@paystage/eliza-plugin` | the gate as an elizaOS action | [npm](https://www.npmjs.com/package/@paystage/eliza-plugin) |

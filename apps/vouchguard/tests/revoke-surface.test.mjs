@@ -16,7 +16,7 @@ const ACTIONS = read("src/app/dashboard/actions.ts");
 const SQL = read("sql/pass_revocation.sql");
 
 test("the stored pass detail renders the revoke form and reports the revoke time", () => {
-  assert.match(DETAIL, /import \{ revokePassAction \}/);
+  assert.match(DETAIL, /import \{[^}]*revokePassAction[^}]*\}/);
   assert.match(DETAIL, /<form action=\{revokePassAction\}/);
   assert.match(DETAIL, /name="id" value=\{pass\.id\}/);
   assert.match(DETAIL, /Revoke pass/);

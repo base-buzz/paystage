@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
  *   2. the statement survives but the test it names has been renamed, so the citation
  *      points at nothing.
  *
- * This test pins both. It reads the page (not a fixture), asserts each of the five
+ * This test pins both. It reads the page (not a fixture), asserts each of the six
  * statements is present with its value, parses the claim -> file -> test-name table,
  * and opens the named test file to prove the case is still there.
  */
@@ -24,7 +24,7 @@ const PAGE = join(ROOT, "SECURITY.md");
 /** The heading the section must keep. Renaming it is a page change this test should see. */
 const HEADING = "## Payment replay protection (hosted paid path)";
 
-/** The five statements, each with the values that make it checkable rather than decorative. */
+/** The six statements, each with the values that make it checkable rather than decorative. */
 const STATEMENTS: Array<{ name: string; needles: string[] }> = [
   {
     name: "key",
@@ -45,6 +45,10 @@ const STATEMENTS: Array<{ name: string; needles: string[] }> = [
   {
     name: "fail-closed",
     needles: ["fail", "503", "before any settlement"],
+  },
+  {
+    name: "side-effectful-upfront",
+    needles: ["upfront", "before the handler", "before the resource executes"],
   },
 ];
 
@@ -86,6 +90,16 @@ const EXPECTED_ROWS: Array<{ claim: string; file: string; test: string }> = [
     file: "apps/hosted/tests/payment-replay.test.ts",
     test: "fails closed when the replay store cannot be read: 503 and no settlement",
   },
+  {
+    claim: "side-effectful routes settle before the resource",
+    file: "apps/hosted/tests/paid-side-effects.test.ts",
+    test: "cross-isolate replay cannot write a second evidence bundle when settlement is refused first",
+  },
+  {
+    claim: "validation runs before upfront settlement",
+    file: "apps/hosted/tests/paid-side-effects.test.ts",
+    test: "rejects a malformed signed evaluate request before any settlement, on the canonical path and alias",
+  },
 ];
 
 interface Row {
@@ -126,7 +140,7 @@ function parseTable(section: string): Row[] {
 }
 
 describe("security page: payment replay statements and their tests (#979)", () => {
-  it("keeps the section and all five statements, with their values", () => {
+  it("keeps the section and all six statements, with their values", () => {
     const section = replaySection(readPage()).toLowerCase();
     for (const statement of STATEMENTS) {
       for (const needle of statement.needles) {

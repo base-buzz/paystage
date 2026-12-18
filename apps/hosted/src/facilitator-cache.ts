@@ -227,12 +227,70 @@ export function withFallbackSupported<T extends object>(
  */
 export function withStaticSupported<T extends object>(
   client: T,
-  options: { network: string; scheme: string },
+  options: { network: string; scheme: string; batchSettlement?: { receiverAuthorizer: string } },
 ): T {
-  const getSupported = async () => ({
-    kinds: [{ x402Version: 2, network: options.network, scheme: options.scheme }],
-  });
+  const kinds: Array<Record<string, unknown>> = [
+    { x402Version: 2, network: options.network, scheme: options.scheme },
+  ];
+  if (options.batchSettlement) {
+    kinds.push({
+      x402Version: 2,
+      network: options.network,
+      scheme: "batch-settlement",
+      extra: { receiverAuthorizer: options.batchSettlement.receiverAuthorizer },
+    });
+  }
+  const getSupported = async () => ({ kinds });
   lastSource = "static-fallback";
   supportedCalls += 0;
   return delegate(client, getSupported);
+}
+
+/**
+ * Make sure the facilitator answer the resource server sees includes the `batch-settlement`
+ * kind with the server's receiver authorizer.
+ *
+ * Production facilitators (CDP, x402.org) advertise `batch-settlement`; injected test clients
+ * and the self facilitator may only carry `exact`. The challenge is built from config, and the
+ * server scheme refuses to build without a non-zero `receiverAuthorizer`, so filling the missing
+ * kind here keeps `buildPaymentRequirements` honest instead of silently dropping the option.
+ * Existing kinds are preserved byte-for-byte; only a missing kind (or missing authorizer) is added.
+ */
+export function withBatchSettlementKind<T extends object>(
+  client: T,
+  options: { network: string; receiverAuthorizer: string },
+): T {
+  const getSupported = (client as { getSupported?: () => Promise<unknown> }).getSupported;
+  if (typeof getSupported !== "function") return client;
+  const wrapped = {
+    getSupported: async () => {
+      const answer = (await getSupported.call(client)) as
+        | { kinds?: Array<Record<string, unknown>>; [key: string]: unknown }
+        | null
+        | undefined;
+      const kinds = Array.isArray(answer?.kinds) ? [...answer.kinds] : [];
+      const index = kinds.findIndex(
+        (kind) =>
+          kind?.scheme === "batch-settlement" &&
+          kind?.network === options.network &&
+          kind?.x402Version === 2,
+      );
+      if (index === -1) {
+        kinds.push({
+          x402Version: 2,
+          network: options.network,
+          scheme: "batch-settlement",
+          extra: { receiverAuthorizer: options.receiverAuthorizer },
+        });
+      } else {
+        const kind = kinds[index]!;
+        const extra = (kind.extra && typeof kind.extra === "object" ? kind.extra : {}) as Record<string, unknown>;
+        if (typeof extra.receiverAuthorizer !== "string" || extra.receiverAuthorizer === "") {
+          kinds[index] = { ...kind, extra: { ...extra, receiverAuthorizer: options.receiverAuthorizer } };
+        }
+      }
+      return { ...(answer ?? {}), kinds };
+    },
+  };
+  return delegate(client, wrapped.getSupported);
 }
