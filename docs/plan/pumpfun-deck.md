@@ -904,7 +904,7 @@ python3 - "$OUT/deck.html" <<'PY'
 import sys
 h = open(sys.argv[1], encoding="utf8").read()
 a = h.find('data-testid="screeners-hydration-skeleton"')
-b = h.find('data-testid="screeners-deck"')
+b = h.find('data-testid="screeners-deck"', a)
 seg = h[a:b]
 print("skeleton bytes:", len(seg.encode()), "pulses:", seg.count("animate-pulse"))
 print("pulses after deck:", h[b:].count("animate-pulse"))
