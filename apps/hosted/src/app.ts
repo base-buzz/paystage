@@ -40,6 +40,7 @@ import {
 import { createMandateRevokeRoutes, type MandateRevokeOptions } from "./routes/mandate-revoke.js";
 import { publishedReceiptJwks } from "./routes/receipt-key.js";
 import { supabaseMandateStore, type MandateStore } from "./mandate-store.js";
+import { supabaseVouchguardPassSource, type VouchguardPassSource } from "./vouchguard-pass-store.js";
 import { BUNDLE_STORE_VAR, supabaseBundleStore, type BundleStore } from "./bundle-store.js";
 import {
   supabasePayeeObservationStore,
@@ -107,6 +108,12 @@ export interface AppEnv {
   CDP_API_KEY_SECRET?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  /**
+   * #1079: the VouchGuard project's read-only pass state. Optional; when unset the evaluator skips the
+   * pass-revocation check rather than inventing a state. A service-role key is server-side only.
+   */
+  VOUCHGUARD_SUPABASE_URL?: string;
+  VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY?: string;
   /** PKCS#8 base64 ECDSA P-256 key. Unset = receipts are emitted unsigned. */
   RECEIPT_SIGNING_KEY_PKCS8?: string;
   /** Key id the active signing key stamps. Rotation is additive; see `receipt-key.ts`. */
@@ -186,6 +193,11 @@ export interface CreateAppOptions {
    * route uses; a test that injects a memory store gets both halves pointed at it.
    */
   mandateStore?: MandateStore;
+  /**
+   * Test/deployment seam for the VouchGuard pass state the evaluator consults (#1079). Defaults to a
+   * Supabase read when the VouchGuard bindings are set; with none the check is skipped.
+   */
+  vouchguardPassSource?: VouchguardPassSource;
   /**
    * Test seam for the mint route's owner, tenant and verification key set. Defaults to
    * `MANDATE_MINT_TOKEN`, `MANDATE_TENANT_ID` and the published receipt key set derived from
@@ -482,6 +494,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // injected memory store in a test is read back by the same route the production store is.
   const mandateStore = opts.mandateStore ?? supabaseMandateStore(env);
   const mandateSource = opts.mandateSource ?? mandateStore;
+  // #1079: the pass-revocation read is its own seam; the hosted project is not necessarily the VouchGuard one.
+  const vouchguardPassSource = opts.vouchguardPassSource ?? supabaseVouchguardPassSource(env);
   // The roll-up (#471) reads the same table but a different column set; it gets its own seam so a test
   // can exercise subtree aggregation without a database.
   const rollupStore = opts.rollupStore ?? supabaseRollupStore(env);
@@ -970,7 +984,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     );
   }
 
-  app.route("/", createEvaluateRoutes({ mandateSource }));
+  app.route("/", createEvaluateRoutes({ mandateSource, ...(vouchguardPassSource === undefined ? {} : { vouchguardPassSource }) }));
   app.route("/", createIntel402Routes({ network: cfg.network }));
   // Mounted after the payment middleware so an unpaid (and free-tier-exhausted) request reaches the
   // x402 challenge; its readiness middleware above already proved the record exists. UNPUBLISHED:
