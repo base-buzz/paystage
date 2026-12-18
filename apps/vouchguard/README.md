@@ -143,9 +143,32 @@ npx wrangler secret put APPLE_TEAM_ID
 <https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer>) and added to the PKCS#7 chain, so a phone can
 build the chain without a file on the Worker. The package's tests pin its SHA-256 and SHA-1 fingerprints.
 
-The pass content is a `storeCard`: the serial is the row id, the QR is `https://paystage.xyz/m/<serial>` and
-`altText` is the same serial, the limits are `max_per_call_usdc` / `max_per_day_usdc`, `expirationDate` is the
-row's `expires_at`, and a row with `revoked_at` is emitted with `voided: true` rather than presented as fresh.
+The pass content is a `storeCard`: the serial is the row's `mandate_serial` when it has one (the `vch_…`
+verification id), otherwise the row id; the QR is `https://paystage.xyz/m/<serial>` and `altText` is the same
+serial, `expirationDate` is the row's `expires_at`, and a row with `revoked_at` is emitted with `voided: true`
+rather than presented as fresh. The native fields are `max_per_call_usdc` (the `UP TO` primary),
+`max_per_day_usdc`, `max_total_usdc` (the lifetime cap, when present), `expires_at`, `allowed_networks` and the
+named payees on the back — all formatted by `src/lib/pass-limits.ts`, the same function the dashboard uses, so
+the card and the dashboard cannot disagree.
+
+Issue the operator envelope (#1079) with the dashboard form's defaults: **50.00 USD lifetime / 30 days, 5.00
+USD per call, 10.00 USD per 24h, expires 2027-01-12, revocable, treasury and x402 payees only, Base
+(`eip155:8453`)**. Apply `sql/pass_limits.sql` and `sql/pass_mandate.sql` once before issuing so the new columns
+and the owner-scoped update policy exist.
+
+The dashboard's spend total, settled-call count and remaining headroom are computed on the server from
+`public.events` (`src/lib/settlements.ts`). This base has no `events.mandate_serial`, so attribution is by
+the pass's EVM payees; the page says so. Revoking writes `revoked_at`, and a hosted payment attempt that names
+the pass (`vouchguard_pass`) returns `do_not_pay` with `accept.vouchguard_pass.revoked`.
+
+## Issuing a pass from a signed mandate (#937)
+
+`scripts/issue-vouchguard-pass.mjs` in the repo root is the issuance pipeline: it signs a mandate with the
+issuer key, mints it through `POST /v1/mandate`, builds the `.pkpass` with the real Pass Type ID certificate,
+and records the row. The artefact is built from the **same record mapping the download route uses**, so the
+installed card and the dashboard show the same numbers. `--check <serial>` compares a local `.pkpass` to the
+row (limits, payees, network, serial/QR, voided state) and fails on any disagreement; `--revoke <serial>` writes
+`revoked_at` and rebuilds the card with `voided: true` without moving the first revocation time.
 
 ## Revoking a pass (#1306)
 

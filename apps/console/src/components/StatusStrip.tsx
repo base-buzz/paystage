@@ -38,10 +38,10 @@ export function StatusStrip({ status }: { status: PublicStatus | null }) {
         <span style={{ color: "var(--muted)" }}>· public status</span>
       </div>
       <div style={{ display: "flex", gap: 16, color: "var(--muted)" }}>
-        <span>
+        <span style={{ whiteSpace: "nowrap" }}>
           Uptime <span style={{ color: "var(--text)" }}>{uptime}</span>
         </span>
-        <span>Updated {updated}</span>
+        <span style={{ whiteSpace: "nowrap" }}>Updated {updated}</span>
       </div>
     </div>
   );

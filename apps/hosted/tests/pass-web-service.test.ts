@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createMemoryPassRegistrationStore,
   type PassRegistrationStore,
@@ -37,11 +37,13 @@ function appWith(overrides: {
   store?: PassRegistrationStore | undefined;
   secret?: string | undefined;
   artifacts?: PassArtifactSource;
+  now?: () => Date;
 } = {}) {
   return createPassWebServiceRoutes({
     store: "store" in overrides ? overrides.store : createMemoryPassRegistrationStore(),
     secret: "secret" in overrides ? overrides.secret : SECRET,
     ...(overrides.artifacts === undefined ? {} : { artifacts: overrides.artifacts }),
+    ...(overrides.now === undefined ? {} : { now: overrides.now }),
   });
 }
 
@@ -175,6 +177,41 @@ describe("GET /v1/passes/:passTypeId/:serial", () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([0x50, 0x4b, 0x03, 0x04]));
   });
 
+  it("records one passes_used conversion for the served pass (#1008)", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const pending: Promise<unknown>[] = [];
+    const app = appWith({
+      artifacts: { get: () => artifactOf() },
+      now: () => new Date("2026-12-12T09:30:00.000Z"),
+    });
+    try {
+      const res = await app.request(
+        `${BASE}/v1/passes/${PASS_TYPE}/${SERIAL}`,
+        { headers: { authorization: `ApplePass ${await tokenFor()}` } },
+        { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "test-service-key" },
+        { waitUntil: (promise: Promise<unknown>) => pending.push(promise) } as unknown as ExecutionContext,
+      );
+      expect(res.status).toBe(200);
+      await Promise.all(pending);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe("https://example.supabase.co/rest/v1/events");
+      const row = JSON.parse(String(init.body)) as Record<string, unknown>;
+      expect(row).toMatchObject({
+        source: "property-conversion",
+        tool: "passes_used",
+        decision: "conversion",
+        referrer: "vouchguard.app",
+        amount_usdc: 1,
+        request_id: `pass:${SERIAL}`,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("answers 204 with Last-Modified when If-Modified-Since is at or after the pass's tag", async () => {
     const app = appWith({ artifacts: { get: () => artifactOf() } });
     const res = await app.request(`${BASE}/v1/passes/${PASS_TYPE}/${SERIAL}`, {
@@ -204,6 +241,24 @@ describe("GET /v1/passes/:passTypeId/:serial", () => {
       headers: { authorization: `ApplePass ${await tokenFor()}` },
     });
     expect(res.status).toBe(404);
+  });
+
+  it("counts nothing when no signed pass exists, so a retried 404 cannot inflate passes_used (#1008)", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const app = appWith({ artifacts: { get: () => null } });
+    try {
+      const res = await app.request(
+        `${BASE}/v1/passes/${PASS_TYPE}/${SERIAL}`,
+        { headers: { authorization: `ApplePass ${await tokenFor()}` } },
+        { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "test-service-key" },
+        { waitUntil: () => {} } as unknown as ExecutionContext,
+      );
+      expect(res.status).toBe(404);
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("answers 401 for a token minted for another pass", async () => {

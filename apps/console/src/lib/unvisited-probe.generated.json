@@ -2,7 +2,7 @@
   "schema": "paystage-unvisited-probe/v1",
   "probeDate": "2026-12-06",
   "timeZone": "Pacific/Auckland",
-  "method": "One fetch per never-checked priced host at the first path its provider record lists; #788 fetchRecorded records status/bytes/attempts and #790 challenge-reader reads v1/v2. A host that answered no 402 is checked-not-reachable with its status, never dropped.",
+  "method": "One fetch per never-checked priced host at the first path its provider record lists; #788 fetchRecorded records status/bytes/attempts and #790 challenge-reader reads v1/v2. A host that answered no 402 is checked-not-reachable with its status, never dropped. A bounded --hosts run is an offset stride over the host-sorted never-checked population (#918), never a prefix.",
   "source": {
     "listings": {
       "capturedOn": "2026-11-30",
@@ -24,32 +24,35 @@
     "alreadyCheckedNotLive": 424,
     "neverChecked": 954,
     "probed": 954,
+    "sampled": false,
+    "sampleMode": null,
     "hostCount": 4701
   },
   "coverage": {
     "priced": 3323,
-    "sampledReachable": 891,
-    "checkedNotReachable": 487,
+    "sampledReachable": 894,
+    "checkedNotReachable": 484,
     "total": 4701,
     "closes": true,
     "note": "the three buckets partition every priced host with a listed path; reachable today is priced + sampledReachable, and that sum is derived, not a fourth bucket"
   },
   "probeSummary": {
     "probes": 954,
-    "answered402": 891,
-    "readable": 889,
-    "v2": 885,
+    "answered402": 894,
+    "readable": 892,
+    "v2": 888,
     "v1": 4,
     "stalePath": 20,
     "parseFailure": 2,
-    "unreachable": 8,
+    "noAnswer": 5,
+    "noAnswerOn": "2026-12-16",
     "wrongState": 35,
     "statusCounts": {
       "200": 4,
       "308": 1,
       "400": 18,
       "401": 2,
-      "402": 891,
+      "402": 894,
       "403": 1,
       "404": 20,
       "409": 1,
@@ -58,9 +61,10 @@
       "502": 2,
       "503": 1,
       "530": 1,
-      "timeout": 3,
-      "fetch_failure": 5
-    }
+      "timeout": 1,
+      "fetch_failure": 4
+    },
+    "noAnswerLabel": "no answer on 2026-12-16"
   },
   "rows": [
     {
@@ -35682,20 +35686,60 @@
       "listingCheckedOn": null,
       "listingLive": false,
       "bucket": "checked-not-reachable",
-      "methodNote": "probe 2026-12-06 NZDT: one fetch at the listed path through fetchRecorded",
+      "methodNote": "probe 2026-12-16 NZDT (re-probed no-status row; original probe 2026-12-06): one fetch at the listed path through fetchRecorded",
       "probe": {
-        "readOn": "2026-12-06",
-        "readAt": "2026-12-05T20:13:19.453Z",
+        "readOn": "2026-12-16",
+        "readAt": "2026-12-15T23:57:56.088Z",
         "status": null,
         "bytes": 0,
         "attempts": 2,
-        "elapsedMs": 12303,
+        "elapsedMs": 12304,
         "outcome": "timeout",
         "challengeClass": "unreachable",
         "x402Version": null,
         "acceptCount": 0,
         "unreachable": true,
-        "failure": "no answer within 6000 ms after 2 attempt(s)"
+        "failure": "no answer on 2026-12-16 — timeout after 2 attempt(s) (20)",
+        "errorCode": 20,
+        "errorAddress": null,
+        "cause": {
+          "code": 20,
+          "address": null
+        },
+        "causes": [
+          {
+            "code": 20,
+            "address": null,
+            "port": null
+          }
+        ],
+        "attemptCauses": [
+          {
+            "attempt": 1,
+            "code": 20,
+            "address": null,
+            "causes": [
+              {
+                "code": 20,
+                "address": null,
+                "port": null
+              }
+            ]
+          },
+          {
+            "attempt": 2,
+            "code": 20,
+            "address": null,
+            "causes": [
+              {
+                "code": 20,
+                "address": null,
+                "port": null
+              }
+            ]
+          }
+        ],
+        "reprobedOn": "2026-12-16"
       }
     },
     {
@@ -66010,21 +66054,34 @@
       "priceUsd": 0.02,
       "listingCheckedOn": null,
       "listingLive": false,
-      "bucket": "checked-not-reachable",
-      "methodNote": "probe 2026-12-06 NZDT: one fetch at the listed path through fetchRecorded",
+      "bucket": "sampled-reachable",
+      "methodNote": "probe 2026-12-16 NZDT (re-probed no-status row; original probe 2026-12-06): one fetch at the listed path through fetchRecorded",
       "probe": {
-        "readOn": "2026-12-06",
-        "readAt": "2026-12-05T20:13:59.200Z",
-        "status": null,
-        "bytes": 0,
-        "attempts": 2,
-        "elapsedMs": 872,
-        "outcome": "fetch_failure",
-        "challengeClass": "unreachable",
-        "x402Version": null,
-        "acceptCount": 0,
-        "unreachable": true,
-        "failure": "no HTTP status (fetch failed)"
+        "readOn": "2026-12-16",
+        "readAt": "2026-12-15T23:57:56.126Z",
+        "status": 402,
+        "bytes": 2,
+        "attempts": 1,
+        "elapsedMs": 664,
+        "outcome": "ok",
+        "challengeClass": "readable",
+        "x402Version": 2,
+        "acceptCount": 1,
+        "unreachable": false,
+        "failure": null,
+        "errorCode": null,
+        "errorAddress": null,
+        "cause": null,
+        "causes": [],
+        "attemptCauses": [
+          {
+            "attempt": 1,
+            "code": null,
+            "address": null,
+            "causes": []
+          }
+        ],
+        "reprobedOn": "2026-12-16"
       }
     },
     {
@@ -66210,21 +66267,34 @@
       "priceUsd": 0.001,
       "listingCheckedOn": null,
       "listingLive": false,
-      "bucket": "checked-not-reachable",
-      "methodNote": "probe 2026-12-06 NZDT: one fetch at the listed path through fetchRecorded",
+      "bucket": "sampled-reachable",
+      "methodNote": "probe 2026-12-16 NZDT (re-probed no-status row; original probe 2026-12-06): one fetch at the listed path through fetchRecorded",
       "probe": {
-        "readOn": "2026-12-06",
-        "readAt": "2026-12-05T20:13:55.915Z",
-        "status": null,
-        "bytes": 0,
-        "attempts": 2,
-        "elapsedMs": 12314,
-        "outcome": "timeout",
-        "challengeClass": "unreachable",
-        "x402Version": null,
-        "acceptCount": 0,
-        "unreachable": true,
-        "failure": "no answer within 6000 ms after 2 attempt(s)"
+        "readOn": "2026-12-16",
+        "readAt": "2026-12-15T23:57:56.133Z",
+        "status": 402,
+        "bytes": 28,
+        "attempts": 1,
+        "elapsedMs": 943,
+        "outcome": "ok",
+        "challengeClass": "readable",
+        "x402Version": 2,
+        "acceptCount": 1,
+        "unreachable": false,
+        "failure": null,
+        "errorCode": null,
+        "errorAddress": null,
+        "cause": null,
+        "causes": [],
+        "attemptCauses": [
+          {
+            "attempt": 1,
+            "code": null,
+            "address": null,
+            "causes": []
+          }
+        ],
+        "reprobedOn": "2026-12-16"
       }
     },
     {
@@ -66235,21 +66305,34 @@
       "priceUsd": 0.001,
       "listingCheckedOn": null,
       "listingLive": false,
-      "bucket": "checked-not-reachable",
-      "methodNote": "probe 2026-12-06 NZDT: one fetch at the listed path through fetchRecorded",
+      "bucket": "sampled-reachable",
+      "methodNote": "probe 2026-12-16 NZDT (re-probed no-status row; original probe 2026-12-06): one fetch at the listed path through fetchRecorded",
       "probe": {
-        "readOn": "2026-12-06",
-        "readAt": "2026-12-05T20:13:58.864Z",
-        "status": null,
-        "bytes": 0,
-        "attempts": 2,
-        "elapsedMs": 12301,
-        "outcome": "timeout",
-        "challengeClass": "unreachable",
-        "x402Version": null,
-        "acceptCount": 0,
-        "unreachable": true,
-        "failure": "no answer within 6000 ms after 2 attempt(s)"
+        "readOn": "2026-12-16",
+        "readAt": "2026-12-15T23:57:56.134Z",
+        "status": 402,
+        "bytes": 28,
+        "attempts": 1,
+        "elapsedMs": 922,
+        "outcome": "ok",
+        "challengeClass": "readable",
+        "x402Version": 2,
+        "acceptCount": 2,
+        "unreachable": false,
+        "failure": null,
+        "errorCode": null,
+        "errorAddress": null,
+        "cause": null,
+        "causes": [],
+        "attemptCauses": [
+          {
+            "attempt": 1,
+            "code": null,
+            "address": null,
+            "causes": []
+          }
+        ],
+        "reprobedOn": "2026-12-16"
       }
     },
     {
@@ -66286,20 +66369,60 @@
       "listingCheckedOn": null,
       "listingLive": false,
       "bucket": "checked-not-reachable",
-      "methodNote": "probe 2026-12-06 NZDT: one fetch at the listed path through fetchRecorded",
+      "methodNote": "probe 2026-12-16 NZDT (re-probed no-status row; original probe 2026-12-06): one fetch at the listed path through fetchRecorded",
       "probe": {
-        "readOn": "2026-12-06",
-        "readAt": "2026-12-05T20:13:19.631Z",
+        "readOn": "2026-12-16",
+        "readAt": "2026-12-15T23:57:56.136Z",
         "status": null,
         "bytes": 0,
         "attempts": 2,
-        "elapsedMs": 2872,
+        "elapsedMs": 323,
         "outcome": "fetch_failure",
         "challengeClass": "unreachable",
         "x402Version": null,
         "acceptCount": 0,
         "unreachable": true,
-        "failure": "no HTTP status (fetch failed)"
+        "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+        "errorCode": "ENOTFOUND",
+        "errorAddress": null,
+        "cause": {
+          "code": "ENOTFOUND",
+          "address": null
+        },
+        "causes": [
+          {
+            "code": "ENOTFOUND",
+            "address": null,
+            "port": null
+          }
+        ],
+        "attemptCauses": [
+          {
+            "attempt": 1,
+            "code": "ENOTFOUND",
+            "address": null,
+            "causes": [
+              {
+                "code": "ENOTFOUND",
+                "address": null,
+                "port": null
+              }
+            ]
+          },
+          {
+            "attempt": 2,
+            "code": "ENOTFOUND",
+            "address": null,
+            "causes": [
+              {
+                "code": "ENOTFOUND",
+                "address": null,
+                "port": null
+              }
+            ]
+          }
+        ],
+        "reprobedOn": "2026-12-16"
       }
     },
     {
@@ -66911,20 +67034,60 @@
       "listingCheckedOn": null,
       "listingLive": false,
       "bucket": "checked-not-reachable",
-      "methodNote": "probe 2026-12-06 NZDT: one fetch at the listed path through fetchRecorded",
+      "methodNote": "probe 2026-12-16 NZDT (re-probed no-status row; original probe 2026-12-06): one fetch at the listed path through fetchRecorded",
       "probe": {
-        "readOn": "2026-12-06",
-        "readAt": "2026-12-05T20:14:03.972Z",
+        "readOn": "2026-12-16",
+        "readAt": "2026-12-15T23:57:56.138Z",
         "status": null,
         "bytes": 0,
         "attempts": 2,
-        "elapsedMs": 1530,
+        "elapsedMs": 324,
         "outcome": "fetch_failure",
         "challengeClass": "unreachable",
         "x402Version": null,
         "acceptCount": 0,
         "unreachable": true,
-        "failure": "no HTTP status (fetch failed)"
+        "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+        "errorCode": "ENOTFOUND",
+        "errorAddress": null,
+        "cause": {
+          "code": "ENOTFOUND",
+          "address": null
+        },
+        "causes": [
+          {
+            "code": "ENOTFOUND",
+            "address": null,
+            "port": null
+          }
+        ],
+        "attemptCauses": [
+          {
+            "attempt": 1,
+            "code": "ENOTFOUND",
+            "address": null,
+            "causes": [
+              {
+                "code": "ENOTFOUND",
+                "address": null,
+                "port": null
+              }
+            ]
+          },
+          {
+            "attempt": 2,
+            "code": "ENOTFOUND",
+            "address": null,
+            "causes": [
+              {
+                "code": "ENOTFOUND",
+                "address": null,
+                "port": null
+              }
+            ]
+          }
+        ],
+        "reprobedOn": "2026-12-16"
       }
     },
     {
@@ -66961,20 +67124,60 @@
       "listingCheckedOn": null,
       "listingLive": false,
       "bucket": "checked-not-reachable",
-      "methodNote": "probe 2026-12-06 NZDT: one fetch at the listed path through fetchRecorded",
+      "methodNote": "probe 2026-12-16 NZDT (re-probed no-status row; original probe 2026-12-06): one fetch at the listed path through fetchRecorded",
       "probe": {
-        "readOn": "2026-12-06",
-        "readAt": "2026-12-05T20:13:19.097Z",
+        "readOn": "2026-12-16",
+        "readAt": "2026-12-15T23:57:56.141Z",
         "status": null,
         "bytes": 0,
         "attempts": 2,
-        "elapsedMs": 307,
+        "elapsedMs": 324,
         "outcome": "fetch_failure",
         "challengeClass": "unreachable",
         "x402Version": null,
         "acceptCount": 0,
         "unreachable": true,
-        "failure": "no HTTP status (fetch failed)"
+        "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+        "errorCode": "ENOTFOUND",
+        "errorAddress": null,
+        "cause": {
+          "code": "ENOTFOUND",
+          "address": null
+        },
+        "causes": [
+          {
+            "code": "ENOTFOUND",
+            "address": null,
+            "port": null
+          }
+        ],
+        "attemptCauses": [
+          {
+            "attempt": 1,
+            "code": "ENOTFOUND",
+            "address": null,
+            "causes": [
+              {
+                "code": "ENOTFOUND",
+                "address": null,
+                "port": null
+              }
+            ]
+          },
+          {
+            "attempt": 2,
+            "code": "ENOTFOUND",
+            "address": null,
+            "causes": [
+              {
+                "code": "ENOTFOUND",
+                "address": null,
+                "port": null
+              }
+            ]
+          }
+        ],
+        "reprobedOn": "2026-12-16"
       }
     },
     {
@@ -67961,20 +68164,60 @@
       "listingCheckedOn": null,
       "listingLive": false,
       "bucket": "checked-not-reachable",
-      "methodNote": "probe 2026-12-06 NZDT: one fetch at the listed path through fetchRecorded",
+      "methodNote": "probe 2026-12-16 NZDT (re-probed no-status row; original probe 2026-12-06): one fetch at the listed path through fetchRecorded",
       "probe": {
-        "readOn": "2026-12-06",
-        "readAt": "2026-12-05T20:14:04.972Z",
+        "readOn": "2026-12-16",
+        "readAt": "2026-12-15T23:57:56.142Z",
         "status": null,
         "bytes": 0,
         "attempts": 2,
-        "elapsedMs": 1821,
+        "elapsedMs": 473,
         "outcome": "fetch_failure",
         "challengeClass": "unreachable",
         "x402Version": null,
         "acceptCount": 0,
         "unreachable": true,
-        "failure": "no HTTP status (fetch failed)"
+        "failure": "no answer on 2026-12-16 — fetch failed (ECONNRESET)",
+        "errorCode": "ECONNRESET",
+        "errorAddress": null,
+        "cause": {
+          "code": "ECONNRESET",
+          "address": null
+        },
+        "causes": [
+          {
+            "code": "ECONNRESET",
+            "address": null,
+            "port": 443
+          }
+        ],
+        "attemptCauses": [
+          {
+            "attempt": 1,
+            "code": "ECONNRESET",
+            "address": null,
+            "causes": [
+              {
+                "code": "ECONNRESET",
+                "address": null,
+                "port": 443
+              }
+            ]
+          },
+          {
+            "attempt": 2,
+            "code": "ECONNRESET",
+            "address": null,
+            "causes": [
+              {
+                "code": "ECONNRESET",
+                "address": null,
+                "port": 443
+              }
+            ]
+          }
+        ],
+        "reprobedOn": "2026-12-16"
       }
     },
     {
@@ -68885,5 +69128,15 @@
   "at": "2026-12-05T20:13:17.711Z",
   "sourceTotal": 4701,
   "fetched": 4701,
-  "complete": true
+  "complete": true,
+  "reprobe": {
+    "on": "2026-12-16",
+    "at": "2026-12-15T23:58:08.392Z",
+    "source": "the 8 rows of the 2026-12-06 probe whose status was null; every other row is unchanged",
+    "rowsProbed": 8,
+    "answered": 3,
+    "noAnswer": 5,
+    "answerRate": 0.375,
+    "note": "Re-probed with scripts/lib/fetch-recording.mjs at the shared 2 s per-address happy-eyeballs budget; err.cause.address is kept on every attempt. An answer here is an HTTP status on this date, not a verdict before it."
+  }
 }
