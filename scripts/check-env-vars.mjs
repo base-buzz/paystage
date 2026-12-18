@@ -25,6 +25,14 @@ const INTERNAL = new Set([
   "CI", // set by the runner
   "GITHUB_ACTIONS", // set by the runner
   /**
+   * #1113 first-external-call alert: `GITHUB_REPOSITORY` and `GITHUB_API_URL` are supplied by the Actions
+   * runner to open and search the one issue per package; the test overrides `GITHUB_API_URL` to point at a
+   * local server. They are not deployment configuration a reader can set. (`GITHUB_TOKEN` and
+   * `ADMIN_FIXTURES` are documented in SECURITY.md, so they stay in the checked set.)
+   */
+  "GITHUB_REPOSITORY",
+  "GITHUB_API_URL",
+  /**
    * #498 test/ops overrides: these point the census checker at a fixture or a different copy of a source file. They are
    * not production configuration — nothing in the deployed app reads them — and the test that spawns the checker is the
    * only caller that needs them, so documenting them as settings would claim a knob no reader can use.
