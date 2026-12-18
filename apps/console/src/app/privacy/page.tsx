@@ -89,6 +89,11 @@ export default function PrivacyPage() {
           global in our store.
         </li>
         <li>
+          <strong>A suspended endpoint refuses before any rail is redeemed.</strong> The takedown check runs before the
+          private rail, so a call to a suspended endpoint gets HTTP 451 and the token is not spent. That refusal is an
+          ordinary request outcome the seller and Worker can see, like any other call; it carries no deposit identifier.
+        </li>
+        <li>
           <strong>Traffic analysis, unique amounts and small sets.</strong> Request/response size and shape, a uniquely
           priced endpoint, the one-buyer case, and the number of proofs in a Cashu token can fingerprint an issuance or
           partition the anonymity set. Rotating issuer keys or <code>max-age</code>/challenge parameters frequently can

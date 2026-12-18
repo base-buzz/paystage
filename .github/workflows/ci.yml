@@ -88,6 +88,9 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm run test
+      # #1113: the first-external-call alert must fire once per package and record that it fired. The
+      # fixture proves a second call against the same recorded issue opens nothing. Offline.
+      - run: node --test scripts/package-first-call-alert.test.mjs
       # Copy drift, with the network check on: a README is what a stranger evaluates us on,
       # and a dead listing link or a stale version is invisible to every other test.
       #
@@ -122,6 +125,10 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
+      # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
+      - run: node --test scripts/check-closure-pir.test.mjs
+      - run: node --test bin/close-shipped.test.mjs
       # #1245: the profile's status comes from a build-time probe, and a 200 property cannot render as "no site".
       - run: node --test scripts/check-profile-probes.test.mjs
       # #1117: the four market counts carry their units and windows; a "sellers" count without a unit and a
@@ -140,6 +147,10 @@ jobs:
       - run: node --test scripts/check-settlement-cost.test.mjs
       # #699: /unclaimed's per-query band, its statute quote and its read date, the two labelled assumptions, and the
       # wiring that makes the page reachable. Static: no network.
+      # #1201: the six-surface external-arrival tripwire — green only when every instrument answered,
+      # own provenance excluded by construction, missing instrument is not measured, and a hit opens one incident row.
+      - run: node scripts/check-external-signal.mjs --fixture scripts/fixtures/external-signal-today.json
+      - run: node --test scripts/check-external-signal.test.mjs
       - run: node scripts/check-unclaimed-pricing.mjs
       # #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive, the
       # 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits, and a zero denominator
@@ -178,6 +189,11 @@ jobs:
       # Publish lists are hand-written in three places; a package missing from one is never released and
       # never asserted. Compare all three against packages/ so the failure lands on the commit that adds it.
       - run: node scripts/check-publish-list.mjs
+      # #1183: a manifest that says `private: true` while its name is already on npm is a claim that we do
+      # not publish it, and `npm publish -w` refuses it forever. The check fails when the flag returns on a
+      # published name, and treats an unreadable registry as unverified rather than a pass.
+      - run: node scripts/check-private-published.mjs
+      - run: node --test scripts/check-private-published.test.mjs
       # One registry namespace: io.github.base-buzz is canonical, xyz.paystage is retired
       # and frozen. --accept-retired prints the known-frozen drift instead of failing on
       # published state we cannot change; any other drift still fails.
@@ -223,6 +239,12 @@ jobs:
       # filter. Static, no network; the four fixtures prove each rule trips and the dated allowlist stays visible.
       - run: node scripts/check-admin-tables.mjs
       - run: node --test scripts/check-admin-tables.test.mjs
+      # #1211: the Machine surface's merge-health snapshot names its origin/main base ref, re-derives the
+      # abandoned split and sole-blocker table, and refuses a merge figure rendered without its base ref.
+      - run: node scripts/check-admin-merge-health.mjs
+      - run: node --test scripts/check-admin-merge-health.test.mjs
+      # #1328: the admin_daily writer refuses a historical queue snapshot, and its RPC payloads carry the day.
+      - run: node --test scripts/admin-daily.test.mjs
       # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
       # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
       - run: node bin/check-glass.mjs
@@ -230,6 +252,9 @@ jobs:
       # The six story routes and the machine-readable index share one source; a stale index, a fifth frame or an
       # image that does not exist is a failed claim, so it fails here.
       - run: node scripts/check-mocks-index.mjs
+      # #1151: every deck mock carries data-mock="true" and is listed in app/arena/MOCKS.md; a stale manifest row or
+      # a closed replacement package fails here, and the real settlement rail must not be marked as a mock.
+      - run: node scripts/check-arena-mocks.mjs
       # #482: the mesh page's five panels must still sum to the committed snapshot, and a row without
       # a tx hash is not a payment. No network: the snapshot is committed.
       - run: node scripts/check-soak-mesh.mjs
@@ -266,11 +291,28 @@ jobs:
       # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
       # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
       - run: node scripts/check-board-site.mjs
+      # #1379: host state from the root-404 + discovery + resource probe; live needs a 402 resource, not just a discovery file.
+      - run: node scripts/check-host-state.mjs
+      - run: node --test scripts/host-state.test.mjs
+      # #1404: a zero payTo is refused and labelled, a host's payee is recorded once with its sample count,
+      # multiPayee flips only on a second distinct payTo across routes, and one route never calls a host multi-payee.
+      - run: node --test scripts/atlas-402-record.test.mjs
+      # #1351: a seller's product count and host count are two units and two dated lists; no page compares APIs to hosts
+      # without naming the units.
+      - run: node scripts/check-fleet-sellers.mjs
+      - run: node --test scripts/check-fleet-sellers.test.mjs
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
       - run: node --test scripts/check-board-site.test.mjs
+      # #1159: a sitemap URL that answers 401/404 fails the live check (negative tests, offline).
+      - run: node --test scripts/check-board-sitemap.test.mjs
       # #986: the published-vs-build comparison in assert-artifact must see added and removed dist files, not only changed ones.
       - run: node --test scripts/artifact-dist.test.mjs
+      # #1163: the refund convention — the snapshot must still match the directory, and a tampered
+      # or out-of-scope signed promise must fail the checker.
+      - run: node scripts/gen-refund-terms.mjs --check
+      - run: node --test scripts/gen-refund-terms.test.mjs
+      - run: node --test scripts/check-refund-convention.test.mjs
       - run: node scripts/check-provenance.mjs
       # #1263: wave one of the mint402 corpus — ten portal sources, licence read from the CKAN/Socrata
       # field only, shape/size/parse/columns/PII and endpoint answers; static, no network.
@@ -287,6 +329,10 @@ jobs:
       - run: node scripts/check-openapi-parity.mjs
       - run: node scripts/check-openapi-contract.mjs
       - run: node scripts/check-agent-discovery.mjs
+      # #1275: the drop-in AGENTS.md block is one block in docs/, @paystage/skill and /agents.md, names the
+      # evaluator and the rule, and says it is a routing instruction, not a guarantee. Static, no network.
+      - run: node scripts/check-agents-md.mjs
+      - run: node --test scripts/check-agents-md.test.mjs
       - run: node scripts/check-security.mjs
       - run: node scripts/check-hosted-deps.mjs
       - run: node scripts/check-staged-secrets.mjs --all
@@ -318,3 +364,26 @@ jobs:
         run: node scripts/smoke-paid.mjs
       - name: Paid smoke guard
         run: node --test scripts/smoke-paid.test.mjs
+
+  # #1104 (2026-12-18): the hosted scoped typecheck ran only post-merge in deploy-console, so a console import that
+  # apps/hosted cannot resolve (`@/lib/numeric`, no @/* mapping in apps/hosted/tsconfig.json) merged green and broke the
+  # deploy. Run it in CI, on the same install/build sequence the deploy uses.
+  hosted-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/hosted/package-lock.json
+      - name: Install workspace dependencies
+        run: npm ci --ignore-scripts
+      - name: Build workspace packages
+        run: npm run build
+      - name: Install hosted dependencies
+        working-directory: apps/hosted
+        run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Typecheck hosted app (scoped)
+        working-directory: apps/hosted
+        run: npm run typecheck

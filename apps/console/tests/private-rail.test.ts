@@ -100,7 +100,11 @@ let previousEndpointsFile: string | undefined;
 
 beforeEach(() => {
   previousEndpointsFile = process.env.HOSTED_ENDPOINTS_FILE;
-  vi.stubEnv("HOSTED_ENDPOINTS_FILE", writeRegistry());
+  const endpointsFile = writeRegistry();
+  const takedownsFile = join(tmpdir(), `paystage-private-rail-takedowns-${process.pid}-${Date.now()}.json`);
+  writeFileSync(takedownsFile, JSON.stringify({ takedowns: [] }));
+  vi.stubEnv("HOSTED_ENDPOINTS_FILE", endpointsFile);
+  vi.stubEnv("MINT_TAKEDOWNS_FILE", takedownsFile);
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
   resetPrivateRailStoreForTests();
@@ -264,9 +268,14 @@ describe("Privacy Pass blind token rail", () => {
     expect(paid.status).toBe(200);
     expect(paid.headers.get("x-payment-rail")).toBe("privacy-pass");
     expect(paid.headers.get("x-payment-transaction")).toBeNull();
-    const served = (await paid.json()) as { hosted_by: string; request: { method: string } };
+    const served = (await paid.json()) as {
+      schema_id: string;
+      hosted_by: string;
+      data: { object: { request: { method: string } } | null };
+    };
+    expect(served.schema_id).toBe("mint402.envelope.v1");
     expect(served.hosted_by).toBe("hosted by 402board");
-    expect(served.request.method).toBe("GET");
+    expect(served.data.object?.request.method).toBe("GET");
 
     const replay = await hostedGet(
       new Request(url, { headers: { authorization } }),

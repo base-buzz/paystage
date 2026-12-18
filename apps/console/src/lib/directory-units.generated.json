@@ -1,0 +1,47 @@
+{
+  "schema": "directory-units/v1",
+  "capturedOn": "2026-12-17",
+  "note": "One row per directory. The published unit, the page it was read from, the date it was read, and what the number does and does not count. No two rows share a unit, so the figures are not a ranking.",
+  "rows": [
+    {
+      "id": "parsedata",
+      "directory": "parsedata.io",
+      "homepage": "https://parsedata.io/",
+      "publishedUnit": "data sources in a data catalogue",
+      "figure": "no aggregate count published",
+      "sourceUrl": "https://parsedata.io/",
+      "dateRead": "2026-12-17",
+      "counts": "Counts data products sold by a lead-generation product, not x402 sellers or settlements; no aggregate catalogue total was published, so there is no number here to rank against another directory."
+    },
+    {
+      "id": "agent402",
+      "directory": "agent402.tools",
+      "homepage": "https://agent402.tools/",
+      "publishedUnit": "tools",
+      "figure": "673 tools",
+      "sourceUrl": "https://agent402.tools/",
+      "dateRead": "2026-12-17",
+      "counts": "Counts indexed tools, 86 of them multi-tool skill packs, not sellers or payees: a seller with many tools adds many tools, so the seller count behind 673 is lower by an unstated amount."
+    },
+    {
+      "id": "2s",
+      "directory": "2s.io",
+      "homepage": "https://2s.io/",
+      "publishedUnit": "pay-per-call endpoints (per API)",
+      "figure": "575+ pay-per-call endpoints",
+      "sourceUrl": "https://2s.io/",
+      "dateRead": "2026-12-17",
+      "counts": "Counts payable endpoints across the APIs it lists, not sellers or payees: one seller can expose many endpoints, so neither 575+ endpoints nor the API count is a seller count."
+    },
+    {
+      "id": "us",
+      "directory": "us (402board)",
+      "homepage": "https://402board.com/",
+      "publishedUnit": "providers/sellers (host listings)",
+      "figure": "5,855 providers (5,848 priced)",
+      "sourceUrl": "https://logicnodes.io/v1/observatory/providers",
+      "dateRead": "2026-12-17",
+      "counts": "Counts host listings across all networks in one live read of the observatory, not distinct operators and not hosts with a settlement on Base; 5,848 of the 5,855 listed a price, and the board's headline is the paying cohort, not this listing count."
+    }
+  ]
+}

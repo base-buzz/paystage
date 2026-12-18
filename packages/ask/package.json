@@ -1,0 +1,67 @@
+{
+  "name": "@paystage/ask",
+  "version": "0.1.0",
+  "description": "One importable approval card for agent spending: a framework-free web component and a headless API that turn an ask into approve, deny or approve-for-period, and issue a signed mandate.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./package.json": "./package.json",
+    "./ask.schema.json": "./ask.schema.json"
+  },
+  "files": [
+    "dist",
+    "ask.schema.json",
+    "README.md",
+    "!dist/**/*.map"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "paystage",
+    "x402",
+    "agent-payments",
+    "approval",
+    "approval-card",
+    "web-component",
+    "mandate",
+    "spend-limit",
+    "human-in-the-loop",
+    "no-framework",
+    "no-custody"
+  ],
+  "homepage": "https://paystage.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/base-buzz/paystage.git",
+    "directory": "packages/ask"
+  },
+  "bugs": {
+    "url": "https://github.com/base-buzz/paystage/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build"
+  },
+  "devDependencies": {
+    "@paystage/mandate": "0.1.0",
+    "@types/node": "^20.14.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

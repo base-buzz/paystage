@@ -192,7 +192,7 @@ export function baseOptions(tokens: ApexThemeTokens = readThemeTokens()): ApexOp
     grid: {
       borderColor: tokens.border,
       strokeDashArray: 3,
-      padding: { top: 4, right: 8, bottom: 0, left: 0 },
+      padding: { top: 4, right: 44, bottom: 0, left: 12 },
       xaxis: { lines: { show: false } },
       yaxis: { lines: { show: true } },
     },

@@ -9,6 +9,9 @@
  */
 import { decodePaymentRequiredHeader } from "./index.js";
 
+/** The zero EVM address: a payee field that was never filled in, not a payable address. */
+const ZERO_ADDRESS = /^0x0{40}$/i;
+
 export interface CorrectChallenge {
   correct: boolean;
   /** Why it failed, in the words the caller should log. Empty when `correct` is true. */
@@ -46,11 +49,12 @@ export function isCorrectChallenge(headerValue: string | null, body?: unknown): 
   const accept = accepts[0];
   if (!accept) return missing("no accepts entry to read a payee or price from");
 
-  const payTo = typeof accept.payTo === "string" && accept.payTo.trim() !== "" ? accept.payTo : null;
+  const payTo = typeof accept.payTo === "string" && accept.payTo.trim() !== "" ? accept.payTo.trim() : null;
   const rawAmount = accept.amount ?? accept.maxAmountRequired;
   const amount = rawAmount === undefined || rawAmount === null ? null : String(rawAmount);
 
   if (payTo === null) return missing("no payee in the challenge", null, amount);
+  if (ZERO_ADDRESS.test(payTo)) return missing("the payee is the zero address — no funds can be received there", payTo, amount);
   if (!numericAmount(rawAmount)) return missing("the amount is not numeric, so a client cannot read a price", payTo, amount);
 
   return { correct: true, reason: "", payTo, amount };

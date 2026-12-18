@@ -6,6 +6,8 @@ import { CoverageLabel } from "@/components/CoverageLabel";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   COMMITTED_X402_COVERAGE,
+  OBSERVATORY_INCOME_SOURCE_SENTENCE,
+  OBSERVATORY_UNREAD_CHAINS,
   PUBLISHED_FIGURES,
   TOP20_CHAIN_PROBE,
   indexPathCoverage,
@@ -23,8 +25,8 @@ import {
  *
  * The two fixtures the row asks for are here: a seller that advertises Base **and** Solana must
  * render a different label from a seller that advertises Base only, and neither may collapse to the
- * other. The observatory total is multi-chain and may never be labelled Base; the x402 share is Base
- * only and must say so.
+ * other. The observatory total is source-reported, chain undocumented and may never be labelled an
+ * all-networks count or a Base-only market total; the x402 share is Base only and must say so.
  */
 const MULTI = ["eip155:8453", "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"];
 const BASE_ONLY = ["eip155:8453"];
@@ -71,17 +73,23 @@ describe("a seller's networks become a coverage label", () => {
   });
 });
 
-describe("the observatory total is multi-chain, derived from its committed definition", () => {
-  it("derives multi-chain from the row's own words, not a literal in a component", () => {
-    expect(COMMITTED_OBSERVATORY_COVERAGE.kind).toBe("multi-chain");
-    expect(COMMITTED_OBSERVATORY_COVERAGE.label).toBe("multi-chain: all networks");
+describe("the observatory total is source-reported, chain undocumented, derived from its committed definition", () => {
+  it("derives the label from the row's own words, not a literal in a component", () => {
+    expect(COMMITTED_OBSERVATORY_COVERAGE.kind).toBe("source-reported");
+    expect(COMMITTED_OBSERVATORY_COVERAGE.label).toBe("source-reported, chain undocumented");
     // The capture names no set, so the model must not invent one.
     expect(COMMITTED_OBSERVATORY_COVERAGE.networks).toBeNull();
+    expect(COMMITTED_OBSERVATORY_COVERAGE.statement).toContain(OBSERVATORY_INCOME_SOURCE_SENTENCE);
+    for (const chain of OBSERVATORY_UNREAD_CHAINS) {
+      expect(COMMITTED_OBSERVATORY_COVERAGE.statement).toContain(chain);
+    }
+    expect(COMMITTED_OBSERVATORY_COVERAGE.statement).not.toMatch(/all[- ]networks/i);
   });
 
-  it("falls back to unstated when the definition stops saying all networks", () => {
+  it("falls back to unstated when the definition omits the source-reported, chain-undocumented scope", () => {
     expect(observatoryCoverage(undefined).kind).toBe("unstated");
     expect(observatoryCoverage("USDC transfers on Base").kind).toBe("unstated");
+    expect(observatoryCoverage("USDC on Base, all networks").kind).toBe("unstated");
   });
 
   it("refuses to publish a per-chain split it cannot derive", () => {
@@ -124,13 +132,14 @@ describe("the figure registry", () => {
     const ids = PUBLISHED_FIGURES.map((figure) => figure.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const figure of PUBLISHED_FIGURES) {
-      expect(["base-only", "multi-chain", "unstated"]).toContain(figure.coverage);
+      expect(["base-only", "multi-chain", "source-reported", "unstated"]).toContain(figure.coverage);
       expect(["lab", "board", "intel402"]).toContain(figure.surface);
     }
   });
 
-  it("registers the aggregate as multi-chain and the x402 share as Base only", () => {
-    expect(PUBLISHED_FIGURES.find((f) => f.id === "observatory.income")?.coverage).toBe("multi-chain");
+  it("registers the aggregate as source-reported, chain undocumented and the x402 share as Base only", () => {
+    expect(PUBLISHED_FIGURES.find((f) => f.id === "observatory.income")?.coverage).toBe("source-reported");
+    expect(PUBLISHED_FIGURES.find((f) => f.id === "board.income")?.coverage).toBe("source-reported");
     expect(PUBLISHED_FIGURES.find((f) => f.id === "x402share")?.coverage).toBe("base-only");
   });
 });
