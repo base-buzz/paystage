@@ -63,13 +63,15 @@ function FractionFigure({
   fraction,
   window: windowText,
   confidence,
+  figureId,
 }: {
   fraction: ShareFraction;
   window: string;
   confidence: number;
+  figureId: string;
 }) {
   return (
-    <div data-x402-share-fraction={fraction.kind}>
+    <div data-x402-share-fraction={fraction.kind} data-figure={figureId}>
       <div style={LABEL_STYLE}>{fraction.kind === "count" ? "By count" : "By value"}</div>
       <div style={FRACTION_STYLE}>{fraction.text}</div>
       <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.75 }}>
@@ -127,8 +129,8 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16, marginTop: 10 }}>
-        <FractionFigure fraction={countFraction} window={provenance.window} confidence={confidence} />
-        <FractionFigure fraction={valueFraction} window={provenance.window} confidence={confidence} />
+        <FractionFigure fraction={countFraction} window={provenance.window} confidence={confidence} figureId="x402share.count" />
+        <FractionFigure fraction={valueFraction} window={provenance.window} confidence={confidence} figureId="x402share.value" />
         <div>
           <div style={LABEL_STYLE}>Population seen</div>
           <div style={FRACTION_STYLE}>{formatCount(windowA.distinctRecipients)}</div>

@@ -17,8 +17,11 @@ import { fileURLToPath } from "node:url";
 import {
   FETCH_OUTCOMES,
   FetchRecordingError,
+  PROBE_ATTEMPT_TIMEOUT_MS,
   assertFetched,
+  currentProbeAttemptTimeout,
   describeFetch,
+  extractErrorCause,
   fetchRecorded,
   isRetryableStatus,
   recordOf,
@@ -226,6 +229,94 @@ test("recordOf is the one persisted shape, and it always names the outcome", asy
   assert.equal(recordOf(record).status, 200);
   assert.equal(recordOf(record).outcome, FETCH_OUTCOMES.OK);
   assert.equal(recordOf({}).outcome, FETCH_OUTCOMES.FETCH_FAILURE);
+});
+
+/**
+ * #1357 / R430 + R436 — the per-address budget and the per-address cause.
+ *
+ * The fixture reproduces the measured R430 shape: the IPv4 connect takes 277 ms while the AAAA
+ * attempt fails immediately. With the old 250 ms happy-eyeballs budget that is a `TypeError: fetch
+ * failed` / `AggregateError [ETIMEDOUT, ENETUNREACH]`; with the shared 2 s budget it is a 402.
+ */
+test("the recorder sets the shared 2 s per-address happy-eyeballs budget on import", () => {
+  assert.equal(PROBE_ATTEMPT_TIMEOUT_MS, 2000);
+  assert.ok(currentProbeAttemptTimeout() >= 277, `budget ${currentProbeAttemptTimeout()} ms aborts a 277 ms IPv4 connect`);
+});
+
+test("an IPv4 connect at 277 ms with an immediate AAAA failure records a 402, not fetch failed", async () => {
+  let budgetSeen = null;
+  const result = await fetchRecorded("https://slow-ipv4.example/v1/thing", {
+    attempts: 1,
+    okStatuses: [402],
+    fetchImpl: async () => {
+      budgetSeen = currentProbeAttemptTimeout();
+      if (!(budgetSeen >= 277)) {
+        const aggregate = new AggregateError(
+          [
+            Object.assign(new Error("connect ETIMEDOUT"), { code: "ETIMEDOUT", address: "203.0.113.77" }),
+            Object.assign(new Error("connect ENETUNREACH"), { code: "ENETUNREACH", address: "2001:db8::77" }),
+          ],
+          "fetch failed",
+        );
+        throw new TypeError("fetch failed", { cause: aggregate });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 277));
+      return new Response(JSON.stringify({ accepts: [] }), { status: 402, headers: { "content-type": "application/json" } });
+    },
+  });
+
+  assert.ok(budgetSeen >= 277, "the fetch ran with the 2 s per-address budget, not the 250 ms default");
+  assert.equal(result.outcome, FETCH_OUTCOMES.OK);
+  assert.equal(result.status, 402);
+  assert.notEqual(result.error, "fetch failed");
+  assert.equal(result.retried, false);
+});
+
+test("a failed attempt records err.cause.address and every address cause per attempt", async () => {
+  let calls = 0;
+  const failure = new TypeError("fetch failed", {
+    cause: new AggregateError(
+      [
+        Object.assign(new Error("connect ETIMEDOUT"), { code: "ETIMEDOUT", address: "203.0.113.77" }),
+        Object.assign(new Error("connect ENETUNREACH"), { code: "ENETUNREACH", address: "2001:db8::77" }),
+      ],
+      "fetch failed",
+    ),
+  });
+  const result = await fetchRecorded(URL_UNDER_TEST, {
+    attempts: 2,
+    retryDelayMs: 0,
+    fetchImpl: async () => {
+      calls += 1;
+      throw failure;
+    },
+  });
+
+  assert.equal(calls, 2);
+  assert.equal(result.outcome, FETCH_OUTCOMES.TIMEOUT, "ETIMEDOUT is a per-address timeout, not a dead host");
+  assert.equal(result.errorCode, "ETIMEDOUT");
+  assert.equal(result.errorAddress, "203.0.113.77");
+  assert.deepEqual(result.cause, { code: "ETIMEDOUT", address: "203.0.113.77" });
+  assert.equal(result.causes.length, 2);
+  assert.deepEqual(result.causes.map((cause) => [cause.code, cause.address]), [
+    ["ETIMEDOUT", "203.0.113.77"],
+    ["ENETUNREACH", "2001:db8::77"],
+  ]);
+  assert.equal(result.attemptCauses.length, 2);
+  assert.deepEqual(
+    result.attemptCauses.map((entry) => [entry.attempt, entry.code, entry.address]),
+    [
+      [1, "ETIMEDOUT", "203.0.113.77"],
+      [2, "ETIMEDOUT", "203.0.113.77"],
+    ],
+  );
+  assert.deepEqual(extractErrorCause(failure), {
+    cause: { code: "ETIMEDOUT", address: "203.0.113.77" },
+    causes: [
+      { code: "ETIMEDOUT", address: "203.0.113.77", port: null },
+      { code: "ENETUNREACH", address: "2001:db8::77", port: null },
+    ],
+  });
 });
 
 /**

@@ -322,7 +322,6 @@ export function createSignerGuard<T extends TypedDataSigner>(
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     throw new TypeError("@paystage/x402-guard/signer: timeoutMs must be a positive number");
   }
-  const onReview = options.onReview ?? "refuse";
   const original = account.signTypedData.bind(account);
 
   const guarded = async (typedData: SignerTypedData): Promise<string> => {
@@ -475,10 +474,8 @@ export function createSignerGuard<T extends TypedDataSigner>(
       announce("pay");
       return original(typedData);
     }
-    if (decision === "review" && onReview === "pay") {
-      announce("review");
-      return original(typedData);
-    }
+    // #1032: `onReview: "pay"` no longer authorises a review on this surface. The signer holds no
+    // pre-authorised instrument, so a review falls through to the refusal below rather than signing.
     if (decision === "do_not_pay") {
       announce("do_not_pay");
       throw new SignerRefusedError(
