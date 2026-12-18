@@ -15,7 +15,7 @@ import { LISTS } from "@/lib/lists.generated";
  */
 describe("/lists JSON", () => {
   it("serves the same manifest the page renders", async () => {
-    const response = await GET();
+    const response = await GET(new Request("https://402board.com/lists.json"));
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(response.headers.get("vary")).toBe("Accept, Authorization");
