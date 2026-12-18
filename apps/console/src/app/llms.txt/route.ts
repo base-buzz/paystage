@@ -231,6 +231,7 @@ An agent that reads only the API misses the pages a person reads. These are cano
 - https://paystage.xyz/lists — the deny lists we enforce, with sources and retrieval dates; \`Accept: application/json\` returns the same rows as JSON
 - https://paystage.xyz/try — the five-minute first call
 - https://paystage.xyz/writing — the four-article series on checking a payment before it is signed
+- https://paystage.xyz/notes — measurements and buyer checklists, newest first, with every claim bound to a file or a check; follow it at https://paystage.xyz/notes/feed.xml
 - https://paystage.xyz/llms-full.txt — this file with the full text instead of the map
 - https://paystage.xyz/docs — quickstart: evaluate, the hosted endpoint, verify a receipt
 - https://paystage.xyz/pricing — 0.002 USDC per hosted evaluation, and the free self-hosted path
