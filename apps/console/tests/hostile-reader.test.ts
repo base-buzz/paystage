@@ -36,6 +36,7 @@ import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
 import { PAYEE_SPLIT } from "@/lib/market-payee-split";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
+import { DIRECTORY } from "@/lib/directory";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
 import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
@@ -566,26 +567,43 @@ const FIXTURE: readonly CountFixture[] = [
     id: "x402-share.known-payees",
     surface: "x402 share — known-address coverage",
     module: "x402-share.ts",
-    value: 805,
-    population: "known x402 payTo addresses on the committed watchlist",
-    captureDate: "2026-12-02",
+    value: 826,
+    population: "known x402 payTo addresses on the committed watchlist plus the verified 402board directory",
+    captureDate: "2026-12-15",
     exclusions: "none in the count; the map is a floor on the true x402 population, and that caveat is stated on the share",
     artefact: "apps/console/src/lib/x402-share.generated.json",
-    derivation: "knownAddressSet(watchlist).size",
-    derive: () => knownAddressSet(watchlist).size,
+    derivation: "union of knownAddressSet(watchlist) and the directory's payTo addresses",
+    derive: () =>
+      new Set([
+        ...knownAddressSet(watchlist),
+        ...DIRECTORY.rows.map((row) => row.payTo.trim().toLowerCase()).filter(Boolean),
+      ]).size,
   },
   {
     id: "x402-share.share-by-count",
     surface: "x402 share — count share for window A",
     module: "x402-share.ts",
-    value: 0.0017507002801120449,
-    population: "all USDC transfers in window A (2026-12-03 14:00–15:00Z): 294,168 transfers to 22,241 distinct recipients",
-    captureDate: "2026-12-03",
+    value: 0.10387830615321365,
+    population: "all USDC transfers in window A (2026-12-15 07:00–08:00Z): 153,237 transfers to 22,392 distinct recipients",
+    captureDate: "2026-12-15",
     exclusions:
-      "the 805-address map is a floor — transfers to unlisted x402 sellers are counted as other, and a known payTo can also receive non-x402 USDC",
+      "the 826-address map is a floor — transfers to unlisted x402 sellers are counted as other, and a known payTo can also receive non-x402 USDC",
     artefact: "apps/console/src/lib/x402-share.generated.json",
     derivation: "window.known.count ÷ window.total.count",
     derive: () => shareWindow.known.count / shareWindow.total.count,
+    tolerance: 1e-15,
+  },
+  {
+    id: "x402-share.top-seller-share",
+    surface: "x402 share — top-seller concentration for window A",
+    module: "x402-share.ts",
+    value: 0.8354064580977509,
+    population: "15,918 known x402 transfers in window A (2026-12-15 07:00–08:00Z); the largest single known payTo is 13,298 of them",
+    captureDate: "2026-12-15",
+    exclusions: "none among known transfers; this is the largest single payTo's share of the x402 side, not of all Base transfers",
+    artefact: "apps/console/src/lib/x402-share.generated.json",
+    derivation: "concentration.topSeller.count ÷ known.count",
+    derive: () => (shareWindow.concentration.topSeller?.count ?? Number.NaN) / shareWindow.known.count,
     tolerance: 1e-15,
   },
   {

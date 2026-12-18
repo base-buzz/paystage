@@ -28,6 +28,7 @@ import skillPkg from "../../../../packages/skill/package.json";
 import aiSdkPkg from "../../../../packages/ai-sdk/package.json";
 import n8nPkg from "../../../../packages/n8n/package.json";
 import elizaPluginPkg from "../../../../packages/eliza-plugin/package.json";
+import askPkg from "../../../../packages/ask/package.json";
 import intel402ApprovedPayees from "../../../../data/payees/intel402-approved.json";
 
 export const PACKAGE_VERSIONS: Record<string, string> = {
@@ -51,6 +52,7 @@ export const PACKAGE_VERSIONS: Record<string, string> = {
   "@paystage/payment-policy": paymentPolicyPkg.version,
   "@paystage/session-key": sessionKeyPkg.version,
   "@paystage/agentkit-provider": agentkitProviderPkg.version,
+  "@paystage/ask": askPkg.version,
 };
 
 /**
