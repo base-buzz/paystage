@@ -23,6 +23,7 @@
  *   node scripts/probe-unvisited-hosts.mjs                    # probe the tail and write the artefact
  *   node scripts/probe-unvisited-hosts.mjs --check            # offline: refuse an artefact out of step with the capture
  *   node scripts/probe-unvisited-hosts.mjs --hosts 100        # a stated, labelled sample (the artefact records it)
+ *   node scripts/probe-unvisited-hosts.mjs --reprobe-no-status # re-probe the rows whose status is null (#1357)
  *
  * `--check` never touches the network; it re-derives the population and refuses a stale artefact.
  * Exit 0 written/in step · 1 refused · 2 an input is unreadable.
@@ -30,7 +31,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
+import { PROBE_ATTEMPT_TIMEOUT_MS, fetchRecorded, recordOf } from "./lib/fetch-recording.mjs";
 import { classifyChallenge, readChallenge } from "./lib/challenge-reader.mjs";
 import { sampleRows } from "./lib/api-sample.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
@@ -40,6 +41,7 @@ const LISTINGS = join(ROOT, "apps/console/src/lib/listings.generated.json");
 const PROVIDERS = join(ROOT, "apps/console/src/lib/provider-resources.generated.json");
 const OUT = join(ROOT, "apps/console/src/lib/unvisited-probe.generated.json");
 const CHECK = process.argv.includes("--check");
+const REPROBE = process.argv.includes("--reprobe-no-status");
 
 const argValue = (name, fallback) => {
   const index = process.argv.indexOf(`--${name}`);
@@ -114,6 +116,7 @@ function derivePopulation(listings, providers) {
 async function probeTarget(target, probeDate) {
   const isPost = target.method === "POST";
   const readAt = new Date().toISOString();
+  const readOn = todayNz();
   const result = await fetchRecorded(target.url, {
     method: isPost ? "POST" : "GET",
     headers: {
@@ -135,9 +138,15 @@ async function probeTarget(target, probeDate) {
   const answered402 = result.status === 402;
   let failure = null;
   if (result.outcome === "not_found") failure = "page-listed path answered HTTP 404";
-  else if (result.outcome === "timeout") failure = `no answer within ${TIMEOUT_MS} ms after ${result.attempts} attempt(s)`;
-  else if (result.status === null) failure = `no HTTP status (${result.error ?? result.outcome})`;
-  else if (!answered402) failure = `answered HTTP ${result.status} with ${result.bytes} bytes, not a 402 challenge`;
+  else if (result.status === null) {
+    /** #1357 / R436: a no-answer row is dated, with its per-address cause beside it. */
+    const cause = [result.errorCode, result.errorAddress].filter(Boolean).join(" ");
+    const detail =
+      result.outcome === "timeout"
+        ? `timeout after ${result.attempts} attempt(s)${cause ? ` (${cause})` : ""}`
+        : `${result.error ?? result.outcome}${cause ? ` (${cause})` : ""}`;
+    failure = `no answer on ${readOn} — ${detail}`;
+  } else if (!answered402) failure = `answered HTTP ${result.status} with ${result.bytes} bytes, not a 402 challenge`;
   else if (parsed.accepts.length === 0) failure = `answered 402 without a readable accepts[] block (${result.bytes} bytes)`;
   else if (result.outcome !== "ok") failure = `${result.outcome}: ${result.error} (HTTP ${result.status}, ${result.bytes} bytes)`;
 
@@ -146,10 +155,15 @@ async function probeTarget(target, probeDate) {
     path: target.path,
     url: target.url,
     method: target.method,
-    readOn: probeDate,
+    readOn,
     readAt,
     ...recordOf(result),
     error: result.error ?? null,
+    errorCode: result.errorCode ?? null,
+    errorAddress: result.errorAddress ?? null,
+    cause: result.cause ?? null,
+    causes: result.causes ?? [],
+    attemptCauses: result.attemptCauses ?? [],
     challengeClass: classification.class,
     x402Version: parsed.version ?? null,
     acceptCount: Array.isArray(parsed.accepts) ? parsed.accepts.length : 0,
@@ -159,6 +173,9 @@ async function probeTarget(target, probeDate) {
     failure,
   };
 }
+
+const todayNz = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Auckland", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 async function runPool(items, worker, concurrency) {
   const results = new Array(items.length);
@@ -189,7 +206,7 @@ if (population.unclassified.length > 0) {
   fail(1, `unvisited-probe: ${population.unclassified.length} checked host(s) carry neither live true nor false — the buckets would not close`);
 }
 
-const probeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Auckland", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const probeDate = todayNz();
 
 function deriveArtefact(probes) {
   const probeByHost = new Map(probes.map((probe) => [probe.host, probe]));
@@ -222,6 +239,11 @@ function deriveArtefact(probes) {
           acceptCount: probe.acceptCount,
           unreachable: probe.unreachable,
           failure: probe.failure,
+          errorCode: probe.errorCode ?? null,
+          errorAddress: probe.errorAddress ?? null,
+          cause: probe.cause ?? null,
+          causes: probe.causes ?? [],
+          attemptCauses: probe.attemptCauses ?? [],
         },
       };
     }
@@ -241,6 +263,14 @@ function deriveArtefact(probes) {
     };
   });
 
+  return {
+    ...baseFromRows(rows, probeDate),
+    rows,
+  };
+}
+
+/** Derive coverage + probeSummary from any row set (used by the writer and the no-status re-probe). */
+function baseFromRows(rows, runDate, reprobe = null) {
   const probed = rows.filter((row) => row.probe !== null);
   const covered = {
     priced: rows.filter((row) => row.bucket === "priced").length,
@@ -255,10 +285,10 @@ function deriveArtefact(probes) {
     const key = probe.probe.status === null ? probe.probe.outcome : String(probe.probe.status);
     statusCounts[key] = (statusCounts[key] ?? 0) + 1;
   }
-
+  const noAnswerOn = reprobe?.on ?? runDate;
   return {
     schema: "paystage-unvisited-probe/v1",
-    probeDate,
+    probeDate: runDate,
     timeZone: "Pacific/Auckland",
     method:
       "One fetch per never-checked priced host at the first path its provider record lists; #788 fetchRecorded records status/bytes/attempts and #790 challenge-reader reads v1/v2. " +
@@ -303,11 +333,13 @@ function deriveArtefact(probes) {
       v1: probed.filter((probe) => probe.probe.challengeClass === "readable" && probe.probe.x402Version === 1).length,
       stalePath: split("stale_path"),
       parseFailure: split("parse_failure"),
-      unreachable: split("unreachable"),
+      /** #1357: "no answer on <date>" replaces a bare `unreachable` count. */
+      noAnswer: split("unreachable"),
+      noAnswerOn,
+      noAnswerLabel: `no answer on ${noAnswerOn}`,
       wrongState: split("wrong_state"),
       statusCounts,
     },
-    rows,
   };
 }
 
@@ -344,6 +376,104 @@ if (CHECK) {
   console.log(
     `unvisited-probe: in step — ${population.withPath.length} priced hosts with a listed path; ${population.never.length} never checked; ` +
       `probe date ${artefact.probeDate}; artefact closes`,
+  );
+  process.exit(0);
+}
+
+/**
+ * #1357 / R436: re-probe only the rows whose probe gave no HTTP status, with the shared 2 s
+ * per-address budget in `fetch-recording.mjs`. Every other row keeps its bytes; the summary's
+ * no-answer count is relabelled with the re-probe date and the answer rate for that dated set.
+ */
+if (REPROBE) {
+  if (!existsSync(OUT)) fail(1, `unvisited-probe: ${OUT} is missing — run node scripts/probe-unvisited-hosts.mjs first`);
+  const artefact = readJson(OUT, "committed artefact");
+  if (!Array.isArray(artefact?.rows)) fail(2, "unvisited-probe: the committed artefact has no rows to re-probe");
+  if (artefact?.population?.hostCount !== population.withPath.length) {
+    fail(1, "unvisited-probe: the artefact's population is out of step with the capture — run the full probe instead");
+  }
+  const noStatus = artefact.rows.filter((row) => row?.probe && row.probe.status === null);
+  if (noStatus.length === 0) {
+    console.error("unvisited-probe: no no-status probe row to re-probe — the artefact is unchanged");
+    process.exit(0);
+  }
+  const reprobeTargets = noStatus.map((row) => ({
+    row: { host: row.host },
+    provider: null,
+    url: row.url,
+    method: String(row.method || "GET").toUpperCase(),
+    path: row.path,
+  }));
+  console.error(
+    `unvisited-probe: re-probing ${reprobeTargets.length} no-status probe row(s) of the ${artefact.probeDate} probe with the ${PROBE_ATTEMPT_TIMEOUT_MS} ms per-address budget`,
+  );
+  const probed = await runPool(reprobeTargets, (target) => probeTarget(target, probeDate), CONCURRENCY);
+  const finishedAt = new Date().toISOString();
+  const reprobedOn = todayNz();
+  const byHost = new Map(probed.map((probe) => [probe.host, probe]));
+  const rows = artefact.rows.map((row) => {
+    const probe = byHost.get(row.host);
+    if (!probe) return row;
+    return {
+      ...row,
+      bucket: probe.bucket,
+      methodNote: `probe ${reprobedOn} NZDT (re-probed no-status row; original probe ${artefact.probeDate}): one fetch at the listed path through fetchRecorded`,
+      probe: {
+        readOn: probe.readOn,
+        readAt: probe.readAt,
+        status: probe.status,
+        bytes: probe.bytes,
+        attempts: probe.attempts,
+        elapsedMs: probe.elapsedMs,
+        outcome: probe.outcome,
+        challengeClass: probe.challengeClass,
+        x402Version: probe.x402Version,
+        acceptCount: probe.acceptCount,
+        unreachable: probe.unreachable,
+        failure: probe.failure,
+        errorCode: probe.errorCode ?? null,
+        errorAddress: probe.errorAddress ?? null,
+        cause: probe.cause ?? null,
+        causes: probe.causes ?? [],
+        attemptCauses: probe.attemptCauses ?? [],
+        reprobedOn,
+      },
+    };
+  });
+  const answered = probed.filter((probe) => Number.isInteger(probe.status)).length;
+  const reprobe = {
+    on: reprobedOn,
+    at: finishedAt,
+    source: `the ${probed.length} rows of the ${artefact.probeDate} probe whose status was null; every other row is unchanged`,
+    rowsProbed: probed.length,
+    answered,
+    noAnswer: probed.length - answered,
+    answerRate: probed.length === 0 ? 0 : answered / probed.length,
+    note:
+      "Re-probed with scripts/lib/fetch-recording.mjs at the shared 2 s per-address happy-eyeballs budget; " +
+      "err.cause.address is kept on every attempt. An answer here is an HTTP status on this date, not a verdict before it.",
+  };
+  const base = baseFromRows(rows, artefact.probeDate, reprobe);
+  const payload = { ...artefact, ...base, rows, reprobe };
+  if (payload.coverage.closes !== true) fail(1, "unvisited-probe: the three coverage buckets do not sum to the host count");
+  if (process.argv.includes("--dry-run")) {
+    console.log(
+      `unvisited-probe: re-probed ${probed.length} no-status rows on ${reprobedOn} · ${answered} answered (${((answered / probed.length) * 100).toFixed(1)}%) · ` +
+        `${probed.length - answered} no answer on ${reprobedOn} — dry run, nothing written`,
+    );
+    process.exit(0);
+  }
+  writeProvenArtefact({
+    path: OUT,
+    payload,
+    at: artefact.at,
+    sourceTotal: artefact.sourceTotal,
+    fetched: artefact.fetched,
+    label: "unvisited-probe",
+  });
+  console.log(
+    `unvisited-probe: re-probed ${probed.length} no-status rows on ${reprobedOn} · ${answered} answered (${((answered / probed.length) * 100).toFixed(1)}%) · ` +
+      `${probed.length - answered} no answer on ${reprobedOn} · wrote ${OUT}`,
   );
   process.exit(0);
 }
@@ -387,5 +517,6 @@ console.log(
   `unvisited-probe: wrote ${OUT} — ${payload.population.hostCount} priced hosts with a listed path · ` +
     `priced ${payload.coverage.priced} · sampled-reachable ${payload.coverage.sampledReachable} · checked-not-reachable ${payload.coverage.checkedNotReachable} · ` +
     `probed ${payload.population.probed} at listed paths on ${payload.probeDate} · ` +
-    `${payload.probeSummary.answered402} answered 402 (${payload.probeSummary.v2} v2, ${payload.probeSummary.v1} v1)`,
+    `${payload.probeSummary.answered402} answered 402 (${payload.probeSummary.v2} v2, ${payload.probeSummary.v1} v1) · ` +
+    `${payload.probeSummary.noAnswer} no answer on ${payload.probeSummary.noAnswerOn}`,
 );

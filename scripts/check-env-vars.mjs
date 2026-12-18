@@ -25,6 +25,14 @@ const INTERNAL = new Set([
   "CI", // set by the runner
   "GITHUB_ACTIONS", // set by the runner
   /**
+   * #1113 first-external-call alert: `GITHUB_REPOSITORY` and `GITHUB_API_URL` are supplied by the Actions
+   * runner to open and search the one issue per package; the test overrides `GITHUB_API_URL` to point at a
+   * local server. They are not deployment configuration a reader can set. (`GITHUB_TOKEN` and
+   * `ADMIN_FIXTURES` are documented in SECURITY.md, so they stay in the checked set.)
+   */
+  "GITHUB_REPOSITORY",
+  "GITHUB_API_URL",
+  /**
    * #498 test/ops overrides: these point the census checker at a fixture or a different copy of a source file. They are
    * not production configuration — nothing in the deployed app reads them — and the test that spawns the checker is the
    * only caller that needs them, so documenting them as settings would claim a knob no reader can use.
@@ -52,6 +60,12 @@ const INTERNAL = new Set([
    */
   "HOSTED_ENDPOINTS_FILE",
   /**
+   * #1243 takedown-register test/ops override: points the takedown reads at a JSON file instead of Supabase, so the
+   * route test can prove one endpoint answers 451 while another still answers 402. Like HOSTED_ENDPOINTS_FILE it is a
+   * local seam only; the deployed app never sets it and a reader cannot supply it to a production process.
+   */
+  "MINT_TAKEDOWNS_FILE",
+  /**
    * #1296 external-endpoint registry test/ops override: renders `/operators` with example registered (BYO) rows
    * without a database. Read-only and never set by the deployed app; a reader cannot supply it to production.
    */
@@ -66,6 +80,12 @@ const INTERNAL = new Set([
   "FAKE_NPM_MODE",
   "FAKE_NPM_VERSION",
   "FAKE_TARBALL",
+  /**
+   * #1183 private-manifest guard test override: points `check-private-published.mjs` at a temporary
+   * packages/ fixture so the test can serve a fake npm registry without touching the real tree. It is
+   * read only by that check and its test; the deployed app never sets it and a reader cannot supply it.
+   */
+  "PAYSTAGE_ROOT",
   /**
    * Developer-program screenshot/test fixture: renders the apps screen with example member and app rows so a
    * local build can be looked at without a sign-in. The deployed app never sets it; a reader cannot supply it.

@@ -1,0 +1,13 @@
+{
+  "schema": "paystage-market-concentration/v1",
+  "at": "2026-12-16",
+  "window": "7 days",
+  "source": "https://logicnodes.io/v1/observatory/providers",
+  "sourceFile": "docs/state/market-series.jsonl",
+  "providers": 5801,
+  "withTransfer": 4240,
+  "transfers7d": 3941661,
+  "top10Share": 0.6442106512964966,
+  "definition": "Top10Share is the sum of transfers7d for the ten providers with the most transfers7d divided by the sum of transfers7d across every provider in the capture.",
+  "deeperNote": "It is not income, not an x402 call count, and its unit is provider host records rather than wallets."
+}

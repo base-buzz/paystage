@@ -82,7 +82,7 @@ const problems = [];
  *
  * Emptying this list is the done-when of the bootstrap row.
  */
-const PENDING_BOOTSTRAP = new Set();
+const PENDING_BOOTSTRAP = new Set(["ask"]);
 
 // 1. The lists must agree with each other. Different orders are fine; different sets are not.
 const first = lists[0];

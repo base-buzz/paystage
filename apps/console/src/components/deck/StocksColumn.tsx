@@ -91,20 +91,25 @@ export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
       ) : (
         <>
           <ol className="deck-row-list" aria-label="Recent USDC settlements">
-            {rows.map((line) => (
-              <DeckRow
-                key={line.tx}
-                href={basescanTx(line.tx)}
-                primaryHref={basescanTx(line.tx)}
-                external
-                avatar={line.host ?? line.payee}
-                shape="square"
-                primary={`${line.amountUsd.toFixed(2)} USDC`}
-                secondary={`Base · ${line.provenance}${line.host ? ` · ${line.host}` : ""}`}
-                figures={[{ value: nzClock(line.at), figure: "settlement-time" }]}
-                label={`${line.amountUsd.toFixed(2)} USDC on Base, ${line.provenance}, settled ${nzStamp(line.at)}`}
-              />
-            ))}
+            {rows.map((line) => {
+              const secondary = `Base · ${line.provenance}${line.host ? ` · ${line.host}` : ""}`;
+              return (
+                <DeckRow
+                  key={line.tx}
+                  href={basescanTx(line.tx)}
+                  primaryHref={basescanTx(line.tx)}
+                  external
+                  avatar={line.host ?? line.payee}
+                  shape="square"
+                  mock={false}
+                  primary={`${line.amountUsd.toFixed(2)} USDC`}
+                  secondary={secondary}
+                  secondaryTitle={secondary}
+                  figures={[{ value: nzClock(line.at), figure: "settlement-time" }]}
+                  label={`${line.amountUsd.toFixed(2)} USDC on Base${line.host ? ` for ${line.host}` : ""}, ${line.provenance}, settled ${nzStamp(line.at)}`}
+                />
+              );
+            })}
           </ol>
           {/*
             The tape ends here, and the panel says so instead of leaving a void. A short tape (three settlements is a

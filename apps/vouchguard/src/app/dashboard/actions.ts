@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth";
-import { issuePass, pkpassReadiness, revokePass } from "@/lib/passes";
+import { issuePass, pkpassReadiness, revokePass, setPassCap } from "@/lib/passes";
 import { runtimeEnv } from "@/lib/runtime-env";
 
 /**
@@ -21,8 +21,10 @@ export async function issuePassAction(formData: FormData): Promise<void> {
   const result = await issuePass(session, {
     maxPerCallUsdc: formData.get("max_per_call_usdc"),
     maxPerDayUsdc: formData.get("max_per_day_usdc"),
+    maxTotalUsdc: formData.get("max_total_usdc"),
     expiresAt: formData.get("expires_at"),
     payees: formData.get("payees"),
+    allowedNetworks: formData.get("allowed_networks"),
     holderAddress: formData.get("holder_address"),
   });
 
@@ -40,6 +42,23 @@ export async function issuePassAction(formData: FormData): Promise<void> {
   redirect(
     `/dashboard?issued=${encodeURIComponent(result.pass.id)}&card=${card.ready ? "ready" : "unavailable"}`,
   );
+}
+
+/** Lower the lifetime cap on one of this session's passes (#1079). */
+export async function lowerPassCapAction(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) redirect("/signin?error=sign-in-required");
+  const id = typeof formData.get("id") === "string" ? String(formData.get("id")).trim() : "";
+  const result = await setPassCap(session, id, formData.get("max_total_usdc"));
+  const target = id ? `/dashboard/passes/${encodeURIComponent(id)}` : "/dashboard";
+  if (!result.ok) {
+    const params = new URLSearchParams({ error: result.reason });
+    if (result.detail) params.set("detail", result.detail);
+    redirect(`${target}?${params.toString()}`);
+  }
+  revalidatePath("/dashboard");
+  revalidatePath(target);
+  redirect(`${target}?updated=cap`);
 }
 
 /**

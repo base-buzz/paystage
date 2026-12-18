@@ -3,8 +3,10 @@ import { x402ResourceServer } from "@x402/hono";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import type { FacilitatorClient as CoreFacilitatorClient } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
+import { BatchSettlementEvmScheme, InMemoryChannelStorage, type ChannelStorage } from "@x402/evm/batch-settlement/server";
+import { BATCH_SETTLEMENT_ADDRESS } from "@x402/evm";
 import { createFacilitatorConfig } from "@coinbase/x402";
-import { withStaticSupported } from "./facilitator-cache.js";
+import { withBatchSettlementKind, withStaticSupported } from "./facilitator-cache.js";
 import type { MiddlewareHandler } from "hono";
 
 export interface FacilitatorAuth {
@@ -16,10 +18,20 @@ export interface X402Config {
   payTo: string;
   price: string;
   network: string;
-  /** When true the intel402 routes are not priced at all — the free preview (#intel402-free). */
-  freeIntel402?: boolean;
   facilitatorUrl: string;
   facilitatorAuth?: FacilitatorAuth;
+  /**
+   * Accept x402 `batch-settlement` alongside `exact`: one ERC-3009 deposit opens a channel and
+   * each call presents a cumulative EIP-712 voucher. On by default in the hosted app; direct
+   * middleware callers that omit it keep the exact-only surface.
+   */
+  batchSettlement?: boolean;
+  /** Receiver-authorizer address embedded in the channel config. Defaults to `payTo`. */
+  channelReceiverAuthorizer?: string;
+  /** Durable channel storage. Defaults to the scheme's in-memory storage (per app/isolate). */
+  channelStorage?: ChannelStorage;
+  /** Seconds before an uncooperative withdrawal can finalise. Defaults to the scheme minimum. */
+  channelWithdrawDelay?: number;
 }
 
 export interface FacilitatorClient {
@@ -71,12 +83,30 @@ export function buildResourceServer(
   // The supported-kinds answer comes from config, not from the facilitator. A burst of
   // cold isolates used to queue behind a discovery round trip and hit the 5s guard;
   // paying is unaffected because verify/settle still delegate to the real client.
-  const routed = facilitatorClient
+  const batchSettlement = cfg.batchSettlement === true;
+  const receiverAuthorizer = cfg.channelReceiverAuthorizer ?? cfg.payTo;
+  let routed: object = facilitatorClient
     ? client
-    : withStaticSupported(client as object, { network: cfg.network, scheme: "exact" });
+    : withStaticSupported(client as object, {
+        network: cfg.network,
+        scheme: "exact",
+        ...(batchSettlement ? { batchSettlement: { receiverAuthorizer } } : {}),
+      });
+  if (batchSettlement) {
+    routed = withBatchSettlementKind(routed, { network: cfg.network, receiverAuthorizer });
+  }
 
   const server = new x402ResourceServer(routed as never);
   server.register(cfg.network as `${string}:${string}`, new ExactEvmScheme());
+  if (batchSettlement) {
+    server.register(
+      cfg.network as `${string}:${string}`,
+      new BatchSettlementEvmScheme(cfg.payTo as `0x${string}`, {
+        storage: cfg.channelStorage ?? new InMemoryChannelStorage(),
+        ...(cfg.channelWithdrawDelay === undefined ? {} : { withdrawDelay: cfg.channelWithdrawDelay }),
+      }),
+    );
+  }
   return server;
 }
 
@@ -89,67 +119,104 @@ export function buildResourceServer(
  */
 const schemaBase = process.env.PAYSTAGE_PUBLIC_BASE ?? "https://api.paystage.xyz";
 
-function bazaarInfo(summary: string, bodySchema: Record<string, unknown>, outputSchema?: { name: string } & Record<string, unknown>) {
+type BazaarOutputSchema = { name: string; example: Record<string, unknown> } & Record<string, unknown>;
+
+/**
+ * The canonical Bazaar discovery extension, shaped for both the x402 facilitator and
+ * `@agentcash/discovery` (which the x402scan audit runs).
+ *
+ * The extension is `{ info, schema }` where `schema` is a JSON Schema that validates
+ * `info`. Both halves are required: `info` is the example declaration, and `schema` is
+ * what lets an indexer (and the facilitator's Ajv check) see the input and output shape.
+ * The previous `schema` was `{ type: "object", properties: {} }`, which made every paid
+ * route fail the audit with `SCHEMA_INPUT_MISSING` / `SCHEMA_OUTPUT_MISSING` even though
+ * the request schema was in `info`.
+ *
+ * Kept compact on purpose: `PAYMENT-REQUIRED` is base64-encoded into a header, and the
+ * header-size ceiling in `http.test.ts` (2,304 bytes) applies to every paid route. The
+ * verbose descriptions live in OpenAPI and at the `outputSchemaUrl` the challenge carries.
+ *
+ * The CDP validator's preflight flags a missing `info.output.example` (#1542), so each
+ * output schema carries a small illustrative `example` and the extension publishes it.
+ * To keep the verdict routes under 2,304 bytes, two redundant schema pieces were dropped:
+ * the wrapper `type: "object"` on `schema.properties.output` (the `info.output`
+ * properties still apply) and the root `required: ["input"]` (every `info` already
+ * carries `input`). `schema.properties.output.properties.example` is kept because the
+ * x402scan audit reads the output schema from that exact path.
+ */
+function bazaarExtension(input: {
+  method: "GET" | "POST";
+  outputSchema?: BazaarOutputSchema;
+}) {
+  const output = input.outputSchema;
+  const inputProperties: Record<string, Record<string, unknown>> =
+    input.method === "GET" ? { queryParams: {} } : { body: {} };
   return {
+    info: {
+      input: {
+        type: "http",
+        method: input.method,
+        ...(input.method === "POST" ? { bodyType: "json" } : {}),
+      },
+      ...(output
+        ? { output: { outputSchemaUrl: `${schemaBase}/schema/${output.name}`, example: output.example } }
+        : {}),
+    },
     /**
-     * The extension's own schema says `{ info, schema }` — and we only ever sent `info`, so **every one of our paid routes has been declaring a malformed bazaar
-     * extension**, which the middleware warns about on boot. Nobody noticed because a warning is not a failure; #612 is why it surfaced: the missing half is
-     * exactly where the answer's shape belongs.
+     * Only the properties the discovery audit reads are inlined. `PAYMENT-REQUIRED` is base64 in
+     * a header and #1283's second accept (batch-settlement) shares the 2,304-byte ceiling
+     * (#484/#494), so the request body lives at OpenAPI and the answer shape at `outputSchemaUrl`.
+     * The output example stays because the CDP validator's preflight requires it (#1542).
      */
-    bazaar: {
-      /**
-       * The extension's spec requires **both** `info` and `schema`; we only ever sent `info`, so every paid route has been declaring a malformed bazaar extension
-       * since the extension was added — warned on boot and never failed, which is why nobody saw it. `schema` describes the *request* the `info` advertises, and an
-       * empty object is the truthful one for the query-string intel402 routes.
-       */
-      schema: { type: "object", properties: {} },
-      info: {
+    schema: {
+      properties: {
         input: {
-          type: "http",
-          method: "POST",
-          bodyType: "json",
-          body: bodySchema,
+          properties: inputProperties,
         },
-        /**
-         * **The schema by reference (#612).** Inlined it pushed the challenge past the 2,048-byte header cap that #484/#494 exist to keep — 2,876 bytes measured — and
-         * a header nobody can send is not a published schema. So the challenge carries a URL a buyer can fetch before paying, and `GET /v1/schema/:name` serves the
-         * shape. The cap keeps its meaning and the buyer keeps the information.
-         */
-        output: outputSchema ? { type: "json", outputSchemaUrl: `${schemaBase}/schema/${outputSchema.name}` } : { type: "json" },
+        ...(output
+          ? {
+              output: {
+                properties: {
+                  example: {},
+                },
+              },
+            }
+          : {}),
       },
     },
+  };
+}
+
+function bazaarInfo(
+  _summary: string,
+  _bodyExample: Record<string, unknown>,
+  _bodySchema: Record<string, unknown>,
+  outputSchema?: BazaarOutputSchema,
+) {
+  return {
+    bazaar: bazaarExtension({ method: "POST", outputSchema }),
     /**
-     * Idempotency, advertised so a buyer can actually use it.
-     *
-     * The dedup logic shipped on 2026-11-19 — `paymentIdentifier` in preflight, seven tests, LIMITS 6b — and no buyer could reach it, because a challenge that does not declare the
-     * extension tells a client not to bother sending an id. A capability nobody is told about is not a capability.
-     *
-     * The declaration follows the x402 payment-identifier extension: the server advertises support here, the client sends a stable id with the payload, and a repeat of an id we have
-     * already judged returns `review` rather than a second approval.
+     * The payment-identifier extension (#327), declared so a buyer knows a retry with the same
+     * id is safe. Kept to the minimum fields the protocol needs: the description and ttl live in
+     * the docs and are too large for the two-accept challenge budget.
      */
-    "payment-identifier": {
-      required: false,
-      description:
-        "Send a stable id with a payment and retries of it are deduplicated: a second verdict for the same id inside ten minutes is review, not a second pay.",
-      ttl_seconds: 600,
-    },
-    // Human-readable summary shown by explorers that render it.
-    summary,
+    "payment-identifier": { required: false },
   };
 }
 
 /**
- * Compact descriptions are deliberate (#484): `PAYMENT-REQUIRED` must stay under 2,048
- * bytes (#494), and the verifier statement is worth more to a buyer than indexer prose that
- * repeats itself. Each field below still says what it is.
+ * Compact descriptions are deliberate (#484): `PAYMENT-REQUIRED` must stay under the header
+ * ceiling in `http.test.ts`, and the verifier statement is worth more to a buyer than indexer
+ * prose that repeats itself. This is the Bazaar input schema; the OpenAPI operation carries the
+ * longer descriptions (and the optional `agent_id` field, which is omitted here only to keep the
+ * challenge header under the ceiling).
  */
 const PAYMENT_BODY_SCHEMA = {
   type: "object",
   required: ["payment_required", "policy"],
   properties: {
-    payment_required: { type: "object", description: "Decoded x402 challenge" },
-    policy: { type: "object", description: "Spend policy" },
-    agent_id: { type: "string", description: "Optional agent id" },
+    payment_required: { type: "object" },
+    policy: { type: "object" },
   },
 };
 
@@ -166,6 +233,7 @@ const PAYMENT_BODY_SCHEMA = {
  */
 const VERDICT_OUTPUT_SCHEMA = {
   name: "verdict",
+  example: { v: 1 },
   type: "object",
   required: ["verdict", "reasons"],
   properties: {
@@ -179,6 +247,7 @@ const VERDICT_OUTPUT_SCHEMA = {
 
 const INTEL_OUTPUT_SCHEMA = {
   name: "intel402",
+  example: { notes: [] },
   type: "object",
   required: ["notes"],
   properties: {
@@ -211,6 +280,7 @@ const INTEL_OUTPUT_SCHEMA = {
  */
 const NZ_ENTITY_OUTPUT_SCHEMA = {
   name: "nz-entity",
+  example: { identity: {} },
   type: "object",
   required: ["identity", "freshness", "licence"],
   properties: {
@@ -237,6 +307,9 @@ const NZ_ENTITY_OUTPUT_SCHEMA = {
  */
 const GLEIF_ENTITY_OUTPUT_SCHEMA = {
   name: "gleif-entity",
+  example: {
+    lei: "00000000000000000000",
+  },
   type: "object",
   required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
   properties: {
@@ -258,44 +331,53 @@ const GLEIF_ENTITY_OUTPUT_SCHEMA = {
 };
 
 /**
- * A GET challenge. `bazaarInfo` above hardcodes `method: "POST"` because every earlier paid route
- * took a JSON body; this one takes `?id=` and must not advertise a body it does not accept.
+ * The outstanding-authorisations answer, published before payment. It returns the listed
+ * allowances and the policy's evaluation of each, so the challenge can name the shape
+ * without inlining two large objects.
+ */
+const OUTSTANDING_OUTPUT_SCHEMA = {
+  name: "outstanding-auths",
+  example: { listed: {} },
+  type: "object",
+  required: ["listed", "evaluated"],
+  properties: {
+    listed: { type: "object" },
+    evaluated: { type: "object" },
+  },
+};
+
+/**
+ * A GET challenge. The query input is an example in `info` and a schema in `schema`, so
+ * the indexer audit sees the query parameters instead of an empty schema.
  */
 function bazaarGetInfo(
-  summary: string,
-  queryParams: Record<string, unknown>,
-  outputSchema: { name: string } & Record<string, unknown>,
+  _summary: string,
+  _queryExample: Record<string, unknown>,
+  _querySchema: { properties: Record<string, unknown>; required?: string[] },
+  outputSchema: BazaarOutputSchema,
 ) {
   return {
-    bazaar: {
-      schema: { type: "object", properties: queryParams },
-      info: {
-        input: { type: "http", method: "GET", queryParams },
-        output: { type: "json", outputSchemaUrl: `${schemaBase}/schema/${outputSchema.name}` },
-      },
-    },
-    summary,
+    bazaar: bazaarExtension({ method: "GET", outputSchema }),
   };
 }
 
 const NZ_ENTITY_QUERY = {
   id: { type: "string", description: "13-digit NZBN, e.g. 9429036975273" },
 };
+const NZ_ENTITY_QUERY_EXAMPLE = { id: "9429036975273" };
 
 const GLEIF_ENTITY_QUERY = {
   name: { type: "string", description: "Company legal name, e.g. Microsoft Corporation" },
 };
+const GLEIF_ENTITY_QUERY_EXAMPLE = { name: "Microsoft Corporation" };
 
 /**
- * The intel402 routes take their input in the query string (`?host=`, `?c=`, `?calls=`), so the
- * body is empty. Declared as an object rather than omitted because the bazaar extension requires
- * an input descriptor, and an empty object is the true one.
+ * The intel402 routes take their input in the query string (`?host=`, `?c=`, `?calls=`), so
+ * the body example and body schema are both empty objects. The OpenAPI operation documents
+ * the query parameters; the Bazaar body schema truthfully says there is no JSON body.
  */
-const QUERY_ONLY_BODY = {
-  type: "object",
-  properties: {},
-  description: "No body; the input is in the query string (see the OpenAPI operation).",
-};
+const QUERY_ONLY_BODY_EXAMPLE = {};
+const QUERY_ONLY_BODY = { type: "object", properties: {} };
 
 /**
  * Who verifies the payment, by what key, under what terms, and where the result can be
@@ -329,7 +411,7 @@ export const VERIFIER_STATEMENT = {
   terms: "https://paystage.xyz/docs#verify",
   recheck: "https://api.paystage.xyz/runs/{id}?format=receipt",
   covers:
-    "authority, not delivery or quality: it checks the payment was authorised, not that what was bought was any good",
+    "authority not delivery or quality",
 } as const;
 
 /**
@@ -338,16 +420,69 @@ export const VERIFIER_STATEMENT = {
  * USDC rather than the default 2,000. The shape is deliberately identical: a client that already
  * parses one Payment-Required header parses these without a second code path.
  */
-function paymentOption(cfg: X402Config, price: string = cfg.price) {
+function paymentOption(cfg: X402Config, price: string = cfg.price, paymentFlow?: "upfront") {
   return {
     scheme: "exact",
     price,
     network: cfg.network,
     payTo: cfg.payTo,
-    extra: { verifier: VERIFIER_STATEMENT },
+    extra: {
+      verifier: VERIFIER_STATEMENT,
+      /**
+       * x402 v2's default `authorization` flow is verify -> resource -> settle. That lets a
+       * replayed or concurrent signature execute a side-effectful handler before the second
+       * settlement is refused on chain (#1525). Side-effectful routes opt into the protocol's
+       * `upfront` flow, which settles before the handler runs; a used signature is then
+       * rejected by the facilitator before the resource can execute a second time.
+       */
+      ...(paymentFlow === "upfront" ? { paymentFlow: "upfront" } : {}),
+    },
   };
 }
 
+/**
+ * The batch-settlement option: the same price paid per call, settled as a cumulative voucher
+ * against one deposit channel. `minDeposit`, `receiverAuthorizer` and `withdrawDelay` are filled
+ * by the server scheme; `channel` names the on-chain batch-settlement contract so the challenge
+ * itself tells a buyer where the deposit channel lives.
+ */
+function batchPaymentOption(cfg: X402Config, price: string = cfg.price) {
+  return {
+    scheme: "batch-settlement",
+    price,
+    network: cfg.network,
+    payTo: cfg.payTo,
+    extra: {
+      verifier: VERIFIER_STATEMENT,
+      channel: BATCH_SETTLEMENT_ADDRESS,
+    },
+  };
+}
+
+/**
+ * Every accept a paid route offers: the exact option, plus the batch-settlement option when the
+ * app accepts it. A route that must settle before its handler passes `paymentFlow: "upfront"`;
+ * the batch-settlement scheme advertises only the `authorization` flow, so its option keeps the
+ * scheme default (the cumulative voucher is what prevents a second charge for the same call).
+ */
+function paymentOptions(cfg: X402Config, price: string = cfg.price, paymentFlow?: "upfront") {
+  const exact = paymentOption(cfg, price, paymentFlow);
+  return cfg.batchSettlement === true ? [exact, batchPaymentOption(cfg, price)] : [exact];
+}
+
+/**
+ * Paid routes whose handler writes state or has an external effect. They settle before the
+ * handler runs (`extra.paymentFlow = "upfront"`), so a replay cannot repeat the effect even
+ * when it reaches another isolate that does not share the #978 in-memory replay store.
+ *
+ * `POST /v1/paid/evaluate_mcp_payment` forwards to the canonical evaluation and writes the same
+ * evidence bundle; `POST /v1/intel402/seller` records a paid-demand row.
+ */
+export const SIDE_EFFECTFUL_PAID_ROUTES = [
+  "POST /v1/paid/evaluate_mcp_payment",
+  "POST /v1/evaluate_mcp_payment",
+  "POST /v1/intel402/seller",
+] as const;
 /**
  * The paid-only alias (#150).
  *
@@ -360,16 +495,24 @@ export const PAID_ALIAS = "/v1/paid/evaluate_mcp_payment";
 export function buildRoutesConfig(cfg: X402Config) {
   return {
     [`POST ${PAID_ALIAS}`]: {
-      accepts: [paymentOption(cfg)],
+      accepts: paymentOptions(cfg, cfg.price, "upfront"),
       description: "Paid-only alias",
-      mimeType: "application/json",
-      extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA, VERDICT_OUTPUT_SCHEMA),
+      extensions: bazaarInfo(
+        "Sign this payment?",
+        { payment_required: {}, policy: {} },
+        PAYMENT_BODY_SCHEMA,
+        VERDICT_OUTPUT_SCHEMA,
+      ),
     },
     "POST /v1/evaluate_mcp_payment": {
-      accepts: [paymentOption(cfg)],
-      description: "Evaluate an MCP payment",
-      mimeType: "application/json",
-      extensions: bazaarInfo("Sign this payment?", PAYMENT_BODY_SCHEMA, VERDICT_OUTPUT_SCHEMA),
+      accepts: paymentOptions(cfg, cfg.price, "upfront"),
+      description: "Evaluate MCP payment",
+      extensions: bazaarInfo(
+        "Sign this payment?",
+        { payment_required: {}, policy: {} },
+        PAYMENT_BODY_SCHEMA,
+        VERDICT_OUTPUT_SCHEMA,
+      ),
     },
     /**
      * intel402 (#594): three separately priced routes served on this host because intel402.xyz is
@@ -378,71 +521,84 @@ export function buildRoutesConfig(cfg: X402Config) {
      * route that will quote the wrong price.
      */
     /**
-     * Free preview (#intel402-free, 2026-12-03): with the switch on, the three routes are **not in the price table at all**, so the payment middleware
-     * never issues a 402 and the handler answers normally. That is deliberately not "charge zero": a zero-priced route still writes a receipt a client
-     * would have to reason about, and the free path is meant to be the plain answer.
+     * Free preview (#intel402-free): the three routes stay in the price table even while the
+     * preview is on, so an unpaid probe with no query still receives 402 (an indexer can only
+     * index a route that answers a challenge). `intel402FreeMiddleware` labels and meters the
+     * valid preview calls and sets `paystageFree` to skip the gate for them; paid calls now go
+     * through the gate, which is what lets a settled call index the route while the preview runs.
      */
-    ...(cfg.freeIntel402 ? {} : {
     "POST /v1/intel402/seller": {
-      accepts: [paymentOption(cfg, "$0.02")],
-      description: "What is this seller?",
-      mimeType: "application/json",
-      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      accepts: paymentOptions(cfg, "$0.02", "upfront"),
+      description: "Seller lookup",
+      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
     },
     "POST /v1/intel402/category": {
-      accepts: [paymentOption(cfg, "$0.03")],
+      accepts: paymentOptions(cfg, "$0.03"),
       description: "What does this category cost?",
-      mimeType: "application/json",
-      extensions: bazaarInfo("What does this category cost, and is it alive?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      extensions: bazaarInfo(
+        "What does this category cost, and is it alive?",
+        QUERY_ONLY_BODY_EXAMPLE,
+        QUERY_ONLY_BODY,
+        INTEL_OUTPUT_SCHEMA,
+      ),
     },
     "POST /v1/intel402/cost": {
-      accepts: [paymentOption(cfg, "$0.01")],
-      description: "What will N calls cost versus the category median?",
-      mimeType: "application/json",
-      extensions: bazaarInfo("What will N calls cost here versus the category median?", QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      accepts: paymentOptions(cfg, "$0.01"),
+      description: "What will N calls cost?",
+      extensions: bazaarInfo(
+        "What will N calls cost here versus the category median?",
+        QUERY_ONLY_BODY_EXAMPLE,
+        QUERY_ONLY_BODY,
+        INTEL_OUTPUT_SCHEMA,
+      ),
     },
-    }),
     /**
      * The MBIE-derived record. It is in the x402 route table so the challenge is real, but the
      * route itself answers 503 until `MBIE_PUBLISH_APPROVED=true`; that gate runs before this
      * middleware. The price is exactly $0.05, i.e. 50,000 atomic USDC.
      */
     "GET /v1/nz/entity": {
-      accepts: [paymentOption(cfg, "$0.05")],
+      accepts: paymentOptions(cfg, "$0.05"),
       description: "One MBIE-derived NZ business entity record",
-      mimeType: "application/json",
-      extensions: bazaarGetInfo("What is this NZ business?", NZ_ENTITY_QUERY, NZ_ENTITY_OUTPUT_SCHEMA),
+      extensions: bazaarGetInfo(
+        "What is this NZ business?",
+        NZ_ENTITY_QUERY_EXAMPLE,
+        { properties: NZ_ENTITY_QUERY, required: ["id"] },
+        NZ_ENTITY_OUTPUT_SCHEMA,
+      ),
     },
     /**
      * The GLEIF name resolver (#731). $0.05 per *resolved* entity, the same price and shape as the
      * other single-record lookup. `not_found`, `ambiguous` and `upstream_unavailable` are answered
      * by the pre-payment middleware, so an unpaid request to an unresolvable name gets a named
-     * refusal rather than a 402 for an answer that does not exist.
+     * refusal rather than a 402 for an answer that does not exist. A missing/malformed query is
+     * answered after the gate, so a bare unpaid probe still receives the 402 challenge.
      */
     "GET /v1/gleif/entity": {
-      accepts: [paymentOption(cfg, "$0.05")],
-      description: "Resolve a company name to its LEI, jurisdiction and ultimate parent",
-      mimeType: "application/json",
+      accepts: paymentOptions(cfg, "$0.05"),
+      description: "Resolve a company name to its LEI",
       extensions: bazaarGetInfo(
         "Who is this legal entity?",
-        GLEIF_ENTITY_QUERY,
+        GLEIF_ENTITY_QUERY_EXAMPLE,
+        { properties: GLEIF_ENTITY_QUERY, required: ["name"] },
         GLEIF_ENTITY_OUTPUT_SCHEMA,
       ),
     },
     "POST /v1/evaluate_outstanding_auths": {
-      accepts: [paymentOption(cfg)],
+      accepts: paymentOptions(cfg),
       description: "Evaluate EIP-3009 auths",
-      mimeType: "application/json",
       extensions: bazaarInfo(
         "Which outstanding EIP-3009 authorisations need attention?",
+        { auths: [], policy: {} },
         {
           type: "object",
           required: ["auths", "policy"],
           properties: {
-            auths: { type: "array", description: "Outstanding authorisations to evaluate" },
-            policy: { type: "object", description: "The spend policy to evaluate them against" },
+            auths: { type: "array" },
+            policy: { type: "object" },
           },
         },
+        OUTSTANDING_OUTPUT_SCHEMA,
       ),
     },
   };
