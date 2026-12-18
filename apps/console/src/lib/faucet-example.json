@@ -1,0 +1,8 @@
+{
+  "url": "https://sepolia.api.paystage.xyz/faucet",
+  "network": "Base Sepolia",
+  "amountUsdc": "0.5",
+  "perAddressHours": 24,
+  "addressPlaceholder": "0xYOUR_ADDRESS",
+  "curl": "curl -s https://sepolia.api.paystage.xyz/faucet -d '{\"address\":\"0xYOUR_ADDRESS\"}'"
+}

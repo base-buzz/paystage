@@ -61,7 +61,7 @@ describe("find the oldest claimable row by filing time (#1167)", () => {
 
   it("the live query selects filed_at and the panels no longer claim it is absent", () => {
     const lib = readFileSync(new URL("../src/lib/admin-queue.ts", import.meta.url), "utf8");
-    expect(lib).toContain("select=id,title,gate,claimed_by,lease_expires_at,filed_at");
+    expect(lib).toContain("select=id::text,title,gate,claimed_by,lease_expires_at,filed_at");
     const tab = readFileSync(new URL("../src/components/admin/tabs/QueueTab.tsx", import.meta.url), "utf8");
     expect(tab).not.toContain("no filed timestamp");
     expect(tab).not.toContain("no filed/created timestamp");

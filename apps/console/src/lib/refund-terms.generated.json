@@ -1,0 +1,137 @@
+{
+  "schema": "paystage.refund-terms.v1",
+  "documentPath": "/.well-known/x402-refund",
+  "keysPath": "/.well-known/x402-refund-keys.json",
+  "generatedAt": "2026-12-14T21:50:00.000Z",
+  "source": "scripts/gen-refund-terms.mjs",
+  "method": "Read-only HTTPS GET to /.well-known/x402-refund on each host in directory.generated.json, one request per host, bounded timeout 8s, redirects not followed. A host counts as published only when the response is JSON and schema, ES256 signature against /.well-known/x402-refund-keys.json on the same host and host scope all verify. No funds are held; a published term is an unsecured seller promise, not backing.",
+  "population": 30,
+  "probed": 30,
+  "published": 0,
+  "notPublished": 28,
+  "invalid": 0,
+  "unreadable": 2,
+  "probes": {
+    "agent.pocket.network": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "agent402.tools": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "agents.dyoeway.org": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "api.agents-trust.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "api.arkm.com": {
+      "status": "unreadable",
+      "reason": "document endpoint returned HTTP 405"
+    },
+    "api.clawfetch.ai": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "api.exa.ai": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "api.kadec0.xyz": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "api.linkedpanda.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "api.sitecheck-api.workers.dev": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "api.solenrich.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "api.zerion.io": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "automaton-tx-explainer.vercel.app": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "ax1-new.vercel.app": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "blockrun.ai": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "console.ax1.vc": {
+      "status": "unreadable",
+      "reason": "document endpoint returned HTTP 307"
+    },
+    "glim.sh": {
+      "status": "not-published",
+      "reason": "endpoint answered 200 with non-JSON body (text/html; charset=utf-8) — no promise published"
+    },
+    "keyring-agent.blockchhub.link": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "keywords.duoleads.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "ladyfortunalx402.vercel.app": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "shopperpulse.theaslangroupllc.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "stableenrich.dev": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "stormstation247.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "win.oneshotagent.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "www.api-xpay.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "x402.clashofcoins.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "x402.ottoai.services": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "x402.sniperx.fun": {
+      "status": "not-published",
+      "reason": "endpoint answered 200 with non-JSON body (text/html) — no promise published"
+    },
+    "x402.tbs-digital.com": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    },
+    "x402.twit.sh": {
+      "status": "not-published",
+      "reason": "HTTP 404"
+    }
+  },
+  "terms": {}
+}

@@ -66,7 +66,7 @@ describe("the Prospects tab renders the conversion count across the 106", () => 
       ownWalletAddresses: 11,
     });
 
-    const html = renderToStaticMarkup(await ProspectsPage());
+    const html = renderToStaticMarkup(await ProspectsPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain('data-conversion-count="1"');
     expect(html).toContain('data-conversion-total="106"');
     expect(html).toContain("1 of 106");
@@ -98,7 +98,7 @@ describe("the Prospects tab renders the conversion count across the 106", () => 
       ownWalletAddresses: 11,
     });
 
-    const html = renderToStaticMarkup(await ProspectsPage());
+    const html = renderToStaticMarkup(await ProspectsPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("data-conversion-unreadable");
     expect(html).toContain("External paid calls were not read: the source did not answer.");
     expect(html).not.toContain("0 of 106");

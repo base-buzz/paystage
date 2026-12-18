@@ -12,6 +12,9 @@ import { conversionSourceSentence, formatConversionTimestamp } from "@/lib/prosp
  * The header is two lines and the table starts immediately: the page is a tool, not a brochure. Search, filters and sorting live in the
  * client table (it scrolls, so a full page reload would lose the position), and every filter writes the URL so a view can be shared.
  *
+ * The URL filters (`category`, `product`, …) are read on the server and handed to the table as its initial state, so a link from
+ * `/products` lands on the filtered table rather than flashing the whole 106 and wiping the query string.
+ *
  * The mint-conversion strip (#1244) reports state, never a ranking: endpoints minted (wrapped or uploaded), whether the 402 is live on
  * an HTTP probe, paid calls from a wallet we do not control, and the last such call. The total conversion count across all 106 is
  * rendered here, while each row carries its own state from the same read.
@@ -23,12 +26,25 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function ProspectsPage() {
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function listParam(value: string | string[] | undefined): string[] {
+  if (value === undefined) return [];
+  return (Array.isArray(value) ? value : [value]).filter(Boolean);
+}
+
+function stringParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return value[0] ?? "";
+  return value ?? "";
+}
+
+export default async function ProspectsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const params = await searchParams;
+  const minPayers = Number(stringParam(params.minPayers)) || 0;
   const [total, hosts] = await Promise.all([countProspects(), prospectHosts()]);
   const conversion = hosts ? await readProspectConversion(hosts) : null;
   const summary = conversion?.summary ?? null;
   const sourceSentence = summary ? conversionSourceSentence(summary) : null;
-
   return (
     <main>
       <h1 className="admin-title">
@@ -109,7 +125,14 @@ export default async function ProspectsPage() {
         Potential revenue is not estimated yet: it needs a buyer count per prospect, which arrives with the demand log (#696). Nothing here
         guesses one.
       </p>
-      <ProspectsTable />
+      <ProspectsTable
+        initialQuery={stringParam(params.q)}
+        initialCategories={listParam(params.category)}
+        initialProduct={stringParam(params.product)}
+        initialVerdicts={listParam(params.verdict)}
+        initialEases={listParam(params.ease)}
+        initialMinPayers={minPayers}
+      />
     </main>
   );
 }

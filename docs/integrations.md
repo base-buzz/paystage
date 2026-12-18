@@ -28,7 +28,7 @@ works.
 | | status |
 |---|---|
 | `@paystage/x402-guard`, `@paystage/preflight` | published on npm; the guard is the one line in the README |
-| `@paystage/agentkit-provider` | **in this repo, `private: true`** until it publishes; AgentKit is an optional peer so it never lands in a default install |
+| `@paystage/agentkit-provider` | published on npm; AgentKit is an optional peer so it never lands in a default install |
 | `integrations/vapi`, `integrations/clawrouter` | in this repo, not published — wrappers you can read, copy or ask us to publish |
 
 None of the three is a fork, and none patches a dependency. That is deliberate: a fork is maintenance we would owe forever, and a patch is a bug we would
