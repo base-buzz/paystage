@@ -53,7 +53,7 @@ function BenchmarkCard({ row }: { row: MarketBenchmark }) {
             </>
           ) : null}
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-ink/70">
+        <p className="mt-1 text-xs leading-relaxed text-ink/70">
           <a className="block break-words underline decoration-ink/20 underline-offset-2" href={row.url}>
             {row.url}
           </a>
@@ -88,7 +88,7 @@ function WallTerm({ term }: { term: ResaleWallTerm }) {
           </>
         ) : null}
       </p>
-      <p className="mt-1 text-[11px] leading-relaxed text-ink/70">
+      <p className="mt-1 text-xs leading-relaxed text-ink/70">
         <a className="block break-words underline decoration-ink/20 underline-offset-2" href={term.url}>
           {term.url}
         </a>
