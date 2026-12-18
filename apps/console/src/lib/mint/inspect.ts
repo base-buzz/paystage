@@ -15,9 +15,11 @@ import {
   validateUrl,
   type HostResolver,
 } from "./url-guard";
+import { INSPECT_MAX_BYTES } from "./limits";
+
+export { INSPECT_MAX_BYTES };
 
 export const INSPECT_TIMEOUT_MS = 5_000;
-export const INSPECT_MAX_BYTES = 256 * 1024;
 export const INSPECT_MAX_REDIRECTS = 3;
 const SURFACE_TIMEOUT_MS = 3_000;
 const MAX_TITLE_LENGTH = 300;

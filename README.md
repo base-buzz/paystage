@@ -544,6 +544,7 @@ tools it bundles.
 - GitHub: https://github.com/base-buzz/paystage
 - npm: https://www.npmjs.com/org/paystage
 - Machine-readable: https://paystage.xyz/llms.txt
+- Drop-in AGENTS.md block: https://paystage.xyz/agents.md
 
 ## Development
 

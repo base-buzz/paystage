@@ -202,6 +202,7 @@ access table: ${m.repository}/blob/main/SECURITY.md.
 ## Machine surfaces
 
 - \`/llms.txt\` — short map (this file's summary).
+- \`/agents.md\` — drop-in AGENTS.md block for agents about to sign an x402 payment. A routing instruction, not a guarantee.
 - \`/llms-full.txt\` — this file.
 - \`/.well-known/paystage.json\` — JSON manifest with versions and access facts.
 - \`https://api.paystage.xyz/SKILL.md\` — what the hosted checks are for, as a single markdown skill description.
