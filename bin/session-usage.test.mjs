@@ -163,6 +163,56 @@ describe("extractSessionUsage", () => {
     assert.equal(session.usage.length, 1);
     assert.equal(session.usage[0].seq, 2);
   });
+
+  test("an inline usage event with the documented top-level record shape covers its call", () => {
+    const events = [
+      { type: "session", id: "session-top-level-inline", version: 4 },
+      { type: "step/start", seq: 1, time: 1000, data: { turn: 1, step: 1 } },
+      {
+        type: "assistant/message",
+        seq: 2,
+        time: 2000,
+        data: {
+          turn: 1,
+          step: 1,
+          message: { role: "assistant", content: [], source: { kind: "model", provider: "opengateway", model: "m" } },
+          usage: { inputTokens: 100, outputTokens: 10, totalTokens: 160, cacheReadTokens: 50 },
+        },
+      },
+      {
+        type: "usage",
+        v: 1,
+        at: "2026-12-14T01:00:02.000Z",
+        session: "session-top-level-inline",
+        seq: 2,
+        turn: 1,
+        step: 1,
+        provider: "opengateway",
+        model: "m",
+        prompt_tokens: 150,
+        prompt_cache_hit_tokens: 50,
+        prompt_cache_write_tokens: 0,
+        completion_tokens: 10,
+        total_tokens: 160,
+        latency_ms: 1000,
+        first_token_ms: null,
+      },
+    ];
+    const session = extractSessionUsage(events, { session: "session-top-level-inline" });
+    assert.equal(session.inline.length, 1);
+    assert.equal(session.usage.length, 1);
+    assert.equal(session.usage[0].seq, 2);
+    assert.equal(session.usage[0].prompt_tokens, 150);
+    assert.equal(session.usage[0].latency_ms, 1000);
+
+    const work = tempDir();
+    const dir = join(work, "session-top-level-inline");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "session.v4.jsonl"), events.map((event) => JSON.stringify(event)).join("\n") + "\n");
+    const checked = checkSessions(work);
+    assert.deepEqual(checked.problems, []);
+    assert.equal(checked.usageEvents, 1);
+  });
 });
 
 describe("summarizeUsage", () => {

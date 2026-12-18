@@ -44,7 +44,8 @@ One JSON object per line in `usage.v1.jsonl`, beside the session's
 
 `type` is exactly `usage`. A log that already carries an inline `{"type":"usage"}` event
 (a future harness) covers its call without a companion file; the reader prefers the inline
-record and the check accepts either.
+record and the check accepts either. An inline event may nest that record under `data` (like
+other harness events) or carry the same top-level shape as the companion file.
 
 ## Commands
 

@@ -236,8 +236,9 @@ export function extractSessionUsage(events, { session, path = null } = {}) {
       continue;
     }
     if (event.type === USAGE_EVENT_TYPE || event.type.startsWith("plugin:") && event.type.endsWith("/usage")) {
-      const data = event.data;
-      if (!data || typeof data !== "object") continue;
+      // An inline event may nest its record under `data` (like other harness events) or
+      // carry the documented top-level record shape used by the companion file.
+      const data = event.data && typeof event.data === "object" ? event.data : event;
       const normalized = {
         prompt_tokens: nonNegativeInteger(data.prompt_tokens),
         prompt_cache_hit_tokens: nonNegativeInteger(data.prompt_cache_hit_tokens) ?? 0,
