@@ -28,6 +28,11 @@ The method, the populations and the limits: ${boardUrl("/method")}
 
 ${pages}
 
+## Free APIs
+
+- ${boardUrl("/directory.json")} — the checked-seller directory as JSON, schema \`x402-merchant-directory/v1\`: host, resource, price, method, chain, payee, verified dates, and x402scan demand when it has one.
+- ${boardUrl("/lists")} — the deny lists the evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain Base blacklist): every address with its source and retrieval date. Send \`Accept: application/json\` (or \`?format=json\`) for the same rows as JSON.
+
 ## Add a project
 
 A place cannot be bought. Add an origin through the public issue template: ${BOARD_SITE.issueTemplate}

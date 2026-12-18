@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { historyBasis, type MintKind } from "@/lib/mint/kind";
+import { MINT_TEMPLATES } from "@/lib/mint/templates";
 
 /**
  * The wizard, in two steps and no more: paste a source, then mint what we saw.
@@ -69,11 +70,20 @@ function formatMicroUsd(micros: number): string {
 
 export function MintWizard() {
   const router = useRouter();
+  const sourceInput = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
+  const [payTo, setPayTo] = useState("");
   const [kind, setKind] = useState<MintKind>("current");
   const [busy, setBusy] = useState<"inspect" | "mint" | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function fillTemplate(templateUrl: string) {
+    setUrl(templateUrl);
+    setQuote(null);
+    setError(null);
+    sourceInput.current?.focus();
+  }
 
   async function inspect(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,7 +118,7 @@ export function MintWizard() {
       const response = await fetch("/api/mint", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url, kind }),
+        body: JSON.stringify(payTo.trim() ? { url, kind, pay_to: payTo.trim() } : { url, kind }),
       });
       const payload = (await response.json()) as
         | { ok: true; id: string; receiptUrl: string }
@@ -127,13 +137,42 @@ export function MintWizard() {
 
   return (
     <div className="mt-10">
-      <form className="max-w-2xl" onSubmit={inspect}>
+      <section className="max-w-2xl" aria-labelledby="templates-heading">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-sm font-semibold text-ink" id="templates-heading">
+            Template URLs
+          </h2>
+          <p className="text-xs text-ink/55">Working public APIs, no key — click one to fill the source field.</p>
+        </div>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {MINT_TEMPLATES.map((template) => (
+            <li key={template.id}>
+              <button
+                className="h-full w-full rounded-xl border border-[color:var(--lp-line)] bg-[color:var(--lp-surface)] p-3 text-left transition hover:border-[color:var(--lp-mint)] focus-visible:border-[color:var(--lp-mint)]"
+                data-template-url={template.url}
+                onClick={() => fillTemplate(template.url)}
+                type="button"
+              >
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-sm font-semibold text-ink">{template.label}</span>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink/45">{template.source}</span>
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/60">{template.what}</span>
+                <code className="mt-2 block break-all rounded-md border border-[color:var(--lp-line)] bg-black/15 px-2 py-1 font-mono text-[11px] leading-snug text-ink/55">{template.url}</code>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <form className="mt-8 max-w-2xl" onSubmit={inspect}>
         <label className="block text-sm font-medium text-ink/80" htmlFor="source-url">
           Source URL
         </label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
             className={FIELD}
+            ref={sourceInput}
             id="source-url"
             name="url"
             type="url"
@@ -154,6 +193,25 @@ export function MintWizard() {
             {busy === "inspect" ? "Inspecting…" : "Inspect this URL"}
           </button>
         </div>
+        <label className="mt-6 block max-w-2xl text-sm font-medium text-ink/80" htmlFor="pay-to">
+          Payout address (optional)
+        </label>
+        <input
+          className={FIELD}
+          id="pay-to"
+          name="pay_to"
+          type="text"
+          inputMode="text"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="0x… — leave blank to use the deployment default"
+          value={payTo}
+          onChange={(event) => setPayTo(event.target.value)}
+        />
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink/55">
+          A 0x-prefixed 20-byte address on Base where you receive the USDC. Leave blank to use this deployment&rsquo;s
+          default payTo; the 402 challenge and the receipt name whichever address is used.
+        </p>
         <fieldset className="mt-6 max-w-2xl">
           <legend className="text-sm font-medium text-ink/80">This dataset is</legend>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -234,11 +292,11 @@ export function MintWizard() {
             </h2>
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[11rem_1fr]">
               <dt className="text-ink/55">Final URL</dt>
-              <dd className="break-all font-mono text-ink/85">{quote.inspection.finalUrl}</dd>
+              <dd className="min-w-0 break-words font-mono text-ink/85">{quote.inspection.finalUrl}</dd>
               <dt className="text-ink/55">HTTP status</dt>
               <dd className="font-mono text-ink/85">{quote.inspection.status}</dd>
               <dt className="text-ink/55">Content type</dt>
-              <dd className="break-all font-mono text-ink/85">
+              <dd className="min-w-0 break-words font-mono text-ink/85">
                 {quote.inspection.contentType ? (
                   <span className="whitespace-nowrap">{quote.inspection.contentType}</span>
                 ) : (
@@ -308,7 +366,12 @@ export function MintWizard() {
             </h2>
             <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
               <dt className="text-ink/55">Payment goes to</dt>
-              <dd className="break-all font-mono text-ink/85">{quote.payTo}</dd>
+              <dd className="min-w-0 break-words font-mono text-ink/85">
+                {payTo.trim() || quote.payTo}
+                <span className="mt-1 block font-sans text-xs text-ink/55">
+                  {payTo.trim() ? "Your payout address (seller-supplied)." : "Deployment default (no seller address supplied)."}
+                </span>
+              </dd>
               <dt className="text-ink/55">Endpoint</dt>
               <dd className="text-ink/85">
                 A registered hosted 402 on this Worker; the URL is assigned at mint and printed on the receipt.

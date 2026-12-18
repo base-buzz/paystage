@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -53,6 +54,14 @@ describe("hosted endpoint listings", () => {
     const html = renderToStaticMarkup(createElement(OperatorsView, { rows: [] }));
     expect(html).toContain("No hosted endpoints are registered yet");
     expect(html).not.toContain("<li");
+  });
+
+  it("loads the shared landing stylesheet so the site header lays out in one row", () => {
+    // #1243 vision pass: without landing.css the global header stacked the nav, ⋯ menu and wallet into four lines.
+    const page = readFileSync(new URL("../src/app/operators/page.tsx", import.meta.url), "utf8");
+    expect(page).toContain('import "../landing.css";');
+    const newPage = readFileSync(new URL("../src/app/operators/new/page.tsx", import.meta.url), "utf8");
+    expect(newPage).toContain('import "../../landing.css";');
   });
 });
 
