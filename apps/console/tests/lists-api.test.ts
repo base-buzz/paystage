@@ -15,10 +15,10 @@ import { LISTS } from "@/lib/lists.generated";
  */
 describe("/lists JSON", () => {
   it("serves the same manifest the page renders", async () => {
-    const response = GET();
+    const response = await GET();
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
-    expect(response.headers.get("vary")).toBe("Accept");
+    expect(response.headers.get("vary")).toBe("Accept, Authorization");
 
     const body = await response.json();
     expect(body.schema).toBe("paystage-deny-lists/v1");

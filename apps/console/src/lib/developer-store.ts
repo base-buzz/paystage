@@ -238,6 +238,27 @@ export async function revokeAppRecord(input: {
   return { ok: true, value: publicApp(updated.row) };
 }
 
+/**
+ * Record one keyed call (#1631, used by the 402board keyed feed #1637).
+ *
+ * One row names the account, the key prefix, the path, method, status, decision and UTC time —
+ * never an IP, user agent or contact detail. The caller logs a failure and the keyed call still answers.
+ */
+export async function recordAccountUsage(record: {
+  account_id: string;
+  key_prefix: string;
+  path: string;
+  method: string;
+  status: number;
+  decision: string;
+  occurred_at: string;
+}): Promise<StoreResult<typeof record>> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+  const res = await insertRow<typeof record>(USAGE_TABLE, record);
+  if (!res.ok) return fail(res.reason);
+  return { ok: true, value: res.row };
+}
+
 /** Recent usage rows for an account, newest first. The dashboard layers read this in #1634. */
 export async function listAccountUsage(accountId: string, limit = 100): Promise<
   StoreResult<Array<{ account_id: string; key_prefix: string; path: string; method: string; status: number; decision: string; occurred_at: string }>>

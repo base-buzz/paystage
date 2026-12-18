@@ -29,7 +29,7 @@ const view = directoryView(DIRECTORY);
 
 describe("/directory and /directory.json", () => {
   it("serves exactly the snapshot the page renders, with the same rows", async () => {
-    const response = GET();
+    const response = await GET();
     expect(response.headers.get("content-type")).toContain("application/json");
     const payload = await response.json();
     expect(payload).toEqual(JSON.parse(JSON.stringify(directoryPayload())));
