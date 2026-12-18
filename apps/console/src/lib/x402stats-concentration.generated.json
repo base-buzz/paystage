@@ -1,0 +1,205 @@
+{
+  "schema": "paystage-x402stats-concentration/v1",
+  "source": "https://x402stats.io/api/stats",
+  "methodologyUrl": "https://x402stats.io/methodology",
+  "methodologyVersion": "2026-07-01.v1",
+  "computedAt": "2026-12-16T22:29:56.070Z",
+  "readOn": "2026-12-16",
+  "windowDays": 30,
+  "reported": {
+    "volumeUsd": 2114080,
+    "sellers": 12594
+  },
+  "organic": {
+    "volumeUsd": 1573965,
+    "shareOfReported": 0.7445,
+    "sellers": 81,
+    "definition": "organic sellers: >=$100 revenue, >=3 buyers, non-dust, non-settlement"
+  },
+  "medianSellerRevenueUsd": 0.04,
+  "top10VolumeShare": 0.8944205443698936,
+  "top10WalletsPublished": false,
+  "top10WalletsNote": "The ten wallets are not published: /api/recipients, /api/wallets and /api/sellers answered 404 on 2026-12-16.",
+  "apiQuote": "Top-10 wallets hold 89% of reported volume",
+  "weekly": [
+    {
+      "date": "2026-07-01",
+      "reportedVolumeUsd": 965926,
+      "organicVolumeUsd": 432169,
+      "organicSellers": 173
+    },
+    {
+      "date": "2026-07-02",
+      "reportedVolumeUsd": 955115,
+      "organicVolumeUsd": 428270,
+      "organicSellers": 173
+    },
+    {
+      "date": "2026-07-06",
+      "reportedVolumeUsd": 882120,
+      "organicVolumeUsd": 399575,
+      "organicSellers": 184
+    },
+    {
+      "date": "2026-07-13",
+      "reportedVolumeUsd": 837279,
+      "organicVolumeUsd": 374748,
+      "organicSellers": 179
+    },
+    {
+      "date": "2026-07-20",
+      "reportedVolumeUsd": 795694,
+      "organicVolumeUsd": 528718,
+      "organicSellers": 157
+    },
+    {
+      "date": "2026-07-27",
+      "reportedVolumeUsd": 690575,
+      "organicVolumeUsd": 503119,
+      "organicSellers": 124
+    },
+    {
+      "date": "2026-08-03",
+      "reportedVolumeUsd": 718244,
+      "organicVolumeUsd": 568295,
+      "organicSellers": 111
+    },
+    {
+      "date": "2026-08-10",
+      "reportedVolumeUsd": 864444,
+      "organicVolumeUsd": 692085,
+      "organicSellers": 104
+    },
+    {
+      "date": "2026-08-17",
+      "reportedVolumeUsd": 1021395,
+      "organicVolumeUsd": 840871,
+      "organicSellers": 84
+    },
+    {
+      "date": "2026-08-24",
+      "reportedVolumeUsd": 1241038,
+      "organicVolumeUsd": 1010013,
+      "organicSellers": 74
+    },
+    {
+      "date": "2026-08-31",
+      "reportedVolumeUsd": 1408639,
+      "organicVolumeUsd": 1168967,
+      "organicSellers": 78
+    },
+    {
+      "date": "2026-09-07",
+      "reportedVolumeUsd": 1332188,
+      "organicVolumeUsd": 1150430,
+      "organicSellers": 77
+    },
+    {
+      "date": "2026-09-14",
+      "reportedVolumeUsd": 1302265,
+      "organicVolumeUsd": 1119882,
+      "organicSellers": 83
+    },
+    {
+      "date": "2026-09-21",
+      "reportedVolumeUsd": 990498,
+      "organicVolumeUsd": 869079,
+      "organicSellers": 90
+    },
+    {
+      "date": "2026-09-28",
+      "reportedVolumeUsd": 959533,
+      "organicVolumeUsd": 793308,
+      "organicSellers": 91
+    },
+    {
+      "date": "2026-10-05",
+      "reportedVolumeUsd": 947697,
+      "organicVolumeUsd": 715181,
+      "organicSellers": 94
+    },
+    {
+      "date": "2026-10-12",
+      "reportedVolumeUsd": 1056293,
+      "organicVolumeUsd": 684900,
+      "organicSellers": 94
+    },
+    {
+      "date": "2026-10-19",
+      "reportedVolumeUsd": 1226015,
+      "organicVolumeUsd": 710273,
+      "organicSellers": 92
+    },
+    {
+      "date": "2026-10-26",
+      "reportedVolumeUsd": 1551544,
+      "organicVolumeUsd": 663730,
+      "organicSellers": 93
+    },
+    {
+      "date": "2026-11-02",
+      "reportedVolumeUsd": 1465401,
+      "organicVolumeUsd": 583736,
+      "organicSellers": 94
+    },
+    {
+      "date": "2026-11-09",
+      "reportedVolumeUsd": 1681941,
+      "organicVolumeUsd": 754201,
+      "organicSellers": 97
+    },
+    {
+      "date": "2026-11-16",
+      "reportedVolumeUsd": 1890927,
+      "organicVolumeUsd": 1113922,
+      "organicSellers": 93
+    },
+    {
+      "date": "2026-11-23",
+      "reportedVolumeUsd": 1806552,
+      "organicVolumeUsd": 1446257,
+      "organicSellers": 91
+    },
+    {
+      "date": "2026-11-30",
+      "reportedVolumeUsd": 2096722,
+      "organicVolumeUsd": 1729032,
+      "organicSellers": 88
+    },
+    {
+      "date": "2026-12-07",
+      "reportedVolumeUsd": 2119919,
+      "organicVolumeUsd": 1749842,
+      "organicSellers": 88
+    },
+    {
+      "date": "2026-12-14",
+      "reportedVolumeUsd": 2114080,
+      "organicVolumeUsd": 1573965,
+      "organicSellers": 81
+    }
+  ],
+  "historyThrough": "2026-12-14",
+  "monthlyReports": [
+    {
+      "month": "2026-08",
+      "organicSellers": 124,
+      "url": "https://x402stats.io/reports/2026-08",
+      "headline": "Organic sellers fell to 124 (-49) on $503k of real volume."
+    },
+    {
+      "month": "2026-09",
+      "organicSellers": 78,
+      "url": "https://x402stats.io/reports/2026-09",
+      "headline": "Organic sellers fell to 78 (-46) on $1.2M of real volume."
+    },
+    {
+      "month": "2026-10",
+      "organicSellers": 91,
+      "url": "https://x402stats.io/reports/2026-10",
+      "headline": "91 businesses now earn organic revenue on x402 — +13 on last month."
+    }
+  ],
+  "top10SiteLabel": "89% of volume sits in 10 wallets",
+  "top10SiteLabelNote": "concentration, unfiltered"
+}

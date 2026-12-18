@@ -3,6 +3,7 @@ import type { Context, MiddlewareHandler } from "hono";
 
 import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier.js";
 import { decodeSettlement } from "../settlement.js";
+import type { PassAuthorisation } from "../pass-authorisation.js";
 import { recordEvent, sourceFromHeaders } from "../telemetry.js";
 import {
   SELLER_COUNT_CAPTURE_DATE,
@@ -39,6 +40,13 @@ export const INTEL402_PRICES = {
   category: "30000",
   cost: "10000",
 } as const;
+
+/**
+ * The public list behind a `not_in_snapshot` refusal (#1018): the 106-row missing-API list,
+ * rendered with the four paths probed and the date each row was read. A refusal that only says
+ * "not in the snapshot" leaves the caller nowhere to go; this is where it goes.
+ */
+export const MISSING_API_HELP = "https://intel402.xyz/missing-api";
 
 const MAX_CALLS = 1_000_000;
 
@@ -79,7 +87,80 @@ function unknownProblem(field: string, detail: string) {
     detail,
     field,
     is_retriable: false,
+    help: MISSING_API_HELP,
     snapshot: snapshotMeta(),
+  };
+}
+
+type SellerLookup =
+  | { ok: true; seller: Seller }
+  | { ok: false; status: 400 | 404; body: Record<string, unknown> };
+
+/**
+ * The seller route's query validation, shared by the paid-path prevalidation below and the
+ * handler itself so the two can never disagree on what is a valid `?host=`.
+ */
+function lookupSeller(raw: string | undefined): SellerLookup {
+  if (!raw) {
+    return {
+      ok: false,
+      status: 400,
+      body: {
+        error: "missing_query",
+        detail: "Pass ?host=<seller host>.",
+        field: "host",
+        is_retriable: false,
+      },
+    };
+  }
+  const host = normaliseHost(raw);
+  if (!host) {
+    return {
+      ok: false,
+      status: 400,
+      body: {
+        error: "invalid_query",
+        detail: "`host` must be a DNS name, with or without a scheme.",
+        field: "host",
+        is_retriable: false,
+      },
+    };
+  }
+  const seller = findSeller(host);
+  if (!seller) {
+    return {
+      ok: false,
+      status: 404,
+      body: unknownProblem(
+        "host",
+        `${host} is not in the ${SNAPSHOT.verifiedOn} census snapshot (${SNAPSHOT.snapshot.census.hosts} hosts) or the ` +
+          `${SNAPSHOT.snapshot.atlas.date} tools atlas; no payment was settled.`,
+      ),
+    };
+  }
+  return { ok: true, seller };
+}
+
+/**
+ * Validate `POST /v1/intel402/seller` before the payment gate when the caller presents a
+ * payment signature (#1525).
+ *
+ * The route settles before the resource runs (`upfront`), so a malformed or unknown host would
+ * otherwise be charged before the handler could answer 400/404. Unpaid requests are left alone
+ * so discovery still receives the normal 402 challenge.
+ */
+export function intel402SellerPrevalidationMiddleware(): MiddlewareHandler {
+  return async (c, next) => {
+    if (c.req.method !== "POST" || c.req.path !== "/v1/intel402/seller") return next();
+    const hasPayment =
+      c.req.header("payment-signature") ||
+      c.req.header("PAYMENT-SIGNATURE") ||
+      c.req.header("x-payment") ||
+      c.req.header("X-PAYMENT");
+    if (!hasPayment) return next();
+    const lookup = lookupSeller(c.req.query("host"));
+    if (!lookup.ok) return c.json(lookup.body, lookup.status);
+    return next();
   };
 }
 
@@ -282,11 +363,38 @@ function categoryAnswer(category: CategoryStats) {
 
 
 /**
+ * A request that is actually asking for a preview, not an indexer's bare probe.
+ *
+ * x402 indexers (CDP's validator, x402scan) probe a paid route with no query to check
+ * that it answers 402. The free preview used to consume that probe and answer its own
+ * 400 `missing_query`, so the route looked like it never challenged and was rejected.
+ * Only a POST carrying the route's required query parameter is a preview call; every
+ * other request falls through to the payment middleware and receives the 402 challenge.
+ */
+function isWellFormedPreviewRequest(c: Context): boolean {
+  if (c.req.method !== "POST") return false;
+  if (c.req.path === "/v1/intel402/seller" || c.req.path === "/v1/intel402/cost") {
+    return Boolean(c.req.query("host")?.trim());
+  }
+  if (c.req.path === "/v1/intel402/category") return Boolean(c.req.query("c")?.trim());
+  return false;
+}
+
+/** A caller that brings a payment signature is a paid call, even while the preview is on. */
+function hasPaymentSignature(c: Context): boolean {
+  return Boolean(c.req.header("payment-signature") || c.req.header("x-payment"));
+}
+
+/**
  * The free preview (#intel402-free, operator 2026-12-03).
  *
- * `INTEL402_FREE_MODE=1` answers the three routes **without a 402** and without the payment middleware being consulted, capped at
+ * `INTEL402_FREE_MODE=1` answers the three routes **without a 402** for a well-formed unpaid preview call, capped at
  * `INTEL402_FREE_DAILY_LIMIT` calls per IP per day. It is a flag rather than a deletion because "free for now" has an end date, and reconstructing a
  * paywall is worse than flipping a switch back.
+ *
+ * The three routes stay in the x402 price table while the preview is on. The preview marks a served request with
+ * `paystageFree` so the gate is skipped for it; a bare unpaid probe (no required query) or a caller carrying a payment signature
+ * goes through the gate instead, so indexers see the route's 402 and a paid call can settle and be indexed.
  *
  * Three things a free answer must do to stay sellable later, all of them here: it is **labelled** (`x-intel402-mode: free` on the response *and*
  * `free_preview` in the body), it is **metered** (a 429 that names the cap and the reset), and it is **logged** (the same telemetry path a paid call
@@ -300,6 +408,8 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
   const network = options.network ?? "eip155:8453";
   return async (c, next) => {
     if (!options.enabled) return next();
+    if (hasPaymentSignature(c)) return next();
+    if (!isWellFormedPreviewRequest(c)) return next();
 
     const call = consumeIntel402FreeCall(c.req.raw);
     if (!call.allowed) {
@@ -323,8 +433,12 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
     /**
      * The shared `/seller` handler would otherwise write the same demand row (#662). Mark the request so it skips its
      * write and this middleware owns it: one call, one row, whichever mode served it.
+     *
+     * `paystageFree` is what skips the x402 payment middleware for a served preview; the routes stay priced so that
+     * probes and paid calls still reach the gate.
      */
     c.set("intel402Free", true);
+    c.set("paystageFree", true);
 
     await next();
 
@@ -450,31 +564,9 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
    * read. It 404s instead.
    */
   routes.post("/v1/intel402/seller", (c) => {
-    const raw = c.req.query("host");
-    if (!raw) {
-      return c.json(
-        { error: "missing_query", detail: "Pass ?host=<seller host>.", field: "host", is_retriable: false },
-        400,
-      );
-    }
-    const host = normaliseHost(raw);
-    if (!host) {
-      return c.json(
-        { error: "invalid_query", detail: "`host` must be a DNS name, with or without a scheme.", field: "host", is_retriable: false },
-        400,
-      );
-    }
-    const seller = findSeller(host);
-    if (!seller) {
-      return c.json(
-        unknownProblem(
-          "host",
-          `${host} is not in the ${SNAPSHOT.verifiedOn} census snapshot (${SNAPSHOT.snapshot.census.hosts} hosts) or the ` +
-            `${SNAPSHOT.snapshot.atlas.date} tools atlas; no payment was settled.`,
-        ),
-        404,
-      );
-    }
+    const lookup = lookupSeller(c.req.query("host"));
+    if (!lookup.ok) return c.json(lookup.body, lookup.status);
+    const { seller } = lookup;
     /**
      * **Paid demand is recorded here, and only when it names a host (#662).**
      *
@@ -637,6 +729,7 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
           field: methods.length > 0 && method ? "method" : "resource",
           ...(methods.length > 0 ? { available_methods: methods } : {}),
           is_retriable: false,
+          help: MISSING_API_HELP,
           snapshot: snapshotMeta(),
         },
         404,
@@ -775,6 +868,41 @@ export function intel402ReceiptMiddleware(): MiddlewareHandler {
     if (c.req.method !== "POST" || !c.req.path.startsWith("/v1/intel402/")) return;
     const response = c.res;
     if (response.status !== 200) return;
+
+    /**
+     * **A pass-authorised call has an authorisation receipt, not a settlement one (#667).**
+     *
+     * The pass is a limit above the x402 rail, so no money moves and there is no
+     * `PAYMENT-RESPONSE` to decode. The receipt still has to answer the two questions
+     * the row asks: which pass authorised this call, and under what cap. It deliberately
+     * has no `tx` field — inventing one would claim a settlement that did not happen.
+     */
+    const pass = (c.get("intel402Pass" as never) as PassAuthorisation | undefined) ?? undefined;
+    if (pass) {
+      let body: unknown;
+      try {
+        body = await response.clone().json();
+      } catch {
+        return;
+      }
+      if (body === null || typeof body !== "object" || Array.isArray(body) || "receipt" in body) return;
+      const receipt = {
+        authorisation: "vouchguard_pass",
+        pass_id: pass.passId,
+        per_purchase_cap_usdc: pass.capUsdc,
+        amount_usdc: pass.amountUsdc,
+        merchant: pass.merchant,
+        authorised_at: new Date().toISOString(),
+      };
+      const headers = new Headers(response.headers);
+      headers.delete("content-length");
+      c.res = new Response(JSON.stringify({ ...(body as Record<string, unknown>), receipt }), {
+        status: 200,
+        headers,
+      });
+      return;
+    }
+
     const settlement = decodeSettlement(response.headers.get("payment-response"));
     const tx = settlement?.transaction ?? settlement?.txHash;
     if (!tx) return;

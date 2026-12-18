@@ -1,0 +1,88 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { GET } from "@/app/lists.json/route";
+import { listsPayload } from "@/lib/lists-api";
+import { acceptsListsJson, wantsListsJson } from "@/lib/lists-negotiation";
+import { LISTS } from "@/lib/lists.generated";
+
+/**
+ * `/lists` is both a page and an API (#1173).
+ *
+ * The JSON endpoint and the page read the same generated manifest, so the test pins the things a developer would rely
+ * on: every list is present with its addresses and per-entry provenance, the deduplicated address set equals the count
+ * the page prints, and `Accept: application/json` on `/lists` is wired to the JSON route.
+ */
+describe("/lists JSON", () => {
+  it("serves the same manifest the page renders", async () => {
+    const response = GET();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(response.headers.get("vary")).toBe("Accept");
+
+    const body = await response.json();
+    expect(body.schema).toBe("paystage-deny-lists/v1");
+    expect(body.generatedAt).toBe(LISTS.generatedAt);
+    expect(body.counts).toEqual(JSON.parse(JSON.stringify(LISTS.coverage)));
+    expect(body.lists.map((list: { id: string }) => list.id)).toEqual([
+      "ofac",
+      "drainers",
+      "nonReceivable",
+      "circleBlacklist",
+    ]);
+  });
+
+  it("includes every enforced address once, equal to the published numerator", () => {
+    const payload = listsPayload();
+    expect(payload.addresses).toHaveLength(LISTS.coverage.numerator);
+    expect(new Set(payload.addresses).size).toBe(payload.addresses.length);
+    expect(payload.addresses).toEqual([...payload.addresses].sort());
+    for (const address of payload.addresses) expect(address).toMatch(/^0x[0-9a-f]{40}$/);
+
+    const perList = Object.fromEntries(payload.lists.map((list) => [list.id, list.entries.length]));
+    expect(perList.ofac).toBe(LISTS.ofac.addresses);
+    expect(perList.drainers).toBe(LISTS.drainers.addresses);
+    expect(perList.nonReceivable).toBe(LISTS.nonReceivable.addresses);
+    expect(payload.lists.find((list) => list.id === "circleBlacklist")!.count).toBe(LISTS.circleBlacklist.addresses);
+  });
+
+  it("carries the per-entry citation and date on the drainer list", () => {
+    const drainers = listsPayload().lists.find((list) => list.id === "drainers")!;
+    for (const entry of drainers.entries) {
+      expect(entry.address).toMatch(/^0x[0-9a-f]{40}$/);
+      if (entry.source !== null) {
+        expect(entry.source).toMatch(/^https:\/\//);
+        expect(entry.readDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
+    }
+  });
+
+  it("says what the lists do not mean", () => {
+    expect(listsPayload().caveat).toMatch(/Absence from a list means unknown, not cleared/i);
+  });
+});
+
+describe("/lists content negotiation", () => {
+  it("serves JSON for Accept: application/json and keeps HTML for a browser", () => {
+    expect(acceptsListsJson("application/json")).toBe(true);
+    expect(acceptsListsJson("application/json; charset=utf-8")).toBe(true);
+    expect(acceptsListsJson("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")).toBe(false);
+    expect(acceptsListsJson("application/json;q=0.9,text/html;q=0.8")).toBe(true);
+    expect(acceptsListsJson("text/html;q=1,application/json;q=0.5")).toBe(false);
+    expect(acceptsListsJson(null)).toBe(false);
+    expect(acceptsListsJson("*/*")).toBe(false);
+  });
+
+  it("also accepts ?format=json on GET and HEAD only", () => {
+    expect(wantsListsJson({ pathname: "/lists", method: "GET", accept: null, format: "json" })).toBe(true);
+    expect(wantsListsJson({ pathname: "/lists", method: "HEAD", accept: "application/json", format: null })).toBe(true);
+    expect(wantsListsJson({ pathname: "/lists", method: "POST", accept: "application/json", format: null })).toBe(false);
+    expect(wantsListsJson({ pathname: "/directory", method: "GET", accept: "application/json", format: "json" })).toBe(false);
+  });
+
+  it("middleware rewrites /lists to the JSON route", () => {
+    const source = readFileSync(join(import.meta.dirname, "../src/middleware.ts"), "utf8");
+    expect(source).toContain("wantsListsJson");
+    expect(source).toContain('url.pathname = "/lists.json"');
+  });
+});
