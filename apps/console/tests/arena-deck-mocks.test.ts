@@ -90,9 +90,7 @@ describe("every mock is marked data-mock=true and listed in the manifest", () =>
 
   it("passes scripts/check-arena-mocks.mjs against the source and manifest", () => {
     const script = new URL("../../../scripts/check-arena-mocks.mjs", import.meta.url).pathname;
-    const env = { ...process.env };
-    delete env.PAYSTAGE_BACKLOG;
-    const out = execFileSync(process.execPath, [script], { encoding: "utf8", env });
+    const out = execFileSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env } });
     expect(out).toContain("arena-mocks: ok");
     expect(out).toContain("5 mocked component(s)");
   });

@@ -3,7 +3,7 @@
  * The deck's mock manifest is a claim, and a claim that cannot be checked drifts.
  *
  *   node scripts/check-arena-mocks.mjs
- *   PAYSTAGE_BACKLOG=/path/to/backlog.md node scripts/check-arena-mocks.mjs
+ *   node scripts/check-arena-mocks.mjs --backlog /path/to/backlog.md
  *
  * Rules (from docs/plan/pumpfun-deck-clone.md §7):
  *   - every deck component that renders `data-mock="true"` is covered by a row in
@@ -142,7 +142,11 @@ function backlogStatuses(text) {
   return rows;
 }
 
-const explicit = process.env.PAYSTAGE_BACKLOG ? resolve(process.env.PAYSTAGE_BACKLOG) : null;
+const backlogFlag = (() => {
+  const i = process.argv.indexOf("--backlog");
+  return i > -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : null;
+})();
+const explicit = backlogFlag ? resolve(backlogFlag) : null;
 const backlogCandidates = [explicit, OPS_BACKLOG, REPO_BACKLOG].filter(Boolean);
 const backlogPath = backlogCandidates.find((candidate) => existsSync(candidate));
 const replacementRows = [...new Set(activeRows.flatMap((row) => row.replacements))].sort((a, b) => a - b);
