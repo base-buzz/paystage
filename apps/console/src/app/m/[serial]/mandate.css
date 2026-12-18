@@ -266,3 +266,27 @@ body:has(> .mandate-page) {
     color: #ffffff;
   }
 }
+
+/* ---- replace this mandate (#436), below the record -------------------------------------- */
+
+/* A replacement is not a control, so the block is not styled as one: no field, no button, no accent.
+   It is a rule the reader needs, under the same thin rule that separates the other notes. */
+.mandate-replace {
+  margin-top: calc(var(--pass-pad) * 100cqw);
+  padding-top: calc(var(--pass-pad) * 100cqw);
+  border-top: 1px solid color-mix(in oklab, var(--pass-muted) 28%, transparent);
+}
+
+.mandate-replace-title {
+  margin: 0;
+  font-size: calc(var(--pass-type-field) * 1cqw);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--pass-ink);
+}
+
+.mandate-replace .mandate-note code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}

@@ -180,6 +180,8 @@ export function deriveProviderResources(source, listings = []) {
  * looking identical.
  */
 const PERCENTILE_WORDS = /\b(p50|p90|p95|median)\b/i;
+/** A text node may state its population in words (e.g. "4,723 host listings") instead of an ancestor attribute. */
+const PERCENTILE_TEXT_POPULATION = /\b(?:host listings?|hosts?|identical[- ]figure groups?|payee groups?|payees?|priced (?:host )?(?:listings?|sellers?|hosts?)|population|sample|denominator)\b/i;
 const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 
 /** Every percentile element and percentile text node in rendered HTML must name its population. */
@@ -225,7 +227,7 @@ export function percentileMarkupProblems(html) {
       continue;
     }
     const text = token.trim();
-    if (text && PERCENTILE_WORDS.test(text) && !hasPopulationAncestor()) {
+    if (text && PERCENTILE_WORDS.test(text) && !hasPopulationAncestor() && !PERCENTILE_TEXT_POPULATION.test(text)) {
       problems.push(`percentile text "${text.slice(0, 90)}" renders without a population (no data-population ancestor)`);
     }
   }

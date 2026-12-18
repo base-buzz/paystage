@@ -166,6 +166,7 @@ describe("#1116 the fixture covers both directions", () => {
       '<table><tr data-population="payee groups (1,310)"><td data-percentile="p50" data-population="payee groups (1,310)">$0.004</td></tr></table>';
     expect(percentileMarkupProblems(badMarkup).length).toBeGreaterThan(0);
     expect(percentileMarkupProblems(badText).length).toBeGreaterThan(0);
+    expect(percentileMarkupProblems('<p>Median over 4,723 host listings is $0.005.</p>')).toEqual([]);
     expect(percentileMarkupProblems(goodMarkup)).toEqual([]);
 
     expect(percentileSourceProblems("<td>p50 is $0.005</td>").length).toBeGreaterThan(0);

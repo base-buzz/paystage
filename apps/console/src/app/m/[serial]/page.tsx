@@ -3,6 +3,7 @@ import "../../landing.css";
 import "./mandate.css";
 import { MandateCard } from "@/components/MandateCard";
 import { MANDATE_SERIAL_RE, fetchMandate, mandateApiBase } from "@/lib/mandate";
+import { isVouchPassId, readVouchPass } from "@/lib/vouchguard-pass";
 import { DEFAULT_TINT } from "@/lib/pass-tokens";
 
 /**
@@ -63,6 +64,16 @@ export default async function MandatePage({ params }: PageProps) {
   // Check the shape before the fetch. An invalid serial is a person typing or a damaged link, not a
   // record to look up, and the endpoint would answer 400 — a framework error to a camera.
   if (!MANDATE_SERIAL_RE.test(serial)) {
+    /**
+     * A VouchGuard-issued pass has no hosted mandate serial yet (#1111); its .pkpass QR carries the row id, so the
+     * page resolves that row here. Anything that is not a mandate serial or a pass id is still "not a serial".
+     */
+    if (isVouchPassId(serial)) {
+      const read = await readVouchPass(serial, { env: process.env });
+      if (read.kind === "pass") return <MandateCard state={{ kind: "pass", record: read.record, readAt: read.readAt }} />;
+      if (read.kind === "unknown") return <MandateCard state={{ kind: "unknown", serial }} />;
+      return <MandateCard state={{ kind: "unreadable", serial, reason: read.reason, apiBase: mandateApiBase() }} />;
+    }
     return <MandateCard state={{ kind: "malformed", serial }} />;
   }
 

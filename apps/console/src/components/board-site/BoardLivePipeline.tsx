@@ -29,7 +29,7 @@ interface Card {
 
 /** The five totals the committed snapshot already derives — the pipeline strip shows these, and no sixth. */
 interface Totals {
-  transfers: number;
+  transfers1h: number;
   cards: number;
   usdc: number;
   addresses: number;
@@ -79,7 +79,7 @@ export function ageLabelFor(generatedAt: string): string {
 export function sameTotals(a: Totals | null, b: Totals | null): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
-  return a.transfers === b.transfers && a.cards === b.cards && a.usdc === b.usdc && a.addresses === b.addresses && a.buyers === b.buyers;
+  return a.transfers1h === b.transfers1h && a.cards === b.cards && a.usdc === b.usdc && a.addresses === b.addresses && a.buyers === b.buyers;
 }
 
 /**
@@ -198,7 +198,7 @@ export function BoardLivePipeline({ initial, onArrival }: { initial?: Payload | 
         <dl className="board-pipeline-counts" aria-label="Snapshot totals in the pipeline window">
           <div>
             <dt>transfers</dt>
-            <dd>{count(totals.transfers)}</dd>
+            <dd>{count(totals.transfers1h)}</dd>
           </div>
           <div>
             <dt>cards</dt>
@@ -234,8 +234,14 @@ export function BoardLivePipeline({ initial, onArrival }: { initial?: Payload | 
                 <span className="board-pipeline-amount">{typeof amount === "number" ? formatUsdc(amount) : "amount unknown"}</span>
                 <span className="board-pipeline-seller">
                   {card.sellerName ?? card.seller ?? card.host ?? "unattributed"}
-                  {card.buyer ? <span className="board-pipeline-buyer"> from {shortAddress(card.buyer)}</span> : null}
-                  {typeof card.count === "number" && card.count > 1 ? <span className="board-pipeline-count"> · {card.count} payments</span> : null}
+                  {card.buyer || (typeof card.count === "number" && card.count > 1) ? (
+                    <span className="board-pipeline-meta">
+                      {card.buyer ? <span className="board-pipeline-buyer"> from {shortAddress(card.buyer)}</span> : null}
+                      {typeof card.count === "number" && card.count > 1 ? (
+                        <span className="board-pipeline-count"> · {card.count} payments</span>
+                      ) : null}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="board-pipeline-time">
                   {card.at ? new Date(card.at).toISOString().slice(11, 19) + " UTC" : "time unknown"}
