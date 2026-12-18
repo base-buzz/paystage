@@ -12,6 +12,7 @@ import {
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { readVerdicts } from "@/lib/board-verdicts";
@@ -186,6 +187,7 @@ export default async function BoardSiteHome({
           <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
           <DiscoveryIndexPanel />
           <MarketRankings />
+          <MarketShapeCurve />
           <LastHourStrip market={market} />
           <RaceStrip market={market} />
           <MarketTable market={market} order={order} />
