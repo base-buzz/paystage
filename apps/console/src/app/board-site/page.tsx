@@ -12,6 +12,7 @@ import {
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
 import { readBoard, unavailableReason } from "@/lib/board";
@@ -22,6 +23,7 @@ import { WATCHLIST } from "@/lib/settlements-rpc";
 import { SettlementsFeedLive } from "@/components/SettlementsFeedLive";
 import { BoardLivePipeline } from "@/components/board-site/BoardLivePipeline";
 import { BoardArena } from "@/components/board-site/BoardArena";
+import { DiscoveryToll } from "@/components/board-site/DiscoveryToll";
 import { MeasurementBoard } from "@/components/board-site/MeasurementBoard";
 import { HeadlineFigure } from "@/components/board-site/HeadlineFigure";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
@@ -155,6 +157,8 @@ export default async function BoardSiteHome({
         </Link>
       </nav>
 
+      <DiscoveryToll />
+
       {/*
         #1074: the doorway, not a second ranking. The scan view searches the same captures and labels every hit by
         kind; the board below still ranks exactly as it did, and nothing on it is re-sorted by the search.
@@ -191,6 +195,7 @@ export default async function BoardSiteHome({
           <LastHourStrip market={market} />
           <RaceStrip market={market} />
           <MarketTable market={market} order={order} />
+          <DirectoryIncomeTable />
           <FacilitatorSettlingPanel methodHref="/method" />
           <DemandGapsSection />
           <MarketCoverage market={market} />
