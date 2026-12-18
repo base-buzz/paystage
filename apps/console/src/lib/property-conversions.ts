@@ -28,7 +28,7 @@
  * to `paystage.xyz`. The property allowlist is deliberately absent: a new property should not need a code change, but a
  * blank one must be refused rather than guessed.
  */
-import { asAmount } from "@/lib/numeric";
+import { asAmount } from "./numeric";
 
 export const CONVERSION_METRICS = ["installs", "external_citations", "passes_used"] as const;
 export type ConversionMetric = (typeof CONVERSION_METRICS)[number];
