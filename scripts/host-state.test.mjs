@@ -165,6 +165,95 @@ test("probeSnapshot classifies resources and writes the committed snapshot schem
   assert.equal(view.rows[0].resourceCount, 1);
 });
 
+test("the probe records the host payee once with its sample count and multi-payee only on a second distinct payTo", async () => {
+  const A = "0x1111111111111111111111111111111111111111";
+  const B = "0x2222222222222222222222222222222222222222";
+  const ZERO = "0x0000000000000000000000000000000000000000";
+  const challenge = (accepts) => JSON.stringify({ x402Version: 2, accepts });
+  const makeFetch = (byUrl) => async (url) => {
+    const target = String(url);
+    const hit = byUrl[target];
+    if (hit) return hit();
+    return new Response("missing", { status: 404 });
+  };
+  const discovery = (host, resources) => () =>
+    new Response(JSON.stringify({ resources }), { status: 200, headers: { "content-type": "application/json" } });
+  const paid = (accepts) => () => new Response(challenge(accepts), { status: 402, headers: { "content-type": "application/json" } });
+  const hostRoot = () => new Response("not found", { status: 404 });
+
+  const single = await probeSnapshot(["single.example"], {
+    sample: 0,
+    concurrency: 2,
+    timeoutMs: 1000,
+    fetchImpl: makeFetch({
+      "https://single.example/": hostRoot,
+      "https://single.example/.well-known/x402": discovery("single.example", ["/a", "/b"]),
+      "https://single.example/a": paid([{ scheme: "exact", network: "eip155:8453", amount: "1", payTo: A }]),
+      "https://single.example/b": paid([{ scheme: "exact", network: "eip155:8453", amount: "1", payTo: A.toUpperCase() }]),
+    }),
+  });
+  assert.equal(single.hosts[0].payee, A);
+  assert.equal(single.hosts[0].sampleCount, 2);
+  assert.equal(single.hosts[0].multiPayee, false);
+  const singleView = buildHostLiveness(single);
+  assert.equal(singleView.rows[0].payee, A);
+  assert.equal(singleView.rows[0].sampleCount, 2);
+
+  const multi = await probeSnapshot(["payee-multi.example"], {
+    sample: 0,
+    concurrency: 2,
+    timeoutMs: 1000,
+    fetchImpl: makeFetch({
+      "https://payee-multi.example/": hostRoot,
+      "https://payee-multi.example/.well-known/x402": discovery("payee-multi.example", ["/a", "/b"]),
+      "https://payee-multi.example/a": paid([{ scheme: "exact", network: "eip155:8453", amount: "1", payTo: A }]),
+      "https://payee-multi.example/b": paid([{ scheme: "exact", network: "eip155:8453", amount: "1", payTo: B }]),
+    }),
+  });
+  assert.equal(multi.hosts[0].payee, null);
+  assert.deepEqual(multi.hosts[0].payees, [A, B]);
+  assert.equal(multi.hosts[0].sampleCount, 2);
+  assert.equal(multi.hosts[0].multiPayee, true);
+  assert.equal(buildHostLiveness(multi).rows[0].multiPayee, true);
+
+  const zero = await probeSnapshot(["api.cleave.fi"], {
+    sample: 0,
+    concurrency: 2,
+    timeoutMs: 1000,
+    fetchImpl: makeFetch({
+      "https://api.cleave.fi/": hostRoot,
+      "https://api.cleave.fi/.well-known/x402": discovery("api.cleave.fi", ["/paid"]),
+      "https://api.cleave.fi/paid": paid([{ scheme: "exact", network: "eip155:8453", amount: "1", payTo: ZERO }]),
+    }),
+  });
+  assert.equal(zero.hosts[0].resources[0].payToLabel, "payTo: zero");
+  assert.equal(zero.hosts[0].resources[0].zeroPayTo, true);
+  assert.deepEqual(zero.hosts[0].resources[0].payees, []);
+  assert.equal(zero.hosts[0].payee, null);
+  assert.equal(zero.hosts[0].sampleCount, 1);
+  assert.equal(zero.hosts[0].zeroPayToRoutes, 1);
+  assert.equal(zero.hosts[0].multiPayee, false);
+  const zeroView = buildHostLiveness(zero);
+  assert.deepEqual(zeroView.rows[0].payToLabels, [{ url: "https://api.cleave.fi/paid", label: "payTo: zero" }]);
+
+  const oneRoute = await probeSnapshot(["one-route.example"], {
+    sample: 0,
+    concurrency: 2,
+    timeoutMs: 1000,
+    fetchImpl: makeFetch({
+      "https://one-route.example/": hostRoot,
+      "https://one-route.example/.well-known/x402": discovery("one-route.example", ["/a"]),
+      "https://one-route.example/a": paid([
+        { scheme: "exact", network: "eip155:8453", amount: "1", payTo: A },
+        { scheme: "exact", network: "eip155:8453", amount: "1", payTo: B },
+      ]),
+    }),
+  });
+  assert.equal(oneRoute.hosts[0].sampleCount, 1);
+  assert.deepEqual(oneRoute.hosts[0].payees, [A, B]);
+  assert.equal(oneRoute.hosts[0].multiPayee, false);
+});
+
 test("the committed guard passes on the real tree", () => {
   const problems = evaluateHostState(loadHostStateSite());
   assert.deepEqual(problems, []);

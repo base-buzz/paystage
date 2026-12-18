@@ -100,6 +100,20 @@ describe("the 402board host-liveness view", () => {
     }
   });
 
+  it("carries the host payee record on every row and the payTo: zero rule in the view", () => {
+    expect(HOST_LIVENESS.payeeRule).toContain("payTo: zero");
+    expect(HOST_LIVENESS.payeeRule).toContain("multiPayee");
+    for (const row of HOST_LIVENESS.rows) {
+      expect(Array.isArray(row.payees)).toBe(true);
+      expect(Array.isArray(row.payToLabels)).toBe(true);
+      expect(typeof row.sampleCount).toBe("number");
+      expect(typeof row.multiPayee).toBe("boolean");
+      expect(typeof row.zeroPayToRoutes).toBe("number");
+    }
+    expect(HOST_LIVENESS.summary.hostsWithPayee).toBe(HOST_LIVENESS.rows.filter((row) => row.payee !== null).length);
+    expect(HOST_LIVENESS.summary.multiPayeeHosts).toBe(HOST_LIVENESS.rows.filter((row) => row.multiPayee).length);
+  });
+
   it("gives every row the probed URL that decided its state", () => {
     for (const row of HOST_LIVENESS.rows) {
       expect(row.probedUrl).toMatch(/^https:\/\//);

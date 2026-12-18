@@ -3,6 +3,7 @@ import type { Context, MiddlewareHandler } from "hono";
 
 import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier.js";
 import { decodeSettlement } from "../settlement.js";
+import type { PassAuthorisation } from "../pass-authorisation.js";
 import { recordEvent, sourceFromHeaders } from "../telemetry.js";
 import {
   SELLER_COUNT_CAPTURE_DATE,
@@ -39,6 +40,13 @@ export const INTEL402_PRICES = {
   category: "30000",
   cost: "10000",
 } as const;
+
+/**
+ * The public list behind a `not_in_snapshot` refusal (#1018): the 106-row missing-API list,
+ * rendered with the four paths probed and the date each row was read. A refusal that only says
+ * "not in the snapshot" leaves the caller nowhere to go; this is where it goes.
+ */
+export const MISSING_API_HELP = "https://intel402.xyz/missing-api";
 
 const MAX_CALLS = 1_000_000;
 
@@ -79,7 +87,80 @@ function unknownProblem(field: string, detail: string) {
     detail,
     field,
     is_retriable: false,
+    help: MISSING_API_HELP,
     snapshot: snapshotMeta(),
+  };
+}
+
+type SellerLookup =
+  | { ok: true; seller: Seller }
+  | { ok: false; status: 400 | 404; body: Record<string, unknown> };
+
+/**
+ * The seller route's query validation, shared by the paid-path prevalidation below and the
+ * handler itself so the two can never disagree on what is a valid `?host=`.
+ */
+function lookupSeller(raw: string | undefined): SellerLookup {
+  if (!raw) {
+    return {
+      ok: false,
+      status: 400,
+      body: {
+        error: "missing_query",
+        detail: "Pass ?host=<seller host>.",
+        field: "host",
+        is_retriable: false,
+      },
+    };
+  }
+  const host = normaliseHost(raw);
+  if (!host) {
+    return {
+      ok: false,
+      status: 400,
+      body: {
+        error: "invalid_query",
+        detail: "`host` must be a DNS name, with or without a scheme.",
+        field: "host",
+        is_retriable: false,
+      },
+    };
+  }
+  const seller = findSeller(host);
+  if (!seller) {
+    return {
+      ok: false,
+      status: 404,
+      body: unknownProblem(
+        "host",
+        `${host} is not in the ${SNAPSHOT.verifiedOn} census snapshot (${SNAPSHOT.snapshot.census.hosts} hosts) or the ` +
+          `${SNAPSHOT.snapshot.atlas.date} tools atlas; no payment was settled.`,
+      ),
+    };
+  }
+  return { ok: true, seller };
+}
+
+/**
+ * Validate `POST /v1/intel402/seller` before the payment gate when the caller presents a
+ * payment signature (#1525).
+ *
+ * The route settles before the resource runs (`upfront`), so a malformed or unknown host would
+ * otherwise be charged before the handler could answer 400/404. Unpaid requests are left alone
+ * so discovery still receives the normal 402 challenge.
+ */
+export function intel402SellerPrevalidationMiddleware(): MiddlewareHandler {
+  return async (c, next) => {
+    if (c.req.method !== "POST" || c.req.path !== "/v1/intel402/seller") return next();
+    const hasPayment =
+      c.req.header("payment-signature") ||
+      c.req.header("PAYMENT-SIGNATURE") ||
+      c.req.header("x-payment") ||
+      c.req.header("X-PAYMENT");
+    if (!hasPayment) return next();
+    const lookup = lookupSeller(c.req.query("host"));
+    if (!lookup.ok) return c.json(lookup.body, lookup.status);
+    return next();
   };
 }
 
@@ -483,31 +564,9 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
    * read. It 404s instead.
    */
   routes.post("/v1/intel402/seller", (c) => {
-    const raw = c.req.query("host");
-    if (!raw) {
-      return c.json(
-        { error: "missing_query", detail: "Pass ?host=<seller host>.", field: "host", is_retriable: false },
-        400,
-      );
-    }
-    const host = normaliseHost(raw);
-    if (!host) {
-      return c.json(
-        { error: "invalid_query", detail: "`host` must be a DNS name, with or without a scheme.", field: "host", is_retriable: false },
-        400,
-      );
-    }
-    const seller = findSeller(host);
-    if (!seller) {
-      return c.json(
-        unknownProblem(
-          "host",
-          `${host} is not in the ${SNAPSHOT.verifiedOn} census snapshot (${SNAPSHOT.snapshot.census.hosts} hosts) or the ` +
-            `${SNAPSHOT.snapshot.atlas.date} tools atlas; no payment was settled.`,
-        ),
-        404,
-      );
-    }
+    const lookup = lookupSeller(c.req.query("host"));
+    if (!lookup.ok) return c.json(lookup.body, lookup.status);
+    const { seller } = lookup;
     /**
      * **Paid demand is recorded here, and only when it names a host (#662).**
      *
@@ -670,6 +729,7 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
           field: methods.length > 0 && method ? "method" : "resource",
           ...(methods.length > 0 ? { available_methods: methods } : {}),
           is_retriable: false,
+          help: MISSING_API_HELP,
           snapshot: snapshotMeta(),
         },
         404,
@@ -808,6 +868,41 @@ export function intel402ReceiptMiddleware(): MiddlewareHandler {
     if (c.req.method !== "POST" || !c.req.path.startsWith("/v1/intel402/")) return;
     const response = c.res;
     if (response.status !== 200) return;
+
+    /**
+     * **A pass-authorised call has an authorisation receipt, not a settlement one (#667).**
+     *
+     * The pass is a limit above the x402 rail, so no money moves and there is no
+     * `PAYMENT-RESPONSE` to decode. The receipt still has to answer the two questions
+     * the row asks: which pass authorised this call, and under what cap. It deliberately
+     * has no `tx` field — inventing one would claim a settlement that did not happen.
+     */
+    const pass = (c.get("intel402Pass" as never) as PassAuthorisation | undefined) ?? undefined;
+    if (pass) {
+      let body: unknown;
+      try {
+        body = await response.clone().json();
+      } catch {
+        return;
+      }
+      if (body === null || typeof body !== "object" || Array.isArray(body) || "receipt" in body) return;
+      const receipt = {
+        authorisation: "vouchguard_pass",
+        pass_id: pass.passId,
+        per_purchase_cap_usdc: pass.capUsdc,
+        amount_usdc: pass.amountUsdc,
+        merchant: pass.merchant,
+        authorised_at: new Date().toISOString(),
+      };
+      const headers = new Headers(response.headers);
+      headers.delete("content-length");
+      c.res = new Response(JSON.stringify({ ...(body as Record<string, unknown>), receipt }), {
+        status: 200,
+        headers,
+      });
+      return;
+    }
+
     const settlement = decodeSettlement(response.headers.get("payment-response"));
     const tx = settlement?.transaction ?? settlement?.txHash;
     if (!tx) return;

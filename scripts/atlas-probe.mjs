@@ -13,6 +13,12 @@
  * resources are resolved against the origin and a deterministic every-nth sample (default 400 of
  * the unique URLs, sorted) is fetched with GET. No payment is made.
  *
+ * Each probed resource that answers 402 also carries its atlas 402 record: the challenge's valid
+ * `payTo` addresses, or the `payTo: zero` label when the challenge names the zero address. The host
+ * row carries the folded host-level payee record (one payee, its sample count, and the `multiPayee`
+ * flag only when a second distinct payTo is seen on a second sampled route) from
+ * `scripts/lib/atlas-402-record.mjs`.
+ *
  * The snapshot it writes is the input to `scripts/gen-host-liveness.mjs`, and the classifier is
  * `scripts/lib/host-state.mjs` — the probe does not decide what "live" means.
  *
@@ -31,6 +37,7 @@ import {
   normalizeHost,
   rootUrl,
 } from "./lib/host-state.mjs";
+import { aggregateHostPayee, recordRoute402 } from "./lib/atlas-402-record.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_UA = "PayStage host-liveness probe (+https://402board.com/method)";
@@ -114,9 +121,9 @@ async function fetchGet(url, { fetchImpl = fetch, timeoutMs = 10_000, userAgent 
       cache: "no-store",
     });
     const body = await response.text().catch(() => "");
-    return { status: response.status, body, error: null };
+    return { status: response.status, body, headers: response.headers ?? null, error: null };
   } catch (error) {
-    return { status: null, body: "", error: errorName(error) };
+    return { status: null, body: "", headers: null, error: errorName(error) };
   }
 }
 
@@ -201,16 +208,38 @@ export async function probeSnapshot(hosts, options = {}) {
   const sample = sampleResources(allResources, options.sample ?? 400);
   const probed = await runPool(sample, options.concurrency ?? 16, async (entry) => {
     const result = await fetchGet(entry.url, options);
-    return { ...entry, status: result.status, error: result.error };
+    const record = recordRoute402({
+      url: entry.url,
+      method: entry.method ?? null,
+      status: result.status,
+      headers: result.headers,
+      body: result.body,
+    });
+    return { ...entry, ...record, error: result.error };
   });
   const probedByHost = new Map();
   for (const result of probed) {
     const list = probedByHost.get(result.host) ?? [];
-    list.push({ url: result.url, status: result.status, error: result.error });
+    list.push({
+      url: result.url,
+      status: result.status,
+      error: result.error,
+      ...(result.status === 402
+        ? {
+            payTo: result.payTo,
+            payees: result.payees,
+            payToLabel: result.payToLabel,
+            zeroPayTo: result.zeroPayTo,
+            challengeVersion: result.challengeVersion,
+            challengeSource: result.challengeSource,
+          }
+        : {}),
+    });
     probedByHost.set(result.host, list);
   }
   const snapshotHosts = perHost.map((row) => {
     const resources = (probedByHost.get(row.host) ?? []).slice().sort((a, b) => a.url.localeCompare(b.url));
+    const payeeRecord = aggregateHostPayee(resources);
     return {
       host: row.host,
       rootStatus: row.rootStatus,
@@ -218,6 +247,7 @@ export async function probeSnapshot(hosts, options = {}) {
       resourcesTotal: row.resourcesTotal,
       resourcesProbed: resources.length,
       resources,
+      ...payeeRecord,
     };
   });
   const at = new Date().toISOString();
@@ -230,7 +260,8 @@ export async function probeSnapshot(hosts, options = {}) {
     discoveryPath: DISCOVERY_PATH,
     method:
       `GET; root https://<host>/, discovery file https://<host>/.well-known/x402, then a deterministic ` +
-      `${sample.length}/${allResources.length} sample of the listed resource URLs; ${options.timeoutMs ?? 10_000} ms timeout; no payment was made.`,
+      `${sample.length}/${allResources.length} sample of the listed resource URLs; ${options.timeoutMs ?? 10_000} ms timeout; no payment was made. ` +
+      "A 402's payTo is recorded per route; the zero address is labelled payTo: zero and is never a payee; a host's payee is recorded once with its sample count and multiPayee flips only on a second distinct payTo across routes.",
     sources: {
       generatedBy: "scripts/atlas-probe.mjs",
       probe: "root + discovery file + listed resources",
@@ -252,6 +283,9 @@ export async function probeSnapshot(hosts, options = {}) {
     resourcesListed: snapshotHosts.reduce((n, row) => n + row.resourcesTotal, 0),
     resourcesProbed: snapshotHosts.reduce((n, row) => n + row.resourcesProbed, 0),
     hostsInSample: snapshotHosts.filter((row) => row.resourcesProbed > 0).length,
+    hostsWithPayee: snapshotHosts.filter((row) => row.payee !== null).length,
+    multiPayeeHosts: snapshotHosts.filter((row) => row.multiPayee).length,
+    zeroPayToRoutes: snapshotHosts.reduce((n, row) => n + row.zeroPayToRoutes, 0),
     states: view.summary.counts,
   };
   return snapshot;

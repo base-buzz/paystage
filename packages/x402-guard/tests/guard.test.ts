@@ -60,6 +60,21 @@ describe("guardFetch", () => {
     expect(wrap).not.toHaveBeenCalled();
   });
 
+  it("refuses a zero-address payee even when the allow-list names it", async () => {
+    const zero = "0x0000000000000000000000000000000000000000";
+    const zeroPolicy = { ...policy, allowed_pay_to: [zero] };
+    const wrap = vi.fn(() => async () => paidOk());
+    const guarded = guardFetch(async () => challenge("2000", zero) as never, {
+      policy: zeroPolicy,
+      wrap: wrap as never,
+    });
+    const res = await guarded("https://api.example.com/paid");
+    expect(res.status).toBe(402);
+    expect(res.headers.get("x-paystage-verdict")).toBe("do_not_pay");
+    expect(res.headers.get("x-paystage-reason-codes")).toMatch(/non-receivable|zero/i);
+    expect(wrap).not.toHaveBeenCalled();
+  });
+
   it("refuses an amount over the cap", async () => {
     const wrap = vi.fn(() => async () => paidOk());
     const guarded = guardFetch(async () => challenge("99000000") as never, { policy, wrap: wrap as never });

@@ -1,9 +1,22 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
-import { createEvaluateRoutes } from "./routes/evaluate.js";
-import { createIntel402Routes, intel402FreeMiddleware, intel402ReceiptMiddleware } from "./routes/intel402.js";
+import { createEvaluateRoutes, evaluatePrevalidationMiddleware } from "./routes/evaluate.js";
+import {
+  createIntel402Routes,
+  intel402FreeMiddleware,
+  intel402ReceiptMiddleware,
+  INTEL402_PRICES,
+  intel402SellerPrevalidationMiddleware,
+} from "./routes/intel402.js";
+import {
+  intel402PassMiddleware,
+  supabasePassSource,
+  type PassAuthorisation,
+  type PassSource,
+} from "./pass-authorisation.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
+import { denyListRoutes } from "./routes/deny-list.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
 import { publicChainRoutes } from "./routes/public-chain.js";
@@ -28,6 +41,7 @@ import {
 import { createMandateRevokeRoutes, type MandateRevokeOptions } from "./routes/mandate-revoke.js";
 import { publishedReceiptJwks } from "./routes/receipt-key.js";
 import { supabaseMandateStore, type MandateStore } from "./mandate-store.js";
+import { supabaseVouchguardPassSource, type VouchguardPassSource } from "./vouchguard-pass-store.js";
 import { BUNDLE_STORE_VAR, supabaseBundleStore, type BundleStore } from "./bundle-store.js";
 import {
   supabasePayeeObservationStore,
@@ -48,6 +62,7 @@ import {
   type FacilitatorClient,
   type X402Config,
 } from "./x402.js";
+import type { ChannelStorage } from "@x402/evm/batch-settlement/server";
 import { legacyPaymentHeaderMiddleware } from "./legacy-headers.js";
 import {
   paymentReplayMiddleware,
@@ -91,10 +106,20 @@ export interface AppEnv {
   FACILITATOR_GAS_PRIVATE_KEY?: string;
   PAID_QUOTA_ENABLED?: string;
   PAID_QUOTA_DAILY_LIMIT?: string;
+  /** `false` disables the batch-settlement accept; default on. */
+  PAYSTAGE_BATCH_SETTLEMENT?: string;
+  /** Receiver-authorizer address embedded in batch-settlement channel configs; defaults to PAYSTAGE_PAYTO. */
+  PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER?: string;
   CDP_API_KEY_ID?: string;
   CDP_API_KEY_SECRET?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  /**
+   * #1079: the VouchGuard project's read-only pass state. Optional; when unset the evaluator skips the
+   * pass-revocation check rather than inventing a state. A service-role key is server-side only.
+   */
+  VOUCHGUARD_SUPABASE_URL?: string;
+  VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY?: string;
   /** PKCS#8 base64 ECDSA P-256 key. Unset = receipts are emitted unsigned. */
   RECEIPT_SIGNING_KEY_PKCS8?: string;
   /** Key id the active signing key stamps. Rotation is additive; see `receipt-key.ts`. */
@@ -147,6 +172,8 @@ type Variables = NzEntityVariables &
     bundleStore: BundleStore | undefined;
     /** Listing channel for this request (#326); null is unknown, never "direct". */
     channel: string | null;
+    /** Set by the pass layer (#667) when a VouchGuard pass authorises an intel402 call. */
+    intel402Pass: PassAuthorisation | undefined;
   };
 
 export interface CreateAppOptions {
@@ -172,6 +199,11 @@ export interface CreateAppOptions {
    * route uses; a test that injects a memory store gets both halves pointed at it.
    */
   mandateStore?: MandateStore;
+  /**
+   * Test/deployment seam for the VouchGuard pass state the evaluator consults (#1079). Defaults to a
+   * Supabase read when the VouchGuard bindings are set; with none the check is skipped.
+   */
+  vouchguardPassSource?: VouchguardPassSource;
   /**
    * Test seam for the mint route's owner, tenant and verification key set. Defaults to
    * `MANDATE_MINT_TOKEN`, `MANDATE_TENANT_ID` and the published receipt key set derived from
@@ -223,6 +255,14 @@ export interface CreateAppOptions {
    * store; a durable shared store is the follow-up, and this is the swap point.
    */
   paymentReplayStore?: PaymentReplayStore;
+  /**
+   * Test/deployment seam for the VouchGuard pass store (#667). `undefined` reads
+   * Supabase from the same bindings the other hosted stores use; `null` means
+   * "no store", and every pass call is refused by name rather than treated as valid.
+   */
+  passSource?: PassSource | null;
+  /** Test/deployment seam for the batch-settlement channel store. Defaults to per-app in-memory. */
+  channelStorage?: ChannelStorage;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -250,6 +290,9 @@ const CORS_ALLOW_HEADERS = [
   "x-paystage-provenance",
   "X-Paystage-Provenance-Sig",
   "x-paystage-provenance-sig",
+  // #667: a browser-based agent can send a VouchGuard pass on the data routes.
+  "X-VouchGuard-Pass",
+  "x-vouchguard-pass",
 ];
 
 const CORS_EXPOSE_HEADERS = [
@@ -281,6 +324,11 @@ export function toolFromPath(path: string): string | null {
     // it out of telemetry would make the one endpoint the thesis is built on invisible.
     case "/v1/nz/entity":
       return "nz_entity";
+    // #1162: a drip is a real call by a real client, and its `x-paystage-client` header is the attribution
+    // the faucet asks for. Before this the path was skipped by telemetry, so the header the MCP tool already
+    // sends was dropped on arrival.
+    case "/faucet":
+      return "request_testnet_funds";
     // #806: a sanctioned-name screen is a product call; leaving it out would make the one surface a
     // compliance buyer uses invisible in the funnel.
     case "/v1/screen":
@@ -359,6 +407,12 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // Only used when no CDP credentials are present (testnet).
     facilitatorUrl: env.FACILITATOR_URL ?? "https://x402.org/facilitator",
     facilitatorAuth,
+    /** Accept batch-settlement alongside exact by default; PAYSTAGE_BATCH_SETTLEMENT=false opts out. */
+    batchSettlement: env.PAYSTAGE_BATCH_SETTLEMENT !== "false",
+    ...(env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER
+      ? { channelReceiverAuthorizer: env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER }
+      : {}),
+    ...(opts.channelStorage ? { channelStorage: opts.channelStorage } : {}),
   };
 
   /**
@@ -459,6 +513,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // injected memory store in a test is read back by the same route the production store is.
   const mandateStore = opts.mandateStore ?? supabaseMandateStore(env);
   const mandateSource = opts.mandateSource ?? mandateStore;
+  // #1079: the pass-revocation read is its own seam; the hosted project is not necessarily the VouchGuard one.
+  const vouchguardPassSource = opts.vouchguardPassSource ?? supabaseVouchguardPassSource(env);
   // The roll-up (#471) reads the same table but a different column set; it gets its own seam so a test
   // can exercise subtree aggregation without a database.
   const rollupStore = opts.rollupStore ?? supabaseRollupStore(env);
@@ -482,6 +538,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       ? { timeoutMs: Number(env.GLEIF_TIMEOUT_MS) }
       : {}),
   });
+  // #667: the pass store is the authorisation layer above the x402 rail. `undefined`
+  // means "read the same Supabase project the pass dashboard writes to"; `null` is an
+  // explicit no-store value that refuses every pass call rather than letting one through.
+  const passSource =
+    opts.passSource !== undefined ? opts.passSource : supabasePassSource(env);
   app.use("*", async (c, next) => {
     c.set(BUNDLE_STORE_VAR, bundleStore);
     await next();
@@ -516,7 +577,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     const start = Date.now();
     const method = c.req.method;
     const path = c.req.path;
-    const tool = toolFromPath(path);
+    // A faucet GET is the free description, not a drip: only the POST that asks for funds is a tool call.
+    const tool = path === "/faucet" && method !== "POST" ? null : toolFromPath(path);
     const source = sourceFromHeaders(c.req);
     // Provenance is proven by a signed header, never inferred. `unknown` is not "external" (#430).
     const callerProvenance = await provenanceFromHeaders(c.req, provenanceKeyFrom(env));
@@ -684,6 +746,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
 
   // Public status feed — must be mounted BEFORE payment middleware.
   app.route("/", publicStatusRoutes);
+  // Free public deny list (#1161): no key, no payment, mounted before the gate with its own stated rate limit.
+  app.route("/", denyListRoutes);
   app.route("/", receiptKeyRoutes);
   app.route("/", publicChainRoutes);
   app.route("/", wellKnownRoutes);
@@ -867,6 +931,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // free tier and the quota so both see the same `payment-signature` the gate will read.
     app.use("*", legacyPaymentHeaderMiddleware());
 
+    // #667: the VouchGuard pass authorises an intel402 call before x402 would ask for a
+    // payment. It only reads a pass row, checks the cap/expiry/revoke/allowlist and sets a
+    // context flag; it never moves money or touches the settlement rail.
+    app.use("/v1/intel402/*", intel402PassMiddleware({ source: passSource, prices: INTEL402_PRICES }));
+
     // Free tier first: a caller without a payment signature may still be served, up to a
     // daily per-IP allowance. Marked on the context so the payment middleware steps aside
     // instead of answering 402 to a caller we already agreed to serve.
@@ -883,6 +952,16 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
      * one, receipt included, because the layers below have all run by the time it reads `c.res`.
      */
     app.use("*", paymentReplayMiddleware({ store: opts.paymentReplayStore }));
+
+    /**
+     * **Validate signed requests before the upfront settlement (#1525).** The side-effectful
+     * evaluate and intel402/seller routes settle before their handlers run, so a request that the
+     * handler would reject with 400/404 must be refused here first — otherwise the buyer would be
+     * charged for a rejected request. Registered inside the replay check so a recorded replay still
+     * answers before this validation. Unpaid requests pass through untouched and still get 402.
+     */
+    app.use("*", evaluatePrevalidationMiddleware());
+    app.use("*", intel402SellerPrevalidationMiddleware());
 
     // Before the payment middleware, because the quota must answer before any money moves. A limit that
     // fires after settlement would take the payment and refuse the work.
@@ -919,11 +998,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     );
 
     app.use("*", (c, next) =>
-      c.get("paystageFree") === true || c.get("nzEntityFree") === true ? next() : payMw(c, next),
+      c.get("paystageFree") === true ||
+        c.get("nzEntityFree") === true ||
+        c.get("intel402Pass") !== undefined
+        ? next()
+        : payMw(c, next),
     );
   }
 
-  app.route("/", createEvaluateRoutes({ mandateSource }));
+  app.route("/", createEvaluateRoutes({ mandateSource, ...(vouchguardPassSource === undefined ? {} : { vouchguardPassSource }) }));
   app.route("/", createIntel402Routes({ network: cfg.network }));
   // Mounted after the payment middleware so an unpaid (and free-tier-exhausted) request reaches the
   // x402 challenge; its readiness middleware above already proved the record exists. UNPUBLISHED:

@@ -43,6 +43,11 @@ plus batching hooks. The guard wraps only that one method, so the hooks are unto
 batched payment is evaluated exactly like a single one. There is no separate batching package because
 none is needed — there is a test that proves the hooks survive.
 
+For x402 `batch-settlement`, the first call signs an ERC-3009 deposit into a channel, not a per-call
+transfer. The guard evaluates the policy against that **deposit amount** (`extra.minDeposit` when the
+challenge names one, otherwise `depositMultiplier × price`, capped by `maxAmountPerPayment`) rather
+than the smaller per-call price, and reports `amount` + `settlement: "voucher"` on the verdict.
+
 ## What it does not do
 
 No network calls, no keys, no signing of its own. It evaluates the requirements you were already

@@ -1,6 +1,6 @@
 {
   "schema": "paystage-host-state-fixture/v1",
-  "note": "One case per done-when clause of #1379: a root-404 host with a 402 resource is live with its resource count, a discovery file whose resources all 404/405 is discovery-only and not live, and a root-404 host with no discovery file stays dead. The last cases pin the not-live and unprobed classes so a discovery file alone cannot become live.",
+  "note": "One case per done-when clause of #1379: a root-404 host with a 402 resource is live with its resource count, a discovery file whose resources all 404/405 is discovery-only and not live, and a root-404 host with no discovery file stays dead. The last cases pin the not-live and unprobed classes so a discovery file alone cannot become live. The #1404 cases pin the host payee record: zero payTo labelled, one payee with its sample count, multiPayee only on a second distinct payTo across routes, and never from one route.",
   "cases": [
     {
       "name": "a root-404 host with a 402 resource is live with its resource count",
@@ -10,8 +10,14 @@
         "discoveryStatus": 200,
         "resourcesTotal": 2,
         "resources": [
-          { "url": "https://live.example/missing", "status": 404 },
-          { "url": "https://live.example/paid", "status": 402 }
+          {
+            "url": "https://live.example/missing",
+            "status": 404
+          },
+          {
+            "url": "https://live.example/paid",
+            "status": 402
+          }
         ]
       },
       "expect": {
@@ -31,9 +37,18 @@
         "discoveryStatus": 200,
         "resourcesTotal": 4,
         "resources": [
-          { "url": "https://two-paid.example/a", "status": 402 },
-          { "url": "https://two-paid.example/b", "status": 405 },
-          { "url": "https://two-paid.example/c", "status": 402 }
+          {
+            "url": "https://two-paid.example/a",
+            "status": 402
+          },
+          {
+            "url": "https://two-paid.example/b",
+            "status": 405
+          },
+          {
+            "url": "https://two-paid.example/c",
+            "status": 402
+          }
         ]
       },
       "expect": {
@@ -51,9 +66,18 @@
         "discoveryStatus": 200,
         "resourcesTotal": 3,
         "resources": [
-          { "url": "https://discovery-only.example/a", "status": 404 },
-          { "url": "https://discovery-only.example/b", "status": 405 },
-          { "url": "https://discovery-only.example/c", "status": 404 }
+          {
+            "url": "https://discovery-only.example/a",
+            "status": 404
+          },
+          {
+            "url": "https://discovery-only.example/b",
+            "status": 405
+          },
+          {
+            "url": "https://discovery-only.example/c",
+            "status": 404
+          }
         ]
       },
       "expect": {
@@ -125,6 +149,163 @@
         "live": false,
         "resourceCount": 0,
         "probedUrl": "https://unknown.example/.well-known/x402"
+      }
+    },
+    {
+      "name": "a zero-address 402 is labelled payTo: zero and is never a host payee",
+      "input": {
+        "host": "api.cleave.fi",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://api.cleave.fi/paid",
+            "status": 402,
+            "payTo": null,
+            "payees": [],
+            "payToLabel": "payTo: zero",
+            "zeroPayTo": true
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 1,
+        "payee": null,
+        "payees": [],
+        "sampleCount": 1,
+        "multiPayee": false,
+        "zeroPayToRoutes": 1,
+        "payToLabels": [
+          {
+            "url": "https://api.cleave.fi/paid",
+            "label": "payTo: zero"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a host's payee is recorded once with its sample count",
+      "input": {
+        "host": "single-payee.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 2,
+        "resources": [
+          {
+            "url": "https://single-payee.example/a",
+            "status": 402,
+            "payTo": "0x1111111111111111111111111111111111111111",
+            "payees": [
+              "0x1111111111111111111111111111111111111111"
+            ],
+            "payToLabel": null,
+            "zeroPayTo": false
+          },
+          {
+            "url": "https://single-payee.example/b",
+            "status": 402,
+            "payTo": "0x1111111111111111111111111111111111111111",
+            "payees": [
+              "0x1111111111111111111111111111111111111111"
+            ],
+            "payToLabel": null,
+            "zeroPayTo": false
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 2,
+        "payee": "0x1111111111111111111111111111111111111111",
+        "payees": [
+          "0x1111111111111111111111111111111111111111"
+        ],
+        "sampleCount": 2,
+        "multiPayee": false,
+        "zeroPayToRoutes": 0
+      }
+    },
+    {
+      "name": "a second distinct payTo on a host flips multiPayee",
+      "input": {
+        "host": "payee-multi.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 2,
+        "resources": [
+          {
+            "url": "https://payee-multi.example/a",
+            "status": 402,
+            "payTo": "0x1111111111111111111111111111111111111111",
+            "payees": [
+              "0x1111111111111111111111111111111111111111"
+            ],
+            "payToLabel": null,
+            "zeroPayTo": false
+          },
+          {
+            "url": "https://payee-multi.example/b",
+            "status": 402,
+            "payTo": "0x2222222222222222222222222222222222222222",
+            "payees": [
+              "0x2222222222222222222222222222222222222222"
+            ],
+            "payToLabel": null,
+            "zeroPayTo": false
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 2,
+        "payee": null,
+        "payees": [
+          "0x1111111111111111111111111111111111111111",
+          "0x2222222222222222222222222222222222222222"
+        ],
+        "sampleCount": 2,
+        "multiPayee": true,
+        "zeroPayToRoutes": 0
+      }
+    },
+    {
+      "name": "one route with two accepts never calls the host multi-payee",
+      "input": {
+        "host": "one-route.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://one-route.example/a",
+            "status": 402,
+            "payTo": "0x1111111111111111111111111111111111111111",
+            "payees": [
+              "0x1111111111111111111111111111111111111111",
+              "0x2222222222222222222222222222222222222222"
+            ],
+            "payToLabel": null,
+            "zeroPayTo": false
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 1,
+        "payee": null,
+        "payees": [
+          "0x1111111111111111111111111111111111111111",
+          "0x2222222222222222222222222222222222222222"
+        ],
+        "sampleCount": 1,
+        "multiPayee": false,
+        "zeroPayToRoutes": 0
       }
     }
   ]

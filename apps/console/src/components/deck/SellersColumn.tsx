@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { ArenaLedger, LedgerLine } from "@/lib/arena";
+import { ARENA_CAPTURE_WINDOW_NOTE, type ArenaLedger, type LedgerLine } from "@/lib/arena";
 import { SEASON_POINTS_NOTE } from "@/lib/arena-social";
 import { topSettlementOf } from "@/lib/arena-ledger";
 
@@ -78,6 +78,9 @@ export function SellersColumn({ topSettlement, ledger }: SellersColumnProps) {
         {SEASON_POINTS_NOTE}
       </p>
       {top ? <TopSettlementLink settlement={top} /> : null}
+      <p className="deck-window-note" data-window-groups>
+        {ARENA_CAPTURE_WINDOW_NOTE}
+      </p>
       <ol className="deck-row-list" aria-label="Seller rows (sample)">
         {rows.map((row) => (
           <DeckRow

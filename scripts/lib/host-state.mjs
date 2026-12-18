@@ -13,12 +13,22 @@
  *   dead               root 404 and no discovery file (`/.well-known/x402` answered 404)
  *   unknown            root 404 and the discovery file answered something else or did not answer
  *
+ * The row also carries the host-level payee record (#1404) folded from its 402 routes by
+ * `scripts/lib/atlas-402-record.mjs`: the zero address is never a payee, one payee is recorded once
+ * with its sample count, and `multiPayee` flips only on a second distinct payTo across routes.
+ *
  * Pure: no I/O, no network, no clock. The probe writes the snapshot, the generator reads it, and the
  * guard re-derives every row and count from the same functions.
  */
+import { aggregateHostPayee } from "./atlas-402-record.mjs";
 
 export const HOST_LIVENESS_SCHEMA = "paystage-host-liveness-probe/v1";
 export const HOST_LIVENESS_VIEW_SCHEMA = "paystage-host-liveness/v1";
+
+export const PAYEE_RECORD_DEFINITION =
+  "A 402 whose accepts[].payTo is the zero address is refused and labelled payTo: zero, never recorded as a payee. " +
+  "A host's payee is recorded once with its sample count (the sampled routes that named a payTo); a second distinct payTo " +
+  "across routes flips multiPayee, and one route alone never does.";
 
 export const ROOT_PATH = "/";
 export const DISCOVERY_PATH = "/.well-known/x402";
@@ -168,7 +178,16 @@ export function classifyHostState(input = {}) {
               break;
             }
           }
-          return { url, status: statusOf(row.status) };
+          const record = { url, status: statusOf(row.status) };
+          if (typeof row.method === "string") record.method = row.method;
+          if (typeof row.error === "string" || row.error === null) record.error = row.error ?? null;
+          if (row.payTo !== undefined) record.payTo = row.payTo;
+          if (Array.isArray(row.payees)) record.payees = [...row.payees];
+          if (row.payToLabel !== undefined) record.payToLabel = row.payToLabel;
+          if (row.zeroPayTo === true) record.zeroPayTo = true;
+          if (row.challengeVersion !== undefined) record.challengeVersion = row.challengeVersion;
+          if (row.challengeSource !== undefined) record.challengeSource = row.challengeSource;
+          return record;
         })
     : [];
   const resourcesProbed = resources.length;
@@ -177,6 +196,7 @@ export function classifyHostState(input = {}) {
     : resourcesProbed;
   const root = rootUrl(host);
   const discovery = discoveryUrl(host);
+  const payeeRecord = aggregateHostPayee(resources);
   const base = {
     host,
     rootStatus,
@@ -185,6 +205,7 @@ export function classifyHostState(input = {}) {
     resourcesTotal,
     rootUrl: root,
     discoveryUrl: discovery,
+    ...payeeRecord,
   };
 
   if (rootStatus === null) {
@@ -299,6 +320,10 @@ export function summarizeHostStates(rows) {
   let resources402 = 0;
   let resourcesListed = 0;
   let sampleHosts = 0;
+  let hostsWithPayee = 0;
+  let multiPayeeHosts = 0;
+  let payeeSamples = 0;
+  let zeroPayToRoutes = 0;
   for (const row of list) {
     if (!row || !Object.prototype.hasOwnProperty.call(counts, row.state)) {
       throw new Error(`host-state: unknown state ${JSON.stringify(row?.state)}`);
@@ -308,6 +333,10 @@ export function summarizeHostStates(rows) {
     resources402 += row.resourceCount ?? 0;
     resourcesListed += row.resourcesTotal ?? 0;
     if ((row.resourcesProbed ?? 0) > 0) sampleHosts += 1;
+    if (row.payee !== null && row.payee !== undefined) hostsWithPayee += 1;
+    if (row.multiPayee === true) multiPayeeHosts += 1;
+    payeeSamples += row.sampleCount ?? 0;
+    zeroPayToRoutes += row.zeroPayToRoutes ?? 0;
   }
   return {
     hosts: list.length,
@@ -319,6 +348,10 @@ export function summarizeHostStates(rows) {
     resourcesProbed,
     resources402,
     resourcesListed,
+    hostsWithPayee,
+    multiPayeeHosts,
+    payeeSamples,
+    zeroPayToRoutes,
   };
 }
 
@@ -352,6 +385,7 @@ export function buildHostLiveness(snapshot) {
       "A root-404 host is live only when its discovery file lists a resource that answered 402; " +
       "a discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead.",
     probedUrlSentence: PROBED_URL_SENTENCE,
+    payeeRule: PAYEE_RECORD_DEFINITION,
     sources: snapshot.sources ?? null,
     summary,
     rows,

@@ -22,7 +22,7 @@ import { Hono } from "hono";
  *
  * **Everything else is a free, public route**: facilitator discovery and verification (`/supported`,
  * `/verify`, `/settle`), read-only records (`/runs/:id`, `/wallets/:address`, `/v1/mandate/:serial`,
- * `/v1/public/rollup`, `/v1/public/status`, `/v1/public/chain.json`, the example receipt/key), the
+ * `/v1/public/rollup`, `/v1/public/status`, `/v1/public/chain.json`, `/v1/deny-list`, the example receipt/key), the
  * bearer-token-gated mandate writes (`POST /v1/mandate`, `POST /v1/mandate/:serial/revoke`), the
  * telemetry collector (`/v1/guard-verdict`), the testnet faucet, the two MCP transports, `/health`, and
  * this document. None of them is payable and none declares `x-payment-info`; a caller that needs a
@@ -54,6 +54,12 @@ const PAYMENT_BODY = {
         revocations: { type: "array", description: "Verified revocation statements naming the serial" },
       },
       required: ["mandate"],
+    },
+    vouchguard_pass: {
+      type: "string",
+      format: "uuid",
+      description:
+        "Optional VouchGuard pass id (#1079). The evaluator reads the issuer's `vouchguard_passes` row; a revoked pass refuses with `accept.vouchguard_pass.revoked` and a reason naming the revocation time.",
     },
   },
 } as const;
@@ -332,10 +338,16 @@ const RUN_JSON_SCHEMA = {
 
 const WALLET_SCHEMA = {
   type: "object",
-  required: ["schema", "address", "labels", "observations", "disagreements"],
+  required: ["schema", "address", "last_collected_at", "observation_count", "labels", "observations", "disagreements"],
   properties: {
     schema: { type: "string", enum: ["paystage.payee-categories.v1"] },
     address: { type: "string", pattern: "^0x[0-9a-f]{40}$", description: "Lower-cased address the observations are keyed by." },
+    last_collected_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "Store-level newest observed_at across every stored payee observation, or null when no collection run has written rows yet.",
+    },
+    observation_count: { type: "integer", minimum: 0, description: "Number of stored observations returned for this address." },
     labels: { type: "array", items: { type: "object" }, description: "Categorised labels, each carrying its source and read date." },
     observations: { type: "array", items: { type: "object" }, description: "The stored observations behind the labels." },
     disagreements: { type: "array", items: { type: "object" }, description: "Fields two sources disagree about, with both values — never collapsed into one." },
@@ -468,6 +480,31 @@ const STATEMENT_SCHEMA = {
     buyers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
     sellers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
     unpriced_settlements: { type: "integer", description: "Settled rows with no usable amount: counted as calls, never priced as zero." },
+    settlement_methods: {
+      type: "object",
+      required: ["voucher", "per_call_tx"],
+      description: "Calls settled by batch-settlement cumulative voucher vs exact per-call transaction.",
+      properties: {
+        voucher: { type: "integer" },
+        per_call_tx: { type: "integer" },
+      },
+    },
+    channels: {
+      type: "array",
+      description: "Batch-settlement channels named in the period: each channel is settled by a cumulative voucher, not a per-call transaction.",
+      items: {
+        type: "object",
+        required: ["channel_id", "calls", "total_cents", "settlement", "statement"],
+        properties: {
+          channel_id: { type: "string" },
+          calls: { type: "integer" },
+          total_cents: { type: "integer" },
+          settlement: { type: "string", enum: ["voucher"] },
+          statement: { type: "string" },
+        },
+      },
+    },
+    settlement_note: { type: ["string", "null"], description: "Set when the period has batch-settlement rows; says voucher, not per-call tx." },
     as_of: { type: "string", format: "date-time" },
   },
 } as const;
@@ -1150,6 +1187,63 @@ export const OPENAPI_DOCUMENT = {
         },
       },
     },
+    "/v1/deny-list": {
+      get: {
+        summary: "The public deny list as JSON with per-entry provenance",
+        description:
+          "Use this to check an address or sync a payment guard against the same deny lists the /lists page shows. " +
+          "Do NOT use it as a compliance product or as proof that an unlisted address is safe: it is exact-address " +
+          "matching against public lists, each entry carries its source and dates, and absence is not clearance. " +
+          "Free and no key; the stated limit is 120 requests per 60 seconds per IP per Worker instance, echoed in the " +
+          "RateLimit headers and the body's rateLimit object. `entries` holds one row per address per list (234 list " +
+          "memberships today, 230 unique addresses): {address, list, source, retrievedAt, lastChangedAt}, where `list` " +
+          "is one of ofac, drainers, nonReceivable, circleBlacklist and a null date means the page records no such date.",
+        operationId: "get_deny_list",
+        responses: {
+          "200": json("The deny list: entries with per-entry provenance, generatedAt and the stated rateLimit.", {
+            type: "object",
+            required: ["entries", "generatedAt", "rateLimit"],
+            properties: {
+              entries: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["address", "list", "source", "retrievedAt", "lastChangedAt"],
+                  properties: {
+                    address: { type: "string", pattern: "^0x[0-9a-f]{40}$" },
+                    list: { type: "string", enum: ["ofac", "drainers", "nonReceivable", "circleBlacklist"] },
+                    source: { type: ["string", "null"], description: "Publisher URL or source citation; null only if the list has no source." },
+                    retrievedAt: { type: ["string", "null"], description: "ISO date or timestamp this repository retrieved/read the entry." },
+                    lastChangedAt: { type: ["string", "null"], description: "Upstream change or on-chain event timestamp; null when not recorded (drainers, sinks)." },
+                  },
+                },
+              },
+              generatedAt: { type: "string", description: "Date the list manifest was generated, shared with the /lists page." },
+              rateLimit: {
+                type: "object",
+                properties: {
+                  limit: { type: "integer" },
+                  windowSeconds: { type: "integer" },
+                  scope: { type: "string" },
+                  note: { type: "string" },
+                },
+              },
+            },
+          }),
+          "429": json("Rate limit exceeded for this IP on this Worker instance; Retry-After is set.", {
+            type: "object",
+            properties: {
+              error: { type: "string", const: "rate_limited" },
+              detail: { type: "string" },
+              limit: { type: "integer" },
+              windowSeconds: { type: "integer" },
+              retryAfterSeconds: { type: "integer" },
+              scope: { type: "string" },
+            },
+          }),
+        },
+      },
+    },
     "/v1/public/chain.json": {
       get: {
         summary: "Latest Base mainnet block and gas price",
@@ -1335,9 +1429,11 @@ export const OPENAPI_DOCUMENT = {
         summary: "What sources observed about one payee",
         description:
           "Use this to read the stored observations about a payment address: labels, the source and read date behind " +
-          "each one, and fields two sources disagree about. Do NOT use it as a trust score: there is no score, no trust " +
-          "level and no aggregated verdict, because the observations cannot support one. An address with no rows answers " +
-          "200 with empty arrays — that is a real answer; missing or failed storage answers 503, never an empty 200.",
+          "each one, and fields two sources disagree about. `last_collected_at` is the store-wide newest " +
+          "observed_at (null before any collection run has written rows) and `observation_count` is the count for this " +
+          "address. Do NOT use it as a trust score: there is no score, no trust level and no aggregated verdict, " +
+          "because the observations cannot support one. An address with no rows answers 200 with empty arrays — " +
+          "that is a real answer; missing or failed storage answers 503, never an empty 200.",
         operationId: "get_wallet",
         parameters: [
           {

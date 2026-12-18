@@ -1,0 +1,68 @@
+{
+  "schema": "directory-income@1",
+  "source": "R394, 2026-12-15",
+  "asOf": "2026-12-15T00:15Z",
+  "window": {
+    "days": 7,
+    "start": "2026-12-08T00:15Z",
+    "end": "2026-12-15T00:15Z",
+    "blocks": 3024000
+  },
+  "network": "eip155:8453",
+  "asset": "USDC",
+  "measurement": "USDC Transfer to each host's decoded 402 payTo on Base mainnet",
+  "caveats": [
+    "One payTo per host; a host can use more addresses — registry.frames.ag also has a Solana payTo, and the census marks 402registry.com as payoutAddressShared.",
+    "api.nohumans.directory says reads are free; its paid route is a $0.25 listing submission."
+  ],
+  "directories": [
+    {
+      "host": "www.x402scan.com",
+      "howItCharges": "paid API reads, $0.01 a call",
+      "payTo": "0x2EC4545f96A24876764bF2B04D54E66A1351bE71",
+      "transfers": 196,
+      "payers": 18,
+      "usdc": 1.96
+    },
+    {
+      "host": "402registry.com",
+      "howItCharges": "\"AI Crawler Audit\" paid check, $0.01 min",
+      "payTo": "0xbc0dcc70d8b5d85541d86ffc68d988fd59c22e68",
+      "transfers": 26,
+      "payers": 10,
+      "usdc": 37.0
+    },
+    {
+      "host": "registry.frames.ag",
+      "howItCharges": "API-gateway registry, $0.005 a call",
+      "payTo": "0xe62923133a417cEe4241677865Ed5a63F44F4B54",
+      "transfers": 315,
+      "payers": 4,
+      "usdc": 49.89
+    },
+    {
+      "host": "x402.agentindex.world",
+      "howItCharges": "paywall probe / agent index, $0.002",
+      "payTo": "0xB3f32bdfe8D07825BC0D7387295aB1D7559BA69d",
+      "transfers": 33,
+      "payers": 10,
+      "usdc": 0.08
+    },
+    {
+      "host": "bazaar.agentexchange.work",
+      "howItCharges": "directory: $1.00 listing, cheaper reads",
+      "payTo": "0xc91cE6291eDC0713ec753BAFBA002506ffb2b95c",
+      "transfers": 514,
+      "payers": 10,
+      "usdc": 0.82
+    },
+    {
+      "host": "api.nohumans.directory",
+      "howItCharges": "directory: reads FREE, $0.25 to submit a listing",
+      "payTo": "0xA733875f2F7E8A2817040B5c60B63Ae07D58a1d6",
+      "transfers": 257,
+      "payers": 18,
+      "usdc": 65.53
+    }
+  ]
+}

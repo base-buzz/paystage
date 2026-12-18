@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@paystage/ask — one importable approval card</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #14181f;
+        --muted: #6b6255;
+        --paper: #f6f2e9;
+        --line: #d9d2c4;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.45;
+      }
+      .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px 24px 26px; }
+      header.page { margin-bottom: 16px; }
+      .kicker { margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+      h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; }
+      .lead { margin: 8px 0 0; max-width: 720px; font-size: 14px; color: #4d463b; }
+      .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+      .card-wrap { min-width: 0; }
+      .card-label { margin: 0 0 8px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+      .log {
+        margin: 18px 0 0;
+        padding: 12px 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fffdf8;
+        font-size: 13px;
+        color: #4d463b;
+        overflow-wrap: anywhere;
+      }
+      .log strong { color: var(--ink); }
+      .log pre { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+      .footnote { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+      @media (max-width: 860px) {
+        .wrap { padding: 20px 14px 28px; }
+        h1 { font-size: 24px; }
+        .cards { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="page">
+        <p class="kicker">@paystage/ask · no framework · no custody</p>
+        <h1>One importable approval card</h1>
+        <p class="lead">
+          A teammate asks for permission to spend; the person sees one card, the seller's board row, and three
+          outcomes. The same object renders a stablecoin request and a card-network credential request. This page
+          loads the built script with a tag — there is no build step.
+        </p>
+      </header>
+
+      <section class="cards" aria-label="Example approval cards">
+        <div class="card-wrap">
+          <p class="card-label">Stablecoin request</p>
+          <paystage-ask
+            endpoint="/api/mandate"
+            ask='{
+              "askId": "ask_demo_stablecoin",
+              "seller": { "host": "api.paystage.xyz", "payee": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae", "name": "PayStage Evaluate" },
+              "resource": { "method": "GET", "url": "https://api.paystage.xyz/v1/price/ETH" },
+              "price": { "amount": "0.02", "currency": "USDC", "network": "eip155:8453" },
+              "grant": { "cap": "5.00", "period": "day", "expiresAt": "2026-12-21T08:52:11.000Z" },
+              "issuer": { "kind": "stablecoin", "label": "Stablecoin mandate", "mandateEndpoint": "/api/mandate" },
+              "sellerRowUrl": "/api/seller-row?host=api.paystage.xyz&payee=0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+              "presentedAt": "2026-12-14T08:52:11.000Z"
+            }'
+          ></paystage-ask>
+        </div>
+
+        <div class="card-wrap">
+          <p class="card-label">Card-network credential request</p>
+          <paystage-ask
+            endpoint="/api/mandate"
+            ask='{
+              "askId": "ask_demo_card",
+              "seller": { "host": "api.nansen.ai", "payee": "0x93053f1e7a5efeda532fe69cbbe43cbec3a0f13f", "name": "Nansen API" },
+              "resource": { "method": "GET", "url": "https://api.nansen.ai/v1/token/ETH" },
+              "price": { "amount": "0.05", "currency": "USD" },
+              "grant": { "cap": "25.00", "period": "week", "expiresAt": "2026-12-28T08:52:11.000Z" },
+              "issuer": { "kind": "card", "label": "Visa Intelligent Commerce", "mandateEndpoint": "/api/mandate" },
+              "sellerRowUrl": "/api/seller-row?host=api.nansen.ai&payee=0x93053f1e7a5efeda532fe69cbbe43cbec3a0f13f",
+              "presentedAt": "2026-12-14T08:52:11.000Z"
+            }'
+          ></paystage-ask>
+        </div>
+      </section>
+
+      <section class="log" id="log" aria-live="polite">
+        <strong>Last decision:</strong> <span id="log-status">none yet. Click a button on either card; approve-for-period returns a signed mandate from the demo issuer.</span>
+        <pre id="log-json"></pre>
+      </section>
+
+      <p class="footnote">
+        Demo data: the seller rows are read from the shipped verified-payee registry and deny lists; the issuer signs a
+        real ES256 mandate with an in-process demo key. Nothing here takes a payment or holds a balance.
+      </p>
+    </main>
+
+    <script type="module" src="/browser.js"></script>
+    <script type="module">
+      const logStatus = document.getElementById("log-status");
+      const logJson = document.getElementById("log-json");
+      for (const card of document.querySelectorAll("paystage-ask")) {
+        card.addEventListener("ask-decision", (event) => {
+          const d = event.detail;
+          const summary =
+            d.decision === "approve-for-period"
+              ? `Approved for the period — mandate ${d.mandate?.serial ?? "(no mandate)"}`
+              : d.decision === "approve"
+                ? "Approved once"
+                : "Denied";
+          logStatus.textContent = `Last decision: ${summary}.`;
+          logJson.textContent = JSON.stringify(
+            {
+              decision: d.decision,
+              askId: d.askId,
+              grant: d.grant ?? null,
+              mandate: d.mandate ? { serial: d.mandate.serial, kid: d.mandate.kid, scope: d.mandate.scope } : null,
+              at: d.at,
+            },
+            null,
+            2,
+          );
+        });
+        card.addEventListener("ask-error", (event) => {
+          logStatus.textContent = `Error: ${event.detail.message}`;
+          logJson.textContent = "";
+        });
+      }
+    </script>
+  </body>
+</html>

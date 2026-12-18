@@ -1,0 +1,395 @@
+#!/usr/bin/env node
+/**
+ * Verify the x402-list.com snapshot, its generated summary, its series line, the census diff and
+ * the daily schedule — all from committed bytes (no network, no ops volume).
+ *
+ * The failures this guards against: a short page stored as a complete walk; a licence or
+ * attribution that changed upstream and was silently carried; the missing-host list drifting from
+ * the rows and the census; a third-party status being relabelled as our liveness claim; and a
+ * scheduled workflow that swallows a failed fetch and reports green.
+ *
+ *   node scripts/check-x402-list.mjs
+ *
+ * Exit 0 every copy re-derives · 1 a snapshot/summary/series/schedule figure disagrees ·
+ * 2 an input is unreadable.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
+import {
+  ASSESSMENT_EXCLUDED_FAMILIES,
+  ASSESSMENT_FAMILIES,
+  ASSESSMENT_NOTE,
+  CENSUS_HOSTS_SCHEMA,
+  SUMMARY_SCHEMA,
+  TRACTION_MEASURE_FIELDS,
+  SERIES_SCHEMA,
+  X402_LIST_ATTRIBUTION,
+  X402_LIST_HOST_SOURCE,
+  X402_LIST_LICENSE,
+  X402_LIST_SCHEMA,
+  X402_LIST_SOURCE,
+  censusFromInputs,
+  deriveCensusDiff,
+  deriveHosts,
+  deriveSummaryFromSnapshot,
+  diffOutsideCensus,
+  pageUrl,
+  seriesLineFromSummary,
+} from "./lib/x402-list.mjs";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const DATA_DIR = join(ROOT, "data/x402-list");
+const GENERATED = join(ROOT, "apps/console/src/lib/x402-list.generated.json");
+const SERIES = join(ROOT, "apps/console/src/lib/x402-list.series.jsonl");
+const WORKFLOW = join(ROOT, ".github/workflows/x402-list-daily.yml");
+
+const problems = [];
+const fail = (message) => problems.push(message);
+
+function readJson(path, label) {
+  if (!existsSync(path)) {
+    fail(`${label} is missing at ${path}`);
+    return null;
+  }
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    fail(`${label} is not readable JSON: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
+}
+
+function datedSnapshots() {
+  if (!existsSync(DATA_DIR)) return [];
+  return readdirSync(DATA_DIR)
+    .filter((name) => /^\d{4}-\d{2}-\d{2}\.json\.gz$/.test(name))
+    .map((name) => name.replace(/\.json\.gz$/, ""))
+    .sort();
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function loadSnapshot(day) {
+  const path = join(DATA_DIR, `${day}.json.gz`);
+  const gz = readFileSync(path);
+  const text = gunzipSync(gz).toString("utf8");
+  return { path, gz, text, snapshot: JSON.parse(text) };
+}
+
+const days = datedSnapshots();
+if (days.length === 0) {
+  console.error("check-x402-list: no dated x402-list snapshot in data/x402-list");
+  process.exit(2);
+}
+const newestDay = days[days.length - 1];
+let loaded;
+try {
+  loaded = loadSnapshot(newestDay);
+} catch (error) {
+  console.error(`check-x402-list: unreadable snapshot ${newestDay}: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(2);
+}
+const { snapshot, text: snapshotText, gz: snapshotGz } = loaded;
+
+// 1. The snapshot proves it closed and is the dated file it says it is.
+if (snapshot.schema !== X402_LIST_SCHEMA) fail(`snapshot schema is ${String(snapshot.schema)}, expected ${X402_LIST_SCHEMA}`);
+if (String(snapshot.at) !== newestDay) fail(`snapshot at ${snapshot.at} does not match its dated file ${newestDay}`);
+if (snapshot.complete !== true) fail("snapshot complete is not true");
+if (!Number.isInteger(snapshot.sourceTotal) || !Number.isInteger(snapshot.fetched) || snapshot.fetched !== snapshot.sourceTotal) {
+  fail(`snapshot fetched ${snapshot.fetched} != sourceTotal ${snapshot.sourceTotal}`);
+}
+if (!Array.isArray(snapshot.services) || !Array.isArray(snapshot.hosts) || !Array.isArray(snapshot.pages)) {
+  fail("snapshot is missing services[]/hosts[]/pages[]");
+}
+
+// 2. Attribution, licence and source are present and exact.
+if (snapshot.assessmentNote !== ASSESSMENT_NOTE) {
+  fail("snapshot assessmentNote is missing or stale");
+}
+if (snapshot.attribution !== X402_LIST_ATTRIBUTION) {
+  fail(`snapshot attribution is ${JSON.stringify(snapshot.attribution)}, expected ${JSON.stringify(X402_LIST_ATTRIBUTION)}`);
+}
+if (snapshot.license !== X402_LIST_LICENSE) fail(`snapshot license is ${JSON.stringify(snapshot.license)}`);
+if (snapshot.source?.name !== X402_LIST_SOURCE.name) fail(`snapshot source.name is ${JSON.stringify(snapshot.source?.name)}`);
+if (!String(snapshot.source?.url ?? "").includes("x402-list.com")) fail("snapshot source.url does not name x402-list.com");
+if (snapshot.source?.attribution !== X402_LIST_ATTRIBUTION) fail("snapshot source.attribution is not the CC BY 4.0 line");
+if (snapshot.source?.attributionRequired !== true) fail("snapshot source.attributionRequired is not true");
+if (!String(snapshot.source?.license ?? "").match(/^CC-BY-4\.0$/i)) fail("snapshot source.license is not CC-BY-4.0");
+
+// 3. Every page in the ledger is whole and the walk closes to meta.total.
+if (!Number.isInteger(snapshot.meta?.total) || snapshot.meta.total !== snapshot.sourceTotal) {
+  fail(`snapshot meta.total ${String(snapshot.meta?.total)} != sourceTotal ${String(snapshot.sourceTotal)}`);
+}
+if (!Number.isInteger(snapshot.meta?.totalPages) || snapshot.pages.length !== snapshot.meta.totalPages) {
+  fail(`page ledger has ${snapshot.pages?.length} page(s), meta.totalPages is ${String(snapshot.meta?.totalPages)}`);
+}
+let pageRows = 0;
+for (const [index, page] of (snapshot.pages ?? []).entries()) {
+  const expectedPage = index + 1;
+  if (page.page !== expectedPage) fail(`page ${index} is numbered ${page.page}, expected ${expectedPage}`);
+  if (page.perPage !== snapshot.meta?.perPage) fail(`page ${page.page} perPage ${page.perPage} != ${snapshot.meta?.perPage}`);
+  if (page.total !== snapshot.sourceTotal) fail(`page ${page.page} total ${page.total} != snapshot total ${snapshot.sourceTotal}`);
+  const expectedRows = Math.min(page.perPage, Math.max(0, snapshot.sourceTotal - (page.page - 1) * page.perPage));
+  if (page.rows !== expectedRows) fail(`page ${page.page} recorded ${page.rows} rows, expected ${expectedRows} (partial page)`);
+  if (page.url !== pageUrl(snapshot.source?.url ?? X402_LIST_SOURCE.url, { page: page.page, perPage: page.perPage })) {
+    fail(`page ${page.page} url ${page.url} does not match the paginated source URL`);
+  }
+  pageRows += Number(page.rows ?? 0);
+}
+if (pageRows !== snapshot.fetched) fail(`page ledger sums to ${pageRows}, fetched is ${snapshot.fetched}`);
+
+// 4. Rows and hosts re-derive; status stays a third-party status, never a liveness claim.
+const services = Array.isArray(snapshot.services) ? snapshot.services : [];
+if (services.length + Number(snapshot.duplicatesDropped ?? 0) !== snapshot.fetched) {
+  fail(`snapshot services ${services.length} + duplicates ${Number(snapshot.duplicatesDropped ?? 0)} != fetched ${snapshot.fetched}`);
+}
+if (!String(snapshot.statusNote ?? "").match(/not a liveness/i)) {
+  fail("snapshot statusNote does not say the status is not a liveness claim");
+}
+for (const service of services) {
+  if (!Array.isArray(service.source) || !service.source.includes(X402_LIST_HOST_SOURCE)) {
+    fail(`service ${String(service.slug)} source does not include ${X402_LIST_HOST_SOURCE}`);
+  }
+  if (typeof service.status !== "string" || service.status.trim() === "") {
+    fail(`service ${String(service.slug)} has no carried status`);
+  }
+  if (service.statusSource !== X402_LIST_SOURCE.name) {
+    fail(`service ${String(service.slug)} statusSource is ${JSON.stringify(service.statusSource)}`);
+  }
+  if (Object.hasOwn(service, "live") || Object.hasOwn(service, "alive")) {
+    fail(`service ${String(service.slug)} carries a live/alive flag — status must stay x402-list.com's status field`);
+  }
+
+  // The five list-exposed assessment families carry source x402-list and the read date;
+  // synthesis/summary is not a stored measured family, site/domain were not fetched.
+  const assessment = service.assessment;
+  if (!assessment || typeof assessment !== "object" || Array.isArray(assessment)) {
+    fail(`service ${String(service.slug)} has no assessment object`);
+    continue;
+  }
+  if (canonical(assessment.families) !== canonical(ASSESSMENT_FAMILIES)) {
+    fail(`service ${String(service.slug)} assessment families ${JSON.stringify(assessment.families)} != ${JSON.stringify(ASSESSMENT_FAMILIES)}`);
+  }
+  for (const excluded of ASSESSMENT_EXCLUDED_FAMILIES) {
+    if (Object.hasOwn(assessment, excluded)) {
+      fail(`service ${String(service.slug)} stores ${excluded} as a measured assessment family`);
+    }
+  }
+  if (Object.hasOwn(assessment, "summary")) {
+    fail(`service ${String(service.slug)} stores summary/synthesis as a measured assessment family`);
+  }
+  if (Object.hasOwn(assessment, "site") || Object.hasOwn(assessment, "domain")) {
+    fail(`service ${String(service.slug)} stores a site/domain family without the metered detail read`);
+  }
+  for (const family of ASSESSMENT_FAMILIES) {
+    const value = assessment[family];
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      fail(`service ${String(service.slug)} is missing assessment family ${family}`);
+      continue;
+    }
+    if (value.source !== X402_LIST_HOST_SOURCE) {
+      fail(`service ${String(service.slug)} assessment.${family}.source is ${JSON.stringify(value.source)}, expected ${X402_LIST_HOST_SOURCE}`);
+    }
+    if (typeof value.readAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value.readAt)) {
+      fail(`service ${String(service.slug)} assessment.${family} has no read date`);
+    }
+    if (value.readDate !== String(value.readAt).slice(0, 10)) {
+      fail(`service ${String(service.slug)} assessment.${family}.readDate does not match readAt`);
+    }
+  }
+  const traction = assessment.traction;
+  if (traction && typeof traction === "object") {
+    if (typeof traction.status !== "string" || traction.status.trim() === "") {
+      fail(`service ${String(service.slug)} assessment.traction has no status`);
+    } else if (traction.status !== "measured") {
+      for (const field of TRACTION_MEASURE_FIELDS) {
+        if (traction[field] !== null && traction[field] !== undefined) {
+          fail(`service ${String(service.slug)} unmeasured traction (${traction.status}) stores ${field}=${JSON.stringify(traction[field])} instead of null`);
+        }
+      }
+    }
+  }
+  if (assessment.risk && typeof assessment.risk === "object" && !/not a PayStage verdict/i.test(String(assessment.risk.note ?? ""))) {
+    fail(`service ${String(service.slug)} assessment.risk does not say the directory flag is not a PayStage verdict`);
+  }
+}
+const derivedHosts = deriveHosts(services);
+if (canonical(snapshot.hosts) !== canonical(derivedHosts)) {
+  fail("snapshot hosts[] does not re-derive from the service rows");
+}
+for (const host of snapshot.hosts ?? []) {
+  if (!Array.isArray(host.source) || !host.source.includes(X402_LIST_HOST_SOURCE)) {
+    fail(`host ${String(host.host)} source does not include ${X402_LIST_HOST_SOURCE}`);
+  }
+  if (Object.hasOwn(host, "live") || Object.hasOwn(host, "alive")) {
+    fail(`host ${String(host.host)} carries a live/alive flag`);
+  }
+  if (!host.statuses || typeof host.statuses !== "object" || Object.values(host.statuses).reduce((a, b) => a + b, 0) !== host.serviceCount) {
+    fail(`host ${String(host.host)} status counts do not sum to its serviceCount`);
+  }
+}
+
+// 5. The census join and the outside-census diff re-derive from the stored census input.
+const censusRel = snapshot.census?.hostSource;
+const censusPath = censusRel ? join(ROOT, censusRel) : null;
+let census = null;
+if (!censusPath || !existsSync(censusPath)) {
+  fail(`snapshot census.hostSource ${JSON.stringify(censusRel)} is missing`);
+} else {
+  const censusDoc = readJson(censusPath, "census host list");
+  if (censusDoc) {
+    if (censusDoc.schema !== CENSUS_HOSTS_SCHEMA) fail(`census file schema is ${String(censusDoc.schema)}`);
+    if (censusDoc.at !== snapshot.census?.at) fail(`census file at ${censusDoc.at} != snapshot census.at ${snapshot.census?.at}`);
+    try {
+      census = censusFromInputs({ censusDoc, hostSource: censusRel });
+    } catch (error) {
+      fail(`census input is invalid: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
+if (census) {
+  const derivedCensus = deriveCensusDiff(derivedHosts, census);
+  for (const key of ["at", "source", "snapshot", "hostSource", "hosts", "hostsInCensus", "hostsOutsideCensus"]) {
+    if (canonical(snapshot.census?.[key] ?? null) !== canonical(derivedCensus[key] ?? null)) {
+      fail(`snapshot census.${key} ${JSON.stringify(snapshot.census?.[key])} != derived ${JSON.stringify(derivedCensus[key])}`);
+    }
+  }
+  if (canonical(snapshot.census?.outsideCensus) !== canonical(derivedCensus.outsideCensus)) {
+    fail("snapshot census.outsideCensus does not re-derive from the host rows and the census");
+  }
+  const hostSet = new Set(derivedHosts.map((row) => row.host));
+  for (const host of derivedCensus.outsideCensus) {
+    if (!hostSet.has(host)) fail(`outside-census host ${host} is not in the host rows`);
+  }
+}
+
+const previousDay = days.length > 1 ? days[days.length - 2] : null;
+let previousSnapshot = null;
+if (previousDay) {
+  try {
+    previousSnapshot = loadSnapshot(previousDay).snapshot;
+  } catch (error) {
+    fail(`unreadable previous snapshot ${previousDay}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+const expectedDiff = diffOutsideCensus(
+  previousSnapshot?.census?.outsideCensus ?? null,
+  snapshot.census?.outsideCensus ?? [],
+  previousSnapshot?.at ?? null,
+);
+if (canonical(snapshot.diff) !== canonical(expectedDiff)) {
+  fail(`snapshot diff ${JSON.stringify(snapshot.diff)} != re-derived ${JSON.stringify(expectedDiff)}`);
+}
+
+// 6. The generated summary re-derives from the snapshot and census.
+const generated = readJson(GENERATED, "generated x402-list summary");
+let derived = null;
+if (census) {
+  try {
+    derived = deriveSummaryFromSnapshot(snapshot, census);
+  } catch (error) {
+    fail(`summary cannot be re-derived: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+if (derived && generated) {
+  if (generated.schema !== SUMMARY_SCHEMA) fail(`generated schema is ${String(generated.schema)}`);
+  if (generated.at !== snapshot.at) fail(`generated at ${generated.at} != snapshot at ${snapshot.at}`);
+  if (generated.attribution !== X402_LIST_ATTRIBUTION) fail("generated summary attribution is not the CC BY 4.0 line");
+  if (generated.assessmentNote !== ASSESSMENT_NOTE) fail("generated summary assessmentNote is missing or stale");
+  if (generated.assessments?.source !== X402_LIST_HOST_SOURCE) fail("generated assessments.source is not x402-list");
+  if (!generated.assessments?.readAt) fail("generated assessments has no read date");
+  if (generated.license !== X402_LIST_LICENSE) fail("generated summary license is not CC-BY-4.0");
+  if (!String(generated.statusNote ?? "").match(/not a liveness/i)) fail("generated summary statusNote does not deny liveness");
+  if (generated.sourceTotal !== snapshot.sourceTotal || generated.fetched !== snapshot.fetched || generated.complete !== true) {
+    fail(`generated proof (${generated.fetched}/${generated.sourceTotal}/${generated.complete}) != snapshot`);
+  }
+  if (generated.snapshot?.path !== `data/x402-list/${newestDay}.json.gz`) {
+    fail(`generated snapshot.path ${JSON.stringify(generated.snapshot?.path)} does not name the dated snapshot`);
+  }
+  if (generated.snapshot?.sha256 !== createHash("sha256").update(snapshotText).digest("hex")) {
+    fail("generated snapshot.sha256 does not match the gunzipped snapshot");
+  }
+  if (generated.snapshot?.fileSha256 !== createHash("sha256").update(snapshotGz).digest("hex")) {
+    fail("generated snapshot.fileSha256 does not match the .gz file");
+  }
+  if (generated.snapshot?.bytes !== snapshotGz.length) fail("generated snapshot.bytes does not match the .gz file");
+  const { snapshot: _snapshotMeta, sourceTotal: _st, fetched: _fetched, complete: _complete, ...committedBody } = generated;
+  // The proof fields are added by writeProvenArtefact and are compared above; the body must match.
+  if (canonical(committedBody) !== canonical(derived)) {
+    fail("generated summary body does not re-derive from the snapshot and the census input");
+  }
+  for (const host of generated.hosts ?? []) {
+    if (!Array.isArray(host.source) || !host.source.includes(X402_LIST_HOST_SOURCE)) {
+      fail(`generated host ${String(host.host)} source does not include ${X402_LIST_HOST_SOURCE}`);
+    }
+  }
+  if (canonical(generated.outsideCensus) !== canonical(snapshot.census?.outsideCensus ?? [])) {
+    fail("generated outsideCensus does not match the snapshot census diff");
+  }
+  if (generated.counts?.services !== services.length) fail("generated services count does not match the snapshot");
+  if (generated.counts?.hosts !== derivedHosts.length) fail("generated hosts count does not match the snapshot");
+}
+
+// 7. The series line carries the same counts, attribution and status split.
+if (existsSync(SERIES)) {
+  try {
+    const lines = readFileSync(SERIES, "utf8")
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .map((line) => JSON.parse(line));
+    const latest = lines.filter((line) => line.at === newestDay).at(-1);
+    if (!latest) fail(`series has no line for ${newestDay}`);
+    else if (derived) {
+      const expectedLine = seriesLineFromSummary({ ...derived, snapshot: generated?.snapshot });
+      if (canonical(latest) !== canonical(expectedLine)) fail("series line does not match the summary");
+    }
+    for (const line of lines) {
+      if (line.schema !== SERIES_SCHEMA) fail(`series line ${line.at} schema is ${String(line.schema)}`);
+      if (line.attribution !== X402_LIST_ATTRIBUTION) fail(`series line ${line.at} is missing the CC BY 4.0 attribution`);
+      if (line.license !== X402_LIST_LICENSE) fail(`series line ${line.at} is missing CC-BY-4.0`);
+    }
+  } catch (error) {
+    fail(`series is unreadable: ${error instanceof Error ? error.message : String(error)}`);
+  }
+} else {
+  fail("apps/console/src/lib/x402-list.series.jsonl is missing");
+}
+
+// 8. The daily schedule exists and does not swallow a failed fetch.
+if (!existsSync(WORKFLOW)) {
+  fail(".github/workflows/x402-list-daily.yml is missing — the source is not fetched on a schedule");
+} else {
+  const workflow = readFileSync(WORKFLOW, "utf8");
+  if (!/\bschedule:/.test(workflow) || !/\bcron:/.test(workflow)) fail("daily workflow has no schedule/cron");
+  if (!/workflow_dispatch/.test(workflow)) fail("daily workflow has no workflow_dispatch");
+  if (!/node\s+scripts\/capture-x402-list\.mjs/.test(workflow)) fail("daily workflow does not run scripts/capture-x402-list.mjs");
+  if (/continue-on-error:\s*true/.test(workflow)) {
+    fail("daily workflow has continue-on-error: true — an unreachable source must fail the run loudly");
+  }
+}
+
+if (problems.length > 0) {
+  for (const problem of problems) console.error(`  FAIL ${problem}`);
+  console.error(`check-x402-list: ${problems.length} problem(s)`);
+  process.exit(1);
+}
+const endpointCount = services.reduce((sum, row) => sum + (Number.isInteger(row.endpointCount) ? row.endpointCount : 0), 0);
+console.log(
+  `check-x402-list: ${newestDay} — ${snapshot.fetched} services, ${endpointCount} endpoints, ${snapshot.hosts.length} hosts ` +
+    `(${snapshot.census.hostsOutsideCensus} outside the ${snapshot.census.hosts}-host census), ` +
+    `status ${JSON.stringify(derived.counts.status)} carried as x402-list.com's own field, ` +
+    `assessments ${JSON.stringify(derived.assessments.tractionStatuses)} traction / ${JSON.stringify(derived.assessments.complianceGrades)} compliance (source x402-list, read ${derived.assessments.readAt}), ` +
+    `attribution "${snapshot.attribution}" · daily schedule present`,
+);
