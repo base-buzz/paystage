@@ -27,6 +27,7 @@ const COMPONENT = join(ROOT, "apps/console/src/components/board-site/RouteLeader
 const LIB = join(ROOT, "apps/console/src/lib/route-leaderboard.ts");
 const INVENTORY = join(ROOT, "apps/console/src/lib/board-site.json");
 const CONFIG = join(ROOT, "apps/console/next.config.ts");
+const CSS = join(ROOT, "apps/console/src/app/board-site/board-site.css");
 const HOST_LINKS = [
   join(ROOT, "apps/console/src/components/board-site/MarketSections.tsx"),
   join(ROOT, "apps/console/src/app/board-site/sellers/page.tsx"),
@@ -116,6 +117,13 @@ if (!inventory?.pages?.some((entry) => entry.path === "/routes" && entry.file ==
 }
 const config = existsSync(CONFIG) ? readFileSync(CONFIG, "utf8") : "";
 if (!/boardRewrite\("\/routes"/.test(config)) fail("next.config.ts has no 402board.com rewrite for /routes");
+const css = existsSync(CSS) ? readFileSync(CSS, "utf8") : "";
+/* The shared `.bs-prose code` rule keeps tokens on one line; the page footer's 64-char atlas hash must still wrap or
+   it pushes the mobile page 40px wide. */
+if (!/\.bs-routes-foot code\s*\{[^}]*white-space:\s*normal/s.test(css)) {
+  fail("board-site.css does not let the atlas hash in .bs-routes-foot wrap");
+}
+if (!/\.bs-nav\s*\{[^}]*flex-wrap:\s*wrap/s.test(css)) fail("board-site.css does not wrap the board nav");
 
 for (const file of HOST_LINKS) {
   if (!existsSync(file)) {

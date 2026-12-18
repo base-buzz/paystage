@@ -78,7 +78,9 @@ html {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  /* Nine links with a 4px gap overflowed the 1120px header by a few pixels and orphaned "Measurements"
+     on a second row at desktop width; a 2px gap keeps all nine on one line. */
+  gap: 2px;
   margin-left: 8px;
 }
 
@@ -1486,10 +1488,10 @@ html {
     order: 3;
     width: 100%;
     margin-left: 0;
-    /* One rail, not a wrapped second row: the image review of /citations saw "Status" stranded below the other links
-       with space left beside it. The five links fit a 390px viewport on one line; anything longer scrolls. */
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    /* Nine links can no longer fit one 390px rail without cutting a label mid-word ("Ci…"), so the rail wraps
+       instead of hiding links behind a horizontal scroll. */
+    flex-wrap: wrap;
+    overflow-x: visible;
     padding-bottom: 2px;
   }
 
@@ -2001,6 +2003,8 @@ html {
 }
 
 .bs-routes-foot code {
+  white-space: normal;
+  overflow-wrap: anywhere;
   word-break: break-all;
 }
 
@@ -3602,7 +3606,7 @@ a.scan-result-title:hover {
 
 @media (max-width: 560px) {
   .bs-nav {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 2px;
   }
 
