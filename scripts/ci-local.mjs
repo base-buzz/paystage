@@ -435,6 +435,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-design.mjs",
     "check-lane-brief-template.mjs",
     "check-visual.mjs --check-manifest",
+    /* #1211: the Machine surface's merge-health snapshot names its origin/main base ref, re-derives its
+       buckets and abandoned tail, and the panel cannot render a merge figure without its base ref.
+       Static and offline; the fixtures prove each failure shape trips. */
+    "check-admin-merge-health.mjs",
     /* #604: the family palette — every pair the design uses must clear AA, and the check runs with the build. */
     "check-contrast.mjs",
     /* #611: a machine-readable file is published for completeness, not because anyone is looking. */
@@ -604,6 +608,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-design", "node", ["--test", "scripts/check-design.test.mjs"], ROOT);
   runFast("test scripts/check-visual", "node", ["--test", "scripts/check-visual.test.mjs"], ROOT);
   runFast("test scripts/check-lane-brief-template", "node", ["--test", "scripts/check-lane-brief-template.test.mjs"], ROOT);
+  // #1211: the merge-health panel guard's negative fixtures, in the clean checkout too.
+  runFast("test scripts/check-admin-merge-health", "node", ["--test", "scripts/check-admin-merge-health.test.mjs"], ROOT);
   /* #691: the split's arithmetic and its refusals — a multi-chain seller may not carry a per-chain number,
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
@@ -816,6 +822,8 @@ try {
   run("test scripts/check-design", "node", ["--test", "scripts/check-design.test.mjs"], worktree);
   run("test scripts/check-visual", "node", ["--test", "scripts/check-visual.test.mjs"], worktree);
   run("test scripts/check-lane-brief-template", "node", ["--test", "scripts/check-lane-brief-template.test.mjs"], worktree);
+  // #1211: the merge-health panel guard's negative fixtures, in the clean checkout too.
+  run("test scripts/check-admin-merge-health", "node", ["--test", "scripts/check-admin-merge-health.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
   // #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures.
@@ -1052,6 +1060,8 @@ try {
     "check-design.mjs",
     "check-lane-brief-template.mjs",
     "check-visual.mjs --check-manifest",
+    /* #1211: the admin merge-health guard, same as the fast pass. */
+    "check-admin-merge-health.mjs",
     "check-route-docs.mjs",
     /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
        it takes every later package down with it in dependency order. */

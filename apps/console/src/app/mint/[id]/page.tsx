@@ -7,6 +7,7 @@ import { readHostedEndpoint } from "@/lib/hosted-registry";
 import { parseChallenge } from "@/lib/mint/challenge";
 import { evaluateReceipt, type MintRequestRow } from "@/lib/mint/receipt";
 import { readMintRequest } from "@/lib/mint/store";
+import { activeTakedownFor } from "@/lib/mint/takedown-store";
 
 import { ReceiptView } from "./ReceiptView";
 
@@ -42,6 +43,9 @@ const UNAVAILABLE: Record<"not_configured" | "unreadable", string> = {
  * header bytes the wire would carry — and the page still prints the curl a reader runs from outside.
  */
 async function rebuildFromRegistry(row: MintRequestRow) {
+  // A suspended endpoint must not get a rebuilt challenge through the same-worker fallback (#1243).
+  const takedown = await activeTakedownFor(row.endpoint_slug);
+  if (!takedown.ok || takedown.takedown) return null;
   const lookup = await readHostedEndpoint(row.endpoint_slug);
   if (!lookup.ok || !lookup.endpoint) return null;
   const built = await buildHostedChallenge(lookup.endpoint, row.endpoint_url);
@@ -71,14 +75,17 @@ export default async function MintReceiptPage({ params }: { params: Promise<{ id
     );
   }
 
-  const outcome = await evaluateReceipt(read.row, { fetch, rebuild: rebuildFromRegistry });
+  const takedown = await activeTakedownFor(read.row.endpoint_slug);
+  const outcome = await evaluateReceipt(read.row, { fetch, rebuild: rebuildFromRegistry, takedown });
 
   return (
     <main className="lp">
       <div className="lp-wrap" style={{ paddingTop: 48, paddingBottom: 96 }}>
-        <p className="mb-6 text-xs uppercase tracking-[0.14em] text-ink/45">
-          A receipt is a live challenge, not a saved promise.
-        </p>
+        <div className="mx-auto max-w-3xl px-6 sm:px-10">
+          <p className="mb-6 text-xs uppercase tracking-[0.14em] text-ink/45">
+            A receipt is a live challenge, not a saved promise.
+          </p>
+        </div>
         <ReceiptView row={read.row} outcome={outcome} />
       </div>
     </main>

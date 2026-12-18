@@ -4,7 +4,8 @@ import { seriesBuckets, type OverviewPayload, type OverviewWindow } from "@/lib/
 import { buildMarket } from "@/lib/admin-market";
 import { emptyPaidCallsRead, summariseMoney, type Settlement } from "@/lib/admin-money";
 import { buildResearch } from "@/lib/admin-research";
-import type { MachineData } from "@/lib/admin-machine";
+import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
+import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
 import type { QueueData } from "@/lib/admin-queue";
 import { emptyAdminDaily, summariseAdminDaily, type AdminDailyData, type AdminDailyRow } from "@/lib/admin-daily";
 import type { ProspectStats } from "@/lib/prospects-query";
@@ -354,6 +355,107 @@ export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
   };
 }
 
+const MERGE_BASE = {
+  ref: "origin/main",
+  sha: "ea4fd2710677669a084bf0916535ea80e20a235b",
+  committed: "2026-12-13T22:50:02Z",
+};
+
+/** The 2026-12-13 measured shapes: 4 clean · 12 one · 21 few · 22 abandoned · 33 empty. */
+export function fixtureMergeHealth(): MergeHealthRecord {
+  const lanes: MergeLane[] = [];
+  for (let i = 1; i <= 33; i++) {
+    lanes.push({
+      lane: `lane/empty-${String(i).padStart(2, "0")}`,
+      ahead: 0,
+      conflictCount: 0,
+      conflictFiles: [],
+      soleBlocker: null,
+      classification: "empty",
+    });
+  }
+  for (let i = 1; i <= 4; i++) {
+    lanes.push({
+      lane: `lane/clean-${String(i).padStart(2, "0")}`,
+      ahead: 2,
+      conflictCount: 0,
+      conflictFiles: [],
+      soleBlocker: null,
+      classification: "clean",
+    });
+  }
+  const oneFiles = [
+    ...Array.from({ length: 9 }, () => "docs/research-backlog.md"),
+    ...Array.from({ length: 2 }, () => "docs/state/host-queue.md"),
+    "docs/backlog.md",
+  ];
+  oneFiles.forEach((file, index) => {
+    lanes.push({
+      lane: `lane/one-${String(index + 1).padStart(2, "0")}`,
+      ahead: 3,
+      conflictCount: 1,
+      conflictFiles: [file],
+      soleBlocker: file,
+      classification: "one",
+    });
+  });
+  const leadFiles = ["docs/research-backlog.md", "docs/state/host-queue.md", "docs/backlog.md"];
+  const tailFiles = [
+    "bin/research-pick.mjs",
+    "docs/status/2026-12-12.md",
+    "bin/lib/findings-rows.mjs",
+    "bin/research-coverage.mjs",
+    "bin/loop-accept.mjs",
+    "docs/research/r1001-coinbase-wallet-x402.md",
+    "bin/pipeline-status.mjs",
+    "bin/loop-api.mjs",
+    "docs/state/board.md",
+    "docs/state/human-queue.md",
+    "docs/state/loop-snapshot.json",
+    "docs/state/properties.md",
+  ];
+  for (let i = 0; i < 21; i++) {
+    const conflictFiles = [leadFiles[i % leadFiles.length], tailFiles[i % tailFiles.length], tailFiles[(i + 4) % tailFiles.length]].sort();
+    lanes.push({
+      lane: `lane/few-${String(i + 1).padStart(2, "0")}`,
+      ahead: 4,
+      conflictCount: conflictFiles.length,
+      conflictFiles,
+      soleBlocker: null,
+      classification: "few",
+    });
+  }
+  for (let i = 0; i < 22; i++) {
+    const conflictFiles = [...leadFiles, ...tailFiles.slice(0, 9)].sort();
+    lanes.push({
+      lane: `lane/abandoned-${String(i + 1).padStart(2, "0")}`,
+      ahead: 12,
+      conflictCount: conflictFiles.length,
+      conflictFiles,
+      soleBlocker: null,
+      classification: "abandoned",
+    });
+  }
+  return buildMergeHealthRecord({
+    base: MERGE_BASE,
+    lanes,
+    abandonedAbove: 10,
+    measuredAt: "2026-12-13T22:50:02.000Z",
+  });
+}
+
+export function fixtureOldestClaim(): OldestClaimRead {
+  return {
+    state: "ok",
+    asOf: ANSWERED,
+    claimed: 10,
+    live: 10,
+    stale: 0,
+    cap: null,
+    oldestMinutes: 1648,
+  };
+}
+
 export function fixtureMachine(): MachineData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
@@ -398,6 +500,10 @@ export function fixtureMachine(): MachineData {
     scheduler: loopMissing
       ? { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null }
       : { state: "ok", newestHour: "2026-12-14T08:00:00.000Z", generatedAt: "2026-12-14T08:52:00.000Z", sessionCount: 3 },
+    mergeHealth: fixtureMergeHealth(),
+    oldestClaim: loopMissing
+      ? { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null }
+      : fixtureOldestClaim(),
   };
 }
 
