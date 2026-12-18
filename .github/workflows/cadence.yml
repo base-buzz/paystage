@@ -107,13 +107,28 @@ jobs:
         # --pending-ok belongs here and nowhere else. A package merged before its first release is a normal state; the
         # cadence's job is to check what IS on npm, not to make every merge red until someone publishes. release.yml
         # deliberately does not pass it — there, "never published" is the thing being fixed.
+        #
+        # Check every package even after one is red. `set -e` used to stop the loop at the first failure, and on
+        # 2026-12-13 the @paystage/x402-guard drift (#1084) hid a second real drift behind it: @paystage/pass@0.1.0
+        # was already out of step with its source (the #1036 wwdr module was built but never published) and could
+        # not be named until the first one was fixed. A monitor that reports one failure and exits is a monitor whose
+        # red means "the first package failed", not "the published set matches the repo". The exit code is still 1
+        # when anything failed; only the reporting is complete now.
         run: |
-          set -euo pipefail
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
+          set -uo pipefail
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider"
+          failed=""
           for pkg in $PKGS; do
             echo "--- @paystage/$pkg"
-            node scripts/assert-artifact.mjs "@paystage/$pkg" --latest --pending-ok
+            if ! node scripts/assert-artifact.mjs "@paystage/$pkg" --latest --pending-ok; then
+              failed="$failed $pkg"
+            fi
           done
+          if [ -n "$failed" ]; then
+            echo "::error::published artifacts differ from this build:$failed"
+            echo "FAILED_PACKAGES:$failed" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: The canary itself is alive
         # Dead-man switch: the canary is what notices a broken payment path, and its own silence has to be noticed
         # by something. Fails when the newest line in the ops log is older than 36 hours.

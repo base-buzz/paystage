@@ -85,7 +85,7 @@ function expectedCohorts() {
       (app) => app.status === "measured" && app.payoutAddress !== null && marketAddresses.has(app.payoutAddress.toLowerCase()),
     )
     .map((app) => {
-      const counts = Object.values(app.payers ?? {}).map((payer) => payer.transfers);
+      const counts = Object.values(app.payers6h ?? {}).map((payer) => payer.transfers6h);
       return {
         seller: app.host,
         population: counts.length,

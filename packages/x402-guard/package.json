@@ -1,6 +1,6 @@
 {
   "name": "@paystage/x402-guard",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "a payment firewall for x402 clients and mcp payment firewall for x402-fetch: stop your agent paying a drainer before it signs. Blocks over-cap payments, unknown payees and OFAC-sanctioned addresses, and names the rule that fired.",
   "repository": {
     "type": "git",
@@ -68,7 +68,8 @@
     "@paystage/policy": "0.4.1",
     "@paystage/preflight": "0.6.2",
     "@paystage/receipt-verify": "0.1.1",
-    "@x402/extensions": "^2.29.0"
+    "@x402/extensions": "^2.29.0",
+    "x402-trust-guard": "0.13.0"
   },
   "peerDependencies": {
     "viem": ">=2.21.0",

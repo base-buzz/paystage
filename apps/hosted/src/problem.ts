@@ -773,6 +773,39 @@ export const PROBLEMS = {
       fix: "Sign the statement with the key named by its `kid` over the exact payload `revocationPayload()` returns, and make its `serial` match the path serial.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  screenNameRequired: (instance?: string) =>
+    problem({
+      status: 400,
+      code: "screen_name_required",
+      title: "A name to screen is required",
+      detail: "The body has no non-empty string `name`, so there is nothing to screen against the sanctions index.",
+      retriable: false,
+      field: "name",
+      fix: "Send `{ \"name\": \"<the name to screen>\" }` with at least one letter or digit.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  screenNameInvalid: (reason: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "screen_name_invalid",
+      title: "The name cannot be screened",
+      detail: reason,
+      retriable: false,
+      field: "name",
+      fix: "Send `name` as a non-empty string of at most 200 characters. The same input will fail the same way.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  screenIndexUnavailable: (reason: string, instance?: string) =>
+    problem({
+      status: 503,
+      code: "screen_index_unavailable",
+      title: "The sanctions index is unavailable, so no verdict was given",
+      detail: reason,
+      retriable: true,
+      retryAfterSeconds: 30,
+      fix: "Retry after the indicated delay, or treat this as unscreened. Do not read this response as `no-match`: a failure to screen is not a clean name.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
   faucetAlreadyFunded: (resetsAt: string, hours: number, instance?: string) =>
     problem({
       status: 429,

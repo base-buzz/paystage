@@ -51,6 +51,26 @@ const INTERNAL = new Set([
    * database. The deployed app never sets it; a reader cannot supply it to a production process.
    */
   "HOSTED_ENDPOINTS_FILE",
+  /**
+   * #1296 external-endpoint registry test/ops override: renders `/operators` with example registered (BYO) rows
+   * without a database. Read-only and never set by the deployed app; a reader cannot supply it to production.
+   */
+  "EXTERNAL_ENDPOINTS_FILE",
+  /**
+   * #959 MCP-parity test overrides: the parity check shells out to npm, and its test fakes npm by
+   * pointing `PAYSTAGE_NPM_BIN` at a script and feeding that script a version, a mode and a tarball.
+   * They are read only inside `check-mcp-manifest-parity.test.mjs` and the script's own env hook; the
+   * deployed console and the published package never see them, and a reader cannot set them.
+   */
+  "PAYSTAGE_NPM_BIN",
+  "FAKE_NPM_MODE",
+  "FAKE_NPM_VERSION",
+  "FAKE_TARBALL",
+  /**
+   * Developer-program screenshot/test fixture: renders the apps screen with example member and app rows so a
+   * local build can be looked at without a sign-in. The deployed app never sets it; a reader cannot supply it.
+   */
+  "DEVELOPER_FIXTURES",
 ]);
 
 function walk(dir, out = []) {
@@ -72,6 +92,9 @@ function walk(dir, out = []) {
 const sources = [
   ...walk(join(ROOT, "apps/hosted/src")),
   ...walk(join(ROOT, "apps/console/src")),
+  // `apps/vouchguard` is deployed (deploy-vouchguard.yml) and reads its own secrets; leaving it out of this walk is how three pass-signing
+  // variables could be documented in SECURITY.md and never checked against the code that sets them (2026-12-13).
+  ...walk(join(ROOT, "apps/vouchguard/src")),
   ...walk(join(ROOT, "packages")),
   ...walk(join(ROOT, "scripts")),
   ...walk(join(ROOT, "apps/hosted/scripts")),
@@ -85,6 +108,22 @@ for (const file of sources) {
   // `env as { NAME?: string }` — the cast form, which the dot pattern cannot see and which hid a real read.
   for (const block of text.matchAll(/env as \{([^}]*)\}/g)) {
     for (const m of block[1].matchAll(/([A-Z][A-Z0-9_]{2,})\??:/g)) read.add(m[1]);
+  }
+  /**
+   * **Indirection through a named constant (2026-12-13).** `packages/pass` does the right thing — `export const PASS_CERT_PASSWORD_PATH_ENV =
+   * "APPLE_PASS_CERT_PASSWORD"` and then `process.env[PASS_CERT_PASSWORD_PATH_ENV]` — and this scanner called that variable "documented but never
+   * read", because its two patterns only match a literal after `env.` or `env["…"]`. The code was correct and the guard was blind, which is the
+   * version of this bug that teaches people to write worse code to satisfy a checker.
+   *
+   * So: collect quoted `const NAME = "…"` declarations in the same file, then resolve `env[NAME]` and `env?.[NAME]` through them.
+   */
+  const constants = new Map();
+  for (const m of text.matchAll(/(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*"([A-Z][A-Z0-9_]{2,})"/g)) {
+    constants.set(m[1], m[2]);
+  }
+  for (const m of text.matchAll(/env\??\.?\[\s*([A-Za-z_$][\w$]*)\s*\]/g)) {
+    const name = constants.get(m[1]);
+    if (name) read.add(name);
   }
 }
 for (const name of INTERNAL) read.delete(name);
