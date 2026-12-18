@@ -50,7 +50,7 @@ html {
 .bs-header-inner {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   width: 100%;
   max-width: var(--bs-max);
   margin: 0 auto;
@@ -78,12 +78,12 @@ html {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin-left: 8px;
+  gap: 2px;
+  margin-left: 4px;
 }
 
 .bs-nav a {
-  padding: 6px 10px;
+  padding: 5px 7px;
   border-radius: 7px;
   color: var(--lp-dim);
   font-size: 13px;
@@ -1486,10 +1486,10 @@ html {
     order: 3;
     width: 100%;
     margin-left: 0;
-    /* One rail, not a wrapped second row: the image review of /citations saw "Status" stranded below the other links
-       with space left beside it. The five links fit a 390px viewport on one line; anything longer scrolls. */
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    /* With nine pages the rail is far wider than a phone; wrapping keeps every link visible instead of hiding
+       half the nav behind an invisible horizontal scroll. It stays compact because the gaps and padding are tight. */
+    flex-wrap: wrap;
+    overflow-x: visible;
     padding-bottom: 2px;
   }
 
@@ -1540,8 +1540,7 @@ html {
     width: 132px;
   }
 
-  /* Five nav links plus their padding came to 394px in a 390px viewport, so the last link sat 4px under the edge.
-     Tightening the rail by 2px per side puts every link inside the viewport; anything longer still scrolls. */
+  /* Tight 2px gaps keep the wrapped nav to two rows instead of three on a 390px phone. */
   .bs-nav {
     gap: 2px;
   }
@@ -1921,6 +1920,10 @@ html {
   color: var(--lp-amber);
 }
 
+.bs-x402helper-kv dd[data-x402helper-generated-at] {
+  white-space: nowrap;
+}
+
 .bs-x402helper-kv dd code,
 .bs-x402helper-dup code,
 .bs-x402helper-route-meta code,
@@ -2182,6 +2185,13 @@ html {
 .bs-x402helper-source-note {
   margin-top: 26px;
   font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* The full source hash is 64 chars; the shared `.bs-prose code` nowrap keeps short status tokens whole but lets this
+   string overflow the mobile viewport, so the source note's own code wraps. */
+.bs-x402helper-source-note code {
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
@@ -3343,7 +3353,7 @@ a.scan-result-title:hover {
 
 @media (max-width: 560px) {
   .bs-nav {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 2px;
   }
 
