@@ -21,6 +21,11 @@ const PAYSTAGE_URLS = `<url>
     <priority>0.7</priority>
   </url>
 <url>
+    <loc>https://paystage.xyz/status</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+<url>
     <loc>https://paystage.xyz/developers</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -61,9 +66,19 @@ const PAYSTAGE_URLS = `<url>
     <priority>0.6</priority>
   </url>
 <url>
+    <loc>https://paystage.xyz/notes</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+<url>
     <loc>https://paystage.xyz/compare/prices</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+  </url>
+<url>
+    <loc>https://paystage.xyz/access-barriers</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
   </url>
 <url>
     <loc>https://paystage.xyz/privacy</loc>

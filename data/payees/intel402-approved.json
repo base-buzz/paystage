@@ -1,0 +1,19 @@
+[
+  {
+    "payee": "api.paystage.xyz",
+    "merchant": "PayStage intel402 data endpoints",
+    "asset": "USDC",
+    "network": "eip155:8453",
+    "per_purchase_cap_usdc": "0.03",
+    "authorisation": {
+      "header": "X-VouchGuard-Pass",
+      "scheme": "vouchguard_pass",
+      "note": "The pass carries the limits; this path authorises a call, it does not move money."
+    },
+    "endpoints": [
+      { "method": "POST", "path": "/v1/intel402/seller", "price_usdc": "0.02" },
+      { "method": "POST", "path": "/v1/intel402/category", "price_usdc": "0.03" },
+      { "method": "POST", "path": "/v1/intel402/cost", "price_usdc": "0.01" }
+    ]
+  }
+]

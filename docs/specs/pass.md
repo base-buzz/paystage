@@ -14,9 +14,9 @@ mandate** into two artefacts:
 | `buildGoogleWalletPass(mandate, options)` | Google Wallet `GenericClass` + `GenericObject` JSON | Built and tested. Needs a Google Wallet issuer account to be inserted. |
 | `generatePass(mandate, options)` | Both | Fails closed on the first missing prerequisite. |
 
-The package is `private: true` in this repo. That is deliberate: it has no npm Trusted Publisher and
-its artefacts cannot be used until the credentials in ["Three things that block it"](#three-things-that-block-it)
-exist. Flipping the flag without those is how a release job fails on a package nobody can install.
+The package is published on npm as `@paystage/pass`. Its artefacts still cannot be used until the
+credentials in ["Three things that block it"](#three-things-that-block-it) exist; the generator fails
+closed with a named error rather than emitting an unsigned pass.
 
 ## The Apple `.pkpass`
 
@@ -44,6 +44,15 @@ The archive is written in this order, and the order is asserted by a test:
 `pass.json` uses the public name `Vouch` and the line `vouched by PayStage`; PayStage is not the face's
 brand. The QR `message` is `https://paystage.xyz/m/<serial>` and `altText` is the short code
 (`vch-<last three>`), matching `scripts/lib/pass-face.mjs`.
+
+### The stored VouchGuard pass (#1079)
+
+A pass built from a `vouchguard_passes` row uses the same `storeCard` but a different source object
+(`PassRecord`, not a signed mandate). Its native fields add the envelope's lifetime cap
+(`LIFETIME CAP`, e.g. `$50.00 per 30d`), the 24-hour window (`DAILY CAP`), the network when the row names
+one (`NETWORKS`, e.g. `Base`), and the named payees on the back (`ALLOWED PAYEES`). The card and the
+dashboard both render the row through `apps/vouchguard/src/lib/pass-limits.ts`, so the same numbers cannot
+be formatted two ways.
 
 ### Why `pkijs`
 

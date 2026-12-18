@@ -45,7 +45,7 @@
   "dependencies": {
     "@cloudflare/privacypass-ts": "^0.9.0",
     "@paystage/policy": "0.4.1",
-    "@paystage/preflight": "0.6.2",
+    "@paystage/preflight": "0.6.3",
     "@x402/core": "^2.29.0"
   },
   "devDependencies": {

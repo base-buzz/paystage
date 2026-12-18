@@ -17,6 +17,20 @@
       "notes": "Re-ran 2026-11-21: the stdio handshake against the published package proved initialize and tools/list (10 tools). No named host was driven and no payment was gated, so enforcement is none and the host version is unknown. The Claude Desktop, Cursor and Claude Code snippets are documented in README.md only."
     },
     {
+      "id": "google-antigravity",
+      "name": "Google Antigravity",
+      "kind": "client",
+      "what_we_gate": "The Agent Plugins 1.1.0 PreToolUse hook (hooks/payment-guard.mjs) that denies direct signing/payment tool calls before they execute.",
+      "pre_action_enforcement": "experimental",
+      "receipt_support": "none",
+      "host_version_tested": "1.5.32",
+      "proof_class": "run-log",
+      "last_verified_at": "2026-12-17",
+      "evidence_ref": "docs/state/antigravity-validate-2026-12-17.txt",
+      "evidence_command": "antigravity plugin validate <plugin-root> --json",
+      "notes": "Ran 2026-12-17 on Antigravity CLI 1.5.32 (linux-x64). With a temporary plugin root carrying the shipped hooks.json and hooks/payment-guard.mjs plus a minimal 1.1.0 plugin.json, antigravity plugin validate --json exited 0 with agentPluginsSpec true, components.hooks 1, two notes (1.1.0 schema, no logo) and no errors; on the shipped packages/skill it exits 1 because plugin.json is absent (#1360). The guard on a spec-shaped PreToolUse event whose tool_input.command is 'cast send ...' exits 0 and prints {\"decision\":\"deny\",\"reason\":...}. No live PreToolUse event was run: antigravity -p requires Google sign-in ('Authentication required ... error: authentication failed or timed out'), so deny stopping a cast send in the client is unverified."
+    },
+    {
       "id": "ai-sdk",
       "name": "AI SDK",
       "kind": "framework",
