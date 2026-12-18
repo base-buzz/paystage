@@ -152,6 +152,21 @@ export function consumeIntel402FreeCall(req: Request, cfg: FreeTierConfig = {}, 
   return consumeAllowance(req, limit, "intel402", account);
 }
 
+/**
+ * The x402 data ask allowance (#1638): **1,000 calls/day per key account per Worker instance**.
+ * The endpoint is free and keyed; this is the gateway's cap against one key pulling the snapshot
+ * through the natural-language surface, not a payment. A key past the cap answers 429 `free_cap`
+ * with the reset; the paid intel402 routes above it are unchanged.
+ */
+export const X402_ASK_FREE_PATH = "/v1/intel402/ask";
+export const X402_ASK_FREE_DAILY_LIMIT = 1000;
+
+export function consumeX402AskFreeCall(req: Request, cfg: FreeTierConfig = {}, account?: CallerAccount | null): FreeTierCall {
+  const limit = cfg.dailyLimit ?? X402_ASK_FREE_DAILY_LIMIT;
+  if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };
+  return consumeAllowance(req, limit, "x402-ask", account);
+}
+
 /** Seconds until the per-instance daily allowance resets at 00:00 UTC. */
 export function secondsUntilFreeTierReset(now = Date.now()): number {
   const nextDay = (Math.floor(now / DAY_MS) + 1) * DAY_MS;

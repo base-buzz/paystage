@@ -835,6 +835,72 @@ const INTEL402_COST_BODY = {
   },
 } as const;
 
+const INTEL402_ASK_BODY = {
+  type: "object",
+  required: ["question", "found", "answer", "model", "facts", "citations", "dates", "key", "snapshot"],
+  properties: {
+    question: { type: "string", description: "The natural-language question, echoed." },
+    found: { type: "boolean", description: "True when the named host is in the committed measured snapshot." },
+    host: { type: "string", description: "The normalised seller host the question named." },
+    intents: { type: "array", items: { type: "string" }, description: "Which measured facets were answered (price, liveness, payee, networks, endpoints, demand, category, challenge, overview)." },
+    answer: { type: "string", description: "Plain-language answer built only from the snapshot fields named in facts and citations. Never invents a seller or price." },
+    model: {
+      type: "object",
+      required: ["id", "kind", "runtime_llm", "note"],
+      properties: {
+        id: { type: "string" },
+        kind: { type: "string", enum: ["deterministic-grounded-retrieval"] },
+        runtime_llm: { type: "boolean", description: "False: no third-party model is called at request time." },
+        note: { type: "string" },
+      },
+    },
+    facts: {
+      type: "array",
+      description: "Measured values only, each with the field, value, date and source it came from.",
+      items: {
+        type: "object",
+        required: ["field", "value", "date", "source"],
+        properties: {
+          field: { type: "string" },
+          value: {},
+          unit: { type: "string" },
+          date: { type: "string" },
+          source: { type: "string" },
+        },
+      },
+    },
+    citations: {
+      type: "array",
+      description: "The snapshot and row citations behind the answer; always starts with the snapshot citation.",
+      items: {
+        type: "object",
+        required: ["type", "ref", "date"],
+        properties: {
+          type: { type: "string", enum: ["snapshot", "host_row", "census_row", "probe_row", "atlas_row", "resource_row"] },
+          ref: { type: "string", description: "e.g. intel402-seller-snapshot/v2, hosts[\"api.exa.ai\"], rows[0]." },
+          date: { type: "string" },
+          source: { type: "string" },
+          fields: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+    dates: { type: "object", description: "The snapshot, census, atlas and probe dates behind every figure." },
+    key: {
+      type: "object",
+      required: ["required", "free", "usage_scope"],
+      properties: {
+        required: { type: "boolean" },
+        free: { type: "boolean" },
+        key_prefix: { type: "string" },
+        usage_scope: { type: "string", enum: ["per_key"] },
+        note: { type: "string" },
+      },
+    },
+    snapshot: { type: "object", description: "Snapshot metadata, identical in shape to the paid intel402 routes." },
+    notes: { type: "array", items: { type: "string" } },
+  },
+} as const;
+
 const GLEIF_ENTITY_BODY = {
   type: "object",
   required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
@@ -1099,6 +1165,43 @@ export const OPENAPI_DOCUMENT = {
           ok: { description: "The cost comparison, with price_paid and the settlement receipt.", schema: INTEL402_COST_BODY },
         },
       ),
+    },
+
+    "/v1/intel402/ask": {
+      post: {
+        summary: "Ask about an x402 seller or endpoint",
+        description:
+          "A free, keyed natural-language answer about one x402 seller or endpoint from the committed measured snapshot: " +
+          "advertised price, resource rows, 402 challenge metadata, payee, probe/liveness dates, networks (including Stellar) " +
+          "and MPP-labelled routes. Send `Authorization: Bearer psk_…` — the free key is the gateway and usage is recorded per key; " +
+          "there is no x402 charge and no runtime model call. The answer states the snapshot/row citations and their dates, " +
+          "refuses an unknown host (404 seller_not_in_snapshot), and never invents a seller or price. POST a JSON body with a question string field, e.g. What does api.exa.ai charge?.",
+        operationId: "ask_intel402",
+        security: [{ developerKey: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["question"],
+                properties: {
+                  question: { type: "string", maxLength: 1000, description: "Natural-language question naming one seller host (and optionally a resource path)." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "A grounded answer with facts, citations, dates, and the key/usage block.",
+            content: { "application/json": { schema: INTEL402_ASK_BODY } },
+          },
+          "400": problem("The body is not JSON, the question is missing/too long, no seller host was named, or more than one host was named. Nothing is invented."),
+          "401": problem("A free API key is required: send `Authorization: Bearer psk_…`. Malformed, unknown or revoked keys also answer 401."),
+          "404": problem("The named host is not in the measured snapshot (seller_not_in_snapshot); no price or seller is invented."),
+        },
+      },
     },
 
     /* ------------------------------------------------------------------------------------------------------------
@@ -1979,6 +2082,11 @@ export const OPENAPI_DOCUMENT = {
         type: "http",
         scheme: "bearer",
         description: "A business issuer key (`vg_issuer_…`) for POST /v1/passes. Only its SHA-256 is stored; bin/pass-issuer-key.mjs issues and revokes it. Identity, not payment.",
+      },
+      developerKey: {
+        type: "http",
+        scheme: "bearer",
+        description: "A free PayStage API key (`psk_…`) for POST /v1/intel402/ask. Required; the key is the gateway and usage is recorded per key. Not an x402 payment.",
       },
     },
   },

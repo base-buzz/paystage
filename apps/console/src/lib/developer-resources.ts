@@ -144,6 +144,18 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     curl: `curl -s '${API}/v1/intel402/cost?host=example.com&resource=/fetch'`,
   }),
   api({
+    id: "intel402-ask",
+    method: "POST",
+    path: "/v1/intel402/ask",
+    title: "Ask about an x402 seller or endpoint",
+    description:
+      "A free, keyed natural-language answer over the measured x402 seller snapshot: advertised price, resource rows, 402 challenge metadata, payee, probe dates, networks (including Stellar) and MPP-labelled routes. It cites the snapshot and row with dates and never invents a seller or price. Send `Authorization: Bearer psk_…` — the free key is the gateway, usage is recorded per key, and the allowance is 1,000 calls/day per key account per Worker instance; no payment and no runtime model call.",
+    price: "Free (API key required)",
+    freeAllowance: "Free with a psk_ API key: 1,000 calls/day per key account per Worker instance; usage is recorded per key",
+    category: "intel402",
+    curl: `curl -s -X POST '${API}/v1/intel402/ask' -H 'Authorization: Bearer psk_…' -H 'content-type: application/json' -d '{"question":"What does api.exa.ai charge?"}'`,
+  }),
+  api({
     id: "gleif-entity",
     method: "GET",
     path: "/v1/gleif/entity",

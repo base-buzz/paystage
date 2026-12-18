@@ -100,6 +100,7 @@ import {
   type GleifVariables,
 } from "./routes/gleif.js";
 import { createPassWebServiceRoutes, type PassArtifactSource } from "./routes/pass-web-service.js";
+import { createIntel402AskRoutes } from "./routes/intel402-ask.js";
 import { supabasePassRegistrationStore, type PassRegistrationStore } from "./pass-registration-store.js";
 import { createPassCreateRoutes } from "./routes/pass-create.js";
 import { supabaseIssuerKeyStore, type IssuerKeyStore } from "./pass-issuers.js";
@@ -837,6 +838,13 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
    * an unreadable index into `no-match`.
    */
   app.route("/", createScreenRoutes({ ...(opts.screenSource ? { source: opts.screenSource } : {}) }));
+  /**
+   * #1638: the free, keyed x402 data ask route. Mounted before the payment gate: it never asks for
+   * x402 and never settles, and its own handler requires `Authorization: Bearer psk_…` (401
+   * `api_key_required` without one). The shared api-key middleware above authenticates the key and
+   * records one usage row per keyed call; the handler marks the call free so that row says `free`.
+   */
+  app.route("/", createIntel402AskRoutes());
   // Public and read-only: checking a past decision is not a new payment.
   const runsRoutes = createRunsRoutes(bundleStore);
   app.route("/", runsRoutes);

@@ -105,6 +105,10 @@ ${m.tools.length} for callers that want the whole gate.
   \`/v1/intel402/cost\` (1¢)** — one seller's certificate, a category's price distribution, and the cost of N calls,
   paid per call over x402 like the evaluation routes. The pages are at https://intel402.xyz; the API is on this host
   because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`).
+- **Free keyed x402 data ask: \`https://api.paystage.xyz/v1/intel402/ask\`** — POST \`{ "question": "What does api.exa.ai charge?" }\`
+  with \`Authorization: Bearer psk_…\` (a free API key; create one with \`POST /api/developers/apps\`). It answers one seller
+  or endpoint from the measured snapshot with facts, citations and dates, never invents a seller or price, is free to key
+  holders, and records usage per key; an unknown host answers 404 \`seller_not_in_snapshot\`.
 - **GLEIF entity resolver: \`https://api.paystage.xyz/v1/gleif/entity?name=<legal name>\`** — $0.05 per resolved
   entity: the LEI, legal name, jurisdiction, registration status and ultimate parent (or a named reason there is
   none), from GLEIF's CC0 Global LEI Index. A name that resolves to no single entity answers \`404 not_found\`,
