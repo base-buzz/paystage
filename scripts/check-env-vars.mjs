@@ -75,6 +75,12 @@ const INTERNAL = new Set([
   "FAKE_NPM_VERSION",
   "FAKE_TARBALL",
   /**
+   * #1183 private-manifest guard test override: points `check-private-published.mjs` at a temporary
+   * packages/ fixture so the test can serve a fake npm registry without touching the real tree. It is
+   * read only by that check and its test; the deployed app never sets it and a reader cannot supply it.
+   */
+  "PAYSTAGE_ROOT",
+  /**
    * Developer-program screenshot/test fixture: renders the apps screen with example member and app rows so a
    * local build can be looked at without a sign-in. The deployed app never sets it; a reader cannot supply it.
    */
