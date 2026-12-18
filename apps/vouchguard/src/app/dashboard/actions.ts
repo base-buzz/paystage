@@ -8,11 +8,11 @@ import { issuePass, pkpassReadiness, revokePass, setPassCap } from "@/lib/passes
 import { runtimeEnv } from "@/lib/runtime-env";
 
 /**
- * The dashboard's writes (#607, #1079).
+ * The dashboard's writes (#607, #1306).
  *
- * Each reads the session itself rather than accepting an owner from the form, so a row's `owner_id` cannot be
- * chosen by the caller. A failure redirects with its **code**, and the page turns that code into a sentence — a
- * server action that silently does nothing is exactly the no-op this lane bans.
+ * It reads the session itself rather than accepting an owner from the form, so the row's `owner_id` cannot be chosen by
+ * the caller. A failure redirects with its **code**, and the page turns that code into a sentence — a server action that
+ * silently does nothing is exactly the no-op this lane bans.
  */
 export async function issuePassAction(formData: FormData): Promise<void> {
   const session = await getSession();
@@ -25,6 +25,7 @@ export async function issuePassAction(formData: FormData): Promise<void> {
     expiresAt: formData.get("expires_at"),
     payees: formData.get("payees"),
     allowedNetworks: formData.get("allowed_networks"),
+    holderAddress: formData.get("holder_address"),
   });
 
   if (!result.ok) {
@@ -47,9 +48,9 @@ export async function issuePassAction(formData: FormData): Promise<void> {
 export async function lowerPassCapAction(formData: FormData): Promise<void> {
   const session = await getSession();
   if (!session) redirect("/signin?error=sign-in-required");
-  const id = typeof formData.get("id") === "string" ? String(formData.get("id")) : "";
+  const id = typeof formData.get("id") === "string" ? String(formData.get("id")).trim() : "";
   const result = await setPassCap(session, id, formData.get("max_total_usdc"));
-  const target = `/dashboard/passes/${encodeURIComponent(id)}`;
+  const target = id ? `/dashboard/passes/${encodeURIComponent(id)}` : "/dashboard";
   if (!result.ok) {
     const params = new URLSearchParams({ error: result.reason });
     if (result.detail) params.set("detail", result.detail);
@@ -60,19 +61,33 @@ export async function lowerPassCapAction(formData: FormData): Promise<void> {
   redirect(`${target}?updated=cap`);
 }
 
-/** Revoke one of this session's passes (#1079). The next payment attempt names the revocation. */
+/**
+ * Revoke one of this session's own stored passes (#1306).
+ *
+ * The session is read here, never accepted from the form, so a crafted `owner_id` cannot revoke another
+ * account's pass. A failure redirects with its named reason; a success redirects to the detail page with
+ * the first revocation instant, which the page reports beside the terminal notice. Revoking an already
+ * revoked pass returns the original time and writes nothing.
+ */
 export async function revokePassAction(formData: FormData): Promise<void> {
   const session = await getSession();
   if (!session) redirect("/signin?error=sign-in-required");
-  const id = typeof formData.get("id") === "string" ? String(formData.get("id")) : "";
+  const id = typeof formData.get("id") === "string" ? String(formData.get("id")).trim() : "";
+  const target = id ? `/dashboard/passes/${encodeURIComponent(id)}` : "/dashboard";
   const result = await revokePass(session, id);
-  const target = `/dashboard/passes/${encodeURIComponent(id)}`;
+
   if (!result.ok) {
     const params = new URLSearchParams({ error: result.reason });
     if (result.detail) params.set("detail", result.detail);
     redirect(`${target}?${params.toString()}`);
   }
+
   revalidatePath("/dashboard");
   revalidatePath(target);
-  redirect(`${target}?updated=revoked`);
+  const params = new URLSearchParams({ revoked: result.pass.revokedAt ?? "" });
+  if (result.alreadyRevoked) params.set("already", "1");
+  if (result.passUpdate && !result.passUpdate.ok) {
+    params.set("tag", result.passUpdate.reason ?? "not-moved");
+  }
+  redirect(`${target}?${params.toString()}`);
 }

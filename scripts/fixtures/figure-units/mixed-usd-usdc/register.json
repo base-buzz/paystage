@@ -1,0 +1,16 @@
+{
+  "note": "#1103 fixture: one column carries usd and usdc. Without incomparable: true this must fail (exit 10).",
+  "figures": [
+    {
+      "id": "fixture.mixed",
+      "label": "Price",
+      "population": "one column with two currencies",
+      "unit": "USD",
+      "unitId": "usd",
+      "rows": [
+        { "key": "row-a", "unitId": "usd" },
+        { "key": "row-b", "unitId": "usdc" }
+      ]
+    }
+  ]
+}

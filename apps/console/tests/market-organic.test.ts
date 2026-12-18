@@ -67,19 +67,28 @@ describe("the facilitator exclusion file", () => {
 describe("reported and organic", () => {
   it("renders both figures with their definitions and the list's version and date", () => {
     const html = renderToStaticMarkup(createElement(MarketObservatoryPanel));
-    expect(html).toContain("Reported · 7 days");
-    expect(html).toContain("Organic · 7 days");
-    expect(html).toContain(REPORTED_DEFINITION);
-    expect(html).toContain(ORGANIC_DEFINITION);
-    expect(html).toContain("data/exclusions/facilitator-addresses.json");
-    expect(html).toContain(`v${EXCLUSIONS.version}`);
-    expect(html).toContain(EXCLUSIONS.readOn);
+    const decoded = html
+      .replaceAll("&quot;", '"')
+      .replaceAll("&#x27;", "'")
+      .replaceAll("&#39;", "'")
+      .replaceAll("&amp;", "&");
+    expect(decoded).toContain("Reported · 7 days");
+    expect(decoded).toContain("Organic · 7 days");
+    expect(decoded).toContain(REPORTED_DEFINITION);
+    expect(decoded).toContain(ORGANIC_DEFINITION);
+    expect(decoded).toContain("data/exclusions/facilitator-addresses.json");
+    expect(decoded).toContain(`v${EXCLUSIONS.version}`);
+    expect(decoded).toContain(EXCLUSIONS.readOn);
+    expect(decoded).toContain("source-reported, chain undocumented");
+    expect(decoded).toContain("income is all USDC received by its payout address on Base, whatever the source");
+    for (const chain of ["Ethereum", "eip155:5042", "eip155:4663", "Solana"]) expect(decoded).toContain(chain);
+    expect(decoded).not.toMatch(/all[- ]networks/i);
   });
 
   it("never publishes organic above reported", () => {
-    const figures = organicForCommittedCapture(snapshot.income.countedUsd, 7);
+    const figures = organicForCommittedCapture(snapshot.income7dUsd.countedUsd, 7);
     expect(figures.organicUsd).toBeLessThanOrEqual(figures.reportedUsd);
-    expect(figures.reportedUsd).toBe(snapshot.income.countedUsd);
+    expect(figures.reportedUsd).toBe(snapshot.income7dUsd.countedUsd);
   });
 
   it("subtracts income attributed to an excluded address, and leaves the rest in organic", () => {

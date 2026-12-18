@@ -92,9 +92,9 @@ test("(c) the provenance sentence is rendered where the income is published", ()
   assert.match(index, /data-income-provenance/, "the price-index series publishes income and must render the provenance line");
   assert.match(index, /incomeProvenance/, "the price-index page must read the provenance from the committed artefact");
   const generated = read("apps/console/src/lib/market-observatory.generated.json");
-  assert.match(generated.income.provenance, /Income from payable 402 challenges only/);
-  assert.match(generated.income.provenance, /3 example\/template or zero-payTo entries excluded/);
-  assert.match(generated.income.provenance, /39 hosts above the \$5\.01/);
+  assert.match(generated.income7dUsd.provenance, /Income from payable 402 challenges only/);
+  assert.match(generated.income7dUsd.provenance, /3 example\/template or zero-payTo entries excluded/);
+  assert.match(generated.income7dUsd.provenance, /39 hosts above the \$5\.01/);
 });
 
 test("(d) a host above the data-derived ceiling is flagged and kept visible", () => {
@@ -118,31 +118,31 @@ test("(d) a host above the data-derived ceiling is flagged and kept visible", ()
 test("(d2) the committed ceiling is the 99th percentile re-derived from the committed capture, and the flag is published", () => {
   const generated = read("apps/console/src/lib/market-observatory.generated.json");
   const providers = read("apps/console/src/lib/market-observatory.providers.json");
-  const excluded = new Set(generated.income.validity.excluded.map((row) => row.host));
+  const excluded = new Set(generated.income7dUsd.validity.excluded.map((row) => row.host));
   const ratios = providers.rows
     .filter((row) => !excluded.has(row.host) && row.transfers7d > 0 && row.income7dUsd > 0)
     .map((row) => row.income7dUsd / row.transfers7d)
     .sort((a, b) => a - b);
   const expected = Math.round(nearestRank(ratios, 0.99) * 100) / 100;
-  assert.equal(generated.income.validity.ceiling.valueUsd, expected);
-  assert.equal(generated.income.validity.ceiling.population, ratios.length);
-  assert.ok(generated.income.validity.flaggedCount > 0, "the real capture must flag at least one host, or the ceiling is not screening");
-  for (const row of generated.income.validity.flagged) {
-    assert.ok(row.perTransferUsd > generated.income.validity.ceiling.valueUsd, `${row.host} is listed but not above the ceiling`);
+  assert.equal(generated.income7dUsd.validity.ceiling.valueUsd, expected);
+  assert.equal(generated.income7dUsd.validity.ceiling.population, ratios.length);
+  assert.ok(generated.income7dUsd.validity.flaggedCount > 0, "the real capture must flag at least one host, or the ceiling is not screening");
+  for (const row of generated.income7dUsd.validity.flagged) {
+    assert.ok(row.perTransferUsd > generated.income7dUsd.validity.ceiling.valueUsd, `${row.host} is listed but not above the ceiling`);
   }
-  assert.equal(generated.income.validity.flagged.find((row) => row.host === "api.gondola-ai.com")?.perTransferUsd, 617.79);
+  assert.equal(generated.income7dUsd.validity.flagged.find((row) => row.host === "api.gondola-ai.com")?.perTransferUsd, 617.79);
 });
 
 test("the committed cleave example is named with both facts and leaves the total", () => {
   const generated = read("apps/console/src/lib/market-observatory.generated.json");
-  const cleave = generated.income.validity.excluded.find((row) => row.host === "api.cleave.fi");
+  const cleave = generated.income7dUsd.validity.excluded.find((row) => row.host === "api.cleave.fi");
   assert.ok(cleave, "api.cleave.fi must be named in the excluded rows");
   assert.ok(cleave.reasons.includes("declares_example"));
   assert.ok(cleave.reasons.includes("declares_unpayable"));
   assert.ok(cleave.reasons.includes("zero_payTo"));
-  assert.equal(generated.income.countedUsd, 586811);
-  assert.equal(generated.income.naiveUsd, 1230960325);
-  assert.equal(generated.income.excludedUsd, 1230373514);
-  assert.equal(generated.income.validity.excludedCount, 3);
-  assert.equal(Math.round(generated.income.countedUsd + generated.income.excludedUsd), generated.income.naiveUsd);
+  assert.equal(generated.income7dUsd.countedUsd, 586811);
+  assert.equal(generated.income7dUsd.naiveUsd, 1230960325);
+  assert.equal(generated.income7dUsd.excludedUsd, 1230373514);
+  assert.equal(generated.income7dUsd.validity.excludedCount, 3);
+  assert.equal(Math.round(generated.income7dUsd.countedUsd + generated.income7dUsd.excludedUsd), generated.income7dUsd.naiveUsd);
 });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, LogIn, Plus, Send, WalletCards } from "lucide-react";
 
 import { issuePassAction } from "./actions";
+import { WalletSignIn } from "@/components/wallet-signin";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,11 +22,7 @@ import { getSession, type Session } from "@/lib/auth";
 import { getLivePasses } from "@/lib/live-passes";
 import { operatorIssueDefaults } from "@/lib/operator-envelope";
 import { passLimits } from "@/lib/pass-limits";
-import {
-  listPasses,
-  messageForPassStoreReason,
-  pkpassReadiness,
-} from "@/lib/passes";
+import { listPasses, messageForPassStoreReason, pkpassReadiness } from "@/lib/passes";
 import { runtimeEnv } from "@/lib/runtime-env";
 import { getPassUsage, type PassUsage } from "@/lib/settlements";
 
@@ -74,19 +71,28 @@ async function SignedOutPasses() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-ink/10 bg-paper px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4">
-        <div>
-          <p className="text-sm font-semibold text-ink">Sign in to issue a pass</p>
-          <p className="mt-0.5 text-xs text-ink/60">
-            A one-use email link. Signed in, this page lists only the passes your account owns.
-          </p>
+      <div className="rounded-lg border border-ink/10 bg-paper px-4 py-3">
+        <div className="sm:flex sm:items-center sm:justify-between sm:gap-4">
+          <div>
+            <p className="text-sm font-semibold text-ink">Sign in to issue a pass</p>
+            <p className="mt-0.5 text-xs text-ink/60">
+              A one-use email link, or a wallet that already holds a pass. Signed in, this page lists only the passes
+              your account owns.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="mt-3 w-full sm:mt-0 sm:w-auto">
+            <Link href="/signin">
+              <LogIn aria-hidden="true" />
+              Sign in
+            </Link>
+          </Button>
         </div>
-        <Button asChild variant="outline" className="mt-3 w-full sm:mt-0 sm:w-auto">
-          <Link href="/signin">
-            <LogIn aria-hidden="true" />
-            Sign in
-          </Link>
-        </Button>
+        {process.env.SIWE_SESSION_SECRET ? (
+          <div className="mt-4 border-t border-ink/10 pt-4 sm:max-w-xs">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink/60">Wallet sign-in</p>
+            <WalletSignIn />
+          </div>
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -249,8 +255,9 @@ async function SignedInPasses({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Passes</h1>
           <p className="mt-1 text-sm text-ink/60">
-            Passes your account owns. Another account&apos;s pass is not here — the store filters by owner, and this page
-            filters again.
+            {session.walletAddress
+              ? "Passes this wallet holds. Nothing else is read — the holder lookup is scoped to the address that signed."
+              : "Passes your account owns. Another account's pass is not here — the store filters by owner, and this page filters again."}
           </p>
         </div>
         <p className="text-[11px] text-muted">Signed in · your passes only</p>
@@ -291,7 +298,7 @@ async function SignedInPasses({
             <CardTitle className="text-3xl">{active}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-xs text-muted">of {passes.length} pass(es) you own</p>
+            <p className="text-xs text-muted">of {passes.length} pass(es) {session.walletAddress ? "this wallet holds" : "you own"}</p>
           </CardContent>
         </Card>
         <Card>
@@ -306,10 +313,14 @@ async function SignedInPasses({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Owner</CardDescription>
-            <CardTitle className="font-mono text-sm">{session.userId.slice(0, 8)}…</CardTitle>
+            <CardTitle className="font-mono text-sm">
+              {session.walletAddress ? `${session.walletAddress.slice(0, 6)}…${session.walletAddress.slice(-4)}` : session.userId.slice(0, 8) + "…"}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-xs text-muted">your account id, never your address</p>
+            <p className="text-xs text-muted">
+              {session.walletAddress ? "the wallet that signed in" : "your account id, never your address"}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -321,8 +332,17 @@ async function SignedInPasses({
             <CardTitle className="text-base">Issue a pass</CardTitle>
           </div>
           <CardDescription>
-            One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, owned by this session. The card
-            itself needs the signing certificate; the mandate does not.
+            {session.walletAddress ? (
+              <>
+                One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, held by this wallet. The card
+                itself needs the signing certificate; the mandate does not.
+              </>
+            ) : (
+              <>
+                One row in <span className="font-mono text-[11px]">vouchguard_passes</span>, owned by this session. The card
+                itself needs the signing certificate; the mandate does not.
+              </>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -361,6 +381,28 @@ async function SignedInPasses({
               <Label htmlFor="expires_at">Expires</Label>
               <Input id="expires_at" name="expires_at" type="date" defaultValue={defaults.expiresAt} required />
             </div>
+            {session.walletAddress ? (
+              <div className="space-y-1.5">
+                <Label>Holder wallet</Label>
+                <p className="break-all font-mono text-[11px] text-ink">{session.walletAddress}</p>
+                <input type="hidden" name="holder_address" value={session.walletAddress} />
+                <p className="text-[11px] text-muted">The wallet that signed this session will hold the pass.</p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="holder_address">Holder wallet (optional)</Label>
+                <Input
+                  id="holder_address"
+                  name="holder_address"
+                  placeholder="0x…"
+                  pattern="^0x[0-9a-fA-F]{40}$"
+                  spellCheck={false}
+                />
+                <p className="text-[11px] text-muted">
+                  The address that may sign in with this pass. Leave empty for an email-only pass.
+                </p>
+              </div>
+            )}
             <div className="space-y-1.5 sm:row-span-2">
               <Label htmlFor="payees">Allowed payees</Label>
               <textarea
@@ -392,7 +434,9 @@ async function SignedInPasses({
             <CardTitle className="text-base">Your passes</CardTitle>
             <CardDescription>
               {result.ok
-                ? `Read from vouchguard_passes where owner_id is this session at ${new Date().toISOString().slice(11, 19)}Z.`
+                ? session.walletAddress
+                  ? `Read from the holder lookup for ${session.walletAddress.slice(0, 6)}…${session.walletAddress.slice(-4)} at ${new Date().toISOString().slice(11, 19)}Z.`
+                  : `Read from vouchguard_passes where owner_id is this session at ${new Date().toISOString().slice(11, 19)}Z.`
                 : "The store could not be read; no passes are shown rather than a stale list."}
             </CardDescription>
           </div>

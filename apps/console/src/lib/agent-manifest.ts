@@ -11,6 +11,10 @@ import mcpPkg from "../../../../packages/mcp/package.json";
 import receiptVerifyPkg from "../../../../packages/receipt-verify/package.json";
 import mandatePkg from "../../../../packages/mandate/package.json";
 import channelPkg from "../../../../packages/channel/package.json";
+import passPkg from "../../../../packages/pass/package.json";
+import paymentPolicyPkg from "../../../../packages/payment-policy/package.json";
+import sessionKeyPkg from "../../../../packages/session-key/package.json";
+import agentkitProviderPkg from "../../../../packages/agentkit-provider/package.json";
 import authWatchPkg from "../../../../packages/auth-watch/package.json";
 import policyPkg from "../../../../packages/policy/package.json";
 import preflightPkg from "../../../../packages/preflight/package.json";
@@ -24,6 +28,7 @@ import skillPkg from "../../../../packages/skill/package.json";
 import aiSdkPkg from "../../../../packages/ai-sdk/package.json";
 import n8nPkg from "../../../../packages/n8n/package.json";
 import elizaPluginPkg from "../../../../packages/eliza-plugin/package.json";
+import intel402ApprovedPayees from "../../../../data/payees/intel402-approved.json";
 
 export const PACKAGE_VERSIONS: Record<string, string> = {
   "@paystage/mcp": mcpPkg.version,
@@ -42,6 +47,10 @@ export const PACKAGE_VERSIONS: Record<string, string> = {
   "@paystage/receipt-verify": receiptVerifyPkg.version,
   "@paystage/channel": channelPkg.version,
   "@paystage/mandate": mandatePkg.version,
+  "@paystage/pass": passPkg.version,
+  "@paystage/payment-policy": paymentPolicyPkg.version,
+  "@paystage/session-key": sessionKeyPkg.version,
+  "@paystage/agentkit-provider": agentkitProviderPkg.version,
 };
 
 /**
@@ -239,6 +248,14 @@ export const PAYSTAGE_MANIFEST = {
     mainnet: "eip155:8453",
     sepolia: "eip155:84532",
   },
+  /**
+   * The merchant-facing allowlist an agent reads before it needs to spend (#667).
+   *
+   * A VouchGuard pass carries a per-purchase cap and a payee list; this is the list the
+   * data endpoints publish so an agent can see the merchant and its caps *before* a call.
+   * One shared JSON file feeds this manifest and VouchGuard's own descriptor.
+   */
+  approved_payees: intel402ApprovedPayees,
   hosted_api: {
     mainnet: "https://api.paystage.xyz",
     sepolia: "https://sepolia.api.paystage.xyz",
@@ -298,6 +315,8 @@ export const PAYSTAGE_MANIFEST = {
     gleif_entity:
       "GET /v1/gleif/entity?name=<legal name> — one GLEIF Global LEI Index record ($0.05 per resolved entity); 404 not_found, 409 ambiguous with candidates and 503 upstream_unavailable answer before payment",
     openapi: "/openapi.json",
+    screen:
+      "POST /v1/screen — screen a name against the committed OFAC SDN, EU Consolidated and UK Sanctions index; a hit carries the list, list version, source URL and SHA-256, index build timestamp and record id, a clean name carries the versions checked, and 503 screen_index_unavailable is not a no-match",
     health: "/health",
     status: "/v1/public/status",
     chain: "/v1/public/chain.json",

@@ -173,7 +173,6 @@ function passJson(
     teamIdentifier: identity.teamIdentifier,
     organizationName,
     description: `Vouch spending pass for ${face.principal}`,
-    logoText: face.vouchedBy,
     /**
      * Apple requires exactly ONE style key. `storeCard` is the row's decision (#1036): a spending pass is
      * a stored-value-shaped card, and it carries the limits as native fields.
@@ -196,8 +195,13 @@ function passJson(
       headerFields: face.networkLine === null ? [] : [field("networks", "NETWORKS", face.networkLine)],
       /** StoreCard allows one primary field; the limit is the one a holder needs first. */
       primaryFields: [field("limit", "UP TO", face.perPayment)],
+      /**
+       * No PER PURCHASE: the primary already says UP TO $X. The strip carries only the primary, so the band behind
+       * the limit is art-free and the native fields below are DAILY CAP, LIFETIME CAP, EXPIRES and ACTING FOR.
+       * VERIFY/PASS left the face because the short code printed there did not resolve; the QR and the back field
+       * carry the URL and the serial. (Screenshot review, 2026-12-15: fields painted over the old strip art.)
+       */
       secondaryFields: [
-        field("percall", "PER PURCHASE", face.perPayment),
         field("dailycap", "DAILY CAP", face.windowAmount),
         /**
          * #1079: the lifetime cap is its own lane. A stored pass with `max_total_usdc` prints it; a
@@ -208,12 +212,6 @@ function passJson(
         field("actingfor", "ACTING FOR", face.principal),
       ],
       auxiliaryFields: [
-        /**
-         * The full serial, not the three-letter display code (#937). `paystage.xyz/m/vch-ZRW` answers
-         * "malformed" — a person typing what the card says must reach the same record the QR does.
-         */
-        field("verify", "VERIFY", `paystage.xyz/m/${face.serial}`),
-        field("pass", "PASS", `#${face.serial}`),
         field("issuedby", "ISSUED BY", "PayStage"),
         field("fundedby", "FUNDED BY", face.fundedFrom ?? "account credits"),
       ],

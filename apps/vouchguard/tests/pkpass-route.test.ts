@@ -160,9 +160,10 @@ test("a mandate-backed row puts that mandate's serial in the QR, not the row uui
   assert.equal(passJson.serialNumber, mandateSerial);
   assert.equal(passJson.barcodes[0].message, `https://paystage.xyz/m/${mandateSerial}`);
   assert.equal(passJson.barcodes[0].altText, mandateSerial);
-  // The visible VERIFY line must resolve to the same record as the QR (#937).
-  const auxiliary = Object.fromEntries(
-    (passJson.storeCard?.auxiliaryFields ?? []).map((field: { key: string; value: string }) => [field.key, field.value]),
+  // The back carries the same verification URL and serial as the QR (#937).
+  const back = Object.fromEntries(
+    (passJson.storeCard?.backFields ?? []).map((field: { key: string; value: string }) => [field.key, field.value]),
   ) as Record<string, string>;
-  assert.equal(auxiliary.verify, `paystage.xyz/m/${mandateSerial}`);
+  assert.equal(back.verify, `https://paystage.xyz/m/${mandateSerial}`);
+  assert.equal(back.mandate, mandateSerial);
 });

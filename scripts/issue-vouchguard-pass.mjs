@@ -367,7 +367,9 @@ function inspectArtefact(serial, row) {
     serial: passJson?.serialNumber ?? null,
     qr: passJson?.barcodes?.[0]?.message ?? null,
     altText: passJson?.barcodes?.[0]?.altText ?? null,
-    percall: fieldValue(store.secondaryFields, "percall"),
+    // The phone-reviewed card carries the per-call ceiling as the single primary field (`UP TO`),
+    // not as a repeated secondary field. Accept either spelling, but require the number on the card.
+    percall: fieldValue(store.secondaryFields, "percall") ?? fieldValue(store.primaryFields, "limit"),
     dailycap: fieldValue(store.secondaryFields, "dailycap"),
     totalcap: fieldValue(store.secondaryFields, "totalcap"),
     expires: fieldValue(store.secondaryFields, "expires"),

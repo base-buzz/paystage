@@ -36,8 +36,13 @@ export interface GuardedProviderOptions {
   policy: unknown;
   /** How long a policy check may take before the payment is refused. Default 10_000 ms. */
   timeoutMs?: number;
-  /** `pay` lets a `review` verdict proceed. Default `refuse`, the safe direction for a payment. */
+  /**
+   * Retained for source compatibility; a blanket `"pay"` no longer authorises a `review` (#1032).
+   * A step-up review proceeds only through `stepUpInstruments`.
+   */
   onReview?: "pay" | "refuse";
+  /** Pre-authorised answers for a `step_up` review; the only way a `review` proceeds (#1032). */
+  stepUpInstruments?: readonly unknown[];
   /**
    * The decision function, injected. Defaults to `paystageClientHook` from `@paystage/x402-guard`.
    *
@@ -79,8 +84,15 @@ export class GuardedX402ActionProvider extends X402ActionProvider {
    */
   async createX402Client(walletProvider: unknown) {
     const client = await super.createX402Client(walletProvider);
-    const { policy, timeoutMs, onReview, onVerdict, check } = this.#options;
-    return installGate(client as object, { policy, timeoutMs, onReview, onVerdict, check }) as typeof client;
+    const { policy, timeoutMs, onReview, stepUpInstruments, onVerdict, check } = this.#options;
+    return installGate(client as object, {
+      policy,
+      timeoutMs,
+      onReview,
+      stepUpInstruments: stepUpInstruments as never,
+      onVerdict,
+      check,
+    }) as typeof client;
   }
 }
 
