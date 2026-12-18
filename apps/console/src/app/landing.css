@@ -130,6 +130,11 @@
   background: color-mix(in oklab, currentColor 8%, transparent);
 }
 
+/* A short token like `?from=` must not split after the `?` on a narrow screen. */
+.lp-prose code.lp-code-nowrap {
+  white-space: nowrap;
+}
+
 .lp-prose a {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -201,7 +206,7 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .lp-prose code {
+  .lp-prose table code {
     word-break: break-word;
   }
 }
