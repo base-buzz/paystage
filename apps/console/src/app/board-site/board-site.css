@@ -863,6 +863,9 @@ html {
   line-height: 1.35;
   color: var(--lp-text);
   overflow-wrap: anywhere;
+  /* Three lines at 14px/1.35 — enough for the longest source label, so the key/value rows and dividers line up
+     across the five cards instead of stair-stepping with the title length. */
+  min-height: 57px;
 }
 
 .mcp-kv {
@@ -1141,6 +1144,10 @@ html {
 }
 
 @media (max-width: 680px) {
+  .mcp-source-card h3 {
+    min-height: 0;
+  }
+
   .mcp-row {
     padding: 12px;
   }
@@ -1159,12 +1166,10 @@ html {
 }
 
 @media (max-width: 560px) {
-  /* Keep the five nav items on one row at 390px rather than dropping one onto a second line unevenly. */
+  /* The five links fit on one row at 390px with the smaller type; below that they wrap onto a second row rather
+     than overflowing the header. */
   .bs-nav {
-    flex-wrap: nowrap;
     gap: 2px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
   }
 
   .bs-nav a {
