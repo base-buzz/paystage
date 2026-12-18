@@ -2497,6 +2497,13 @@ html[data-theme="light"] .lp-aurora span,
   .site-nav {
     display: none; /* the ⋯ menu carries the same destinations on a phone */
   }
+
+  /* #1632: the top-right slot belongs to `+ Create Key` on a phone. The wallet chip is a
+     secondary action and would push the key CTA out of the bar; the ⋯ menu keeps the same
+     destinations, and the key dialog explains SIWE if a wallet is needed. */
+  .site-actions .site-wallet {
+    display: none;
+  }
 }
 
 /* The bar hides its nav on a phone; the menu carries the same destinations, so nothing is lost. */

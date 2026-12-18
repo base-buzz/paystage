@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, FileCheck2, Search, ShieldCheck, Wallet } from "lucide-react";
 
 import { Brand } from "@/components/brand";
+import { CreateKeyButton } from "@/components/create-key-button";
 import { Badge } from "@/components/ui/badge";
 import { brand } from "@/lib/brand-config";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,7 @@ export default async function VerifyPage({ searchParams }: PageProps) {
   const serial = serialFromInput(input);
   const fetchedAt = new Date().toISOString();
   const apiBase = pageApiBase();
+  const consoleOrigin = process.env.PAYSTAGE_CONSOLE_ORIGIN ?? process.env.PAYSTAGE_CONSOLE_URL ?? "https://paystage.xyz";
 
   const view: VerifyView | null =
     input.trim() === ""
@@ -100,9 +102,12 @@ export default async function VerifyPage({ searchParams }: PageProps) {
               Dashboard
             </Link>
           </nav>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/dashboard">Dashboard</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+              <Link href="/dashboard">Dashboard</Link>
+            </Button>
+            <CreateKeyButton property="vouchguard.app" consoleOrigin={consoleOrigin} />
+          </div>
         </div>
       </header>
 

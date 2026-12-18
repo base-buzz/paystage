@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WalletChip } from "@/components/WalletChip";
+import { CreateKeyButton } from "@/components/CreateKeyButton";
 
 /**
  * One header for every route.
@@ -203,6 +204,7 @@ export function SiteHeader({ property = "paystage" }: { property?: "paystage" | 
           )}
 
           <WalletChip />
+          <CreateKeyButton property={mint ? "mint402.xyz" : "paystage.xyz"} variant="site" />
         </div>
       </div>
     </header>

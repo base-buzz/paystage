@@ -230,6 +230,11 @@ const nextConfig: NextConfig = {
          * `/intel402-static/cost.html` and then `/intel402-static/intel402-static/cost.html` — every clean intel402 URL
          * 404'd. The pages are listed explicitly; the files under `/intel402-static/` stay directly addressable.
          */
+        /* #1632: the intel402 Create Key button loads one local script from its clean URL, and
+           the intel402 host must serve its two stylesheets from the synced copy. */
+        intelRewrite("/styles.css", `${INTEL_PREFIX}/styles.css`),
+        intelRewrite("/tokens.css", `${INTEL_PREFIX}/tokens.css`),
+        intelRewrite("/key-cta.js", `${INTEL_PREFIX}/key-cta.js`),
         intelRewrite("/favicon.svg", `${INTEL_PREFIX}/favicon.svg`),
         intelRewrite("/favicon.ico", `${INTEL_PREFIX}/favicon.ico`),
         intelRewrite("/apple-touch-icon.png", `${INTEL_PREFIX}/apple-touch-icon.png`),

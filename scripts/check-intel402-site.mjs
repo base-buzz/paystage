@@ -14,7 +14,8 @@
  *      rule flips with the deployment — a stale "no payment should be sent" is now the false claim);
  *   5. the three prices are 2¢ / 3¢ / 1¢ and each route page states its own price;
  *   6. sitemap.xml, robots.txt, llms.txt and .well-known/security.txt agree with the pages;
- *   7. no external font, CDN or script is loaded, and the CSS is responsive at the widths
+ *   7. no external font, CDN or third-party script is loaded (only the first-party /key-cta.js Create
+ *      Key script, #1632), and the CSS is responsive at the widths
  *      the row names (fluid grids plus a narrow-screen block);
  *   8. the missing-API page (#1018) lists all 106 rows, every rendered row carries the date it
  *      was read and one of `found` / `not found at these paths on <date>` / `unknown`, every
@@ -354,10 +355,21 @@ if (existsSync(join(SITE, "method.html"))) {
   }
 }
 
-// 8. No external asset dependency and no script — system fonts, first-party files only.
+// 8. No external asset dependency and no third-party script. The Create Key CTA (#1632) added one
+//    first-party script, /key-cta.js, on every page; every other script tag (inline or remote) and
+//    every external font/CDN reference still fails.
+const KEY_CTA_SCRIPT = '<script src="/key-cta.js" defer></script>';
 for (const file of htmlFiles) {
   const source = html.get(file);
-  if (/<script\b/i.test(source)) fail(`${file}: contains a <script> — this site has no tracking or client JS`);
+  const scripts = source.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+  for (const tag of scripts) {
+    if (tag !== KEY_CTA_SCRIPT) {
+      fail(`${file}: contains an unexpected script tag — only the first-party /key-cta.js (defer) is allowed`);
+    }
+  }
+  if (!scripts.includes(KEY_CTA_SCRIPT)) fail(`${file}: missing the first-party Create Key script`);
+  if (!/data-create-key/.test(source)) fail(`${file}: header is missing the Create Key button`);
+  if (/<script\b/i.test(source.replaceAll(KEY_CTA_SCRIPT, ""))) fail(`${file}: contains an inline or external <script>`);
   for (const tag of source.match(/<link\b[^>]*>/gi) ?? []) {
     if (/rel="stylesheet"/i.test(tag) && /href="(?:https?:)?\/\//i.test(tag)) {
       fail(`${file}: loads a stylesheet from another host`);

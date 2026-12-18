@@ -39,6 +39,30 @@ export function developerProperty(id: string): (typeof DEVELOPER_PROPERTIES)[num
 
 export const MAX_APP_NAME_LENGTH = 60;
 
+/**
+ * The `+ Create Key` CTA (#1632). This is the copy and the request shape every property's top
+ * nav renders — the console header, the board chrome, the arena top bar, intel402's static pages
+ * and vouchguard's app. One label string keeps "Create Key" from drifting into "Get API key" on a
+ * sibling surface; the request body only ever names the property, never an owner.
+ */
+export const CREATE_KEY_LABEL = "+ Create Key";
+export const CLAIM_KEY_LABEL = "Sign in with Ethereum to claim";
+export const KEY_SHOWN_ONCE_NOTE =
+  "Copy this key now. It is shown once and is not stored in your browser; only its SHA-256 hash is kept, so it cannot be shown again.";
+
+/** The path the cross-property claim handoff page lives at on the console host (#1632). */
+export const CLAIM_PAGE_PATH = "/developers/claim";
+
+/** The JSON body the CTA posts: one property, no owner field. */
+export function keyCreateBody(property: DeveloperPropertyId): { property: DeveloperPropertyId } {
+  return { property };
+}
+
+/** The claim endpoint for an account id; the key itself travels in the Authorization header. */
+export function keyClaimPath(id: string): string {
+  return `/api/developers/apps/${encodeURIComponent(id)}/claim`;
+}
+
 export interface ParsedAppInput {
   property: DeveloperPropertyId;
   name: string;
