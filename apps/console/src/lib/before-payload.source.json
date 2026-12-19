@@ -1,9 +1,9 @@
 {
   "schema": "paystage.before-payload.v1",
   "record": {
-    "measuredOn": "2026-12-17",
-    "marketMeasuredOn": "2026-12-16",
-    "publishedOn": "2026-12-17",
+    "measuredOn": "2026-12-19",
+    "marketMeasuredOn": "2026-12-19",
+    "publishedOn": "2026-12-19",
     "event": {
       "title": "x402 {payload} North America 2027",
       "dates": "February 8–9, 2027",
@@ -25,11 +25,11 @@
     "sourceUrl": "https://x402stats.io/api/stats",
     "methodologyUrl": "https://x402stats.io/methodology",
     "methodologyVersion": "2026-07-01.v1",
-    "updatedAt": "2026-12-16T22:29:56.054Z",
-    "readAt": "2026-12-16T22:37:16Z",
+    "updatedAt": "2026-12-19T00:34:00.127Z",
+    "readAt": "2026-12-19T00:40:00Z",
     "snapshot": {
       "windowDays": 30,
-      "computedAt": "2026-12-16T22:29:56.070Z",
+      "computedAt": "2026-12-19T00:34:00.150Z",
       "sellers": 12594,
       "volumeUsd": 2114079.6470491355,
       "organicSellers": 81,
@@ -47,34 +47,39 @@
       "organicSellers": "snapshot.organicSellers",
       "organicVolumeUsd": "snapshot.organicVolumeUsd",
       "medianSellerRevenueUsd": "snapshot.medianSellerRevenueUsd"
+    },
+    "audit": {
+      "research": "R496",
+      "measuredOn": "2026-12-19",
+      "note": "Second read at 2026-12-19T00:40:00Z returned the same raw and organic volumes, seller counts, median seller revenue and average payment as the 2026-12-16 snapshot."
     }
   },
   "observatory": {
     "sourceFile": "docs/state/market-series.jsonl",
     "sourceUrl": "https://logicnodes.io/v1/observatory/providers",
     "row": {
-      "at": "2026-12-16",
+      "at": "2026-12-19",
       "window": "7 days",
       "source": "https://logicnodes.io/v1/observatory/providers",
-      "providers": 5801,
-      "withTransfer": 4240,
-      "transfers7d": 3941661,
-      "transfersDeduplicated": 1760493,
-      "payerAddresses7d": 48708,
-      "income7dCounted": 988248,
-      "income7dNaive": 948231954,
+      "providers": 6036,
+      "withTransfer": 4312,
+      "transfers7d": 3039428,
+      "transfersDeduplicated": 1523996,
+      "payerAddresses7d": 50727,
+      "income7dCounted": 980706,
+      "income7dNaive": 535623676,
       "excludedProviders": [
         {
           "host": "api.cleave.fi",
-          "income7dUsd": 947243706
+          "income7dUsd": 534642970
         }
       ],
-      "outlierCutUsd": 1033925,
+      "outlierCutUsd": 905080,
       "concentration": {
-        "top10Share": 0.6442106512964966
+        "top10Share": 0.7187812970072001
       },
       "prices": {
-        "pricedSellers": 5559,
+        "pricedSellers": 5600,
         "p50Usd": 0.005,
         "p90Usd": 0.05,
         "note": "cheapest advertised call per seller as listed; population is the priced sellers in this capture, not the full directory"
@@ -99,41 +104,92 @@
         }
       },
       "coverage": {
-        "outlierCutUsd": 1033924.9643999999,
-        "countableProviders": 5800,
-        "totalUsd": 988247.6255670137,
-        "addressableUsd": 370431.4350030053,
-        "evmUsd": 370402.952767005,
-        "solanaUsd": 28.48223600000001,
-        "nullUsd": 609744.0043190015,
-        "unjoinedUsd": 8072.186245000038,
+        "outlierCutUsd": 905080.2527,
+        "countableProviders": 6035,
+        "totalUsd": 980706.3231940026,
+        "addressableUsd": 370287.650522996,
+        "evmUsd": 370204.89253099577,
+        "solanaUsd": 82.757992,
+        "nullUsd": 603982.7098890012,
+        "unjoinedUsd": 6435.9627820000105,
         "malformedUsd": 0,
-        "evmHosts": 3827,
-        "solanaHosts": 111,
-        "nullHosts": 815,
+        "evmHosts": 3714,
+        "solanaHosts": 112,
+        "nullHosts": 777,
         "nullRows": 1076,
         "malformedHosts": 0,
-        "zeroAddressHosts": 1,
-        "unjoinedHosts": 1047,
+        "zeroAddressHosts": 2,
+        "unjoinedHosts": 1432,
         "missingPayToField": 0,
-        "addressablePct": 37.48366557323806,
-        "nullPct": 61.699516249194794,
-        "unjoinedPct": 0.816818177566434,
-        "line": "of $988,248 countable, 37.5% is addressable",
-        "split": "EVM $370,403 on 3,827 hosts + Solana $28 on 111 hosts + null payee $609,744 on 815 hosts + not in the sweep $8,072 on 1,047 hosts",
+        "addressablePct": 37.75724105836584,
+        "nullPct": 61.58650103549112,
+        "unjoinedPct": 0.6562579061424949,
+        "line": "of $980,706 countable, 37.8% is addressable",
+        "split": "EVM $370,205 on 3,714 hosts + Solana $83 on 112 hosts + null payee $603,983 on 777 hosts + not in the sweep $6,436 on 1,432 hosts",
         "sweep": "docs/state/host-sweep-2026-12-14.json",
         "sweepAt": "2026-12-14T14:23:47.017Z",
         "note": "payee map is from 2026-12-14; income is the capture day — an unmapped host is a coverage gap, not a payee seen earliest today"
       },
-      "snapshot": "docs/state/market-snapshots/2026-12-16-6c0ebf9404b8b7a0.json.gz",
-      "snapshotSha256": "6c0ebf9404b8b7a0",
-      "snapshotRows": 5801
+      "snapshot": "docs/state/market-snapshots/2026-12-19-eb1cd0a97580f136.json.gz",
+      "snapshotSha256": "eb1cd0a97580f136",
+      "snapshotRows": 6036
     },
     "fields": {
       "providers": "providers",
       "transfers7d": "transfers7d",
       "payerAddresses7d": "payerAddresses7d",
       "income7dCounted": "income7dCounted"
+    },
+    "previousRow": {
+      "at": "2026-12-16",
+      "window": "7 days",
+      "providers": 5801,
+      "transfers7d": 3941661,
+      "payerAddresses7d": 48708,
+      "income7dCounted": 988248,
+      "income7dNaive": 948231954,
+      "excludedProviders": [
+        {
+          "host": "api.cleave.fi",
+          "income7dUsd": 947243706
+        }
+      ],
+      "concentration": {
+        "top10Share": 0.6442106512964966
+      },
+      "snapshot": "docs/state/market-snapshots/2026-12-16-6c0ebf9404b8b7a0.json.gz",
+      "snapshotSha256": "6c0ebf9404b8b7a0",
+      "snapshotRows": 5801
+    },
+    "incomeCaveat": {
+      "host": "developers.ethos.network",
+      "research": "R489/R638",
+      "measuredOn": "2026-12-19",
+      "largeValueAddress": true,
+      "transfers7d": 47,
+      "payerAddresses7d": 9,
+      "income7dUsd": 391432.94,
+      "avgPerTransferUsd": 8328,
+      "listPriceUsd": 0.001,
+      "shareOfCountedPct": 39.9,
+      "withoutHostUsd": 589273,
+      "onChain": {
+        "research": "R638",
+        "measuredOn": "2026-12-19",
+        "safeToSafeUsd": 391432.9,
+        "smallTransfersUsd": 0.042195,
+        "note": "One Safe-to-Safe treasury transfer of $391,432.90 (3-of-5 Safe via SafeRelayExecutor into the 2-of-3 payee Safe); the x402-scale transfers in the window total $0.042195."
+      },
+      "previous": {
+        "at": "2026-12-16",
+        "transfers7d": 43,
+        "payerAddresses7d": 6,
+        "income7dUsd": 391432.94,
+        "avgPerTransferUsd": 9103,
+        "shareOfCountedPct": 39.6,
+        "withoutHostUsd": 596815
+      },
+      "note": "The observatory's counted income is every USDC receipt at a provider payout address over 7 days, whatever its source; one large-value address is 39.9% of the 2026-12-19 total and 39.6% of the 2026-12-16 total. Without it the counts are $589,273 and $596,815."
     }
   },
   "operators": {
@@ -374,7 +430,13 @@
       "uniqueAddresses": 230,
       "lists": 4,
       "cataloguePayees": 1573,
-      "coveragePercent": 14.621741894469167
+      "coveragePercent": 14.621741894469167,
+      "payeeCollection": {
+        "sourceFile": "docs/state/payee-collection.json",
+        "computedAt": "2026-12-16T13:55:25.702Z",
+        "payees": 2570,
+        "coveragePercent": 8.949416342412452
+      }
     },
     "checkedSellers": {
       "sourcePage": "https://paystage.xyz/lists",
