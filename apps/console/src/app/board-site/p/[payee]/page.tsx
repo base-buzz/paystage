@@ -3,9 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
 import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
+import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { sharedPayeeFor, sharedPayeeLabel } from "@/lib/shared-payee-attribution";
 import { boardUrl } from "@/lib/board-site";
 import { readPayeeLiveLookup } from "@/lib/payee-live";
 import { heldPayee, shortPayee } from "@/lib/scan";
+import { OperatorClusterCard } from "@/components/board-site/OperatorClusterCard";
+import { operatorClusterForPayee } from "@/lib/operator-labels";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -39,6 +43,8 @@ export default async function PayeePage({ params }: PageProps) {
 
   const held = heldPayee(clean);
   const live = await readPayeeLiveLookup(clean);
+  const operatorCluster = operatorClusterForPayee(clean);
+  const shared = sharedPayeeFor(clean);
 
   return (
     <main className="board bs-page">
@@ -47,6 +53,11 @@ export default async function PayeePage({ params }: PageProps) {
           <Link href="/scan">← scan</Link>
         </p>
         <h1>{payeePageTitle(clean)}</h1>
+        {shared ? (
+          <p className="bs-eyebrow" data-shared-payee-header={shared.payee}>
+            {sharedPayeeLabel(shared)} — the transfer total is never one host&apos;s volume
+          </p>
+        ) : null}
         <p className="scan-address">
           {EVM_ADDRESS.test(clean) ? (
             <a href={BASESCAN_ADDRESS(clean)} target="_blank" rel="noopener noreferrer">
@@ -64,10 +75,14 @@ export default async function PayeePage({ params }: PageProps) {
         </p>
       </header>
 
+      {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
+
       <div className="scan-split">
         <PayeeHeldPanel held={held} />
         <PayeeLivePanel lookup={live} />
       </div>
+
+      <SharedPayeeAttributionCard address={clean} />
 
       <p className="bs-callout">
         <strong>The two panels are never added together.</strong> The held figure is the observatory&apos;s 7-day
