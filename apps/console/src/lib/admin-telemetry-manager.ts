@@ -142,6 +142,42 @@ export interface TelemetryManagerModelScorecard {
   keys: TelemetryManagerScorecardKey[] | null;
 }
 
+export interface TelemetryManagerRouteChoice {
+  role: string;
+  hold: boolean;
+  reason: string | null;
+  account: string | null;
+  free: boolean | null;
+  provider: string | null;
+  model: string | null;
+  modelRoute: string | null;
+  keyEnv: string | null;
+}
+
+export interface TelemetryManagerRouterEndpoint {
+  name: string;
+  provider: string | null;
+  model: string | null;
+  keyEnv: string | null;
+  state: string | null;
+  cooling: boolean | null;
+  cooldownUntil: string | null;
+  usable: boolean | null;
+  lastProbeAt: string | null;
+  latencyMs: number | null;
+  lastError: string | null;
+  laneOnly: boolean | null;
+}
+
+/** The live routing model (2026-12-19): what each role chooses now, plus the endpoints and the free pool. */
+export interface TelemetryManagerRouterModel {
+  at: string | null;
+  error: string | null;
+  chosen: TelemetryManagerRouteChoice[] | null;
+  accounts: TelemetryManagerRouterEndpoint[] | null;
+  freePool: TelemetryManagerRouterEndpoint[] | null;
+}
+
 export interface TelemetryManagerEndpointProbe {
   at: string | null;
   account: string | null;
@@ -174,6 +210,7 @@ export interface TelemetryManagerSnapshot {
   traffic: TelemetryManagerTrafficSummary | null;
   sources: Record<string, unknown> | null;
   /** Model Router v2 / TM v2 scorecard / endpoint probe (Section B, 2026-12-19); null when not recorded. */
+  routerModel: TelemetryManagerRouterModel | null;
   modelRouting: TelemetryManagerModelRouting | null;
   modelScorecard: TelemetryManagerModelScorecard | null;
   modelEndpoints: TelemetryManagerModelEndpoints | null;
@@ -297,6 +334,66 @@ function parseScheduleHealth(value: unknown): TelemetryManagerScheduleHealth | n
     targets: numberOrNull(src.targets),
     unhealthy: numberOrNull(src.unhealthy),
     sources,
+  };
+}
+
+function parseRouterModel(value: unknown): TelemetryManagerRouterModel | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  let chosen: TelemetryManagerRouteChoice[] | null = null;
+  const rawChosen = asRecord(src.chosen);
+  if (rawChosen) {
+    chosen = [];
+    for (const [role, entry] of Object.entries(rawChosen)) {
+      const row = asRecord(entry);
+      if (!row) {
+        chosen.push({ role, hold: true, reason: "not recorded", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null });
+        continue;
+      }
+      chosen.push({
+        role,
+        hold: row.hold === true,
+        reason: textOrNull(row.reason),
+        account: textOrNull(row.account),
+        free: booleanOrNull(row.free),
+        provider: textOrNull(row.provider),
+        model: textOrNull(row.model),
+        modelRoute: textOrNull(row.modelRoute),
+        keyEnv: textOrNull(row.keyEnv),
+      });
+    }
+  }
+  const parseEndpoints = (value: unknown, free: boolean): TelemetryManagerRouterEndpoint[] | null => {
+    if (!Array.isArray(value)) return null;
+    const rows: TelemetryManagerRouterEndpoint[] = [];
+    for (const entry of value) {
+      const row = asRecord(entry);
+      if (!row) continue;
+      const name = textOrNull(row.name);
+      if (!name) continue;
+      rows.push({
+        name,
+        provider: textOrNull(row.provider),
+        model: textOrNull(row.model),
+        keyEnv: textOrNull(row.keyEnv),
+        state: textOrNull(row.state),
+        cooling: booleanOrNull(row.cooling),
+        cooldownUntil: isoOrNull(row.cooldownUntil),
+        usable: free ? booleanOrNull(row.usable) : null,
+        lastProbeAt: isoOrNull(row.lastProbeAt),
+        latencyMs: numberOrNull(row.latencyMs),
+        lastError: textOrNull(row.lastError),
+        laneOnly: booleanOrNull(row.laneOnly),
+      });
+    }
+    return rows;
+  };
+  return {
+    at: isoOrNull(src.at),
+    error: textOrNull(src.error),
+    chosen,
+    accounts: parseEndpoints(src.accounts, false),
+    freePool: parseEndpoints(src.freePool, true),
   };
 }
 
@@ -428,6 +525,7 @@ export function parseTelemetryManagerSnapshot(
     scheduleHealth: parseScheduleHealth(record.scheduleHealth ?? record.schedule_health),
     traffic: traffic ? { ok: booleanOrNull(traffic.ok), at: isoOrNull(traffic.at), error: textOrNull(traffic.error) } : null,
     sources: asRecord(record.sources),
+    routerModel: parseRouterModel(record.routerModel ?? metrics?.routerModel),
     modelRouting: parseModelRouting(record.modelRouting ?? metrics?.modelRouting),
     modelScorecard: parseModelScorecard(record.modelScorecard ?? metrics?.modelScorecard),
     modelEndpoints: parseModelEndpoints(record.modelEndpoints ?? metrics?.modelEndpoints),

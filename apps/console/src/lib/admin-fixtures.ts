@@ -549,6 +549,24 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
       },
       traffic: { ok: false, at: ANSWERED, error: "one zone fetch was refused" },
       sources: null,
+      routerModel: {
+        at: ANSWERED,
+        error: null,
+        chosen: [
+          { role: "lane", hold: false, reason: null, account: "free", free: true, provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", modelRoute: "runcomputer/deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1" },
+          { role: "rm", hold: false, reason: null, account: "free", free: true, provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", modelRoute: "runcomputer/deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1" },
+          { role: "cos", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+          { role: "research", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+          { role: "review", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+        ],
+        accounts: [
+          { name: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY", state: null, cooling: true, cooldownUntil: ANSWERED, usable: null, lastProbeAt: null, latencyMs: null, lastError: "insufficient_balance", laneOnly: null },
+          { name: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY", state: null, cooling: false, cooldownUntil: null, usable: null, lastProbeAt: null, latencyMs: null, lastError: null, laneOnly: true },
+        ],
+        freePool: [
+          { name: "runcomputer-free", provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1", state: "enabled", cooling: false, cooldownUntil: null, usable: true, lastProbeAt: ANSWERED, latencyMs: 5813, lastError: null, laneOnly: null },
+        ],
+      },
       modelRouting: {
         syncedAt: ANSWERED,
         roles: [

@@ -78,6 +78,27 @@ describe("the TM snapshot parser keeps absence null and measured zero as zero", 
     expect(snap!.scheduleHealth!.sources).toEqual([]);
   });
 
+  it("parses the live router choice and free pool; absence is null", () => {
+    const snap = parseTelemetryManagerSnapshot({
+      generated_at: ANSWERED,
+      routerModel: {
+        at: ANSWERED,
+        error: null,
+        chosen: { lane: { hold: false, account: "free", free: true, provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", modelRoute: "runcomputer/deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1" }, cos: { hold: true, reason: "account-1 is in cooldown" } },
+        accounts: [{ name: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY", cooling: true, cooldownUntil: ANSWERED }],
+        freePool: [{ name: "runcomputer-free", provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1", state: "enabled", cooling: false, usable: true, latencyMs: 5813 }],
+      },
+    });
+    const rm = snap!.routerModel!;
+    expect(rm.chosen).toEqual([
+      expect.objectContaining({ role: "lane", hold: false, modelRoute: "runcomputer/deepseek-v4.1-flash-1214-free", free: true }),
+      expect.objectContaining({ role: "cos", hold: true, reason: "account-1 is in cooldown" }),
+    ]);
+    expect(rm.accounts![0]).toMatchObject({ name: "account-1", cooling: true });
+    expect(rm.freePool![0]).toMatchObject({ name: "runcomputer-free", usable: true, latencyMs: 5813 });
+    expect(parseTelemetryManagerSnapshot({ generated_at: ANSWERED })!.routerModel).toBeNull();
+  });
+
   it("parses the model routing, scorecard and endpoint fields, keeping absence null", () => {
     const snap = parseTelemetryManagerSnapshot({
       generated_at: ANSWERED,
@@ -284,6 +305,13 @@ describe("the Machine tab renders the TM snapshot", () => {
     expect(markup).toContain('data-enum="status" data-enum-value="healthy"');
     expect(markup).toContain('data-enum="status" data-enum-value="unknown"');
     expect(markup).toContain("402: insufficient_balance");
+  });
+
+  it("shows what each role chooses now and the endpoints behind it", () => {
+    expect(markup).toContain('data-tm-router-role="lane"');
+    expect(markup).toContain("runcomputer/deepseek-v4.1-flash-1214-free");
+    expect(markup).toContain('data-tm-router-endpoint="free:runcomputer-free"');
+    expect(markup).toContain("hold — account-1 is in cooldown");
   });
 
   it("shows the model router preferences, the 24h scorecard and the endpoint probes", () => {

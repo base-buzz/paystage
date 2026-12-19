@@ -83,6 +83,7 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
   const approvalsValue = numericValue(snap.sessions_waiting_approval, formatInteger);
 
   const schedule = snap.scheduleHealth;
+  const routerModel = snap.routerModel;
   const routing = snap.modelRouting;
   const scorecard = snap.modelScorecard;
   const endpoints = snap.modelEndpoints;
@@ -296,7 +297,7 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
       <Panel
         id="machine-tm-model-router"
         title="Model router"
-        meaning="Per-role ordered provider/model preferences the Model Router reads from loop.model_routing_config (cached in the repo). A cooling or reserve-bound account is skipped and the order falls through."
+        meaning="What each role chooses now (from the Model Router's live state and the free pool), the endpoints behind it, and the per-role preference order."
         source={`Telemetry Manager · docs/state/model-routing-config.json · modelRouting · ${pathLabel}`}
         meta={{
           asOf: routing?.syncedAt ?? snap.at,
@@ -304,8 +305,60 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
           n: routing?.roles?.length ?? null,
           nLabel: "roles",
         }}
-        note="Only environment-variable names are stored, never a key value. CoS and review ignore preferences and stay on account-1."
+        note="Only environment-variable names are stored, never a key value. CoS and review ignore preferences and stay on account-1. A free-pool endpoint (RunComputer) is used before any preference or account."
       >
+        {routerModel === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            The live routing choice was not recorded in this snapshot.
+          </p>
+        ) : routerModel.error ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            The live routing choice could not be computed: {routerModel.error}
+          </p>
+        ) : (
+          <>
+            {routerModel.chosen === null ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                The per-role choice was not recorded.
+              </p>
+            ) : (
+              <div className="admin-tm-sources" data-tm-router-chosen>
+                {routerModel.chosen.map((choice) => (
+                  <dl key={choice.role} className="admin-dl admin-tm-dl" data-tm-router-role={choice.role}>
+                    <dt>Role</dt>
+                    <dd>{choice.role}</dd>
+                    <dt>Chosen now</dt>
+                    <dd>
+                      {choice.hold
+                        ? `hold — ${choice.reason ?? "no usable route"}`
+                        : `${choice.modelRoute ?? `${choice.provider ?? "?"}/${choice.model ?? "?"}`}${choice.account ? ` (${choice.account})` : ""}`}
+                    </dd>
+                  </dl>
+                ))}
+              </div>
+            )}
+            <AdminTable head={["Endpoint", "Model", "State", "Free pool", "Cooldown until"]}>
+              {(routerModel.freePool ?? []).map((endpoint) => (
+                <tr key={`free-${endpoint.name}`} data-tm-router-endpoint={`free:${endpoint.name}`}>
+                  <TextCell label="Endpoint" value={endpoint.name} mono />
+                  <TextCell label="Model" value={endpoint.model ?? "not recorded"} mono />
+                  <TextCell label="State" value={endpoint.usable === true ? "usable" : endpoint.cooling ? "cooling" : endpoint.state ?? "not recorded"} />
+                  <TextCell label="Free pool" value="yes" />
+                  <TextCell label="Cooldown until" value={endpoint.cooldownUntil ?? "—"} />
+                </tr>
+              ))}
+              {(routerModel.accounts ?? []).map((account) => (
+                <tr key={`acct-${account.name}`} data-tm-router-endpoint={account.name}>
+                  <TextCell label="Endpoint" value={account.name} mono />
+                  <TextCell label="Model" value={account.model ?? "not recorded"} mono />
+                  <TextCell label="State" value={account.cooling ? "cooling" : "usable"} />
+                  <TextCell label="Free pool" value="no" />
+                  <TextCell label="Cooldown until" value={account.cooldownUntil ?? "—"} />
+                </tr>
+              ))}
+            </AdminTable>
+          </>
+        )}
         {routing === null ? (
           <p className="admin-meta" style={{ margin: 0 }}>
             The routing preferences were not recorded in this snapshot.
