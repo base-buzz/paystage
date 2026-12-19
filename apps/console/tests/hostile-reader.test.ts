@@ -55,6 +55,9 @@ import { DEMAND_GAPS } from "@/lib/demand-gaps";
 import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
 import { FLEET_SELLERS } from "@/lib/fleet-sellers";
 import { HOST_LIVENESS } from "@/lib/host-liveness";
+import { BUYER_CLASS } from "@/lib/buyer-class";
+import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
+import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -1146,6 +1149,44 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/host-liveness.generated.json",
     derivation: "rows where resourcesProbed > 0",
     derive: () => HOST_LIVENESS.rows.filter((row) => row.resourcesProbed > 0).length,
+  },
+  {
+    id: "payee-cohorts.payees",
+    surface: "402board /market/payees — payee cohort panel, payees in the 7-day Base window",
+    module: "payee-cohorts.ts",
+    value: 59,
+    population: "distinct payees in the 7-day Base USDC transfer window, blocks 68091960-71115960",
+    captureDate: "2026-12-16",
+    exclusions:
+      "payees with no Base USDC transfer in the window are not counted; other chains are outside this window",
+    artefact: "apps/console/src/lib/payee-cohorts.generated.json",
+    derivation: "PAYEE_COHORTS.summary.payees",
+    derive: () => PAYEE_COHORTS.summary.payees,
+  },
+  {
+    id: "buyer-class.wallets",
+    surface: "402board seller page — buyer-class panel, monitored wallets classified",
+    module: "buyer-class.ts",
+    value: 9,
+    population: "monitored wallet rows in the 2026-12-18 buyer-class capture",
+    captureDate: "2026-12-18",
+    exclusions: "wallets without a buyer class are unlabelled and not counted; this is a monitor list, not all payers",
+    artefact: "apps/console/src/lib/buyer-class.generated.json",
+    derivation: "BUYER_CLASS.wallets.length",
+    derive: () => BUYER_CLASS.wallets.length,
+  },
+  {
+    id: "fleet-endpoint-expansion.endpoint-lines",
+    surface: "402board /method — the fleet's 1,513 documented endpoint lines",
+    module: "fleet-endpoint-expansion.ts",
+    value: 1513,
+    population: "documented endpoint lines in the fleet's own product list, 2026-12-18 capture",
+    captureDate: "2026-12-18",
+    exclusions:
+      "parameterised template lines are counted once, not expanded; the 2,144 concrete paths are a separate count",
+    artefact: "apps/console/src/lib/fleet-endpoint-expansion.generated.json",
+    derivation: "FLEET_ENDPOINT_EXPANSION.catalog.endpointLines",
+    derive: () => FLEET_ENDPOINT_EXPANSION.catalog.endpointLines,
   },
 ];
 

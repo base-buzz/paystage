@@ -190,7 +190,7 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
         each distinct wallet by its total transfers across all {artifact.scope.payees} payees; a row counts transfers to that
         payee alone.{" "}
         <strong>Top1/top10 share</strong> is the largest payer&apos;s / ten largest payers&apos; share of that
-        payee&apos;s Base transfers (not shown when the payee had no transfers). The 6-hour sample is{" "}
+        payee&apos;s Base transfers (not shown when the payee&apos;s Base transfer count is zero). The 6-hour sample is{" "}
         {SIX_HOUR_SAMPLE.label} on the {SIX_HOUR_SAMPLE.chainScope} ({SIX_HOUR_SAMPLE.captureDate},{" "}
         {SIX_HOUR_SAMPLE.windowFromIso.slice(0, 16).replace("T", " ")}Z to{" "}
         {SIX_HOUR_SAMPLE.windowToIso.slice(0, 16).replace("T", " ")}Z) from{" "}
