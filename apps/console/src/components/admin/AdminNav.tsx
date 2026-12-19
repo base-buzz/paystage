@@ -31,6 +31,7 @@ const GROUPS: readonly NavGroup[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", hint: "the nine tabs, at a glance" },
       { href: "/charts", label: "Charts", hint: "the same nine tabs as charts" },
+      { href: "/distribution", label: "Distribution", hint: "sitemaps, directory submissions" },
       { href: "/ops", label: "Ops", hint: "flight deck, volume, load wallets" },
     ],
   },
