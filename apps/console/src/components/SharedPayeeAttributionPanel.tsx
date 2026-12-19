@@ -102,7 +102,7 @@ function PayeeDetail({ payee, tone }: { payee: SharedPayeeRecord; tone: "console
     return (
       <>
         <p className={tone === "console" ? "mt-2 text-sm leading-relaxed text-ink/70" : "scan-window"} data-shared-payee-empty={payee.payee}>
-          Received nothing in the window — no transfers to classify.
+          Received nothing in the window — nothing to classify.
         </p>
         <CandidateHosts payee={payee} tone={tone} />
       </>
