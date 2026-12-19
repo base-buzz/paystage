@@ -13,7 +13,7 @@
  *   - `down`    — it answered with another status, or failed some other way (timeout, TLS, 5xx).
  *
  * `declaredState` is kept beside a derived `state` only when the two differ, so the plan record is not
- * erased when the wire moves ahead of it (for example `sift402.com` is planned and resolves to nothing).
+ * erased when the wire moves ahead of it (for example a property that is planned and resolves to nothing).
  */
 
 /** Error codes that mean "there is no site to connect to", not "the site is broken". */

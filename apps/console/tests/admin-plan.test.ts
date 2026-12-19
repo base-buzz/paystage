@@ -60,9 +60,8 @@ describe("the plan's typed constant", () => {
       "402board.com",
       "the402pump.fun",
       "mint402.xyz",
-      "sift402.com",
     ]);
-    expect(PLAN_PROPERTIES).toHaveLength(7);
+    expect(PLAN_PROPERTIES).toHaveLength(6);
     // Every row has all four cells filled; a blank cell is a fact the page would have to invent over.
     for (const property of PLAN_PROPERTIES) {
       expect(property.state.trim()).not.toBe("");
@@ -106,18 +105,18 @@ describe("the drift check (#737)", () => {
   it("agrees for the current plan and the current /properties facts", () => {
     const drift = checkPropertyDrift();
     expect(drift.agrees).toBe(true);
-    expect(drift.planCount).toBe(7);
+    expect(drift.planCount).toBe(6);
     expect(drift.consoleCount).toBe(PROPERTIES.length);
     expect(drift.planCount).toBe(drift.consoleCount);
-    expect(drift.line).toContain("7 properties");
+    expect(drift.line).toContain("6 properties");
     expect(drift.line).not.toContain("DRIFT");
   });
 
   it("names both numbers when the counts disagree", () => {
-    const drift = checkPropertyDrift(PROPERTIES.slice(0, 6));
+    const drift = checkPropertyDrift(PROPERTIES.slice(0, 5));
     expect(drift.agrees).toBe(false);
-    expect(drift.line).toContain("7");
     expect(drift.line).toContain("6");
+    expect(drift.line).toContain("5");
     expect(drift.line).toMatch(/^DRIFT:/);
   });
 });

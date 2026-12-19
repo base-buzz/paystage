@@ -187,7 +187,6 @@ describe("developer program inputs and keys", () => {
       "vouchguard.app",
       "mint402.xyz",
     ]);
-    expect(DEVELOPER_PROPERTY_IDS).not.toContain("sift402.com");
   });
 
   it("never coerces an invalid property or name", () => {

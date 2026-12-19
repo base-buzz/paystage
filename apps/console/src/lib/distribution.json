@@ -9,8 +9,7 @@
     { "host": "intel402.xyz", "sitemap": "https://intel402.xyz/sitemap.xml", "urls": 10, "robotsSitemap": "https://intel402.xyz/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" },
     { "host": "the402pump.fun", "sitemap": "https://the402pump.fun/sitemap.xml", "urls": 2, "robotsSitemap": "https://the402pump.fun/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" },
     { "host": "mint402.xyz", "sitemap": "https://mint402.xyz/sitemap.xml", "urls": 5, "robotsSitemap": "https://mint402.xyz/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" },
-    { "host": "awatere.pages.dev", "sitemap": "https://awatere.pages.dev/sitemap.xml", "urls": 7, "robotsSitemap": "https://awatere.pages.dev/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" },
-    { "host": "sift402.com", "sitemap": null, "urls": null, "robotsSitemap": null, "searchConsole": "not added", "checkedOn": "2026-12-20", "note": "no DNS answer (HTTP 000) — not live" }
+    { "host": "awatere.pages.dev", "sitemap": "https://awatere.pages.dev/sitemap.xml", "urls": 7, "robotsSitemap": "https://awatere.pages.dev/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" }
   ],
   "directories": [
     { "name": "xpaysh/awesome-x402", "url": "https://github.com/xpaysh/awesome-x402/pull/2744", "kind": "GitHub list PR", "submittedOn": "2026-12-20", "status": "submitted", "detail": "Analytics Dashboards section, beside x402scan" },
