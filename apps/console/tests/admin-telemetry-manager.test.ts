@@ -78,6 +78,28 @@ describe("the TM snapshot parser keeps absence null and measured zero as zero", 
     expect(snap!.scheduleHealth!.sources).toEqual([]);
   });
 
+  it("parses the model routing, scorecard and endpoint fields, keeping absence null", () => {
+    const snap = parseTelemetryManagerSnapshot({
+      generated_at: ANSWERED,
+      modelRouting: { synced_at: ANSWERED, roles: { lane: [{ provider: "opengateway", model: "m", key_env: "OPENGATEWAY_KEY" }] } },
+      modelScorecard: {
+        at: ANSWERED,
+        window_hours: 24,
+        lanes: [{ role: "lane", provider: "opengateway", model: "m", started: 10, merged: 6, first_pass_merged: 3, parked: 4, failures: { infra: 1, capability: 2, unknown: 1 }, avg_wall_min: 10.5, stall_rate: 0.1 }],
+        keys: [{ key_env: "OPENGATEWAY_KEY", healthy_pct_24h: 100, cooldowns_24h: 0, merged_rows_per_key_24h: 6 }],
+      },
+      modelEndpoints: { at: ANSWERED, targets: 1, results: [{ at: ANSWERED, account: "opengateway", model: "m", status: 200, ms: 900 }] },
+    });
+    expect(snap!.modelRouting!.roles).toEqual([{ role: "lane", models: [{ provider: "opengateway", model: "m", keyEnv: "OPENGATEWAY_KEY" }] }]);
+    expect(snap!.modelScorecard!.lanes![0]).toMatchObject({ started: 10, merged: 6, firstPassMerged: 3, parked: 4, failuresInfra: 1, failuresCapability: 2, failuresUnknown: 1, avgWallMin: 10.5, stallRate: 0.1, stepLatencyMsMedian: null });
+    expect(snap!.modelScorecard!.keys![0]).toMatchObject({ keyEnv: "OPENGATEWAY_KEY", healthyPct24h: 100, cooldowns24h: 0, mergedRowsPerKey24h: 6 });
+    expect(snap!.modelEndpoints!.results![0]).toMatchObject({ account: "opengateway", status: 200, ms: 900, billingReason: null });
+    const empty = parseTelemetryManagerSnapshot({ generated_at: ANSWERED });
+    expect(empty!.modelRouting).toBeNull();
+    expect(empty!.modelScorecard).toBeNull();
+    expect(empty!.modelEndpoints).toBeNull();
+  });
+
   it("makes every absent field null, never 0", () => {
     const snap = parseTelemetryManagerSnapshot({ generated_at: ANSWERED });
     expect(snap).not.toBeNull();
@@ -262,6 +284,22 @@ describe("the Machine tab renders the TM snapshot", () => {
     expect(markup).toContain('data-enum="status" data-enum-value="healthy"');
     expect(markup).toContain('data-enum="status" data-enum-value="unknown"');
     expect(markup).toContain("402: insufficient_balance");
+  });
+
+  it("shows the model router preferences, the 24h scorecard and the endpoint probes", () => {
+    expect(markup).toContain('data-panel="machine-tm-model-router"');
+    expect(markup).toContain('data-tm-routing-role="lane"');
+    expect(markup).toContain("OPENGATEWAY_KEY");
+    expect(markup).toContain('data-panel="machine-tm-model-scorecard"');
+    expect(markup).toContain('data-tm-scorecard-route="opengateway/deepseek/deepseek-v4.1-flash-eco"');
+    expect(markup).toContain('data-tm-scorecard-key="OPENGATEWAY_KEY"');
+    expect(markup).toContain("100.0%");
+    expect(markup).toContain('data-panel="machine-tm-model-endpoints"');
+    expect(markup).toContain('data-tm-endpoint="account-1"');
+    expect(markup).toContain("insufficient_balance");
+    // a null median is shown as not recorded, never 0
+    const route = markup.split('data-tm-scorecard-route="opengateway/deepseek/deepseek-v4.1-flash-eco"')[1]?.split("</tr>")[0] ?? "";
+    expect(route).toContain("not recorded");
   });
 
   it("every TM figure sits in a panel carrying as-of, window and n", () => {
