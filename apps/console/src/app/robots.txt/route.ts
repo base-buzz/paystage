@@ -24,7 +24,7 @@ Sitemap: https://paystage.xyz/sitemap.xml
 `;
 }
 
-export function robotsFor(host: string): string {
+function robotsFor(host: string): string {
   const clean = host.split(":")[0].toLowerCase();
   if (PUMPS.has(clean)) {
     return `# the402pump.fun — the game. PayStage's legal and serial pages are on paystage.xyz.
