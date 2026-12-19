@@ -195,6 +195,13 @@ export interface TelemetryManagerModelEndpoints {
   results: TelemetryManagerEndpointProbe[] | null;
 }
 
+export interface TelemetryManagerLoopMirror {
+  at: string | null;
+  source: string | null;
+  rows: number | null;
+  states: Record<string, number> | null;
+}
+
 export interface TelemetryManagerSnapshot {
   generated_at: string | null;
   /** TM's own measurement time (`latest.json.at`), distinct from the Worker's read time. */
@@ -209,6 +216,8 @@ export interface TelemetryManagerSnapshot {
   scheduleHealth: TelemetryManagerScheduleHealth | null;
   traffic: TelemetryManagerTrafficSummary | null;
   sources: Record<string, unknown> | null;
+  /** The loop mirror (loop.items grouped by state) the host TM reads when the Worker cannot reach the loop API. */
+  loop: TelemetryManagerLoopMirror | null;
   /** Model Router v2 / TM v2 scorecard / endpoint probe (Section B, 2026-12-19); null when not recorded. */
   routerModel: TelemetryManagerRouterModel | null;
   modelRouting: TelemetryManagerModelRouting | null;
@@ -504,6 +513,21 @@ function parseModelEndpoints(value: unknown): TelemetryManagerModelEndpoints | n
  * Normalise either the #1647 snapshot or a raw `latest.json` payload. Absent fields become `null`; an absent
  * snapshot object itself returns `null` (the caller names the absence, it does not invent an empty snapshot).
  */
+function parseLoopMirror(value: unknown): TelemetryManagerLoopMirror | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  const rawStates = asRecord(src.states);
+  let states: Record<string, number> | null = null;
+  if (rawStates) {
+    states = {};
+    for (const [key, count] of Object.entries(rawStates)) {
+      const n = numberOrNull(count);
+      if (n !== null) states[key] = Math.trunc(n);
+    }
+  }
+  return { at: isoOrNull(src.at), source: textOrNull(src.source), rows: numberOrNull(src.rows), states };
+}
+
 export function parseTelemetryManagerSnapshot(
   raw: unknown,
   fallbackGeneratedAt: string | null = null,
@@ -525,6 +549,7 @@ export function parseTelemetryManagerSnapshot(
     scheduleHealth: parseScheduleHealth(record.scheduleHealth ?? record.schedule_health),
     traffic: traffic ? { ok: booleanOrNull(traffic.ok), at: isoOrNull(traffic.at), error: textOrNull(traffic.error) } : null,
     sources: asRecord(record.sources),
+    loop: parseLoopMirror(record.loop ?? metrics?.loop),
     routerModel: parseRouterModel(record.routerModel ?? metrics?.routerModel),
     modelRouting: parseModelRouting(record.modelRouting ?? metrics?.modelRouting),
     modelScorecard: parseModelScorecard(record.modelScorecard ?? metrics?.modelScorecard),

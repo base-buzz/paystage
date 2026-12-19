@@ -549,6 +549,12 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
       },
       traffic: { ok: false, at: ANSWERED, error: "one zone fetch was refused" },
       sources: null,
+      loop: {
+        at: ANSWERED,
+        source: "loop.items",
+        rows: 1359,
+        states: { closed: 1047, blocked: 227, failed: 28, proposed: 5, queued: 26, pushed: 4, taken: 1, cancelled: 21 },
+      },
       routerModel: {
         at: ANSWERED,
         error: null,
