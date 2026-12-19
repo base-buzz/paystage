@@ -150,7 +150,7 @@ export default function BeforePayloadPage() {
               </dd>
             </div>
             <div>
-              <dt>Median seller revenue · 30d</dt>
+              <dt>Median seller revenue · 30d · {count(xs.sellers)}-wallet population</dt>
               <dd data-x402stats-median={xs.medianSellerRevenueUsd}>{cents(xs.medianSellerRevenueUsd)}</dd>
             </div>
           </dl>
@@ -164,7 +164,8 @@ export default function BeforePayloadPage() {
               <code> snapshot.organicVolumeUsd</code> ={" "}
               {xsSnapshot.organicVolumeUsd.toLocaleString("en-US", { maximumFractionDigits: 2 })},
               <code> snapshot.sellers</code>, <code>snapshot.organicSellers</code>,{" "}
-              <code>snapshot.medianSellerRevenueUsd</code>). Whole dollars are the API&apos;s cents rounded; organic
+              <code>snapshot.medianSellerRevenueUsd</code> — the median over the {count(xs.sellers)}-wallet
+              population). Whole dollars are the API&apos;s cents rounded; organic
               share is {usdWhole(xs.organicUsd)} ÷ {usdWhole(xs.rawUsd)} = {organicShareExact} ({organicShareLabel}{" "}
               rounded to a whole percent).
             </p>
@@ -356,6 +357,10 @@ export default function BeforePayloadPage() {
               transfer count <code>{observatory.transferReproductionLabel ?? "source-reported"}</code> and{" "}
               <em>not an x402 call count</em>. Our population counts provider hostnames, not the seller wallets x402stats
               counts.
+            </p>
+            <p data-income-repeat-warning="r148">
+              <strong>Payee repeat (R148):</strong> the source&apos;s <code>income7dUsd</code> is a payee's total
+              repeated on each of its hostnames; it is not one figure per host. Summing a payee's hosts would count the same income again, so hostnames are not summed as if they were separate sellers here.
             </p>
             <p>
               <strong>Label:</strong> {TRANSFERS_INDEX_NOTE}
@@ -685,7 +690,7 @@ export default function BeforePayloadPage() {
           </thead>
           <tbody>
             <tr>
-              <td>x402stats raw and organic volume, sellers and median</td>
+              <td>x402stats raw and organic volume, seller-wallet population and median</td>
               <td>
                 <a href={BEFORE_PAYLOAD.x402stats.sourceUrl} target="_blank" rel="noreferrer">
                   x402stats.io/api/stats
