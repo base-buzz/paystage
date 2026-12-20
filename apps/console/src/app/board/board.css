@@ -1261,8 +1261,22 @@
   margin: 0;
 }
 
+/* #1133: the two payee leaderboards — revenue and volume — sit side by side, never merged into one score. */
+.board-rankings-payee {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The tables are wider than a phone: let each board shrink to its column and scroll inside its wrapper. */
+.board-rankings-payee > .board-section {
+  min-width: 0;
+}
+
 @media (max-width: 980px) {
   .board-rankings {
+    grid-template-columns: 1fr;
+  }
+
+  .board-rankings-payee {
     grid-template-columns: 1fr;
   }
 }

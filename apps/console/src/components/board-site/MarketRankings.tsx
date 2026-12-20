@@ -5,6 +5,16 @@ import {
   transferRanking,
   transfersRankingCaption,
 } from "@/lib/market-rankings";
+import {
+  PAYEE_MARKET,
+  leaderboardCaption,
+  leaderboardCrossReferenceSentence,
+  leaderboardShareSentence,
+  mappedSubsetCaveat,
+  shareWithUnit,
+  shortAddress,
+  type PayeeLeaderboardBoard,
+} from "@/lib/market-payees";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
 
 /** `$153,898.46` — the observatory's reported income for one host listing. */
@@ -29,16 +39,117 @@ function count(value: number): string {
  */
 export function MarketRankings() {
   return (
-    <section className="board-section" aria-label="The market ranked three ways" data-market-rankings>
-      <p className="board-summary" data-market-rankings-scope>
-        The market, ranked three ways. Each heading names its dimension and each caption names its population and the
-        date it was captured. A listing count is not a seller count: the listings ranking is one row per payee, and the
-        transfers and income rankings are one row per host listing.
+    <>
+      <section className="board-section" aria-label="The market ranked three ways" data-market-rankings>
+        <p className="board-summary" data-market-rankings-scope>
+          The market, ranked three ways. Each heading names its dimension and each caption names its population and the
+          date it was captured. A listing count is not a seller count: the listings ranking is one row per payee, and the
+          transfers and income rankings are one row per host listing.
+        </p>
+        <div className="board-rankings">
+          <SellerCountCatalogue />
+          <TransfersRanking />
+          <IncomeRanking />
+        </div>
+      </section>
+      <PayeeLeaderboards />
+    </>
+  );
+}
+
+/**
+ * The market's two payee leaderboards (#1133): revenue in USD income and volume in USDC transferred.
+ *
+ * They are separate measurements, never a blended score. Each board prints its own top-1 and top-10 share with
+ * its unit attached, names the other board's leader and the rank that leader holds here, and carries the
+ * mapped-subset caveat. The numbers are read from the payee artefact, not retyped.
+ */
+export function PayeeLeaderboards() {
+  const { revenue, volume } = PAYEE_MARKET.leaderboards;
+  return (
+    <section className="board-section" aria-label="The market's two payee leaderboards" data-payee-rankings>
+      <div className="board-section-head">
+        <h2>The market&apos;s two payee leaderboards</h2>
+        <span className="board-section-sub">
+          payees · sweep {PAYEE_MARKET.sources.payeeSweep.sweepDate} · capture {PAYEE_MARKET.sources.volume.captureAt}
+        </span>
+      </div>
+      <p className="board-summary" data-payee-rankings-scope>
+        Revenue is <strong>{revenue.unit}</strong>; volume is <strong>{volume.unit}</strong>. The two orders disagree —
+        the largest payee by revenue is not the largest by volume — so each board stays separate and names the
+        other&apos;s leader. There is no blended score: the divergence is the measurement. Both are the
+        observatory&apos;s reported 7-day figures — a relative index, not settled value (R169).
       </p>
-      <div className="board-rankings">
-        <SellerCountCatalogue />
-        <TransfersRanking />
-        <IncomeRanking />
+      <p className="board-note" data-payee-rankings-caveat>
+        {mappedSubsetCaveat()}
+      </p>
+      <div className="board-rankings board-rankings-payee">
+        <PayeeLeaderboard board={revenue} />
+        <PayeeLeaderboard board={volume} />
+      </div>
+    </section>
+  );
+}
+
+function payeeValue(board: PayeeLeaderboardBoard, value: number): string {
+  return board.label === "revenue" ? money(value) : count(value);
+}
+
+function PayeeLeaderboard({ board }: { board: PayeeLeaderboardBoard }) {
+  const headingId = `${board.label}-payee-ranking-heading`;
+  return (
+    <section
+      className="board-section board-ranking"
+      aria-labelledby={headingId}
+      data-payee-ranking={board.label}
+      data-payee-ranking-unit={board.unit}
+    >
+      <div className="board-section-head">
+        <h2 id={headingId}>
+          Ranked by {board.label} ({board.unit}, 7-day)
+        </h2>
+        <span className="board-section-sub">
+          payees · capture {PAYEE_MARKET.sources.volume.captureAt}
+        </span>
+      </div>
+      <p className="board-summary" data-payee-ranking-shares>
+        {leaderboardShareSentence(board)}
+      </p>
+      <p className="board-note" data-payee-ranking-crossref>
+        {leaderboardCrossReferenceSentence(board)}
+      </p>
+      <div className="board-table-wrap">
+        <table className="board-table" data-payee-ranking-table={board.label}>
+          <caption className="board-caption" data-payee-ranking-caption>
+            {leaderboardCaption(board)}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Payee</th>
+              <th scope="col" title={`Each payee's own ${board.unit} in the 7-day window.`}>
+                {board.unit}
+              </th>
+              <th scope="col" title={`This payee's share of the total ${board.unit} across all payees.`}>
+                Share of {board.unit}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {board.top.map((row) => (
+              <tr key={row.address}>
+                <td className="board-rank">{row.rank}</td>
+                <td>
+                  <span className="board-seller" title={row.address}>
+                    {shortAddress(row.address)}
+                  </span>
+                </td>
+                <td className="board-num">{payeeValue(board, board.label === "revenue" ? row.incomeUsd : row.transfers7d)}</td>
+                <td className="board-num">{shareWithUnit(row.share, board.unit)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );

@@ -2,7 +2,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { IncomeRanking, MarketRankings, TransfersRanking } from "@/components/board-site/MarketRankings";
+import {
+  IncomeRanking,
+  MarketRankings,
+  PayeeLeaderboards,
+  TransfersRanking,
+} from "@/components/board-site/MarketRankings";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
 import { MARKET, marketTabLabel } from "@/lib/listings";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
@@ -13,6 +18,14 @@ import {
   incomeRanking,
   transferRanking,
 } from "@/lib/market-rankings";
+import {
+  PAYEE_MARKET,
+  formatShare,
+  leaderboardCaption,
+  mappedSubsetCaveat,
+  shareWithUnit,
+  shortAddress,
+} from "@/lib/market-payees";
 import { PAYEE_CAPTURE_DATE, PAYEE_MAP, formatCount, topPayeeCatalogue } from "@/lib/payee-map";
 
 /**
@@ -154,5 +167,99 @@ describe("#907 a listing-count ranking is never presented as a seller ranking", 
     }
     expect(allHtml).not.toMatch(/5,705 sellers/i);
     expect(allHtml).not.toMatch(/ranked by sellers/i);
+  });
+});
+
+
+/**
+ * #1133 — two payee leaderboards: revenue in USD income and volume in USDC transferred, never one score.
+ *
+ * The guard that matters is the last one: every percentage the two boards render must carry its unit. A
+ * reader seeing 96.8% will otherwise read it as the other measure, so the test scans the rendered share
+ * text and fails on a bare percentage; the negative fixture proves the scan itself can fail.
+ */
+const payeeLeaderboardsHtml = html(createElement(PayeeLeaderboards));
+const payeeRevenueHtml = html(createElement(PayeeLeaderboards)).match(/data-payee-ranking="revenue"[\s\S]*?<\/section>/)?.[0] ?? "";
+const payeeVolumeHtml =
+  html(createElement(PayeeLeaderboards)).match(/data-payee-ranking="volume"[\s\S]*?<\/section>/)?.[0] ?? "";
+
+/** Every `NN.NN%` in the rendered copy must be followed by the board's unit within one clause. */
+function sharesWithoutUnit(fragment: string, units: string[]): string[] {
+  const value = text(fragment);
+  const bare: string[] = [];
+  for (const match of value.matchAll(/\d+(?:\.\d+)?%/g)) {
+    const start = (match.index ?? 0) + match[0].length;
+    const tail = value.slice(start, start + 60);
+    if (!units.some((unit) => tail.includes(unit))) bare.push(match[0]);
+  }
+  return bare;
+}
+
+describe("#1133 the two payee leaderboards name revenue and volume, and each unit", () => {
+  it("prints both headings with their units", () => {
+    expect(payeeRevenueHtml).not.toBe("");
+    expect(payeeVolumeHtml).not.toBe("");
+    expect(heading(payeeRevenueHtml)).toBe("Ranked by revenue (USD income, 7-day)");
+    expect(heading(payeeVolumeHtml)).toBe("Ranked by volume (USDC transferred, 7-day)");
+    expect(payeeLeaderboardsHtml).toContain('data-payee-ranking="revenue"');
+    expect(payeeLeaderboardsHtml).toContain('data-payee-ranking="volume"');
+  });
+
+  it("prints each board's own top-1 and top-10 share with its unit attached", () => {
+    const revenue = PAYEE_MARKET.leaderboards.revenue;
+    const volume = PAYEE_MARKET.leaderboards.volume;
+    expect(caption(payeeRevenueHtml)).toContain("USD income");
+    expect(caption(payeeVolumeHtml)).toContain("USDC transferred");
+    const revenueText = text(payeeRevenueHtml);
+    const volumeText = text(payeeVolumeHtml);
+    expect(revenueText).toContain(`${formatShare(revenue.top1Share)} of USD income`);
+    expect(revenueText).toContain(`${formatShare(revenue.top10Share)} of USD income`);
+    expect(volumeText).toContain(`${formatShare(volume.top1Share)} of USDC transferred`);
+    expect(volumeText).toContain(`${formatShare(volume.top10Share)} of USDC transferred`);
+  });
+
+  it("shows the other ranking's leader and that leader's rank on each board", () => {
+    const revenue = PAYEE_MARKET.leaderboards.revenue;
+    const volume = PAYEE_MARKET.leaderboards.volume;
+    const revenueText = text(payeeRevenueHtml);
+    const volumeText = text(payeeVolumeHtml);
+    // Revenue board names the volume leader and the rank it holds by revenue.
+    expect(revenueText).toContain(
+      `The largest payee by volume (USDC transferred) — ${shortAddress(volume.leader.address)} — ranks #${revenue.otherLeader.rank} by revenue (USD income).`,
+    );
+    // Volume board names the revenue leader and the rank it holds by volume.
+    expect(volumeText).toContain(
+      `The largest payee by revenue (USD income) — ${shortAddress(revenue.leader.address)} — ranks #${volume.otherLeader.rank} by volume (USDC transferred).`,
+    );
+    expect(revenue.otherLeader.address).toBe(volume.leader.address);
+    expect(volume.otherLeader.address).toBe(revenue.leader.address);
+  });
+
+  it("carries the mapped-subset caveat and the population and dates", () => {
+    const textValue = text(payeeLeaderboardsHtml);
+    expect(textValue).toContain(mappedSubsetCaveat());
+    expect(textValue).toContain("mapped subset");
+    expect(textValue).toContain(PAYEE_MARKET.sources.payeeSweep.sweepDate ?? "");
+    expect(textValue).toContain(PAYEE_MARKET.sources.volume.captureAt ?? "");
+    expect(textValue).toContain(leaderboardCaption(PAYEE_MARKET.leaderboards.revenue));
+    expect(textValue).toContain(leaderboardCaption(PAYEE_MARKET.leaderboards.volume));
+  });
+
+  it("keeps the two boards separate — no blended score", () => {
+    // Two boards, each a table of its own measure; no composite column or combined ranking exists.
+    expect(payeeLeaderboardsHtml).not.toMatch(/blended score of|composite score|combined score/i);
+    expect((payeeLeaderboardsHtml.match(/data-payee-ranking-table=/g) ?? []).length).toBe(2);
+    expect((payeeLeaderboardsHtml.match(/data-payee-ranking="/g) ?? []).length).toBe(2);
+  });
+
+  it("fails when a share is rendered without its unit", () => {
+    // The real boards pass the scan ...
+    expect(sharesWithoutUnit(payeeRevenueHtml, ["USD income"])).toEqual([]);
+    expect(sharesWithoutUnit(payeeVolumeHtml, ["USDC transferred"])).toEqual([]);
+    // ... and a bare percentage fails it, so removing the unit from the copy trips this guard.
+    expect(sharesWithoutUnit("<p>Top 1 payee holds 65.98%</p>", ["USD income"])).toEqual(["65.98%"]);
+    expect(sharesWithoutUnit("<p>Top 1 payee holds 61.62% of USD income</p>", ["USDC transferred"])).toEqual(["61.62%"]);
+    // The helper refuses an empty unit rather than printing a share bare.
+    expect(() => shareWithUnit(0.5, "   ")).toThrow(/must be rendered with its unit/);
   });
 });
