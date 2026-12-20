@@ -14,6 +14,7 @@ import {
 } from "@/lib/board-model";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermInline } from "@/components/board-site/RefundTerm";
+import { PayeeFleetPanel } from "@/components/board-site/PayeeFleetPanel";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
@@ -106,6 +107,8 @@ export default async function SellersPage() {
         (schema <code>x402-merchant-directory/v1</code>). Each row is a host listing, not an API call — the two are
         different units.
       </p>
+
+      <PayeeFleetPanel />
 
       {!read.ok ? (
         <p className="bs-callout">

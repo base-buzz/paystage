@@ -59,7 +59,7 @@ import { BUYER_CLASS } from "@/lib/buyer-class";
 import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
-import { OPERATOR_LABELS } from "@/lib/operator-labels";
+import { OPERATOR_FLEETS, OPERATOR_LABELS } from "@/lib/operator-labels";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -1337,6 +1337,78 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/operator-labels.generated.json",
     derivation: "OPERATOR_LABELS.clusters[payee].sets.manifests1218.total",
     derive: () => OPERATOR_LABELS.clusters.find((cluster) => cluster.payee === "0xc22f9CAEBAc37fE72D5142f35f21f6696Ea9Ef69")!.sets.manifests1218.total,
+  },
+  {
+    id: "operator-labels.fleet-sellers",
+    surface: "402board /sellers — the 19 non-mint Vercel payee fleets, sellers by distinct payee",
+    module: "operator-labels.ts",
+    value: 19,
+    population: "distinct payees behind the 63 Vercel host listings in the 2026-12-14 sweep (>=2 hosts, minus the mint), 2026-12-19 R627 capture",
+    captureDate: "2026-12-19",
+    exclusions: "host listings are not sellers; the 63 hosts are 63 host listings, not 63 sellers",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.sellers",
+    derive: () => OPERATOR_FLEETS.totals.sellers,
+  },
+  {
+    id: "operator-labels.fleet-host-listings",
+    surface: "402board /sellers — the 19 non-mint Vercel payee fleets, host listings",
+    module: "operator-labels.ts",
+    value: 63,
+    population: "Vercel hosts in the 2026-12-14 sweep grouped onto the 19 non-mint payees (>=2 hosts each), 2026-12-19 R627 capture",
+    captureDate: "2026-12-19",
+    exclusions: "the mint fleet is excluded; host listings are not sellers",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.hostListings",
+    derive: () => OPERATOR_FLEETS.totals.hostListings,
+  },
+  {
+    id: "operator-labels.fleet-resources-hosts",
+    surface: "402board /sellers — Vercel fleet hosts publishing resources[]",
+    module: "operator-labels.ts",
+    value: 47,
+    population: "hosts among the 63 non-mint Vercel fleet hosts that publish a resources[] x402 manifest in the 2026-12-19 probe",
+    captureDate: "2026-12-19",
+    exclusions: "the 12 no-manifest, 2 services[] and 2 402-walled hosts are excluded from this count as separate shapes",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.shapes.resources",
+    derive: () => OPERATOR_FLEETS.totals.shapes.resources ?? 0,
+  },
+  {
+    id: "operator-labels.fleet-no-manifest-hosts",
+    surface: "402board /sellers — Vercel fleet hosts publishing no x402 manifest",
+    module: "operator-labels.ts",
+    value: 12,
+    population: "hosts among the 63 non-mint Vercel fleet hosts that publish no x402 manifest in the 2026-12-19 probe",
+    captureDate: "2026-12-19",
+    exclusions: "8 of the 12 still serve llms.txt or openapi.json 200; a host with no x402 manifest is not counted as resources[]",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.shapes['no-manifest']",
+    derive: () => OPERATOR_FLEETS.totals.shapes["no-manifest"] ?? 0,
+  },
+  {
+    id: "operator-labels.fleet-services-hosts",
+    surface: "402board /sellers — Vercel fleet hosts publishing services[]",
+    module: "operator-labels.ts",
+    value: 2,
+    population: "hosts among the 63 non-mint Vercel fleet hosts that publish services[] (3 entries each, payment_status: not_enabled) in the 2026-12-19 probe",
+    captureDate: "2026-12-19",
+    exclusions: "the mint's one-service shape is a separate cluster and is not counted here; these two hosts are on payee 0xc93f8449…",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.shapes.services",
+    derive: () => OPERATOR_FLEETS.totals.shapes.services ?? 0,
+  },
+  {
+    id: "operator-labels.fleet-402-hosts",
+    surface: "402board /sellers — Vercel fleet hosts behind a host-level 402 wall",
+    module: "operator-labels.ts",
+    value: 2,
+    population: "hosts among the 63 non-mint Vercel fleet hosts answering 402 on all four discovery files and the root in the 2026-12-19 probe",
+    captureDate: "2026-12-19",
+    exclusions: "their manifest is not readable without paying; they are counted as a 402 wall, not as no-manifest",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.shapes['402']",
+    derive: () => OPERATOR_FLEETS.totals.shapes["402"] ?? 0,
   },
 ];
 
