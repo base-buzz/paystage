@@ -103,9 +103,9 @@ export const LISTS = {
       "verified_at": "2026-11-18"
     }
   ],
-  "generatedAt": "2026-12-09",
+  "generatedAt": "2026-12-20",
   "coverage": {
-    "numerator": 230,
+    "listSize": 230,
     "rawTotal": 234,
     "duplicatesRemoved": 4,
     "dedupedAcrossLists": true,
@@ -142,17 +142,20 @@ export const LISTS = {
         ]
       }
     ],
-    "denominator": 1573,
-    "denominatorKind": "distinct payees in the supply catalogue",
-    "ratio": 0.14621741894469167,
-    "percent": 14.621741894469167,
-    "enforcedNumerator": 230,
-    "collectedOnly": 0,
-    "catalogueSnapshot": "2026-12-05.json",
-    "catalogueMeasuredAt": "2026-12-05T23:18:44.027Z",
-    "catalogueSource": "https://facilitator.payai.network/discovery/resources",
-    "catalogueRows": 29085,
-    "catalogueTotalAdvertised": 20248
+    "matchedPayees": 0,
+    "matchedAddresses": [],
+    "denominator": 2463,
+    "denominatorKind": "tracked EVM payees in the payee collection (zero address excluded)",
+    "denominatorDate": "2026-12-16",
+    "denominatorSource": "docs/state/payee-collection.json",
+    "collectionPayees": 2570,
+    "nonEvmExcluded": 107,
+    "ratio": 0,
+    "percent": 0,
+    "sizeRatio": 0.09338205440519691,
+    "sizePercent": 9.33820544051969,
+    "enforcedListSize": 230,
+    "collectedOnly": 0
   },
   "ofac": {
     "name": "OFAC SDN — Digital Currency Address, ETH",

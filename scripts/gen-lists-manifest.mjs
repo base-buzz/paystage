@@ -174,15 +174,73 @@ for (const entry of citationEntries) {
 drainerSourceCounts.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 const drainerContributingSources = drainerSourceCounts.filter((source) => source.count > 0);
 
-/** The newest supply-catalogue reading, copied into the repo by `scripts/gen-catalogue-snapshot.mjs`. */
-let catalogue = null;
+/**
+ * The tracked EVM payee collection (#1708). The deny list's size is not coverage: coverage is the
+ * intersection of the listed addresses with the EVM payees actually tracked, over the EVM payee count.
+ * The collection excludes the zero address and separates non-EVM payees; include neither in the denominator.
+ */
+const PAYEE_COLLECTION_FILE = "docs/state/payee-collection.json";
+let payeeCollection = null;
 try {
-  catalogue = JSON.parse(readFileSync(join(ROOT, "apps/console/src/lib/catalogue.json"), "utf8"));
+  payeeCollection = JSON.parse(readFileSync(join(ROOT, PAYEE_COLLECTION_FILE), "utf8"));
 } catch {
-  catalogue = null;
+  payeeCollection = null;
 }
-const cataloguePayees =
-  catalogue && Number.isInteger(Number(catalogue.payees)) && Number(catalogue.payees) > 0 ? Number(catalogue.payees) : null;
+if (!payeeCollection || !Array.isArray(payeeCollection.payees)) {
+  console.error(`lists-manifest: cannot read ${PAYEE_COLLECTION_FILE} payees — refusing to publish a match count without its denominator`);
+  process.exit(1);
+}
+const collectionPayees = payeeCollection.payees;
+const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+const evmPayees = new Set();
+const nonEvmPayees = [];
+for (const raw of collectionPayees) {
+  if (typeof raw !== "string") continue;
+  if (!EVM_ADDRESS.test(raw)) {
+    nonEvmPayees.push(raw);
+    continue;
+  }
+  const address = raw.toLowerCase();
+  if (address === ZERO_ADDRESS) continue;
+  evmPayees.add(address);
+}
+const evmDenominator = evmPayees.size;
+const payeeCollectionDate =
+  (typeof payeeCollection?.input?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(payeeCollection.input.date)
+    ? payeeCollection.input.date
+    : null) ??
+  (typeof payeeCollection?.computed_at === "string" && /^\d{4}-\d{2}-\d{2}/.test(payeeCollection.computed_at)
+    ? payeeCollection.computed_at.slice(0, 10)
+    : null);
+if (!payeeCollectionDate) {
+  console.error(`lists-manifest: ${PAYEE_COLLECTION_FILE} has no date — the denominator cannot be published undated`);
+  process.exit(1);
+}
+if (evmDenominator === 0) {
+  console.error(`lists-manifest: ${PAYEE_COLLECTION_FILE} has no tracked EVM payees — refusing to divide by zero`);
+  process.exit(1);
+}
+const collectionMetaEvm = Number(payeeCollection?.input?.evm_collected ?? payeeCollection?.source?.evm_payees ?? NaN);
+if (Number.isFinite(collectionMetaEvm) && collectionMetaEvm !== evmDenominator) {
+  console.error(
+    `lists-manifest: ${PAYEE_COLLECTION_FILE} lists ${evmDenominator} EVM payees but its metadata says ${collectionMetaEvm}`,
+  );
+  process.exit(1);
+}
+const collectionMetaNonEvm = Number(payeeCollection?.input?.non_evm_skipped ?? payeeCollection?.source?.non_evm_payees ?? NaN);
+if (Number.isFinite(collectionMetaNonEvm) && collectionMetaNonEvm !== nonEvmPayees.length) {
+  console.error(
+    `lists-manifest: ${PAYEE_COLLECTION_FILE} lists ${nonEvmPayees.length} non-EVM payees but its metadata says ${collectionMetaNonEvm}`,
+  );
+  process.exit(1);
+}
+if (evmDenominator + nonEvmPayees.length !== collectionPayees.length) {
+  console.error(
+    `lists-manifest: ${PAYEE_COLLECTION_FILE} has ${collectionPayees.length} payees but ${evmDenominator} EVM + ${nonEvmPayees.length} non-EVM do not add up (zero address handling)`,
+  );
+  process.exit(1);
+}
 
 /** Lowercased union, preserving the first list that contributed an address. */
 function unionOf(lists) {
@@ -233,7 +291,18 @@ for (const list of listShapes) {
   });
 }
 const coverageNumerator = allAddresses.size;
-const coveragePercent = cataloguePayees === null ? null : (coverageNumerator / cataloguePayees) * 100;
+const matchedAddresses = [...allAddresses.keys()].filter((address) => evmPayees.has(address)).sort();
+const matchedPayees = matchedAddresses.length;
+const coverageRatio = evmDenominator > 0 ? matchedPayees / evmDenominator : null;
+const coveragePercent = coverageRatio === null ? null : coverageRatio * 100;
+const sizeRatio = evmDenominator > 0 ? coverageNumerator / evmDenominator : null;
+const sizePercent = sizeRatio === null ? null : sizeRatio * 100;
+if (matchedPayees !== 0) {
+  console.error(
+    `lists-manifest: ${matchedPayees} listed addresses match tracked EVM payees (${matchedAddresses.join(", ")}) — the published sentence states 0; update the copy and tests before regenerating`,
+  );
+  process.exit(1);
+}
 
 const ofacLastModifiedIso = ofacFreshness?.lastModified ? new Date(ofacFreshness.lastModified).toISOString() : null;
 const ofacFreshnessAt = ofacFreshness?.lastChangeAt ?? ofacLastModifiedIso ?? ofacFreshness?.firstFetchedAt ?? null;
@@ -291,22 +360,25 @@ const manifest = {
    * stating the population it is precise against.
    */
   coverage: {
-    numerator: coverageNumerator,
+    listSize: coverageNumerator,
     rawTotal: rawCoverageTotal,
     duplicatesRemoved: rawCoverageTotal - coverageNumerator,
     dedupedAcrossLists: true,
     perList: coveragePerList,
-    denominator: cataloguePayees,
-    denominatorKind: "distinct payees in the supply catalogue",
-    ratio: cataloguePayees === null ? null : coverageNumerator / cataloguePayees,
+    matchedPayees,
+    matchedAddresses,
+    denominator: evmDenominator,
+    denominatorKind: "tracked EVM payees in the payee collection (zero address excluded)",
+    denominatorDate: payeeCollectionDate,
+    denominatorSource: PAYEE_COLLECTION_FILE,
+    collectionPayees: collectionPayees.length,
+    nonEvmExcluded: nonEvmPayees.length,
+    ratio: coverageRatio,
     percent: coveragePercent,
-    enforcedNumerator: enforcedAddresses.size,
+    sizeRatio,
+    sizePercent,
+    enforcedListSize: enforcedAddresses.size,
     collectedOnly: coverageNumerator - enforcedAddresses.size,
-    catalogueSnapshot: catalogue?.snapshot ?? null,
-    catalogueMeasuredAt: catalogue?.measuredAt ?? null,
-    catalogueSource: catalogue?.source ?? null,
-    catalogueRows: catalogue?.rows ?? null,
-    catalogueTotalAdvertised: catalogue?.totalAdvertised ?? null,
   },
   ofac: {
     name: "OFAC SDN — Digital Currency Address, ETH",
@@ -512,9 +584,9 @@ for (const list of coveragePerList) {
     process.exit(1);
   }
 }
-if (denyListEntries.length !== manifest.coverage.rawTotal || denyListUnique !== manifest.coverage.numerator) {
+if (denyListEntries.length !== manifest.coverage.rawTotal || denyListUnique !== manifest.coverage.listSize) {
   console.error(
-    `lists-manifest: endpoint rows ${denyListEntries.length} (${denyListUnique} unique) do not match the page's ${manifest.coverage.rawTotal} (${manifest.coverage.numerator} unique)`,
+    `lists-manifest: endpoint rows ${denyListEntries.length} (${denyListUnique} unique) do not match the page's ${manifest.coverage.rawTotal} (${manifest.coverage.listSize} unique)`,
   );
   process.exit(1);
 }
@@ -563,5 +635,5 @@ if (process.argv.includes("--check")) {
 writeFileSync(OUT, body);
 writeFileSync(DENY_LIST_OUT, denyListBody);
 console.log(
-  `lists-manifest: wrote ${OUT} and ${DENY_LIST_OUT} — OFAC ${ofacCount}, drainers ${drainerCount}, sinks ${nonReceivable.length}, sources ${sourceBlocks.length}, coverage ${coverageNumerator}/${cataloguePayees ?? "no denominator"}, endpoint entries ${denyListEntries.length} (${denyListUnique} unique)`,
+  `lists-manifest: wrote ${OUT} and ${DENY_LIST_OUT} — OFAC ${ofacCount}, drainers ${drainerCount}, sinks ${nonReceivable.length}, sources ${sourceBlocks.length}, list size ${coverageNumerator}, ${matchedPayees} of ${evmDenominator} tracked EVM payees matched (${payeeCollectionDate}), endpoint entries ${denyListEntries.length} (${denyListUnique} unique)`,
 );

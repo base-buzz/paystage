@@ -9,6 +9,7 @@ import {
   buildGrowth,
   freshnessView,
   growthLabel,
+  matchedPayeesSentence,
   refreshLine,
   sourceBar,
   sparklinePoints,
@@ -169,10 +170,18 @@ export default function ListsPage() {
   // that proof is absent (no snapshot), fall back to the age window rather than assuming the list is current.
   const ofacStale = ofacAge > ofac.maxAgeDays && ofac.changedSinceCopy !== false;
 
-  /** The generated coverage figures. `as const` makes a null snapshot narrow to `never`, so keep the null branch typed. */
+  /** The generated match figures. `as const` makes a null snapshot narrow to `never`, so keep the null branch typed. */
   const coverage = LISTS.coverage;
   const coverageDenominator = coverage.denominator as number | null;
+  const matchedPayees = coverage.matchedPayees as number | null;
   const coveragePercent = coverage.percent as number | null;
+  const coverageSizePercent = coverage.sizePercent as number | null;
+  const matchedSentence = matchedPayeesSentence({
+    matchedPayees,
+    denominator: coverageDenominator,
+    listSize: coverage.listSize,
+  });
+  const numberFormat = new Intl.NumberFormat("en-US");
   const now = Date.now();
 
   const cards: ListCard[] = [
@@ -222,11 +231,14 @@ export default function ListsPage() {
     <main className="lp-wrap lp-prose">
       <h1>Deny lists</h1>
       <p className="lp-lead">
-        Every payment this product evaluates is checked against {coverage.enforcedNumerator} unique addresses across{" "}
-        {coverage.perList.length} lists. Against the {coverageDenominator ?? "unavailable"} payees in the supply catalogue
-        that is {coveragePercent === null ? "no computable coverage" : `${coveragePercent.toFixed(1)}%`}. Each list, who
-        publishes it, when this copy was retrieved, when its upstream feed last changed, and what the check does and does
-        not mean is below. The figures are generated from the code that runs, so they cannot drift from what is shipped.
+        Every payment this product evaluates is checked against {coverage.enforcedListSize} unique addresses across{" "}
+        {coverage.perList.length} lists. {matchedSentence}. The lists hold{" "}
+        {numberFormat.format(coverage.listSize)} listed addresses, which is{" "}
+        {coverageSizePercent === null ? "an uncomputable size" : `${coverageSizePercent.toFixed(1)}%`} of the{" "}
+        {coverageDenominator === null ? "unavailable" : numberFormat.format(coverageDenominator)} tracked EVM payees by
+        size — a list-size comparison, not coverage. Each list, who publishes it, when this copy was retrieved, when its
+        upstream feed last changed, and what the check does and does not mean is below. The figures are generated from
+        the code that runs, so they cannot drift from what is shipped.
       </p>
       <p className="lp-list-api">
         <strong>JSON API:</strong>{" "}
@@ -251,21 +263,20 @@ export default function ListsPage() {
       </p>
 
       <section className="lp-list-coverage" aria-labelledby="coverage-heading">
-        <h2 id="coverage-heading">Coverage against the catalogue</h2>
+        <h2 id="coverage-heading">Matches against the tracked EVM payees</h2>
         <div className="lp-list-coverage-head">
-          <p className="lp-list-coverage-big">
-            {coverage.numerator}
-            <span className="lp-list-coverage-denominator"> / {coverageDenominator ?? "no denominator"} payees</span>
+          <p className="lp-list-coverage-big">{matchedSentence}</p>
+          <p className="lp-list-coverage-percent">
+            {coveragePercent === null ? "no denominator in this build" : `${coveragePercent.toFixed(1)}% matched`}
           </p>
-          <p className="lp-list-coverage-percent">{coveragePercent === null ? "no denominator in this build" : `${coveragePercent.toFixed(1)}%`}</p>
         </div>
         <div
           className="lp-list-coverage-track"
           role="img"
           aria-label={
             coveragePercent === null
-              ? `${coverage.numerator} unique addresses; no catalogue denominator`
-              : `${coverage.numerator} of ${coverageDenominator} catalogue payees, ${coveragePercent.toFixed(1)} percent`
+              ? `${coverage.listSize} listed addresses; no tracked EVM payee denominator`
+              : `${matchedPayees ?? 0} of ${coverageDenominator} tracked EVM payees match the ${coverage.listSize} listed addresses, ${coveragePercent.toFixed(1)} percent`
           }
         >
           <span
@@ -274,11 +285,16 @@ export default function ListsPage() {
           />
         </div>
         <p className="lp-list-caption">
-          {coverage.numerator} unique addresses from {coverage.perList.length} lists after deduplicating across lists
+          {coverage.listSize} unique addresses from {coverage.perList.length} lists after deduplicating across lists
           ({coverage.rawTotal} entries before dedupe; {coverage.duplicatesRemoved} duplicates removed). All{" "}
-          {coverage.enforcedNumerator} are enforced by the preflight evaluator; Circle&apos;s {circle.addresses} on-chain
+          {coverage.enforcedListSize} are enforced by the preflight evaluator; Circle&apos;s {circle.addresses} on-chain
           entries were the last list to move from collected to enforced. The denominator is {coverage.denominatorKind}
-          {coverage.catalogueSnapshot ? ` (${coverage.catalogueSnapshot}, measured ${String(coverage.catalogueMeasuredAt).slice(0, 10)})` : ""}.
+          {coverage.denominatorDate ? ` (${coverage.denominatorDate})` : ""}:{" "}
+          {numberFormat.format(coverage.denominator)} of the {numberFormat.format(coverage.collectionPayees)} payees in{" "}
+          <code>{coverage.denominatorSource}</code>, with the {coverage.nonEvmExcluded} non-EVM payees excluded. The{" "}
+          {numberFormat.format(coverage.listSize)} listed addresses are{" "}
+          {coverageSizePercent === null ? "not comparable" : `${coverageSizePercent.toFixed(1)}%`} of the{" "}
+          {numberFormat.format(coverage.denominator)} tracked EVM payees — a list-size comparison, not coverage.
         </p>
       </section>
 

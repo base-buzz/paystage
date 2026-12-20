@@ -242,17 +242,25 @@ describe("the four 2026-12-17 findings are added with their caveats", () => {
 });
 
 describe("the safety findings are re-derived from the committed captures", () => {
-  it("matches the deny-list coverage block on /lists", () => {
+  it("matches the deny-list match block on /lists", () => {
     const deny = BEFORE_PAYLOAD.safety.denyListCoverage;
-    expect(deny.uniqueAddresses).toBe(LISTS.coverage.numerator);
+    expect(deny.listSize).toBe(LISTS.coverage.listSize);
     expect(deny.lists).toBe(LISTS.coverage.perList.length);
-    expect(deny.cataloguePayees).toBe(LISTS.coverage.denominator);
-    expect(deny.coveragePercent).toBeCloseTo(LISTS.coverage.percent, 10);
-    expect(deny.catalogueSnapshot).toBe(LISTS.coverage.catalogueSnapshot.replace(/\.json$/, ""));
+    expect(deny.matchedPayees).toBe(LISTS.coverage.matchedPayees);
+    expect(deny.denominator).toBe(LISTS.coverage.denominator);
+    expect(deny.denominatorDate).toBe(LISTS.coverage.denominatorDate);
+    expect(deny.denominatorSource).toBe(LISTS.coverage.denominatorSource);
+    expect(deny.collectionPayees).toBe(LISTS.coverage.collectionPayees);
+    expect(deny.nonEvmExcluded).toBe(LISTS.coverage.nonEvmExcluded);
+    expect(deny.sizePercent).toBeCloseTo(LISTS.coverage.sizePercent ?? NaN, 10);
     expect(deny.generatedAt).toBe(LISTS.generatedAt);
-    expect(html).toContain("230 unique addresses");
-    expect(html).toContain("1,573 distinct payees");
-    expect(html).toContain("14.6%");
+    expect("coveragePercent" in deny).toBe(false);
+    expect(html).toContain("0 of 2,463 tracked EVM payees match the 230 listed addresses");
+    expect(html).toContain("230 listed addresses");
+    expect(html).toContain("9.3%");
+    expect(html).toContain("list-size comparison, not coverage");
+    expect(html).not.toContain("14.6%");
+    expect(html).not.toContain("1,573 distinct payees");
   });
 
   it("matches the checked-sellers probe record on /lists", () => {
@@ -335,6 +343,20 @@ describe("the guard refuses a record that would misreport the position", () => {
     const problems = beforePayloadProblems(record).join(" ");
     expect(problems).toMatch(/not labelled 1-day/);
     expect(problems).toMatch(/not on the same day/);
+  });
+
+  it("refuses a deny-list match block with a nonzero intersection or a denominator including the non-EVM payees", () => {
+    const nonzero = doctored();
+    nonzero.safety.denyListCoverage.matchedPayees = 1;
+    expect(beforePayloadProblems(nonzero).join(" ")).toMatch(/matchedPayees is nonzero/);
+
+    const withNonEvm = doctored();
+    withNonEvm.safety.denyListCoverage.denominator = 2570;
+    expect(beforePayloadProblems(withNonEvm).join(" ")).toMatch(/107 non-EVM/);
+
+    const oldKey = doctored() as unknown as { safety: { denyListCoverage: Record<string, unknown> } };
+    oldKey.safety.denyListCoverage.coveragePercent = 14.6;
+    expect(beforePayloadProblems(oldKey as unknown as typeof BEFORE_PAYLOAD).join(" ")).toMatch(/coveragePercent/);
   });
 
   it("refuses a facilitator attribution that claims to confirm the split or omits no-trend", () => {

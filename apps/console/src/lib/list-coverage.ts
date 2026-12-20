@@ -12,6 +12,8 @@
  */
 
 /** Green under a week, amber under the 45-day window, red at or beyond it. */
+import { formatCount } from "@/lib/market-demand";
+
 export const FRESH_DAYS = 7;
 export const STALE_DAYS = 45;
 
@@ -126,30 +128,41 @@ export interface ListCoverageEntry {
 }
 
 export interface Coverage {
-  /** Unique addresses across every list, lowercased. The bar's numerator. */
-  numerator: number;
+  /** Unique addresses across every list, lowercased. This is list size, not matches. */
+  listSize: number;
   /** Sum of the list sizes before deduplication. */
   rawTotal: number;
-  /** `rawTotal - numerator`; the number removed by cross-list dedupe. */
+  /** `rawTotal - listSize`; the number removed by cross-list dedupe. */
   duplicatesRemoved: number;
   perList: ListCoverageEntry[];
-  /** Catalogue payees. Null when the catalogue row is missing — never a guessed denominator. */
+  /** Tracked EVM payees in the payee collection, zero address excluded. Null when unavailable. */
   denominator: number | null;
-  /** 0–1, or null with no denominator. */
+  /** Listed addresses that are a tracked EVM payee. */
+  matchedPayees: number | null;
+  /** matchedPayees / denominator: the coverage ratio. */
   ratio: number | null;
-  /** 0–100, or null with no denominator. Not rounded, so callers choose the precision. */
+  /** 0–100 coverage, matchedPayees / denominator. */
   percent: number | null;
+  /** listSize / denominator: a list-size comparison, not coverage. */
+  sizeRatio: number | null;
+  /** 0–100 list-size comparison, listSize / denominator. */
+  sizePercent: number | null;
   dedupedAcrossLists: boolean;
 }
 
 /**
- * Coverage numerator and denominator.
+ * The deny-list coverage arithmetic (#363, corrected #1708).
  *
- * The numerator deduplicates across lists: an address Circle froze and OFAC also published is one screened
- * address, not two. The page states that it dedupes and how many were removed, because summing the list
- * counts is the easier, flattering number.
+ * The 230 addresses are the *list size*, not matches against tracked payees. Coverage is
+ * `matchedPayees / denominator`; the 230 as a fraction of the denominator is only a size comparison.
+ * `matchedPayees` is the intersection with the tracked EVM payee collection (zero address excluded),
+ * supplied by the caller so this module can be tested with fixtures.
  */
-export function buildCoverage(lists: readonly AddressList[], denominator: number | null): Coverage {
+export function buildCoverage(
+  lists: readonly AddressList[],
+  denominator: number | null,
+  matchedPayees: number | null = null,
+): Coverage {
   const seen = new Map<string, string>();
   const perList: ListCoverageEntry[] = [];
   let rawTotal = 0;
@@ -176,20 +189,129 @@ export function buildCoverage(lists: readonly AddressList[], denominator: number
     });
   }
 
-  const numerator = seen.size;
+  const listSize = seen.size;
   const validDenominator = denominator !== null && Number.isFinite(denominator) && denominator > 0 ? denominator : null;
-  const ratio = validDenominator === null ? null : numerator / validDenominator;
+  const validMatched =
+    matchedPayees !== null && Number.isFinite(matchedPayees) && matchedPayees >= 0 && matchedPayees <= listSize
+      ? matchedPayees
+      : null;
+  const ratio = validDenominator === null || validMatched === null ? null : validMatched / validDenominator;
+  const sizeRatio = validDenominator === null ? null : listSize / validDenominator;
 
   return {
-    numerator,
+    listSize,
     rawTotal,
-    duplicatesRemoved: rawTotal - numerator,
+    duplicatesRemoved: rawTotal - listSize,
     perList,
     denominator: validDenominator,
+    matchedPayees: validMatched,
     ratio,
     percent: ratio === null ? null : ratio * 100,
+    sizeRatio,
+    sizePercent: sizeRatio === null ? null : sizeRatio * 100,
     dedupedAcrossLists: true,
   };
+}
+
+export const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+
+export interface PayeeMatchResult {
+  listSize: number;
+  /** Listed addresses that are also tracked EVM payees, sorted. */
+  matchedAddresses: string[];
+  matchedPayees: number;
+  /** EVM payees in the collection, zero address excluded. */
+  denominator: number;
+  /** Non-EVM payees excluded from the denominator. */
+  nonEvmExcluded: number;
+  /** Every payee string in the collection. */
+  collectionPayees: number;
+}
+
+/** Split a payee collection into EVM addresses (zero address excluded) and non-EVM strings. */
+export function splitPayeeCollection(payees: readonly string[]): { evm: string[]; nonEvm: string[] } {
+  const evm: string[] = [];
+  const nonEvm: string[] = [];
+  const seenEvm = new Set<string>();
+  for (const raw of payees) {
+    if (typeof raw !== "string") continue;
+    if (!EVM_ADDRESS.test(raw)) {
+      nonEvm.push(raw);
+      continue;
+    }
+    const address = raw.toLowerCase();
+    if (address === ZERO_ADDRESS) continue;
+    if (seenEvm.has(address)) continue;
+    seenEvm.add(address);
+    evm.push(address);
+  }
+  return { evm, nonEvm };
+}
+
+/** Compute the 230 ∩ EVM-payee-collection intersection and the dated EVM denominator from raw inputs. */
+export function computePayeeMatches(lists: readonly AddressList[], payees: readonly string[]): PayeeMatchResult {
+  const listed = new Set<string>();
+  for (const list of lists) for (const address of list.addresses) listed.add(address.toLowerCase());
+  const { evm, nonEvm } = splitPayeeCollection(payees);
+  const evmSet = new Set(evm);
+  const matchedAddresses = [...listed].filter((address) => evmSet.has(address)).sort();
+  return {
+    listSize: listed.size,
+    matchedAddresses,
+    matchedPayees: matchedAddresses.length,
+    denominator: evm.length,
+    nonEvmExcluded: nonEvm.length,
+    collectionPayees: payees.length,
+  };
+}
+
+/**
+ * Refuse a manifest whose coverage disagrees with the collection it claims to describe.
+ * A nonzero intersection or a denominator that includes the non-EVM payees is a problem.
+ */
+export function coverageProblems(
+  coverage: Pick<Coverage, "listSize" | "denominator" | "matchedPayees">,
+  lists: readonly AddressList[],
+  payees: readonly string[],
+): string[] {
+  const problems: string[] = [];
+  const expected = computePayeeMatches(lists, payees);
+  if (coverage.listSize !== expected.listSize) {
+    problems.push(`listSize is ${coverage.listSize} but the deduplicated lists hold ${expected.listSize} addresses`);
+  }
+  if (coverage.denominator !== expected.denominator) {
+    if (expected.nonEvmExcluded > 0 && coverage.denominator === expected.collectionPayees) {
+      problems.push(
+        `denominator includes the ${expected.nonEvmExcluded} non-EVM payees (${coverage.denominator} instead of ${expected.denominator})`,
+      );
+    } else {
+      problems.push(`denominator is ${coverage.denominator} but the EVM payee collection holds ${expected.denominator} (zero address excluded)`);
+    }
+  }
+  if (coverage.matchedPayees !== expected.matchedPayees) {
+    problems.push(
+      `matchedPayees is ${coverage.matchedPayees} but the intersection with the tracked EVM payees is ${expected.matchedPayees}`,
+    );
+  }
+  if (expected.matchedPayees !== 0) {
+    problems.push(
+      `the intersection is ${expected.matchedPayees}, not 0 — the published sentence states 0 of ${expected.denominator} match ${expected.listSize}`,
+    );
+  }
+  return problems;
+}
+
+/** The exact sentence both /lists and /before-payload print. */
+export function matchedPayeesSentence(input: {
+  matchedPayees: number | null;
+  denominator: number | null;
+  listSize: number;
+}): string {
+  if (input.matchedPayees === null || input.denominator === null) {
+    return `${input.listSize} listed addresses; no tracked EVM payee denominator`;
+  }
+  return `${formatCount(input.matchedPayees)} of ${formatCount(input.denominator)} tracked EVM payees match the ${formatCount(input.listSize)} listed addresses`;
 }
 
 export interface SourceCount {

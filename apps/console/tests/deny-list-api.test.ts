@@ -8,7 +8,7 @@ import { DENY_LIST_RATE_LIMIT } from "../../hosted/src/deny-list";
 /**
  * #1161: the JSON deny list and the /lists page must not drift.
  *
- * The page shows `LISTS.coverage.numerator` unique addresses and `LISTS.coverage.rawTotal` list
+ * The page shows `LISTS.coverage.listSize` unique addresses and `LISTS.coverage.rawTotal` list
  * memberships across four cards. The endpoint is asserted against those same generated figures,
  * and the page source against the endpoint link and the stated limit.
  */
@@ -36,14 +36,14 @@ describe("GET /v1/deny-list agrees with /lists", () => {
   it("returns the same row count and unique address count the page renders", async () => {
     const body = await getEndpoint();
     expect(body.entries).toHaveLength(LISTS.coverage.rawTotal);
-    expect(new Set(body.entries.map((entry) => entry.address)).size).toBe(LISTS.coverage.numerator);
+    expect(new Set(body.entries.map((entry) => entry.address)).size).toBe(LISTS.coverage.listSize);
     expect(body.generatedAt).toBe(LISTS.generatedAt);
     for (const list of LISTS.coverage.perList) {
       expect(body.entries.filter((entry) => entry.list === list.id), list.id).toHaveLength(list.count);
     }
     // The page's lead prints the unique count, its caption the raw total and dedupe, and each
     // card its per-list entry count — all read from LISTS, which the endpoint just matched.
-    expect(PAGE).toContain("coverage.numerator");
+    expect(PAGE).toContain("coverage.listSize");
     expect(PAGE).toContain("coverage.rawTotal");
     expect(PAGE).toContain("card.addresses");
   });

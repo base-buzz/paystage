@@ -223,12 +223,17 @@ export interface BeforePayloadSource {
     denyListCoverage: {
       sourcePage: string;
       sourceFile: string;
-      catalogueSnapshot: string;
+      denominatorSource: string;
+      denominatorDate: string;
+      denominatorKind: string;
       generatedAt: string;
-      uniqueAddresses: number;
+      listSize: number;
       lists: number;
-      cataloguePayees: number;
-      coveragePercent: number;
+      matchedPayees: number;
+      denominator: number;
+      collectionPayees: number;
+      nonEvmExcluded: number;
+      sizePercent: number;
     };
     checkedSellers: {
       sourcePage: string;
@@ -601,12 +606,33 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   }
 
   const deny = safety.denyListCoverage;
-  if (!(deny.cataloguePayees > 0)) problems.push("safety deny-list denominator is not positive");
-  if (deny.uniqueAddresses < 0 || deny.uniqueAddresses > deny.cataloguePayees) {
-    problems.push("safety deny-list numerator is outside its denominator");
+  if ("coveragePercent" in (deny as unknown as Record<string, unknown>)) {
+    problems.push("safety deny-list still carries coveragePercent instead of matchedPayees and denominator");
   }
+  if (!(deny.denominator > 0)) problems.push("safety deny-list EVM denominator is not positive");
+  if (!(deny.listSize > 0)) problems.push("safety deny-list list size is not positive");
   if (!(deny.lists > 0)) problems.push("safety deny-list list count is not positive");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.catalogueSnapshot)) problems.push("safety deny-list snapshot has no date");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.denominatorDate)) problems.push("safety deny-list denominator has no date");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.generatedAt)) problems.push("safety deny-list generatedAt has no date");
+  if (!Number.isInteger(deny.matchedPayees) || deny.matchedPayees < 0 || deny.matchedPayees > deny.listSize) {
+    problems.push("safety deny-list matchedPayees is outside 0..listSize");
+  }
+  if (deny.matchedPayees !== 0) {
+    problems.push("safety deny-list matchedPayees is nonzero but the published sentence states 0 matched payees");
+  }
+  if (!(deny.collectionPayees > 0)) problems.push("safety deny-list collection payee count is not positive");
+  if (!Number.isInteger(deny.nonEvmExcluded) || deny.nonEvmExcluded < 0) {
+    problems.push("safety deny-list non-EVM excluded count is not a non-negative integer");
+  }
+  if (deny.denominator !== deny.collectionPayees - deny.nonEvmExcluded) {
+    problems.push("safety deny-list denominator must be the collection payees minus the non-EVM payees (the 107 non-EVM)");
+  }
+  if (!(deny.sizePercent > 0) || deny.sizePercent > 100) {
+    problems.push("safety deny-list list-size percentage is outside 0..100");
+  }
+  if (Math.abs(deny.sizePercent - (deny.listSize / deny.denominator) * 100) > 0.01) {
+    problems.push("safety deny-list list-size percentage is not listSize / denominator");
+  }
 
   const probe = safety.checkedSellers;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(probe.verifiedOn)) problems.push("safety checked-seller probe has no date");

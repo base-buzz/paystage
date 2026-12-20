@@ -22,22 +22,28 @@ const run = (script) => execFileSync("node", [`${ROOT}scripts/${script}`], { cwd
 const snapshotOf = (catalogue) => String(catalogue.snapshot ?? "").replace(/\.json(\.gz)?$/, "");
 const readJson = (p) => JSON.parse(readFileSync(`${ROOT}${p}`, "utf8"));
 
-/** The registry entries that rest on the catalogue, and how each is derived from it. */
+/** The registry entries that rest on the catalogue and the payee collection, and how each is derived. */
 function registryUpdates(census, lists) {
   const payees = census.payees;
-  const numerator = lists?.coverage?.denyListUnique ?? lists?.coverage?.numerator;
+  const listSize = lists?.coverage?.listSize;
+  const denominator = lists?.coverage?.denominator;
+  const matchedPayees = lists?.coverage?.matchedPayees;
   const derived = [];
   const at = new Date().toISOString();
   const snap = snapshotOf(census);
 
   derived.push(["supply.catalogueRows", census.rows, `accepts recorded in the supply catalogue snapshot ${snap}.json`, census.rows, at]);
   derived.push(["supply.catalogueTotalAdvertised", census.totalAdvertised, `advertised resources in the supply catalogue (snapshot ${snap}.json)`, census.totalAdvertised, at]);
-  derived.push(["supply.denominator", payees, `distinct payees in the supply catalogue (snapshot ${snap}.json)`, payees, at]);
-  if (typeof numerator === "number" && payees > 0) {
-    derived.push(["supply.numerator", numerator, `unique addresses across the shipped deny lists, against the supply catalogue (snapshot ${snap}.json)`, payees, at]);
-    derived.push(["supply.enforcedNumerator", numerator, `unique deny-list addresses enforced by the preflight evaluator, against the supply catalogue (snapshot ${snap}.json)`, payees, at]);
-    derived.push(["supply.ratio", numerator / payees, "deny-list addresses as a ratio of distinct supply-catalogue payees", payees, at]);
-    derived.push(["supply.percent", (numerator / payees) * 100, "deny-list addresses as a percentage of distinct supply-catalogue payees", payees, at]);
+  if (typeof listSize === "number" && typeof denominator === "number" && denominator > 0 && payees > 0) {
+    const matched = typeof matchedPayees === "number" ? matchedPayees : 0;
+    derived.push(["supply.listSize", listSize, "unique addresses across the shipped deny lists (list size)", listSize, at]);
+    derived.push(["supply.enforcedListSize", listSize, "unique deny-list addresses enforced by the preflight evaluator (list size)", listSize, at]);
+    derived.push(["supply.denominator", denominator, "tracked EVM payees in the payee collection (zero address excluded)", denominator, at]);
+    derived.push(["supply.matchedPayees", matched, "listed addresses that match a tracked EVM payee in the payee collection", denominator, at]);
+    derived.push(["supply.ratio", matched / denominator, "listed addresses that match a tracked EVM payee, as a ratio of tracked EVM payees (coverage)", denominator, at]);
+    derived.push(["supply.percent", (matched / denominator) * 100, "listed addresses that match a tracked EVM payee, as a percentage of tracked EVM payees (coverage)", denominator, at]);
+    derived.push(["supply.sizeRatio", listSize / denominator, "listed addresses as a ratio of tracked EVM payees (list-size comparison, not coverage)", denominator, at]);
+    derived.push(["supply.sizePercent", (listSize / denominator) * 100, "listed addresses as a percentage of tracked EVM payees (list-size comparison, not coverage)", denominator, at]);
   }
   return derived;
 }
@@ -50,12 +56,16 @@ if (!CHECK) {
 const catalogue = readJson("apps/console/src/lib/catalogue.json");
 const census = { rows: catalogue.rows, payees: catalogue.payees, totalAdvertised: catalogue.totalAdvertised, snapshot: catalogue.snapshot };
 const listsTs = readFileSync(`${ROOT}apps/console/src/lib/lists.generated.ts`, "utf8");
-const numerator = Number(/"numerator"\s*:\s*(\d+)/.exec(listsTs)?.[1] ?? NaN) || undefined;
+const listField = (key) => {
+  const raw = new RegExp(`"${key}"\\s*:\\s*(\\d+)`).exec(listsTs)?.[1];
+  return raw === undefined ? undefined : Number(raw);
+};
+const lists = { coverage: { listSize: listField("listSize"), denominator: listField("denominator"), matchedPayees: listField("matchedPayees") } };
 
 const registryPath = "docs/state/measurements.json";
 const registry = readJson(registryPath);
 const changes = [];
-for (const [name, value, population, n, at] of registryUpdates(census, { coverage: { denyListUnique: numerator } })) {
+for (const [name, value, population, n, at] of registryUpdates(census, lists)) {
   const entry = registry.entries.find((e) => e.name === name);
   if (!entry) continue;
   const same = entry.value === value && entry.n === n;

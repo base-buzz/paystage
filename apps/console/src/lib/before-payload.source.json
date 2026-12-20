@@ -331,12 +331,17 @@
     "denyListCoverage": {
       "sourcePage": "https://paystage.xyz/lists",
       "sourceFile": "apps/console/src/lib/lists.generated.ts",
-      "catalogueSnapshot": "2026-12-05",
-      "generatedAt": "2026-12-09",
-      "uniqueAddresses": 230,
+      "denominatorSource": "docs/state/payee-collection.json",
+      "denominatorDate": "2026-12-16",
+      "denominatorKind": "tracked EVM payees in the payee collection (zero address excluded)",
+      "generatedAt": "2026-12-20",
+      "listSize": 230,
       "lists": 4,
-      "cataloguePayees": 1573,
-      "coveragePercent": 14.621741894469167
+      "matchedPayees": 0,
+      "denominator": 2463,
+      "collectionPayees": 2570,
+      "nonEvmExcluded": 107,
+      "sizePercent": 9.33820544051969
     },
     "checkedSellers": {
       "sourcePage": "https://paystage.xyz/lists",

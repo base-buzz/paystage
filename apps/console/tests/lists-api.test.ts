@@ -34,7 +34,7 @@ describe("/lists JSON", () => {
 
   it("includes every enforced address once, equal to the published numerator", () => {
     const payload = listsPayload();
-    expect(payload.addresses).toHaveLength(LISTS.coverage.numerator);
+    expect(payload.addresses).toHaveLength(LISTS.coverage.listSize);
     expect(new Set(payload.addresses).size).toBe(payload.addresses.length);
     expect(payload.addresses).toEqual([...payload.addresses].sort());
     for (const address of payload.addresses) expect(address).toMatch(/^0x[0-9a-f]{40}$/);

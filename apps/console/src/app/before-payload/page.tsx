@@ -12,6 +12,7 @@ import {
   twoDecimalPercent,
   wholePercent,
 } from "@/lib/before-payload";
+import { matchedPayeesSentence } from "@/lib/list-coverage";
 
 export const dynamic = "force-static";
 
@@ -75,7 +76,12 @@ export default function BeforePayloadPage() {
   const organicShareExact = twoDecimalPercent(
     percentOf(BEFORE_PAYLOAD.x402stats.snapshot.organicVolumeUsd, BEFORE_PAYLOAD.x402stats.snapshot.volumeUsd),
   );
-  const denyCoverageLabel = oneDecimalPercent(deny.coveragePercent);
+  const denySizeLabel = oneDecimalPercent(deny.sizePercent);
+  const matchedSentence = matchedPayeesSentence({
+    matchedPayees: deny.matchedPayees,
+    denominator: deny.denominator,
+    listSize: deny.listSize,
+  });
   const xsSnapshot = BEFORE_PAYLOAD.x402stats.snapshot;
   const row = BEFORE_PAYLOAD.observatory.row;
   const excluded = row.excludedProviders[0];
@@ -525,11 +531,12 @@ export default function BeforePayloadPage() {
         <ul className="before-payload-findings">
           <li>
             <strong>Deny lists are a floor, not a clean bill of health.</strong> On the{" "}
-            <time dateTime={deny.catalogueSnapshot}>{deny.catalogueSnapshot}</time> supply catalogue snapshot, the shipped
-            lists held <strong>{count(deny.uniqueAddresses)} unique addresses</strong> across {deny.lists} lists against{" "}
-            <strong>{count(deny.cataloguePayees)} distinct payees</strong> — <strong>{denyCoverageLabel}</strong> coverage. A
-            zero-flagged result means only that no payee matched those addresses. See{" "}
-            <Link href="/lists">/lists</Link> (coverage from <code>{deny.sourceFile}</code>, generated{" "}
+            <time dateTime={deny.denominatorDate}>{deny.denominatorDate}</time> payee collection,{" "}
+            <strong>{matchedSentence}</strong>. The shipped lists hold <strong>{count(deny.listSize)} listed addresses</strong>{" "}
+            across {deny.lists} lists; that list size is <strong>{denySizeLabel}</strong> of the{" "}
+            {count(deny.denominator)} tracked EVM payees — a list-size comparison, not coverage. A zero-flagged result
+            means only that no payee matched those addresses. See{" "}
+            <Link href="/lists">/lists</Link> (matches from <code>{deny.sourceFile}</code>, generated{" "}
             <time dateTime={deny.generatedAt}>{deny.generatedAt}</time>).
           </li>
           <li>
@@ -635,12 +642,13 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Deny-list coverage</td>
+              <td>Deny-list addresses matched against tracked EVM payees</td>
               <td>
-                <Link href="/lists">paystage.xyz/lists</Link> · <code>{deny.sourceFile}</code>
+                <Link href="/lists">paystage.xyz/lists</Link> · <code>{deny.sourceFile}</code> ·{" "}
+                <code>{deny.denominatorSource}</code>
               </td>
               <td>
-                <time dateTime={deny.catalogueSnapshot}>{deny.catalogueSnapshot}</time>
+                <time dateTime={deny.denominatorDate}>{deny.denominatorDate}</time>
               </td>
             </tr>
             <tr>
