@@ -16,7 +16,14 @@
  */
 import generated from "@/lib/host-liveness.generated.json";
 
-export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "dead" | "unknown";
+export type HostState =
+  | "live"
+  | "deployment-disabled"
+  | "non-x402-402"
+  | "discovery-only"
+  | "discovery-unprobed"
+  | "dead"
+  | "unknown";
 
 export interface HostLivenessRow {
   host: string;
@@ -44,6 +51,16 @@ export interface HostLivenessRow {
   zeroPayToRoutes: number;
   /** Route URLs whose 402 was labelled `payTo: zero`. */
   payToLabels: { url: string; label: string }[];
+  /** 402 routes that answered a wall: no PAYMENT-REQUIRED and no readable accepts[]. */
+  wallCount?: number;
+  /** True when this live host serves no /.well-known/x402 (404/410): an x402 seller with a discovery gap. */
+  manifestless?: boolean;
+  /** The discovery file's state: served (200), absent (404/410) or blocked (anything else). */
+  manifestState?: "served" | "absent" | "blocked";
+  /** The 402 class of the row's deciding answer, when one was read. */
+  challengeState?: "x402-402" | "deployment_disabled" | "non_x402_402";
+  /** The Vercel error header, kept so a disabled deployment is named rather than guessed. */
+  xVercelError?: string | null;
 }
 
 export interface HostLivenessSummary {
@@ -60,6 +77,12 @@ export interface HostLivenessSummary {
   multiPayeeHosts: number;
   payeeSamples: number;
   zeroPayToRoutes: number;
+  /** 402 hosts that answered a wall (no challenge), split by class. */
+  wallHosts?: number;
+  deploymentDisabledHosts?: number;
+  nonX402402Hosts?: number;
+  /** Live hosts that serve no /.well-known/x402. */
+  manifestlessHosts?: number;
 }
 
 export interface HostLivenessRecord {
@@ -79,10 +102,20 @@ export interface HostLivenessRecord {
 
 export const HOST_LIVENESS = generated as unknown as HostLivenessRecord;
 
-export const HOST_STATE_ORDER: HostState[] = ["live", "discovery-only", "discovery-unprobed", "dead", "unknown"];
+export const HOST_STATE_ORDER: HostState[] = [
+  "live",
+  "deployment-disabled",
+  "non-x402-402",
+  "discovery-only",
+  "discovery-unprobed",
+  "dead",
+  "unknown",
+];
 
 export const HOST_STATE_LABELS: Record<HostState, string> = {
   live: "Live",
+  "deployment-disabled": "Deployment disabled",
+  "non-x402-402": "Non-x402 402",
   "discovery-only": "Discovery-only",
   "discovery-unprobed": "Discovery unprobed",
   dead: "Dead",
@@ -90,8 +123,10 @@ export const HOST_STATE_LABELS: Record<HostState, string> = {
 };
 
 export const HOST_STATE_DEFINITIONS: Record<HostState, string> = {
-  live: "Root 404, the discovery file answered 200, and at least one listed resource answered 402. The row carries the count of its 402 resources.",
-  "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer), or the file lists no resources. A discovery file alone is not a live seller.",
+  live: "At least one probed route answered 402 with a payment challenge (a PAYMENT-REQUIRED header or a readable accepts[]). The row carries the count of those routes, and says manifestless when the host serves no discovery file.",
+  "deployment-disabled": "Every 402 answered was a wall with no payment challenge, and the Vercel x-vercel-error header says DEPLOYMENT_DISABLED. A disabled deployment is not a paid seller and not a paywall.",
+  "non-x402-402": "Every 402 answered was a wall with no payment challenge and no Vercel DEPLOYMENT_DISABLED marker (a quota, trial or router limit, or another bare 402). A 402 is not a challenge, so this host is not a paid seller.",
+  "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 with a challenge (404/405, walls or another non-402 answer), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of those resources were in the dated probe sample. Not counted live and not counted dead.",
   dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
   unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
@@ -123,9 +158,11 @@ export function probedUrlSentence(record: HostLivenessRecord = HOST_LIVENESS): s
 export function livenessSummarySentence(record: HostLivenessRecord = HOST_LIVENESS): string {
   const s = record.summary;
   const hosts = (n: number) => `${formatLivenessCount(n)} host${n === 1 ? "" : "s"}`;
+  const walls = (s.counts["deployment-disabled"] ?? 0) + (s.counts["non-x402-402"] ?? 0);
   return (
-    `${hosts(s.hosts)} recorded a root 404 in the ${record.probeDate ?? "undated"} probe: ` +
-    `${hosts(s.counts.live)} live (at least one 402 resource), ` +
+    `${hosts(s.hosts)} were probed in the ${record.probeDate ?? "undated"} capture: ` +
+    `${hosts(s.counts.live)} live (at least one 402 with a payment challenge), ` +
+    `${hosts(walls)} answering only 402 walls (no challenge), ` +
     `${hosts(s.counts["discovery-only"])} discovery-only, ` +
     `${hosts(s.counts["discovery-unprobed"])} discovery-unprobed, ` +
     `${hosts(s.counts.dead)} dead (no discovery file), and ` +
@@ -137,9 +174,10 @@ export function liveResourceSentence(record: HostLivenessRecord = HOST_LIVENESS)
   const s = record.summary;
   return (
     `${formatLivenessCount(s.resources402)} of ${formatLivenessCount(s.resourcesProbed)} sampled resources across ` +
-    `${formatLivenessCount(s.sampleHosts)} hosts answered 402, leaving ` +
+    `${formatLivenessCount(s.sampleHosts)} hosts answered 402 with a payment challenge, leaving ` +
     `${formatLivenessCount(s.liveHosts)} hosts live on the dated sample. ` +
-    `A discovery file alone is not counted live; a resource in it has to answer 402. ` +
+    `A discovery file alone is not counted live; a resource has to answer 402 with a challenge, and a 402 with none ` +
+    `(a disabled deployment, a quota wall) is counted apart as a wall, not as a seller. ` +
     `x402 is early, and this is one dated probe rather than a market verdict.`
   );
 }

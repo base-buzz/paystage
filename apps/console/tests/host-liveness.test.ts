@@ -59,6 +59,19 @@ describe("the 402board host-liveness view", () => {
     }
   });
 
+  it("counts a 402 wall as a state, never as a live seller", () => {
+    /* #1751: the wall split is published beside live, and the two add up to the wall total. */
+    const summary = HOST_LIVENESS.summary;
+    expect(summary.wallHosts).toBe((summary.deploymentDisabledHosts ?? 0) + (summary.nonX402402Hosts ?? 0));
+    expect(summary.counts["deployment-disabled"]).toBe(summary.deploymentDisabledHosts);
+    expect(summary.counts["non-x402-402"]).toBe(summary.nonX402402Hosts);
+    const walls = [...rowsInState("deployment-disabled"), ...rowsInState("non-x402-402")];
+    expect(walls).toHaveLength(summary.wallHosts ?? 0);
+    for (const row of walls) expect(row.live).toBe(false);
+    /* The manifestless count is over paid hosts only, so it can never exceed live. */
+    expect(summary.manifestlessHosts ?? 0).toBeLessThanOrEqual(summary.counts.live);
+  });
+
   it("keeps a root-404 host with no discovery file dead", () => {
     const dead = rowsInState("dead");
     expect(dead).toHaveLength(HOST_LIVENESS.summary.counts.dead);
@@ -92,7 +105,10 @@ describe("the 402board host-liveness view", () => {
   });
 
   it("has a label and definition for every state in display order", () => {
-    expect(HOST_STATE_ORDER).toHaveLength(5);
+    expect(HOST_STATE_ORDER).toHaveLength(7);
+    /* #1751: the 402 walls are states of their own, ordered after live and before the discovery classes. */
+    expect(HOST_STATE_ORDER.indexOf("deployment-disabled")).toBe(1);
+    expect(HOST_STATE_ORDER.indexOf("non-x402-402")).toBe(2);
     for (const state of HOST_STATE_ORDER) {
       expect(HOST_STATE_LABELS[state]).toBeTruthy();
       expect(HOST_STATE_DEFINITIONS[state]).toBeTruthy();

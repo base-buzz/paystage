@@ -33,7 +33,10 @@ function countText(row: HostLivenessRow): string {
   const resources = formatLivenessCount(row.resourceCount);
   const probed = formatLivenessCount(row.resourcesProbed);
   if (row.state === "live") {
-    return `${resources} 402 resource${row.resourceCount === 1 ? "" : "s"} of ${probed} probed`;
+    return (
+      `${resources} 402 resource${row.resourceCount === 1 ? "" : "s"} with a challenge of ${probed} probed` +
+      (row.manifestless ? " · no manifest" : "")
+    );
   }
   if (row.state === "discovery-only") {
     return row.resourcesProbed > 0
@@ -42,6 +45,10 @@ function countText(row: HostLivenessRow): string {
   }
   if (row.state === "discovery-unprobed") {
     return `0 402 resources · ${formatLivenessCount(row.resourcesTotal)} listed, none probed`;
+  }
+  if (row.state === "deployment-disabled") return "0 402 resources · Vercel deployment disabled";
+  if (row.state === "non-x402-402") {
+    return `0 402 resources · ${formatLivenessCount(row.wallCount ?? 0)} wall answer${(row.wallCount ?? 0) === 1 ? "" : "s"}, no challenge`;
   }
   if (row.state === "dead") return "0 402 resources · no discovery file";
   return "0 402 resources · unknown";
@@ -129,7 +136,21 @@ export default function LivenessPage() {
               <strong>{formatLivenessCount(summary.counts.live)}</strong> hosts
             </a>{" "}
             — {formatLivenessCount(summary.resources402)} of {formatLivenessCount(summary.resourcesProbed)} sampled
-            resources answered 402 across {formatLivenessCount(summary.sampleHosts)} hosts
+            resources answered 402 with a challenge across {formatLivenessCount(summary.sampleHosts)} hosts
+            {summary.manifestlessHosts ? `; ${formatLivenessCount(summary.manifestlessHosts)} serve no /.well-known/x402` : ""}
+          </dd>
+        </div>
+        <div>
+          <dt>402 walls (not sellers)</dt>
+          <dd>
+            <a href="#state-deployment-disabled">
+              <strong>{formatLivenessCount(summary.deploymentDisabledHosts ?? 0)}</strong> deployment disabled
+            </a>{" "}
+            +{" "}
+            <a href="#state-non-x402-402">
+              <strong>{formatLivenessCount(summary.nonX402402Hosts ?? 0)}</strong> other
+            </a>{" "}
+            — answered 402 with no payment challenge, counted apart from live
           </dd>
         </div>
         <div>

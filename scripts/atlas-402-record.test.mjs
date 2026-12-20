@@ -155,3 +155,45 @@ test("the guard rejects a zero address in a payee and a multi-payee flag without
   );
   assert.doesNotThrow(() => assertHostPayeeRecord({ payee: A, payees: [A], sampleCount: 1, multiPayee: false }));
 });
+
+test("a 402 records whether it carried a challenge, and names the Vercel disabled header", () => {
+  const wall = recordRoute402({
+    url: "https://disabled.vercel.app/api/extract",
+    status: 402,
+    headers: new Headers({ "content-type": "application/json", "x-vercel-error": "DEPLOYMENT_DISABLED" }),
+    body: JSON.stringify({ error: { code: "402", message: "Payment required" } }),
+  });
+  assert.equal(wall.paymentChallenge, false);
+  assert.equal(wall.xVercelError, "DEPLOYMENT_DISABLED");
+  assert.equal(wall.payTo, null);
+
+  const quota = recordRoute402({
+    url: "https://quota.example/v1/run",
+    status: 402,
+    headers: new Headers({ "content-type": "application/json" }),
+    body: JSON.stringify({ type: "router_limit_exceeded", message: "This project has exceeded its limit" }),
+  });
+  assert.equal(quota.paymentChallenge, false);
+  assert.equal(quota.xVercelError, null);
+
+  const header = recordRoute402({
+    url: "https://seller.example/paid",
+    status: 402,
+    headers: new Headers({ "payment-required": b64({ x402Version: 2, accepts: [{ payTo: A, amount: "1" }] }) }),
+    body: "",
+  });
+  assert.equal(header.paymentChallenge, true);
+
+  /* A challenge in the body alone is still a challenge (zambo.dev's shape: accepts[], no header). */
+  const bodyOnly = recordRoute402({
+    url: "https://zambo.example/paid",
+    status: 402,
+    headers: new Headers(),
+    body: JSON.stringify({ x402Version: 2, accepts: [{ payTo: A, amount: "1" }] }),
+  });
+  assert.equal(bodyOnly.paymentChallenge, true);
+
+  const not402 = recordRoute402({ url: "https://seller.example/free", status: 200 });
+  assert.equal(not402.paymentChallenge, false);
+  assert.equal(not402.xVercelError, null);
+});

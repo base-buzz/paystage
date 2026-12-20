@@ -131,6 +131,41 @@ export function evaluateHostState(site) {
       (c) => c.expect?.multiPayee === false && c.expect?.sampleCount === 1 && Array.isArray(c.input?.resources) && c.input.resources.length === 1,
     );
     if (!hasOneRouteNotMulti) fail("the fixture has no one-route case pinning that one route never calls a host multi-payee");
+    /**
+     * #1751: the 402 class is pinned in both directions. A wall with no challenge must never be live,
+     * and a challenge with no manifest must be live and labelled manifestless.
+     */
+    const hasDeploymentDisabled = cases.some(
+      (c) =>
+        c.expect?.state === HOST_STATES.DEPLOYMENT_DISABLED &&
+        c.expect?.live === false &&
+        Array.isArray(c.input?.resources) &&
+        c.input.resources.some((r) => r.status === 402 && r.xVercelError === "DEPLOYMENT_DISABLED"),
+    );
+    if (!hasDeploymentDisabled) fail("the fixture has no Vercel DEPLOYMENT_DISABLED 402 case expecting deployment-disabled, not live");
+    const hasNonX402Wall = cases.some(
+      (c) =>
+        c.expect?.state === HOST_STATES.NON_X402_402 &&
+        c.expect?.live === false &&
+        Array.isArray(c.input?.resources) &&
+        c.input.resources.some((r) => r.status === 402 && r.paymentChallenge === false && !r.xVercelError),
+    );
+    if (!hasNonX402Wall) fail("the fixture has no bare 402 wall case expecting non-x402-402, not live");
+    const hasManifestlessSeller = cases.some(
+      (c) =>
+        c.expect?.state === HOST_STATES.LIVE &&
+        c.expect?.live === true &&
+        c.expect?.manifestless === true &&
+        c.input?.discoveryStatus !== 200,
+    );
+    if (!hasManifestlessSeller) fail("the fixture has no challenged 402 with no discovery file expecting live manifestless");
+    const hasLegacyNotDowngraded = cases.some(
+      (c) =>
+        c.expect?.state === HOST_STATES.LIVE &&
+        Array.isArray(c.input?.resources) &&
+        c.input.resources.some((r) => r.status === 402 && r.paymentChallenge === undefined && !r.payTo && !r.challengeSource),
+    );
+    if (!hasLegacyNotDowngraded) fail("the fixture has no legacy status-only 402 case pinning that a missing field is not a missing challenge");
   }
 
   // 2. The committed snapshot re-derives the generated view, and every row obeys the classifier rule.
@@ -219,6 +254,14 @@ export function evaluateHostState(site) {
         if (row.resourceCount !== 0 || row.resourcesProbed !== 0 || !(row.resourcesTotal > 0)) {
           fail(`${host}: discovery-unprobed row has inconsistent counts`);
         }
+      } else if (row.state === HOST_STATES.DEPLOYMENT_DISABLED || row.state === HOST_STATES.NON_X402_402) {
+        /* #1751: a wall is a 402 that is not a challenge, and it is never a seller. */
+        if (row.live !== false) fail(`${host}: a 402 wall row is flagged live`);
+        if (row.resourceCount !== 0) fail(`${host}: a 402 wall row carries a 402 resource count`);
+        if (!(row.wallCount > 0)) fail(`${host}: a 402 wall row records no wall answer`);
+        if (row.state === HOST_STATES.DEPLOYMENT_DISABLED && !row.xVercelError && !source?.resources?.some((r) => r.xVercelError)) {
+          fail(`${host}: a deployment-disabled row names no Vercel error`);
+        }
       } else if (row.state === HOST_STATES.UNKNOWN) {
         if (row.live !== false || row.resourceCount !== 0) fail(`${host}: unknown row is flagged live or carries a 402 count`);
       } else {
@@ -231,6 +274,23 @@ export function evaluateHostState(site) {
     }
     if (generated.summary?.resources402 !== liveRows.reduce((n, row) => n + row.resourceCount, 0)) {
       fail("summary.resources402 disagrees with the live rows' resource counts");
+    }
+    /* #1751: the manifestless count is over the paid rows only, and the wall split closes to the wall rows. */
+    const manifestlessRows = liveRows.filter((row) => row.manifestless === true);
+    if (generated.summary?.manifestlessHosts !== manifestlessRows.length) {
+      fail("summary.manifestlessHosts disagrees with the manifestless live rows");
+    }
+    const wallRows = rows.filter(
+      (row) => row.state === HOST_STATES.DEPLOYMENT_DISABLED || row.state === HOST_STATES.NON_X402_402,
+    );
+    if (generated.summary?.wallHosts !== wallRows.length) {
+      fail("summary.wallHosts disagrees with the wall rows");
+    }
+    if (
+      (generated.summary?.deploymentDisabledHosts ?? 0) + (generated.summary?.nonX402402Hosts ?? 0) !==
+      (generated.summary?.wallHosts ?? 0)
+    ) {
+      fail("the wall split does not close to summary.wallHosts");
     }
   }
 
@@ -263,6 +323,12 @@ export function evaluateHostState(site) {
     }
     if (!libSource.includes("multiPayee")) fail("host-liveness.ts does not carry the multiPayee field");
     if (!libSource.includes("payToLabels")) fail("host-liveness.ts does not carry the route payTo labels");
+    /* #1751: the two wall states are typed and rendered, so a class cannot exist only in the classifier. */
+    for (const state of ["deployment-disabled", "non-x402-402"]) {
+      if (!libSource.includes(state)) fail(`host-liveness.ts does not type the ${state} state`);
+      if (!pageSource.includes(state)) fail(`the liveness page does not render the ${state} state`);
+    }
+    if (!libSource.includes("manifestless")) fail("host-liveness.ts does not carry the manifestless flag");
   }
   const sentence = generated?.probedUrlSentence ?? "";
   if (!sentence.includes("https://<host>/") || !sentence.includes("https://<host>/.well-known/x402")) {

@@ -8,9 +8,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  CHALLENGE_STATES,
   HOST_LIVENESS_SCHEMA,
   HOST_STATES,
   buildHostLiveness,
+  classify402Response,
   classifyHostState,
   extractManifestResources,
 } from "./lib/host-state.mjs";
@@ -153,7 +155,13 @@ test("probeSnapshot classifies resources and writes the committed snapshot schem
         { status: 200, headers: { "content-type": "application/json" } },
       );
     }
-    if (target === "https://l.example/paid") return new Response("pay", { status: 402 });
+    if (target === "https://l.example/paid") {
+      /* A 402 with a challenge: the bare status is a wall (see the #1751 tests), not a paid route. */
+      return new Response(
+        JSON.stringify({ x402Version: 2, accepts: [{ scheme: "exact", network: "eip155:8453", amount: "1", payTo: "0x1111111111111111111111111111111111111111" }] }),
+        { status: 402, headers: { "content-type": "application/json" } },
+      );
+    }
     return new Response("missing", { status: 404 });
   };
   const snapshot = await probeSnapshot(["l.example"], { fetchImpl, sample: 0, concurrency: 2, timeoutMs: 1000 });
@@ -292,4 +300,152 @@ test("the guard catches a stale generated view", () => {
   const site = loadHostStateSite();
   site.generated.summary.counts.live += 1;
   assert.match(evaluateHostState(site).join("\n"), /disagrees with the snapshot/);
+});
+
+/**
+ * #1751: a 402 is not one state. A 402 with no challenge is a wall (a Vercel disabled deployment, a
+ * quota/trial limit), and counting it as a paid seller is the defect the row filed.
+ */
+test("a 402 with no challenge is a wall: deployment-disabled when Vercel says so, non-x402-402 otherwise", () => {
+  const disabled = classify402Response({ status: 402, paymentChallenge: false, xVercelError: "DEPLOYMENT_DISABLED" });
+  assert.equal(disabled.state, CHALLENGE_STATES.DEPLOYMENT_DISABLED);
+  assert.equal(disabled.challenge, false);
+  const quota = classify402Response({ status: 402, paymentChallenge: false, xVercelError: null });
+  assert.equal(quota.state, CHALLENGE_STATES.NON_X402_402);
+  const zambo = classify402Response({
+    status: 402,
+    accepts: [{ payTo: "0x1111111111111111111111111111111111111111" }],
+  });
+  assert.equal(zambo.state, CHALLENGE_STATES.X402);
+  assert.equal(zambo.challenge, true);
+  const header = classify402Response({ status: 402, paymentRequired: true });
+  assert.equal(header.state, CHALLENGE_STATES.X402);
+  /* A missing field is not a missing challenge: the oldest rows recorded only the status. */
+  assert.equal(classify402Response({ status: 402 }).state, CHALLENGE_STATES.X402);
+  assert.equal(classify402Response({ status: 404 }).state, null);
+});
+
+test("the host classifier never counts a wall as live and counts a challenged 402 as a manifestless seller", () => {
+  const A = "0x1111111111111111111111111111111111111111";
+  const base = { host: "h.example", rootStatus: 404, discoveryStatus: 200 };
+  const wall = classifyHostState({
+    ...base,
+    resourcesTotal: 2,
+    resources: [
+      { url: "https://h.example/a", status: 402, paymentChallenge: false, xVercelError: "DEPLOYMENT_DISABLED" },
+      { url: "https://h.example/b", status: 404 },
+    ],
+  });
+  assert.equal(wall.state, HOST_STATES.DEPLOYMENT_DISABLED);
+  assert.equal(wall.live, false);
+  assert.equal(wall.resourceCount, 0);
+
+  const quota = classifyHostState({
+    ...base,
+    resourcesTotal: 1,
+    resources: [{ url: "https://h.example/a", status: 402, paymentChallenge: false }],
+  });
+  assert.equal(quota.state, HOST_STATES.NON_X402_402);
+  assert.equal(quota.live, false);
+
+  /* The challenge wins over a missing manifest: a seller, with the discovery gap recorded. */
+  const manifestless = classifyHostState({
+    host: "m.example",
+    rootStatus: 404,
+    discoveryStatus: 404,
+    resourcesTotal: 1,
+    resources: [{ url: "https://m.example/a", status: 402, paymentChallenge: true, payTo: A, payees: [A] }],
+  });
+  assert.equal(manifestless.state, HOST_STATES.LIVE);
+  assert.equal(manifestless.live, true);
+  assert.equal(manifestless.manifestless, true);
+  assert.equal(manifestless.manifestState, "absent");
+
+  /* A challenged route beside a wall route is still one paid seller, with the wall counted. */
+  const mixed = classifyHostState({
+    ...base,
+    resourcesTotal: 2,
+    resources: [
+      { url: "https://h.example/a", status: 402, paymentChallenge: true, payTo: A },
+      { url: "https://h.example/b", status: 402, paymentChallenge: false },
+    ],
+  });
+  assert.equal(mixed.state, HOST_STATES.LIVE);
+  assert.equal(mixed.wallCount, 1);
+  assert.equal(mixed.manifestless, false);
+
+  /* A root 402 that is a disabled deployment is not a live root. */
+  const rootWall = classifyHostState({ host: "r.vercel.app", rootStatus: 402, discoveryStatus: 402, xVercelError: "DEPLOYMENT_DISABLED" });
+  assert.equal(rootWall.state, HOST_STATES.DEPLOYMENT_DISABLED);
+  assert.equal(rootWall.live, false);
+});
+
+test("the guard catches a 402 wall counted as live", () => {
+  const site = loadHostStateSite();
+  const row = site.generated.rows.find((entry) => entry.state === "live");
+  assert.ok(row, "the snapshot must contain a live row");
+  row.state = "deployment-disabled";
+  row.live = true;
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /disagrees with the snapshot/);
+});
+
+test("the probe writes the challenge evidence, so a Vercel wall is classed from the response and not guessed", async () => {
+  const disabled = JSON.stringify({ error: { code: "402", message: "Payment required" } });
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    if (target === "https://w.example/") return new Response("nope", { status: 404 });
+    if (target === "https://w.example/.well-known/x402") {
+      return new Response(JSON.stringify({ resources: ["https://w.example/api/x"] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    if (target === "https://w.example/api/x") {
+      return new Response(disabled, {
+        status: 402,
+        headers: { "content-type": "application/json", "x-vercel-error": "DEPLOYMENT_DISABLED" },
+      });
+    }
+    return new Response("missing", { status: 404 });
+  };
+  const snapshot = await probeSnapshot(["w.example"], { fetchImpl, sample: 0, concurrency: 2, timeoutMs: 1000 });
+  const resource = snapshot.hosts[0].resources[0];
+  assert.equal(resource.status, 402);
+  assert.equal(resource.paymentChallenge, false);
+  assert.equal(resource.xVercelError, "DEPLOYMENT_DISABLED");
+  const view = buildHostLiveness(snapshot);
+  assert.equal(view.rows[0].state, HOST_STATES.DEPLOYMENT_DISABLED);
+  assert.equal(view.rows[0].live, false);
+  assert.equal(view.summary.deploymentDisabledHosts, 1);
+});
+
+test("a known route lets a manifestless host be probed, and the snapshot says where the route came from", async () => {
+  const A = "0x1111111111111111111111111111111111111111";
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    if (target === "https://no-manifest.example/") return new Response("nope", { status: 404 });
+    if (target === "https://no-manifest.example/.well-known/x402") return new Response("missing", { status: 404 });
+    if (target === "https://no-manifest.example/api/paid") {
+      return new Response(JSON.stringify({ x402Version: 2, accepts: [{ payTo: A, amount: "1" }] }), {
+        status: 402,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response("missing", { status: 404 });
+  };
+  const knownRoutes = new Map([["no-manifest.example", ["https://no-manifest.example/api/paid"]]]);
+  const snapshot = await probeSnapshot(["no-manifest.example"], {
+    fetchImpl,
+    sample: 0,
+    concurrency: 1,
+    timeoutMs: 1000,
+    knownRoutes,
+  });
+  assert.equal(snapshot.hosts[0].routeSource, "known-route");
+  assert.equal(snapshot.hosts[0].resourcesProbed, 1);
+  const view = buildHostLiveness(snapshot);
+  assert.equal(view.rows[0].state, HOST_STATES.LIVE);
+  assert.equal(view.rows[0].manifestless, true);
+  assert.equal(view.summary.manifestlessHosts, 1);
 });

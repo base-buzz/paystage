@@ -5,6 +5,7 @@
  *
  *   node scripts/atlas-probe.mjs --input data/host-liveness/2026-12-16.json --out data/host-liveness/2026-12-17.json
  *   node scripts/atlas-probe.mjs --hosts api.cleave.fi,detect.halowerk.com --sample 50 --out /tmp/hosts.json
+ *   node scripts/atlas-probe.mjs --hosts no-manifest.example --known-routes routes.json --out tmp/x.json
  *
  * Input hosts come from `--hosts` (comma-separated) or `--input` (a host-liveness snapshot with a
  * `hosts[]` array, the root-dead recovery snapshot with a `discovery[]` array, a capture with a
@@ -137,7 +138,14 @@ function parseDiscoveryBody(body) {
   }
 }
 
-/** Probe one host's root and discovery file. Returns the listed resources; it does not probe them yet. */
+/**
+ * Probe one host's root and discovery file. Returns the listed resources; it does not probe them yet.
+ *
+ * `knownRoutes` (a Map of host → URL[], #1751) is a route already known from another capture. It is
+ * only used when the discovery file lists nothing, so a seller with no manifest can still be probed
+ * at a route somebody recorded: without it a manifestless host has no resource to call and the
+ * manifestless count can only ever be zero.
+ */
 export async function probeHost(host, options = {}) {
   const clean = normalizeHost(host);
   const root = rootUrl(clean);
@@ -145,9 +153,20 @@ export async function probeHost(host, options = {}) {
   const rootResult = await fetchGet(root, options);
   const discoveryResult = await fetchGet(discovery, options);
   let resources = [];
+  let routeSource = null;
   if (discoveryResult.status === 200) {
     const manifest = parseDiscoveryBody(discoveryResult.body);
     if (manifest) resources = extractManifestResources(manifest, clean);
+    if (resources.length > 0) routeSource = "manifest";
+  }
+  if (resources.length === 0) {
+    const known = options.knownRoutes?.get?.(clean) ?? [];
+    if (known.length > 0) {
+      resources = known.map((entry) =>
+        typeof entry === "string" ? { url: entry } : { url: entry.url, method: entry.method ?? null },
+      );
+      routeSource = "known-route";
+    }
   }
   return {
     host: clean,
@@ -155,9 +174,11 @@ export async function probeHost(host, options = {}) {
     discoveryUrl: discovery,
     rootStatus: rootResult.status,
     rootError: rootResult.error,
+    rootHeaders: rootResult.headers ?? null,
     discoveryStatus: discoveryResult.status,
     discoveryError: discoveryResult.error,
     resourcesTotal: resources.length,
+    routeSource,
     resources: resources.map((resource) => ({ url: resource.url, method: resource.method ?? null, status: null, error: null })),
   };
 }
@@ -232,6 +253,9 @@ export async function probeSnapshot(hosts, options = {}) {
             zeroPayTo: result.zeroPayTo,
             challengeVersion: result.challengeVersion,
             challengeSource: result.challengeSource,
+            /** #1751: a 402 with no challenge is a wall, and the header error names a disabled deployment. */
+            paymentChallenge: result.paymentChallenge,
+            ...(result.xVercelError ? { xVercelError: result.xVercelError } : {}),
           }
         : {}),
     });
@@ -246,6 +270,7 @@ export async function probeSnapshot(hosts, options = {}) {
       discoveryStatus: row.discoveryStatus,
       resourcesTotal: row.resourcesTotal,
       resourcesProbed: resources.length,
+      ...(row.routeSource ? { routeSource: row.routeSource } : {}),
       resources,
       ...payeeRecord,
     };
@@ -300,10 +325,13 @@ async function main() {
   const argv = process.argv.slice(2);
   if (argv.includes("--help") || argv.includes("-h")) {
     console.log(`usage: node scripts/atlas-probe.mjs [--hosts host1,host2] [--input file] [--out file]
-       [--sample 400] [--concurrency 16] [--timeout-ms 10000]
+       [--sample 400] [--concurrency 16] [--timeout-ms 10000] [--known-routes file]
 
 Probes root https://<host>/, discovery https://<host>/.well-known/x402, and a deterministic
-sample of the listed resources with GET. Writes a paystage-host-liveness-probe/v1 snapshot.
+sample of the listed resources with GET. When a host's discovery file lists nothing, a route
+from --known-routes (JSON: [{host, url}] or a map) is probed instead, so a seller without a
+manifest is still reachable. Writes a paystage-host-liveness-probe/v1 snapshot.
+A 402 records whether it carried a payment challenge; one with none is a wall, never a seller.
 Exit 0 wrote · 1 no hosts · 2 unreadable input or bad arguments.`);
     return;
   }
@@ -338,14 +366,43 @@ Exit 0 wrote · 1 no hosts · 2 unreadable input or bad arguments.`);
   if (!Number.isInteger(sample) || sample < 0) fail(2, "--sample must be a non-negative integer");
   if (!Number.isInteger(concurrency) || concurrency < 1) fail(2, "--concurrency must be a positive integer");
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) fail(2, "--timeout-ms must be a positive number");
+  const knownRoutesPath = readArg(argv, "known-routes");
+  let knownRoutes = null;
+  if (knownRoutesPath) {
+    const resolved = resolve(knownRoutesPath);
+    if (!existsSync(resolved)) fail(2, `no known-routes file at ${resolved}`);
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(resolved, "utf8"));
+    } catch (error) {
+      fail(2, `cannot parse ${resolved}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    knownRoutes = new Map();
+    const entries = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.rows) ? parsed.rows : Array.isArray(parsed?.hosts) ? parsed.hosts : [];
+    for (const entry of entries) {
+      const host = normalizeHost(typeof entry === "string" ? entry : entry?.host);
+      const url = typeof entry === "string" ? null : (entry?.url ?? entry?.endpoint ?? null);
+      if (!host || !url) continue;
+      const list = knownRoutes.get(host) ?? [];
+      if (!list.includes(url)) list.push(url);
+      knownRoutes.set(host, list);
+    }
+    if (knownRoutes.size === 0) fail(2, `${resolved} names no host/url route`);
+  }
   const out = resolve(readArg(argv, "out") ?? join(ROOT, "data/host-liveness", `${new Date().toISOString().slice(0, 10)}.json`));
-  const snapshot = await probeSnapshot(hosts, { sample: sample === 0 ? 0 : sample, concurrency, timeoutMs });
+  const snapshot = await probeSnapshot(hosts, {
+    sample: sample === 0 ? 0 : sample,
+    concurrency,
+    timeoutMs,
+    ...(knownRoutes ? { knownRoutes } : {}),
+  });
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(snapshot, null, 2)}\n`);
   const states = snapshot.summary.states;
   console.log(
     `atlas-probe: probed ${hosts.length} host(s), ${snapshot.summary.resourcesProbed} resource(s); ` +
-      `states live ${states.live} · discovery-only ${states["discovery-only"]} · discovery-unprobed ${states["discovery-unprobed"]} · ` +
+      `states live ${states.live} · deployment-disabled ${states["deployment-disabled"]} · non-x402-402 ${states["non-x402-402"]} · ` +
+      `discovery-only ${states["discovery-only"]} · discovery-unprobed ${states["discovery-unprobed"]} · ` +
       `dead ${states.dead} · unknown ${states.unknown}; wrote ${out}`,
   );
 }

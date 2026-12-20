@@ -1,6 +1,6 @@
 {
   "schema": "paystage-host-state-fixture/v1",
-  "note": "One case per done-when clause of #1379: a root-404 host with a 402 resource is live with its resource count, a discovery file whose resources all 404/405 is discovery-only and not live, and a root-404 host with no discovery file stays dead. The last cases pin the not-live and unprobed classes so a discovery file alone cannot become live. The #1404 cases pin the host payee record: zero payTo labelled, one payee with its sample count, multiPayee only on a second distinct payTo across routes, and never from one route.",
+  "note": "One case per done-when clause of #1379: a root-404 host with a 402 resource is live with its resource count, a discovery file whose resources all 404/405 is discovery-only and not live, and a root-404 host with no discovery file stays dead. The last cases pin the not-live and unprobed classes so a discovery file alone cannot become live. The #1404 cases pin the host payee record: zero payTo labelled, one payee with its sample count, multiPayee only on a second distinct payTo across routes, and never from one route. The #1751 cases pin the 402 class: a Vercel DEPLOYMENT_DISABLED wall and a quota wall are never live, a 402 with a challenge is a seller even with no discovery file (manifestless), and a legacy row with only a status is not downgraded.",
   "cases": [
     {
       "name": "a root-404 host with a 402 resource is live with its resource count",
@@ -306,6 +306,119 @@
         "sampleCount": 1,
         "multiPayee": false,
         "zeroPayToRoutes": 0
+      }
+    },
+    {
+      "name": "a Vercel DEPLOYMENT_DISABLED 402 with no challenge is deployment-disabled, not a paid seller",
+      "input": {
+        "host": "disabled.vercel.app",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 2,
+        "resources": [
+          {
+            "url": "https://disabled.vercel.app/api/extract",
+            "status": 402,
+            "paymentChallenge": false,
+            "xVercelError": "DEPLOYMENT_DISABLED"
+          },
+          {
+            "url": "https://disabled.vercel.app/missing",
+            "status": 404
+          }
+        ]
+      },
+      "expect": {
+        "state": "deployment-disabled",
+        "live": false,
+        "resourceCount": 0,
+        "wallCount": 1,
+        "challengeState": "deployment_disabled"
+      }
+    },
+    {
+      "name": "a quota/trial 402 with no challenge and no Vercel marker is non-x402-402, not a paid seller",
+      "input": {
+        "host": "quota.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://quota.example/v1/run",
+            "status": 402,
+            "paymentChallenge": false,
+            "xVercelError": null
+          }
+        ]
+      },
+      "expect": {
+        "state": "non-x402-402",
+        "live": false,
+        "resourceCount": 0,
+        "wallCount": 1,
+        "challengeState": "non_x402_402"
+      }
+    },
+    {
+      "name": "a 402 with a challenge and no discovery file is a live manifestless seller, not dead",
+      "input": {
+        "host": "manifestless.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://manifestless.example/paid",
+            "status": 402,
+            "paymentChallenge": true,
+            "payTo": "0x1111111111111111111111111111111111111111",
+            "payees": [
+              "0x1111111111111111111111111111111111111111"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 1,
+        "manifestless": true,
+        "manifestState": "absent"
+      }
+    },
+    {
+      "name": "a legacy 402 row with only a status is not downgraded to a wall",
+      "input": {
+        "host": "legacy.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://legacy.example/a",
+            "status": 402
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 1
+      }
+    },
+    {
+      "name": "a root 402 that is a Vercel disabled deployment is not a live root",
+      "input": {
+        "host": "root-disabled.vercel.app",
+        "rootStatus": 402,
+        "discoveryStatus": 402,
+        "xVercelError": "DEPLOYMENT_DISABLED"
+      },
+      "expect": {
+        "state": "deployment-disabled",
+        "live": false,
+        "challengeState": "deployment_disabled"
       }
     }
   ]

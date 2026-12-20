@@ -2941,6 +2941,13 @@ html {
   background: color-mix(in srgb, var(--lp-amber) 8%, var(--lp-panel));
 }
 
+.bs-liveness-state-deployment-disabled,
+.bs-liveness-state-non-x402-402 {
+  color: var(--lp-amber);
+  border-color: color-mix(in srgb, var(--lp-amber) 45%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-amber) 10%, var(--lp-panel));
+}
+
 .bs-liveness-state-dead {
   color: var(--lp-red);
   border-color: color-mix(in srgb, var(--lp-red) 36%, var(--lp-line));

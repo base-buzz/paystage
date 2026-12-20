@@ -68,14 +68,27 @@ export function recordRoute402({ url, method = null, status = null, headers = nu
     zeroPayTo: false,
     challengeVersion: null,
     challengeSource: null,
+    /**
+     * A 402 with no payment challenge is not a paid seller (2026-12-20, R672): the Vercel
+     * `DEPLOYMENT_DISABLED` wall and the quota/trial walls answer 402 with no `PAYMENT-REQUIRED`, no
+     * accepts and no payee. `paymentChallenge` is true only when this response carried one, and the
+     * header error is kept beside it so the wall can be named rather than guessed.
+     */
+    paymentChallenge: false,
+    xVercelError: null,
   };
   if (base.status !== 402) return base;
 
+  const headerMap = headersLike(headers);
   const parsed = readChallenge({
     body: typeof body === "string" ? body : "",
-    headers: headersLike(headers),
+    headers: headerMap,
   });
+  const paymentRequiredHeader = headerMap?.get("payment-required") ?? headerMap?.get("x-payment-required") ?? null;
   const accepts = Array.isArray(parsed?.accepts) ? parsed.accepts : [];
+  const paymentChallenge =
+    (typeof paymentRequiredHeader === "string" && paymentRequiredHeader.trim() !== "") || accepts.length > 0;
+  const xVercelError = headerMap?.get("x-vercel-error") ?? null;
   const valid = [];
   let zeroPayTo = false;
   for (const accept of accepts) {
@@ -93,6 +106,8 @@ export function recordRoute402({ url, method = null, status = null, headers = nu
     zeroPayTo,
     challengeVersion: parsed?.version ?? null,
     challengeSource: parsed?.source ?? null,
+    paymentChallenge,
+    xVercelError: typeof xVercelError === "string" && xVercelError.trim() !== "" ? xVercelError.trim() : null,
   };
 }
 
