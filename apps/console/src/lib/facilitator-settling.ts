@@ -6,16 +6,18 @@
  * facilitator disclosure rows (#584) to the committed on-chain attribution capture (#673) and returns,
  * for every facilitator, either:
  *
- *  - **`observed`** — the committed capture recorded at least one USDC transfer *settled by* that
- *    facilitator's mapped settler address(es), so the address(es) from the same committed map are shown;
+ *  - **`observed`** — the committed capture recorded at least one USDC transfer whose transaction
+ *    sender (`tx.from`, the EIP-3009 submitter) is that facilitator's mapped settler address, so
+ *    the address(es) from the same committed map are shown;
  *  - **`unattributed`** — no settlement for that facilitator in the capture, so **no address is shown**.
  *    The published string is `unattributed — no settlement observed`, never a sourced address that the
  *    capture did not observe and never a guess.
  *
- * **Which address this is (#946).** A settlement carries three addresses: the payer, the `payTo` that
- * receives the money, and — on Solana — the fee sponsor. The address shown here is the
- * **payer-of-record** the facilitator settles *from* (the USDC `Transfer` topic `from` in the capture);
- * it is not the seller's `payTo` and it is not the fee sponsor. The page says so beside the column.
+ * **Which address this is (#946, #1698).** A settlement carries three addresses: the buyer (`Transfer`
+ * `from`), the `payTo` that receives the money, and — on Solana — the fee sponsor. The address shown
+ * here is the **transaction sender** (`tx.from`, the EIP-3009 submitter): the facilitator's mapped
+ * settler address that submitted the transfer. It is not the buyer's `Transfer.from`, not the
+ * seller's `payTo` and not the fee sponsor. The page says so beside the column.
  *
  * **One wording, one place.** The labels and the no-settlement sentence are constants here, and every
  * surface that lists facilitators imports them. `settlingProblems` is the guard the test runs: it fails
@@ -46,7 +48,7 @@ export const NO_OBSERVED_SETTLEMENT = "unattributed — no settlement observed";
  * page must say which one it shows.
  */
 export const SETTLING_ADDRESS_KIND =
-  "the payer-of-record the facilitator settles from — the USDC Transfer's `from` address, not the seller's payTo and not the fee sponsor";
+  "the transaction sender (`tx.from`, the EIP-3009 submitter) the facilitator settles through — the facilitator's mapped settler address, not the buyer's USDC Transfer `from`, not the seller's payTo and not the fee sponsor";
 
 /** How `observed` is decided, with the capture and its window, so the label can be re-checked. */
 export function observedDefinition(): string {
@@ -54,8 +56,9 @@ export function observedDefinition(): string {
   return (
     `observed means the committed capture ${capture.path} (read ${capture.readOn}, window ` +
     `${capture.from ?? "unrecorded"} to ${capture.to ?? "unrecorded"}) recorded at least one USDC transfer ` +
-    `settled by this facilitator's mapped settler address. It is not a count of HTTP calls, not a claim ` +
-    `that every listed address carried a transfer, and not a census of the market.`
+    `whose transaction sender (\`tx.from\`, the EIP-3009 submitter) is this facilitator's mapped settler ` +
+    `address. It is not a count of HTTP calls, not a claim that every listed address carried a transfer, ` +
+    `and not a census of the market.`
   );
 }
 
@@ -127,23 +130,37 @@ function capture(): ReturnType<typeof attributionCapture> {
   return attributionCapture();
 }
 
+/** The disclosure table's display names that differ from the attribution map's operator labels. */
+const OPERATOR_ALIASES: Record<string, string> = {
+  "coinbase cdp": "coinbase",
+  ultravioleta: "ultravioletadao",
+};
+
+function normalizeOperator(operator: string): string {
+  const key = operator.trim().toLowerCase();
+  return OPERATOR_ALIASES[key] ?? key;
+}
+
 function activityByOperator(): Map<string, ActivityRow> {
   const file = ATTRIBUTION as unknown as {
+    split?: ActivityRow[];
     facilitatorActivity?: { perOperator?: ActivityRow[] };
   };
   const map = new Map<string, ActivityRow>();
-  for (const row of file.facilitatorActivity?.perOperator ?? []) {
-    map.set(row.operator.trim().toLowerCase(), row);
+  const rows = file.split ?? file.facilitatorActivity?.perOperator ?? [];
+  for (const row of rows) {
+    map.set(normalizeOperator(row.operator), row);
   }
   return map;
 }
 
 function activityFor(operator: string): ActivityRow | null {
-  return activityByOperator().get(operator.trim().toLowerCase()) ?? null;
+  return activityByOperator().get(normalizeOperator(operator)) ?? null;
 }
 
 function entriesFor(operator: string): SettlingEntry[] {
-  return capture().entries.filter((entry) => entry.operator.trim().toLowerCase() === operator.trim().toLowerCase());
+  const wanted = normalizeOperator(operator);
+  return capture().entries.filter((entry) => normalizeOperator(entry.operator) === wanted);
 }
 
 /**
