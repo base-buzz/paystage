@@ -215,7 +215,22 @@ export interface BeforePayloadSource {
       addresses: number;
       payers7d: number;
       attributedTransfers7d: number;
+      attributedUsdc: number;
+      attributedPct: number;
+      selfSettledTransfers7d: number;
+      selfSettledUsdc: number;
+      selfSettledPct: number;
+      unattributedTransfers7d: number;
+      unattributedUsdc: number;
       unattributedPct: number;
+      unattributedShareOfUsdcPct: number;
+      operators: Array<{
+        operator: string;
+        transfers7d: number;
+        usdc: number;
+        shareOfTransfersPct: number;
+        shareOfUsdcPct: number;
+      }>;
     };
     note: string;
   };
@@ -565,7 +580,7 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (!(sellerAgreement >= 90)) problems.push(`parity sellers agreement ${sellerAgreement.toFixed(1)}% is below 90%`);
   if (!(volumeAgreement >= 75)) problems.push(`parity volume agreement ${volumeAgreement.toFixed(1)}% is below 75%`);
 
-  // R492 — facilitator shares swing; our attribution is 100% unattributed.
+  // R492 / #1698 — facilitator shares swing; our tx-sender join is the second line, not 100% unattributed.
   if (!isDate(facilitators.measuredOn)) problems.push("facilitator block has no measuredOn date");
   if (!isIsoDateTime(facilitators.live.readAt)) problems.push("facilitator live split has no read timestamp");
   if (facilitators.live.windowDays !== 30) problems.push("facilitator live split is not a 30-day window");
@@ -587,17 +602,19 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (Math.abs(facilitators.reports.dec2026.coinbasePct - facilitators.reports.nov2026.coinbasePct) < 30) {
     problems.push("facilitator coinbase swing is not documented");
   }
-  if (facilitators.ourAttribution.attributedTransfers7d !== 0) {
-    problems.push("our facilitator attribution claims attributed transfers");
+  const ours = facilitators.ourAttribution;
+  if (!isDate(ours.readOn)) problems.push("our attribution block has no readOn date");
+  if (!(ours.transfers7d > 0) || !(ours.usdc > 0)) problems.push("our facilitator attribution totals are not positive");
+  if (!(ours.attributedTransfers7d > 0)) problems.push("our facilitator attribution claims no attributed transfers");
+  if (ours.attributedTransfers7d + ours.selfSettledTransfers7d + ours.unattributedTransfers7d !== ours.transfers7d) {
+    problems.push("our facilitator attribution buckets do not add up to transfers7d");
   }
-  if (facilitators.ourAttribution.unattributedPct !== 100) {
-    problems.push("our facilitator attribution is not 100% unattributed");
-  }
-  if (!(facilitators.ourAttribution.transfers7d > 0) || !(facilitators.ourAttribution.usdc > 0)) {
-    problems.push("our facilitator attribution totals are not positive");
-  }
-  if (!/not a trend/i.test(facilitators.note) || !/100% unattributed/i.test(facilitators.note)) {
-    problems.push("facilitator note does not state no-trend and 100% unattributed");
+  const usdcSum = ours.attributedUsdc + ours.selfSettledUsdc + ours.unattributedUsdc;
+  if (Math.abs(usdcSum - ours.usdc) > 0.01) problems.push("our facilitator attribution USDC buckets do not add up to usdc");
+  const shareSum = ours.attributedPct + ours.selfSettledPct + ours.unattributedPct;
+  if (Math.abs(shareSum - 100) > 0.2) problems.push(`our facilitator attribution shares add to ${shareSum}%`);
+  if (!/not a trend/i.test(facilitators.note) || !/single-source/i.test(facilitators.note)) {
+    problems.push("facilitator note does not state no-trend and single-source");
   }
 
   const deny = safety.denyListCoverage;

@@ -55,6 +55,8 @@ export interface SchedulerRead {
   newestHour: string | null;
   generatedAt: string | null;
   sessionCount: number | null;
+  /** The TM snapshot's loop mirror, used when the Worker cannot reach the loop API. */
+  mirror?: { at: string | null; rows: number | null; states: Record<string, number> | null } | null;
 }
 
 export interface OldestClaimRead {
@@ -165,8 +167,15 @@ export async function readCanary(): Promise<CanaryRead> {
   }
 }
 
-export function summariseScheduler(read: LoopTelemetryRead): SchedulerRead {
-  if (!read.ok) return { state: read.reason, newestHour: null, generatedAt: null, sessionCount: null };
+export function summariseScheduler(
+  read: LoopTelemetryRead,
+  mirror: { at: string | null; rows: number | null; states: Record<string, number> | null } | null = null,
+): SchedulerRead {
+  if (!read.ok) {
+    // The loop API tunnel was retired (#1639); the TM snapshot's loop mirror is the reachable source.
+    if (mirror && mirror.at) return { state: "ok", newestHour: mirror.at, generatedAt: mirror.at, sessionCount: null, mirror };
+    return { state: read.reason, newestHour: null, generatedAt: null, sessionCount: null };
+  }
   const dated = read.hours
     .map((row) => ({ row, at: Date.parse(row.hour) }))
     .filter((entry) => Number.isFinite(entry.at))
@@ -230,7 +239,7 @@ export async function readMachine(now: number = Date.now()): Promise<MachineData
         "no deploy ledger is reachable from the Worker: `docs/state/deploys.jsonl` is a file on the host and there is no `deploys` table, so the other hosts have no sha here. This console's own build stamp is above.",
     },
     canary,
-    scheduler: summariseScheduler(loop),
+    scheduler: summariseScheduler(loop, telemetryManager.snapshot?.loop ?? null),
     mergeHealth: MACHINE_MERGE_HEALTH,
     oldestClaim: summariseOldestClaim(loop),
     telemetryManager,

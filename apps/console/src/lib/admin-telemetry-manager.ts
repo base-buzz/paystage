@@ -87,6 +87,121 @@ export interface TelemetryManagerTrafficSummary {
   error: string | null;
 }
 
+export interface TelemetryManagerRouteModel {
+  provider: string | null;
+  model: string | null;
+  keyEnv: string | null;
+}
+
+export interface TelemetryManagerRoutingRole {
+  role: string;
+  models: TelemetryManagerRouteModel[];
+}
+
+/** Per-role routing preferences cached from `loop.model_routing_config` (Section B, 2026-12-19). */
+export interface TelemetryManagerModelRouting {
+  syncedAt: string | null;
+  roles: TelemetryManagerRoutingRole[] | null;
+}
+
+export interface TelemetryManagerScorecardLane {
+  role: string;
+  provider: string;
+  model: string;
+  started: number | null;
+  merged: number | null;
+  firstPassMerged: number | null;
+  ciBounced: number | null;
+  parked: number | null;
+  avgSteps: number | null;
+  avgWallMin: number | null;
+  failuresInfra: number | null;
+  failuresCapability: number | null;
+  failuresUnknown: number | null;
+  stepLatencyMsMedian: number | null;
+  stallRate: number | null;
+}
+
+export interface TelemetryManagerScorecardKey {
+  keyEnv: string;
+  account: string | null;
+  provider: string | null;
+  model: string | null;
+  probes: number | null;
+  healthy: number | null;
+  healthyPct24h: number | null;
+  cooldowns24h: number | null;
+  mergedRowsPerKey24h: number | null;
+}
+
+/** The TM v2 model scorecard (Section B, 2026-12-19): per-route and per-key lane performance, absent = null. */
+export interface TelemetryManagerModelScorecard {
+  at: string | null;
+  windowHours: number | null;
+  lanes: TelemetryManagerScorecardLane[] | null;
+  keys: TelemetryManagerScorecardKey[] | null;
+}
+
+export interface TelemetryManagerRouteChoice {
+  role: string;
+  hold: boolean;
+  reason: string | null;
+  account: string | null;
+  free: boolean | null;
+  provider: string | null;
+  model: string | null;
+  modelRoute: string | null;
+  keyEnv: string | null;
+}
+
+export interface TelemetryManagerRouterEndpoint {
+  name: string;
+  provider: string | null;
+  model: string | null;
+  keyEnv: string | null;
+  state: string | null;
+  cooling: boolean | null;
+  cooldownUntil: string | null;
+  usable: boolean | null;
+  lastProbeAt: string | null;
+  latencyMs: number | null;
+  lastError: string | null;
+  laneOnly: boolean | null;
+}
+
+/** The live routing model (2026-12-19): what each role chooses now, plus the endpoints and the free pool. */
+export interface TelemetryManagerRouterModel {
+  at: string | null;
+  error: string | null;
+  chosen: TelemetryManagerRouteChoice[] | null;
+  accounts: TelemetryManagerRouterEndpoint[] | null;
+  freePool: TelemetryManagerRouterEndpoint[] | null;
+}
+
+export interface TelemetryManagerEndpointProbe {
+  at: string | null;
+  account: string | null;
+  provider: string | null;
+  model: string | null;
+  status: number | null;
+  ms: number | null;
+  billingReason: string | null;
+}
+
+/** The latest live endpoint probe (Section B, 2026-12-19): one cheap call per configured (provider, model). */
+export interface TelemetryManagerModelEndpoints {
+  at: string | null;
+  targets: number | null;
+  results: TelemetryManagerEndpointProbe[] | null;
+}
+
+export interface TelemetryManagerLoopMirror {
+  at: string | null;
+  source: string | null;
+  rows: number | null;
+  states: Record<string, number> | null;
+}
+
 export interface TelemetryManagerSnapshot {
   generated_at: string | null;
   /** TM's own measurement time (`latest.json.at`), distinct from the Worker's read time. */
@@ -101,6 +216,13 @@ export interface TelemetryManagerSnapshot {
   scheduleHealth: TelemetryManagerScheduleHealth | null;
   traffic: TelemetryManagerTrafficSummary | null;
   sources: Record<string, unknown> | null;
+  /** The loop mirror (loop.items grouped by state) the host TM reads when the Worker cannot reach the loop API. */
+  loop: TelemetryManagerLoopMirror | null;
+  /** Model Router v2 / TM v2 scorecard / endpoint probe (Section B, 2026-12-19); null when not recorded. */
+  routerModel: TelemetryManagerRouterModel | null;
+  modelRouting: TelemetryManagerModelRouting | null;
+  modelScorecard: TelemetryManagerModelScorecard | null;
+  modelEndpoints: TelemetryManagerModelEndpoints | null;
 }
 
 export type TelemetryManagerReadState =
@@ -224,10 +346,188 @@ function parseScheduleHealth(value: unknown): TelemetryManagerScheduleHealth | n
   };
 }
 
+function parseRouterModel(value: unknown): TelemetryManagerRouterModel | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  let chosen: TelemetryManagerRouteChoice[] | null = null;
+  const rawChosen = asRecord(src.chosen);
+  if (rawChosen) {
+    chosen = [];
+    for (const [role, entry] of Object.entries(rawChosen)) {
+      const row = asRecord(entry);
+      if (!row) {
+        chosen.push({ role, hold: true, reason: "not recorded", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null });
+        continue;
+      }
+      chosen.push({
+        role,
+        hold: row.hold === true,
+        reason: textOrNull(row.reason),
+        account: textOrNull(row.account),
+        free: booleanOrNull(row.free),
+        provider: textOrNull(row.provider),
+        model: textOrNull(row.model),
+        modelRoute: textOrNull(row.modelRoute),
+        keyEnv: textOrNull(row.keyEnv),
+      });
+    }
+  }
+  const parseEndpoints = (value: unknown, free: boolean): TelemetryManagerRouterEndpoint[] | null => {
+    if (!Array.isArray(value)) return null;
+    const rows: TelemetryManagerRouterEndpoint[] = [];
+    for (const entry of value) {
+      const row = asRecord(entry);
+      if (!row) continue;
+      const name = textOrNull(row.name);
+      if (!name) continue;
+      rows.push({
+        name,
+        provider: textOrNull(row.provider),
+        model: textOrNull(row.model),
+        keyEnv: textOrNull(row.keyEnv),
+        state: textOrNull(row.state),
+        cooling: booleanOrNull(row.cooling),
+        cooldownUntil: isoOrNull(row.cooldownUntil),
+        usable: free ? booleanOrNull(row.usable) : null,
+        lastProbeAt: isoOrNull(row.lastProbeAt),
+        latencyMs: numberOrNull(row.latencyMs),
+        lastError: textOrNull(row.lastError),
+        laneOnly: booleanOrNull(row.laneOnly),
+      });
+    }
+    return rows;
+  };
+  return {
+    at: isoOrNull(src.at),
+    error: textOrNull(src.error),
+    chosen,
+    accounts: parseEndpoints(src.accounts, false),
+    freePool: parseEndpoints(src.freePool, true),
+  };
+}
+
+function parseModelRouting(value: unknown): TelemetryManagerModelRouting | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  const rawRoles = asRecord(src.roles);
+  const roles: TelemetryManagerRoutingRole[] = [];
+  if (rawRoles) {
+    for (const [role, models] of Object.entries(rawRoles)) {
+      if (!Array.isArray(models)) continue;
+      const list: TelemetryManagerRouteModel[] = [];
+      for (const entry of models) {
+        const row = asRecord(entry);
+        if (!row) continue;
+        const provider = textOrNull(row.provider);
+        const model = textOrNull(row.model);
+        if (!provider && !model) continue;
+        list.push({ provider, model, keyEnv: textOrNull(row.key_env ?? row.keyEnv) });
+      }
+      roles.push({ role, models: list });
+    }
+  }
+  roles.sort((a, b) => a.role.localeCompare(b.role));
+  return { syncedAt: isoOrNull(src.synced_at ?? src.syncedAt), roles: rawRoles ? roles : null };
+}
+
+function parseModelScorecard(value: unknown): TelemetryManagerModelScorecard | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  let lanes: TelemetryManagerScorecardLane[] | null = null;
+  if (Array.isArray(src.lanes)) {
+    lanes = [];
+    for (const entry of src.lanes) {
+      const row = asRecord(entry);
+      if (!row) continue;
+      const provider = textOrNull(row.provider);
+      const model = textOrNull(row.model);
+      if (!provider || !model) continue;
+      const failures = asRecord(row.failures);
+      lanes.push({
+        role: textOrNull(row.role) ?? "lane",
+        provider,
+        model,
+        started: numberOrNull(row.started),
+        merged: numberOrNull(row.merged),
+        firstPassMerged: numberOrNull(row.first_pass_merged ?? row.firstPassMerged),
+        ciBounced: numberOrNull(row.ci_bounced ?? row.ciBounced),
+        parked: numberOrNull(row.parked),
+        avgSteps: numberOrNull(row.avg_steps ?? row.avgSteps),
+        avgWallMin: numberOrNull(row.avg_wall_min ?? row.avgWallMin),
+        failuresInfra: numberOrNull(failures?.infra),
+        failuresCapability: numberOrNull(failures?.capability),
+        failuresUnknown: numberOrNull(failures?.unknown),
+        stepLatencyMsMedian: numberOrNull(row.step_latency_ms_median ?? row.stepLatencyMsMedian),
+        stallRate: numberOrNull(row.stall_rate ?? row.stallRate),
+      });
+    }
+  }
+  let keys: TelemetryManagerScorecardKey[] | null = null;
+  if (Array.isArray(src.keys)) {
+    keys = [];
+    for (const entry of src.keys) {
+      const row = asRecord(entry);
+      if (!row) continue;
+      const keyEnv = textOrNull(row.key_env ?? row.keyEnv);
+      if (!keyEnv) continue;
+      keys.push({
+        keyEnv,
+        account: textOrNull(row.account),
+        provider: textOrNull(row.provider),
+        model: textOrNull(row.model),
+        probes: numberOrNull(row.probes),
+        healthy: numberOrNull(row.healthy),
+        healthyPct24h: numberOrNull(row.healthy_pct_24h ?? row.healthyPct24h),
+        cooldowns24h: numberOrNull(row.cooldowns_24h ?? row.cooldowns24h),
+        mergedRowsPerKey24h: numberOrNull(row.merged_rows_per_key_24h ?? row.mergedRowsPerKey24h),
+      });
+    }
+  }
+  return { at: isoOrNull(src.at), windowHours: numberOrNull(src.window_hours ?? src.windowHours), lanes, keys };
+}
+
+function parseModelEndpoints(value: unknown): TelemetryManagerModelEndpoints | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  let results: TelemetryManagerEndpointProbe[] | null = null;
+  if (Array.isArray(src.results)) {
+    results = [];
+    for (const entry of src.results) {
+      const row = asRecord(entry);
+      if (!row) continue;
+      results.push({
+        at: isoOrNull(row.at),
+        account: textOrNull(row.account),
+        provider: textOrNull(row.provider),
+        model: textOrNull(row.model),
+        status: numberOrNull(row.status),
+        ms: numberOrNull(row.ms),
+        billingReason: textOrNull(row.billing_reason ?? row.billingReason),
+      });
+    }
+  }
+  return { at: isoOrNull(src.at), targets: numberOrNull(src.targets), results };
+}
+
 /**
  * Normalise either the #1647 snapshot or a raw `latest.json` payload. Absent fields become `null`; an absent
  * snapshot object itself returns `null` (the caller names the absence, it does not invent an empty snapshot).
  */
+function parseLoopMirror(value: unknown): TelemetryManagerLoopMirror | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  const rawStates = asRecord(src.states);
+  let states: Record<string, number> | null = null;
+  if (rawStates) {
+    states = {};
+    for (const [key, count] of Object.entries(rawStates)) {
+      const n = numberOrNull(count);
+      if (n !== null) states[key] = Math.trunc(n);
+    }
+  }
+  return { at: isoOrNull(src.at), source: textOrNull(src.source), rows: numberOrNull(src.rows), states };
+}
+
 export function parseTelemetryManagerSnapshot(
   raw: unknown,
   fallbackGeneratedAt: string | null = null,
@@ -249,6 +549,11 @@ export function parseTelemetryManagerSnapshot(
     scheduleHealth: parseScheduleHealth(record.scheduleHealth ?? record.schedule_health),
     traffic: traffic ? { ok: booleanOrNull(traffic.ok), at: isoOrNull(traffic.at), error: textOrNull(traffic.error) } : null,
     sources: asRecord(record.sources),
+    loop: parseLoopMirror(record.loop ?? metrics?.loop),
+    routerModel: parseRouterModel(record.routerModel ?? metrics?.routerModel),
+    modelRouting: parseModelRouting(record.modelRouting ?? metrics?.modelRouting),
+    modelScorecard: parseModelScorecard(record.modelScorecard ?? metrics?.modelScorecard),
+    modelEndpoints: parseModelEndpoints(record.modelEndpoints ?? metrics?.modelEndpoints),
   };
 }
 

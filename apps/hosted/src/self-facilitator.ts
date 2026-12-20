@@ -50,7 +50,7 @@ import type {
 import { ExactEvmScheme } from "@x402/evm/exact/facilitator";
 import { BatchSettlementEvmScheme } from "@x402/evm/batch-settlement/facilitator";
 import type { FacilitatorEvmSigner } from "@x402/evm";
-import { createPublicClient, createWalletClient, http } from "viem";
+import { createPublicClient, createWalletClient, fallback, http } from "viem";
 import { base, baseSepolia } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Chain } from "viem";
@@ -543,14 +543,47 @@ function normaliseReason(reason: string): FacilitatorReason {
 }
 
 /**
+ * Worker-reachable RPCs per network, in the order the public chain route already proved.
+ *
+ * Coinbase's public Base RPC (`mainnet.base.org`) refuses the Worker's egress while answering
+ * from a laptop (`routes/public-chain.ts`, 2026-12-15). The facilitator signer used viem's
+ * default `http()`, which is that host: every `eth_getCode` during signature verification
+ * failed, the exact scheme reported `failed_to_verify_signature`, and this adapter published it
+ * as `invalid_signature` — a payment that looked forged when the RPC was the fault.
+ */
+export const DEFAULT_RPC_URLS: Readonly<Record<string, readonly string[]>> = {
+  "eip155:8453": [
+    "https://base-rpc.publicnode.com",
+    "https://1rpc.io/base",
+    "https://mainnet.base.org",
+  ],
+  "eip155:84532": ["https://sepolia.base.org"],
+};
+
+/** The RPC URLs the signer will try: an explicit override verbatim, else the network's list. */
+export function rpcUrlsFor(network: string, override?: string): string[] {
+  const configured = override?.trim();
+  if (configured) return [configured];
+  const defaults = DEFAULT_RPC_URLS[network];
+  if (!defaults) throw new Error(`self-facilitator: no RPC configured for network ${network}`);
+  return [...defaults];
+}
+
+/**
  * Builds the gas-wallet signer from a private key. The key never leaves this function and is
  * never attached to the returned signer object.
  */
-export function signerFromPrivateKey(privateKey: string, network: string): FacilitatorEvmSigner {
+export function signerFromPrivateKey(
+  privateKey: string,
+  network: string,
+  rpcUrl?: string,
+): FacilitatorEvmSigner {
   const key = privateKey.trim().startsWith("0x") ? privateKey.trim() : `0x${privateKey.trim()}`;
   const account = privateKeyToAccount(key as `0x${string}`);
   const chain = chainForNetwork(network);
-  const transport = http();
+  const urls = rpcUrlsFor(network, rpcUrl);
+  const transport =
+    urls.length === 1 ? http(urls[0]) : fallback(urls.map((url) => http(url)));
   const publicClient = createPublicClient({ chain, transport });
   const walletClient = createWalletClient({ account, chain, transport });
 

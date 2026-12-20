@@ -145,16 +145,34 @@ export function MachineView({ data }: { data: MachineData }) {
             id="machine-scheduler"
             title="Loop scheduler"
             meaning="The newest hourly rollup and how many operator sessions are live."
-            source="loop API /telemetry · hours[0], sessions"
-            meta={{ asOf: scheduler.generatedAt, window: "newest hourly rollup", n: scheduler.sessionCount, nLabel: "live sessions" }}
-            note="There is no scheduler-tick probe: the loop API exposes hourly rollups and live sessions, not a tick timestamp. The newest hourly row is the closest fact, and it is not the same as 'the scheduler ran at…'."
+            source={scheduler.mirror ? "Telemetry Manager snapshot · loop mirror (loop.items by state)" : "loop API /telemetry · hours[0], sessions"}
+            meta={{
+              asOf: scheduler.generatedAt,
+              window: scheduler.mirror ? "latest loop mirror" : "newest hourly rollup",
+              n: scheduler.mirror ? scheduler.mirror.rows : scheduler.sessionCount,
+              nLabel: scheduler.mirror ? "rows" : "live sessions",
+            }}
+            note={scheduler.mirror
+              ? "The loop API tunnel was retired, so this is the TM snapshot's loop mirror: the newest snapshot time and the row count, with the state split below. No scheduler tick is reported."
+              : "There is no scheduler-tick probe: the loop API exposes hourly rollups and live sessions, not a tick timestamp. The newest hourly row is the closest fact, and it is not the same as 'the scheduler ran at…'."
+            }
           >
             <FigureGrid>
               <Figure
                 value={scheduler.newestHour ? formatNzt(scheduler.newestHour) : "not reported"}
-                label="newest hourly rollup the loop API reported"
+                label={scheduler.mirror ? "newest loop mirror (TM snapshot)" : "newest hourly rollup the loop API reported"}
               />
-              <Figure value={scheduler.sessionCount === null ? "not reported" : formatInteger(scheduler.sessionCount)} label="live sessions" />
+              {scheduler.mirror ? (
+                <Figure
+                  value={scheduler.mirror.rows === null ? "not reported" : formatInteger(scheduler.mirror.rows)}
+                  label={`rows · ${Object.entries(scheduler.mirror.states ?? {})
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([state, n]) => `${state} ${formatInteger(n)}`)
+                    .join(" · ") || "no states recorded"}`}
+                />
+              ) : (
+                <Figure value={scheduler.sessionCount === null ? "not reported" : formatInteger(scheduler.sessionCount)} label="live sessions" />
+              )}
             </FigureGrid>
           </Panel>
         )}

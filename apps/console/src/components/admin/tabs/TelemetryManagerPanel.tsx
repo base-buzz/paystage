@@ -42,6 +42,22 @@ function healthLabel(source: TelemetryManagerScheduleSource): "healthy" | "unhea
   return source.healthy ? "healthy" : "unhealthy";
 }
 
+function countLabel(value: number | null): string {
+  return value === null ? "not recorded" : formatInteger(value);
+}
+
+function numericLabel(value: number | null, suffix = ""): string {
+  return value === null ? "not recorded" : `${formatInteger(value)}${suffix}`;
+}
+
+function decimalLabel(value: number | null, digits = 1): string {
+  return value === null ? "not recorded" : `${value.toFixed(digits)}`;
+}
+
+function percentLabel(value: number | null): string {
+  return value === null ? "not recorded" : `${value.toFixed(1)}%`;
+}
+
 export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryManagerRead }) {
   if (telemetry.state !== "ok") return null;
   const { snapshot: snap, source } = telemetry;
@@ -67,6 +83,10 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
   const approvalsValue = numericValue(snap.sessions_waiting_approval, formatInteger);
 
   const schedule = snap.scheduleHealth;
+  const routerModel = snap.routerModel;
+  const routing = snap.modelRouting;
+  const scorecard = snap.modelScorecard;
+  const endpoints = snap.modelEndpoints;
 
   return (
     <>
@@ -271,6 +291,233 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
               </div>
             )}
           </>
+        )}
+      </Panel>
+
+      <Panel
+        id="machine-tm-model-router"
+        title="Model router"
+        meaning="What each role chooses now (from the Model Router's live state and the free pool), the endpoints behind it, and the per-role preference order."
+        source={`Telemetry Manager · docs/state/model-routing-config.json · modelRouting · ${pathLabel}`}
+        meta={{
+          asOf: routing?.syncedAt ?? snap.at,
+          window: "current routing preferences",
+          n: routing?.roles?.length ?? null,
+          nLabel: "roles",
+        }}
+        note="Only environment-variable names are stored, never a key value. CoS and review ignore preferences and stay on account-1. A free-pool endpoint (RunComputer) is used before any preference or account."
+      >
+        {routerModel === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            The live routing choice was not recorded in this snapshot.
+          </p>
+        ) : routerModel.error ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            The live routing choice could not be computed: {routerModel.error}
+          </p>
+        ) : (
+          <>
+            {routerModel.chosen === null ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                The per-role choice was not recorded.
+              </p>
+            ) : (
+              <div className="admin-tm-sources" data-tm-router-chosen>
+                {routerModel.chosen.map((choice) => (
+                  <dl key={choice.role} className="admin-dl admin-tm-dl" data-tm-router-role={choice.role}>
+                    <dt>Role</dt>
+                    <dd>{choice.role}</dd>
+                    <dt>Chosen now</dt>
+                    <dd>
+                      {choice.hold
+                        ? `hold — ${choice.reason ?? "no usable route"}`
+                        : `${choice.modelRoute ?? `${choice.provider ?? "?"}/${choice.model ?? "?"}`}${choice.account ? ` (${choice.account})` : ""}`}
+                    </dd>
+                  </dl>
+                ))}
+              </div>
+            )}
+            <AdminTable head={["Endpoint", "Model", "State", "Free pool", "Cooldown until"]}>
+              {(routerModel.freePool ?? []).map((endpoint) => (
+                <tr key={`free-${endpoint.name}`} data-tm-router-endpoint={`free:${endpoint.name}`}>
+                  <TextCell label="Endpoint" value={endpoint.name} mono />
+                  <TextCell label="Model" value={endpoint.model ?? "not recorded"} mono />
+                  <TextCell label="State" value={endpoint.usable === true ? "usable" : endpoint.cooling ? "cooling" : endpoint.state ?? "not recorded"} />
+                  <TextCell label="Free pool" value="yes" />
+                  <TextCell label="Cooldown until" value={endpoint.cooldownUntil ?? "—"} />
+                </tr>
+              ))}
+              {(routerModel.accounts ?? []).map((account) => (
+                <tr key={`acct-${account.name}`} data-tm-router-endpoint={account.name}>
+                  <TextCell label="Endpoint" value={account.name} mono />
+                  <TextCell label="Model" value={account.model ?? "not recorded"} mono />
+                  <TextCell label="State" value={account.cooling ? "cooling" : "usable"} />
+                  <TextCell label="Free pool" value="no" />
+                  <TextCell label="Cooldown until" value={account.cooldownUntil ?? "—"} />
+                </tr>
+              ))}
+            </AdminTable>
+          </>
+        )}
+        {routing === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            The routing preferences were not recorded in this snapshot.
+          </p>
+        ) : routing.roles === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            Role preferences were not recorded in this snapshot.
+          </p>
+        ) : routing.roles.length === 0 ? (
+          <p className="admin-meta" data-count-state="zero" style={{ margin: 0 }}>
+            No role preferences were recorded (measured zero); the Model Router falls back to roles in docs/state/model-router.json.
+          </p>
+        ) : (
+          <div className="admin-tm-sources" data-tm-model-routing>
+            {routing.roles.map((roleRow) => (
+              <dl key={roleRow.role} className="admin-dl admin-tm-dl" data-tm-routing-role={roleRow.role}>
+                <dt>Role</dt>
+                <dd>{roleRow.role}</dd>
+                <dt>Order</dt>
+                <dd>
+                  {roleRow.models.length === 0
+                    ? "not recorded"
+                    : roleRow.models
+                        .map((m) => `${m.provider ?? "?"}/${m.model ?? "?"} (${m.keyEnv ?? "?"})`)
+                        .join(" → ")}
+                </dd>
+              </dl>
+            ))}
+          </div>
+        )}
+      </Panel>
+
+      <Panel
+        id="machine-tm-model-scorecard"
+        wide
+        title="Model scorecard (24h)"
+        meaning="Per (provider, model, role) lane performance from the loop store: started, merged, first-pass merges, bounces, parked, wall time, steps, failure split (infra vs capability) and stall rate; then per-key headroom from the endpoint probes."
+        source={`Telemetry Manager · docs/state/telemetry/model-scorecard.json · modelScorecard · ${pathLabel}`}
+        meta={{
+          asOf: scorecard?.at ?? snap.at,
+          window: `${scorecard?.windowHours ?? "not recorded"}h`,
+          n: scorecard?.lanes?.length ?? null,
+          nLabel: "routes",
+        }}
+        note="An absent field is not recorded, never 0. Median step latency stays not recorded until lane logs carry timestamps."
+      >
+        {scorecard === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            The model scorecard was not recorded in this snapshot.
+          </p>
+        ) : (
+          <>
+            {scorecard.lanes === null ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                Route rows were not recorded in this snapshot.
+              </p>
+            ) : scorecard.lanes.length === 0 ? (
+              <p className="admin-meta" data-count-state="zero" style={{ margin: 0 }}>
+                No routes were scored in this window (measured zero).
+              </p>
+            ) : (
+              <AdminTable
+                head={[
+                  "Route",
+                  "Started",
+                  "Merged",
+                  "First pass",
+                  "Bounced",
+                  "Parked",
+                  "Avg wall (min)",
+                  "Avg steps",
+                  "Infra fail",
+                  "Capability fail",
+                  "Step latency (ms)",
+                  "Stall rate",
+                ]}
+                numeric={["Started", "Merged", "First pass", "Bounced", "Parked", "Avg wall (min)", "Avg steps", "Infra fail", "Capability fail", "Step latency (ms)", "Stall rate"]}
+              >
+                {scorecard.lanes.map((lane, index) => (
+                  <tr key={`${lane.role}-${lane.provider}-${lane.model}-${index}`} data-tm-scorecard-route={`${lane.provider}/${lane.model}`}>
+                    <TextCell label="Route" value={`${lane.provider}/${lane.model}`} mono />
+                    <TextCell label="Started" value={countLabel(lane.started)} num />
+                    <TextCell label="Merged" value={countLabel(lane.merged)} num />
+                    <TextCell label="First pass" value={countLabel(lane.firstPassMerged)} num />
+                    <TextCell label="Bounced" value={countLabel(lane.ciBounced)} num />
+                    <TextCell label="Parked" value={countLabel(lane.parked)} num />
+                    <TextCell label="Avg wall (min)" value={decimalLabel(lane.avgWallMin, 2)} num />
+                    <TextCell label="Avg steps" value={decimalLabel(lane.avgSteps, 1)} num />
+                    <TextCell label="Infra fail" value={countLabel(lane.failuresInfra)} num />
+                    <TextCell label="Capability fail" value={countLabel(lane.failuresCapability)} num />
+                    <TextCell label="Step latency (ms)" value={countLabel(lane.stepLatencyMsMedian)} num />
+                    <TextCell label="Stall rate" value={lane.stallRate === null ? "not recorded" : `${(lane.stallRate * 100).toFixed(1)}%`} num />
+                  </tr>
+                ))}
+              </AdminTable>
+            )}
+            {scorecard.keys === null ? null : scorecard.keys.length === 0 ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                No endpoint probes were recorded for the keys (measured zero).
+              </p>
+            ) : (
+              <AdminTable
+                head={["Key", "Account", "24h healthy", "Cooldowns 24h", "Merged rows 24h"]}
+                numeric={["Cooldowns 24h", "Merged rows 24h"]}
+              >
+                {scorecard.keys.map((key) => (
+                  <tr key={key.keyEnv} data-tm-scorecard-key={key.keyEnv}>
+                    <TextCell label="Key" value={key.keyEnv} mono />
+                    <TextCell label="Account" value={key.account ?? "not recorded"} />
+                    <TextCell label="24h healthy" value={percentLabel(key.healthyPct24h)} num />
+                    <TextCell label="Cooldowns 24h" value={countLabel(key.cooldowns24h)} num />
+                    <TextCell label="Merged rows 24h" value={countLabel(key.mergedRowsPerKey24h)} num />
+                  </tr>
+                ))}
+              </AdminTable>
+            )}
+          </>
+        )}
+      </Panel>
+
+      <Panel
+        id="machine-tm-model-endpoints"
+        wide
+        title="Endpoint probes"
+        meaning="The latest live probe of each configured (provider, model): one cheap call, with HTTP status, latency and the provider's billing reason."
+        source={`Telemetry Manager · docs/state/telemetry/model-endpoints.json · modelEndpoints · ${pathLabel}`}
+        meta={{
+          asOf: endpoints?.at ?? snap.at,
+          window: "latest probe",
+          n: endpoints?.targets ?? endpoints?.results?.length ?? null,
+          nLabel: "targets",
+        }}
+        note="A 402/429 here is the account being at its limit or out of balance; 200 is the endpoint answering."
+      >
+        {endpoints === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            The endpoint probes were not recorded in this snapshot.
+          </p>
+        ) : endpoints.results === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            Endpoint probe results were not recorded in this snapshot.
+          </p>
+        ) : endpoints.results.length === 0 ? (
+          <p className="admin-meta" data-count-state="zero" style={{ margin: 0 }}>
+            No endpoint was probed yet (measured zero).
+          </p>
+        ) : (
+          <AdminTable head={["Account", "Model", "HTTP", "Latency (ms)", "Billing reason", "Probed"]} numeric={["Latency (ms)"]}>
+            {endpoints.results.map((probe, index) => (
+              <tr key={`${probe.account ?? "probe"}-${probe.model ?? index}`} data-tm-endpoint={probe.account ?? ""}>
+                <TextCell label="Account" value={probe.account ?? "not recorded"} mono />
+                <TextCell label="Model" value={probe.model ?? "not recorded"} mono />
+                <TextCell label="HTTP" value={probe.status === null ? "not recorded" : String(probe.status)} />
+                <TextCell label="Latency (ms)" value={probe.ms === null ? "not recorded" : formatInteger(probe.ms)} num />
+                <TextCell label="Billing reason" value={probe.billingReason ?? "—"} />
+                <TextCell label="Probed" value={probe.at ?? "not recorded"} />
+              </tr>
+            ))}
+          </AdminTable>
         )}
       </Panel>
     </>

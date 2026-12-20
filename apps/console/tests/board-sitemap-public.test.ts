@@ -8,7 +8,7 @@ import { middleware } from "@/middleware";
  * #1159: every URL 402board.com puts in its sitemap answers an anonymous request.
  *
  * The board and the private Sift dashboard share the path `/sellers` on one Worker, told apart by Host.
- * On 402board.com it is the public seller table; on admin.paystage.xyz, paystage.xyz and sift402.com it is
+ * On 402board.com it is the public seller table; on admin.paystage.xyz and paystage.xyz it is
  * the operator dashboard and must stay closed. These tests pin both halves: a regression in either direction
  * is visible without a deployment, and a new board page that collides with a Sift path is caught here.
  */
@@ -65,11 +65,11 @@ describe("the 402board sitemap is public", () => {
     expect(res.headers.get("x-middleware-next")).toBe("1");
   });
 
-  it("still gates /sellers on the admin host, paystage.xyz and sift402.com", async () => {
+  it("still gates /sellers on the admin host and paystage.xyz", async () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
-    for (const host of ["admin.paystage.xyz", "paystage.xyz", "sift402.com"]) {
+    for (const host of ["admin.paystage.xyz", "paystage.xyz"]) {
       const res = await middleware(request("/sellers", host));
       expect(res.status, host).toBe(401);
       expect(await res.text(), host).toContain("Sift is private");

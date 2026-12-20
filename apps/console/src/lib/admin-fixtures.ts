@@ -549,6 +549,93 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
       },
       traffic: { ok: false, at: ANSWERED, error: "one zone fetch was refused" },
       sources: null,
+      loop: {
+        at: ANSWERED,
+        source: "loop.items",
+        rows: 1359,
+        states: { closed: 1047, blocked: 227, failed: 28, proposed: 5, queued: 26, pushed: 4, taken: 1, cancelled: 21 },
+      },
+      routerModel: {
+        at: ANSWERED,
+        error: null,
+        chosen: [
+          { role: "lane", hold: false, reason: null, account: "free", free: true, provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", modelRoute: "runcomputer/deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1" },
+          { role: "rm", hold: false, reason: null, account: "free", free: true, provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", modelRoute: "runcomputer/deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1" },
+          { role: "cos", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+          { role: "research", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+          { role: "review", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+        ],
+        accounts: [
+          { name: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY", state: null, cooling: true, cooldownUntil: ANSWERED, usable: null, lastProbeAt: null, latencyMs: null, lastError: "insufficient_balance", laneOnly: null },
+          { name: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY", state: null, cooling: false, cooldownUntil: null, usable: null, lastProbeAt: null, latencyMs: null, lastError: null, laneOnly: true },
+        ],
+        freePool: [
+          { name: "runcomputer-free", provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1", state: "enabled", cooling: false, cooldownUntil: null, usable: true, lastProbeAt: ANSWERED, latencyMs: 5813, lastError: null, laneOnly: null },
+        ],
+      },
+      modelRouting: {
+        syncedAt: ANSWERED,
+        roles: [
+          { role: "cos", models: [{ provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY" }] },
+          { role: "lane", models: [
+            { provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY" },
+            { provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN2_API_KEY" },
+          ] },
+          { role: "review", models: [{ provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY" }] },
+        ],
+      },
+      modelScorecard: {
+        at: ANSWERED,
+        windowHours: 24,
+        lanes: [
+          {
+            role: "lane",
+            provider: "opengateway",
+            model: "deepseek/deepseek-v4.1-flash-eco",
+            started: 118,
+            merged: 68,
+            firstPassMerged: 34,
+            ciBounced: 0,
+            parked: 30,
+            avgSteps: 290.7,
+            avgWallMin: 59.15,
+            failuresInfra: 0,
+            failuresCapability: 0,
+            failuresUnknown: 30,
+            stepLatencyMsMedian: null,
+            stallRate: 0.025,
+          },
+          {
+            role: "lane",
+            provider: "open-design-ai",
+            model: "deepseek-v4.1-flash-1214",
+            started: 32,
+            merged: 20,
+            firstPassMerged: 2,
+            ciBounced: 0,
+            parked: 12,
+            avgSteps: null,
+            avgWallMin: 61.57,
+            failuresInfra: 12,
+            failuresCapability: 0,
+            failuresUnknown: 0,
+            stepLatencyMsMedian: null,
+            stallRate: 0.188,
+          },
+        ],
+        keys: [
+          { keyEnv: "OPEN_DESIGN_AI_API_KEY", account: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", probes: 1, healthy: 0, healthyPct24h: 0, cooldowns24h: 1, mergedRowsPerKey24h: null },
+          { keyEnv: "OPENGATEWAY_KEY", account: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", probes: 1, healthy: 1, healthyPct24h: 100, cooldowns24h: 0, mergedRowsPerKey24h: 68 },
+        ],
+      },
+      modelEndpoints: {
+        at: ANSWERED,
+        targets: 2,
+        results: [
+          { at: ANSWERED, account: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", status: 402, ms: 418, billingReason: "insufficient_balance" },
+          { at: ANSWERED, account: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", status: 200, ms: 1281, billingReason: null },
+        ],
+      },
     },
   };
 }

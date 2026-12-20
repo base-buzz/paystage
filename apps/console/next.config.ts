@@ -51,11 +51,6 @@ function boardRewrite(source: string, destination: string) {
 }
 
 /**
- * sift402.com is the private Sift dashboard (#668). The pages live at `/sift/*` so the same Worker serves them on any
- * host for local checks; the host rewrite gives the dashboard its clean URLs (`/prospects`, `/costs`). The middleware
- * gate is what makes them private: the rewrite never bypasses it, because `/sift/*` is checked by path on every host.
- */
-/**
  * mint402.xyz is the seller funnel (#923), served by this Worker because `apps/console` already deploys with custom
  * domains. The funnel lives at `/mint` so it can be checked on localhost and on the paystage host before the domain
  * answers; the host rewrite gives the apex the funnel, and leaves `/mint/<id>` alone so the receipt URL is the same
@@ -69,13 +64,6 @@ const MINT_PREFIX = "/mint";
 /** A rewrite that applies only when the request's Host is mint402.xyz. */
 function mintRewrite(source: string, destination: string) {
   return { source, destination, has: [{ type: "host" as const, value: MINT_HOST }] };
-}
-
-const SIFT_HOST = "sift402.com";
-
-/** A rewrite that applies only when the request's Host is sift402.com. */
-function siftRewrite(source: string, destination: string) {
-  return { source, destination, has: [{ type: "host" as const, value: SIFT_HOST }] };
 }
 
 const appDir = dirname(fileURLToPath(import.meta.url));
@@ -177,10 +165,6 @@ const nextConfig: NextConfig = {
         mintRewrite("/report", "/mint/report"),
         /* #1303: the corpus licence page lives at `/mint/corpus` on any host; mint402.xyz gets the clean `/corpus`. */
         mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
-
-        siftRewrite("/", "/sift/prospects"),
-        siftRewrite("/prospects", "/sift/prospects"),
-        siftRewrite("/costs", "/sift/costs"),
 
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
