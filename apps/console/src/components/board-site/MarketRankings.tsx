@@ -2,6 +2,8 @@ import {
   RANKING_CAPTURE_DATE,
   incomeRanking,
   incomeRankingCaption,
+  largeValueReceipts,
+  payeeReceiptsVsApiSalesDefinition,
   transferRanking,
   transfersRankingCaption,
 } from "@/lib/market-rankings";
@@ -33,7 +35,9 @@ export function MarketRankings() {
       <p className="board-summary" data-market-rankings-scope>
         The market, ranked three ways. Each heading names its dimension and each caption names its population and the
         date it was captured. A listing count is not a seller count: the listings ranking is one row per payee, and the
-        transfers and income rankings are one row per host listing.
+        transfers and API-sales rankings are one row per host listing. Payee receipts are not API sales: the observatory
+        reports all USDC received by the payout address on Base, whatever the source, and a{" "}
+        <code>largeValueAddress: true</code> treasury payee is excluded from API sales and named as payee receipts.
       </p>
       <div className="board-rankings">
         <SellerCountCatalogue />
@@ -76,7 +80,7 @@ export function TransfersRanking() {
               <tr key={row.host}>
                 <td className="board-rank">{row.rank}</td>
                 <td>
-                  <span className="board-seller" title={row.host}>
+                  <span className="board-seller" title={row.host} style={{ overflowWrap: "anywhere" }}>
                     {row.host}
                   </span>
                 </td>
@@ -90,26 +94,31 @@ export function TransfersRanking() {
   );
 }
 
-/** Host listings ranked by the observatory's reported income, payable population only. */
+/** Host listings ranked by API sales (the observatory's income excluding largeValueAddress: true treasury payees). */
 export function IncomeRanking() {
   const rows = incomeRanking();
+  const largeValue = largeValueReceipts();
   return (
     <section className="board-section board-ranking" aria-labelledby="income-ranking-heading" data-ranking="income">
       <div className="board-section-head">
-        <h2 id="income-ranking-heading">Ranked by income (payable only)</h2>
-        <span className="board-section-sub">host listings · capture {RANKING_CAPTURE_DATE}</span>
+        <h2 id="income-ranking-heading">Ranked by API sales (payable only)</h2>
+        <span className="board-section-sub">host listings · API sales, not payee receipts · capture {RANKING_CAPTURE_DATE}</span>
       </div>
       <div className="board-table-wrap">
         <table className="board-table" data-ranking-table="income">
-          <caption className="board-caption" data-ranking-caption>
+          <caption className="board-caption" data-ranking-caption style={{ overflowWrap: "anywhere" }}>
             {incomeRankingCaption()}
           </caption>
           <thead>
             <tr>
               <th scope="col">#</th>
               <th scope="col">Host listing</th>
-              <th scope="col" title="The observatory's reported income for the host, payable-only. Not settled value.">
-                Income 7d
+              <th
+                scope="col"
+                style={{ textAlign: "right" }}
+                title="The observatory's reported income for the host, payable-only, ranked as API sales: largeValueAddress: true treasury payees are excluded. Not settled value."
+              >
+                API sales 7d
               </th>
             </tr>
           </thead>
@@ -118,16 +127,36 @@ export function IncomeRanking() {
               <tr key={row.host}>
                 <td className="board-rank">{row.rank}</td>
                 <td>
-                  <span className="board-seller" title={row.host}>
+                  <span className="board-seller" title={row.host} style={{ overflowWrap: "anywhere" }}>
                     {row.host}
                   </span>
                 </td>
-                <td className="board-num">{money(row.value)}</td>
+                <td className="board-num" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  {money(row.value)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {largeValue.length > 0 ? (
+        <div className="board-caption" data-ranking-large-value-receipts>
+          <p>
+            <strong>Payee receipts excluded from API sales (largeValueAddress: true):</strong>{" "}
+            {largeValue
+              .map((row) => `${row.host} ${money(row.payeeReceiptsUsd)} receipts (API sales ${money(row.apiSalesUsd)})`)
+              .join("; ")}
+            .
+          </p>
+        </div>
+      ) : null}
+      <p
+        className="board-caption"
+        data-ranking-income-definitions
+        style={{ overflowWrap: "anywhere", lineHeight: 1.6, margin: "8px 0 0" }}
+      >
+        {payeeReceiptsVsApiSalesDefinition()}
+      </p>
     </section>
   );
 }

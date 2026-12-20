@@ -355,3 +355,103 @@ describe("the guard refuses a record that would misreport the position", () => {
     expect(problems).toMatch(/no-trend and single-source/);
   });
 });
+
+/**
+ * #1696 / R638 — the counted income is payee receipts, not API sales. The page publishes both numbers,
+ * names `developers.ethos.network` as the large-value treasury case that moved the number, and the guard
+ * refuses a record that drops the separation or misstates the case.
+ */
+describe("the counted income is labelled payee receipts vs API sales (#1696)", () => {
+  const doctored = () => structuredClone(BEFORE_PAYLOAD) as typeof BEFORE_PAYLOAD;
+  const classification = BEFORE_PAYLOAD.observatory.incomeClassification;
+  const payee = classification.largeValuePayees[0];
+
+  it("separates payee receipts, API sales and the large-value treasury receipts from the source bytes", () => {
+    expect(payee.host).toBe("developers.ethos.network");
+    expect(payee.largeValueAddress).toBe(true);
+    expect(payee.income7dUsd).toBeCloseTo(391432.94, 2);
+    expect(payee.income7dUsdExact).toBeCloseTo(391432.942195, 6);
+    expect(payee.countedIncomeUsd).toBe(988248);
+    expect(payee.shareOfCountedPct).toBe(39.6);
+    expect(payee.withoutPayeeUsd).toBe(596815);
+    expect(payee.transfers7d).toBe(47);
+    expect(payee.payers7d).toBe(9);
+    expect(payee.avgPerPayerUsd).toBe(43492);
+    expect(payee.avgPerTransferUsd).toBe(8328);
+    expect(payee.listPriceUsd).toBe(0.001);
+    expect(payee.treasuryTransferUsd).toBeCloseTo(391432.9, 2);
+    expect(payee.apiSalesUsd).toBeCloseTo(0.042195, 6);
+    expect(payee.onChain.treasurySafeThreshold).toBe("3-of-5");
+    expect(payee.onChain.payeeSafeThreshold).toBe("2-of-3");
+    expect(payee.onChain.relayExecutorName).toBe("SafeRelayExecutor");
+    expect(payee.onChain.at).toBe("2026-12-15T00:01:27Z");
+    expect(payee.onChain.x402Transfers).toBe(47);
+    expect(payee.x402List.windowDays).toBe(30);
+    expect(payee.x402List.usd).toBe(0.161);
+    expect(payee.x402List.transactions).toBe(161);
+    expect(payee.x402List.maxSettlementUsd).toBe(0.001);
+    expect(figures.observatory.payeeReceiptsUsd).toBe(988248);
+    expect(figures.observatory.apiSalesUsd).toBe(596815);
+    expect(figures.observatory.treasuryReceiptsUsd).toBeCloseTo(391432.94, 2);
+    expect(figures.observatory.largeValueSharePct).toBeCloseTo(39.61, 1);
+  });
+
+  it("renders payee receipts and API sales separately and names the one Safe-to-Safe transfer + $0.042 x402", () => {
+    expect(attribute(html, "data-observatory-income")).toBe("988248");
+    expect(attribute(html, "data-observatory-api-sales")).toBe("596815");
+    expect(attribute(html, "data-large-value-payee")).toBe("developers.ethos.network");
+    expect(attribute(html, "data-api-sales-without-large-value")).toBe("596815");
+    expect(html).toContain("Payee receipts · 7d (counted income)");
+    expect(html).toContain("API sales · 7d (excl. large-value treasury)");
+    expect(html).toContain("Payee receipts vs API sales");
+    expect(html).toContain("developers.ethos.network");
+    expect(html).toContain("$391,432.94");
+    expect(html).toContain("39.6% of the $988,248 payee receipts");
+    expect(html).toContain("$596,815");
+    expect(html).toContain("$391,432.90");
+    expect(html).toContain("one Safe-to-Safe treasury transfer");
+    expect(html).toContain("3-of-5 Safe");
+    expect(html).toContain(payee.onChain.treasurySafe);
+    expect(html).toContain("SafeRelayExecutor");
+    expect(html).toContain(payee.onChain.relayExecutor);
+    expect(html).toContain("2-of-3 payee Safe");
+    expect(html).toContain(payee.onChain.payeeSafe);
+    expect(html).toContain("2026-12-15T00:01:27Z");
+    expect(html).toContain("47 x402-scale transfers");
+    expect(html).toContain("$0.042195");
+    expect(html).toContain("largeValueAddress: true");
+    expect(html).toContain("$43,492");
+    expect(html).toContain("$20,000");
+    expect(html).toContain("$0.161");
+    expect(html).toContain("161 transactions");
+    expect(html).toContain("$0.001");
+    expect(html.toLowerCase()).not.toContain("synthetic");
+    expect(html.toLowerCase()).not.toContain("fake");
+  });
+
+  it("refuses a record that drops the separation, misstates the case, or drops the treasury rule", () => {
+    const noClassification = doctored();
+    delete (noClassification.observatory as { incomeClassification?: unknown }).incomeClassification;
+    expect(beforePayloadProblems(noClassification).join(" ")).toMatch(/no incomeClassification/);
+
+    const notTreasury = doctored();
+    notTreasury.observatory.incomeClassification.largeValuePayees[0].largeValueAddress = false;
+    expect(beforePayloadProblems(notTreasury).join(" ")).toMatch(/not flagged largeValueAddress: true/);
+
+    const wrongShare = doctored();
+    wrongShare.observatory.incomeClassification.largeValuePayees[0].shareOfCountedPct = 12.3;
+    expect(beforePayloadProblems(wrongShare).join(" ")).toMatch(/share of counted income does not match/);
+
+    const wrongSafes = doctored();
+    wrongSafes.observatory.incomeClassification.largeValuePayees[0].onChain.treasurySafeThreshold = "1-of-2";
+    expect(beforePayloadProblems(wrongSafes).join(" ")).toMatch(/thresholds are not 3-of-5 and 2-of-3/);
+
+    const wrongSales = doctored();
+    wrongSales.observatory.incomeClassification.largeValuePayees[0].apiSalesUsd = 391432.9;
+    expect(beforePayloadProblems(wrongSales).join(" ")).toMatch(/treasury transfer plus API sales/);
+
+    const wrongList = doctored();
+    wrongList.observatory.incomeClassification.largeValuePayees[0].x402List.transactions = 16;
+    expect(beforePayloadProblems(wrongList).join(" ")).toMatch(/x402-list total exceeds/);
+  });
+});

@@ -14,6 +14,68 @@
  */
 
 import RAW from "@/lib/before-payload.source.json";
+import {
+  INCOME_CLASSIFICATION_RULE,
+  LARGE_VALUE_ADDRESS_SENTENCE,
+  LARGE_VALUE_THRESHOLD_USD_PER_PAYER,
+} from "@/lib/income-classification";
+
+export interface LargeValuePayeeSource {
+  host: string;
+  largeValueAddress: boolean;
+  classification: string;
+  research: string;
+  measuredOn: string;
+  income7dUsd: number;
+  income7dUsdExact: number;
+  countedIncomeUsd: number;
+  transfers7d: number;
+  payers7d: number;
+  avgPerPayerUsd: number;
+  avgPerTransferUsd: number;
+  listPriceUsd: number;
+  shareOfCountedPct: number;
+  withoutPayeeUsd: number;
+  treasuryTransferUsd: number;
+  apiSalesUsd: number;
+  onChain: {
+    research: string;
+    measuredOn: string;
+    at: string;
+    tx: string;
+    treasurySafe: string;
+    treasurySafeThreshold: string;
+    relayExecutor: string;
+    relayExecutorName: string;
+    payeeSafe: string;
+    payeeSafeThreshold: string;
+    treasuryTransferUsd: number;
+    x402Transfers: number;
+    x402TransfersUsd: number;
+    x402PriceTransfers: number;
+    dustTransfers: number;
+    note: string;
+  };
+  x402List: {
+    windowDays: number;
+    usd: number;
+    transactions: number;
+    buyers: number;
+    maxSettlementUsd: number;
+  };
+  reason: string;
+}
+
+export interface IncomeClassificationSource {
+  rule: string;
+  research: string;
+  measuredOn: string;
+  thresholdUsdPerPayer: number;
+  labels: { payeeReceipts: string; apiSales: string };
+  sourceSentence: string;
+  sourceUrl: string;
+  largeValuePayees: LargeValuePayeeSource[];
+}
 
 export interface BeforePayloadSource {
   schema: string;
@@ -88,6 +150,7 @@ export interface BeforePayloadSource {
       snapshotSha256?: string;
       snapshotRows?: number;
     };
+    incomeClassification: IncomeClassificationSource;
     fields: Record<string, string>;
   };
   operators: {
@@ -328,6 +391,15 @@ export interface BeforePayloadFigures {
     naiveUsd: number;
     transferReproductionLabel: string | null;
     sourceUrl: string;
+    incomeClassification: IncomeClassificationSource;
+    /** The observatory's counted income is payee receipts (all USDC to the payout address, whatever the source). */
+    payeeReceiptsUsd: number;
+    /** Payee receipts minus the largeValueAddress: true payees' receipts. */
+    apiSalesUsd: number;
+    /** The largeValueAddress: true payees' receipts and their share of the counted total. */
+    treasuryReceiptsUsd: number;
+    largeValueSharePct: number;
+    largeValuePayees: LargeValuePayeeSource[];
   };
   operators: BeforePayloadSource["operators"];
   mapCoverage: BeforePayloadSource["mapCoverage"];
@@ -347,6 +419,10 @@ export function deriveBeforePayload(source: BeforePayloadSource = BEFORE_PAYLOAD
   const xs = source.x402stats.snapshot;
   const row = source.observatory.row;
   const parity = source.parity;
+  const classification = source.observatory.incomeClassification;
+  const largeValuePayees = classification.largeValuePayees ?? [];
+  const treasuryReceiptsUsd = largeValuePayees.reduce((sum, payee) => sum + payee.income7dUsd, 0);
+  const apiSalesUsd = wholeDollars(row.income7dCounted - treasuryReceiptsUsd);
   return {
     measuredOn: source.record.measuredOn,
     marketMeasuredOn: source.record.marketMeasuredOn ?? source.record.measuredOn,
@@ -376,6 +452,12 @@ export function deriveBeforePayload(source: BeforePayloadSource = BEFORE_PAYLOAD
       naiveUsd: row.income7dNaive,
       transferReproductionLabel: row.transfers7dReproduction?.label ?? null,
       sourceUrl: row.source || source.observatory.sourceUrl,
+      incomeClassification: classification,
+      payeeReceiptsUsd: row.income7dCounted,
+      apiSalesUsd,
+      treasuryReceiptsUsd,
+      largeValueSharePct: row.income7dCounted > 0 ? percentOf(treasuryReceiptsUsd, row.income7dCounted) : 0,
+      largeValuePayees,
     },
     operators: source.operators,
     mapCoverage: source.mapCoverage,
@@ -455,6 +537,110 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (row.income7dCounted === row.income7dNaive) problems.push("observatory counted income equals naive — the outlier was not excluded");
   if (!Array.isArray(row.excludedProviders) || row.excludedProviders.length === 0) {
     problems.push("observatory row names no excluded provider");
+  }
+
+  // #1696 / R638 — payee receipts vs API sales, with the largeValueAddress treasury case named.
+  const classification = observatory.incomeClassification;
+  if (!classification) {
+    problems.push("observatory has no incomeClassification — payee receipts and API sales are not separated");
+  } else {
+    if (classification.rule !== INCOME_CLASSIFICATION_RULE) {
+      problems.push(`income classification rule is "${classification.rule}", expected "${INCOME_CLASSIFICATION_RULE}"`);
+    }
+    if (classification.thresholdUsdPerPayer !== LARGE_VALUE_THRESHOLD_USD_PER_PAYER) {
+      problems.push(
+        `income classification threshold is ${classification.thresholdUsdPerPayer}, expected ${LARGE_VALUE_THRESHOLD_USD_PER_PAYER}`,
+      );
+    }
+    if (!/payee receipts/i.test(classification.labels?.payeeReceipts ?? "")) {
+      problems.push("income classification does not define payee receipts");
+    }
+    if (!/API sales/i.test(classification.labels?.apiSales ?? "")) {
+      problems.push("income classification does not define API sales");
+    }
+    if (!classification.sourceSentence?.includes(LARGE_VALUE_ADDRESS_SENTENCE)) {
+      problems.push(`income classification does not quote the observatory sentence "${LARGE_VALUE_ADDRESS_SENTENCE}"`);
+    }
+    const payees = classification.largeValuePayees;
+    if (!Array.isArray(payees) || payees.length === 0) {
+      problems.push("income classification names no largeValueAddress payee");
+    } else {
+      if (!payees.some((payee) => payee.host === "developers.ethos.network")) {
+        problems.push("income classification does not name developers.ethos.network as the large-value case");
+      }
+      for (const payee of payees) {
+        if (!payee.host) problems.push("a large-value payee has no host");
+        if (payee.largeValueAddress !== true) problems.push(`${payee.host} is not flagged largeValueAddress: true`);
+        if (!(payee.payers7d > 0) || !(payee.transfers7d > 0)) {
+          problems.push(`${payee.host} has no payer or transfer count`);
+        } else {
+          if (!(payee.income7dUsd / payee.payers7d > classification.thresholdUsdPerPayer)) {
+            problems.push(`${payee.host} income per payer is not over $${classification.thresholdUsdPerPayer}`);
+          }
+          if (Math.abs(payee.avgPerPayerUsd - payee.income7dUsd / payee.payers7d) > 1) {
+            problems.push(`${payee.host} average per payer does not match its receipts`);
+          }
+          if (Math.abs(payee.avgPerTransferUsd - payee.income7dUsd / payee.transfers7d) > 1) {
+            problems.push(`${payee.host} average per transfer does not match its receipts`);
+          }
+        }
+        if (payee.countedIncomeUsd !== row.income7dCounted) {
+          problems.push(`${payee.host} counted income differs from the observatory row`);
+        }
+        if (Math.abs(percentOf(payee.income7dUsd, payee.countedIncomeUsd) - payee.shareOfCountedPct) > 0.1) {
+          problems.push(`${payee.host} share of counted income does not match its receipts`);
+        }
+        if (payee.withoutPayeeUsd !== wholeDollars(payee.countedIncomeUsd - payee.income7dUsd)) {
+          problems.push(`${payee.host} without-payee total does not equal counted income minus its receipts`);
+        }
+        if (Math.abs(payee.income7dUsdExact - (payee.treasuryTransferUsd + payee.apiSalesUsd)) > 0.000001) {
+          problems.push(`${payee.host} treasury transfer plus API sales does not equal its exact receipts`);
+        }
+        const onChain = payee.onChain;
+        if (!onChain) {
+          problems.push(`${payee.host} has no on-chain classification`);
+        } else {
+          if (!/^\d{4}-\d{2}-\d{2}T/.test(onChain.at)) problems.push(`${payee.host} on-chain transfer has no timestamp`);
+          if (!/^0x[0-9a-fA-F]{40}$/.test(onChain.treasurySafe) || !/^0x[0-9a-fA-F]{40}$/.test(onChain.payeeSafe)) {
+            problems.push(`${payee.host} on-chain transfer does not name both Safes`);
+          }
+          if (!/^0x[0-9a-fA-F]{40}$/.test(onChain.relayExecutor)) {
+            problems.push(`${payee.host} on-chain transfer does not name the relay executor`);
+          }
+          if (onChain.treasurySafeThreshold !== "3-of-5" || onChain.payeeSafeThreshold !== "2-of-3") {
+            problems.push(`${payee.host} on-chain Safe thresholds are not 3-of-5 and 2-of-3`);
+          }
+          if (onChain.x402Transfers !== payee.transfers7d) {
+            problems.push(`${payee.host} on-chain x402 transfer count differs from the observatory row`);
+          }
+          if (Math.abs(onChain.x402TransfersUsd - payee.apiSalesUsd) > 0.000001) {
+            problems.push(`${payee.host} on-chain x402 total differs from API sales`);
+          }
+          if (Math.abs(onChain.treasuryTransferUsd - payee.treasuryTransferUsd) > 0.000001) {
+            problems.push(`${payee.host} on-chain treasury transfer differs from the classified treasury amount`);
+          }
+        }
+        const x402List = payee.x402List;
+        if (!x402List) {
+          problems.push(`${payee.host} has no x402-list 30-day reading`);
+        } else {
+          if (x402List.windowDays !== 30) problems.push(`${payee.host} x402-list window is not 30 days`);
+          if (!(x402List.transactions > 0) || !(x402List.usd > 0) || !(x402List.maxSettlementUsd > 0)) {
+            problems.push(`${payee.host} x402-list 30-day reading is not positive`);
+          }
+          if (x402List.usd > x402List.transactions * x402List.maxSettlementUsd + 0.001) {
+            problems.push(`${payee.host} x402-list total exceeds transactions times the maximum settlement`);
+          }
+        }
+        if (!/largeValueAddress/i.test(payee.reason ?? "") || !/\$20,000/.test(payee.reason ?? "")) {
+          problems.push(`${payee.host} does not state the largeValueAddress over-$20,000 treasury rule`);
+        }
+      }
+    }
+    const totalLargeValue = payees.reduce((sum, payee) => sum + payee.income7dUsd, 0);
+    if (wholeDollars(row.income7dCounted - totalLargeValue) >= row.income7dCounted) {
+      problems.push("removing the large-value payees does not lower the counted income");
+    }
   }
 
   // R448 — 4,367 operator tenants are not 4,367 sellers/teams.

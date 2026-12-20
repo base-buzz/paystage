@@ -129,6 +129,65 @@
       "snapshotSha256": "6c0ebf9404b8b7a0",
       "snapshotRows": 5801
     },
+    "incomeClassification": {
+      "rule": "largeValueAddress-exclusion",
+      "research": "R638",
+      "measuredOn": "2026-12-19",
+      "thresholdUsdPerPayer": 20000,
+      "labels": {
+        "payeeReceipts": "Payee receipts: all USDC received by the payout address on Base over 7 days, whatever the source — the observatory's income7dCounted, including treasury transfers.",
+        "apiSales": "API sales: x402-scale receipts from API calls; excludes largeValueAddress: true payees' large treasury transfers (a treasury, exchange or trading address averaging over $20,000 per payer is not API sales)."
+      },
+      "sourceSentence": "averages over $20,000 per payer: a treasury, exchange or trading address, not API sales",
+      "sourceUrl": "https://logicnodes.io/observatory/p/developers.ethos.network",
+      "largeValuePayees": [
+        {
+          "host": "developers.ethos.network",
+          "largeValueAddress": true,
+          "classification": "treasury-receipts-not-api-sales",
+          "research": "R638",
+          "measuredOn": "2026-12-19",
+          "income7dUsd": 391432.94,
+          "income7dUsdExact": 391432.942195,
+          "countedIncomeUsd": 988248,
+          "transfers7d": 47,
+          "payers7d": 9,
+          "avgPerPayerUsd": 43492,
+          "avgPerTransferUsd": 8328,
+          "listPriceUsd": 0.001,
+          "shareOfCountedPct": 39.6,
+          "withoutPayeeUsd": 596815,
+          "treasuryTransferUsd": 391432.9,
+          "apiSalesUsd": 0.042195,
+          "onChain": {
+            "research": "R638",
+            "measuredOn": "2026-12-19",
+            "at": "2026-12-15T00:01:27Z",
+            "tx": "0x508f7073f53423294fe92698193e5e1c9fcbd6111f241c9608067661345e2f3f",
+            "treasurySafe": "0x26a866d3d3902b1df131ffc65ea8e8b972d61262",
+            "treasurySafeThreshold": "3-of-5",
+            "relayExecutor": "0x781388759eacb9892f60d77d9a99c9be2f7f4ada",
+            "relayExecutorName": "SafeRelayExecutor",
+            "payeeSafe": "0x7A20d99307172D8F6B80bf1E904bbF069C31C131",
+            "payeeSafeThreshold": "2-of-3",
+            "treasuryTransferUsd": 391432.9,
+            "x402Transfers": 47,
+            "x402TransfersUsd": 0.042195,
+            "x402PriceTransfers": 42,
+            "dustTransfers": 5,
+            "note": "One Safe-to-Safe treasury transfer of $391,432.90 (3-of-5 Safe via SafeRelayExecutor into the 2-of-3 payee Safe); the x402-scale transfers in the window total $0.042195."
+          },
+          "x402List": {
+            "windowDays": 30,
+            "usd": 0.161,
+            "transactions": 161,
+            "buyers": 7,
+            "maxSettlementUsd": 0.001
+          },
+          "reason": "largeValueAddress: true — income per payer $43,492 over $20,000 means a treasury, exchange or trading address, not API sales"
+        }
+      ]
+    },
     "fields": {
       "providers": "providers",
       "transfers7d": "transfers7d",

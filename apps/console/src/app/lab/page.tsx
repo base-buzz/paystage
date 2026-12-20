@@ -26,6 +26,11 @@ import { FacilitatorDisclosurePanel } from "@/components/FacilitatorDisclosurePa
 import { DiscoverySharesPanel } from "@/components/DiscoverySharesPanel";
 import { HeaderClientsPanel } from "@/components/HeaderClientsPanel";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
+import { BEFORE_PAYLOAD, deriveBeforePayload } from "@/lib/before-payload";
+import {
+  API_SALES_DEFINITION,
+  PAYEE_RECEIPTS_DEFINITION,
+} from "@/lib/income-classification";
 import { EquitySurfacePanel } from "@/components/EquitySurfacePanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
@@ -41,6 +46,9 @@ import { buildMarketSeries } from "@/lib/market-series";
 import { selectRowsStrict } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
+
+/** #1696 — the dated payee-receipts-vs-API-sales record rendered beside the observatory panel. */
+const INCOME_FIGURES = deriveBeforePayload();
 
 /**
  * /lab — the daily probe results.
@@ -562,6 +570,101 @@ export default async function LabPage() {
           $1 residual the row leaves — and it publishes the median as `unknown`, because the row has no percentile.
         */}
         <MarketObservatoryPanel />
+
+        {/*
+          #1696 / R638: the observatory's income7dCounted is payee receipts (all USDC to the payout address on Base,
+          whatever the source), not API sales. The largeValueAddress: true treasury case is named, and the API-sales
+          number excludes it. This is the definition the before-payload page and the 402board market rankings quote.
+        */}
+        <section
+          data-lab-income-definitions="true"
+          style={{ marginTop: 24, paddingTop: 18, borderTop: "1px solid rgba(128,128,128,0.25)" }}
+        >
+          <h3 style={{ fontSize: 13, margin: 0, textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.65 }}>
+            Payee receipts vs API sales · {BEFORE_PAYLOAD.observatory.row.at}
+          </h3>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginTop: 12, alignItems: "start" }}>
+            <div
+              data-lab-payee-receipts={INCOME_FIGURES.observatory.payeeReceiptsUsd}
+              style={{ padding: "10px 12px", border: "1px solid rgba(128,128,128,0.25)", borderRadius: 8 }}
+            >
+              <div style={{ fontSize: 11, opacity: 0.55, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                Payee receipts · 7d (counted income)
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>
+                ${INCOME_FIGURES.observatory.payeeReceiptsUsd.toLocaleString("en-US")}
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{PAYEE_RECEIPTS_DEFINITION}</p>
+            </div>
+            <div
+              data-lab-api-sales={INCOME_FIGURES.observatory.apiSalesUsd}
+              style={{ padding: "10px 12px", border: "1px solid rgba(128,128,128,0.25)", borderRadius: 8 }}
+            >
+              <div style={{ fontSize: 11, opacity: 0.55, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                API sales · 7d (excl. large-value treasury)
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }}>
+                ${INCOME_FIGURES.observatory.apiSalesUsd.toLocaleString("en-US")}
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{API_SALES_DEFINITION}</p>
+            </div>
+          </div>
+          {INCOME_FIGURES.observatory.largeValuePayees.map((payee) => {
+            const short = (value: string) => (value.length <= 16 ? value : `${value.slice(0, 8)}…${value.slice(-6)}`);
+            return (
+              <div
+                key={payee.host}
+                style={{
+                  margin: "14px 0 0",
+                  padding: "14px 16px",
+                  border: "1px solid rgba(128,128,128,0.25)",
+                  borderRadius: 8,
+                  background: "rgba(128,128,128,0.06)",
+                  boxSizing: "border-box",
+                  maxWidth: "100%",
+                  fontSize: 12.5,
+                  lineHeight: 1.7,
+                  opacity: 0.9,
+                }}
+                data-lab-large-value-case={payee.host}
+              >
+                <p style={{ margin: 0 }}>
+                  <strong>The case that moved the number:</strong>{" "}
+                  <code style={{ fontSize: 11.5, overflowWrap: "anywhere" }}>{payee.host}</code> — $
+                  {payee.income7dUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (
+                  {payee.shareOfCountedPct}% of the ${payee.countedIncomeUsd.toLocaleString("en-US")} payee receipts) = $
+                  {payee.onChain.treasuryTransferUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                  in one Safe-to-Safe treasury transfer plus {payee.onChain.x402Transfers} x402 transfers totalling $
+                  {payee.onChain.x402TransfersUsd.toLocaleString("en-US", { minimumFractionDigits: 6, maximumFractionDigits: 6 })}.
+                </p>
+                <p style={{ margin: "6px 0 0" }}>
+                  On chain: {payee.onChain.treasurySafeThreshold} Safe{" "}
+                  <code title={payee.onChain.treasurySafe} style={{ fontSize: 11.5, whiteSpace: "nowrap" }} data-treasury-safe={payee.onChain.treasurySafe}>
+                    {short(payee.onChain.treasurySafe)}
+                  </code>{" "}
+                  via {payee.onChain.relayExecutorName}{" "}
+                  <code title={payee.onChain.relayExecutor} style={{ fontSize: 11.5, whiteSpace: "nowrap" }} data-relay-executor={payee.onChain.relayExecutor}>
+                    {short(payee.onChain.relayExecutor)}
+                  </code>{" "}
+                  to the {payee.onChain.payeeSafeThreshold} payee Safe{" "}
+                  <code title={payee.onChain.payeeSafe} style={{ fontSize: 11.5, whiteSpace: "nowrap" }} data-payee-safe={payee.onChain.payeeSafe}>
+                    {short(payee.onChain.payeeSafe)}
+                  </code>
+                  , <span style={{ whiteSpace: "nowrap" }}>{payee.onChain.at}</span>.
+                </p>
+                <p style={{ margin: "6px 0 0" }}>
+                  The observatory flags{" "}
+                  <code style={{ fontSize: 11.5 }}>largeValueAddress: {String(payee.largeValueAddress)}</code>: income per payer $
+                  {payee.avgPerPayerUsd.toLocaleString("en-US")} over $
+                  {BEFORE_PAYLOAD.observatory.incomeClassification.thresholdUsdPerPayer.toLocaleString("en-US")} means a treasury,
+                  exchange or trading address, not API sales. x402-list&apos;s 30-day figure is ${payee.x402List.usd.toFixed(3)} over{" "}
+                  {payee.x402List.transactions} transactions (max settlement ${payee.x402List.maxSettlementUsd.toFixed(3)}). Without
+                  it the counted receipts are ${payee.withoutPayeeUsd.toLocaleString("en-US")}; the API-sales figure above excludes it.
+                </p>
+              </div>
+            );
+          })}
+        </section>
 
         {/*
           #691: the weekly per-chain split. Linked from the market section because the observatory's income figure is

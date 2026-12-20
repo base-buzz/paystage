@@ -7,10 +7,13 @@ import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalog
 import { MARKET, marketTabLabel } from "@/lib/listings";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import {
+  LARGE_VALUE_CASE,
   PAYABLE_INCOME,
   RANKING_CAPTURE_DATE,
   RANKING_POPULATION,
   incomeRanking,
+  largeValueReceipts,
+  payeeReceiptsVsApiSalesDefinition,
   transferRanking,
 } from "@/lib/market-rankings";
 import { PAYEE_CAPTURE_DATE, PAYEE_MAP, formatCount, topPayeeCatalogue } from "@/lib/payee-map";
@@ -69,7 +72,7 @@ describe("#907 every market ranking names its dimension in its heading", () => {
   it("renders the three headings verbatim", () => {
     expect(heading(listingsHtml)).toBe("Ranked by listings");
     expect(heading(transfersHtml)).toBe("Ranked by transfers (7-day)");
-    expect(heading(incomeHtml)).toBe("Ranked by income (payable only)");
+    expect(heading(incomeHtml)).toBe("Ranked by API sales (payable only)");
   });
 
   it("publishes all three side by side in one grid", () => {
@@ -120,11 +123,15 @@ describe("#907 every ranking caption carries its population and capture date", (
 
   it("captions the income ranking with the payable population, the published total, the ceiling and capture date", () => {
     const value = caption(incomeHtml);
+    expect(value).toContain("Ranked by API sales, not payee receipts.");
     expect(value).toContain(`${formatCount(RANKING_POPULATION.payableProviders)} payable providers`);
     expect(value).toContain(`$${formatCount(PAYABLE_INCOME.countedUsd)}`);
     expect(value).toContain(`$${PAYABLE_INCOME.ceilingUsd?.toFixed(2)}`);
     expect(value).toContain(RANKING_CAPTURE_DATE);
     expect(value).toContain("host listing");
+    expect(value).toContain("largeValueAddress: true");
+    expect(value).toContain("developers.ethos.network");
+    expect(value).toContain("Safe-to-Safe");
   });
 
   it("derives its rows from the committed capture rather than a retyped top ten", () => {
@@ -154,5 +161,71 @@ describe("#907 a listing-count ranking is never presented as a seller ranking", 
     }
     expect(allHtml).not.toMatch(/5,705 sellers/i);
     expect(allHtml).not.toMatch(/ranked by sellers/i);
+  });
+});
+
+/**
+ * #1696 / R638 — the market rankings label payee receipts vs API sales and exclude a `largeValueAddress: true`
+ * treasury payee from the API-sales ranking. The fixture pairs a treasury-Safe host (developers.ethos.network,
+ * one Safe-to-Safe treasury transfer plus $0.042195 of x402 transfers) with an ordinary seller host.
+ */
+describe("#1696 the market rankings separate payee receipts from API sales", () => {
+  const treasurySafeHost = {
+    host: "developers.ethos.network",
+    income7dUsd: 391432.942195,
+    transfers7d: 47,
+    payers7d: 9,
+    largeValueAddress: true,
+    apiSales7dUsd: 0.042195,
+    treasuryTransfer7dUsd: 391432.9,
+  };
+  const sellerHost = {
+    host: "ax1-new.vercel.app",
+    income7dUsd: 17797.071381,
+    transfers7d: 968204,
+    payers7d: 1184,
+    largeValueAddress: false,
+  };
+
+  it("excludes the treasury-Safe host from the API-sales ranking and keeps the seller host", () => {
+    const rows = incomeRanking(10, [treasurySafeHost, sellerHost]);
+    expect(rows.map((row) => row.host)).toEqual(["ax1-new.vercel.app"]);
+    expect(rows[0].value).toBeCloseTo(17797.071381, 6);
+    expect(rows.map((row) => row.host)).not.toContain("developers.ethos.network");
+  });
+
+  it("reports the treasury-Safe host's receipts, treasury transfer and small API sales separately", () => {
+    const large = largeValueReceipts([treasurySafeHost, sellerHost]);
+    expect(large).toHaveLength(1);
+    expect(large[0].host).toBe("developers.ethos.network");
+    expect(large[0].largeValueAddress).toBe(true);
+    expect(large[0].payeeReceiptsUsd).toBeCloseTo(391432.942195, 6);
+    expect(large[0].treasuryTransferUsd).toBeCloseTo(391432.9, 2);
+    expect(large[0].apiSalesUsd).toBeCloseTo(0.042195, 6);
+    expect(large[0].transfers7d).toBe(47);
+    expect(large[0].payers7d).toBe(9);
+  });
+
+  it("renders payee receipts vs API sales and names developers.ethos.network on the rankings", () => {
+    const value = text(allHtml);
+    expect(value).toContain("Payee receipts are not API sales");
+    expect(value).toContain("Ranked by API sales (payable only)");
+    expect(value).toContain("API sales 7d");
+    expect(value).toContain("developers.ethos.network");
+    expect(value).toContain("$391,432.94");
+    expect(value).toContain("39.6%");
+    expect(value).toContain("$988,248");
+    expect(value).toContain("$391,432.90");
+    expect(value).toContain("$0.042195");
+    expect(value).toContain("$0.161");
+    expect(value).toContain("161 transactions");
+    expect(value).toContain("x402-list");
+    expect(value).toContain("Safe-to-Safe treasury transfer");
+    expect(value).toContain("$596,815");
+    expect(value).toContain("largeValueAddress: true");
+    expect(payeeReceiptsVsApiSalesDefinition()).toContain("largeValueAddress");
+    expect(LARGE_VALUE_CASE.host).toBe("developers.ethos.network");
+    expect(LARGE_VALUE_CASE.income7dUsd).toBeCloseTo(391432.94, 2);
+    expect(LARGE_VALUE_CASE.shareOfCountedPct).toBe(39.6);
   });
 });

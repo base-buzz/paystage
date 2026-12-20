@@ -18,7 +18,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "x402 before Payload North America 2027 — a dated measurement",
   description:
-    "A dated market and safety record published before x402 {payload} North America 2027 (February 8–9, 2027, San Francisco): x402stats' 30-day raw and organic volume beside our 7-day counted income, the 2026-12-17 operator, map-coverage, parity and facilitator findings, with sources, methods and no travel spend.",
+    "A dated market and safety record published before x402 {payload} North America 2027 (February 8–9, 2027, San Francisco): x402stats' 30-day raw and organic volume beside our 7-day payee receipts and API sales — with developers.ethos.network's treasury transfer labelled separately — the 2026-12-17 operator, map-coverage, parity and facilitator findings, with sources, methods and no travel spend.",
   alternates: { canonical: "/before-payload" },
   robots: { index: true, follow: true },
 };
@@ -28,6 +28,8 @@ const usdWhole = (value: number) => `$${NUMBER.format(value)}`;
 const count = (value: number) => NUMBER.format(value);
 const cents = (value: number) => `$${value.toFixed(2)}`;
 const usdTwo = (value: number) => `$${NUMBER.format(Math.round(value * 100) / 100)}`;
+const usdFixed = (value: number, digits: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+const shortAddress = (value: string) => (value.length <= 16 ? value : `${value.slice(0, 8)}…${value.slice(-6)}`);
 
 const SOURCE_FILE_URL =
   "https://github.com/base-buzz/paystage/blob/main/apps/console/src/lib/before-payload.source.json";
@@ -79,6 +81,8 @@ export default function BeforePayloadPage() {
   const xsSnapshot = BEFORE_PAYLOAD.x402stats.snapshot;
   const row = BEFORE_PAYLOAD.observatory.row;
   const excluded = row.excludedProviders[0];
+  const classification = BEFORE_PAYLOAD.observatory.incomeClassification;
+  const largeValuePayees = observatory.largeValuePayees;
   const opSplit = operators.split;
   const map = mapCoverage.coverage;
   const mapHour = mapCoverage.hour;
@@ -188,8 +192,18 @@ export default function BeforePayloadPage() {
           </div>
           <dl className="before-payload-stats">
             <div>
-              <dt>Counted income · 7d</dt>
+              <dt>Payee receipts · 7d (counted income)</dt>
               <dd data-observatory-income={observatory.incomeCountedUsd}>{usdWhole(observatory.incomeCountedUsd)}</dd>
+            </div>
+            <div>
+              <dt>API sales · 7d (excl. large-value treasury)</dt>
+              <dd data-observatory-api-sales={observatory.apiSalesUsd}>{usdWhole(observatory.apiSalesUsd)}</dd>
+            </div>
+            <div>
+              <dt>Large-value treasury receipts · 7d</dt>
+              <dd data-observatory-treasury-receipts={observatory.treasuryReceiptsUsd}>
+                {usdWhole(observatory.treasuryReceiptsUsd)}
+              </dd>
             </div>
             <div>
               <dt>Providers · 7d</dt>
@@ -204,6 +218,59 @@ export default function BeforePayloadPage() {
               <dd data-observatory-payers={observatory.payerAddresses7d}>{count(observatory.payerAddresses7d)}</dd>
             </div>
           </dl>
+          <div className="before-payload-provenance">
+            <p data-income-classification={classification.rule} style={{ marginTop: 4 }}>
+              <strong>Payee receipts vs API sales.</strong> {classification.labels.payeeReceipts}{" "}
+              {classification.labels.apiSales}
+            </p>
+            {largeValuePayees.map((payee) => (
+              <aside
+                key={payee.host}
+                className="before-payload-warning"
+                data-large-value-payee={payee.host}
+                data-large-value-rule={classification.rule}
+                aria-label="Large-value treasury receipt, not API sales"
+              >
+                <p>
+                  <strong>
+                    {payee.host} is a large-value treasury receipt, not API sales: {usdFixed(payee.income7dUsd, 2)} ={" "}
+                    {oneDecimalPercent(payee.shareOfCountedPct)} of the {usdWhole(payee.countedIncomeUsd)} payee
+                    receipts.
+                  </strong>
+                </p>
+                <p>
+                  Removing it leaves <strong data-api-sales-without-large-value={payee.withoutPayeeUsd}>{usdWhole(payee.withoutPayeeUsd)}</strong>{" "}
+                  of API sales. On chain the {usdFixed(payee.income7dUsd, 2)} is{" "}
+                  <strong>{usdFixed(payee.onChain.treasuryTransferUsd, 2)}</strong> in one Safe-to-Safe treasury
+                  transfer on <time dateTime={payee.onChain.at}>{payee.onChain.at}</time> from a{" "}
+                  {payee.onChain.treasurySafeThreshold} Safe{" "}
+                  <code title={payee.onChain.treasurySafe} style={{ whiteSpace: "nowrap" }} data-treasury-safe={payee.onChain.treasurySafe}>
+                    {shortAddress(payee.onChain.treasurySafe)}
+                  </code>{" "}
+                  via {payee.onChain.relayExecutorName}{" "}
+                  <code title={payee.onChain.relayExecutor} style={{ whiteSpace: "nowrap" }} data-relay-executor={payee.onChain.relayExecutor}>
+                    {shortAddress(payee.onChain.relayExecutor)}
+                  </code>{" "}
+                  to the{" "}
+                  {payee.onChain.payeeSafeThreshold} payee Safe{" "}
+                  <code title={payee.onChain.payeeSafe} style={{ whiteSpace: "nowrap" }} data-payee-safe={payee.onChain.payeeSafe}>
+                    {shortAddress(payee.onChain.payeeSafe)}
+                  </code>
+                  , plus{" "}
+                  {count(payee.onChain.x402Transfers)} x402-scale transfers totalling{" "}
+                  <strong>{usdFixed(payee.onChain.x402TransfersUsd, 6)}</strong> (not API sales at the{" "}
+                  {usdFixed(payee.listPriceUsd, 3)} list price).
+                </p>
+                <p>
+                  The observatory marks the address <code>largeValueAddress: {String(payee.largeValueAddress)}</code>:{" "}
+                  {payee.reason}. Its x402-list {payee.x402List.windowDays}-day traction is{" "}
+                  {usdFixed(payee.x402List.usd, 3)} over {count(payee.x402List.transactions)} transactions (max
+                  settlement {usdFixed(payee.x402List.maxSettlementUsd, 3)}). The classification is {payee.research}{" "}
+                  (measured <time dateTime={payee.measuredOn}>{payee.measuredOn}</time>).
+                </p>
+              </aside>
+            ))}
+          </div>
           <div className="before-payload-provenance">
             <p>
               <strong>Source:</strong>{" "}
@@ -580,7 +647,7 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Our 7-day counted income, providers, transfers and payer addresses</td>
+              <td>Our 7-day payee receipts (counted income), providers, transfers and payer addresses</td>
               <td>
                 <a href={observatory.sourceUrl} target="_blank" rel="noreferrer">
                   logicnodes.io/v1/observatory/providers
@@ -589,6 +656,21 @@ export default function BeforePayloadPage() {
               </td>
               <td>
                 <time dateTime={observatory.at}>{observatory.at}</time>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Payee receipts vs API sales; {largeValuePayees.map((payee) => payee.host).join(", ")} large-value
+                treasury classification
+              </td>
+              <td>
+                <a href={classification.sourceUrl} target="_blank" rel="noreferrer">
+                  logicnodes.io/observatory/p/{classification.largeValuePayees[0]?.host}
+                </a>{" "}
+                · <code>docs/state/r638-ethos-income-2026-12-19.json</code> · {classification.research}
+              </td>
+              <td>
+                <time dateTime={classification.measuredOn}>{classification.measuredOn}</time>
               </td>
             </tr>
             <tr>
