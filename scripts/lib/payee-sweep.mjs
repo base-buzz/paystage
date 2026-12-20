@@ -134,6 +134,110 @@ const increment = (counts, key) => {
 };
 
 /**
+ * Accept payability (#1742, R691). An accept used to be counted as a payee by its `payTo` alone; the
+ * 12-19 sweep carries 189 non-Solana non-EVM accepts, 22 of them on 8 namespaces the x402 docs do not
+ * list, 12 on spec-only chains, 101 with legacy (non-CAIP-2) network names (`base` 97, `base-sepolia` 2,
+ * `polygon`, `arbitrum`), and a `urn:x402:…` payee that is a placeholder, not an address. Every accept is
+ * classified: `network_kind` (caip2 / legacy-name / unknown) and `pay_to_kind` (address / urn / name /
+ * none); a non-CAIP-2 network or a non-address payee is flagged, never silently dropped. A `0x`-prefixed
+ * 64-hex Starknet/Sui payee is an `address`, but of shape `hex32` — never an EVM address (`evm20`).
+ */
+const CAIP2_SHAPE = /^[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}$/;
+const LEGACY_NETWORK_NAME = /^[a-zA-Z][a-zA-Z0-9-]*$/;
+const EVM_ADDRESS_SHAPE = /^0x[0-9a-fA-F]{40}$/;
+const HEX32_ADDRESS_SHAPE = /^0x[0-9a-fA-F]{64}$/;
+
+export function networkKind(network) {
+  const value = typeof network === "string" ? network.trim() : "";
+  if (value === "") return "unknown";
+  if (CAIP2_SHAPE.test(value)) return "caip2";
+  if (LEGACY_NETWORK_NAME.test(value)) return "legacy-name";
+  return "unknown";
+}
+
+/** The address shape: evm20 (a 20-byte EVM address), hex32 (Starknet/Sui 0x+64 hex — not EVM), or other-address. */
+export function payToAddressShape(payTo) {
+  const value = typeof payTo === "string" ? payTo.trim() : "";
+  if (EVM_ADDRESS_SHAPE.test(value)) return "evm20";
+  if (HEX32_ADDRESS_SHAPE.test(value)) return "hex32";
+  if (/^[1-9A-HJ-NP-Za-km-z]{32,64}$/.test(value)) return "other-address";
+  if (/^[a-z0-9]{2,}1[0-9a-z]{20,}$/i.test(value)) return "other-address";
+  if (/^[A-Z2-7]{58}$/.test(value)) return "other-address";
+  if (/^0x[0-9a-fA-F]{40,}$/.test(value)) return "other-address";
+  return null;
+}
+
+export function payToKind(payTo) {
+  const value = typeof payTo === "string" ? payTo.trim() : "";
+  if (value === "") return "none";
+  if (/^urn:/i.test(value)) return "urn";
+  if (payToAddressShape(value) !== null) return "address";
+  return "name";
+}
+
+/** One accept's payability classification. `flagged` marks a legacy/unknown network or a non-address payee. */
+export function classifyAcceptPayability(accept) {
+  const network_kind = networkKind(accept?.network);
+  const pay_to_kind = payToKind(accept?.payTo);
+  const address_shape = pay_to_kind === "address" ? payToAddressShape(accept?.payTo) : null;
+  return {
+    network_kind,
+    pay_to_kind,
+    address_shape,
+    flagged: pay_to_kind !== "address" || network_kind !== "caip2",
+  };
+}
+
+/**
+ * The 12-19 host sweep's accept payability, measured 2026-12-20 (R691). Recorded in the summary beside
+ * this artefact's own classification so the 12-19 numbers travel with the sweep that quotes them. The
+ * 101 legacy-named accepts are `base` 97 + `base-sepolia` 2 + `polygon` 1 + `arbitrum` 1; the `stripe`
+ * name (1) and the bare `solana` name (13) are named separately, never folded into the 101.
+ */
+export const ACCEPT_PAYABILITY_12_19 = Object.freeze({
+  measuredAt: "2026-12-20",
+  source: "docs/research/r691-unlisted-chains-2026-12-20.json",
+  sweep: "docs/state/host-sweep-2026-12-19.json",
+  accepts: 189,
+  unlistedNamespace: 22,
+  specOnly: 12,
+  legacyNamed: 101,
+  legacyNames: Object.freeze({ base: 97, "base-sepolia": 2, polygon: 1, arbitrum: 1 }),
+  legacyNamedOther: Object.freeze({ stripe: 1, solana: 13 }),
+  unlistedNamespaces: Object.freeze({
+    "aws:base": 3,
+    "icp:1": 10,
+    "mvx:1": 1,
+    "nano:mainnet": 1,
+    "bsv:mainnet": 1,
+    "stacks:1": 3,
+    "zcash:mainnet": 1,
+    "multiversx:1": 1,
+    "kadena:mainnet01": 1,
+  }),
+  specOnlyChains: Object.freeze({ "starknet:SN_MAIN": 9, "sui:mainnet": 2, lnbtc: 1 }),
+});
+
+/** Count the accept classes across the rows that carry accepts (never typed beside them). */
+export function summariseAcceptKinds(rows) {
+  const networkKinds = {};
+  const payToKinds = {};
+  const addressShapes = {};
+  let accepts = 0;
+  let flagged = 0;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    for (const accept of Array.isArray(row?.accepts) ? row.accepts : []) {
+      accepts += 1;
+      increment(networkKinds, accept.network_kind ?? networkKind(accept.network));
+      increment(payToKinds, accept.pay_to_kind ?? payToKind(accept.payTo));
+      if (accept.address_shape) increment(addressShapes, accept.address_shape);
+      if (accept.flagged === true || (accept.flagged === undefined && classifyAcceptPayability(accept).flagged)) flagged += 1;
+    }
+  }
+  return { accepts, flagged, networkKinds, payToKinds, addressShapes };
+}
+
+/**
  * Derive every published figure from the swept rows. The page reads only this function, and the
  * guard re-derives the same numbers from the raw artefact, so a filter added to either side is red
  * rather than a quietly smaller seller count.
@@ -337,6 +441,36 @@ export function assertPayeeArtefact(record) {
   }
   if (summary.hostsWithPayTo > summary.hostsSwept) {
     throw new Error("payee-sweep: more payee hosts than swept hosts — the rows were counted twice");
+  }
+  /**
+   * #1742 (R691): when rows carry `accepts`, every accept's payability class must re-derive from its
+   * network and payTo, and the summary must carry the same counts. The recorded 12-19 block must match.
+   */
+  const acceptsPresent = rows.some((row) => Array.isArray(row?.accepts) && row.accepts.length > 0);
+  if (acceptsPresent) {
+    for (const row of rows) {
+      for (const accept of Array.isArray(row?.accepts) ? row.accepts : []) {
+        const expected = classifyAcceptPayability(accept);
+        for (const key of ["network_kind", "pay_to_kind", "flagged"]) {
+          if (accept[key] !== expected[key]) {
+            throw new Error(
+              `payee-sweep: accept ${String(accept.payTo)} on ${row?.host ?? "no host"} has ${key} ${String(accept[key])}, re-derived ${String(expected[key])}`,
+            );
+          }
+        }
+        if (accept.address_shape !== expected.address_shape) {
+          throw new Error(`payee-sweep: accept ${String(accept.payTo)} has address_shape ${String(accept.address_shape)}, re-derived ${String(expected.address_shape)}`);
+        }
+      }
+    }
+    if (JSON.stringify(summary.acceptKinds ?? null) !== JSON.stringify(summariseAcceptKinds(rows))) {
+      throw new Error("payee-sweep: summary.acceptKinds does not re-derive from the rows' accepts");
+    }
+  }
+  if (summary.acceptPayability12_19 !== undefined) {
+    if (JSON.stringify(summary.acceptPayability12_19) !== JSON.stringify(ACCEPT_PAYABILITY_12_19)) {
+      throw new Error("payee-sweep: summary.acceptPayability12_19 does not match the recorded 12-19 measurement (R691)");
+    }
   }
   return derived;
 }

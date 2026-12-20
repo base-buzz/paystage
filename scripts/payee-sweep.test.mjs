@@ -18,13 +18,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  ACCEPT_PAYABILITY_12_19,
   ZERO_ADDRESS,
   assertPayeeArtefact,
+  classifyAcceptPayability,
   derivePayeeSummary,
   noAddressCauseOf,
   normalisePayee,
   payeeCountOf,
   payeesOfAccepts,
+  payToAddressShape,
+  payToKind,
+  summariseAcceptKinds,
 } from "./lib/payee-sweep.mjs";
 
 const baseRow = (overrides) => ({
@@ -195,4 +200,91 @@ test("the committed sweep's published payee count is derived from its own rows",
   const retypedRow = structuredClone(committed);
   retypedRow.rows[0].payeeCount += 1;
   assert.throws(() => assertPayeeArtefact(retypedRow), /payeeCount/);
+});
+
+/** #1742 / R691: every accept carries network_kind (caip2 / legacy-name / unknown) and pay_to_kind. */
+const EVM = "0x209693Bc6afc0C5328bA36FaF03C514EF312287C";
+
+test("networkKind separates CAIP-2, legacy names and unknown strings", () => {
+  assert.equal(classifyAcceptPayability({ network: "eip155:8453", payTo: EVM }).network_kind, "caip2");
+  assert.equal(classifyAcceptPayability({ network: "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", payTo: EVM }).network_kind, "caip2");
+  for (const legacy of ["base", "base-sepolia", "polygon", "arbitrum", "stripe"]) {
+    const kind = classifyAcceptPayability({ network: legacy, payTo: EVM });
+    assert.equal(kind.network_kind, "legacy-name", legacy);
+    assert.equal(kind.flagged, true, `${legacy} must be flagged`);
+  }
+  assert.equal(classifyAcceptPayability({ network: "", payTo: EVM }).network_kind, "unknown");
+  assert.equal(classifyAcceptPayability({ network: "not a network!", payTo: EVM }).network_kind, "unknown");
+});
+
+test("payToKind separates address, urn, name and none", () => {
+  assert.equal(payToKind(EVM), "address");
+  assert.equal(payToKind("urn:x402:agentic-commerce:see-quote"), "urn");
+  assert.equal(payToKind("nodetrail.near"), "name");
+  assert.equal(payToKind(""), "none");
+  assert.equal(payToKind(null), "none");
+  // a 0x-prefixed 64-hex Starknet/Sui payee is an address, but never an EVM (20-byte) address
+  const starknet = `0x${"a".repeat(64)}`;
+  assert.equal(payToKind(starknet), "address");
+  assert.equal(payToAddressShape(starknet), "hex32");
+  assert.notEqual(payToAddressShape(starknet), "evm20");
+  assert.equal(payToAddressShape(EVM), "evm20");
+});
+
+test("a fixture with aws:base + urn and one with legacy base fails the old accept filter and passes the new one", () => {
+  // The old rule: an accept is countable only when its network is CAIP-2 and its payee is an address.
+  const oldFilter = (accept) =>
+    /^[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}$/.test(String(accept.network)) && /^0x[0-9a-fA-F]{40}$/.test(String(accept.payTo));
+  const awsUrn = { network: "aws:base", payTo: "urn:x402:agentic-commerce:see-quote" };
+  const legacyBase = { network: "base", payTo: EVM };
+  assert.equal(oldFilter(awsUrn), false, "the old filter would drop the aws urn accept");
+  assert.equal(oldFilter(legacyBase), false, "the old filter would drop the legacy base accept");
+  const awsKind = classifyAcceptPayability(awsUrn);
+  assert.deepEqual(awsKind, { network_kind: "caip2", pay_to_kind: "urn", address_shape: null, flagged: true });
+  const baseKind = classifyAcceptPayability(legacyBase);
+  assert.deepEqual(baseKind, { network_kind: "legacy-name", pay_to_kind: "address", address_shape: "evm20", flagged: true });
+  // The new classifier counts both accepts and flags them — never silently drops them.
+  const summary = summariseAcceptKinds([
+    { host: "a.example", accepts: [awsKind, baseKind] },
+    { host: "b.example", accepts: [classifyAcceptPayability({ network: "eip155:8453", payTo: EVM })] },
+  ]);
+  assert.equal(summary.accepts, 3);
+  assert.equal(summary.flagged, 2);
+  assert.equal(summary.payToKinds.urn, 1);
+  assert.equal(summary.networkKinds["legacy-name"], 1);
+  assert.equal(summary.addressShapes.evm20, 2);
+});
+
+test("the recorded 12-19 payability counts are 22 unlisted, 12 spec-only and 101 legacy-named", () => {
+  const r = ACCEPT_PAYABILITY_12_19;
+  assert.equal(r.unlistedNamespace, 22);
+  assert.equal(r.unlistedNamespace, Object.values(r.unlistedNamespaces).reduce((a, b) => a + b, 0));
+  assert.equal(r.specOnly, 12);
+  assert.equal(r.specOnly, Object.values(r.specOnlyChains).reduce((a, b) => a + b, 0));
+  assert.equal(r.legacyNamed, 101);
+  assert.equal(r.legacyNamed, Object.values(r.legacyNames).reduce((a, b) => a + b, 0));
+  assert.equal(r.legacyNames.base, 97);
+  assert.equal(r.legacyNames["base-sepolia"], 2);
+  assert.equal(r.legacyNamedOther.solana, 13);
+  // legacy-named (101) is base, base-sepolia, polygon, arbitrum; stripe (1) and bare solana (13) are named apart.
+  assert.equal(Object.hasOwn(r.legacyNames, "stripe"), false);
+});
+
+test("the committed sweep's summary carries the recorded 12-19 payability block and re-derives its accepts", () => {
+  const committed = JSON.parse(readFileSync(new URL("../apps/console/src/lib/payee-sweep.generated.json", import.meta.url), "utf8"));
+  assert.deepEqual(committed.summary.acceptPayability12_19, ACCEPT_PAYABILITY_12_19);
+  // The committed rows predate accept storage, so no per-accept kinds exist yet; they must be absent, not faked.
+  const withAccepts = committed.rows.filter((row) => Array.isArray(row.accepts) && row.accepts.length > 0);
+  assert.equal(withAccepts.length, 0);
+  assert.equal("acceptKinds" in committed.summary, false);
+  assert.doesNotThrow(() => assertPayeeArtefact(committed));
+
+  const tampered = structuredClone(committed);
+  tampered.summary.acceptPayability12_19.legacyNamed = 100;
+  assert.throws(() => assertPayeeArtefact(tampered), /acceptPayability12_19 does not match/);
+
+  const withBadAccept = structuredClone(committed);
+  withBadAccept.rows[0].accepts = [{ network: "base", payTo: EVM, network_kind: "caip2", pay_to_kind: "address", address_shape: "evm20", flagged: false }];
+  withBadAccept.summary.acceptKinds = { accepts: 1, flagged: 0, networkKinds: { caip2: 1 }, payToKinds: { address: 1 }, addressShapes: { evm20: 1 } };
+  assert.throws(() => assertPayeeArtefact(withBadAccept), /network_kind caip2, re-derived legacy-name/);
 });
