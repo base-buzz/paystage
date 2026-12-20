@@ -409,6 +409,47 @@ html {
   border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
 }
 
+/* #1732: the intel402 certificate action sits between the header and the evidence, as its own
+   wrapped row so the link is a clear primary action and the method note never starts a line with a dot. */
+.bs-certify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px 16px;
+  margin: 20px 0 24px;
+}
+
+.bs-certify a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  background: var(--lp-mint);
+  color: #06231a;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bs-certify a:hover,
+.bs-certify a:focus-visible {
+  filter: brightness(1.08);
+}
+
+.bs-certify-note {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: var(--lp-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .bs-callout {
   margin: 24px 0;
   padding: 16px 18px;
