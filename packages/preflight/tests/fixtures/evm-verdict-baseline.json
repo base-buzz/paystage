@@ -177,6 +177,14 @@
       },
       {
         "seq": 15,
+        "rule": "accept.payee_placeholder",
+        "scope": "accept",
+        "accept_index": 0,
+        "outcome": "skip",
+        "detail": "the Solana non-payee list (System Program, wrapped SOL and USDC mints, SPL Token and ATA programs) holds Solana addresses; it was not applied to this EVM payee"
+      },
+      {
+        "seq": 16,
         "rule": "accept.payee_allowlist",
         "scope": "accept",
         "accept_index": 0,
@@ -184,7 +192,7 @@
         "detail": "payTo 0x209693Bc6afc0C5328bA36FaF03C514EF312287C is in allowed_pay_to"
       },
       {
-        "seq": 16,
+        "seq": 17,
         "rule": "accept.verified_payee",
         "scope": "accept",
         "accept_index": 0,
@@ -192,7 +200,7 @@
         "detail": "no verified-payee record for tool"
       },
       {
-        "seq": 17,
+        "seq": 18,
         "rule": "accept.require_human_above",
         "scope": "accept",
         "accept_index": 0,
@@ -200,7 +208,7 @@
         "detail": "amount 0.01 USDC is at or under require_human_above 0.50 USDC"
       },
       {
-        "seq": 18,
+        "seq": 19,
         "rule": "accept.result",
         "scope": "accept",
         "accept_index": 0,
@@ -208,28 +216,28 @@
         "detail": "all accept rules allowed this option"
       },
       {
-        "seq": 19,
+        "seq": 20,
         "rule": "result.select",
         "scope": "result",
         "outcome": "note",
         "detail": "accept #0 selected from the pay-tier options (cheapest first)"
       },
       {
-        "seq": 20,
+        "seq": 21,
         "rule": "result.daily_cap",
         "scope": "result",
         "outcome": "skip",
         "detail": "daily_cap 10.00 USDC (informational only); the evaluator keeps no cross-call history"
       },
       {
-        "seq": 21,
+        "seq": 22,
         "rule": "result.payment_identifier",
         "scope": "result",
         "outcome": "skip",
         "detail": "no payment_identifier supplied"
       },
       {
-        "seq": 22,
+        "seq": 23,
         "rule": "result.verdict",
         "scope": "result",
         "outcome": "pass",
@@ -379,6 +387,14 @@
       },
       {
         "seq": 15,
+        "rule": "accept.payee_placeholder",
+        "scope": "accept",
+        "accept_index": 0,
+        "outcome": "skip",
+        "detail": "the Solana non-payee list (System Program, wrapped SOL and USDC mints, SPL Token and ATA programs) holds Solana addresses; it was not applied to this EVM payee"
+      },
+      {
+        "seq": 16,
         "rule": "accept.payee_allowlist",
         "scope": "accept",
         "accept_index": 0,
@@ -386,7 +402,7 @@
         "detail": "payTo 0x209693Bc6afc0C5328bA36FaF03C514EF312287C is in allowed_pay_to"
       },
       {
-        "seq": 16,
+        "seq": 17,
         "rule": "accept.verified_payee",
         "scope": "accept",
         "accept_index": 0,
@@ -394,7 +410,7 @@
         "detail": "no verified-payee record for tool"
       },
       {
-        "seq": 17,
+        "seq": 18,
         "rule": "accept.require_human_above",
         "scope": "accept",
         "accept_index": 0,
@@ -402,28 +418,28 @@
         "detail": "amount 0.6 USDC exceeds require_human_above 0.50 USDC"
       },
       {
-        "seq": 18,
+        "seq": 19,
         "rule": "result.select",
         "scope": "result",
         "outcome": "note",
         "detail": "accept #0 selected from the review-tier options (cheapest first)"
       },
       {
-        "seq": 19,
+        "seq": 20,
         "rule": "result.daily_cap",
         "scope": "result",
         "outcome": "skip",
         "detail": "daily_cap 10.00 USDC (informational only); the evaluator keeps no cross-call history"
       },
       {
-        "seq": 20,
+        "seq": 21,
         "rule": "result.payment_identifier",
         "scope": "result",
         "outcome": "skip",
         "detail": "no payment_identifier supplied"
       },
       {
-        "seq": 21,
+        "seq": 22,
         "rule": "result.verdict",
         "scope": "result",
         "outcome": "review",

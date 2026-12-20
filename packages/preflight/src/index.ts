@@ -139,3 +139,4 @@ export type {
   VerificationStatus,
 } from "./verify-bundle.js";
 export type { EvaluationStep, EvaluationStepOutcome } from "./evaluate.js";
+export * from "./solana-non-payee.js";

@@ -7,6 +7,7 @@ import {
   type StepUpAnswer,
 } from "@paystage/policy";
 import { isKnownDrainer, isNonReceivable } from "./known-drainers.js";
+import { solanaNonPayeeFor } from "./solana-non-payee.js";
 import type { PayerAgeInput } from "./payer-first-seen.js";
 import { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
 import {
@@ -592,6 +593,11 @@ function evaluateAccept(
   // so a malformed Solana address is reported as `solana.asset`, not as "not in allowed_assets".
   const solana = isSolanaNetwork(accept.network);
   if (solana) {
+    // #1726 (R676): an empty or missing Solana payTo is its own class. The shape message below would print
+    // `invalid Solana payTo undefined: …`, so it never reaches this line with an undefined payee.
+    if (typeof accept.payTo !== "string" || accept.payTo.trim() === "") {
+      return deny("accept.payee_missing", "payTo is missing: the challenge names no payee");
+    }
     if (svmPeer) {
       pass("solana.peer", SVM_PEER_PRESENT_DETAIL);
     } else {
@@ -788,6 +794,26 @@ function evaluateAccept(
     skip(
       "accept.payee_blacklisted_onchain",
       "the Circle USDC blacklist in this package holds Base (eip155:8453) EVM events; it was not applied to this Solana payee",
+    );
+  }
+
+  // Rule 7.0 (#1726, R676): a Solana program or mint address is a placeholder, not a wallet. A payment to the System
+  // Program has no ATA and no key can sign for it, and paying a mint is paying the asset contract. Denied before the
+  // allowlist so an allowlisted program id cannot turn the refusal into a payment.
+  if (solana) {
+    const nonPayee = solanaNonPayeeFor(accept.payTo);
+    if (nonPayee) {
+      return deny(
+        "accept.payee_placeholder",
+        `payTo ${accept.payTo} is the Solana ${nonPayee.name} — a ${nonPayee.kind} address, not a wallet; no payment can be received (${nonPayee.source}, read ${nonPayee.readDate})`,
+      );
+    }
+    pass("accept.payee_placeholder", `payTo ${accept.payTo} is not a known Solana program or mint address`);
+  } else {
+    // The Solana non-payee list holds Solana program and mint ids; it cannot see this EVM payee.
+    skip(
+      "accept.payee_placeholder",
+      "the Solana non-payee list (System Program, wrapped SOL and USDC mints, SPL Token and ATA programs) holds Solana addresses; it was not applied to this EVM payee",
     );
   }
 

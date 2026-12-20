@@ -9,6 +9,7 @@ import {
   type PaymentRequest,
 } from "../src/index";
 import type { SvmValidationPeer } from "../src/solana";
+import { SOLANA_NON_PAYEE } from "../src/solana-non-payee";
 import {
   SVM_DEVNET_CAIP2,
   SVM_MAINNET_CAIP2,
@@ -222,5 +223,64 @@ describe("non-Solana verdict is unchanged", () => {
     expect(evaluatePayment(req({ ...accept, amount: "600000" }), baseline.policy)).toEqual(
       baseline.review,
     );
+  });
+});
+
+describe("Solana placeholder payees (#1726)", () => {
+  const nonPayees: [string, RegExp][] = [
+    ["11111111111111111111111111111111", /System Program/],
+    ["So11111111111111111111111111111111111111112", /wrapped SOL mint/],
+    ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", /USDC mint/],
+    ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", /SPL Token program/],
+    ["ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", /Associated Token Account program/],
+  ];
+
+  for (const [payTo, label] of nonPayees) {
+    it(`denies ${payTo} as accept.payee_placeholder before the allowlist, even when allowlisted`, () => {
+      const permissive = { ...solanaPolicy, allowed_pay_to: [payTo] };
+      const result = evaluatePayment(request(solanaAccept({ payTo })), permissive, { svmPeer: null });
+      expect(result.decision).toBe("do_not_pay");
+      expect(result.reasons[0]).toMatch(label);
+      expect(result.reasons[0]).toMatch(/not a wallet/i);
+      expect(result.steps.find((step) => step.rule === "accept.payee_placeholder")?.outcome).toBe("fail");
+      expect(result.steps.some((step) => step.rule === "accept.payee_allowlist")).toBe(false);
+    });
+  }
+
+  it("denies an empty Solana payTo as accept.payee_missing, not a shape message", () => {
+    const result = evaluatePayment(request(solanaAccept({ payTo: "" })), solanaPolicy, { svmPeer: null });
+    expect(result.decision).toBe("do_not_pay");
+    expect(result.reasons[0]).toMatch(/payTo is missing/i);
+    expect(result.reasons[0]).not.toMatch(/invalid Solana payTo/i);
+    expect(result.reasons.join(" ")).not.toContain("undefined");
+    expect(result.steps.some((step) => step.rule === "accept.payee_missing" && step.outcome === "fail")).toBe(true);
+  });
+
+  it("denies a missing Solana payTo as accept.payee_missing and never prints undefined", () => {
+    const accept: AcceptOption = { ...solanaAccept(), payTo: undefined as unknown as string };
+    const result = evaluatePayment(request(accept), solanaPolicy, { svmPeer: null });
+    expect(result.decision).toBe("do_not_pay");
+    expect(result.reasons[0]).toMatch(/payTo is missing/i);
+    expect(result.reasons.join(" ")).not.toContain("undefined");
+    expect(result.steps.some((step) => step.rule === "accept.payee_missing" && step.outcome === "fail")).toBe(true);
+  });
+
+  it("still sends a normal Solana wallet to accept.payee_allowlist (review, then deny per policy)", () => {
+    const reviewPolicy = { ...solanaPolicy, allowed_pay_to: [SOL_PAYEE], unknown_payee: "review" };
+    const review = evaluatePayment(request(solanaAccept({ payTo: "AQqnMFBwGZEoti85aTVRy8XYpKrho7GaMDx9ZB3CEeKA" })), { ...reviewPolicy, allowed_pay_to: [] }, { svmPeer: null });
+    expect(review.decision).toBe("review");
+    expect(review.steps.find((step) => step.rule === "accept.payee_allowlist")?.outcome).toBe("review");
+    const deny = evaluatePayment(request(solanaAccept({ payTo: "AQqnMFBwGZEoti85aTVRy8XYpKrho7GaMDx9ZB3CEeKA" })), { ...solanaPolicy, allowed_pay_to: [] }, { svmPeer: null });
+    expect(deny.decision).toBe("do_not_pay");
+    expect(deny.steps.find((step) => step.rule === "accept.payee_allowlist")?.outcome).toBe("fail");
+  });
+
+  it("lists every non-payee address with a source and a read date", () => {
+    for (const entry of SOLANA_NON_PAYEE) {
+      expect(entry.address.length).toBeGreaterThan(30);
+      expect(entry.source).toMatch(/^https:\/\//);
+      expect(entry.readDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(entry.kind === "program" || entry.kind === "mint").toBe(true);
+    }
   });
 });
