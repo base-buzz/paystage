@@ -1387,7 +1387,7 @@ const FIXTURE: readonly CountFixture[] = [
     exclusions: "submitted listings are not imports; the split is x402-list.com's listedSources field",
     artefact: "apps/console/src/lib/x402-list.generated.json",
     derivation: "X402_LIST.counts.importSharePct",
-    derive: () => X402_LIST.counts.importSharePct,
+    derive: () => X402_LIST.counts.importSharePct ?? 0,
   },
   {
     id: "x402-list.agreement-overlap",
@@ -1451,15 +1451,15 @@ const FIXTURE: readonly CountFixture[] = [
   },
   {
     id: "x402-list.grade-a-share",
-    surface: "pricing / x402-list audit — 97.9% grade A, 48 with a failed check",
+    surface: "pricing / x402-list audit — 97.8% grade A, 48 with a failed check",
     module: "x402-list.ts",
-    value: 1811,
+    value: 1809,
     population: "1,849 graded services in the 2026-12-19 x402-list.com compliance capture",
     captureDate: "2026-12-19",
     exclusions: "5 services are ungraded and 48 grade-A services carry a failed check; the page labels A as an envelope-shape check, not a quality grade",
     artefact: "apps/console/src/lib/x402-list.generated.json",
-    derivation: "X402_LIST.assessments.complianceGradeA",
-    derive: () => X402_LIST.assessments?.complianceGradeA ?? 0,
+    derivation: "X402_LIST.agreement.assessments.gradeA",
+    derive: () => X402_LIST.agreement?.assessments?.gradeA ?? 0,
   },
 ];
 
