@@ -19,12 +19,21 @@ import { readFileSync } from "node:fs";
 
 import {
   ZERO_ADDRESS,
+  SWEEP_NON_EVM_12_19,
   assertPayeeArtefact,
+  chainOfPayee,
+  decodeBase58,
   derivePayeeSummary,
+  distinctPayeesOfRows,
+  isNonWalletSolanaClass,
   noAddressCauseOf,
   normalisePayee,
   payeeCountOf,
+  payeeTypeOf,
   payeesOfAccepts,
+  solanaAddressClassFromAccount,
+  solanaPayeeInactive,
+  summarisePayeeTypes,
 } from "./lib/payee-sweep.mjs";
 
 const baseRow = (overrides) => ({
@@ -195,4 +204,167 @@ test("the committed sweep's published payee count is derived from its own rows",
   const retypedRow = structuredClone(committed);
   retypedRow.rows[0].payeeCount += 1;
   assert.throws(() => assertPayeeArtefact(retypedRow), /payeeCount/);
+});
+
+/** #1737 / R684: a non-EVM payee carries its chain; a Solana payee carries its address class. */
+const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const SOL_WALLET = "AQqnMFBwGZEoti85aTVRy8XYpKrho7GaMDx9ZB3CEeKA";
+const SYSTEM_PROGRAM = "11111111111111111111111111111111";
+const SPL_TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const mintAccount = {
+  owner: SPL_TOKEN_PROGRAM,
+  executable: false,
+  data: { parsed: { type: "mint", info: { decimals: 6 } } },
+};
+const programAccount = {
+  owner: "NativeLoader1111111111111111111111111111111",
+  executable: true,
+  data: ["c29sYW5hX3N5c3RlbV9wcm9ncmFt", "base64"],
+};
+const walletAccount = { owner: SYSTEM_PROGRAM, executable: false, data: ["", "base64"] };
+const tokenAccount = { owner: SPL_TOKEN_PROGRAM, executable: false, data: { parsed: { type: "account", info: {} } } };
+const pdaAccount = { owner: SPL_TOKEN_PROGRAM, executable: false, data: ["", "base64"] };
+
+test("chainOfPayee labels an address by its shape", () => {
+  assert.equal(chainOfPayee("0x209693Bc6afc0C5328bA36FaF03C514EF312287C"), "evm");
+  assert.equal(chainOfPayee(SYSTEM_PROGRAM), "solana");
+  assert.equal(chainOfPayee(USDC_MINT), "solana");
+  assert.equal(chainOfPayee(SOL_WALLET), "solana");
+  assert.equal(chainOfPayee("GB3T4WJQK2BHQ7LZ2XKNS4LLBK2XNJKWUQJ7DHSK5Q3HSPS4U4Y7K5R5"), "stellar");
+  // A 58-char base32-shaped string is Algorand by shape; one with lowercase or 0/1/8/9 digits is not.
+  assert.equal(chainOfPayee("5BNIDMJ6YSMZNFXX3EYRPHFZYCV6HWWI2L2CC5A6HXMHHDQERGVFRL3LK4"), "algorand");
+  assert.equal(chainOfPayee("5BNIDMJ6YSMZNFXX3EYRPHFZYCV6HWWI2L2CC5A6HXMHHDQERGVFRL3LKz"), "other");
+  assert.equal(chainOfPayee("r36sbDCAsaCj44ZUXWY2jjGE1jBpsCoRQ4"), "xrp");
+  assert.equal(chainOfPayee("0.0.10911827"), "hedera");
+  assert.equal(chainOfPayee("nodetrail.near"), "near");
+  assert.equal(chainOfPayee("urn:x402:agentic-commerce:see-quote"), "other");
+  assert.equal(chainOfPayee("addr1qx20n6qqgczkdyvv0w7j7fq7dm5qjqwjast458j8z3jdlwwz6l8rwv5"), "other");
+  assert.equal(chainOfPayee("nano_31pdfnays5z7gu1tfpjpqdyfzm1ncm8h4q73g5q5w9i1u6x1kx3d3zn"), "other");
+  assert.equal(chainOfPayee(""), "other");
+});
+
+test("decodeBase58 returns the 32 bytes a Solana address carries and nothing for a bad string", () => {
+  assert.equal(decodeBase58(SYSTEM_PROGRAM).length, 32);
+  assert.equal(decodeBase58("0OIl"), null); // 0, O, I, l are not in the base58 alphabet
+  assert.equal(decodeBase58("0x209693Bc6afc0C5328bA36FaF03C514EF312287C"), null);
+});
+
+test("solanaAddressClassFromAccount classifies wallet, no-account, mint, program, token-account and pda", () => {
+  assert.equal(solanaAddressClassFromAccount(walletAccount), "wallet");
+  assert.equal(solanaAddressClassFromAccount(null), "no-account");
+  assert.equal(solanaAddressClassFromAccount(mintAccount), "mint");
+  assert.equal(solanaAddressClassFromAccount(programAccount), "program");
+  assert.equal(solanaAddressClassFromAccount(tokenAccount), "token-account");
+  assert.equal(solanaAddressClassFromAccount(pdaAccount), "pda");
+});
+
+test("a mint or a program payee is flagged non_wallet; a wallet is not", () => {
+  for (const account of [mintAccount, programAccount, tokenAccount, pdaAccount]) {
+    const type = payeeTypeOf(USDC_MINT, account);
+    assert.equal(type.chain, "solana");
+    assert.equal(type.nonWallet, true);
+    assert.equal(isNonWalletSolanaClass(type.addressClass), true);
+  }
+  for (const address of [USDC_MINT, SYSTEM_PROGRAM, SPL_TOKEN_PROGRAM]) {
+    // The USDC mint and the System/SPL programs are the canonical non-wallet payees (R684).
+    const classed = { [USDC_MINT]: mintAccount, [SYSTEM_PROGRAM]: programAccount, [SPL_TOKEN_PROGRAM]: programAccount }[address];
+    assert.equal(payeeTypeOf(address, classed).nonWallet, true);
+  }
+  const wallet = payeeTypeOf(SOL_WALLET, walletAccount);
+  assert.equal(wallet.addressClass, "wallet");
+  assert.equal(wallet.nonWallet, false);
+  // A non-Solana chain carries no address class.
+  const other = payeeTypeOf("0.0.10911827", null);
+  assert.deepEqual(other, { address: "0.0.10911827", chain: "hedera" });
+});
+
+test("a no-account Solana payee with signature history is not reported inactive", () => {
+  const withHistory = { chain: "solana", addressClass: "no-account", hasSignatureHistory: true, inactive: false };
+  assert.equal(solanaPayeeInactive(withHistory), false);
+  assert.equal(solanaPayeeInactive({ chain: "solana", addressClass: "no-account", hasSignatureHistory: false }), true);
+  assert.equal(solanaPayeeInactive({ chain: "solana", addressClass: "no-account", hasSignatureHistory: null }), false);
+  assert.equal(solanaPayeeInactive({ chain: "solana", addressClass: "wallet", hasSignatureHistory: true }), false);
+  assert.equal(solanaPayeeInactive({ chain: "solana", addressClass: "mint" }), false);
+});
+
+test("summarisePayeeTypes reports the per-chain and per-class breakdown", () => {
+  const types = [
+    { address: SYSTEM_PROGRAM, chain: "solana", addressClass: "program", nonWallet: true },
+    { address: USDC_MINT, chain: "solana", addressClass: "mint", nonWallet: true },
+    { address: SOL_WALLET, chain: "solana", addressClass: "wallet", nonWallet: false },
+    { address: "AQqnMFBwGZEoti85aTVRy8XYpKrho7GaMDx9ZB3CEeKB", chain: "solana", addressClass: "no-account", nonWallet: false, hasSignatureHistory: true, inactive: false },
+    { address: "nodetrail.near", chain: "near" },
+    { address: "0.0.10911827", chain: "hedera" },
+  ];
+  const summary = summarisePayeeTypes(types);
+  assert.equal(summary.total, 6);
+  assert.equal(summary.solana.total, 4);
+  assert.equal(summary.solana.byClass.program, 1);
+  assert.equal(summary.solana.byClass.mint, 1);
+  assert.equal(summary.solana.byClass.wallet, 1);
+  assert.equal(summary.solana.byClass["no-account"], 1);
+  assert.equal(summary.solana.nonWallet, 2);
+  assert.equal(summary.solana.noAccountWithSignatureHistory, 1);
+  assert.deepEqual(summary.byChain, { solana: 4, near: 1, hedera: 1 });
+});
+
+test("the recorded 12-19 breakdown sums to 610: 536 Solana (282 wallet, 254 no-account, 0 non-wallet) and 74 other-chain payees", () => {
+  const recorded = SWEEP_NON_EVM_12_19;
+  assert.equal(recorded.distinctNonEvm, 610);
+  assert.equal(recorded.solana.valid32Byte, 536);
+  assert.equal(recorded.solana.wallet + recorded.solana.noAccount + recorded.solana.nonWallet, recorded.solana.valid32Byte);
+  assert.equal(recorded.solana.wallet, 282);
+  assert.equal(recorded.solana.noAccount, 254);
+  assert.equal(recorded.solana.nonWallet, 0);
+  const otherTotal = Object.values(recorded.otherChains).reduce((sum, value) => sum + value, 0);
+  assert.equal(otherTotal, 74);
+  assert.equal(recorded.solana.valid32Byte + otherTotal, recorded.distinctNonEvm);
+  assert.equal(recorded.otherChains.stellar, 11);
+  assert.equal(recorded.otherChains.algorand, 21);
+  assert.equal(recorded.otherChains.xrp, 25);
+  assert.equal(recorded.otherChains.hedera, 3);
+  assert.equal(recorded.otherChains.near, 2);
+});
+
+test("the committed sweep's payeeTypes cover every non-EVM payee and re-derive its summary", () => {
+  const committed = JSON.parse(readFileSync(new URL("../apps/console/src/lib/payee-sweep.generated.json", import.meta.url), "utf8"));
+  assert.ok(Array.isArray(committed.payeeTypes), "the sweep must carry payeeTypes (#1737)");
+  const nonEvm = distinctPayeesOfRows(committed.rows).filter((address) => chainOfPayee(address) !== "evm");
+  assert.deepEqual(committed.payeeTypes.map((entry) => entry.address), nonEvm);
+  for (const entry of committed.payeeTypes) {
+    assert.equal(entry.chain, chainOfPayee(entry.rawAddress ?? entry.address));
+    if (entry.chain === "solana") {
+      assert.ok(["wallet", "no-account", "mint", "program", "token-account", "pda"].includes(entry.addressClass));
+      assert.equal(entry.nonWallet, isNonWalletSolanaClass(entry.addressClass));
+      if (entry.addressClass === "no-account" && entry.hasSignatureHistory === true) assert.notEqual(entry.inactive, true);
+    } else {
+      assert.equal("addressClass" in entry, false);
+    }
+  }
+  assert.deepEqual(committed.summary.payeeTypes, summarisePayeeTypes(committed.payeeTypes));
+  assert.deepEqual(committed.summary.nonEvmAddressTypes12_19, SWEEP_NON_EVM_12_19);
+
+  const mislabelled = structuredClone(committed);
+  const solana = mislabelled.payeeTypes.find((entry) => entry.chain === "solana");
+  solana.chain = "stellar";
+  assert.throws(() => assertPayeeArtefact(mislabelled), /labelled stellar/);
+
+  const missing = structuredClone(committed);
+  missing.payeeTypes = missing.payeeTypes.slice(1);
+  assert.throws(() => assertPayeeArtefact(missing), /payeeTypes covers/);
+
+  const wrongFlag = structuredClone(committed);
+  const mint = wrongFlag.payeeTypes.find((entry) => entry.addressClass === "mint");
+  if (mint) {
+    mint.nonWallet = false;
+    assert.throws(() => assertPayeeArtefact(wrongFlag), /nonWallet flag does not match/);
+  }
+
+  const inactiveWithHistory = structuredClone(committed);
+  const noAccount = inactiveWithHistory.payeeTypes.find((entry) => entry.addressClass === "no-account");
+  noAccount.hasSignatureHistory = true;
+  noAccount.inactive = true;
+  noAccount.nonWallet = false;
+  // Only the no-account payee is touched, and the summary does not match — either refusal names the rule.
+  assert.throws(() => assertPayeeArtefact(inactiveWithHistory), /signature history|does not re-derive/);
 });

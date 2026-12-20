@@ -37,11 +37,19 @@ import { classifyChallenge, readChallenge } from "./lib/challenge-reader.mjs";
 import { sampleRows } from "./lib/api-sample.mjs";
 import {
   assertPayeeArtefact,
+  chainOfPayee,
   derivePayeeSummary,
+  distinctPayeesOfRows,
   noAddressCauseOf,
   normalisePayee,
   PAYEE_COUNT_METHOD,
   payeeCountOf,
+  payeeTypeOf,
+  rowRawPayeeStrings,
+  SOLANA_ADDRESS_CLASSES,
+  solanaPayeeInactive,
+  summarisePayeeTypes,
+  SWEEP_NON_EVM_12_19,
 } from "./lib/payee-sweep.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
 
@@ -51,6 +59,9 @@ const OUT = join(ROOT, "apps/console/src/lib/payee-sweep.generated.json");
 const CHECK = process.argv.includes("--check");
 const RECOUNT = process.argv.includes("--recount");
 const REPROBE = process.argv.includes("--reprobe-no-status");
+const CLASSIFY = process.argv.includes("--classify-payees");
+const SOLANA_RPC_URL = process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
+const SOLANA_BATCH = 100;
 const DRY_RUN = process.argv.includes("--dry-run");
 
 const argValue = (name, fallback) => {
@@ -315,6 +326,133 @@ if (RECOUNT) {
     `payee-sweep: recounted offline from the committed rows — ${summary.distinctPayeeStrings} raw payee strings → ` +
       `${summary.distinctPayees} distinct payees (${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address); ` +
       `the network probe was not re-run`,
+  );
+  process.exit(0);
+}
+
+/**
+ * #1737 (R684): label every non-EVM payee with its chain from its shape, and every Solana payee with its
+ * address class from one batched `getMultipleAccounts` read (`jsonParsed`, 100 per call) plus a
+ * `getSignaturesForAddress` history probe for the no-account ones. The chain and class never touch a
+ * cache: the committed artefact is re-read and the RPC is asked on the date the record says it was.
+ */
+async function solanaRpcOnce(method, params) {
+  const response = await fetch(SOLANA_RPC_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) throw new Error(`${method}: HTTP ${response.status}`);
+  const body = await response.json();
+  if (body.error) throw new Error(`${method}: ${body.error.message ?? JSON.stringify(body.error)}`);
+  return body.result;
+}
+
+/** The public RPC rate-limits; a transient refusal is retried with a backoff rather than recorded as "no history". */
+async function solanaRpc(method, params, attempts = 4) {
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await solanaRpcOnce(method, params);
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
+if (CLASSIFY) {
+  if (!existsSync(OUT)) fail(1, `payee-sweep: ${OUT} is missing — run node scripts/sweep-payees.mjs first`);
+  const artefact = readJson(OUT, "committed payee sweep");
+  if (!Array.isArray(artefact?.rows)) fail(2, "payee-sweep: the committed artefact has no rows to classify");
+  const rows = artefact.rows;
+  /**
+   * The artefact normalises every payee to lower case (EVM checksum casing is presentation). Solana
+   * base58 is case-sensitive, so the RPC must be asked with the address as the host published it:
+   * the raw string is kept per normalised payee and the shape test runs on that raw form too (#1737).
+   */
+  const rawByNormalised = new Map();
+  for (const row of rows) {
+    for (const raw of rowRawPayeeStrings(row)) {
+      const key = normalisePayee(raw);
+      if (key !== null && !rawByNormalised.has(key)) rawByNormalised.set(key, raw.trim());
+    }
+  }
+  const rawOf = (address) => rawByNormalised.get(address) ?? address;
+  const nonEvm = distinctPayeesOfRows(rows)
+    .map((address) => ({ address, rawAddress: rawOf(address) }))
+    .filter((entry) => chainOfPayee(entry.rawAddress) !== "evm");
+  const solana = nonEvm.filter((entry) => chainOfPayee(entry.rawAddress) === "solana");
+  const accounts = new Map();
+  for (let index = 0; index < solana.length; index += SOLANA_BATCH) {
+    const batch = solana.slice(index, index + SOLANA_BATCH).map((entry) => entry.rawAddress);
+    let values;
+    try {
+      values = (await solanaRpc("getMultipleAccounts", [batch, { encoding: "jsonParsed" }])).value;
+    } catch (error) {
+      fail(2, `payee-sweep: getMultipleAccounts failed for a batch of ${batch.length} Solana payees — ${error.message}`);
+    }
+    if (!Array.isArray(values) || values.length !== batch.length) {
+      fail(2, `payee-sweep: getMultipleAccounts returned ${Array.isArray(values) ? values.length : "no"} account(s) for ${batch.length} payee(s)`);
+    }
+    batch.forEach((address, offset) => accounts.set(address, values[offset] ?? null));
+  }
+  // Only a no-account address needs the history probe: existence=null at the read does not mean inactive.
+  const noAccount = solana.filter((entry) => accounts.get(entry.rawAddress) === null).map((entry) => entry.rawAddress);
+  const signatures = new Map();
+  const queue = [...noAccount];
+  // One at a time: the public RPC rate-limits a burst of signature reads, and an unread history is not "inactive".
+  const workers = Array.from({ length: Math.min(1, queue.length) }, async () => {
+    for (let address = queue.shift(); address !== undefined; address = queue.shift()) {
+      try {
+        const history = await solanaRpc("getSignaturesForAddress", [address, { limit: 1 }]);
+        signatures.set(address, Array.isArray(history) && history.length > 0);
+      } catch {
+        signatures.set(address, null); // unknown history is never called inactive
+      }
+    }
+  });
+  await Promise.all(workers);
+  const payeeTypes = nonEvm.map(({ address, rawAddress }) => {
+    const type = payeeTypeOf(rawAddress, accounts.get(rawAddress));
+    const entry = { address, rawAddress, chain: type.chain };
+    if (type.chain === "solana") {
+      entry.addressClass = type.addressClass;
+      entry.nonWallet = type.nonWallet;
+      if (type.addressClass === "no-account") {
+        entry.hasSignatureHistory = signatures.get(rawAddress) ?? null;
+        entry.inactive = solanaPayeeInactive({ ...type, hasSignatureHistory: entry.hasSignatureHistory });
+      }
+    }
+    return entry;
+  });
+  const classification = summarisePayeeTypes(payeeTypes);
+  const summary = {
+    ...artefact.summary,
+    payeeTypes: classification,
+    nonEvmAddressTypes12_19: SWEEP_NON_EVM_12_19,
+    payeeTypeMethod:
+      "chain from address shape; Solana address class from getMultipleAccounts (jsonParsed, batches of 100); " +
+      "no-account addresses probed with getSignaturesForAddress (limit 1) so unknown history is not called inactive",
+  };
+  const sampled = artefact?.population?.sampled === true;
+  writeProvenArtefact({
+    path: OUT,
+    payload: { ...artefact, payeeTypes, summary },
+    at: artefact.at,
+    sourceTotal: artefact.sourceTotal,
+    fetched: artefact.fetched,
+    allowPartial: sampled,
+    reason: sampled ? artefact.reason : undefined,
+    label: "payee-sweep",
+  });
+  console.log(
+    `payee-sweep: classified ${payeeTypes.length} non-EVM payees (${classification.solana.total} Solana: ` +
+      `${classification.solana.byClass.wallet} wallet, ${classification.solana.byClass["no-account"]} no-account, ` +
+      `${classification.solana.nonWallet} non-wallet; ${classification.solana.noAccountWithSignatureHistory} no-account with signature history) ` +
+      `from rows swept on ${artefact.sweepDate}`,
   );
   process.exit(0);
 }
