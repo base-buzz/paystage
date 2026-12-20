@@ -61,12 +61,14 @@ async function SignedOutPasses() {
           </p>
         </div>
         <div className="text-right">
-          <Button disabled title="Issuing needs a session that can prove a human authorised it — see #436.">
-            <Plus aria-hidden="true" />
-            Issue a pass
+          <Button asChild>
+            <Link href="/signin">
+              <LogIn aria-hidden="true" />
+              Sign in to issue a pass
+            </Link>
           </Button>
           <p className="mt-1.5 max-w-[16rem] text-[11px] leading-snug text-muted">
-            Reading is live. Issuing needs the session that proves a human authorised it (#436).
+            Reading is live. Issuing a pass needs your session — sign in with a one-use email link.
           </p>
         </div>
       </div>
