@@ -1,5 +1,6 @@
 import "server-only";
 
+import { asCount } from "@/lib/numeric";
 import { selectRowsStrict } from "@/lib/supabase";
 
 /**
@@ -148,16 +149,21 @@ export async function readLanes(): Promise<LanesRead> {
     const state: LanesState = result.status === 404 ? "view_missing" : result.reason;
     return { state, rows: [], n: null };
   }
-  const rows = result.rows
-    .filter((row) => row && row.id !== null && row.id !== undefined)
-    .map((row): LaneRow => ({
-      id: Number(row.id),
+  const rows: LaneRow[] = [];
+  for (const row of result.rows) {
+    if (!row) continue;
+    // The id is a bigint column: decode it at this one boundary (#1104 numeric-decode rule).
+    const id = asCount(row.id);
+    if (id === null) continue;
+    rows.push({
+      id,
       title: row.title ?? "",
       repo: row.repo,
       taken_by: row.taken_by,
       taken_at: row.taken_at,
       lease_expires_at: row.lease_expires_at,
-    }));
+    });
+  }
   return { state: "ok", rows, n: rows.length };
 }
 
