@@ -21,6 +21,7 @@ const emptyDocument = {
 const observedDocument = {
   schema: "paystage.payee-categories.v1",
   address: LOWER,
+  last_collected_at: "2026-12-18T17:33:28.27Z",
   labels: [
     {
       field: "age_band",
@@ -103,6 +104,32 @@ describe("payee category page view", () => {
     });
     expect(view.kind).toBe("unavailable");
     expect(called).toBe(false);
+  });
+
+  it("carries the store-wide last_collected_at and the address's newest observation date", () => {
+    const parsed = parseWalletCategories({
+      ...observedDocument,
+      observations: [
+        { source: "first-seen source", observed_at: "2026-12-17T09:15:00Z", field: "first_seen", value: "x" },
+        { source: "first-seen source", observed_at: "2026-12-16T09:15:00Z", field: "code", value: false },
+      ],
+    });
+    expect(parsed?.last_collected_at).toBe("2026-12-18T17:33:28.27Z");
+    expect(parsed?.newest_observed_at).toBe("2026-12-17T09:15:00Z");
+  });
+
+  it("treats a response without last_collected_at as not recorded instead of blanking the page", () => {
+    const parsed = parseWalletCategories({
+      schema: "paystage.payee-categories.v1",
+      address: LOWER,
+      labels: [],
+      observations: [
+        { source: "first-seen source", observed_at: READ_AT, field: "first_seen", value: "x" },
+      ],
+      disagreements: [],
+    });
+    expect(parsed?.last_collected_at).toBeNull();
+    expect(parsed?.newest_observed_at).toBe(READ_AT);
   });
 
   it("rejects a malformed document rather than rendering half of it", () => {

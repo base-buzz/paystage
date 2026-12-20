@@ -63,7 +63,7 @@ function stubTableMissing(field: string) {
   return { fetchMock, posts, rows };
 }
 
-async function run(event: typeof EVENT = EVENT): Promise<void> {
+async function run(event: Parameters<typeof recordEvent>[1] = EVENT): Promise<void> {
   const waits: Promise<unknown>[] = [];
   recordEvent(
     { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-role" },
