@@ -237,9 +237,9 @@ test("chainOfPayee labels an address by its shape", () => {
   assert.equal(chainOfPayee("r36sbDCAsaCj44ZUXWY2jjGE1jBpsCoRQ4"), "xrp");
   assert.equal(chainOfPayee("0.0.10911827"), "hedera");
   assert.equal(chainOfPayee("nodetrail.near"), "near");
-  assert.equal(chainOfPayee("urn:x402:agentic-commerce:see-quote"), "other");
-  assert.equal(chainOfPayee("addr1qx20n6qqgczkdyvv0w7j7fq7dm5qjqwjast458j8z3jdlwwz6l8rwv5"), "other");
-  assert.equal(chainOfPayee("nano_31pdfnays5z7gu1tfpjpqdyfzm1ncm8h4q73g5q5w9i1u6x1kx3d3zn"), "other");
+  assert.equal(chainOfPayee("urn:x402:agentic-commerce:see-quote"), "aws"); // #1739 extends the vocabulary
+  assert.equal(chainOfPayee("addr1qx20n6qqgczkdyvv0w7j7fq7dm5qjqwjast458j8z3jdlwwz6l8rwv5"), "cardano"); // #1739 extends the vocabulary
+  assert.equal(chainOfPayee("nano_31pdfnays5z7gu1tfpjpqdyfzm1ncm8h4q73g5q5w9i1u6x1kx3d3zn"), "nano"); // #1739 extends the vocabulary
   assert.equal(chainOfPayee(""), "other");
 });
 

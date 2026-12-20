@@ -20,6 +20,11 @@
  * committed artefact through these functions.
  */
 
+import { chainOfPayee, decodeBase58 } from "@paystage/preflight";
+
+/** #1739: the sweep labels a payee with the shared @paystage/preflight classifier (the same one `/wallets` uses). */
+export { chainOfPayee, decodeBase58 };
+
 /** A zero EVM address in any case — the "no payee" a seller can still publish. */
 export const ZERO_ADDRESS = /^0x0{40}$/;
 
@@ -153,38 +158,6 @@ export const SOLANA_ADDRESS_CLASSES = Object.freeze([
 ]);
 
 export const SOLANA_SYSTEM_PROGRAM = "11111111111111111111111111111111";
-
-const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-
-/** Decode a base58 string to its bytes, or null when it is not base58. Used only to test the Solana shape. */
-export function decodeBase58(value) {
-  if (typeof value !== "string" || value.length === 0 || !/^[1-9A-HJ-NP-Za-km-z]+$/.test(value)) return null;
-  let big = 0n;
-  for (const character of value) big = big * 58n + BigInt(BASE58_ALPHABET.indexOf(character));
-  let hex = big === 0n ? "" : big.toString(16);
-  if (hex.length % 2 === 1) hex = `0${hex}`;
-  let leadingZeros = 0;
-  for (const character of value) {
-    if (character !== "1") break;
-    leadingZeros += 1;
-  }
-  return Buffer.concat([Buffer.alloc(leadingZeros), Buffer.from(hex, "hex")]);
-}
-
-/** The chain a payee address belongs to, from its shape alone. Never guesses beyond the documented forms. */
-export function chainOfPayee(address) {
-  const value = String(address ?? "").trim();
-  if (value === "") return "other";
-  if (/^0x[0-9a-fA-F]{40}$/.test(value)) return "evm";
-  if (/^G[A-Z2-7]{55}$/.test(value)) return "stellar";
-  if (/^[A-Z2-7]{58}$/.test(value)) return "algorand";
-  if (/^r[1-9A-HJ-NP-Za-km-z]{33}$/.test(value)) return "xrp";
-  if (/^\d+\.\d+\.\d+$/.test(value)) return "hedera";
-  if (/^[a-z0-9._-]+\.near$/.test(value)) return "near";
-  const bytes = decodeBase58(value);
-  if (bytes !== null && bytes.length === 32) return "solana";
-  return "other";
-}
 
 /**
  * The Solana address class from one `getMultipleAccounts` (`jsonParsed`) entry: null is `no-account`,

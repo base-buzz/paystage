@@ -11810,12 +11810,20 @@
       },
       "byChain": {
         "hedera": 2,
-        "other": 12,
+        "lightning": 1,
+        "other": 3,
         "solana": 487,
+        "bsv": 1,
+        "concordium": 1,
         "algorand": 19,
+        "multiversx": 1,
         "stellar": 11,
+        "nano": 1,
         "near": 2,
-        "xrp": 22
+        "xrp": 22,
+        "stacks": 2,
+        "zcash": 1,
+        "aws": 1
       }
     },
     "nonEvmAddressTypes12_19": {
@@ -145677,7 +145685,7 @@
     {
       "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
       "rawAddress": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
-      "chain": "other"
+      "chain": "lightning"
     },
     {
       "address": "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
@@ -145715,7 +145723,7 @@
     {
       "address": "1n9hgajiss22uflkcvbwvharec6r8dzst2",
       "rawAddress": "1N9HGAJiSs22uFLkcvbwVhARec6r8DZSt2",
-      "chain": "other"
+      "chain": "bsv"
     },
     {
       "address": "2147pbt4lxoszjvlegrxyvzprnmi986vh3faoprss8ez",
@@ -146045,7 +146053,7 @@
     {
       "address": "3h5fxebus4x14gbb7mjdyq1an12lr7d74ekqagsnumpkh2vcag",
       "rawAddress": "3h5FxEBUs4x14GbB7MJDyQ1An12Lr7d74EkqAGsnUmpkh2vcaG",
-      "chain": "other"
+      "chain": "concordium"
     },
     {
       "address": "3h8ordbrf18b2aamvbfgjvdhnjhixjcvtp5znnmpuikb",
@@ -148587,7 +148595,7 @@
     {
       "address": "erd1wz6yvu3yqe7fsvw6mryuq5zx8k52ql2yk4j3v75e36dyylkm4r8qpzhx2y",
       "rawAddress": "erd1wz6yvu3yqe7fsvw6mryuq5zx8k52ql2yk4j3v75e36dyylkm4r8qpzhx2y",
-      "chain": "other"
+      "chain": "multiversx"
     },
     {
       "address": "etmtq4wouykvh5appb4xxndrqdqmpsybzlglkjprzhhd",
@@ -149560,7 +149568,7 @@
     {
       "address": "nano_1q6ezgqe55c7itxp3fsyahfooac3h7euucmn4u3ko7pnapdqkuieu1sp69bo",
       "rawAddress": "nano_1q6ezgqe55c7itxp3fsyahfooac3h7euucmn4u3ko7pnapdqkuieu1sp69bo",
-      "chain": "other"
+      "chain": "nano"
     },
     {
       "address": "nlt4p2qfi3oo3ptlqhqxcam2ra2y7t4rzzkzf43blmbkdfpfx54zldy2ju",
@@ -149741,12 +149749,12 @@
     {
       "address": "sp23xkwseq9d4cvpt0h39n2tyvee5ajecpkw6cz3c",
       "rawAddress": "SP23XKWSEQ9D4CVPT0H39N2TYVEE5AJECPKW6CZ3C",
-      "chain": "other"
+      "chain": "stacks"
     },
     {
       "address": "sp2rmw7awh5cwhjx556xfr67be66n9wd3phyy9cm5",
       "rawAddress": "SP2RMW7AWH5CWHJX556XFR67BE66N9WD3PHYY9CM5",
-      "chain": "other"
+      "chain": "stacks"
     },
     {
       "address": "su6cezknh5elgngluihyywmx4zeaeffjzsstjbgnvs3",
@@ -149772,7 +149780,7 @@
     {
       "address": "u12aqzh5mc270u33zhz6xjah4cl4zmc6g2rfzxxv8ywaxzxt50j975v38x3dsakw7e7wfkg657s2p8rv6ne4p6njlw68tlwws2aunumuc5",
       "rawAddress": "u12aqzh5mc270u33zhz6xjah4cl4zmc6g2rfzxxv8ywaxzxt50j975v38x3dsakw7e7wfkg657s2p8rv6ne4p6njlw68tlwws2aunumuc5",
-      "chain": "other"
+      "chain": "zcash"
     },
     {
       "address": "u5zcwmcmrn7qan4zujzlhpldqv81qtfdfzr1ohcrms9",
@@ -149784,7 +149792,7 @@
     {
       "address": "urn:x402:agentic-commerce:see-quote",
       "rawAddress": "urn:x402:agentic-commerce:see-quote",
-      "chain": "other"
+      "chain": "aws"
     },
     {
       "address": "vxbuatfujvaarnzcv38pehxsha9xccxiqghvqubg2yn",

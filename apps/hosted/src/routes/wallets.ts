@@ -15,6 +15,7 @@
  */
 
 import { Hono } from "hono";
+import { chainOfPayee, isUnsupportedPayeeChain } from "@paystage/preflight";
 import {
   categorise,
   InvalidPayeeObservationError,
@@ -34,6 +35,40 @@ export function createWalletsRoutes(store: PayeeObservationStore | undefined): H
   routes.get("/wallets/:address", async (c) => {
     const requested = c.req.param("address");
     if (!EVM_ADDRESS_RE.test(requested.toLowerCase())) {
+      /**
+       * #1739 / R690: the census carries payees on chains the Base-EVM collector does not observe
+       * (XRPL, Algorand, Stellar, Hedera, NEAR, Cardano, Concordium, Lightning, ICP, Stacks,
+       * MultiversX, Nano, BSV, Zcash, Kadena, an aws urn). A non-EVM address used to answer
+       * `invalid_address`, which reads as "not an address" rather than "we do not observe this chain".
+       * The chain comes from the shared shape classifier, so the route and the sweep label alike.
+       * Solana keeps its current path here (a separate branch, #1710); a random string still 400s.
+       */
+      const chain = chainOfPayee(requested);
+      if (isUnsupportedPayeeChain(chain)) {
+        return c.json(
+          {
+            schema: PAYEE_CATEGORIES_SCHEMA,
+            address: requested,
+            chain,
+            observed: false,
+            reason: "unsupported_chain",
+            labels: [],
+            observations: [],
+            disagreements: [],
+            note:
+              `PayStage's collector observes Base-EVM payees (eip155:8453). This address is a ${chain} ` +
+              "payee, which the collector does not observe, so this document is not an observation that it " +
+              "has no activity.",
+          },
+          200,
+          {
+            "cache-control": "no-store",
+            "access-control-allow-origin": "*",
+            "x-paystage-observed": "false",
+            "x-paystage-reason": "unsupported_chain",
+          },
+        );
+      }
       return c.json(PROBLEMS.invalidAddress(), 400);
     }
 
