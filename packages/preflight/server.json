@@ -4,9 +4,9 @@
   "title": "PayStage Preflight",
   "description": "x402 payment safety: agent spend policy enforced before the wallet signs.",
   "version": "0.6.3",
-  "websiteUrl": "https://paystage.xyz",
+  "websiteUrl": "https://paystage.xyz?channel=mcp-registry",
   "repository": {
-    "url": "https://github.com/base-buzz/paystage",
+    "url": "https://github.com/base-buzz/paystage?channel=github",
     "source": "github",
     "subfolder": "packages/preflight"
   },

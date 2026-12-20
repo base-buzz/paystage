@@ -74,6 +74,6 @@ no `eval`, no telemetry. Full table: [SECURITY.md](../../SECURITY.md).
 
 ## Links
 
-- Website: <https://paystage.xyz>
+- Website: <https://paystage.xyz?channel=npm>
 - X: <https://x.com/paystage_xyz>
-- Source: <https://github.com/base-buzz/paystage>
+- Source: <https://github.com/base-buzz/paystage?channel=github>
