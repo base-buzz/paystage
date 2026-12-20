@@ -57,6 +57,14 @@ describe("/lists JSON", () => {
     }
   });
 
+  it("names the zero address as a placeholder that cannot match a payee (#1709)", () => {
+    expect(LISTS.coverage.nonMatchingPlaceholders).toEqual(["0x0000000000000000000000000000000000000000"]);
+    expect(LISTS.coverage.placeholderNote).toMatch(/unparsed/i);
+    expect(LISTS.coverage.placeholderNote).toMatch(/never matches/i);
+    const page = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
+    expect(page).toContain("coverage.placeholderNote");
+  });
+
   it("says what the lists do not mean", () => {
     expect(listsPayload().caveat).toMatch(/Absence from a list means unknown, not cleared/i);
   });
