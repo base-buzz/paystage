@@ -373,6 +373,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    /* #1766/R679: the manifest is read before the nine conventional sample paths; the 928/1,864/7/6/506 figures
+       re-derive from the committed per-host rows and the reader's fixtures pin strict, host-wide and a healthy 200. */
+    "check-manifest-sample-paths.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
@@ -589,6 +592,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1185/R348: both methods and redirects before a final status; a 402 is payable, a 405 is
      alive-method-mismatch and never dead, and the dead count states the shapes tried. Offline. */
   runFast("test scripts/dead-path-probe", "node", ["--test", "scripts/dead-path-probe.test.mjs"], ROOT);
+  /* #1766/R679: the manifest is read before the nine sample paths, the cap is four, and a broken sample without a 402 is not handler-broken. Stub fetch, no network. */
+  runFast("test scripts/manifest-sample-paths", "node", ["--test", "scripts/manifest-sample-paths.test.mjs"], ROOT);
   /* #803/R144: the seller count is distinct payees, a host without a payTo is a no-address host and
      never a seller, and a partial sweep must carry its sample size and reason. Offline fixtures. */
   runFast("test scripts/payee-sweep", "node", ["--test", "scripts/payee-sweep.test.mjs"], ROOT);
@@ -898,6 +903,7 @@ try {
   run("test scripts/atlas-402-record", "node", ["--test", "scripts/atlas-402-record.test.mjs"], worktree);
   // #1185/R348: both methods and redirects before a final status, in the clean checkout too.
   run("test scripts/dead-path-probe", "node", ["--test", "scripts/dead-path-probe.test.mjs"], worktree);
+  run("test scripts/manifest-sample-paths", "node", ["--test", "scripts/manifest-sample-paths.test.mjs"], worktree);
   // #666: saved PVP fixtures only — the parser must not need the portal to pass.
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
@@ -1148,6 +1154,9 @@ try {
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    /* #1766/R679: the manifest is read before the nine conventional sample paths; the 928/1,864/7/6/506 figures
+       re-derive from the committed per-host rows and the reader's fixtures pin strict, host-wide and a healthy 200. */
+    "check-manifest-sample-paths.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
