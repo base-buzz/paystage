@@ -475,9 +475,9 @@ export default function BeforePayloadPage() {
               </dd>
             </div>
             <div>
-              <dt>Our attribution</dt>
-              <dd data-facilitators-ours={facilitators.ourAttribution.unattributedPct}>
-                {facilitators.ourAttribution.unattributedPct}% unattributed
+              <dt>Our tx-sender join · 12-19</dt>
+              <dd data-facilitators-ours={facilitators.ourAttribution.attributedPct}>
+                {facilitators.ourAttribution.attributedPct}% attributed
               </dd>
             </div>
           </dl>
@@ -501,13 +501,21 @@ export default function BeforePayloadPage() {
             </p>
             <p>
               <strong>Our own line:</strong> our{" "}
-              <code>{facilitators.ourAttribution.sourceFile}</code> table (read{" "}
+              <code>{facilitators.ourAttribution.sourceFile}</code> tx-sender join (read{" "}
               <time dateTime={facilitators.ourAttribution.readOn}>{facilitators.ourAttribution.readOn}</time>, window{" "}
               {facilitators.ourAttribution.window}) covers {count(facilitators.ourAttribution.transfers7d)} transfers,{" "}
               {usdTwo(facilitators.ourAttribution.usdc)} and {count(facilitators.ourAttribution.addresses)} addresses,
-              and is <strong>{facilitators.ourAttribution.unattributedPct}% unattributed</strong> (
-              {count(facilitators.ourAttribution.attributedTransfers7d)} attributed transfers). We cannot confirm either
-              split from our own attribution.
+              and attributes <strong>{facilitators.ourAttribution.attributedPct}%</strong> (
+              {count(facilitators.ourAttribution.attributedTransfers7d)} transfers) to a mapped facilitator by{" "}
+              <code>tx.from</code>; {facilitators.ourAttribution.selfSettledPct}% (
+              {count(facilitators.ourAttribution.selfSettledTransfers7d)}) are self-settled by the buyer and{" "}
+              {facilitators.ourAttribution.unattributedPct}% ({count(facilitators.ourAttribution.unattributedTransfers7d)},{" "}
+              {usdTwo(facilitators.ourAttribution.unattributedUsdc)}) unattributed. Coinbase is{" "}
+              {facilitators.ourAttribution.operators[0]?.shareOfTransfersPct ?? 0}% of counted transfers but{" "}
+              {facilitators.ourAttribution.operators[0]?.shareOfUsdcPct ?? 0}% of scanned value; FluxA is 0%, and{" "}
+              {facilitators.ourAttribution.unattributedShareOfUsdcPct}% of scanned value sits in the unattributed
+              remainder. That does not reproduce x402stats&apos; 30-day whole-market 70.6% / 24.6%, so that split stays a
+              single-source citation.
             </p>
             <p>
               <strong>Check it:</strong> the three snapshots and our attribution totals are in{" "}
