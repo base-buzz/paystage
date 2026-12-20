@@ -1,0 +1,59 @@
+{
+  "schema": "one-shot-payees/v1",
+  "row": 1752,
+  "census": "docs/state/host-census-2026-12-15.json",
+  "label": "one-shot payee (per request)",
+  "sampleDate": "2026-12-19",
+  "sampleSource": "docs/research/r624-repeat-2026-12-19.json",
+  "notSellerWallet": true,
+  "walletFamilyInferred": false,
+  "note": "The four hosts quote a fresh EVM payee on every 402 request. The field shows the class label and the sample date, not one sampled address as a seller wallet; no derivation is inferred.",
+  "hosts": [
+    {
+      "host": "parallelmpp.dev",
+      "label": "one-shot payee (per request)",
+      "sampleDate": "2026-12-19",
+      "sampleSource": "docs/research/r624-repeat-2026-12-19.json",
+      "notSellerWallet": true,
+      "walletFamilyInferred": false,
+      "requests": 6,
+      "distinctEvmPayees": 6,
+      "stablePayees": []
+    },
+    {
+      "host": "x402.browserbase.com",
+      "label": "one-shot payee (per request)",
+      "sampleDate": "2026-12-19",
+      "sampleSource": "docs/research/r624-repeat-2026-12-19.json",
+      "notSellerWallet": true,
+      "walletFamilyInferred": false,
+      "requests": 6,
+      "distinctEvmPayees": 6,
+      "stablePayees": [
+        "CugLY5tH7qnGqTrZmxRH1iLrT2WrVZy6awbfExFBzT8P"
+      ]
+    },
+    {
+      "host": "x402.tavily.com",
+      "label": "one-shot payee (per request)",
+      "sampleDate": "2026-12-19",
+      "sampleSource": "docs/research/r624-repeat-2026-12-19.json",
+      "notSellerWallet": true,
+      "walletFamilyInferred": false,
+      "requests": 6,
+      "distinctEvmPayees": 6,
+      "stablePayees": []
+    },
+    {
+      "host": "x402.wraithfireai.com",
+      "label": "one-shot payee (per request)",
+      "sampleDate": "2026-12-19",
+      "sampleSource": "docs/research/r624-repeat-2026-12-19.json",
+      "notSellerWallet": true,
+      "walletFamilyInferred": false,
+      "requests": 6,
+      "distinctEvmPayees": 6,
+      "stablePayees": []
+    }
+  ]
+}

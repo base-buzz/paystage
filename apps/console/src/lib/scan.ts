@@ -22,6 +22,7 @@ import { DIRECTORY, type DirectoryRow } from "@/lib/directory";
 import { PAYEE_MARKET, type PayeeMarketRow } from "@/lib/market-payees";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { PAYEE_SWEEP } from "@/lib/payee-sweep";
+import { ONE_SHOT_PAYEES, oneShotPayeeFact, oneShotPayeeFor, type OneShotPayeeHost } from "@/lib/one-shot-payees";
 import { PROVIDER_RESOURCES, type ProviderResourceRecord } from "@/lib/provider-resources";
 import volumeJson from "@/lib/market-payees.volume.json";
 
@@ -252,13 +253,15 @@ function notMeasuredPayeeResult(address: string): ScanResult {
 function hostResult(row: (typeof PAYEE_SWEEP.rows)[number], score: number): ScanResult {
   const evmPayee = (row.payees ?? []).find((payee) => EVM_ADDRESS.test(payee) && !ZERO_ADDRESS.test(payee)) ?? null;
   const provider = providerByHost.get(row.host.trim().toLowerCase());
+  const oneShot = oneShotPayeeFor(row.host);
+  const oneShotFact = oneShotPayeeFact(row.host);
   return {
     id: `host:${row.host}`,
     kind: "host",
     basis: "listing",
     title: row.host,
     subtitle: `${row.method} ${row.path}`,
-    href: evmPayee ? `/p/${evmPayee.toLowerCase()}` : null,
+    href: oneShot ? null : evmPayee ? `/p/${evmPayee.toLowerCase()}` : null,
     externalHref: row.url,
     source: {
       label: "payee sweep — challenge read",
@@ -269,7 +272,38 @@ function hostResult(row: (typeof PAYEE_SWEEP.rows)[number], score: number): Scan
       { label: "quoted price", value: priceText(row.priceUsd, provider?.priceUsdText) },
       { label: "challenge", value: row.outcome === "ok" ? `x402 v${row.x402Version ?? "?"} · ${row.challengeSource ?? "unknown source"}` : row.outcome },
       { label: "HTTP status", value: row.status === null ? "no answer" : String(row.status) },
-      { label: "payee", value: evmPayee ? shortPayee(evmPayee) : (row.payees ?? [])[0] ?? "no readable payTo" },
+      {
+        label: "payee",
+        value: oneShotFact ? oneShotFact.value : evmPayee ? shortPayee(evmPayee) : (row.payees ?? [])[0] ?? "no readable payTo",
+        ...(oneShotFact ? { note: oneShotFact.note } : {}),
+      },
+    ],
+    score,
+  };
+}
+
+function oneShotHostResult(host: OneShotPayeeHost, score: number): ScanResult {
+  const fact = oneShotPayeeFact(host.host);
+  return {
+    id: `host:${host.host}`,
+    kind: "host",
+    basis: "listing",
+    title: host.host,
+    subtitle: "402 challenge · one-shot payee",
+    href: null,
+    externalHref: `https://${host.host}`,
+    source: {
+      label: "census payee field — one-shot payee class",
+      date: host.sampleDate,
+      note: "the host quotes a fresh EVM payee on every 402 request; a listing is not a payment",
+    },
+    facts: [
+      {
+        label: "payee",
+        value: fact?.value ?? host.label,
+        note: fact?.note ?? `sampled ${host.sampleDate} · not a seller wallet`,
+      },
+      { label: "challenge", value: "402 · payee per request" },
     ],
     score,
   };
@@ -348,24 +382,36 @@ function cheapestTerm(raw: string): string | null {
 
 function hostMatches(query: string, limit: number): ScanResult[] {
   const needle = query.toLowerCase();
+  const results: ScanResult[] = [];
+  const seen = new Set<string>();
+
   const sweep = PAYEE_SWEEP.rows
     .map((row) => ({ row, score: matchScore(needle, row.host) }))
     .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.row.host.localeCompare(b.row.host))
-    .slice(0, limit)
-    .map((entry) => hostResult(entry.row, entry.score));
-  if (sweep.length > 0) return sweep;
+    .sort((a, b) => b.score - a.score || a.row.host.localeCompare(b.row.host));
+  for (const entry of sweep) {
+    if (seen.has(entry.row.host)) continue;
+    seen.add(entry.row.host);
+    results.push(hostResult(entry.row, entry.score));
+  }
 
-  const seen = new Set<string>();
-  const directory: ScanResult[] = [];
   for (const row of DIRECTORY.rows) {
     if (seen.has(row.host)) continue;
     const score = matchScore(needle, row.host);
     if (score === 0) continue;
     seen.add(row.host);
-    directory.push(directoryHostResult(row, score));
+    results.push(directoryHostResult(row, score));
   }
-  return directory.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);
+
+  for (const host of ONE_SHOT_PAYEES.hosts) {
+    if (seen.has(host.host)) continue;
+    const score = matchScore(needle, host.host);
+    if (score === 0) continue;
+    seen.add(host.host);
+    results.push(oneShotHostResult(host, score));
+  }
+
+  return results.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);
 }
 
 function providerMatches(query: string, limit: number): ScanResult[] {
