@@ -516,6 +516,7 @@
     "freshness_rule": "fail when no clean pass is newer than the latest daily host sweep; the scheduled host sweep writes the clean pass so the set changes only when a clean pass is written"
   },
   "store_last_collected_at": "max(observed_at) across public.payee_observations, returned by GET /wallets/:address",
+  "set_last_observed_at": "2026-12-17T09:15Z",
   "paid_wallet_route": {
     "row": 1277,
     "decision": "not_built",

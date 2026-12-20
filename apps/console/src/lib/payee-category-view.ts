@@ -35,6 +35,10 @@ export interface WalletDisagreement {
 export interface WalletCategories {
   schema: string;
   address: string;
+  /** Store-wide max(observed_at) from GET /wallets/:address; null when the response omits it. */
+  last_collected_at: string | null;
+  /** Newest observed_at among this address's own observations. */
+  newest_observed_at: string | null;
   labels: WalletLabel[];
   observations: WalletObservation[];
   disagreements: WalletDisagreement[];
@@ -62,6 +66,21 @@ function isProvenance(value: unknown): value is WalletProvenance {
   );
 }
 
+/** Newest valid observed_at among one address's observations, preserving the returned date string. */
+export function newestObservedAt(observations: Array<{ observed_at: string }>): string | null {
+  let newestRaw: string | null = null;
+  let newestMs = -Infinity;
+  for (const observation of observations) {
+    const ms = Date.parse(observation.observed_at);
+    if (!Number.isFinite(ms)) continue;
+    if (ms > newestMs) {
+      newestMs = ms;
+      newestRaw = observation.observed_at;
+    }
+  }
+  return newestRaw;
+}
+
 /**
  * Validate the fields the page actually renders. Unknown extra fields are ignored (a later API addition
  * must not blank the page), but a label without provenance is refused: an unlabelled fact is the thing
@@ -73,6 +92,16 @@ export function parseWalletCategories(raw: unknown): WalletCategories | null {
   if (!Array.isArray(raw.labels) || !Array.isArray(raw.observations) || !Array.isArray(raw.disagreements)) {
     return null;
   }
+  const rawLastCollectedAt = raw.last_collected_at;
+  if (
+    rawLastCollectedAt !== undefined &&
+    rawLastCollectedAt !== null &&
+    typeof rawLastCollectedAt !== "string"
+  ) {
+    return null;
+  }
+  const lastCollectedAt =
+    typeof rawLastCollectedAt === "string" && rawLastCollectedAt.trim() !== "" ? rawLastCollectedAt : null;
 
   const observations: WalletObservation[] = [];
   for (const entry of raw.observations) {
@@ -117,6 +146,8 @@ export function parseWalletCategories(raw: unknown): WalletCategories | null {
   return {
     schema: raw.schema,
     address: raw.address,
+    last_collected_at: lastCollectedAt,
+    newest_observed_at: newestObservedAt(observations),
     labels,
     observations,
     disagreements,

@@ -34,8 +34,13 @@ export const NZ_ENTITY_FREE_PATH = "/v1/nz/entity";
 /**
  * intel402's free preview (#intel402-free, operator 2026-12-03): **20 calls/day per IP**, one switch, and the price comes back by flipping it.
  *
- * The cap is the point of the exercise and it is deliberately small: "free for now" without a per-IP ceiling is a way to have the catalogue and the RPC
- * scraped by one client overnight. Twenty a day shows a buyer what the record looks like and does not fund their dataset.
+ * Switched off for the certificate routes by #1731 (2026-12-20): `INTEL402_FREE_MODE = "0"` in
+ * `apps/hosted/wrangler.toml`, so an unpaid certificate call gets the 402. The free door is the keyed
+ * `POST /v1/intel402/ask`. The counter and switch stay for a clean reversal; the site guard fails if
+ * the switch is on while the pricing page says there is no free tier.
+ *
+ * The cap was deliberately small: "free for now" without a per-IP ceiling is a way to have the
+ * catalogue and the RPC scraped by one client overnight.
  */
 export const INTEL402_FREE_PATHS = ["/v1/intel402/seller", "/v1/intel402/category", "/v1/intel402/cost"];
 export const INTEL402_FREE_DAILY_LIMIT = 20;
