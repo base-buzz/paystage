@@ -56,6 +56,29 @@ export interface PayeeMarketFigure {
   share: number;
 }
 
+/** One row of a payee leaderboard (#1133). The unit is the board's, and the share is of that board's total. */
+export interface PayeeLeaderboardRow {
+  rank: number;
+  address: string;
+  hosts: number;
+  transfers7d: number;
+  incomeUsd: number;
+  share: number;
+}
+
+export interface PayeeLeaderboardBoard {
+  label: "revenue" | "volume";
+  /** The unit every figure on this board is measured in: USD income or USDC transferred. */
+  unit: string;
+  top: PayeeLeaderboardRow[];
+  top1Share: number;
+  top10Share: number;
+  total: number;
+  leader: { address: string; value: number; rank: number };
+  /** The other board's leader, named with that board's unit and the rank it holds on this board. */
+  otherLeader: { ranking: "revenue" | "volume"; unit: string; address: string; value: number; rank: number };
+}
+
 export interface PayeeMarketRecord {
   schema: string;
   sources: {
@@ -114,6 +137,10 @@ export interface PayeeMarketRecord {
   };
   payees: PayeeMarketRow[];
   incomeRanking: PayeeIncomeRanking;
+  leaderboards: {
+    revenue: PayeeLeaderboardBoard;
+    volume: PayeeLeaderboardBoard;
+  };
 }
 
 export const PAYEE_MARKET = generated as unknown as PayeeMarketRecord;
@@ -137,6 +164,59 @@ export function formatShare(value: number): string {
 export function shortAddress(address: string): string {
   if (address.length <= 16) return address;
   return `${address.slice(0, 8)}…${address.slice(-4)}`;
+}
+
+/**
+ * A share is never printed bare (#1133). Revenue is USD income and volume is USDC transferred; a reader
+ * who sees `96.8%` without the unit will read it as the other measure. This is the only spelling of a
+ * share on the payee leaderboards, and it refuses an empty unit rather than render one.
+ */
+export function shareWithUnit(share: number, unit: string): string {
+  const trimmed = unit.trim();
+  if (trimmed === "") throw new Error("market-payees: a share must be rendered with its unit");
+  return `${formatShare(share)} of ${trimmed}`;
+}
+
+/** The top-1 and top-10 shares of one board, each attached to its own unit. */
+export function leaderboardShareSentence(board: PayeeLeaderboardBoard): string {
+  return (
+    `Top 1 payee holds ${shareWithUnit(board.top1Share, board.unit)}; ` +
+    `the top ten hold ${shareWithUnit(board.top10Share, board.unit)}.`
+  );
+}
+
+/** Where the other board's leader sits on this board — the cross-reference the row asks for. */
+export function leaderboardCrossReferenceSentence(board: PayeeLeaderboardBoard): string {
+  const other = board.otherLeader;
+  return (
+    `The largest payee by ${other.ranking} (${other.unit}) — ${shortAddress(other.address)} — ` +
+    `ranks #${formatCount(other.rank)} by ${board.label} (${board.unit}).`
+  );
+}
+
+/** The board's population, window and dates. A share without its population is a claim with no denominator. */
+export function leaderboardCaption(board: PayeeLeaderboardBoard, record: PayeeMarketRecord = PAYEE_MARKET): string {
+  const sweep = record.sources.payeeSweep.sweepDate ?? "an unstated sweep date";
+  const capture = record.sources.volume.captureAt ?? "an unstated capture date";
+  return (
+    `Population: ${formatCount(record.totals.payees)} payees with measured volume on ` +
+    `${formatCount(record.join.joinedHosts)} joined hosts, from the ${sweep} payee sweep and the ${capture} volume ` +
+    `capture, in the 7-day window. Ranked by each payee's own ${board.unit}; a row is a payee, not a host listing.`
+  );
+}
+
+/**
+ * The mapped-subset caveat (#1133): the join covers only hosts with a `payTo` in the sweep. The unmapped
+ * count is the snapshot host rows the join did not reach, computed from the artefact rather than typed.
+ */
+export function mappedSubsetCaveat(record: PayeeMarketRecord = PAYEE_MARKET): string {
+  const sweep = record.sources.payeeSweep.sweepDate ?? "an unstated sweep date";
+  const snapshotHosts = record.sources.volume.captureRows ?? record.join.joinedHosts + record.join.noAddressHosts;
+  const unmapped = Math.max(0, snapshotHosts - record.join.joinedHosts);
+  return (
+    `The join covers only hosts with a payTo in the ${sweep} sweep: ${formatCount(unmapped)} of the ` +
+    `${formatCount(snapshotHosts)} snapshot hosts are unmapped, so these are shares within the mapped subset, not the whole market.`
+  );
 }
 
 /**

@@ -175,7 +175,7 @@ test("the committed artefact re-derives from the #803 sweep and the volume captu
   assert.equal(published.noAddress.zeroAddress.hosts, 3);
   assert.ok(published.noAddress.zeroAddress.incomeUsd > 1_000_000_000, "the excluded zero-address income is recorded");
   assert.ok(published.concentration.topTwo.share > 0.75, "the top two hold more than three quarters of transfers");
-  assert.equal(published.schema, "paystage-market-payees/v2");
+  assert.equal(published.schema, "paystage-market-payees/v3");
   assert.equal(published.incomeRanking.top.length, 10);
   assert.ok(published.incomeRanking.top.some((row) => row.rankChange > 0), "the committed ranking has a rank change to report");
   assert.doesNotThrow(() => assertPayeeMarket(published));
@@ -268,4 +268,43 @@ test("#813 the income ranking is per payee and its rank change re-derives", () =
   const duplicated = structuredClone(market);
   duplicated.incomeRanking.top[1].address = ADDRESS_B;
   assert.throws(() => assertPayeeMarket(duplicated), /does not follow the payee income order|re-derive/);
+});
+
+test("#1133 the two payee leaderboards name their own unit, shares and the other leader", () => {
+  const sweep = {
+    rows: [
+      sweepRow({ host: "revenue.example", payTo: ADDRESS_A, payees: [ADDRESS_A], payToAll: [ADDRESS_A] }),
+      sweepRow({ host: "volume.example", payTo: ADDRESS_B, payees: [ADDRESS_B], payToAll: [ADDRESS_B] }),
+      sweepRow({ host: "small.example", payTo: ADDRESS_C, payees: [ADDRESS_C], payToAll: [ADDRESS_C] }),
+    ],
+  };
+  const volume = {
+    schema: "paystage-market-payees-volume/v1",
+    rows: [volumeRow("revenue.example", 10, 100), volumeRow("volume.example", 1000, 1), volumeRow("small.example", 5, 5)],
+  };
+  const market = derivePayeeMarket(sweep, volume);
+  assert.equal(market.leaderboards.revenue.unit, "USD income");
+  assert.equal(market.leaderboards.volume.unit, "USDC transferred");
+  assert.equal(market.leaderboards.revenue.top1Share, 0.9434);
+  assert.equal(market.leaderboards.revenue.top10Share, 1);
+  assert.equal(market.leaderboards.volume.top1Share, 0.9852);
+  assert.equal(market.leaderboards.volume.top10Share, 1);
+  // Revenue's leader is ADDRESS_A; on the volume board it sits rank 2. Volume's leader is ADDRESS_B; on the revenue board it sits rank 3.
+  assert.equal(market.leaderboards.revenue.otherLeader.address, ADDRESS_B);
+  assert.equal(market.leaderboards.revenue.otherLeader.rank, 3);
+  assert.equal(market.leaderboards.volume.otherLeader.address, ADDRESS_A);
+  assert.equal(market.leaderboards.volume.otherLeader.rank, 2);
+  assert.doesNotThrow(() => assertPayeeMarket(market));
+
+  const wrongUnit = structuredClone(market);
+  wrongUnit.leaderboards.revenue.unit = "USDC transferred";
+  assert.throws(() => assertPayeeMarket(wrongUnit), /must print its unit/);
+
+  const wrongShare = structuredClone(market);
+  wrongShare.leaderboards.revenue.top1Share = 0.5;
+  assert.throws(() => assertPayeeMarket(wrongShare), /top-1 or top-10 share does not re-derive/);
+
+  const wrongCrossRef = structuredClone(market);
+  wrongCrossRef.leaderboards.revenue.otherLeader.rank = 1;
+  assert.throws(() => assertPayeeMarket(wrongCrossRef), /cross-reference rank does not re-derive/);
 });

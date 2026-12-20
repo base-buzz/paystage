@@ -1,5 +1,5 @@
 {
-  "schema": "paystage-market-payees/v2",
+  "schema": "paystage-market-payees/v3",
   "sources": {
     "payeeSweep": {
       "file": "apps/console/src/lib/payee-sweep.generated.json",
@@ -199,6 +199,210 @@
         "rankChange": 3
       }
     ]
+  },
+  "leaderboards": {
+    "revenue": {
+      "label": "revenue",
+      "unit": "USD income",
+      "top": [
+        {
+          "rank": 1,
+          "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+          "hosts": 1,
+          "transfers7d": 1462,
+          "incomeUsd": 162611.07,
+          "share": 0.6598
+        },
+        {
+          "rank": 2,
+          "address": "0x8180a3cb090815d50de7d786fa98f4a908e70cd0",
+          "hosts": 1,
+          "transfers7d": 40,
+          "incomeUsd": 21468.6,
+          "share": 0.0871
+        },
+        {
+          "rank": 3,
+          "address": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+          "hosts": 2,
+          "transfers7d": 1074146,
+          "incomeUsd": 19780.23,
+          "share": 0.0803
+        },
+        {
+          "rank": 4,
+          "address": "0xd85096faec1ac03075667b4c1a1661f5623bf111",
+          "hosts": 2,
+          "transfers7d": 54,
+          "incomeUsd": 16111.35,
+          "share": 0.0654
+        },
+        {
+          "rank": 5,
+          "address": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+          "hosts": 1,
+          "transfers7d": 278663,
+          "incomeUsd": 5289.82,
+          "share": 0.0215
+        },
+        {
+          "rank": 6,
+          "address": "0x29a57013bbf3fdbe2ccd6d3612fd45fd7ef27984",
+          "hosts": 1,
+          "transfers7d": 16697,
+          "incomeUsd": 5181.18,
+          "share": 0.021
+        },
+        {
+          "rank": 7,
+          "address": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
+          "hosts": 1,
+          "transfers7d": 56088,
+          "incomeUsd": 2318.15,
+          "share": 0.0094
+        },
+        {
+          "rank": 8,
+          "address": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+          "hosts": 1,
+          "transfers7d": 386,
+          "incomeUsd": 2299.9,
+          "share": 0.0093
+        },
+        {
+          "rank": 9,
+          "address": "0x8e525bfce1ef40aa8075ef64e45421b5855c8909",
+          "hosts": 2,
+          "transfers7d": 32,
+          "incomeUsd": 1044.12,
+          "share": 0.0042
+        },
+        {
+          "rank": 10,
+          "address": "0x921d9d535de02618bab75b309e46207c735c17bc",
+          "hosts": 1,
+          "transfers7d": 4,
+          "incomeUsd": 858.48,
+          "share": 0.0035
+        }
+      ],
+      "top1Share": 0.6598,
+      "top10Share": 0.9615,
+      "total": 246455.89,
+      "leader": {
+        "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+        "value": 162611.07,
+        "rank": 1
+      },
+      "otherLeader": {
+        "ranking": "volume",
+        "unit": "USDC transferred",
+        "address": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+        "value": 1074146,
+        "rank": 3
+      }
+    },
+    "volume": {
+      "label": "volume",
+      "unit": "USDC transferred",
+      "top": [
+        {
+          "rank": 1,
+          "address": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+          "hosts": 2,
+          "transfers7d": 1074146,
+          "incomeUsd": 19780.23,
+          "share": 0.6162
+        },
+        {
+          "rank": 2,
+          "address": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+          "hosts": 1,
+          "transfers7d": 278663,
+          "incomeUsd": 5289.82,
+          "share": 0.1599
+        },
+        {
+          "rank": 3,
+          "address": "0x44adc7d3199486730d6346f2dc2424de97124700",
+          "hosts": 1,
+          "transfers7d": 58920,
+          "incomeUsd": 70.04,
+          "share": 0.0338
+        },
+        {
+          "rank": 4,
+          "address": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
+          "hosts": 1,
+          "transfers7d": 56088,
+          "incomeUsd": 2318.15,
+          "share": 0.0322
+        },
+        {
+          "rank": 5,
+          "address": "0x88a4cdea106f18e919613a4eaed8efdb2183e9ea",
+          "hosts": 1,
+          "transfers7d": 25260,
+          "incomeUsd": 252.6,
+          "share": 0.0145
+        },
+        {
+          "rank": 6,
+          "address": "0xf732ea490c5766071785a2310523f7fa2cebb829",
+          "hosts": 1,
+          "transfers7d": 20327,
+          "incomeUsd": 101.62,
+          "share": 0.0117
+        },
+        {
+          "rank": 7,
+          "address": "0xe9030014f5dae217d0a152f02a043567b16c1abf",
+          "hosts": 1,
+          "transfers7d": 18939,
+          "incomeUsd": 754.9,
+          "share": 0.0109
+        },
+        {
+          "rank": 8,
+          "address": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
+          "hosts": 1,
+          "transfers7d": 17799,
+          "incomeUsd": 546.66,
+          "share": 0.0102
+        },
+        {
+          "rank": 9,
+          "address": "0x29a57013bbf3fdbe2ccd6d3612fd45fd7ef27984",
+          "hosts": 1,
+          "transfers7d": 16697,
+          "incomeUsd": 5181.18,
+          "share": 0.0096
+        },
+        {
+          "rank": 10,
+          "address": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+          "hosts": 2,
+          "transfers7d": 12612,
+          "incomeUsd": 144.79,
+          "share": 0.0072
+        }
+      ],
+      "top1Share": 0.6162,
+      "top10Share": 0.9061,
+      "total": 1743142,
+      "leader": {
+        "address": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+        "value": 1074146,
+        "rank": 1
+      },
+      "otherLeader": {
+        "ranking": "revenue",
+        "unit": "USD income",
+        "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+        "value": 162611.07,
+        "rank": 31
+      }
+    }
   },
   "payees": [
     {"address":"0x7284d41b5b852f2bd4c99bdf95043d84452d299c","hosts":2,"transfers7d":1074146,"incomeUsd":19780.23},

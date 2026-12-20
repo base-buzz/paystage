@@ -31,11 +31,16 @@
 /** The zero EVM address in any case — the "I take payments nowhere" that is not a seller. */
 export const ZERO_ADDRESS = /^0x0{40}$/;
 
-/** The schema of the published market artefact. v2 adds the per-payee income ranking (#813). */
-export const MARKET_PAYEES_SCHEMA = "paystage-market-payees/v2";
+/** The schema of the published market artefact. v2 added the per-payee income ranking (#813); v3 adds the two leaderboards (#1133). */
+export const MARKET_PAYEES_SCHEMA = "paystage-market-payees/v3";
 
 /** How many payees the published income ranking carries. Ten is the row's ask; the rows hold the rest. */
 export const INCOME_RANKING_SIZE = 10;
+
+/** The two payee leaderboards (#1133): every figure in one names which unit it is measured in. */
+export const LEADERBOARD_SIZE = 10;
+export const REVENUE_UNIT = "USD income";
+export const VOLUME_UNIT = "USDC transferred";
 
 /** The schema of the committed volume input. */
 export const MARKET_VOLUME_SCHEMA = "paystage-market-payees-volume/v1";
@@ -187,6 +192,29 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
     };
   });
 
+  /*
+   * The two payee leaderboards (#1133). Revenue is USD income and volume is USDC transferred; the two
+   * rankings keep their own units and their own shares, and each names the other's leader and the rank
+   * that leader holds in this ordering. Nothing here blends the two into one score — the divergence is
+   * the measurement.
+   */
+  const volumeOrder = [...payees].sort((a, b) => b.transfers7d - a.transfers7d || a.address.localeCompare(b.address));
+  const rankOf = (order) => new Map(order.map((row, index) => [row.address, index + 1]));
+  const volumeRank = rankOf(volumeOrder);
+  const revenueRank = rankOf(incomeOrder);
+  const topShare = (order, field, total, size) => round4(order.slice(0, size).reduce((sum, row) => sum + row[field], 0) / total);
+  const leaderboardRows = (order, field, total) =>
+    order.slice(0, LEADERBOARD_SIZE).map((row, index) => ({
+      rank: index + 1,
+      address: row.address,
+      hosts: row.hosts,
+      transfers7d: row.transfers7d,
+      incomeUsd: row.incomeUsd,
+      share: round4(row[field] / total),
+    }));
+  const revenueLeader = incomeOrder[0];
+  const volumeLeader = volumeOrder[0];
+
   return {
     schema: MARKET_PAYEES_SCHEMA,
     sources: {
@@ -286,6 +314,40 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
         "hostOrderRank minus the payee's income rank, and a positive number is how many repeated host entries the payee " +
         "moved past.",
       top: incomeTop,
+    },
+    leaderboards: {
+      revenue: {
+        label: "revenue",
+        unit: REVENUE_UNIT,
+        top: leaderboardRows(incomeOrder, "incomeUsd", totalIncome),
+        top1Share: topShare(incomeOrder, "incomeUsd", totalIncome, 1),
+        top10Share: topShare(incomeOrder, "incomeUsd", totalIncome, LEADERBOARD_SIZE),
+        total: totalIncome,
+        leader: { address: revenueLeader.address, value: revenueLeader.incomeUsd, rank: 1 },
+        otherLeader: {
+          ranking: "volume",
+          unit: VOLUME_UNIT,
+          address: volumeLeader.address,
+          value: volumeLeader.transfers7d,
+          rank: revenueRank.get(volumeLeader.address),
+        },
+      },
+      volume: {
+        label: "volume",
+        unit: VOLUME_UNIT,
+        top: leaderboardRows(volumeOrder, "transfers7d", totalTransfers),
+        top1Share: topShare(volumeOrder, "transfers7d", totalTransfers, 1),
+        top10Share: topShare(volumeOrder, "transfers7d", totalTransfers, LEADERBOARD_SIZE),
+        total: totalTransfers,
+        leader: { address: volumeLeader.address, value: volumeLeader.transfers7d, rank: 1 },
+        otherLeader: {
+          ranking: "revenue",
+          unit: REVENUE_UNIT,
+          address: revenueLeader.address,
+          value: revenueLeader.incomeUsd,
+          rank: volumeRank.get(revenueLeader.address),
+        },
+      },
     },
   };
 }
@@ -396,6 +458,59 @@ export function assertPayeeMarket(record) {
   });
   if (top.reduce((sum, row) => sum + row.shareOfIncome, 0) > 1.0001) {
     throw new Error("market-payees: the top payees hold more than 100% of income");
+  }
+
+  /*
+   * The two leaderboards (#1133): revenue in USD income and volume in USDC transferred. Each share must
+   * re-derive against its OWN total — a share of the wrong denominator is exactly what this row forbids —
+   * and each board's cross-reference must name the other board's leader at that leader's true rank.
+   */
+  const leaderboards = record.leaderboards ?? {};
+  for (const [key, field, unit, total] of [
+    ["revenue", "incomeUsd", REVENUE_UNIT, totals.incomeUsd],
+    ["volume", "transfers7d", VOLUME_UNIT, totals.transfers7d],
+  ]) {
+    const board = leaderboards[key];
+    if (!board || typeof board !== "object") throw new Error(`market-payees: no ${key} leaderboard`);
+    if (board.unit !== unit) throw new Error(`market-payees: the ${key} leaderboard must print its unit, ${unit}`);
+    const order = [...rows].sort((a, b) => b[field] - a[field] || a.address.localeCompare(b.address));
+    const expectedTop = order.slice(0, Math.min(LEADERBOARD_SIZE, order.length));
+    if (!Array.isArray(board.top) || board.top.length !== expectedTop.length) {
+      throw new Error(`market-payees: the ${key} leaderboard has the wrong number of rows`);
+    }
+    board.top.forEach((row, index) => {
+      const expected = expectedTop[index];
+      if (row.rank !== index + 1 || row.address !== expected.address) {
+        throw new Error(`market-payees: ${key} rank ${index + 1} does not re-derive from the payee rows`);
+      }
+      if (row[field] !== expected[field]) throw new Error(`market-payees: ${key} rank ${index + 1} has a value that does not re-derive`);
+      if (row.share !== round4(expected[field] / total)) {
+        throw new Error(`market-payees: ${key} rank ${index + 1} has a share that does not re-derive against its own total`);
+      }
+    });
+    const expectedTop1 = round4(order[0][field] / total);
+    const expectedTop10 = round4(expectedTop.reduce((sum, row) => sum + row[field], 0) / total);
+    if (board.top1Share !== expectedTop1 || board.top10Share !== expectedTop10) {
+      throw new Error(`market-payees: the ${key} leaderboard's top-1 or top-10 share does not re-derive`);
+    }
+    if (board.leader?.address !== order[0].address || board.leader?.value !== order[0][field]) {
+      throw new Error(`market-payees: the ${key} leaderboard's leader does not re-derive`);
+    }
+    const otherKey = key === "revenue" ? "volume" : "revenue";
+    const otherField = otherKey === "revenue" ? "incomeUsd" : "transfers7d";
+    const otherUnit = otherKey === "revenue" ? REVENUE_UNIT : VOLUME_UNIT;
+    const otherOrder = [...rows].sort((a, b) => b[otherField] - a[otherField] || a.address.localeCompare(b.address));
+    const otherLeader = otherOrder[0];
+    const expectedOtherRank = order.findIndex((row) => row.address === otherLeader.address) + 1;
+    if (!board.otherLeader || board.otherLeader.address !== otherLeader.address) {
+      throw new Error(`market-payees: the ${key} leaderboard does not name the ${otherKey} leader`);
+    }
+    if (board.otherLeader.ranking !== otherKey || board.otherLeader.unit !== otherUnit) {
+      throw new Error(`market-payees: the ${key} leaderboard's cross-reference must name the ${otherKey} unit`);
+    }
+    if (board.otherLeader.rank !== expectedOtherRank) {
+      throw new Error(`market-payees: the ${key} leaderboard's cross-reference rank does not re-derive`);
+    }
   }
 
   return {
