@@ -2,7 +2,7 @@
   "schema": "paystage-payee-sweep/v1",
   "sweepDate": "2026-12-06",
   "timeZone": "Pacific/Auckland",
-  "method": "One fetch per priced host at the first path its provider record lists, through #788 fetchRecorded (status, bytes, attempts, outcome) and #790 challenge-reader (x402 v1 and v2, header and body). The payTo address from the challenge is stored per host; the published seller count is distinct payees, and a host with no readable payTo is counted in the no-address line, never as a seller. Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an EVM address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is EVM case-only duplicates plus the zero address, which is no payee.",
+  "method": "One fetch per priced host at the first path its provider record lists, through #788 fetchRecorded (status, bytes, attempts, outcome) and #790 challenge-reader (x402 v1 and v2, header and body). The payTo address from the challenge is stored per host; the published seller count is distinct payees, and a host with no readable payTo is counted in the no-address line, never as a seller. Distinct payees are the union of accepts[].payTo and the top-level payTo: every payTo string in the sweep's own rows is trimmed, EVM-40 addresses are lower-cased so a checksum address and its lower-case form are one payee, and non-EVM addresses keep their published case. The union addition is reported as payToOnly. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is EVM case-only duplicates plus the zero address, which is no payee.",
   "source": {
     "providers": {
       "capturedOn": "2026-12-01",
@@ -26,6 +26,11 @@
     "hostsSwept": 4723,
     "hostsWithPayTo": 4147,
     "distinctPayees": 2936,
+    "evmPayees": 2381,
+    "nonEvmPayees": 555,
+    "payToOnly": 0,
+    "payToOnlyEvm": 0,
+    "payToOnlyNonEvm": 0,
     "distinctPayeeStrings": 2945,
     "caseOnlyDuplicates": 8,
     "zeroAddressStrings": 1,
@@ -145599,7 +145604,7 @@
   "sourceTotal": 4723,
   "fetched": 4723,
   "complete": true,
-  "payeeCountMethod": "Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an EVM address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is EVM case-only duplicates plus the zero address, which is no payee.",
+  "payeeCountMethod": "Distinct payees are the union of accepts[].payTo and the top-level payTo: every payTo string in the sweep's own rows is trimmed, EVM-40 addresses are lower-cased so a checksum address and its lower-case form are one payee, and non-EVM addresses keep their published case. The union addition is reported as payToOnly. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is EVM case-only duplicates plus the zero address, which is no payee.",
   "reprobe": {
     "on": "2026-12-16",
     "at": "2026-12-15T23:57:55.853Z",

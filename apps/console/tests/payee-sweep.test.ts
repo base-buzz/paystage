@@ -30,8 +30,11 @@ const ZERO = /^0x0{40}$/;
 const format = new Intl.NumberFormat("en-US");
 const normalise = (value: unknown): string | null => {
   if (typeof value !== "string") return null;
-  const address = value.trim().toLowerCase();
-  return address === "" || ZERO.test(address) ? null : address;
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  /** #1749: EVM-40 casing is presentation; non-EVM addresses are kept as published. */
+  const address = /^0x[0-9a-f]{40}$/i.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+  return ZERO.test(address) ? null : address;
 };
 
 /** The independent re-derivation: one pass over the rows, no shared helper with the page. */

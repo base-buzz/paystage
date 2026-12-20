@@ -61,6 +61,13 @@ export interface PayeeSweepSummary {
   hostsSwept: number;
   hostsWithPayTo: number;
   distinctPayees: number;
+  /** #1749 / R694: the EVM-40 / not-EVM-40 split of `distinctPayees`. */
+  evmPayees: number;
+  nonEvmPayees: number;
+  /** #1749 / R694: distinct payees that appear only as a top-level `payTo`, never in `accepts[]`. */
+  payToOnly: number;
+  payToOnlyEvm: number;
+  payToOnlyNonEvm: number;
   /** #943: raw payee strings exactly as published, before EVM case normalisation. */
   distinctPayeeStrings: number;
   /** The raw strings that were one address in a different EVM checksum casing. */
