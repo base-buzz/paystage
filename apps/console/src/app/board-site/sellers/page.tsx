@@ -17,6 +17,8 @@ import { RefundTermInline } from "@/components/board-site/RefundTerm";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
+import { PageVsAcceptSample } from "@/components/board-site/PageVsAcceptSample";
+import { pageVsAcceptFor, pageVsAcceptLine, pageVsAcceptSampleDate } from "@/lib/page-vs-accept";
 import { refundProbeSentence, refundTermForHost } from "@/lib/refund-terms";
 
 export const dynamic = "force-dynamic";
@@ -89,6 +91,8 @@ export default async function SellersPage() {
         {refundProbeSentence()}
       </p>
 
+      <PageVsAcceptSample />
+
       <p className="bs-prose">
         Each row also shows the three discovery files we asked the host for —{" "}
         <code className="bs-nowrap">/openapi.json</code>,{" "}
@@ -135,6 +139,23 @@ export default async function SellersPage() {
                       {seller.verifiedOn ? ` ${seller.verifiedOn}` : ""}
                     </span>
                     <RefundTermInline term={refundTermForHost(seller.host)} host={seller.host} />
+                        {(() => {
+                          const priceField = pageVsAcceptFor(seller.host);
+                          return priceField ? (
+                            <span
+                              className="bs-seller-meta-line"
+                              data-seller-price-quote="402-accept"
+                              data-seller-price-advertised={priceField.advertised.usd}
+                              data-seller-price-which-is-quote={priceField.whichIsQuote}
+                            >
+                              {" "}· {pageVsAcceptLine(priceField)}
+                            </span>
+                          ) : (
+                            <span className="bs-seller-meta-line" data-seller-price-quote="not-sampled">
+                              {" "}· 402 accept quote not in the {pageVsAcceptSampleDate()} page-vs-accept sample
+                            </span>
+                          );
+                        })()}
                   </span>
                   {row ? (
                     <>

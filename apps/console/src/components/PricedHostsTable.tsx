@@ -36,7 +36,7 @@ export function PricedHostsTable({ rows }: { rows: PricedHostRow[] }) {
       <div className="mt-3 overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <caption className="pb-2 text-left text-xs text-ink/50">
-            Every priced host in the committed {LISTINGS_FRESHNESS.captureDate ?? "undated"} capture, cheapest call first.
+            Every priced host in the committed {LISTINGS_FRESHNESS.captureDate ?? "undated"} capture, advertised/cheapest price first — the observatory's listing, not a quote; the quote is the 402 accept on the called route and network.
             The <em>price captured</em> column is the price&apos;s own date — the capture that observed it. The{" "}
             <em>visit</em> column is one of confirmed / visited-unpriced / never-visited; the <em>last status seen</em> column
             names the code, URL and date that produced it, or the failure (timeout, DNS, TLS) when no HTTP status answered.
@@ -47,7 +47,7 @@ export function PricedHostsTable({ rows }: { rows: PricedHostRow[] }) {
           <thead>
             <tr className="text-left text-ink/50">
               <th className="py-2 pr-4 font-normal">host</th>
-              <th className="py-2 pr-4 font-normal">cheapest call</th>
+              <th className="py-2 pr-4 font-normal">advertised/cheapest (not a quote)</th>
               <th className="py-2 pr-4 font-normal">price captured</th>
               <th className="py-2 pr-4 font-normal">visit</th>
               <th className="py-2 pr-4 font-normal">last status seen</th>
