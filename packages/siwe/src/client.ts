@@ -156,7 +156,9 @@ export async function signInWithWallet(statement: string): Promise<SignInResult>
   const config = await loadMobileWalletConfig();
   if (!config) throw new WalletSignInError("no-wallet", noWalletMessage());
   // Loaded on demand: the AppKit + WalletConnect bundle is only fetched when an injected wallet is absent.
-  const { signInWithAppKit } = await import("./appkit");
+  // Literal specifier on purpose: a variable here is a module the bundler cannot see, so it would
+  // ship missing. `appkit.js` is the only dynamic import in this file.
+  const { signInWithAppKit } = await import("./appkit.js");
   return signInWithAppKit(config, statement);
 }
 
