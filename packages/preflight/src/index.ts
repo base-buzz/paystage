@@ -112,6 +112,9 @@ export {
 } from "./known-drainers.js";
 export type { KnownDrainerCitation, KnownDrainerSource } from "./known-drainers.js";
 export { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
+// The 4 OFAC SDN Solana addresses (#1735). Separate from the generated EVM list, which
+// `ofac-sync.mjs` rewrites with ETH entries only; this module survives a regeneration.
+export { SANCTIONED_SOL_ADDRESSES } from "./sanctioned-sol-addresses.js";
 // The verified host → payee registry, generated from `registry/services.json`. Exported because a
 // surface that names a business counterparty must reuse a recorded mapping rather than invent a name
 // (#725, the period statement).

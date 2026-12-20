@@ -196,6 +196,40 @@ describe("@x402/svm is an optional peer", () => {
   });
 });
 
+describe("OFAC SDN Solana addresses", () => {
+  const SANCTIONED_SOL = "42RLPACwZPx3vYYmxSueqsogfynBDqXK298EDsNoyoHi";
+
+  it("refuses a sanctioned Solana payee even when the policy allows it", () => {
+    const result = evaluatePayment(
+      request(solanaAccept({ payTo: SANCTIONED_SOL })),
+      { ...solanaPolicy, allowed_pay_to: [SANCTIONED_SOL] },
+      { svmPeer: null },
+    );
+    expect(result.decision).toBe("do_not_pay");
+    expect(result.reasons[0]).toContain("sanctioned address (OFAC SDN)");
+    expect(result.steps.find((step) => step.rule === "accept.sanctions")?.outcome).toBe("fail");
+  });
+
+  it("does not refuse a normal Solana payee on sanctions", () => {
+    const result = evaluatePayment(request(solanaAccept()), solanaPolicy, { svmPeer: null });
+    expect(result.decision).toBe("pay");
+    expect(result.steps.find((step) => step.rule === "accept.sanctions")?.outcome).toBe("pass");
+    expect(result.reasons.join(" ")).not.toMatch(/sanctioned address/);
+  });
+
+  it("compares Solana addresses exactly, not lowercased", () => {
+    const result = evaluatePayment(
+      request(solanaAccept({ payTo: SANCTIONED_SOL.toLowerCase() })),
+      { ...solanaPolicy, allowed_pay_to: [SANCTIONED_SOL] },
+      { svmPeer: null },
+    );
+    // The lowercased string is a different (and malformed) base58 address, so it fails the shape
+    // check before sanctions; it is never treated as the sanctioned payee.
+    expect(result.decision).toBe("do_not_pay");
+    expect(result.steps.find((step) => step.rule === "accept.sanctions")?.outcome).not.toBe("fail");
+  });
+});
+
 describe("non-Solana verdict is unchanged", () => {
   it("returns byte-identical EVM pay and review results", () => {
     const baseline = JSON.parse(

@@ -9,6 +9,7 @@ import {
 import { isKnownDrainer, isNonReceivable } from "./known-drainers.js";
 import type { PayerAgeInput } from "./payer-first-seen.js";
 import { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
+import { SANCTIONED_SOL_ADDRESSES } from "./sanctioned-sol-addresses.js";
 import {
   CIRCLE_BLACKLIST_STATES,
   CIRCLE_BLACKLIST_CHAIN_ID,
@@ -771,7 +772,7 @@ function evaluateAccept(
       );
     }
   } else {
-    // The drainer and sanctions lists hold EVM addresses. Saying "no match" for a Solana payee
+    // The drainer and Circle lists hold EVM addresses. Saying "no match" for a Solana payee
     // would claim a check that cannot see this chain, so the transcript records the skip.
     skip(
       "accept.known_drainer",
@@ -781,9 +782,16 @@ function evaluateAccept(
       "accept.non_receivable",
       "the non-receivable list holds EVM addresses; it was not applied to this Solana payee",
     );
-    skip(
+    // Rule 7b: OFAC sanctions. The SDN list in this package covers EVM + the 4 SDN SOL addresses;
+    // it has no XLM entries. Solana base58 is case-sensitive, so the payee is compared exactly —
+    // never lowercased. This runs before the allowlist, as on the EVM path, so a policy that
+    // allows a sanctioned payee still gets the refusal.
+    if (SANCTIONED_SOL_ADDRESSES.has(String(accept.payTo))) {
+      return deny("accept.sanctions", "sanctioned address (OFAC SDN)");
+    }
+    pass(
       "accept.sanctions",
-      "the OFAC SDN list in this package holds EVM addresses; it was not applied to this Solana payee",
+      "payee is not on the OFAC SDN list (the list covers EVM + the 4 SDN SOL addresses; XLM is not covered)",
     );
     skip(
       "accept.payee_blacklisted_onchain",
@@ -1188,7 +1196,7 @@ export function buildReviewPacket(
     checked.push(`SVM payee: ${accept.payTo} is a 32-byte base58 address`);
     checked.push(`SVM amount: ${accept.amount} is an unsigned integer inside the SPL Token u64 range`);
     notChecked.push(
-      "known-drainer, non-receivable, OFAC SDN and Circle Base blacklist: these lists hold EVM addresses, so they were not applied to this Solana payee",
+      "known-drainer, non-receivable and Circle Base blacklist: these lists hold EVM addresses, so they were not applied to this Solana payee; OFAC SDN was checked against the shipped list, which covers EVM + the 4 SDN SOL addresses and has no XLM entries — XLM is not covered",
     );
     notChecked.push(
       "mint existence and token program: not checked — the evaluator makes no RPC calls; @x402/svm reads the mint account before signing",
