@@ -9,6 +9,8 @@ const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HOOKS_JSON = join(PACKAGE_DIR, "hooks.json");
 const PLUGIN_JSON = join(PACKAGE_DIR, "plugin.json");
 const HANDLER = join(PACKAGE_DIR, "hooks", "payment-guard.mjs");
+const CLIENT_HOOKS_DIR = join(PACKAGE_DIR, "client-hooks");
+const HOOK_COMMAND = "node ./hooks/payment-guard.mjs";
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -497,5 +499,70 @@ describe("Kiro PreToolUse adapter (#1730, R662)", () => {
       assert.equal(res.status, 0);
       assert.ok(shape(JSON.parse(res.stdout)));
     }
+  });
+});
+
+describe("client-shaped hook config files", () => {
+  it("ships one config file per client, each in that client's own shape invoking hooks/payment-guard.mjs", () => {
+    const copilot = JSON.parse(readFileSync(join(CLIENT_HOOKS_DIR, "copilot.json"), "utf8"));
+    assert.deepEqual(Object.keys(copilot).sort(), ["hooks", "version"]);
+    assert.equal(copilot.version, 1);
+    assert.ok(Array.isArray(copilot.hooks.preToolUse) && copilot.hooks.preToolUse.length === 1);
+    assert.deepEqual(Object.keys(copilot.hooks.preToolUse[0]).sort(), ["bash", "type"]);
+    assert.equal(copilot.hooks.preToolUse[0].type, "command");
+    assert.equal(copilot.hooks.preToolUse[0].bash, HOOK_COMMAND);
+
+    const codex = JSON.parse(readFileSync(join(CLIENT_HOOKS_DIR, "codex.json"), "utf8"));
+    assert.deepEqual(Object.keys(codex), ["hooks"]);
+    assert.ok(Array.isArray(codex.hooks.PreToolUse) && codex.hooks.PreToolUse.length === 1);
+    assert.deepEqual(Object.keys(codex.hooks.PreToolUse[0]).sort(), ["hooks", "matcher"]);
+    assert.equal(codex.hooks.PreToolUse[0].matcher, "Bash");
+    assert.ok(Array.isArray(codex.hooks.PreToolUse[0].hooks) && codex.hooks.PreToolUse[0].hooks.length === 1);
+    assert.deepEqual(Object.keys(codex.hooks.PreToolUse[0].hooks[0]).sort(), ["command", "type"]);
+    assert.equal(codex.hooks.PreToolUse[0].hooks[0].type, "command");
+    assert.equal(codex.hooks.PreToolUse[0].hooks[0].command, HOOK_COMMAND);
+
+    const cursor = JSON.parse(readFileSync(join(CLIENT_HOOKS_DIR, "cursor.json"), "utf8"));
+    assert.deepEqual(Object.keys(cursor).sort(), ["hooks", "version"]);
+    assert.equal(cursor.version, 1);
+    assert.ok(Array.isArray(cursor.hooks.preToolUse) && cursor.hooks.preToolUse.length === 1);
+    assert.deepEqual(Object.keys(cursor.hooks.preToolUse[0]).sort(), ["command", "matcher", "timeout"]);
+    assert.equal(cursor.hooks.preToolUse[0].command, HOOK_COMMAND);
+    assert.equal(cursor.hooks.preToolUse[0].timeout, 30);
+    assert.equal(typeof cursor.hooks.preToolUse[0].matcher, "string");
+    assert.ok(cursor.hooks.preToolUse[0].matcher.length > 0);
+
+    const kiro = JSON.parse(readFileSync(join(CLIENT_HOOKS_DIR, "kiro.json"), "utf8"));
+    assert.deepEqual(Object.keys(kiro).sort(), ["hooks", "version"]);
+    assert.equal(kiro.version, "v1");
+    assert.ok(Array.isArray(kiro.hooks) && kiro.hooks.length >= 1);
+    const matchers = [];
+    for (const hook of kiro.hooks) {
+      assert.equal(typeof hook.name, "string");
+      assert.ok(hook.name.length > 0);
+      assert.equal(hook.trigger, "PreToolUse");
+      assert.equal(typeof hook.matcher, "string");
+      matchers.push(hook.matcher);
+      assert.deepEqual(Object.keys(hook.action).sort(), ["command", "type"]);
+      assert.equal(hook.action.type, "command");
+      assert.equal(hook.action.command, HOOK_COMMAND);
+    }
+    assert.ok(matchers.includes("shell"), "Kiro config must cover the shell tool tag");
+    assert.ok(matchers.some((matcher) => matcher.includes("mcp_")), "Kiro config must cover mcp_ tool ids");
+  });
+
+  it("points every client config at the same executable payment-guard.mjs handler", () => {
+    const commands = [];
+    const files = ["copilot.json", "codex.json", "cursor.json", "kiro.json"];
+    for (const file of files) {
+      const raw = readFileSync(join(CLIENT_HOOKS_DIR, file), "utf8");
+      const config = JSON.parse(raw);
+      const strings = JSON.stringify(config);
+      assert.ok(strings.includes("./hooks/payment-guard.mjs"), `${file} must invoke ./hooks/payment-guard.mjs`);
+      commands.push(...raw.match(/node \.\/hooks\/payment-guard\.mjs/g) ?? []);
+    }
+    assert.equal(commands.length, 5, "expected one command per hook entry (Kiro has shell + mcp)");
+    assert.ok(commands.every((command) => command === HOOK_COMMAND));
+    accessSync(HANDLER, constants.X_OK);
   });
 });
