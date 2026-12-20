@@ -42,6 +42,11 @@
       "C": 34,
       "unknown": 5
     },
+    "complianceGraded": 1849,
+    "complianceGradeA": 1811,
+    "complianceGradeASharePct": 97.9,
+    "complianceGradeAWithFailedCheck": 48,
+    "complianceEnvelopeChecks": 14,
     "riskLevels": {
       "clean": 1854
     },
@@ -50,6 +55,207 @@
       "no-payto": 19,
       "unmeasured-network": 3,
       "unresponsive": 2
+    }
+  },
+  "agreement": {
+    "schema": "paystage-x402-list-agreement/v1",
+    "at": "2026-12-19",
+    "measuredAt": "2026-12-19T05:50:00Z",
+    "remeasured": true,
+    "sources": {
+      "list": "https://x402-list.com/api/v1/services (19 pages, 1,854 services, fetched 2026-12-19T01:1xZ)",
+      "methodology": "https://x402-list.com/methodology",
+      "census": "docs/state/host-census-2026-12-15.json (6,530 hosts)",
+      "priceProbes": "R513 price agreement sample, 20 payment_ready grade-A services, 2026-12-19T01:24:47.723Z"
+    },
+    "note": "R513 measured 2026-12-19. The agreement buckets join the 1,854-service x402-list list to our 2026-12-15 host census by the service hosts, classifying a service as our-402 when any of its hosts has lastCheck HTTP 402, never-checked when it has no lastCheck and no 402, and non-402 otherwise. The 20 price probes compare x402-list min_price_usd with the live 402 amount at the first active endpoint.",
+    "list": {
+      "services": 1854,
+      "paymentReady": 1765,
+      "verified": 19
+    },
+    "census": {
+      "at": "2026-12-15",
+      "hosts": 6530
+    },
+    "buckets": {
+      "inCensus": 1722,
+      "our402Ready": 1157,
+      "our402NotReady": 12,
+      "nullCheckedReady": 487,
+      "not402Ready": 52,
+      "notInCensusReady": 69
+    },
+    "overlap": 1169,
+    "agreeSharePct": 99,
+    "paymentReadyInBuckets": 1765,
+    "priceAgreement": {
+      "sampled": 20,
+      "exact": 18,
+      "higherAtProbe": [
+        {
+          "slug": "laminarity-relay",
+          "listMinUsd": 0.001,
+          "probeUsd": 0.001229,
+          "percentHigher": 22.9
+        }
+      ],
+      "lowerAtProbe": [],
+      "unparsed": [
+        {
+          "slug": "hibra-ai-swap",
+          "listMinUsd": 0.1
+        }
+      ]
+    },
+    "priceProbes": [
+      {
+        "slug": "toll402",
+        "listMinUsd": 0.08,
+        "probeUsd": 0.08,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "402cron",
+        "listMinUsd": 25,
+        "probeUsd": 25,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "roblox-stats-api",
+        "listMinUsd": 0.005,
+        "probeUsd": 0.005,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "x402-recommend",
+        "listMinUsd": 0.005,
+        "probeUsd": 0.005,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "solana-token-safety-pump-fun-launches",
+        "listMinUsd": 0.005,
+        "probeUsd": 0.005,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "moneylab-agent-data",
+        "listMinUsd": 0.01,
+        "probeUsd": 0.01,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "scry-wallet-intelligence",
+        "listMinUsd": 0.03,
+        "probeUsd": 0.03,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "hibra-ai-swap",
+        "listMinUsd": 0.1,
+        "probeUsd": null
+      },
+      {
+        "slug": "fiatdock-marketplace",
+        "listMinUsd": 0.0045,
+        "probeUsd": 0.0045,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "machine-observer",
+        "listMinUsd": 0.001,
+        "probeUsd": 0.001,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "weatherxm-agent-api",
+        "listMinUsd": 0.005,
+        "probeUsd": 0.005,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "cryptonly",
+        "listMinUsd": 0.01,
+        "probeUsd": 0.01,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "mcpgateway-unified-23-000-tool-discovery-x402-mpp-router",
+        "listMinUsd": 0.01,
+        "probeUsd": 0.01,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "autotasker-hub-china-social-data-x402-api",
+        "listMinUsd": 0.25,
+        "probeUsd": 0.25,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "laminarity-relay",
+        "listMinUsd": 0.001,
+        "probeUsd": 0.001229,
+        "differenceUsd": 0.000229,
+        "percentHigher": 22.9
+      },
+      {
+        "slug": "code402",
+        "listMinUsd": 0.005,
+        "probeUsd": 0.005,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "agent-embassy",
+        "listMinUsd": 0.25,
+        "probeUsd": 0.25,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "endpoint-liveness-probe",
+        "listMinUsd": 0.1,
+        "probeUsd": 0.1,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "nbu-data-ukraine",
+        "listMinUsd": 0.002,
+        "probeUsd": 0.002,
+        "differenceUsd": 0
+      },
+      {
+        "slug": "gblin-protocol",
+        "listMinUsd": 0.003,
+        "probeUsd": 0.003,
+        "differenceUsd": 0
+      }
+    ],
+    "assessments": {
+      "source": "x402-list",
+      "envelopeChecks": 14,
+      "grades": {
+        "A": 1809,
+        "B": 4,
+        "C": 36,
+        "unknown": 5
+      },
+      "graded": 1849,
+      "gradeA": 1809,
+      "gradeASharePct": 97.8,
+      "gradeAWithFailedCheck": 48
+    },
+    "bodyOnlyV1": {
+      "slug": "hibra-ai-swap",
+      "paymentReady": true,
+      "grade": "A",
+      "passed": 13,
+      "total": 14,
+      "failedChecks": [
+        "x402_version_current"
+      ],
+      "liveStatus": 402,
+      "paymentRequiredHeader": false,
+      "x402Version": 1
     }
   },
   "counts": {
@@ -63,7 +269,14 @@
       "degraded": 113,
       "offline": 146,
       "online": 1595
-    }
+    },
+    "listedSources": {
+      "imported:bazaar": 372,
+      "imported:x402scan": 5,
+      "submitted": 1477
+    },
+    "imported": 377,
+    "importSharePct": 20.3
   },
   "census": {
     "at": "2026-12-15",

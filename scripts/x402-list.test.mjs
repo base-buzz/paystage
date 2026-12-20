@@ -9,6 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  AGREEMENT_SCHEMA,
   ASSESSMENT_EXCLUDED_FAMILIES,
   ASSESSMENT_FAMILIES,
   ASSESSMENT_NOTE,
@@ -21,10 +22,12 @@ import {
   X402_LIST_ATTRIBUTION,
   buildX402ListSnapshot,
   censusFromInputs,
+  copyGuardProblems,
   deriveCensusDiff,
   deriveHosts,
   deriveSummaryFromSnapshot,
   diffOutsideCensus,
+  normalizeAgreement,
   normalizeService,
   pageUrl,
   seriesLineFromSummary,
@@ -403,4 +406,97 @@ test("a snapshot closes its proof, re-derives its summary and diffs the outside-
     assert.deepEqual(nextDiff.added, ["c.example.com"]);
     assert.deepEqual(nextDiff.removed, []);
   });
+});
+
+test("the agreement audit derives its shares, price buckets and envelope grade from the dated input (#1691)", () => {
+  const agreementInput = {
+    schema: AGREEMENT_SCHEMA,
+    at: "2026-12-19",
+    measuredAt: "2026-12-19T05:50:00Z",
+    census: { at: "2026-12-15", hosts: 6530 },
+    buckets: { inCensus: 1722, our402Ready: 1157, our402NotReady: 12, nullCheckedReady: 487, not402Ready: 52, notInCensusReady: 69 },
+    assessments: { envelopeChecks: 14, grades: { A: 1809, B: 4, C: 36, unknown: 5 }, gradeAWithFailedCheck: 48 },
+    bodyOnlyV1: {
+      slug: "hibra-ai-swap",
+      paymentReady: true,
+      grade: "A",
+      passed: 13,
+      total: 14,
+      failedChecks: ["x402_version_current"],
+      liveStatus: 402,
+      paymentRequiredHeader: false,
+      x402Version: 1,
+    },
+    priceProbes: [
+      { slug: "a", listMinUsd: 0.01, probeUsd: 0.01 },
+      { slug: "b", listMinUsd: 0.001, probeUsd: 0.001229 },
+      { slug: "hibra-ai-swap", listMinUsd: 0.1, probeUsd: null },
+    ],
+  };
+  const agreement = normalizeAgreement(agreementInput, { at: "2026-12-19" });
+  assert.equal(agreement.overlap, 1169);
+  assert.equal(agreement.agreeSharePct, 99);
+  assert.equal(agreement.paymentReadyInBuckets, 1765);
+  assert.equal(agreement.remeasured, true);
+  assert.equal(agreement.priceAgreement.sampled, 3);
+  assert.equal(agreement.priceAgreement.exact, 1);
+  assert.equal(agreement.priceAgreement.higherAtProbe.length, 1);
+  assert.equal(agreement.priceAgreement.higherAtProbe[0].percentHigher, 22.9);
+  assert.equal(agreement.priceAgreement.unparsed.length, 1);
+  assert.equal(agreement.assessments.graded, 1849);
+  assert.equal(agreement.assessments.gradeASharePct, 97.8);
+  assert.equal(agreement.assessments.gradeAWithFailedCheck, 48);
+  assert.equal(agreement.bodyOnlyV1.paymentRequiredHeader, false);
+  assert.equal(agreement.bodyOnlyV1.x402Version, 1);
+  assert.equal(normalizeAgreement(agreementInput, { at: "2026-12-20" }).remeasured, false);
+});
+
+test("the summary carries import share, envelope grade and the agreement block from the generated snapshot", () => {
+  const rows = [
+    { ...rawService(1, { host: "a.example.com" }), source: "submitted" },
+    { ...rawService(2, { host: "b.example.com" }), source: "imported:bazaar" },
+  ];
+  const { fetchJson } = pagesOf(2, rows, 100);
+  return walkX402List({ fetchJson, budget: { used: 0, max: 10 }, perPage: 100, delayMs: 0 }).then((walk) => {
+    const census = censusFromInputs({
+      censusDoc: { schema: "paystage-census-hosts/v1", at: "2026-12-15", hosts: ["a.example.com"] },
+      hostSource: "data/x402-list/census-hosts-2026-12-15.json",
+    });
+    const snapshot = buildX402ListSnapshot({ at: "2026-12-15", fetchedAt: "2026-12-15T00:00:00.000Z", walk, census });
+    const summary = deriveSummaryFromSnapshot(snapshot, census, {
+      agreement: {
+        schema: AGREEMENT_SCHEMA,
+        at: "2026-12-15",
+        buckets: { inCensus: 1, our402Ready: 2, our402NotReady: 0, nullCheckedReady: 0, not402Ready: 0, notInCensusReady: 0 },
+        assessments: { envelopeChecks: 14, grades: { A: 2 }, gradeAWithFailedCheck: 0 },
+        bodyOnlyV1: { slug: "hibra-ai-swap", paymentReady: true, grade: "A", passed: 13, total: 14, failedChecks: ["x402_version_current"], liveStatus: 402, paymentRequiredHeader: false, x402Version: 1 },
+        priceProbes: [{ slug: "a", listMinUsd: 0.01, probeUsd: 0.01 }],
+      },
+    });
+    assert.equal(summary.counts.imported, 1);
+    assert.equal(summary.counts.importSharePct, 50);
+    assert.equal(summary.counts.listedSources["imported:bazaar"], 1);
+    assert.equal(summary.assessments.complianceGraded, 2);
+    assert.equal(summary.assessments.complianceGradeASharePct, 100);
+    assert.equal(summary.assessments.complianceGradeAWithFailedCheck, 0);
+    assert.equal(summary.assessments.complianceEnvelopeChecks, 14);
+    assert.equal(summary.agreement.overlap, 2);
+    assert.equal(summary.agreement.agreeSharePct, 100);
+    assert.equal(summary.agreement.priceAgreement.exact, 1);
+  });
+});
+
+test("the copy guard refuses positive independent verification, confirms, 1,811 measured and typed audit numbers", () => {
+  assert.deepEqual(copyGuardProblems("a second observation, not independent verification", "ok"), []);
+  for (const bad of [
+    "x402-list confirms our census",
+    "independent verification of the list",
+    "1,811 measured services",
+    "20.3% of listings",
+    "1,157 of 1,169 agree",
+    "97.8% of graded",
+    "prices 18 of 20 exact",
+  ]) {
+    assert.ok(copyGuardProblems(bad, "bad").length > 0, `expected a failure for ${JSON.stringify(bad)}`);
+  }
 });

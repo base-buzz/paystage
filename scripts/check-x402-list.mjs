@@ -32,6 +32,7 @@ import {
   X402_LIST_SCHEMA,
   X402_LIST_SOURCE,
   censusFromInputs,
+  copyGuardProblems,
   deriveCensusDiff,
   deriveHosts,
   deriveSummaryFromSnapshot,
@@ -86,6 +87,19 @@ function loadSnapshot(day) {
   const gz = readFileSync(path);
   const text = gunzipSync(gz).toString("utf8");
   return { path, gz, text, snapshot: JSON.parse(text) };
+}
+
+/** Newest dated agreement audit input at or before the snapshot date, if one is committed. */
+function loadAgreementInput(day) {
+  if (!existsSync(DATA_DIR)) return null;
+  const files = readdirSync(DATA_DIR)
+    .filter((name) => /^agreement-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+    .map((name) => name.replace(/^agreement-|\.json$/g, ""))
+    .filter((entry) => entry <= day)
+    .sort();
+  if (files.length === 0) return null;
+  const path = join(DATA_DIR, `agreement-${files[files.length - 1]}.json`);
+  return readJson(path, "x402-list agreement input");
 }
 
 const days = datedSnapshots();
@@ -295,10 +309,11 @@ if (canonical(snapshot.diff) !== canonical(expectedDiff)) {
 
 // 6. The generated summary re-derives from the snapshot and census.
 const generated = readJson(GENERATED, "generated x402-list summary");
+const agreementInput = loadAgreementInput(newestDay);
 let derived = null;
 if (census) {
   try {
-    derived = deriveSummaryFromSnapshot(snapshot, census);
+    derived = deriveSummaryFromSnapshot(snapshot, census, { agreement: agreementInput });
   } catch (error) {
     fail(`summary cannot be re-derived: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -340,6 +355,89 @@ if (derived && generated) {
   }
   if (generated.counts?.services !== services.length) fail("generated services count does not match the snapshot");
   if (generated.counts?.hosts !== derivedHosts.length) fail("generated hosts count does not match the snapshot");
+  if (generated.counts?.imported !== derived.counts.imported) fail("generated imported count does not re-derive from the snapshot");
+  if (generated.counts?.importSharePct !== derived.counts.importSharePct) fail("generated import share does not re-derive from the snapshot");
+  if (generated.assessments?.complianceGraded !== derived.assessments.complianceGraded) {
+    fail("generated graded compliance count does not re-derive from the snapshot");
+  }
+  if (generated.assessments?.complianceGradeAWithFailedCheck !== derived.assessments.complianceGradeAWithFailedCheck) {
+    fail("generated A-grade failed-check count does not re-derive from the snapshot");
+  }
+  if (!agreementInput) {
+    if (generated.agreement !== null) fail("generated agreement block is present but no dated agreement input exists");
+  } else if (!generated.agreement) {
+    fail("generated summary has no agreement block for the dated agreement input");
+  } else {
+    const agreement = generated.agreement;
+    if (agreement.schema !== "paystage-x402-list-agreement/v1") fail(`generated agreement schema is ${String(agreement.schema)}`);
+    if (agreement.at !== agreementInput.at) fail(`generated agreement at ${agreement.at} != input at ${agreementInput.at}`);
+    if (agreement.buckets && agreement.overlap !== agreement.buckets.our402Ready + agreement.buckets.our402NotReady) {
+      fail("generated agreement overlap does not re-derive from its buckets");
+    }
+    if (agreement.overlap > 0 && agreement.agreeSharePct !== Math.round((agreement.buckets.our402Ready / agreement.overlap) * 1000) / 10) {
+      fail("generated agreement share does not re-derive from its buckets");
+    }
+    const price = agreement.priceAgreement;
+    if (price) {
+      const probes = Array.isArray(agreement.priceProbes) ? agreement.priceProbes : [];
+      if (price.sampled !== probes.length) fail("generated agreement price sample does not match its probes");
+      if (price.exact + price.higherAtProbe.length + price.lowerAtProbe.length + price.unparsed.length !== price.sampled) {
+        fail("generated agreement price buckets do not sum to the sample");
+      }
+      if (price.exact !== derived.agreement?.priceAgreement?.exact) fail("generated agreement exact-price count does not re-derive from its probes");
+    }
+    const grades = agreement.assessments?.grades ?? {};
+    const graded = Object.entries(grades).filter(([grade]) => grade !== "unknown").reduce((sum, [, n]) => sum + n, 0);
+    if (agreement.assessments?.graded !== graded) fail("generated agreement graded count does not re-derive from its grades");
+    if (agreement.assessments?.gradeAWithFailedCheck !== derived.assessments.complianceGradeAWithFailedCheck) {
+      fail("generated agreement A-with-failed-check count disagrees with the snapshot");
+    }
+    const body = agreement.bodyOnlyV1;
+    if (body) {
+      if (body.slug !== "hibra-ai-swap") fail(`agreement bodyOnlyV1 names ${JSON.stringify(body.slug)}, expected "hibra-ai-swap"`);
+      const row = services.find((service) => service.slug === body.slug);
+      if (!row) fail(`generated agreement bodyOnlyV1 slug ${body.slug} is not in the snapshot`);
+      else {
+        const compliance = row.assessment?.compliance ?? {};
+        if (row.paymentReady !== body.paymentReady) fail(`agreement bodyOnlyV1 ${body.slug} paymentReady disagrees with the snapshot`);
+        if (compliance.grade !== body.grade) fail(`agreement bodyOnlyV1 ${body.slug} grade disagrees with the snapshot`);
+        if (compliance.passed !== body.passed || compliance.total !== body.total) fail(`agreement bodyOnlyV1 ${body.slug} passed/total disagrees with the snapshot`);
+        if (canonical(compliance.failedChecks ?? []) !== canonical(body.failedChecks ?? [])) fail(`agreement bodyOnlyV1 ${body.slug} failedChecks disagrees with the snapshot`);
+      }
+      if (body.paymentRequiredHeader !== false || body.x402Version !== 1 || body.liveStatus !== 402) {
+        fail("agreement bodyOnlyV1 must state a v1 body-only 402 with no PAYMENT-REQUIRED header");
+      }
+    }
+  }
+}
+
+// 6b. Copy guards (#1691): the pages must present the directory as a second observation, never as
+// independent verification or a confirmation, never the stale "1,811 measured" count, and never
+// hard-code the agreement figures that the generated snapshot carries.
+const COPY_FILES = [
+  "apps/console/src/app/pricing/page.tsx",
+  "apps/console/src/app/unclaimed/page.tsx",
+  "apps/console/src/lib/x402-list.ts",
+];
+for (const rel of COPY_FILES) {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) {
+    fail(`${rel} is missing`);
+    continue;
+  }
+  const copy = readFileSync(path, "utf8");
+  for (const problem of copyGuardProblems(copy, rel)) fail(problem);
+}
+const pricingPage = existsSync(join(ROOT, COPY_FILES[0])) ? readFileSync(join(ROOT, COPY_FILES[0]), "utf8") : "";
+const x402ListLib = existsSync(join(ROOT, COPY_FILES[2])) ? readFileSync(join(ROOT, COPY_FILES[2]), "utf8") : "";
+if (!/from\s+["']@\/lib\/x402-list["']/.test(pricingPage)) {
+  fail("pricing page does not render the x402-list block from @/lib/x402-list");
+}
+for (const phrase of ["second observation, not independent verification", "envelope-shape", "body-only v1", "CC BY 4.0"]) {
+  const haystack = `${pricingPage}\n${x402ListLib}`;
+  if (!haystack.toLowerCase().includes(phrase.toLowerCase())) {
+    fail(`x402-list block is missing the required phrase ${JSON.stringify(phrase)}`);
+  }
 }
 
 // 7. The series line carries the same counts, attribution and status split.
@@ -391,5 +489,8 @@ console.log(
     `(${snapshot.census.hostsOutsideCensus} outside the ${snapshot.census.hosts}-host census), ` +
     `status ${JSON.stringify(derived.counts.status)} carried as x402-list.com's own field, ` +
     `assessments ${JSON.stringify(derived.assessments.tractionStatuses)} traction / ${JSON.stringify(derived.assessments.complianceGrades)} compliance (source x402-list, read ${derived.assessments.readAt}), ` +
-    `attribution "${snapshot.attribution}" · daily schedule present`,
+    `attribution "${snapshot.attribution}" · daily schedule present` +
+    (generated?.agreement
+      ? ` · agreement ${generated.agreement.at}: ${generated.agreement.buckets.our402Ready}/${generated.agreement.overlap} (${generated.agreement.agreeSharePct}%) on our 402 overlap, prices ${generated.agreement.priceAgreement.exact}/${generated.agreement.priceAgreement.sampled}, imports ${generated.counts.importSharePct}%`
+      : " · agreement not measured"),
 );

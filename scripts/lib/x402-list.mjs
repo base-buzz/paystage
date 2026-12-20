@@ -21,6 +21,7 @@ export const X402_LIST_SCHEMA = "paystage-x402-list/v1";
 export const SUMMARY_SCHEMA = "paystage-x402-list-summary/v1";
 export const SERIES_SCHEMA = "paystage-x402-list-series/v1";
 export const CENSUS_HOSTS_SCHEMA = "paystage-census-hosts/v1";
+export const AGREEMENT_SCHEMA = "paystage-x402-list-agreement/v1";
 
 export const X402_LIST_SOURCE = Object.freeze({
   name: "x402-list.com",
@@ -694,8 +695,157 @@ const countBy = (rows, keyOf) => {
   return sortedKeys(counts);
 };
 
+/**
+ * Phrases the x402-list copy must never claim (#1691): independent verification (unless denied
+ * as "not/never independent verification"), "confirms", the stale "1,811 measured" count, and
+ * audit figures typed into source instead of read from the generated snapshot.
+ */
+export function copyGuardProblems(text, label = "copy") {
+  const problems = [];
+  const value = String(text ?? "");
+  const scrubbed = value.replace(/\b(?:not|never)\s+independent\s+verification\b/gi, "");
+  if (/\bindependent\s+verification\b/i.test(scrubbed)) {
+    problems.push(`${label}: claims "independent verification" without the "second observation, not ..." denial`);
+  }
+  if (/\bconfirms?\b/i.test(value)) {
+    problems.push(`${label}: uses "confirms" — x402-list is a second observation, not a confirmation`);
+  }
+  if (/\b1,?811\s+measured\b/i.test(value)) {
+    problems.push(`${label}: quotes "1,811 measured" — no current x402-list count is 1,811 measured`);
+  }
+  if (/\b1,157\b|\b1,169\b|\b1,809\b|\b1,849\b|\b20\.3%|\b97\.8%|\b18\s+of\s+20\b/.test(value)) {
+    problems.push(`${label}: types an agreement audit figure that must come from the generated snapshot`);
+  }
+  return problems;
+}
+
+const round1 = (value) => (Number.isFinite(value) ? Math.round(value * 10) / 10 : null);
+const isInt = (value) => Number.isInteger(value) && value >= 0;
+
+/**
+ * Normalise the dated agreement audit input (#1691) into the block stored in the generated
+ * summary. The audit is our join of the x402-list snapshot to our 402 host census plus the
+ * sampled live-402 price checks; every published share is derived from the raw buckets/probes
+ * here, never typed in a page.
+ */
+export function normalizeAgreement(raw, snapshot = null) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new TypeError("x402-list: agreement input is not an object");
+  }
+  if (raw.schema !== AGREEMENT_SCHEMA) {
+    throw new Error(`x402-list: agreement schema is ${String(raw.schema)}, expected ${AGREEMENT_SCHEMA}`);
+  }
+  if (typeof raw.at !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw.at)) {
+    throw new Error("x402-list: agreement input has no YYYY-MM-DD at date");
+  }
+  const b = raw.buckets;
+  if (!b || typeof b !== "object") throw new Error("x402-list: agreement input has no buckets");
+  for (const key of ["inCensus", "our402Ready", "our402NotReady", "nullCheckedReady", "not402Ready", "notInCensusReady"]) {
+    if (!isInt(b[key])) throw new Error(`x402-list: agreement bucket ${key} is ${JSON.stringify(b[key])}, expected a non-negative integer`);
+  }
+  const overlap = b.our402Ready + b.our402NotReady;
+  if (overlap <= 0) throw new Error("x402-list: agreement has no 402 overlap denominator");
+  const agreeSharePct = round1((b.our402Ready / overlap) * 100);
+  const probes = Array.isArray(raw.priceProbes) ? raw.priceProbes : null;
+  if (!probes || probes.length === 0) throw new Error("x402-list: agreement input has no priceProbes");
+  const normalizedProbes = probes.map((probe) => {
+    if (!probe || typeof probe.slug !== "string" || !Number.isFinite(probe.listMinUsd)) {
+      throw new Error(`x402-list: agreement price probe is malformed: ${JSON.stringify(probe)}`);
+    }
+    const probeUsd = Number.isFinite(probe.probeUsd) ? probe.probeUsd : null;
+    return {
+      slug: probe.slug,
+      listMinUsd: probe.listMinUsd,
+      probeUsd,
+      ...(probeUsd === null ? {} : { differenceUsd: Math.round((probeUsd - probe.listMinUsd) * 1e9) / 1e9 }),
+      ...(probeUsd !== null && probe.listMinUsd > 0 && probeUsd > probe.listMinUsd
+        ? { percentHigher: round1(((probeUsd / probe.listMinUsd) - 1) * 100) }
+        : {}),
+      ...(probe.error ? { error: String(probe.error) } : {}),
+    };
+  });
+  const exact = normalizedProbes.filter((probe) => probe.probeUsd !== null && probe.probeUsd === probe.listMinUsd).length;
+  const higherAtProbe = normalizedProbes
+    .filter((probe) => probe.probeUsd !== null && probe.probeUsd > probe.listMinUsd)
+    .map((probe) => ({ slug: probe.slug, listMinUsd: probe.listMinUsd, probeUsd: probe.probeUsd, percentHigher: probe.percentHigher }));
+  const lowerAtProbe = normalizedProbes
+    .filter((probe) => probe.probeUsd !== null && probe.probeUsd < probe.listMinUsd)
+    .map((probe) => ({ slug: probe.slug, listMinUsd: probe.listMinUsd, probeUsd: probe.probeUsd }));
+  const unparsed = normalizedProbes
+    .filter((probe) => probe.probeUsd === null)
+    .map((probe) => ({ slug: probe.slug, listMinUsd: probe.listMinUsd, ...(probe.error ? { error: probe.error } : {}) }));
+  const assessmentRaw = raw.assessments;
+  if (!assessmentRaw || typeof assessmentRaw !== "object" || !assessmentRaw.grades || typeof assessmentRaw.grades !== "object") {
+    throw new Error("x402-list: agreement input has no assessments.grades");
+  }
+  const grades = Object.fromEntries(
+    Object.entries(assessmentRaw.grades).map(([grade, n]) => {
+      if (!isInt(n)) throw new Error(`x402-list: agreement grade ${grade} is ${JSON.stringify(n)}, expected a non-negative integer`);
+      return [grade, n];
+    }),
+  );
+  const graded = Object.entries(grades).filter(([grade]) => grade !== "unknown").reduce((sum, [, n]) => sum + n, 0);
+  if (graded <= 0) throw new Error("x402-list: agreement has no graded services denominator");
+  const gradeA = grades.A ?? 0;
+  const assessments = {
+    source: X402_LIST_HOST_SOURCE,
+    envelopeChecks: isInt(assessmentRaw.envelopeChecks) ? assessmentRaw.envelopeChecks : null,
+    grades: sortedKeys(grades),
+    graded,
+    gradeA,
+    gradeASharePct: round1((gradeA / graded) * 100),
+    gradeAWithFailedCheck: isInt(assessmentRaw.gradeAWithFailedCheck) ? assessmentRaw.gradeAWithFailedCheck : null,
+  };
+  const bodyRaw = raw.bodyOnlyV1;
+  if (!bodyRaw || typeof bodyRaw !== "object" || typeof bodyRaw.slug !== "string") {
+    throw new Error("x402-list: agreement input has no bodyOnlyV1 example");
+  }
+  const bodyOnlyV1 = {
+    slug: bodyRaw.slug,
+    paymentReady: bodyRaw.paymentReady === true,
+    grade: String(bodyRaw.grade ?? "unknown"),
+    passed: isInt(bodyRaw.passed) ? bodyRaw.passed : null,
+    total: isInt(bodyRaw.total) ? bodyRaw.total : null,
+    failedChecks: Array.isArray(bodyRaw.failedChecks) ? bodyRaw.failedChecks.map(String) : [],
+    liveStatus: isInt(bodyRaw.liveStatus) ? bodyRaw.liveStatus : null,
+    paymentRequiredHeader: bodyRaw.paymentRequiredHeader === true,
+    x402Version: Number.isFinite(bodyRaw.x402Version) ? bodyRaw.x402Version : null,
+  };
+  return {
+    schema: AGREEMENT_SCHEMA,
+    at: raw.at,
+    measuredAt: text(raw.measuredAt),
+    remeasured: snapshot ? raw.at === snapshot.at : null,
+    sources: recordOrNull(raw.sources),
+    note: text(raw.note),
+    list: recordOrNull(raw.list),
+    census: recordOrNull(raw.census),
+    buckets: {
+      inCensus: b.inCensus,
+      our402Ready: b.our402Ready,
+      our402NotReady: b.our402NotReady,
+      nullCheckedReady: b.nullCheckedReady,
+      not402Ready: b.not402Ready,
+      notInCensusReady: b.notInCensusReady,
+    },
+    overlap,
+    agreeSharePct,
+    paymentReadyInBuckets: b.our402Ready + b.nullCheckedReady + b.not402Ready + b.notInCensusReady,
+    priceAgreement: {
+      sampled: normalizedProbes.length,
+      exact,
+      higherAtProbe,
+      lowerAtProbe,
+      unparsed,
+    },
+    priceProbes: normalizedProbes,
+    assessments,
+    bodyOnlyV1,
+  };
+}
+
 /** Re-derive the published summary from a stored snapshot and the dated census input. */
-export function deriveSummaryFromSnapshot(snapshot, census) {
+export function deriveSummaryFromSnapshot(snapshot, census, options = {}) {
   if (!snapshot || snapshot.schema !== X402_LIST_SCHEMA) {
     throw new Error(`x402-list: snapshot schema is ${String(snapshot?.schema)}, expected ${X402_LIST_SCHEMA}`);
   }
@@ -715,6 +865,16 @@ export function deriveSummaryFromSnapshot(snapshot, census) {
   }
   const endpoints = services.reduce((sum, service) => sum + (Number.isInteger(service.endpointCount) ? service.endpointCount : 0), 0);
   const assessmentServices = services.filter((service) => service.assessment && typeof service.assessment === "object");
+  const complianceGrades = countBy(assessmentServices, (service) => service.assessment.compliance?.grade ?? "unknown");
+  const graded = Object.entries(complianceGrades).filter(([grade]) => grade !== "unknown").reduce((sum, [, n]) => sum + n, 0);
+  const gradeA = complianceGrades.A ?? 0;
+  const gradeAWithFailedCheck = assessmentServices.filter(
+    (service) => service.assessment.compliance?.grade === "A" && Array.isArray(service.assessment.compliance?.failedChecks) && service.assessment.compliance.failedChecks.length > 0,
+  ).length;
+  const envelopeChecks = assessmentServices.reduce((max, service) => {
+    const total = service.assessment.compliance?.total;
+    return Number.isInteger(total) && total > max ? total : max;
+  }, 0);
   const assessmentCounts = {
     source: X402_LIST_HOST_SOURCE,
     readAt: snapshot.fetchedAt ?? null,
@@ -724,10 +884,19 @@ export function deriveSummaryFromSnapshot(snapshot, census) {
     excludedFamilies: [...ASSESSMENT_EXCLUDED_FAMILIES],
     reliabilityMeasured: assessmentServices.filter((service) => service.assessment.reliability?.uptime30d !== null && service.assessment.reliability?.uptime30d !== undefined).length,
     economicsMeasured: assessmentServices.filter((service) => service.assessment.economics?.priceUsd !== null && service.assessment.economics?.priceUsd !== undefined).length,
-    complianceGrades: countBy(assessmentServices, (service) => service.assessment.compliance?.grade ?? "unknown"),
+    complianceGrades,
+    complianceGraded: graded,
+    complianceGradeA: gradeA,
+    complianceGradeASharePct: graded > 0 ? round1((gradeA / graded) * 100) : null,
+    complianceGradeAWithFailedCheck: gradeAWithFailedCheck,
+    complianceEnvelopeChecks: envelopeChecks > 0 ? envelopeChecks : null,
     riskLevels: countBy(assessmentServices, (service) => service.assessment.risk?.level ?? "unknown"),
     tractionStatuses: countBy(assessmentServices, (service) => service.assessment.traction?.status ?? "unknown"),
   };
+  const listedSources = countBy(services, (service) => service.listedSource ?? "unknown");
+  const imported = Object.entries(listedSources)
+    .filter(([source]) => source.startsWith("imported:"))
+    .reduce((sum, [, n]) => sum + n, 0);
   const networks = new Set();
   for (const service of services) for (const network of service.networksCaip2 ?? []) networks.add(network);
   return {
@@ -743,6 +912,7 @@ export function deriveSummaryFromSnapshot(snapshot, census) {
     assessmentNote: snapshot.assessmentNote ?? ASSESSMENT_NOTE,
     units: snapshot.units ?? UNITS_SENTENCE,
     assessments: assessmentCounts,
+    agreement: options.agreement ? normalizeAgreement(options.agreement, snapshot) : null,
     counts: {
       services: services.length,
       endpoints,
@@ -751,6 +921,9 @@ export function deriveSummaryFromSnapshot(snapshot, census) {
       paymentReady: services.filter((service) => service.paymentReady === true).length,
       networks: networks.size,
       status: countBy(services, (service) => service.status ?? "unknown"),
+      listedSources,
+      imported,
+      importSharePct: services.length > 0 ? round1((imported / services.length) * 100) : null,
     },
     census: {
       at: censusDiff.at,

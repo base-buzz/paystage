@@ -1,4 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+import PricingPage from "@/app/pricing/page";
 import {
   X402_LIST,
   X402_LIST_ASSESSMENT_NOTE,
@@ -6,9 +10,15 @@ import {
   X402_LIST_LICENSE,
   X402_LIST_SOURCE_URL,
   X402_LIST_STATUS_NOTE,
+  x402ListAgreementSentence,
   x402ListAttribution,
   x402ListCensusSentence,
   x402ListFetchDate,
+  x402ListGradeSentence,
+  x402ListImportSentence,
+  x402ListPaymentReadySentence,
+  x402ListPriceSentence,
+  x402ListReadSentence,
   x402ListStatusSentence,
 } from "@/lib/x402-list";
 
@@ -83,5 +93,103 @@ describe("the x402-list.com capture", () => {
     expect(x402ListFetchDate()).toBe(X402_LIST.at);
     expect(X402_LIST.complete).toBe(true);
     expect(X402_LIST.fetched).toBe(X402_LIST.sourceTotal);
+  });
+});
+
+describe("the x402-list agreement audit (#1691)", () => {
+  it("derives the audit, grade, body-only v1 and import copy from the generated snapshot", () => {
+    const agreement = X402_LIST.agreement;
+    expect(agreement).toBeTruthy();
+    if (!agreement) return;
+    expect(X402_LIST.counts.importSharePct).toBe(20.3);
+    expect(X402_LIST.counts.imported).toBe(377);
+    expect(agreement.buckets.our402Ready).toBe(1157);
+    expect(agreement.overlap).toBe(1169);
+    expect(agreement.agreeSharePct).toBe(99);
+    expect(agreement.buckets.not402Ready).toBe(52);
+    expect(agreement.buckets.nullCheckedReady).toBe(487);
+    expect(agreement.priceAgreement.sampled).toBe(20);
+    expect(agreement.priceAgreement.exact).toBe(18);
+    expect(agreement.priceAgreement.higherAtProbe[0].slug).toBe("laminarity-relay");
+    expect(agreement.priceAgreement.unparsed[0].slug).toBe("hibra-ai-swap");
+    expect(agreement.assessments.gradeA).toBe(1809);
+    expect(agreement.assessments.graded).toBe(1849);
+    expect(agreement.assessments.gradeASharePct).toBe(97.8);
+    expect(agreement.assessments.gradeAWithFailedCheck).toBe(48);
+    expect(agreement.bodyOnlyV1.slug).toBe("hibra-ai-swap");
+    expect(agreement.bodyOnlyV1.paymentRequiredHeader).toBe(false);
+    expect(agreement.bodyOnlyV1.x402Version).toBe(1);
+
+    expect(x402ListReadSentence()).toContain(X402_LIST.at);
+    expect(x402ListReadSentence()).toContain("1,854");
+    expect(x402ListAgreementSentence()).toContain("1,157");
+    expect(x402ListAgreementSentence()).toContain("1,169");
+    expect(x402ListAgreementSentence()).toContain("99.0%");
+    expect(x402ListAgreementSentence()).toContain("52");
+    expect(x402ListAgreementSentence()).toContain("487");
+    expect(x402ListPriceSentence()).toContain("18 of 20");
+    expect(x402ListPriceSentence()).toContain("laminarity-relay");
+    expect(x402ListPriceSentence()).toContain("23% higher");
+    expect(x402ListGradeSentence()).toContain("envelope-shape");
+    expect(x402ListGradeSentence()).toContain("97.8%");
+    expect(x402ListGradeSentence()).toContain("48");
+    expect(x402ListPaymentReadySentence()).toContain("body-only v1");
+    expect(x402ListPaymentReadySentence()).toContain("hibra-ai-swap");
+    expect(x402ListPaymentReadySentence()).toContain("PAYMENT-REQUIRED");
+    expect(x402ListImportSentence()).toContain("20.3%");
+  });
+
+  it("is derived, not typed: changing the snapshot numbers changes the rendered sentences", () => {
+    const agreement = X402_LIST.agreement;
+    expect(agreement).toBeTruthy();
+    if (!agreement) return;
+    const mutated = {
+      ...X402_LIST,
+      agreement: {
+        ...agreement,
+        buckets: { ...agreement.buckets, our402Ready: 1000, our402NotReady: 0, not402Ready: 7, nullCheckedReady: 9 },
+        overlap: 1000,
+        agreeSharePct: 100,
+      },
+    };
+    expect(x402ListAgreementSentence(mutated)).toContain("1,000");
+    expect(x402ListAgreementSentence(mutated)).not.toBe(x402ListAgreementSentence());
+    expect(x402ListAgreementSentence(mutated)).toContain("100.0%");
+  });
+
+  it("renders the block on /pricing with the read date, attribution, import share and second-observation wording", () => {
+    const html = renderToStaticMarkup(createElement(PricingPage));
+    const match = html.match(/<section[^>]*id="x402-list-audit"[\s\S]*?<\/section>/);
+    expect(match).toBeTruthy();
+    const text = (match?.[0] ?? "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&middot;/g, "·")
+      .replace(/&rsquo;|&#x27;|&apos;/g, "'")
+      .replace(/&ldquo;|&rdquo;/g, '"')
+      .replace(/\s+/g, " ")
+      .trim();
+    for (const needle of [
+      X402_LIST.at,
+      "Data: x402-list.com (CC BY 4.0)",
+      "20.3%",
+      "second observation, not independent verification",
+      "99.0%",
+      "1,169",
+      "52",
+      "487",
+      "18 of 20",
+      "laminarity-relay",
+      "envelope-shape",
+      "97.8%",
+      "48",
+      "hibra-ai-swap",
+      "body-only v1",
+    ]) {
+      expect(text).toContain(needle);
+    }
+    expect(text).not.toMatch(/\bconfirms?\b/i);
+    const scrubbed = text.replace(/second observation, not independent verification/gi, "");
+    expect(scrubbed).not.toMatch(/\bindependent verification\b/i);
   });
 });
