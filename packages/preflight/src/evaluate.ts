@@ -6,7 +6,7 @@ import {
   type Asset,
   type StepUpAnswer,
 } from "@paystage/policy";
-import { isKnownDrainer, isNonReceivable } from "./known-drainers.js";
+import { isKnownDrainer, isNonReceivable, isZeroPayee } from "./known-drainers.js";
 import type { PayerAgeInput } from "./payer-first-seen.js";
 import { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
 import {
@@ -714,6 +714,16 @@ function evaluateAccept(
       );
     }
     pass("accept.payee_shape", `payTo ${accept.payTo} is a 20-byte hex address`);
+
+    // #1709: the zero address is a placeholder, not a payee. It is in the nonReceivable list as a structural entry,
+    // so a naive membership check "matches" an unparsed payTo (api.cleave.fi, the top reported-income row, and
+    // witan.markets both quote payTo = 0x000…0000). A zero payTo is "unparsed", never "on a list".
+    if (isZeroPayee(accept.payTo)) {
+      return deny(
+        "accept.payee_unparsed",
+        "payTo is the zero address — an unparsed placeholder, not a payee; it is treated as unparsed and matched against no list",
+      );
+    }
 
     // Rule 7a: known drainers — hard deny before unknown_payee review
     if (isKnownDrainer(accept.payTo)) {
