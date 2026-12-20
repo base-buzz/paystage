@@ -49,7 +49,7 @@ Client docs read 2026-12-16 (R501); the Copilot, Cursor and Codex hook reference
 | GitHub Copilot (CLI) | yes | `com.github.copilot/hooks/hooks.json` | plugin docs: `permission` + `permissionDecisionReason`; CLI reference also names `permissionDecision` + `permissionDecisionReason` | skill + MCP; guard emits Copilot shape, loader not proven |
 | Cursor / Grok Build | yes | `~/.cursor/hooks.json`, `.cursor/hooks/*.json` | `{"continue":true,"permission":"deny",…}` | skill + MCP; guard emits Cursor shape, loader not proven |
 | ChatGPT & Codex | yes | `~/.codex/hooks.json`, `config.toml [hooks]` | `hookSpecificOutput.permissionDecision` + `permissionDecisionReason` (or legacy `{"decision":"block","reason":…}`) | skill + MCP; guard emits Codex shape, loader not proven |
-| Kiro | yes | `.kiro/hooks/*.json` (`trigger`/`matcher`/`action`) | Kiro hook schema | skill + MCP only; no hook adapter claimed |
+| Kiro | yes | `.kiro/hooks/*.json` (`trigger`/`matcher`/`action`) | **exit 2 + stderr** (IDE and CLI); `hookSpecificOutput.permissionDecision` (CLI 3.4+) — a top-level `{"decision":"deny"}` at exit 0 is ignored | skill + MCP; guard emits the Kiro deny shape (exit 2 + `hookSpecificOutput`); `hooks.json` is not portable to Kiro |
 | VS Code + 8 others | no | — | — | skill + MCP only |
 
 ### Antigravity live deny proof (2026-12-17)
@@ -82,10 +82,17 @@ client reads:
 | `conversation_id` / `generation_id` / `cursor_version` / `workspace_roots` | Cursor | `{"continue":true,"permission":"deny","user_message":…,"agent_message":…}` |
 | camelCase `sessionId` / `toolName` / `toolArgs`, or PascalCase `PreToolUse` with `timestamp` and no `tool_use_id` | Copilot | `{"permission":"deny","permissionDecision":"deny","permissionDecisionReason":…}` |
 | `turn_id` / `permission_mode` | Codex | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":…}}` |
+| `PreToolUse` with Kiro's five fields and **no `tool_use_id`** (R662) | Kiro | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":…}}` on stdout, the reason on **stderr**, and **exit 2** |
 | none of the above (Agent Plugins 1.1.0 event) | Agent Plugins 1.1.0 | `{"decision":"deny","reason":…}` |
 
-The tests cover each adapter's output; they do not execute a client loader. Kiro's hook schema
-(`trigger`/`matcher`/`action`) has no response adapter here, so use the skill and MCP server there.
+The tests cover each adapter's output; they do not execute a client loader. Kiro's events have no
+`tool_use_id` and its IDE blocks on any non-zero exit while the CLI blocks on exit 2 (and 3.4+ reads
+`hookSpecificOutput.permissionDecision`); a top-level 1.1.0 `{"decision":"deny"}` at exit 0 — what the
+handler printed before 2026-12-20 — is **ignored there and the call runs**. The Kiro adapter therefore
+writes the `hookSpecificOutput` deny on stdout, the same reason on stderr, and exits 2. Kiro's hook
+*file* schema (`trigger`/`matcher`/`action`) is still its own: this is a response adapter, not a
+portable `hooks.json`. Docs read 2026-12-20 (R662,
+[`docs/research/r662-kiro-hook-contract-2026-12-20.json`](../../docs/research/r662-kiro-hook-contract-2026-12-20.json)).
 The adapters are a convenience for wiring the same script into a client's own hook file; they do
 not turn `hooks.json` into a portable hook for those clients.
 

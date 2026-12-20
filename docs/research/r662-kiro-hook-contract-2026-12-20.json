@@ -1,0 +1,117 @@
+{
+ "id": "R662",
+ "at": "2026-12-20T01:2x–01:3xZ",
+ "measured_nzdt": "2026-12-20 14:2x–14:3x NZDT",
+ "question": "Kiro's PreToolUse hook: can a .kiro/hooks/<name>.json command hook block a tool call (what output or exit code does Kiro read), and does its event carry enough for payment-guard.mjs to classify a signing call?",
+ "sources": {
+  "hooks": "https://kiro.dev/docs/hooks.md (last updated 2026-11-15)",
+  "types": "https://kiro.dev/docs/hooks/types.md (2026-12-17)",
+  "actions": "https://kiro.dev/docs/hooks/actions.md (2026-12-08)",
+  "config": "https://kiro.dev/docs/custom-agents/configuration-reference.md"
+ },
+ "hook": {
+  "file": ".kiro/hooks/<name>.json",
+  "schema": {
+   "version": "v1",
+   "hooks": [
+    {
+     "name": "string",
+     "trigger": "PreToolUse",
+     "matcher": "tool selector or regex (optional)",
+     "action": {
+      "type": "command",
+      "command": "string"
+     }
+    }
+   ]
+  },
+  "global": "~/.kiro/hooks/ (CLI V3)",
+  "stdio": "event JSON on STDIN; runs in project root",
+  "timeout": {
+   "ideSec": 60,
+   "cliSec": 30,
+   "note": "timeout/timout_ms field; 0 disables"
+  },
+  "caching": "cache_ttl_seconds, default 0 (successful results may be cached)"
+ },
+ "surfaces": {
+  "PreToolUse": "IDE yes, CLI yes, Web yes, mobile no"
+ },
+ "deny": {
+  "ide": "any non-zero exit blocks; stderr sent to the agent",
+  "cli": "exit 2 blocks; exit 0 allows; other exit codes warn and proceed",
+  "cliStructured": "CLI 3.4.0+ exit 0 with {\"hookSpecificOutput\":{\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"...\"}}; allow/ask/deny; deny or exit 2 wins over allow",
+  "topLevelDecision": "not a PreToolUse decision (decision:block is for UserPromptSubmit/Stop/SubagentStop); unrecognized shape means exit code alone applies",
+  "quotes": {
+   "types": "Triggers when the agent is about to invoke a tool. Can validate and block tool usage.",
+   "actionsIDE": "If the command returns any other exit code, the stderr output of the command is sent to the agent, and the agent is notified that the hook returned an error. Additionally, in the case of the Pre Tool Use hook, the tool invocation is blocked",
+   "actionsCLI": "Exit code 2: Block execution for PreToolUse, PreTaskExec, and, in Kiro CLI 3.7 or later, UserPromptSubmit.",
+   "typesStructured": "Plain text, empty STDOUT, malformed JSON, a hookSpecificOutput that is null or not an object, or an unrecognized permissionDecision value is not a decision, and the exit code alone applies."
+  }
+ },
+ "event": {
+  "example": {
+   "hook_event_name": "PreToolUse",
+   "cwd": "/current/working/directory",
+   "session_id": "abc123-def456-789",
+   "tool_name": "execute_bash",
+   "tool_input": {
+    "command": "..."
+   }
+  },
+  "fields": [
+   "hook_event_name",
+   "cwd",
+   "session_id",
+   "tool_name",
+   "tool_input"
+  ],
+  "toolUseId": false,
+  "mcp": {
+   "toolName": "mcp_<server>_<tool>",
+   "toolInput": "the MCP tool arguments directly"
+  },
+  "tools": [
+   "read_file",
+   "execute_bash",
+   "execute_pwsh"
+  ],
+  "matcher": [
+   "shell",
+   "@mcp",
+   "@<server>/<tool>",
+   "regex"
+  ]
+ },
+ "handlerTest": {
+  "handler": "packages/skill/hooks/payment-guard.mjs",
+  "events": [
+   {
+    "tool_name": "execute_bash",
+    "tool_input": {
+     "command": "cast send 0xABC --value 1ether"
+    }
+   },
+   {
+    "tool_name": "mcp_paystage_sign",
+    "tool_input": {
+     "method": "eth_signTypedData_v4"
+    }
+   },
+   {
+    "tool_name": "read_file",
+    "tool_input": {
+     "path": "/tmp/x"
+    }
+   }
+  ],
+  "result": "all three: stdout {\"decision\":\"deny\",\"reason\":\"PayStage guard: malformed PreToolUse input (missing or empty tool_use_id); failing closed.\"} exit 0",
+  "withToolUseId": {
+   "cast_send": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: direct signing or payment tool calls are blocked...\"} exit 0",
+   "mcp_sign": "same deny",
+   "read_file": "empty stdout exit 0"
+  },
+  "conclusion": "classifier works if tool_use_id is present; Kiro never sends it; generic decision shape is not read by Kiro PreToolUse; exit 0 allows -> fail-open"
+ },
+ "answer": "Kiro has a deny path: IDE any non-zero exit, CLI exit 2, CLI 3.4+ hookSpecificOutput.permissionDecision deny. The event carries tool_name and tool_input enough to classify (execute_bash + command, mcp_<server>_<tool> ids) but no tool_use_id, so the shipped 1.1.0 handler emits {\"decision\":\"deny\"} at exit 0, which Kiro ignores on PreToolUse, and the call runs. An adapter + a .kiro/hooks/payment-guard.json are needed; the skill+MCP is the only working layer only until then."
+}
