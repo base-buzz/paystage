@@ -270,6 +270,126 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
                 </li>
               ))}
             </ul>
+            <div
+              data-stellar-not-at-list-split
+              style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed #171a22" }}
+            >
+              <h5 style={{ margin: "0 0 6px", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: "#b6bdcb" }}>
+                Not-at-list split ({formatStellarCount(r.notAtListSplit.total.transfers)})
+              </h5>
+              <p className="board-note" data-stellar-not-at-list-sentence style={{ margin: "0 0 8px", fontSize: 12.5, lineHeight: 1.55, textWrap: "pretty" }}>
+                {r.copy.notAtListSplitSentence}
+              </p>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                <li
+                  data-notatlist-class={r.notAtListSplit.pagePrice.key}
+                  data-notatlist-label={r.notAtListSplit.pagePrice.label}
+                  data-notatlist-transfers={r.notAtListSplit.pagePrice.transfers}
+                  data-notatlist-usdc={r.notAtListSplit.pagePrice.usdcDisplay}
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                    gap: "2px 12px",
+                    padding: "6px 0",
+                    borderBottom: "1px solid #171a22",
+                    fontSize: 12,
+                    lineHeight: 1.45,
+                    color: "#b6bdcb",
+                    minWidth: 0,
+                  }}
+                >
+                  <span style={{ color: "#eceef4" }}>{r.notAtListSplit.pagePrice.label}</span>
+                  <span style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                    <strong style={{ color: "#eceef4" }}>{formatStellarCount(r.notAtListSplit.pagePrice.transfers)}</strong> /{" "}
+                    <strong style={{ color: "#eceef4" }}>{r.notAtListSplit.pagePrice.usdcDisplay}</strong> USDC
+                  </span>
+                  <ul
+                    style={{
+                      flex: "1 1 100%",
+                      width: "100%",
+                      maxWidth: "100%",
+                      listStyle: "none",
+                      margin: "2px 0 0",
+                      padding: "0 0 0 10px",
+                      borderLeft: "2px solid #1e222c",
+                      display: "grid",
+                      gap: 2,
+                      minWidth: 0,
+                    }}
+                  >
+                    {r.notAtListSplit.pagePrice.sellers.map((seller) => (
+                      <li
+                        key={seller.payee}
+                        data-page-price-seller={seller.payee}
+                        data-page-price-host={seller.host}
+                        data-page-price-note={seller.note}
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          alignItems: "baseline",
+                          gap: "2px 10px",
+                          fontSize: 11.5,
+                          lineHeight: 1.45,
+                          color: "#b6bdcb",
+                          minWidth: 0,
+                        }}
+                      >
+                        <span style={{ minWidth: 0, paddingRight: 4, overflowWrap: "anywhere" }}>
+                          <strong style={{ color: "#eceef4" }}>{seller.host}</strong>
+                        </span>
+                        <span
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "flex-end",
+                            gap: 1,
+                            minWidth: 0,
+                            marginLeft: "auto",
+                            textAlign: "right",
+                          }}
+                        >
+                          <span style={{ whiteSpace: "nowrap", color: "#b6bdcb", fontVariantNumeric: "tabular-nums" }}>
+                            {formatStellarCount(seller.transfers)} / {seller.usdcDisplay} USDC
+                          </span>
+                          <span style={{ whiteSpace: "nowrap", color: "#6ee7b7", fontVariantNumeric: "tabular-nums" }}>{seller.note}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+                <li
+                  data-notatlist-class={r.notAtListSplit.unmatched.key}
+                  data-notatlist-label={r.notAtListSplit.unmatched.label}
+                  data-notatlist-transfers={r.notAtListSplit.unmatched.transfers}
+                  data-notatlist-usdc={r.notAtListSplit.unmatched.usdcDisplay}
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                    gap: "2px 12px",
+                    padding: "6px 0",
+                    borderBottom: "1px solid #171a22",
+                    fontSize: 12,
+                    lineHeight: 1.45,
+                    color: "#b6bdcb",
+                    minWidth: 0,
+                  }}
+                >
+                  <span style={{ color: "#eceef4" }}>{r.notAtListSplit.unmatched.label}</span>
+                  <span style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                    <strong style={{ color: "#eceef4" }}>{formatStellarCount(r.notAtListSplit.unmatched.transfers)}</strong> /{" "}
+                    <strong style={{ color: "#eceef4" }}>{r.notAtListSplit.unmatched.usdcDisplay}</strong> USDC
+                  </span>
+                  <span data-notatlist-senders={r.notAtListSplit.unmatched.senders} style={{ flex: "1 1 100%", width: "100%", maxWidth: "100%", fontSize: 11, color: "#b6bdcb", overflowWrap: "anywhere" }}>
+                    {r.notAtListSplit.unmatched.senderNote}
+                  </span>
+                </li>
+              </ul>
+            </div>
             <p className="board-note" data-stellar-residual-note style={{ margin: "8px 0 0", fontSize: 11.5, lineHeight: 1.55 }}>
               {r.residualSplit.refundsNote}
             </p>
@@ -318,10 +438,10 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
       <p className="board-note" data-stellar-classic-only style={{ fontSize: 12.5, lineHeight: 1.65 }}>
         {r.copy.classicOnlySentence}
       </p>
-      <p className="board-note" data-stellar-method style={{ fontSize: 12, lineHeight: 1.65 }}>
+      <p className="board-note" data-stellar-method style={{ fontSize: 12, lineHeight: 1.65, textWrap: "balance" }}>
         {r.method}
       </p>
-      <p className="board-note" data-stellar-evidence style={{ fontSize: 11.5, lineHeight: 1.6, color: "#c4cad6" }}>
+      <p className="board-note" data-stellar-evidence style={{ fontSize: 11.5, lineHeight: 1.6, color: "#c4cad6", textWrap: "balance" }}>
         Source: <a href={horizon} target="_blank" rel="nofollow noopener">{horizon}</a> · committed capture{" "}
         <code title={r.sourceFile}>{captureName}</code> · findings{" "}
         <span title={r.researchFile}>R581 ({r.measuredOn})</span>.

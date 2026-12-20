@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { StellarReceiptsPanel } from "@/components/board-site/StellarReceiptsPanel";
 import {
   STELLAR_RECEIPTS,
+  stellarNotAtListSplitProblems,
   stellarReceiptsCopyProblems,
   stellarReceiptsProblems,
 } from "@/lib/stellar-receipts";
@@ -87,6 +88,52 @@ describe("#1610 Stellar USDC receipts artifact", () => {
     expect(STELLAR_RECEIPTS.copy.otherSendersSentence).toContain("residual is not demand");
     expect(STELLAR_RECEIPTS.copy.otherSendersSentence).toContain("no refunds");
     expect(STELLAR_RECEIPTS.copy.residualSplitSentence).toBe("Residual split by Horizon operation and the payee's listed Stellar price.");
+  });
+
+  it("splits the 40 not-at-list invokes into 9 page-price and 31 funding/undetermined, keeping 26 / 0.132 USDC", () => {
+    const nal = STELLAR_RECEIPTS.notAtListSplit;
+    expect(nal.senders).toBe(8);
+    expect(nal.senderNote).toBe("8 unlabelled single-seller wallets");
+    expect(nal.total.transfers).toBe(40);
+    expect(nal.total.usdc).toBe("7.0649006");
+    expect(nal.total.usdcDisplay).toBe("7.065");
+    expect(nal.pagePrice.key).toBe("invokePagePrice");
+    expect(nal.pagePrice.label).toBe("invoke at the page price");
+    expect(nal.pagePrice.transfers).toBe(9);
+    expect(nal.pagePrice.usdc).toBe("4.01");
+    expect(nal.pagePrice.usdcDisplay).toBe("4.010");
+    expect(nal.pagePrice.sellers.map((row) => [row.host, row.transfers, row.usdcDisplay, row.pagePrice, row.acceptPrice, row.note])).toEqual([
+      ["reel24-web-792007954609.us-central1.run.app", 8, "4.000", "0.50", "19.99", "page $0.50 vs accept $19.99"],
+      ["helprentdanang.com", 1, "0.010", "0.01", "0.25", "page $0.01 vs accept $0.25"],
+    ]);
+    expect(nal.unmatched.key).toBe("invokeUnmatched");
+    expect(nal.unmatched.label).toBe("funding/undetermined");
+    expect(nal.unmatched.transfers).toBe(31);
+    expect(nal.unmatched.usdc).toBe("3.0549006");
+    expect(nal.unmatched.usdcDisplay).toBe("3.055");
+    expect(nal.unmatched.senders).toBe(7);
+    expect(nal.unmatched.senderNote).toBe("7 of the 8 unlabelled single-seller wallets");
+    expect(STELLAR_RECEIPTS.residualSplit.classes[0]).toMatchObject({
+      key: "invokeListedExternal",
+      label: "invoke at a listed price",
+      transfers: 26,
+      usdc: "0.132",
+      usdcDisplay: "0.132",
+    });
+    expect(STELLAR_RECEIPTS.copy.notAtListSplitSentence).toContain("page $X vs accept $Y");
+    expect(nal.pagePrice.sellers[0].note).toBe("page $0.50 vs accept $19.99");
+    expect(nal.pagePrice.sellers[1].note).toBe("page $0.01 vs accept $0.25");
+    expect(STELLAR_RECEIPTS.copy.notAtListSplitSentence).toContain("funding/undetermined");
+    expect(STELLAR_RECEIPTS.copy.notAtListSplitSentence).toContain("8 unlabelled single-seller wallets");
+    expect(STELLAR_RECEIPTS.copy.notAtListSplitSentence).toContain("26 / 0.132 USDC");
+    expect(stellarNotAtListSplitProblems(nal)).toEqual([]);
+  });
+
+  it("fails when a page/accept disagreement is carried without its note", () => {
+    const mutated = JSON.parse(JSON.stringify(STELLAR_RECEIPTS));
+    delete mutated.notAtListSplit.pagePrice.sellers[0].note;
+    expect(stellarNotAtListSplitProblems(mutated.notAtListSplit).some((problem) => /page\/accept disagreement .* without its note/i.test(problem))).toBe(true);
+    expect(stellarReceiptsProblems(mutated).some((problem) => /page\/accept disagreement .* without its note/i.test(problem))).toBe(true);
   });
 
   it("counts Soroban invoke_host_function SAC transfers and records the classic-only gap", () => {
@@ -180,6 +227,23 @@ describe("#1610 the 402board Market panel", () => {
     expect(html).toContain('data-residual-usdc="2.436"');
     expect(html).toContain("residual is not demand");
     expect(html).toContain("no refunds");
+    expect(html).toContain("data-stellar-not-at-list-split");
+    expect(html).toContain("data-stellar-not-at-list-sentence");
+    expect(html).toContain('data-notatlist-class="invokePagePrice"');
+    expect(html).toContain('data-notatlist-label="invoke at the page price"');
+    expect(html).toContain('data-notatlist-transfers="9"');
+    expect(html).toContain('data-notatlist-usdc="4.010"');
+    expect(html).toContain('data-page-price-host="reel24-web-792007954609.us-central1.run.app"');
+    expect(html).toContain('data-page-price-note="page $0.50 vs accept $19.99"');
+    expect(html).toContain('data-page-price-host="helprentdanang.com"');
+    expect(html).toContain('data-page-price-note="page $0.01 vs accept $0.25"');
+    expect(html).toContain('data-notatlist-class="invokeUnmatched"');
+    expect(html).toContain('data-notatlist-label="funding/undetermined"');
+    expect(html).toContain('data-notatlist-transfers="31"');
+    expect(html).toContain('data-notatlist-usdc="3.055"');
+    expect(html).toContain("funding/undetermined");
+    expect(html).toContain("8 unlabelled single-seller wallets");
+    expect(html).toContain("26 / 0.132 USDC");
   });
 
   it("never claims Stellar is a checked box, paid calls, or equal to Base demand", () => {
@@ -200,6 +264,9 @@ describe("#1610 the 402board Market panel", () => {
     expect(stellarReceiptsCopyProblems("Stellar demand is 1,278 transfers.").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems("The residual is demand.").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems("81 transfers are demand.").length).toBeGreaterThan(0);
+    expect(stellarReceiptsCopyProblems("31 transfers are demand.").length).toBeGreaterThan(0);
+    expect(stellarReceiptsCopyProblems("3.055 USDC is demand.").length).toBeGreaterThan(0);
+    expect(stellarReceiptsCopyProblems("funding/undetermined is demand.").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems("including funding, refunds and classic payments").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems(html, "panel")).toEqual([]);
   });

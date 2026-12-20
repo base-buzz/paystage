@@ -89,6 +89,54 @@ export interface StellarResidualSplit {
   classes: StellarResidualClass[];
 }
 
+export interface StellarNotAtListSeller {
+  payee: string;
+  host: string;
+  hosts: string[];
+  transfers: number;
+  usdc: string;
+  usdcDisplay: string;
+  pagePrice: string;
+  acceptPrice: string;
+  acceptPrices: string[];
+  note: string;
+}
+
+export interface StellarNotAtListSplit {
+  label: string;
+  note: string;
+  acceptPriceSourceFile: string;
+  pagePriceSourceFile: string;
+  evidenceFile: string;
+  researchFile: string;
+  classifiedFile: string;
+  senders: number;
+  senderNote: string;
+  total: {
+    transfers: number;
+    usdc: string;
+    usdcDisplay: string;
+  };
+  pagePrice: {
+    key: string;
+    label: string;
+    transfers: number;
+    usdc: string;
+    usdcDisplay: string;
+    senders: number;
+    sellers: StellarNotAtListSeller[];
+  };
+  unmatched: {
+    key: string;
+    label: string;
+    transfers: number;
+    usdc: string;
+    usdcDisplay: string;
+    senders: number;
+    senderNote: string;
+  };
+}
+
 export interface StellarReceiptsArtifact {
   schema: string;
   measuredOn: string;
@@ -140,6 +188,7 @@ export interface StellarReceiptsArtifact {
     otherSenders: StellarMonitorClassTotal & { label: string };
   };
   residualSplit: StellarResidualSplit;
+  notAtListSplit: StellarNotAtListSplit;
   payees: StellarReceiptsPayee[];
   copy: {
     headline: string;
@@ -150,6 +199,7 @@ export interface StellarReceiptsArtifact {
     demandCaveat: string;
     otherSendersSentence: string;
     residualSplitSentence: string;
+    notAtListSplitSentence: string;
     classicOnlySentence: string;
     baseBeside: string;
   };
@@ -161,6 +211,44 @@ export interface StellarReceiptsArtifact {
 }
 
 export const STELLAR_RECEIPTS = RAW as unknown as StellarReceiptsArtifact;
+
+const NOT_AT_LIST_NOTE = /^page \$\d+(?:\.\d+)? vs accept \$\d+(?:\.\d+)?(?: \/ \$\d+(?:\.\d+)?)*$/;
+
+/** Validate the split of the 40 not-at-list invokes (R626). A page/accept disagreement must carry its note. */
+export function stellarNotAtListSplitProblems(split?: StellarNotAtListSplit): string[] {
+  const problems: string[] = [];
+  if (!split || !split.total || !split.pagePrice || !split.unmatched) return ["notAtListSplit is missing"];
+  const { total, pagePrice, unmatched } = split;
+  if (pagePrice.transfers + unmatched.transfers !== total.transfers) {
+    problems.push("notAtListSplit page-price + unmatched transfers do not sum to the not-at-list total");
+  }
+  if (pagePrice.transfers > 0) {
+    const sellers = pagePrice.sellers ?? [];
+    if (sellers.length === 0) problems.push("notAtListSplit page-price transfers are carried without a seller row");
+    for (const seller of sellers) {
+      const note = String(seller?.note ?? "");
+      const who = seller?.host ?? seller?.payee ?? "seller";
+      if (!NOT_AT_LIST_NOTE.test(note)) {
+        problems.push(`notAtListSplit page/accept disagreement for ${who} is carried without its note ("page $X vs accept $Y")`);
+      } else if (!note.startsWith(`page $${seller?.pagePrice} vs accept $`)) {
+        problems.push(`notAtListSplit page/accept note for ${who} does not match its page price ${String(seller?.pagePrice)}`);
+      }
+    }
+    if (sellers.reduce((sum, seller) => sum + Number(seller?.transfers ?? 0), 0) !== pagePrice.transfers) {
+      problems.push("notAtListSplit seller transfers do not sum to the page-price transfer count");
+    }
+  }
+  if (unmatched.transfers > 0) {
+    if (unmatched.label !== "funding/undetermined") problems.push("notAtListSplit unmatched class is not labelled funding/undetermined");
+    if (
+      !/unlabelled single-seller wallets/i.test(String(unmatched.senderNote ?? "")) &&
+      !/unlabelled single-seller wallets/i.test(String(split.senderNote ?? ""))
+    ) {
+      problems.push("notAtListSplit unmatched class does not say unlabelled single-seller wallets");
+    }
+  }
+  return problems;
+}
 
 /** Structural and copy problems on the committed artifact (empty = green). Used by tests and the render guard. */
 export function stellarReceiptsProblems(artifact: StellarReceiptsArtifact = STELLAR_RECEIPTS): string[] {
@@ -229,6 +317,30 @@ export function stellarReceiptsProblems(artifact: StellarReceiptsArtifact = STEL
   if (!/no\s+refunds/i.test(artifact?.copy?.otherSendersSentence ?? "")) {
     problems.push("copy.otherSendersSentence does not say no refunds appear in the inbound data");
   }
+  const nal = artifact?.notAtListSplit;
+  if (nal?.senders !== 8 || !/unlabelled single-seller wallets/i.test(nal?.senderNote ?? "")) {
+    problems.push("notAtListSplit does not record the 8 unlabelled single-seller wallets");
+  }
+  if (nal?.total?.transfers !== 40 || nal?.total?.usdcDisplay !== "7.065") {
+    problems.push("notAtListSplit total is not 40 transfers / 7.065 USDC");
+  }
+  if (nal?.pagePrice?.transfers !== 9 || nal?.pagePrice?.usdcDisplay !== "4.010") {
+    problems.push("notAtListSplit page price is not 9 transfers / 4.010 USDC");
+  }
+  if (nal?.unmatched?.label !== "funding/undetermined" || nal?.unmatched?.transfers !== 31 || nal?.unmatched?.usdcDisplay !== "3.055") {
+    problems.push("notAtListSplit unmatched is not 31 funding/undetermined / 3.055 USDC");
+  }
+  const sellerNotes = (nal?.pagePrice?.sellers ?? []).map((seller) => seller?.note);
+  if (!sellerNotes.includes("page $0.50 vs accept $19.99")) {
+    problems.push("notAtListSplit does not carry the reel24 note 'page $0.50 vs accept $19.99'");
+  }
+  if (!sellerNotes.includes("page $0.01 vs accept $0.25")) {
+    problems.push("notAtListSplit does not carry the helprentdanang note 'page $0.01 vs accept $0.25'");
+  }
+  problems.push(...stellarNotAtListSplitProblems(nal));
+  if (!/26 \/ 0\.132 USDC/i.test(artifact?.copy?.notAtListSplitSentence ?? "")) {
+    problems.push("copy.notAtListSplitSentence does not keep the at-listed-price 26 / 0.132 USDC figure");
+  }
   problems.push(...stellarReceiptsCopyProblems(JSON.stringify(artifact), "artifact"));
   return problems;
 }
@@ -260,6 +372,9 @@ export function stellarReceiptsCopyProblems(text: string, label = "surface"): st
     [/\b81\s+(?:transfers?|receipts?)\s+(?:is|are|=|as)\s+(?:market\s+)?demand\b/i, "quotes the 81 residual transfers as demand"],
     [/\b12\.5626\s+USDC\s+(?:of|is|as)\s+(?:market\s+)?demand\b/i, "quotes the 12.5626 residual USDC as demand"],
     [/\bdemand\s*(?:=|is|:)\s*(?:81|12\.5626)\b/i, "quotes the Stellar residual as demand"],
+    [/\b(?:31|40)\s+(?:transfers?|receipts?)\s+(?:is|are|=|as)\s+(?:market\s+)?demand\b/i, "quotes the not-at-list transfers as demand"],
+    [/\b(?:3\.055|4\.01)\s+USDC\s+(?:of|is|as)\s+(?:market\s+)?demand\b/i, "quotes the not-at-list USDC as demand"],
+    [/\b(?:funding\/undetermined|not[- ]at[- ]list|page[- ]price)\b[^.\n]{0,60}\b(?:is|are|=|:)\s+(?:market\s+)?demand\b/i, "quotes the not-at-list split as demand"],
     [/\b(?:includes?|including)\b[^.\n]{0,40}\brefunds?\b/i, "claims refunds appear in the inbound data"],
   ];
   for (const [pattern, message] of forbidden) {
