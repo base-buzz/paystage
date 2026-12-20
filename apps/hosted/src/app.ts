@@ -117,6 +117,8 @@ export interface AppEnv {
   FACILITATOR_MODE?: string;
   /** Gas-wallet private key for `FACILITATOR_MODE=self`. Worker secret; never logged. */
   FACILITATOR_GAS_PRIVATE_KEY?: string;
+  /** Optional RPC endpoint for the self-facilitator signer; defaults to Worker-reachable public Base RPCs. */
+  BASE_RPC_URL?: string;
   PAID_QUOTA_ENABLED?: string;
   PAID_QUOTA_DAILY_LIMIT?: string;
   /** `false` disables the batch-settlement accept; default on. */
@@ -493,7 +495,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     const signer =
       opts.facilitatorSigner ??
       (nonEmpty(env.FACILITATOR_GAS_PRIVATE_KEY)
-        ? signerFromPrivateKey(env.FACILITATOR_GAS_PRIVATE_KEY, cfg.network)
+        ? signerFromPrivateKey(env.FACILITATOR_GAS_PRIVATE_KEY, cfg.network, env.BASE_RPC_URL)
         : null);
     if (signer) {
       selfFacilitator = createSelfFacilitator({

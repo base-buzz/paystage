@@ -57,12 +57,12 @@
 <p>So the read order is: <strong>402 challenge → <code>/.well-known/x402</code> → <code>/openapi.json</code> → <code>/llms.txt</code> → <code>/sitemap.xml</code></strong>. PayStage's own hosts publish all four: <a href="/llms.txt">/llms.txt</a>, <a href="/sitemap.xml">/sitemap.xml</a>, <a href="/.well-known/x402">/.well-known/x402</a> and <a href="/openapi.json">/openapi.json</a>, and the x402 document links the other three.</p>
 
 <h2>What a call is</h2>
-<p>One HTTP request to one route. A call with no key gets up to 20 free preview answers per day per IP, labelled <code>x-intel402-mode: free</code> and returning the real record without a settlement; past that cap, the route does not run until its x402 payment settles, so a paid call that returns an answer is also a settlement.</p>
+<p>One HTTP request to one route. The three certificate routes (<code>/seller</code>, <code>/category</code>, <code>/cost</code>) have no free tier: an unpaid request gets the <code>402</code> challenge, and the route does not run until its x402 payment settles, so a paid call that returns an answer is also a settlement. A separate keyed natural-language ask at <code>POST /v1/intel402/ask</code> is free with a <code>psk_</code> API key, capped at 1,000 calls per day per key account per Worker instance, and labelled <code>x-intel402-mode: free</code>.</p>
 
 <h2>How a settlement is attributed</h2>
 <p>A paid call settles as a USDC transfer on Base. The payer address in that transfer is the attribution: it is the public fact that says which wallet caused the call. We do not infer identity from it and do not attach a motive to it.</p>
 <p>Our own traffic — load generation and probe sweeps — pays from addresses we publish. Those addresses are excluded from the external-caller count. An address that is not on that list counts as external, whatever software is behind it. A bot is one-to-one with the person behind it; its payment is that person's payment.</p>
-<p>The routes are live; the external-caller count is still zero because no outside wallet has settled a paid call yet, which is a measured zero, not an unmeasured one.</p>
+<p>The routes are live and paid; no outside wallet has settled a paid call yet (measured 2026-12-20), which is a measured zero, not an unmeasured one.</p>
 
 <h2>The populations</h2>
 <div class="table-wrap" data-stack>
@@ -72,7 +72,7 @@
     <tr><td data-label="Population">Host listings in the census</td><td data-label="What it counts">distinct host listings in the current census snapshot</td><td data-label="Latest"><strong>5,705</strong> (captured 2026-12-01)</td><td data-label="Network coverage" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — the census applies no network filter</td></tr>
     <tr><td data-label="Population">Tools atlas origins and routes</td><td data-label="What it counts">origins the atlas crawled, and the routes it recorded for them</td><td data-label="Latest"><strong>2,350</strong> origins · <strong>399,638</strong> routes (2026-11-29)</td><td data-label="Network coverage" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — the atlas applies no network filter</td></tr>
     <tr><td data-label="Population">Liveness sample</td><td data-label="What it counts">hosts called by the checked-sellers probe, and resources that answered a v2 challenge per 100 tried</td><td data-label="Latest"><strong>30</strong> hosts probed · <strong>96 of 100</strong> resources answered (2026-11-27)</td><td data-label="Network coverage" data-network-coverage="intel402.origins" data-coverage-kind="unstated">coverage unstated — a challenge sample, not a chain count</td></tr>
-    <tr><td data-label="Population">External callers</td><td data-label="What it counts">payer addresses not on our published own-traffic list</td><td data-label="Latest"><strong>0</strong> as of 2026-11-29</td><td data-label="Network coverage" data-network-coverage="intel402.callers" data-coverage-kind="base-only">Base only (eip155:8453) — payments to us settle in USDC on Base</td></tr>
+    <tr><td data-label="Population">External callers</td><td data-label="What it counts">payer addresses not on our published own-traffic list</td><td data-label="Latest">Counted from settled payments; no external payment has settled yet (measured 2026-12-20)</td><td data-label="Network coverage" data-network-coverage="intel402.callers" data-coverage-kind="base-only">Base only (eip155:8453) — payments to us settle in USDC on Base</td></tr>
     <tr><td data-label="Population">Route prices</td><td data-label="What it counts">USDC per paid call</td><td data-label="Latest"><strong>$0.02 / $0.03 / $0.01</strong></td><td data-label="Network coverage" data-network-coverage="intel402.prices" data-coverage-kind="base-only">Base only (eip155:8453)</td></tr>
   </tbody>
 </table>
@@ -81,7 +81,7 @@
 
 <h2>What the numbers do not mean</h2>
 <ul>
-  <li><strong>Not demand.</strong> Zero external callers today is a level on a date, not a verdict: the routes are live and the free preview is answering, so it is not evidence anyone wants this and not evidence they do not.</li>
+  <li><strong>Not demand.</strong> Zero external callers today is a level on a date, not a verdict: the routes are live and paid, and the keyed ask is the free door, so it is not evidence anyone wants this and not evidence they do not.</li>
   <li><strong>Not quality.</strong> An origin answering a challenge says it is alive and which dialect it speaks. It says nothing about whether its output is correct.</li>
   <li><strong>Not the whole market.</strong> 5,705 host listings in the census and 2,350 origins in the tools atlas are our snapshot, not every x402 seller; the liveness probe called only 30 hosts. A category median describes the snapshot and no more.</li>
   <li><strong>Not a forecast or advice.</strong> A price band measures observed challenges; it is not a recommendation to pay or not to pay.</li>
@@ -130,7 +130,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>
