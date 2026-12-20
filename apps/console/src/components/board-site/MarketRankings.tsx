@@ -16,6 +16,7 @@ import {
   type PayeeLeaderboardBoard,
 } from "@/lib/market-payees";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
+import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 
 /** `$153,898.46` — the observatory's reported income for one host listing. */
 function money(value: number): string {
@@ -127,7 +128,14 @@ function PayeeLeaderboard({ board }: { board: PayeeLeaderboardBoard }) {
             <tr>
               <th scope="col">#</th>
               <th scope="col">Payee</th>
-              <th scope="col" title={`Each payee's own ${board.unit} in the 7-day window.`}>
+              <th
+                scope="col"
+                title={
+                  board.label === "volume"
+                    ? `Each payee's own ${TRANSFERS_INDEX_LABEL} in the 7-day window.`
+                    : `Each payee's own ${board.unit} in the 7-day window.`
+                }
+              >
                 {board.unit}
               </th>
               <th scope="col" title={`This payee's share of the total ${board.unit} across all payees.`}>

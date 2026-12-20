@@ -40,7 +40,13 @@ export const INCOME_RANKING_SIZE = 10;
 /** The two payee leaderboards (#1133): every figure in one names which unit it is measured in. */
 export const LEADERBOARD_SIZE = 10;
 export const REVENUE_UNIT = "USD income";
-export const VOLUME_UNIT = "USDC transferred";
+/**
+ * The volume board ranks the observatory's **reported 7-day transfer count**, not USDC: the leader is 1,074,146
+ * reported transfers at a $0.018 ticket. The unit is the shared label (`TRANSFERS_INDEX_LABEL` in
+ * apps/console/src/lib/transfers-index.ts, asserted equal by apps/console/tests/market-rankings.test.ts) —
+ * the observed count is a relative index, and calling it "USDC transferred" was the unit lying about the value.
+ */
+export const VOLUME_UNIT = "reported transfers · relative index";
 
 /** The schema of the committed volume input. */
 export const MARKET_VOLUME_SCHEMA = "paystage-market-payees-volume/v1";
@@ -193,7 +199,7 @@ export function derivePayeeMarket(payeeSweep, volumeRecord) {
   });
 
   /*
-   * The two payee leaderboards (#1133). Revenue is USD income and volume is USDC transferred; the two
+   * The two payee leaderboards (#1133). Revenue is USD income and volume is the reported transfer count; the two
    * rankings keep their own units and their own shares, and each names the other's leader and the rank
    * that leader holds in this ordering. Nothing here blends the two into one score — the divergence is
    * the measurement.

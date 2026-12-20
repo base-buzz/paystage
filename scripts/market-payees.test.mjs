@@ -284,7 +284,7 @@ test("#1133 the two payee leaderboards name their own unit, shares and the other
   };
   const market = derivePayeeMarket(sweep, volume);
   assert.equal(market.leaderboards.revenue.unit, "USD income");
-  assert.equal(market.leaderboards.volume.unit, "USDC transferred");
+  assert.equal(market.leaderboards.volume.unit, "reported transfers · relative index");
   assert.equal(market.leaderboards.revenue.top1Share, 0.9434);
   assert.equal(market.leaderboards.revenue.top10Share, 1);
   assert.equal(market.leaderboards.volume.top1Share, 0.9852);

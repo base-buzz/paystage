@@ -296,7 +296,7 @@
       },
       "otherLeader": {
         "ranking": "volume",
-        "unit": "USDC transferred",
+        "unit": "reported transfers · relative index",
         "address": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
         "value": 1074146,
         "rank": 3
@@ -304,7 +304,7 @@
     },
     "volume": {
       "label": "volume",
-      "unit": "USDC transferred",
+      "unit": "reported transfers · relative index",
       "top": [
         {
           "rank": 1,
