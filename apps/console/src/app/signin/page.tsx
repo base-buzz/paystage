@@ -9,6 +9,9 @@
  * than the apex").
  *
  * One button: connect the wallet, sign the server's nonce, and the cookie is set on `.paystage.xyz` so both hosts share the session.
+ *
+ * #1738: the button is one path on every device. `signInWithWallet` uses an injected wallet when there is one and
+ * Reown AppKit's One-Click Auth when there is not, which is the only wallet iPhone Chrome can offer.
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -40,6 +43,10 @@ export default function SignInPage() {
       <h1 style={{ fontSize: 20, marginBottom: 8 }}>Operator sign-in</h1>
       <p style={{ color: "#555", marginBottom: 20, lineHeight: 1.5 }}>
         This host serves the operator dashboard only. Connect the wallet on the operator allowlist and sign the message.
+      </p>
+      <p style={{ color: "#777", marginBottom: 20, lineHeight: 1.5, fontSize: 14 }}>
+        On a phone without a wallet extension (iPhone Chrome has none), the same button opens your wallet app through
+        WalletConnect and asks for the signature there.
       </p>
       <button
         onClick={signIn}
