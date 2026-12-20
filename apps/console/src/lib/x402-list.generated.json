@@ -258,6 +258,120 @@
       "x402Version": 1
     }
   },
+  "traction": {
+    "schema": "paystage-x402-list-traction/v1",
+    "at": "2026-12-20",
+    "measuredAt": "2026-12-20T00:40:32.508Z",
+    "sources": {
+      "services": "docs/research/r656-x402list-services-2026-12-20.json",
+      "reconciliation": "docs/research/r656-reconciliation-2026-12-20.json",
+      "stats": "docs/research/r656-x402list-stats-2026-12-20.json",
+      "methodology": "https://x402-list.com/methodology (read 2026-12-20)",
+      "x402stats": "x402stats 30-day raw facilitator volume, 2,114,080, read 2026-12-20 (R656; not in the stats artifact)"
+    },
+    "predicate": "x402-list counts facilitator-settled USDC only: the transaction sender is in its tracked settler set, the recipient is a listed payTo and self-payments are excluded, across Base, Solana and Celo; no HTTP 402 handshake is required, so it is x402 by attribution and a measured floor over 30 days, not an ecosystem total.",
+    "comparisonCaveat": "Never compare x402-list's traction with our Base-USDC settlement count without the chain and attribution caveat.",
+    "perService": {
+      "services": 1854,
+      "measured": 1830,
+      "nonzero": 1250,
+      "sumUsd30d": 347584.44,
+      "txCount30d": 7005892
+    },
+    "stats": {
+      "volumeUsd30d": 398646.4035,
+      "settlements30d": 7249801,
+      "measuredServices": 1480,
+      "uniqueBuyers30d": 32772,
+      "top10SharePct": 96.1,
+      "top1SharePct": 51.4,
+      "top1TopBuyerSharePct": 95.6,
+      "coverageOfMeasuredFlowPct": 16.7
+    },
+    "perServiceShareOfDedupPct": 87.2,
+    "byNetworkClass": {
+      "Base-only": {
+        "services": 1243,
+        "usd30d": 121808.1,
+        "txCount30d": 6620486,
+        "sharePct": 35
+      },
+      "Base+EVM": {
+        "services": 85,
+        "usd30d": 131.48,
+        "txCount30d": 22068,
+        "sharePct": 0
+      },
+      "Base+Solana": {
+        "services": 468,
+        "usd30d": 224916.84,
+        "txCount30d": 331240,
+        "sharePct": 64.7
+      },
+      "none": {
+        "services": 24,
+        "usd30d": 0,
+        "txCount30d": 0,
+        "sharePct": 0
+      },
+      "Solana-only": {
+        "services": 34,
+        "usd30d": 728.03,
+        "txCount30d": 32098,
+        "sharePct": 0.2
+      }
+    },
+    "hostClass": {
+      "our402": {
+        "usd30d": 252583.290413,
+        "sharePct": 72.7
+      },
+      "neverChecked": {
+        "usd30d": 91382.841214,
+        "sharePct": 26.3
+      },
+      "non402": {
+        "usd30d": 3532.478765,
+        "sharePct": 1
+      },
+      "notInCensus": {
+        "usd30d": 85.825714,
+        "sharePct": 0
+      }
+    },
+    "topServices": {
+      "largest": {
+        "slug": "laso-finance",
+        "usd30d": 205161.302,
+        "shareOfPerServicePct": 59,
+        "baseInflow30d": 24940.52,
+        "baseShareOfListPct": 12.2,
+        "topBuyerSharePct": 95.6,
+        "networks": [
+          "Base",
+          "Solana"
+        ]
+      },
+      "baseInflowOutlier": {
+        "slug": "bitrefill",
+        "usd30d": 1839.563,
+        "baseInflow30d": 639216.28,
+        "listShareOfBaseInflowPct": 0.29
+      },
+      "baseAgreement": {
+        "slug": "ax1-console",
+        "usd30d": 79683.471,
+        "censusScaledBase30d": 79253,
+        "agreementPct": 99.5
+      }
+    },
+    "facilitator": {
+      "listVolumeUsd30d": 2096237.36,
+      "x402statsRawVolumeUsd30d": 2114080,
+      "gapPct": 0.8,
+      "dedupShareOfListVolumePct": 19
+    }
+  },
   "counts": {
     "services": 1854,
     "endpoints": 16055,

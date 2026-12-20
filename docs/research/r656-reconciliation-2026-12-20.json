@@ -1,0 +1,918 @@
+{
+ "at": "2026-12-20T00:40:32.508Z",
+ "question": "R656 — per-host settlement reconciliation: does x402-list 30d per-service volume_usd_30d agree with our Base-USDC flow for the same payee/host, and how much of its volume is x402?",
+ "x402list": {
+  "fetchedAt": "2026-12-20T00:2xZ",
+  "services": 1854,
+  "measured": 1830,
+  "nonzero": 1250,
+  "sumPerServiceUsd30d": 347584.44,
+  "sumPerServiceTx30d": 7005892,
+  "top10Share": 96.1,
+  "byNetworkClass": {
+   "Base-only": {
+    "services": 1243,
+    "usd30d": 121808.1,
+    "tx": 6620486
+   },
+   "Base+EVM": {
+    "services": 85,
+    "usd30d": 131.48,
+    "tx": 22068
+   },
+   "Base+Solana": {
+    "services": 468,
+    "usd30d": 224916.84,
+    "tx": 331240
+   },
+   "Solana-only": {
+    "services": 34,
+    "usd30d": 728.03,
+    "tx": 32098
+   },
+   "none": {
+    "services": 24,
+    "usd30d": 0,
+    "tx": 0
+   }
+  },
+  "stats": {
+   "unique_buyers_30d": 32772,
+   "volume_usd_30d": 398646.4035,
+   "settlement_count_30d": 7249801,
+   "measured_services": 1480,
+   "measured_networks": [
+    "BSE",
+    "SOL",
+    "eip155:42220"
+   ],
+   "measured_network_names": [
+    "Base",
+    "Solana",
+    "Celo"
+   ],
+   "coverage_of_measured_flow_pct": 16.7,
+   "measured_flow_freshness": {
+    "oldest_cursor_age_seconds": 569,
+    "stale_sync_groups": 0,
+    "total_sync_groups": 62,
+    "stale_facilitators": 0,
+    "total_facilitators": 47
+   },
+   "top_10_services_share_pct": 96.1,
+   "top_1_service_share_pct": 51.4,
+   "top_1_service_top_buyer_share_pct": 95.6,
+   "top_1_service_imported": true,
+   "as_of": "2026-12-19T23:44:54.276Z",
+   "data_as_of": "2026-12-19T23:31:01.983Z",
+   "data_stale": false,
+   "method": "net per address, self-payments excluded, commissions paid to listed addresses stay in: per transaction (network,tx_hash) each listed address counts max(0, received - forwarded to other listed addresses); do not sum per-service figures; measured_networks are network abbreviations, the per-service traction block uses CAIP-2 ids; coverage_of_measured_flow_pct is the listed dedup volume as a share of the flow measurable by our tracked settlers (the facilitator daily volume we measure, not the whole ecosystem); top_10_services_share_pct is the top 10 services' share of the same 30d dedup volume; both are precomputed hourly and null until the first refresh",
+   "caveat": "measured across listed services, a measured floor over 30d, not an ecosystem total; USDC via measured facilitators only"
+  },
+  "statsFacilitatorVolumeUsd30d": 2096237.36,
+  "statsFacilitatorNote": "Sum per facilitator, not deduplicated: aggregate settlement volume over 30 days across measured facilitators, a superset of the listed-services flow."
+ },
+ "joinWithCensus": {
+  "overlapInCensus": 1718,
+  "withPayee": 1628,
+  "distinctPayees": 1344,
+  "withIncome7d": 1295,
+  "nonzeroListAndIncome": 1081,
+  "sumListUsd": 256295.62874470348,
+  "sumScaledIncomeUsd": 719199.4728600008,
+  "medianRatio": 1.1666666666666667,
+  "buckets": {
+   ">=4": 289,
+   "1.25-2": 127,
+   "0.25-0.5": 112,
+   "0.75-1.25": 203,
+   "0.5-0.75": 124,
+   "<0.25": 123,
+   "2-4": 103
+  },
+  "over2x": 392,
+  "underHalf": 235
+ },
+ "top20Details": [
+  {
+   "slug": "laso-finance",
+   "list_vol": 205161.302,
+   "list_tx": 402,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "6.5000000000",
+     "pay_to": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+     "path": "/send-payment",
+     "method": "GET"
+    },
+    {
+     "net": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "asset": "USDC",
+     "price": "6.5000000000",
+     "pay_to": "3MZVk97x9SeRxbYpc3jhzRfU2fyA3emYutnqfn9kNfYX",
+     "path": "/send-payment",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase",
+    "payAI"
+   ],
+   "networks": [
+    "eip155:8453",
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+   ],
+   "top_buyer": 0.9558788915527251,
+   "top3": 0.9770419030515886,
+   "max_settlement": 20170.01,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 101,
+   "median": 0.001,
+   "source": "imported:bazaar",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "ax1-console",
+   "list_vol": 79683.471,
+   "list_tx": 4271898,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0200000000",
+     "pay_to": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+     "path": "/api/dashboard/q-verdict/resource",
+     "method": "POST"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.07382142652897236,
+   "top3": 0.16558967417471057,
+   "max_settlement": 0.02,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 5432,
+   "median": 0.0185,
+   "source": "imported:bazaar",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "x-pay",
+   "list_vol": 19076.635496,
+   "list_tx": 1220626,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0050000000",
+     "pay_to": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+     "path": "/x402/uuid",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase",
+    "xpay"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.03628941802369488,
+   "top3": 0.10803189065661643,
+   "max_settlement": 10,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 564,
+   "median": 0.005,
+   "source": "imported:bazaar",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "venice-ai",
+   "list_vol": 10805.676183,
+   "list_tx": 1981,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "10.0000000000",
+     "pay_to": "0x2670b922ef37c7df47158725c0cc407b5382293f",
+     "path": "/chat/completions",
+     "method": "POST"
+    },
+    {
+     "net": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "asset": "USDC",
+     "price": "10.0000000000",
+     "pay_to": "8qUL23aSj7mDWdoLMXGHFvnVCT9wd7jXcysiekroADEL",
+     "path": "/chat/completions",
+     "method": "POST"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453",
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+   ],
+   "top_buyer": 0.42477674902207463,
+   "top3": 0.6603011120419395,
+   "max_settlement": 500,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 90,
+   "median": 0.01,
+   "source": "submitted",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "clash-of-coins-checkout",
+   "list_vol": 8591.935,
+   "list_tx": 220453,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0010000000",
+     "pay_to": "0x2588c78ddb0015f033fba8485beeae8e9a05db63",
+     "path": "/agent-wallet/x402/fund",
+     "method": "POST"
+    },
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0010000000",
+     "pay_to": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+     "path": "/x402/cheap-health",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.04876247317979012,
+   "top3": 0.1119761730041021,
+   "max_settlement": 27,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 1046,
+   "median": 0.02,
+   "source": "imported:bazaar",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "oneshot-agent",
+   "list_vol": 3238.972,
+   "list_tx": 133818,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0020000000",
+     "pay_to": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
+     "path": "/v1/tools/web-read",
+     "method": "POST"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.9821227228886202,
+   "top3": 0.9979478056617964,
+   "max_settlement": 5.36,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 83,
+   "median": 0.002,
+   "source": "imported:bazaar",
+   "status": "degraded",
+   "payment_ready": true
+  },
+  {
+   "slug": "cheaptokens",
+   "list_vol": 2574.450002,
+   "list_tx": 482,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "5.0000000000",
+     "pay_to": "0x213c8d7434E2ae7AA1C392767c5120778D413215",
+     "path": "/api/buy",
+     "method": "POST"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.13313523266473598,
+   "top3": 0.33810328432239645,
+   "max_settlement": 138,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 45,
+   "median": 1,
+   "source": "imported:bazaar",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "bitrefill",
+   "list_vol": 1839.563,
+   "list_tx": 1218,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0020000000",
+     "pay_to": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+     "path": "/x402/topups/search",
+     "method": "GET"
+    },
+    {
+     "net": "eip155:42161",
+     "asset": "USD₮0",
+     "price": null,
+     "pay_to": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+     "path": "/x402/topups/search",
+     "method": "GET"
+    },
+    {
+     "net": "eip155:137",
+     "asset": "USDC",
+     "price": "0.0020000000",
+     "pay_to": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+     "path": "/x402/topups/search",
+     "method": "GET"
+    },
+    {
+     "net": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "asset": "UNKNOWN",
+     "price": "0.0020000000",
+     "pay_to": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+     "path": "/x402/topups/search",
+     "method": "GET"
+    },
+    {
+     "net": "lnbtc:000000000019d6689c085ae165831e93",
+     "asset": "UNKNOWN",
+     "price": null,
+     "pay_to": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+     "path": "/x402/topups/search",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:137",
+    "eip155:8453",
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+   ],
+   "top_buyer": 0.6590206478386442,
+   "top3": 0.8270279408750881,
+   "max_settlement": 112.16,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 121,
+   "median": 0.002,
+   "source": "imported:bazaar",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "blockrun",
+   "list_vol": 1808.814658,
+   "list_tx": 76443,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0110000000",
+     "pay_to": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+     "path": "/api/v1/exa/search",
+     "method": "POST"
+    },
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0085000000",
+     "pay_to": "0x6E007731870EDe419CfB31889Cd5C4493CEcb04c",
+     "path": "/api/v1/pm/polymarket/markets",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.33093031193248984,
+   "top3": 0.55182231998476,
+   "max_settlement": 5.834334,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 455,
+   "median": 0.003313,
+   "source": "imported:bazaar",
+   "status": "degraded",
+   "payment_ready": true
+  },
+  {
+   "slug": "stableenrich",
+   "list_vol": 1228.39,
+   "list_tx": 60749,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.2200000000",
+     "pay_to": "0x325bdF6F7efAB24a2210c48c1b64cAb2eAe1d430",
+     "path": "/api/whitepages/person-search",
+     "method": "POST"
+    },
+    {
+     "net": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "asset": "USDC",
+     "price": "0.2200000000",
+     "pay_to": "8EgACpZ16XWEt7YjJPsh1ZheVRZUGmmwQ8nJdmA1o5w4",
+     "path": "/api/whitepages/person-search",
+     "method": "POST"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453",
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+   ],
+   "top_buyer": 0.3227092372943446,
+   "top3": 0.6019290290542905,
+   "max_settlement": 0.28,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 241,
+   "median": 0.01,
+   "source": "imported:bazaar",
+   "status": "degraded",
+   "payment_ready": true
+  },
+  {
+   "slug": "laevitas-api-v2",
+   "list_vol": 1144.2,
+   "list_tx": 1242,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.1000000000",
+     "pay_to": "0xdB5C2dF47e4A6Df74edeb6DE3159ae38b8Cc10fd",
+     "path": "/api/v1/perpetuals/liquidations",
+     "method": "GET"
+    },
+    {
+     "net": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "asset": "USDC",
+     "price": "0.1000000000",
+     "pay_to": "DdeMfXrDae49VAkvVZHUhWh7FDuirAuFCuuJruqXv5G2",
+     "path": "/api/v1/perpetuals/liquidations",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "payAI"
+   ],
+   "networks": [
+    "eip155:8453",
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+   ],
+   "top_buyer": 0.4404824331410592,
+   "top3": 0.9239643418982695,
+   "max_settlement": 504,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 32,
+   "median": 0.1,
+   "source": "imported:x402scan",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "keyring-agent",
+   "list_vol": 1058.05,
+   "list_tx": 21161,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0000000000",
+     "pay_to": "0x17cd53C04D707eF0Dd615EF56c633f02915a7905",
+     "path": "/api/swap-token",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.0001884836490434455,
+   "top3": 0.0005654509471303366,
+   "max_settlement": 0.05,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 21206,
+   "median": 0.05,
+   "source": "imported:bazaar",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "messari",
+   "list_vol": 699,
+   "list_tx": 2788,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.2500000000",
+     "pay_to": "0x75Ddd3c42eAce13c59EA0CD1141B886A1c70D2A5",
+     "path": "/ai/v2/chat/completions",
+     "method": "POST"
+    },
+    {
+     "net": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "asset": "USDC",
+     "price": "0.2500000000",
+     "pay_to": "jPt2dffmPi7WEtV8J6UFHJQaatEJVyuSFmz5b4DHFG8",
+     "path": "/ai/v2/chat/completions",
+     "method": "POST"
+    },
+    {
+     "net": "eip155:196",
+     "asset": "USD₮0",
+     "price": null,
+     "pay_to": "0xda60f4d061fc9acf3b107123f0bf44c293b328d0",
+     "path": "/ai/v2/chat/completions",
+     "method": "POST"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453",
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+   ],
+   "top_buyer": 0.9796137339055794,
+   "top3": 0.9914163090128756,
+   "max_settlement": 0.75,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 12,
+   "median": 0.25,
+   "source": "submitted",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "blockchain-iq",
+   "list_vol": 621.53,
+   "list_tx": 672,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0200000000",
+     "pay_to": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+     "path": "/api/x402/v1/x402-market",
+     "method": "GET"
+    },
+    {
+     "net": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "asset": "USDC",
+     "price": "0.0200000000",
+     "pay_to": "HJF8qQWbgwHM3yzVSnsGDupTaZ2mfpjwwyzUfgqwvZUu",
+     "path": "/api/x402/v1/x402-market",
+     "method": "GET"
+    },
+    {
+     "net": "eip155:137",
+     "asset": "USDC",
+     "price": "0.0200000000",
+     "pay_to": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+     "path": "/api/x402/v1/x402-market",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:137",
+    "eip155:8453",
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+   ],
+   "top_buyer": 0.8492912651038567,
+   "top3": 0.9053303943494282,
+   "max_settlement": 129,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 146,
+   "median": 0.02,
+   "source": "submitted",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "frantic",
+   "list_vol": 621.03,
+   "list_tx": 75,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "2.0000000000",
+     "pay_to": "0x26572ff23c6c52bfb1a69cb0c9114a8be443b422",
+     "path": "/v1/vendor-postings/x402",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.7973366826079256,
+   "top3": 1,
+   "max_settlement": 395.17,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 3,
+   "median": 0.05,
+   "source": "submitted",
+   "status": "degraded",
+   "payment_ready": true
+  },
+  {
+   "slug": "sniperx-x402",
+   "list_vol": 618.006,
+   "list_tx": 30964,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+     "asset": "USDC",
+     "price": "0.0300000000",
+     "pay_to": "Bd2xS189uhhnxUeBeVF3JFXrg8zQgrvqZtpqh8hgkCEQ",
+     "path": "/api/v1/token/stats/net_inflow_value/smarttraders",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+   ],
+   "top_buyer": 0.0921026656699126,
+   "top3": 0.260126924334068,
+   "max_settlement": 0.05,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 21,
+   "median": 0.02,
+   "source": "submitted",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "pocket-network",
+   "list_vol": 530.095,
+   "list_tx": 105779,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0050000000",
+     "pay_to": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+     "path": "/v1/taint-check",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.07437346136069949,
+   "top3": 0.1994076533451551,
+   "max_settlement": 0.025,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 164,
+   "median": 0.005,
+   "source": "imported:bazaar",
+   "status": "degraded",
+   "payment_ready": true
+  },
+  {
+   "slug": "claw402",
+   "list_vol": 483.165878,
+   "list_tx": 162372,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0100000000",
+     "pay_to": "0xa9dd7cc9cbf0e05551332209289f04be36bc2315",
+     "path": "/api/v1/coinank/liquidation/heat-map",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.10388978668729582,
+   "top3": 0.25068237538082105,
+   "max_settlement": 0.630078,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 96,
+   "median": 0.002,
+   "source": "imported:x402scan",
+   "status": "offline",
+   "payment_ready": true
+  },
+  {
+   "slug": "hacker-news-stories-search",
+   "list_vol": 440.28,
+   "list_tx": 15552,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0300000000",
+     "pay_to": "0x4df66B6c140778fe0717880A7c6dDE5Ea53AcDeA",
+     "path": "/v1/yield-pools",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.9768783501408196,
+   "top3": 0.9817161806123377,
+   "max_settlement": 0.2,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 148,
+   "median": 0.02,
+   "source": "imported:bazaar",
+   "status": "online",
+   "payment_ready": true
+  },
+  {
+   "slug": "strale",
+   "list_vol": 349.002,
+   "list_tx": 8424,
+   "base_inflow_30d": null,
+   "payees": [
+    {
+     "net": "eip155:8453",
+     "asset": "USDC",
+     "price": "0.0216000000",
+     "pay_to": "0x66D7C2F952362BFB24FD7F02a9beC9c754ea83bC",
+     "path": "/x402/vat-validate",
+     "method": "GET"
+    }
+   ],
+   "settled_via": [
+    "coinbase"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "top_buyer": 0.9936252514312238,
+   "top3": 0.9975862602506576,
+   "max_settlement": 0.864,
+   "shared": false,
+   "shared_with": 0,
+   "unique_buyers": 16,
+   "median": 0.0216,
+   "source": "submitted",
+   "status": "online",
+   "payment_ready": true
+  }
+ ],
+ "chainCheckTop10": {
+  "laso-finance": {
+   "base30d": 24940.52,
+   "tx": 2130,
+   "complete": true,
+   "note": "2,130 transfers; top-3 of the 30-day Base inflow are $1,935 (from 0x0), $686.2 (0x1100…), $221.8 (0x1100…)"
+  },
+  "ax1-console": {
+   "base30d": 925.56,
+   "tx": 51000,
+   "capped": true,
+   "note": "Alchemy 1,000/page cap hit at 50 pages (51,000 transfers, most recent); census 7d income for the ax1 payee $18,492.49 → ~$79,253/30d."
+  },
+  "x-pay": {
+   "base30d": 1306.07,
+   "tx": 51000,
+   "capped": true,
+   "note": "cap hit; census 7d income $3,367.53 → ~$14,432/30d"
+  },
+  "venice-ai": {
+   "base30d": 10567.83,
+   "tx": 1963,
+   "complete": true
+  },
+  "clash-of-coins-checkout": {
+   "base30d": 2445.35,
+   "tx": 51000,
+   "capped": true,
+   "note": "cap hit; census 7d income $2,305.60 → ~$9,881/30d"
+  },
+  "oneshot-agent": {
+   "base30d": 975.86,
+   "tx": 51000,
+   "capped": true
+  },
+  "cheaptokens": {
+   "base30d": 3411.65,
+   "tx": 562,
+   "complete": true
+  },
+  "bitrefill": {
+   "base30d": 639216.28,
+   "tx": 6028,
+   "complete": true
+  },
+  "blockrun": {
+   "base30d": 1167.98,
+   "tx": 51000,
+   "capped": true
+  },
+  "stableenrich": {
+   "base30d": 857.22,
+   "tx": 51000,
+   "capped": true
+  }
+ },
+ "key": "x402-list price/traction = facilitator-settled USDC (tx.from in a tracked settler set, recipient = listed payTo, self-payments excluded), across Base+Solana+Celo; our census income7d = all USDC inflow to the payee (Base); so the comparison mixes settlement-attributed flow with all inflow, and multi-chain list volume with Base-only census income. Per-service sum $347,584 (1,250 nonzero) vs stats dedup $398,646 (measured services 1,480, top-10 96.1%). Base-only services $121,808 (35.0%); Base+Solana $224,917 (64.7%). Top service laso $205,161 (59%) has only $24,940 Base 30d inflow (12%); bitrefill $1,840 vs $639,216 Base inflow (0.3%). ax1 (Base-only) $79,683 vs census 7d*30/7 $79,253 (99.5%)."
+}

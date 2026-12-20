@@ -141,6 +141,64 @@ export interface X402ListAgreement {
   };
 }
 
+export interface X402ListTraction {
+  schema: string;
+  at: string;
+  measuredAt: string | null;
+  sources: Record<string, unknown> | null;
+  predicate: string | null;
+  comparisonCaveat: string | null;
+  perService: {
+    services: number;
+    measured: number;
+    nonzero: number;
+    sumUsd30d: number;
+    txCount30d: number;
+  };
+  stats: {
+    volumeUsd30d: number;
+    settlements30d: number;
+    measuredServices: number;
+    uniqueBuyers30d: number;
+    top10SharePct: number;
+    top1SharePct: number;
+    top1TopBuyerSharePct: number;
+    coverageOfMeasuredFlowPct: number;
+  };
+  perServiceShareOfDedupPct: number;
+  byNetworkClass: Record<string, { services: number; usd30d: number; txCount30d: number; sharePct: number }>;
+  hostClass: Record<"our402" | "neverChecked" | "non402" | "notInCensus", { usd30d: number; sharePct: number }>;
+  topServices: {
+    largest: {
+      slug: string;
+      usd30d: number;
+      shareOfPerServicePct: number;
+      baseInflow30d: number;
+      baseShareOfListPct: number;
+      topBuyerSharePct: number;
+      networks: string[];
+    };
+    baseInflowOutlier: {
+      slug: string;
+      usd30d: number;
+      baseInflow30d: number;
+      listShareOfBaseInflowPct: number;
+    };
+    baseAgreement: {
+      slug: string;
+      usd30d: number;
+      censusScaledBase30d: number;
+      agreementPct: number;
+    };
+  };
+  facilitator: {
+    listVolumeUsd30d: number;
+    x402statsRawVolumeUsd30d: number;
+    gapPct: number;
+    dedupShareOfListVolumePct: number;
+  };
+}
+
 export interface X402ListSummary {
   schema: string;
   at: string;
@@ -154,6 +212,7 @@ export interface X402ListSummary {
   units: string;
   assessments: X402ListAssessmentCounts;
   agreement?: X402ListAgreement | null;
+  traction?: X402ListTraction | null;
   counts: X402ListCounts;
   census: {
     at: string;
@@ -307,5 +366,50 @@ export function x402ListPaymentReadySentence(summary: X402ListSummary = X402_LIS
     `The payment_ready flag includes body-only v1 challenges: ${body.slug} is listed payment_ready with grade ${body.grade} ` +
     `(${body.passed}/${body.total}${failed}) and answers a v1 body-only 402 with no PAYMENT-REQUIRED header, ` +
     `which a standard v2 header client cannot read.`
+  );
+}
+
+const usdRound = (value: number) => `$${Math.round(value).toLocaleString("en-US")}`;
+const usdFloor = (value: number) => `$${Math.floor(value).toLocaleString("en-US")}`;
+
+/** The R656 traction reconciliation headline, derived from the generated snapshot's traction block. */
+export function x402ListTractionSentence(summary: X402ListSummary = X402_LIST): string {
+  const traction = summary.traction;
+  if (!traction) {
+    return "Traction was not reconciled for this snapshot; no 30-day volume claim is made.";
+  }
+  const ps = traction.perService;
+  const stats = traction.stats;
+  return (
+    `x402-list's 30-day traction (${traction.at}) is facilitator-settled USDC only — a tracked settler as tx sender, a listed payTo recipient, self-payments excluded, across Base, Solana and Celo — a measured floor, not an ecosystem total. ` +
+    `The per-service sum is ${usdRound(ps.sumUsd30d)} over ${count(ps.txCount30d)} transfers (${count(ps.nonzero)} nonzero of ${count(ps.measured)} measured), against its stats dedup total of ${usdRound(stats.volumeUsd30d)} over ${count(stats.settlements30d)} settlements (${count(stats.measuredServices)} measured, ${count(stats.uniqueBuyers30d)} buyers): the per-service sum is ${pct(traction.perServiceShareOfDedupPct)} of the dedup total, the top 10 services are ${pct(stats.top10SharePct)} and the top one ${pct(stats.top1SharePct)}.`
+  );
+}
+
+/** Where the R656 traction sits: chain mix and our census host classes. */
+export function x402ListTractionSplitSentence(summary: X402ListSummary = X402_LIST): string {
+  const traction = summary.traction;
+  if (!traction) return "";
+  const baseOnly = traction.byNetworkClass["Base-only"] ?? { usd30d: 0, sharePct: 0 };
+  const baseSolana = traction.byNetworkClass["Base+Solana"] ?? { usd30d: 0, sharePct: 0 };
+  const hosts = traction.hostClass;
+  return (
+    `${pct(baseOnly.sharePct)} is Base-only (${usdRound(baseOnly.usd30d)}) and ${pct(baseSolana.sharePct)} Base+Solana (${usdRound(baseSolana.usd30d)}); the API does not split a multi-chain service's volume by chain. ` +
+    `${pct(hosts.our402.sharePct)} sits on services whose host our census last saw answer 402, ${pct(hosts.neverChecked.sharePct)} on never-checked hosts and ${pct(hosts.non402.sharePct)} on non-402 hosts.`
+  );
+}
+
+/** The top services, facilitator totals and chain/attribution caveat beside the traction headline. */
+export function x402ListTractionDetailSentence(summary: X402ListSummary = X402_LIST): string {
+  const traction = summary.traction;
+  if (!traction) return "";
+  const stats = traction.stats;
+  const largest = traction.topServices.largest;
+  const outlier = traction.topServices.baseInflowOutlier;
+  const agreement = traction.topServices.baseAgreement;
+  return (
+    `${largest.slug} is ${usdRound(largest.usd30d)} (${pct(largest.shareOfPerServicePct)} of the per-service sum) with ${usdFloor(largest.baseInflow30d)} Base inflow (${pct(largest.baseShareOfListPct)}) and ${pct(largest.topBuyerSharePct)} from one buyer; ${outlier.slug} lists ${usdRound(outlier.usd30d)} against ${usdFloor(outlier.baseInflow30d)} Base inflow; ${agreement.slug} agrees ${pct(agreement.agreementPct)} (${usdRound(agreement.usd30d)} vs ${usdFloor(agreement.censusScaledBase30d)} Base, census-scaled). ` +
+    `The list's facilitator volume is ${usdRound(traction.facilitator.listVolumeUsd30d)} over 30 days against x402stats' ${usdRound(traction.facilitator.x402statsRawVolumeUsd30d)} raw (${pct(traction.facilitator.gapPct)} apart), and the listed traction is ${pct(stats.coverageOfMeasuredFlowPct)} of the measurable facilitator flow. ` +
+    `Never compare x402-list's traction with our Base-USDC settlement count without the chain and attribution caveat.`
   );
 }

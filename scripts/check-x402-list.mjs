@@ -25,6 +25,7 @@ import {
   CENSUS_HOSTS_SCHEMA,
   SUMMARY_SCHEMA,
   TRACTION_MEASURE_FIELDS,
+  TRACTION_SCHEMA,
   SERIES_SCHEMA,
   X402_LIST_ATTRIBUTION,
   X402_LIST_HOST_SOURCE,
@@ -87,6 +88,18 @@ function loadSnapshot(day) {
   const gz = readFileSync(path);
   const text = gunzipSync(gz).toString("utf8");
   return { path, gz, text, snapshot: JSON.parse(text) };
+}
+
+/** Newest dated traction reconciliation input (it carries its own read date beside the snapshot). */
+function loadTractionInput() {
+  if (!existsSync(DATA_DIR)) return null;
+  const files = readdirSync(DATA_DIR)
+    .filter((name) => /^traction-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+    .map((name) => name.replace(/^traction-|\.json$/g, ""))
+    .sort();
+  if (files.length === 0) return null;
+  const path = join(DATA_DIR, `traction-${files[files.length - 1]}.json`);
+  return readJson(path, "x402-list traction input");
 }
 
 /** Newest dated agreement audit input at or before the snapshot date, if one is committed. */
@@ -310,10 +323,11 @@ if (canonical(snapshot.diff) !== canonical(expectedDiff)) {
 // 6. The generated summary re-derives from the snapshot and census.
 const generated = readJson(GENERATED, "generated x402-list summary");
 const agreementInput = loadAgreementInput(newestDay);
+const tractionInput = loadTractionInput();
 let derived = null;
 if (census) {
   try {
-    derived = deriveSummaryFromSnapshot(snapshot, census, { agreement: agreementInput });
+    derived = deriveSummaryFromSnapshot(snapshot, census, { agreement: agreementInput, traction: tractionInput });
   } catch (error) {
     fail(`summary cannot be re-derived: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -411,6 +425,133 @@ if (derived && generated) {
   }
 }
 
+// 6a. The R656 traction reconciliation re-derives from the dated input and the committed R656
+// artifacts (#1691): the per-service sum, stats dedup total, chain split, host split, top services
+// and facilitator volumes are checked rather than trusted.
+if (!tractionInput) {
+  fail("no dated traction reconciliation input in data/x402-list");
+} else if (!generated?.traction) {
+  fail("generated summary has no traction block for the dated traction input");
+} else {
+  const t = generated.traction;
+  if (t.schema !== TRACTION_SCHEMA) fail(`generated traction schema is ${String(t.schema)}`);
+  if (t.at !== tractionInput.at) fail(`generated traction at ${t.at} != input at ${tractionInput.at}`);
+  const r656Services = readJson(join(ROOT, "docs/research/r656-x402list-services-2026-12-20.json"), "R656 services artifact");
+  if (r656Services && Array.isArray(r656Services.services)) {
+    const rows = r656Services.services;
+    const measured = rows.filter((row) => row?.traction?.status === "measured");
+    const sum = measured.reduce((acc, row) => acc + (Number(row.traction.volume_usd_30d) || 0), 0);
+    const tx = measured.reduce((acc, row) => acc + (Number(row.traction.tx_count_30d) || 0), 0);
+    const nonzero = measured.filter((row) => (Number(row.traction.volume_usd_30d) || 0) > 0).length;
+    if (t.perService?.services !== rows.length) fail(`traction perService.services ${t.perService?.services} != R656 services ${rows.length}`);
+    if (t.perService?.measured !== measured.length) fail(`traction perService.measured ${t.perService?.measured} != R656 measured ${measured.length}`);
+    if (t.perService?.nonzero !== nonzero) fail(`traction perService.nonzero ${t.perService?.nonzero} != R656 nonzero ${nonzero}`);
+    if (t.perService?.txCount30d !== tx) fail(`traction perService.txCount30d ${t.perService?.txCount30d} != R656 tx ${tx}`);
+    if (Math.abs(Number(t.perService?.sumUsd30d) - sum) > 0.01) fail(`traction perService.sumUsd30d ${t.perService?.sumUsd30d} != R656 sum ${sum}`);
+    const classes = {};
+    for (const row of rows) {
+      const tr = row?.traction ?? {};
+      let key = "none";
+      if (tr.status === "measured") {
+        const nets = Array.isArray(tr.measured_networks) ? tr.measured_networks.map(String) : [];
+        const hasBase = nets.includes("eip155:8453");
+        const hasSol = nets.some((net) => net.startsWith("solana:"));
+        if (nets.length === 0) key = "none";
+        else if (hasBase && hasSol) key = "Base+Solana";
+        else if (hasBase && nets.length === 1) key = "Base-only";
+        else if (hasSol && nets.length === 1) key = "Solana-only";
+        else key = "Base+EVM";
+      }
+      const bucket = (classes[key] ??= { services: 0, usd30d: 0, txCount30d: 0 });
+      bucket.services += 1;
+      if (tr.status === "measured") {
+        bucket.usd30d += Number(tr.volume_usd_30d) || 0;
+        bucket.txCount30d += Number(tr.tx_count_30d) || 0;
+      }
+    }
+    for (const [name, expected] of Object.entries(classes)) {
+      const got = t.byNetworkClass?.[name];
+      if (!got) {
+        fail(`traction byNetworkClass is missing ${name}`);
+        continue;
+      }
+      if (got.services !== expected.services) fail(`traction byNetworkClass.${name}.services ${got.services} != R656 ${expected.services}`);
+      if (Math.abs(got.usd30d - expected.usd30d) > 0.02) fail(`traction byNetworkClass.${name}.usd30d ${got.usd30d} != R656 ${expected.usd30d}`);
+      if (got.txCount30d !== expected.txCount30d) fail(`traction byNetworkClass.${name}.txCount30d ${got.txCount30d} != R656 ${expected.txCount30d}`);
+      const share = Math.round((got.usd30d / t.perService.sumUsd30d) * 1000) / 10;
+      if (got.sharePct !== share) fail(`traction byNetworkClass.${name}.sharePct ${got.sharePct} does not re-derive (${share})`);
+    }
+  }
+  const r656Stats = readJson(join(ROOT, "docs/research/r656-x402list-stats-2026-12-20.json"), "R656 stats artifact");
+  if (r656Stats?.data?.traction) {
+    const sd = r656Stats.data;
+    const st = sd.traction;
+    for (const [key, expected] of [
+      ["volumeUsd30d", st.volume_usd_30d],
+      ["settlements30d", st.settlement_count_30d],
+      ["measuredServices", st.measured_services],
+      ["uniqueBuyers30d", st.unique_buyers_30d],
+      ["top10SharePct", st.top_10_services_share_pct],
+      ["top1SharePct", st.top_1_service_share_pct],
+      ["top1TopBuyerSharePct", st.top_1_service_top_buyer_share_pct],
+      ["coverageOfMeasuredFlowPct", st.coverage_of_measured_flow_pct],
+    ]) {
+      if (t.stats?.[key] !== expected) fail(`traction stats.${key} ${t.stats?.[key]} != R656 stats ${expected}`);
+    }
+    if (t.facilitator?.listVolumeUsd30d !== sd.facilitator_volume_usd_30d) {
+      fail(`traction facilitator.listVolumeUsd30d ${t.facilitator?.listVolumeUsd30d} != R656 stats ${sd.facilitator_volume_usd_30d}`);
+    }
+  }
+  const r656Recon = readJson(join(ROOT, "docs/research/r656-reconciliation-2026-12-20.json"), "R656 reconciliation artifact");
+  if (r656Recon?.chainCheckTop10) {
+    const chain = r656Recon.chainCheckTop10;
+    if (t.topServices?.largest?.baseInflow30d !== chain["laso-finance"]?.base30d) {
+      fail(`traction largest baseInflow30d ${t.topServices?.largest?.baseInflow30d} != R656 laso ${chain["laso-finance"]?.base30d}`);
+    }
+    if (t.topServices?.baseInflowOutlier?.baseInflow30d !== chain["bitrefill"]?.base30d) {
+      fail(`traction outlier baseInflow30d ${t.topServices?.baseInflowOutlier?.baseInflow30d} != R656 bitrefill ${chain["bitrefill"]?.base30d}`);
+    }
+    if (!String(chain["ax1-console"]?.note ?? "").includes("79,253")) {
+      fail("R656 ax1-console reconciliation note does not carry the census-scaled $79,253 comparison");
+    }
+  }
+  const r656MdPath = join(
+    ROOT,
+    "docs/research/r656-x402-list-s-347-584-per-service-30-day-volume-is-facilitator-settled-usdc-across-base-solana-and-celo-only-35-is-base-only-and-the-top-service-laso-59-has-12-of-its-inflow-on-base-72-7-of-the-volume-sits-on-hosts-we-see-answer-402.md",
+  );
+  if (!existsSync(r656MdPath)) {
+    fail("R656 findings file is missing");
+  } else {
+    const md = readFileSync(r656MdPath, "utf8");
+    for (const phrase of ["2,114,080", "2,096,237", "398,646", "347,584"]) {
+      if (!md.includes(phrase)) fail(`R656 findings file no longer carries ${JSON.stringify(phrase)}`);
+    }
+  }
+  const hostSum = ["our402", "neverChecked", "non402", "notInCensus"].reduce(
+    (acc, key) => acc + Number(t.hostClass?.[key]?.usd30d ?? 0),
+    0,
+  );
+  if (Math.abs(hostSum - t.perService.sumUsd30d) > 1) {
+    fail(`traction host classes sum to ${hostSum}, not the per-service sum ${t.perService.sumUsd30d}`);
+  }
+  for (const [key, expected] of [["our402", 72.7], ["neverChecked", 26.3], ["non402", 1]]) {
+    if (t.hostClass?.[key]?.sharePct !== expected) {
+      fail(`traction hostClass.${key}.sharePct ${t.hostClass?.[key]?.sharePct} != ${expected}`);
+    }
+  }
+  if (Math.round(t.perService.sumUsd30d) !== 347584) fail(`traction per-service sum ${t.perService.sumUsd30d} != $347,584`);
+  if (Math.round(t.stats.volumeUsd30d) !== 398646) fail(`traction stats dedup ${t.stats.volumeUsd30d} != $398,646`);
+  if (t.byNetworkClass?.["Base-only"]?.sharePct !== 35) fail(`traction Base-only share ${t.byNetworkClass?.["Base-only"]?.sharePct} != 35.0%`);
+  if (t.byNetworkClass?.["Base+Solana"]?.sharePct !== 64.7) fail(`traction Base+Solana share ${t.byNetworkClass?.["Base+Solana"]?.sharePct} != 64.7%`);
+  if (t.topServices?.largest?.shareOfPerServicePct !== 59) fail(`traction largest share ${t.topServices?.largest?.shareOfPerServicePct} != 59.0%`);
+  if (t.topServices?.largest?.baseShareOfListPct !== 12.2) fail(`traction largest Base share ${t.topServices?.largest?.baseShareOfListPct} != 12.2%`);
+  if (t.topServices?.largest?.topBuyerSharePct !== 95.6) fail(`traction largest top-buyer share ${t.topServices?.largest?.topBuyerSharePct} != 95.6%`);
+  if (t.topServices?.baseAgreement?.agreementPct !== 99.5) fail(`traction ax1 agreement ${t.topServices?.baseAgreement?.agreementPct} != 99.5%`);
+  if (t.facilitator?.gapPct !== 0.8) fail(`traction facilitator gap ${t.facilitator?.gapPct} != 0.8%`);
+  if (t.facilitator?.x402statsRawVolumeUsd30d !== 2114080) fail(`traction x402stats volume ${t.facilitator?.x402statsRawVolumeUsd30d} != 2,114,080`);
+  if (t.stats?.coverageOfMeasuredFlowPct !== 16.7) fail(`traction listed coverage ${t.stats?.coverageOfMeasuredFlowPct} != 16.7%`);
+}
+
 // 6b. Copy guards (#1691): the pages must present the directory as a second observation, never as
 // independent verification or a confirmation, never the stale "1,811 measured" count, and never
 // hard-code the agreement figures that the generated snapshot carries.
@@ -433,7 +574,14 @@ const x402ListLib = existsSync(join(ROOT, COPY_FILES[2])) ? readFileSync(join(RO
 if (!/from\s+["']@\/lib\/x402-list["']/.test(pricingPage)) {
   fail("pricing page does not render the x402-list block from @/lib/x402-list");
 }
-for (const phrase of ["second observation, not independent verification", "envelope-shape", "body-only v1", "CC BY 4.0"]) {
+for (const phrase of [
+  "second observation, not independent verification",
+  "envelope-shape",
+  "body-only v1",
+  "CC BY 4.0",
+  "facilitator-settled",
+  "never compare x402-list's traction with our base-usdc settlement count without the chain and attribution caveat",
+]) {
   const haystack = `${pricingPage}\n${x402ListLib}`;
   if (!haystack.toLowerCase().includes(phrase.toLowerCase())) {
     fail(`x402-list block is missing the required phrase ${JSON.stringify(phrase)}`);

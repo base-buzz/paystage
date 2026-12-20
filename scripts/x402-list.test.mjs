@@ -19,6 +19,7 @@ import {
   RequestBudgetError,
   SourceUnreachableError,
   TotalChangedError,
+  TRACTION_SCHEMA,
   X402_LIST_ATTRIBUTION,
   buildX402ListSnapshot,
   censusFromInputs,
@@ -29,6 +30,7 @@ import {
   diffOutsideCensus,
   normalizeAgreement,
   normalizeService,
+  normalizeTraction,
   pageUrl,
   seriesLineFromSummary,
   walkX402List,
@@ -486,6 +488,60 @@ test("the summary carries import share, envelope grade and the agreement block f
   });
 });
 
+test("the R656 traction reconciliation derives chain/host shares, top-service shares and the caveat from the dated input (#1691)", () => {
+  const tractionInput = {
+    schema: TRACTION_SCHEMA,
+    at: "2026-12-20",
+    measuredAt: "2026-12-20T00:40:32.508Z",
+    predicate: "facilitator-settled USDC only",
+    comparisonCaveat: "Never compare x402-list's traction with our Base-USDC settlement count without the chain and attribution caveat.",
+    perService: { services: 1854, measured: 1830, nonzero: 1250, sumUsd30d: 347584.44, txCount30d: 7005892 },
+    stats: {
+      volumeUsd30d: 398646.4035,
+      settlements30d: 7249801,
+      measuredServices: 1480,
+      uniqueBuyers30d: 32772,
+      top10SharePct: 96.1,
+      top1SharePct: 51.4,
+      top1TopBuyerSharePct: 95.6,
+      coverageOfMeasuredFlowPct: 16.7,
+    },
+    byNetworkClass: {
+      "Base-only": { services: 1243, usd30d: 121808.1, tx: 6620486 },
+      "Base+Solana": { services: 468, usd30d: 224916.84, tx: 331240 },
+      "Base+EVM": { services: 85, usd30d: 131.48, tx: 22068 },
+      "Solana-only": { services: 34, usd30d: 728.03, tx: 32098 },
+      none: { services: 24, usd30d: 0, tx: 0 },
+    },
+    hostClass: { our402: 252583.290413, neverChecked: 91382.841214, non402: 3532.478765, notInCensus: 85.825714 },
+    topServices: [
+      { role: "largest", slug: "laso-finance", usd30d: 205161.302, baseInflow30d: 24940.52, topBuyerShare: 0.9558788915527251, networks: ["Base", "Solana"] },
+      { role: "baseInflowOutlier", slug: "bitrefill", usd30d: 1839.563, baseInflow30d: 639216.28 },
+      { role: "baseAgreement", slug: "ax1-console", usd30d: 79683.471, censusScaledBase30d: 79253 },
+    ],
+    facilitator: { listVolumeUsd30d: 2096237.36, x402statsRawVolumeUsd30d: 2114080 },
+  };
+  const traction = normalizeTraction(tractionInput);
+  assert.equal(traction.perServiceShareOfDedupPct, 87.2);
+  assert.equal(traction.byNetworkClass["Base-only"].sharePct, 35);
+  assert.equal(traction.byNetworkClass["Base+Solana"].sharePct, 64.7);
+  assert.equal(traction.hostClass.our402.sharePct, 72.7);
+  assert.equal(traction.hostClass.neverChecked.sharePct, 26.3);
+  assert.equal(traction.hostClass.non402.sharePct, 1);
+  assert.equal(traction.topServices.largest.shareOfPerServicePct, 59);
+  assert.equal(traction.topServices.largest.baseShareOfListPct, 12.2);
+  assert.equal(traction.topServices.largest.topBuyerSharePct, 95.6);
+  assert.equal(traction.topServices.baseAgreement.agreementPct, 99.5);
+  assert.equal(traction.facilitator.gapPct, 0.8);
+  assert.equal(traction.stats.top1TopBuyerSharePct, 95.6);
+  assert.match(traction.comparisonCaveat, /chain and attribution caveat/);
+  // Host classes that do not sum to the per-service total are refused, not rounded away.
+  assert.throws(
+    () => normalizeTraction({ ...tractionInput, hostClass: { our402: 1, neverChecked: 1, non402: 1, notInCensus: 1 } }),
+    /host classes sum/,
+  );
+});
+
 test("the copy guard refuses positive independent verification, confirms, 1,811 measured and typed audit numbers", () => {
   assert.deepEqual(copyGuardProblems("a second observation, not independent verification", "ok"), []);
   for (const bad of [
@@ -496,6 +552,13 @@ test("the copy guard refuses positive independent verification, confirms, 1,811 
     "1,157 of 1,169 agree",
     "97.8% of graded",
     "prices 18 of 20 exact",
+    "$347,584 per-service sum",
+    "35.0% Base-only",
+    "72.7% on our 402 hosts",
+    "$205,161 from laso",
+    "$639,216 Base inflow",
+    "$2,114,080 raw",
+    "compared like-for-like with our Base-USDC count",
   ]) {
     assert.ok(copyGuardProblems(bad, "bad").length > 0, `expected a failure for ${JSON.stringify(bad)}`);
   }

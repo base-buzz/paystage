@@ -17,6 +17,9 @@ import {
   x402ListPaymentReadySentence,
   x402ListPriceSentence,
   x402ListReadSentence,
+  x402ListTractionDetailSentence,
+  x402ListTractionSentence,
+  x402ListTractionSplitSentence,
 } from "@/lib/x402-list";
 
 /** A build with an unclassified transfer is a build whose published count cannot be trusted. */
@@ -45,6 +48,14 @@ const auditSlugs = Array.from(
     X402_LIST.agreement?.bodyOnlyV1?.slug,
     ...(X402_LIST.agreement?.priceAgreement?.higherAtProbe?.map((row) => row.slug) ?? []),
     ...(X402_LIST.agreement?.priceAgreement?.unparsed?.map((row) => row.slug) ?? []),
+    ...(X402_LIST.traction
+      ? Object.values(X402_LIST.traction.topServices ?? {}).map((row) => row?.slug)
+      : []),
+    "facilitator-settled",
+    "self-payments",
+    "Base+Solana",
+    "Base-only",
+    "x402stats",
   ].filter((slug): slug is string => typeof slug === "string" && slug.length > 0)),
 ).sort((a, b) => b.length - a.length);
 
@@ -195,19 +206,29 @@ export default function PricingPage() {
           <p>
             <strong className="text-ink/90">Imports.</strong> {x402ListImportSentence()}
           </p>
+          <p>
+            <strong className="text-ink/90">Traction reconciliation.</strong>{" "}
+            {withNoWrap(x402ListTractionSentence(), auditSlugs)}
+          </p>
+          <p>
+            <strong className="text-ink/90">Where the volume is.</strong>{" "}
+            {withNoWrap(x402ListTractionSplitSentence(), auditSlugs)}
+          </p>
+          <p>
+            <strong className="text-ink/90">What decides the total.</strong>{" "}
+            {withNoWrap(x402ListTractionDetailSentence(), auditSlugs)}
+          </p>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-ink/60" data-x402-list-attribution>
-          <span className="block">
-            {x402ListAttribution()} · read {x402ListFetchDate()} · source:{" "}
-            <a
-              className="underline decoration-ink/20 underline-offset-2"
-              href={X402_LIST.source.url}
-              rel="noopener noreferrer"
-            >
-              x402-list.com API
-            </a>
-          </span>
-          <span className="block">second observation, not independent verification.</span>
+        <p className="mt-4 text-xs leading-relaxed text-ink/60" data-x402-list-attribution>
+          {x402ListAttribution()} · read {x402ListFetchDate()} · source:{" "}
+          <a
+            className="underline decoration-ink/20 underline-offset-2"
+            href={X402_LIST.source.url}
+            rel="noopener noreferrer"
+          >
+            x402-list.com API
+          </a>{" "}
+          · second observation, not independent verification.
         </p>
       </section>
 

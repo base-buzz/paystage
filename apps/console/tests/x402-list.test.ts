@@ -20,6 +20,9 @@ import {
   x402ListPriceSentence,
   x402ListReadSentence,
   x402ListStatusSentence,
+  x402ListTractionDetailSentence,
+  x402ListTractionSentence,
+  x402ListTractionSplitSentence,
 } from "@/lib/x402-list";
 
 /**
@@ -157,6 +160,56 @@ describe("the x402-list agreement audit (#1691)", () => {
     expect(x402ListAgreementSentence(mutated)).toContain("100.0%");
   });
 
+  it("derives the R656 traction reconciliation and shows its chain and attribution caveat", () => {
+    const traction = X402_LIST.traction;
+    expect(traction).toBeTruthy();
+    if (!traction) return;
+    expect(traction.at).toBe("2026-12-20");
+    expect(Math.round(traction.perService.sumUsd30d)).toBe(347584);
+    expect(Math.round(traction.stats.volumeUsd30d)).toBe(398646);
+    expect(traction.byNetworkClass["Base-only"].sharePct).toBe(35);
+    expect(traction.byNetworkClass["Base+Solana"].sharePct).toBe(64.7);
+    expect(traction.hostClass.our402.sharePct).toBe(72.7);
+    expect(traction.topServices.largest.shareOfPerServicePct).toBe(59);
+    expect(traction.topServices.largest.baseShareOfListPct).toBe(12.2);
+    expect(traction.topServices.largest.topBuyerSharePct).toBe(95.6);
+    expect(traction.topServices.baseAgreement.agreementPct).toBe(99.5);
+    expect(traction.facilitator.gapPct).toBe(0.8);
+    expect(traction.stats.coverageOfMeasuredFlowPct).toBe(16.7);
+
+    const sentence = x402ListTractionSentence();
+    for (const needle of ["facilitator-settled USDC only", "$347,584", "$398,646"]) {
+      expect(sentence).toContain(needle);
+    }
+    const split = x402ListTractionSplitSentence();
+    for (const needle of ["35.0%", "64.7%", "72.7%"]) {
+      expect(split).toContain(needle);
+    }
+    const detail = x402ListTractionDetailSentence();
+    for (const needle of [
+      "laso-finance",
+      "$205,161",
+      "59.0%",
+      "$24,940",
+      "95.6%",
+      "bitrefill",
+      "$1,840",
+      "$639,216",
+      "ax1-console",
+      "99.5%",
+      "$2,096,237",
+      "$2,114,080",
+      "0.8%",
+      "16.7%",
+      "Never compare x402-list's traction with our Base-USDC settlement count without the chain and attribution caveat.",
+    ]) {
+      expect(detail).toContain(needle);
+    }
+    const mutated = { ...X402_LIST, traction: { ...traction, at: "2026-12-21" } };
+    expect(x402ListTractionSentence(mutated)).toContain("2026-12-21");
+    expect(x402ListTractionSentence(mutated)).not.toBe(sentence);
+  });
+
   it("renders the block on /pricing with the read date, attribution, import share and second-observation wording", () => {
     const html = renderToStaticMarkup(createElement(PricingPage));
     const match = html.match(/<section[^>]*id="x402-list-audit"[\s\S]*?<\/section>/);
@@ -185,6 +238,22 @@ describe("the x402-list agreement audit (#1691)", () => {
       "48",
       "hibra-ai-swap",
       "body-only v1",
+      "$347,584",
+      "$398,646",
+      "35.0%",
+      "64.7%",
+      "72.7%",
+      "laso-finance",
+      "$205,161",
+      "$24,940",
+      "95.6%",
+      "bitrefill",
+      "$639,216",
+      "ax1-console",
+      "99.5%",
+      "$2,096,237",
+      "$2,114,080",
+      "Never compare x402-list's traction with our Base-USDC settlement count without the chain and attribution caveat.",
     ]) {
       expect(text).toContain(needle);
     }
