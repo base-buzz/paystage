@@ -143,9 +143,10 @@ describe("facilitatorFor", () => {
     expect(facilitatorFor(SELLER, MAP)).toBeNull();
   });
 
-  it("consumes the committed map: 81 addresses across 11 operators with Coinbase 40 and FluxA 6", () => {
+  it("consumes the committed map: 61 addresses across 11 operators with the live Coinbase 20-signer set and FluxA 6", () => {
     const committed = realMap as unknown as FacilitatorMap;
-    expect(committed.entries).toHaveLength(81);
+    expect(committed.readOn).toBe("2026-12-20");
+    expect(committed.entries).toHaveLength(61);
     expect(new Set(committed.entries.map((entry) => entry.operator))).toEqual(
       new Set([
         "Coinbase",
@@ -163,11 +164,18 @@ describe("facilitatorFor", () => {
     );
     const counts = new Map<string, number>();
     for (const entry of committed.entries) counts.set(entry.operator, (counts.get(entry.operator) ?? 0) + 1);
-    expect(counts.get("Coinbase")).toBe(40);
+    expect(counts.get("Coinbase")).toBe(20);
     expect(counts.get("FluxA")).toBe(6);
     expect(counts.get("PayAI")).toBe(15);
     expect(counts.get("Thirdweb")).toBe(10);
-    for (const entry of committed.entries) expect(facilitatorFor(entry.address, committed)).toBe(entry.operator);
+    /* Coinbase CDP: only the live signers exposed in x402 challenges are on the map; a retired settler is absent. */
+    expect(facilitatorFor("0x14fda13953fc30428938e6bf950d036e77214e52", committed)).toBe("Coinbase");
+    expect(facilitatorFor("0x001ddabba5782ee48842318bd9ff4008647c8d9c", committed)).toBeNull();
+    for (const entry of committed.entries) {
+      expect(facilitatorFor(entry.address, committed)).toBe(entry.operator);
+      expect(entry.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      if (entry.operator === "Coinbase") expect(entry.readOn).toBe("2026-12-20");
+    }
   });
 });
 

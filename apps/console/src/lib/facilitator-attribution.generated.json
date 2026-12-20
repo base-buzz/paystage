@@ -1,6 +1,6 @@
 {
   "schema": "paystage-facilitator-attribution/v2",
-  "generatedAt": "2026-12-20T00:20:08.545Z",
+  "generatedAt": "2026-12-20T10:48:45.680Z",
   "readOn": "2026-12-20",
   "method": {
     "attribution": "A transfer is attributed to a facilitator only when its transaction sender (`tx.from`, the EIP-3009 submitter) is one of the sourced settler addresses in data/exclusions/facilitator-addresses.json. The USDC Transfer `from` is the buyer/authoriser, not the facilitator: a transfer whose tx.from equals the Transfer `from` is `self-settled`, and every other transfer whose sender is not on the map is `unattributed`. The payTo identifies the seller and is not used to infer a facilitator.",
@@ -54,13 +54,13 @@
   "facilitatorMap": {
     "path": "data/exclusions/facilitator-addresses.json",
     "schema": "paystage-facilitator-exclusions/v1",
-    "version": 2,
-    "readOn": "2026-12-19",
+    "version": 3,
+    "readOn": "2026-12-20",
     "operators": [
+      "Coinbase",
       "Meridian",
       "RelAI",
       "FluxA",
-      "Coinbase",
       "PayAI",
       "UltravioletaDAO",
       "Polymer",
@@ -69,492 +69,375 @@
       "Thirdweb",
       "OpenFacilitator"
     ],
-    "addresses": 81,
-    "note": "The ten facilitators x402stats lists plus RelAI (carried from the 2026-12-03 map) were read from x402-trust on 2026-12-19: 81 sourced settler addresses across 11 operators. Facilitators outside that source were not checked; their absence is an unverified gap, not a finding that they have no settlement addresses.",
+    "addresses": 61,
+    "note": "Read 2026-12-20: Coinbase CDP is the live 20-signer set (the signers exposed in x402 challenges; x402-trust record computedAt 2026-12-20T10:22:12Z, tracked since 2025-05-05) — the other 20 of Coinbase's 40 published Base settler addresses sent 0 of 1,829 sampled Base USDC transfers in 200 blocks and 0 of 14 settlements in 24h to x402tap/agentx402pay, so they are omitted from the tx-sender join. The other operators are as read 2026-12-19 from x402-trust. Facilitators outside that source were not checked; their absence is an unverified gap.",
     "entries": [
       {
-        "operator": "Meridian",
         "address": "0x8e7769d440b3460b92159dd9c6d17302b036e2d6",
-        "source": "https://x402-trust.com/facilitator/meridian",
-        "readOn": "2026-12-03"
-      },
-      {
         "operator": "Meridian",
+        "source": "https://x402-trust.com/facilitator/meridian",
+        "readOn": "2026-12-03",
+        "alsoCitedBy": "https://x402stats.io/methodology"
+      },
+      {
         "address": "0x3210d7b21bfe1083c9dddbe17e8f947c9029a584",
+        "operator": "Meridian",
         "source": "https://x402-trust.com/facilitator/meridian",
         "readOn": "2026-12-03"
       },
       {
-        "operator": "RelAI",
         "address": "0x1892f72fdb3a966b2ad8595aa5f7741ef72d6085",
+        "operator": "RelAI",
         "source": "https://x402-trust.com/facilitator/relai",
-        "readOn": "2026-12-03"
+        "readOn": "2026-12-03",
+        "alsoCitedBy": "https://x402stats.io/methodology"
       },
       {
-        "operator": "FluxA",
         "address": "0xd2f74a14522d40e4a1d7fbb62aa97ce99fa1a7e5",
+        "operator": "FluxA",
         "source": "https://x402-trust.com/facilitator/fluxa",
-        "readOn": "2026-12-03"
+        "readOn": "2026-12-03",
+        "alsoCitedBy": "https://x402stats.io/methodology"
       },
       {
-        "operator": "FluxA",
         "address": "0x24d4f332d8e886fc005bb4a103bad21d9ebc2b7f",
+        "operator": "FluxA",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
-        "operator": "FluxA",
         "address": "0x7f72a02c682e908d46a5677fe937cdb612d94a3b",
+        "operator": "FluxA",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
-        "operator": "FluxA",
         "address": "0xaa0df01e4d11decf2ad2c459c81d3a495e4f1925",
+        "operator": "FluxA",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
-        "operator": "FluxA",
         "address": "0xb5d25e1fa0718bf3e1bf698f96791d4e93632ec8",
-        "source": "https://x402-trust.com/facilitator/fluxa",
-        "readOn": "2026-12-03"
-      },
-      {
         "operator": "FluxA",
-        "address": "0xc67b555b4a9d340ed7c5d87743163c31a75f2254",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x001ddabba5782ee48842318bd9ff4008647c8d9c",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "address": "0xc67b555b4a9d340ed7c5d87743163c31a75f2254",
+        "operator": "FluxA",
+        "source": "https://x402-trust.com/facilitator/fluxa",
+        "readOn": "2026-12-03"
       },
       {
-        "operator": "Coinbase",
         "address": "0x14fda13953fc30428938e6bf950d036e77214e52",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
         "address": "0x2a89407a98a0732b7fd578c4e156b7166540eb5a",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x3a70788150c7645a21b95b7062ab1784d3cc2104",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0x42dd53906b49c202e8e934b059dc019e04634b00",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x47d8b3c9717e976f31025089384f23900750a5f4",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0x4c934c63c786157fefd990945b25ea60a0fb0205",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x4ffeffa616a1460570d1eb0390e264d45a199e91",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
-        "address": "0x552300992857834c0ad41c8e1a6934a5e4a2e4ca",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0x59b7ebc67a3d627fabaf06768c818638452ae704",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
         "address": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
         "address": "0x64cc42b1ce598e3abcfbb64df4688521ddbf1f0a",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
         "address": "0x67b9ce703d9ce658d7c4ac3c289cea112fe662af",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x6831508455a716f987782a1ab41e204856055cc2",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0x68a96f41ff1e9f2e7b591a931a4ad224e7c07863",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
         "address": "0x68efafe862d89ce66dd3d7b07d5a3747a0871164",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x708e57b6650a9a741ab39cae1969ea1d2d10eca1",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0x772003a2e9c2ccc8af956870a37a66f64f8cec38",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x7f6d822467df2a85f792d4508c5722ade96be056",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
-        "address": "0x88800e08e20b45c9b1f0480cf759b5bf2f05180c",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0x8cda367232d78c067116e3260da881d2da8ffa39",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
         "address": "0x8f5cb67b49555e614892b7233cfddebfb746e531",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x91d313853ad458addda56b35a7686e2f38ff3952",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0x93f6601151ccb08f333ab4b1cccfb1e188c0be44",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x94701e1df9ae06642bf6027589b8e05dc7004813",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0x97acce27d5069544480bde0f04d9f47d7422a016",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0x9aae2b0d1b9dc55ac9bab9556f9a26cb64995fb9",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
-        "address": "0x9c09faa49c4235a09677159ff14f17498ac48738",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
-        "address": "0x9fb2714af0a84816f5c6322884f2907e33946b88",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0xa32ccda98ba7529705a059bd2d213da8de10d101",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0xadd5585c776b9b0ea77e9309c1299a40442d820f",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0xb87e1a2cc2b4643f2892768e80e41167f17c5860",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
         "address": "0xca5e87f82b3fa093800e6ad67d621a427d79c70d",
+        "operator": "Coinbase",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "Coinbase",
-        "address": "0xcbb10c30a9a72fae9232f41cbbd566a097b4e03a",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
-        "address": "0xce82eeec8e98e443ec34fda3c3e999cbe4cb6ac2",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
-        "address": "0xd7469bf02d221968ab9f0c8b9351f55f8668ac4f",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
-        "address": "0xdbdf3d8ed80f84c35d01c6c9f9271761bad90ba6",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
-        "address": "0xdc8fbad54bf5151405de488f45acd555517e0958",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
-        "operator": "Coinbase",
         "address": "0xe72f0af4cf41356d433723547f1412ca27fbb1b8",
-        "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
-      },
-      {
         "operator": "Coinbase",
-        "address": "0xe74817f4cdc15844314812b2271276e64e890fae",
         "source": "https://x402-trust.com/facilitator/coinbase",
-        "readOn": "2026-12-19"
+        "readOn": "2026-12-20"
       },
       {
-        "operator": "PayAI",
+        "address": "0xe74817f4cdc15844314812b2271276e64e890fae",
+        "operator": "Coinbase",
+        "source": "https://x402-trust.com/facilitator/coinbase",
+        "readOn": "2026-12-20"
+      },
+      {
         "address": "0x03a3f7ce8e21e6f8d9fa14c67d8876b2470dc2f1",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0x25659315106580ce2a787ceec5efb2d347b539c9",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0x2daaef6f941de214bf7d6daf322bc6bc7406accb",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0x2fae4026a31f19183947f0a6045ef975ebfa9ca8",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0x489c40fc3c2a19ad8cb275b7dd6aa194e9219c4f",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0x675707bc7d03089f820c1b7d49f7480083e8f4df",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0x6ccf245c883f9f3c6caee0687aa61daf7bc96e32",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0x9df61a719ddae27c20a63a417271cc2c704654bd",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0xaf990eef9846b63d896056050fdc0b28bca9c24b",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0xb2bd29925cbbcea7628279c91945ca5b98bf371b",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0xb8f41cb13b1f213da1e94e1b742ec1323235c48f",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0xc6699d2aada6c36dfea5c248dd70f9cb0235cb63",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0xe299c486066739c4a31609e1268d93229632dd47",
+        "operator": "PayAI",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "PayAI",
         "address": "0xe575fa51af90957d66fab6d63355f1ed021b887b",
-        "source": "https://x402-trust.com/facilitator/payai",
-        "readOn": "2026-12-19"
-      },
-      {
         "operator": "PayAI",
-        "address": "0xf46833d4ac4f0f1405cc05c30edfd86770f721c9",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "UltravioletaDAO",
+        "address": "0xf46833d4ac4f0f1405cc05c30edfd86770f721c9",
+        "operator": "PayAI",
+        "source": "https://x402-trust.com/facilitator/payai",
+        "readOn": "2026-12-19"
+      },
+      {
         "address": "0x103040545ac5031a11e8c03dd11324c7333a13c7",
+        "operator": "UltravioletaDAO",
         "source": "https://x402-trust.com/facilitator/ultravioletadao",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Polymer",
         "address": "0x66c40946b0dffd04be467e18309857307ecd37cb",
+        "operator": "Polymer",
         "source": "https://x402-trust.com/facilitator/polymer",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Daydreams",
         "address": "0x1363c7ff51ccce10258a7f7bddd63baab6aaf678",
-        "source": "https://x402-trust.com/facilitator/daydreams",
-        "readOn": "2026-12-19"
-      },
-      {
         "operator": "Daydreams",
-        "address": "0x279e08f711182c79ba6d09669127a426228a4653",
         "source": "https://x402-trust.com/facilitator/daydreams",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "OpenX402",
+        "address": "0x279e08f711182c79ba6d09669127a426228a4653",
+        "operator": "Daydreams",
+        "source": "https://x402-trust.com/facilitator/daydreams",
+        "readOn": "2026-12-19"
+      },
+      {
         "address": "0x97316fa4730bc7d3b295234f8e4d04a0a4c093e8",
-        "source": "https://x402-trust.com/facilitator/openx402",
-        "readOn": "2026-12-19"
-      },
-      {
         "operator": "OpenX402",
-        "address": "0x97db9b5291a218fc77198c285cefdc943ef74917",
         "source": "https://x402-trust.com/facilitator/openx402",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
+        "address": "0x97db9b5291a218fc77198c285cefdc943ef74917",
+        "operator": "OpenX402",
+        "source": "https://x402-trust.com/facilitator/openx402",
+        "readOn": "2026-12-19"
+      },
+      {
         "address": "0x052aaae3cad5c095850246f8ffb228354c56752a",
+        "operator": "Thirdweb",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
         "address": "0x3a5ca1c6aa6576ae9c1c0e7fa2b4883346bc5aa0",
+        "operator": "Thirdweb",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
         "address": "0x7e20b62bf36554b704774afb0fcc0ae8f899213b",
+        "operator": "Thirdweb",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
         "address": "0x80c08de1a05df2bd633cf520754e40fde3c794d3",
+        "operator": "Thirdweb",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
         "address": "0x91ddea05f741b34b63a7548338c90fc152c8631f",
+        "operator": "Thirdweb",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
         "address": "0xa1822b21202a24669eaf9277723d180cd6dae874",
+        "operator": "Thirdweb",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
         "address": "0xaaca1ba9d2627cbc0739ba69890c30f95de046e4",
+        "operator": "Thirdweb",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
         "address": "0xd88a9a58806b895ff06744082c6a20b9d7184b0f",
+        "operator": "Thirdweb",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "Thirdweb",
         "address": "0xea52f2c6f6287f554f9b54c5417e1e431fe5710e",
-        "source": "https://x402-trust.com/facilitator/thirdweb",
-        "readOn": "2026-12-19"
-      },
-      {
         "operator": "Thirdweb",
-        "address": "0xec10243b54df1a71254f58873b389b7ecece89c2",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
-        "operator": "OpenFacilitator",
+        "address": "0xec10243b54df1a71254f58873b389b7ecece89c2",
+        "operator": "Thirdweb",
+        "source": "https://x402-trust.com/facilitator/thirdweb",
+        "readOn": "2026-12-19"
+      },
+      {
         "address": "0x7c766f5fd9ab3dc09acad5ecfacc99c4781efe29",
+        "operator": "OpenFacilitator",
         "source": "https://x402-trust.com/facilitator/openfacilitator",
         "readOn": "2026-12-19"
       }
@@ -570,7 +453,7 @@
   "split": [
     {
       "operator": "Coinbase",
-      "addresses": 40,
+      "addresses": 20,
       "transfers7d": 205935,
       "usdc": 4080.587184,
       "atomic": "4080587184"
@@ -664,7 +547,7 @@
   },
   "coverage": {
     "sellerAddresses": 444,
-    "facilitatorAddresses": 81,
+    "facilitatorAddresses": 61,
     "facilitatorOperators": 11,
     "transactionSendersResolved": 217805,
     "transactionSendersMissing": 0,
@@ -678,7 +561,7 @@
     "facilitatorMap": "data/exclusions/facilitator-addresses.json",
     "limits": [
       "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-      "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
+      "The facilitator map is 61 sourced settler addresses across 11 operators, read 2026-12-20 from x402-trust; Coinbase CDP is the live 20-signer set exposed in x402 challenges (the other 20 of its 40 published Base settler addresses are retired and carry no map entry). Operators and unpublished settler addresses outside it land in the unattributed remainder.",
       "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
       "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
       "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",
@@ -688,7 +571,7 @@
   "publication": {
     "lines": [
       "Volume scanned: 217,805 USDC transfers ($15,292.26) to 805 known seller payTo addresses in Base blocks 69,363,616–72,387,615.",
-      "Coinbase: 205,935 transfers, $4,080.59 (40 settler addresses on the map).",
+      "Coinbase: 205,935 transfers, $4,080.59 (20 settler addresses on the map).",
       "PayAI: 2,735 transfers, $622.41 (15 settler addresses on the map).",
       "UltravioletaDAO: 5,919 transfers, $587.95 (1 settler address on the map).",
       "Daydreams: 0 transfers, $0.00 (2 settler addresses on the map).",
@@ -701,9 +584,9 @@
       "Thirdweb: 0 transfers, $0.00 (10 settler addresses on the map).",
       "Self-settled — self-settled — transaction sender is the buyer (USDC Transfer from): 868 transfers, $514.39 (0.4% of transfers, 3.4% of value). The buyer sent the transfer directly, so no facilitator is visible on it.",
       "Remainder — unattributed — transaction sender not on the facilitator map: 2,348 transfers, $9,486.93 (1.1% of transfers, 62.0% of value). It is named, not dropped.",
-      "Coverage: the map (81 settler addresses, 11 operators, read 2026-12-19) could address 98.5% of scanned transfers through the transaction sender (`tx.from`, the EIP-3009 submitter), and 0.4% are self-settled (tx.from = buyer). That is a floor on facilitator attribution, not a census — the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as unattributed.",
+      "Coverage: the map (61 settler addresses, 11 operators, read 2026-12-20) could address 98.5% of scanned transfers through the transaction sender (`tx.from`, the EIP-3009 submitter), and 0.4% are self-settled (tx.from = buyer). That is a floor on facilitator attribution, not a census — the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as unattributed.",
       "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-      "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
+      "The facilitator map is 61 sourced settler addresses across 11 operators, read 2026-12-20 from x402-trust; Coinbase CDP is the live 20-signer set exposed in x402 challenges (the other 20 of its 40 published Base settler addresses are retired and carry no map entry). Operators and unpublished settler addresses outside it land in the unattributed remainder.",
       "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
       "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
       "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",

@@ -13,12 +13,12 @@
  * (`bin/facilitator-attribution.mjs`) supplies the logs, the resolved senders and the two committed
  * inputs:
  *
- *  - `data/exclusions/facilitator-addresses.json` — the 81 sourced settler addresses / 11 operators (read 2026-12-19);
+ *  - `data/exclusions/facilitator-addresses.json` — the 61 sourced settler addresses / 11 operators (read 2026-12-20; Coinbase CDP is its live 20-signer set, the signers exposed in x402 challenges);
  *  - `apps/console/src/lib/payto-watchlist.generated.json` — the 805 known seller payTo addresses.
  *
  * The unit of the output is a transfer count and a USDC value per facilitator, then the self-settled
  * remainder and the unattributed remainder. The output is a **floor** on facilitator attribution,
- * not a census: the map is 81 addresses of a market with more operators, and a router/relayer/
+ * not a census: the map is 61 addresses of a market with more operators, and a router/relayer/
  * smart-account submitter is not the published settler even when a facilitator caused the payment.
  * `attributionStatement` says all of that in one place so the published copy cannot omit it.
  */
@@ -195,7 +195,7 @@ export interface AttributionRpc {
  */
 export const COVERAGE_LIMITS = [
   "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-  "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
+  "The facilitator map is 61 sourced settler addresses across 11 operators, read 2026-12-20 from x402-trust; Coinbase CDP is the live 20-signer set exposed in x402 challenges (the other 20 of its 40 published Base settler addresses are retired and carry no map entry). Operators and unpublished settler addresses outside it land in the unattributed remainder.",
   "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
   "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
   "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",

@@ -59,14 +59,19 @@ export default function PricingPage() {
             * cut, and the two published shapes are wildly different. A price page that quotes only our number lets a reader assume settlement is free, which is
             * the one assumption this table refuses to allow.
             *
-            * Quotes read 2026-12-01 from the sources named beside them; the CDP sentence is the one R23 captured verbatim.
+            * Quotes read 2026-12-20 for CDP (R669) and 2026-12-01 for PayAI from the sources named beside them; the CDP sentence is CDP's own pricing copy.
             */}
           <div className="mt-4 rounded-md border border-ink/10 p-3">
             <p className="text-sm leading-relaxed text-ink/70">
               <strong className="text-ink/80">What settlement costs beside our 2¢.</strong> A seller pays the facilitator as well as us, and the two
               published shapes are not close:
             </p>
-            <table className="mt-2 w-full text-sm">
+            <table className="mt-2 w-full table-fixed text-sm">
+              <colgroup>
+                <col style={{ width: "25%" }} />
+                <col style={{ width: "47%" }} />
+                <col style={{ width: "28%" }} />
+              </colgroup>
               <thead>
                 <tr className="text-left text-ink/50">
                   <th className="py-1 pr-3 font-normal">facilitator</th>
@@ -77,7 +82,10 @@ export default function PricingPage() {
               <tbody className="text-ink/70">
                 <tr className="border-t border-ink/10">
                   <td className="py-1 pr-3">Coinbase CDP</td>
-                  <td className="py-1 pr-3">first 1,000 tx/month free, then $0.001 each (verification always free)</td>
+                  <td className="py-1 pr-3">
+                    first 1,000 onchain tx/month free, then $0.001 each — seller-side: deducted from the seller&apos;s CDP account,
+                    never added to the route price (verification always free)
+                  </td>
                   <td className="py-1">50% past the free tier, 0% under 1,000</td>
                 </tr>
                 <tr className="border-t border-ink/10">
@@ -86,7 +94,7 @@ export default function PricingPage() {
                   <td className="py-1">gas only</td>
                 </tr>
                 <tr className="border-t border-ink/10">
-                  <td className="py-1 pr-3">
+                  <td className="py-1 pr-3" style={{ whiteSpace: "nowrap" }}>
                     <strong className="text-ink/80">PayStage</strong>
                   </td>
                   <td className="py-1 pr-3">
@@ -96,9 +104,32 @@ export default function PricingPage() {
                 </tr>
               </tbody>
             </table>
-            <p className="mt-2 text-xs leading-relaxed text-ink/50">
-              CDP: <em>&ldquo;the first 1,000 onchain Facilitator transactions each month are free, then each additional onchain transaction costs
-              $0.001&rdquo;</em> — read 2026-12-01. PayAI: <em>&ldquo;per settlement, never a percentage&rdquo;</em> — read 2026-12-01 from
+            <p className="mt-2 text-xs leading-relaxed text-ink/60">
+              <strong className="text-ink/80">The CDP fee is seller-side.</strong> The hosted 0.002 USDC route settles through Coinbase CDP. Its fee is
+              deducted from the seller&apos;s CDP account and is never added to the route price — the buyer pays the 0.002 USDC route price only.
+              CDP&apos;s pricing page:{" "}
+              <a
+                className="underline decoration-ink/20 underline-offset-2"
+                href="https://docs.cdp.coinbase.com/x402/seller/facilitator.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                docs.cdp.coinbase.com/<wbr />x402/<wbr />seller/<wbr />facilitator.md
+              </a>{" "}
+              (read 2026-12-20).
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-ink/60">
+              CDP: <em>&ldquo;The first 1,000 onchain Facilitator transactions each month are free, then each additional onchain transaction costs
+              $0.001.&rdquo;</em> — read 2026-12-20 from{" "}
+              <a
+                className="underline decoration-ink/20 underline-offset-2"
+                href="https://docs.cdp.coinbase.com/x402/seller/facilitator.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CDP&apos;s facilitator pricing page
+              </a>
+              . PayAI: <em>&ldquo;per settlement, never a percentage&rdquo;</em> — read 2026-12-01 from
               <code>facilitator.payai.network/pricing</code>; its earlier terms also carried a 30% margin on gas, which R8 recorded and this table does not
               rely on. Both are theirs, not our measurement, and both can change without us.
             </p>
