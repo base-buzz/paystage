@@ -11,11 +11,11 @@
   test harness fetch tarballs — a number that moves when nothing a user cares about moved is not evidence. Every non-static badge's source is listed under
   [Badge sources](#badge-sources).
 -->
-[![@paystage/mcp on npm](https://img.shields.io/npm/v/@paystage/mcp?label=%40paystage%2Fmcp)](https://www.npmjs.com/package/@paystage/mcp)
+[![@paystage/mcp on npm](https://img.shields.io/npm/v/@paystage/mcp?label=%40paystage%2Fmcp)](https://www.npmjs.com/package/@paystage/mcp?channel=npm)
 [![CI](https://github.com/base-buzz/paystage/actions/workflows/ci.yml/badge.svg)](https://github.com/base-buzz/paystage/actions/workflows/ci.yml)
 [![licence](https://img.shields.io/github/license/base-buzz/paystage?label=licence)](LICENSE)
 [![canary last published](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbase-buzz%2Fpaystage%2Fbadges%2Fcanary.json)](https://github.com/base-buzz/paystage/actions/workflows/release.yml?query=event%3Aschedule)
-[![MCP Registry](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.modelcontextprotocol.io%2Fv0%2Fservers%3Fsearch%3Dio.github.base-buzz%26limit%3D1&query=%24.servers%5B0%5D.server.name&label=MCP%20Registry)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz&from=mcp-registry)
+[![MCP Registry](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.modelcontextprotocol.io%2Fv0%2Fservers%3Fsearch%3Dio.github.base-buzz%26limit%3D1&query=%24.servers%5B0%5D.server.name&label=MCP%20Registry)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buz&channel=mcp-registryz&channel=mcp-registry)
 [![x402 · Base](https://img.shields.io/static/v1?label=x402%20%C2%B7%20Base&message=static&color=0052FF)](#badge-sources)
 
 **Built for agents that spend on your behalf** — Claude Duet, OpenAI Dots, Meta Muse, Grok Bot, and whatever ships next. The
@@ -299,7 +299,7 @@ deliver, payments made outside the wrapper, and eight more. Read it before you t
 
 [Every term this project uses](docs/glossary.md) — x402, facilitator, settlement, EIP-3009, HIP-3, CAIP-2 and the rest — is defined in one page.
 
-[State of x402 — issue 1](https://paystage.xyz/state-of-x402): the registry counted, with its method.
+[State of x402 — issue 1](https://paystage.xyz/state-of-x402?channel=readme): the registry counted, with its method.
 
 ## Verdict vocabulary
 
@@ -331,21 +331,21 @@ write one policy file, ask for a verdict, and keep the receipt. `curl` and `node
 |---|---|
 | the gate inside an agent's payment loop | [`@paystage/x402-guard`](packages/x402-guard) |
 | the tools in Claude Desktop or Cursor | [`@paystage/mcp`](packages/mcp) |
-| nothing installed at all — connect to a URL | `https://api.paystage.xyz/mcp` (Streamable HTTP, listed in the [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz) as a remote server) |
+| nothing installed at all — connect to a URL | `https://api.paystage.xyz/mcp` (Streamable HTTP, listed in the [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz&channel=mcp-registry) as a remote server) |
 | a verdict from your own service, hosting included | `POST https://api.paystage.xyz/v1/evaluate_mcp_payment` |
 | the evaluator as a library | [`@paystage/preflight`](packages/preflight) |
-| the Vercel AI SDK | [`@paystage/ai-sdk`](https://www.npmjs.com/package/@paystage/ai-sdk) — two read-only tools, [docs](https://paystage.xyz/ai-sdk) |
+| the Vercel AI SDK | [`@paystage/ai-sdk`](https://www.npmjs.com/package/@paystage/ai-sdk?channel=npm) — two read-only tools, [docs](https://paystage.xyz/ai-sdk?channel=readme) |
 
 
 ## Listed on
 
-- [x402scan](https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0?from=x402scan) — a directory of paid x402 endpoints
-- [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz&from=mcp-registry)
-- [Glama](https://glama.ai/mcp/servers/base-buzz/paystage?from=glama)
-- [npm](https://www.npmjs.com/package/@paystage/mcp?from=npm)
-- [GitHub](https://github.com/base-buzz/paystage?from=github)
-- [mcp.so](https://mcp.so/servers/paystage-6d8a8f?from=mcp.so) — lists an older tool count; the endpoint and npm are authoritative
-- [LobeHub MCP directory](https://lobehub.com/mcp/paystage?from=lobehub) — lists an older version; the registry entry is current
+- [x402scan](https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0?channel=x402scan) — a directory of paid x402 endpoints
+- [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buz&channel=mcp-registryz&channel=mcp-registry)
+- [Glama](https://glama.ai/mcp/servers/base-buzz/paystage?channel=glama)
+- [npm](https://www.npmjs.com/package/@paystage/mcp?channel=npm)
+- [GitHub](https://github.com/base-buzz/paystage?channel=github)
+- [mcp.so](https://mcp.so/servers/paystage-6d8a8f?channel=mcp.so) — lists an older tool count; the endpoint and npm are authoritative
+- [LobeHub MCP directory](https://lobehub.com/mcp/paystage?channel=lobehub) — lists an older version; the registry entry is current
 
 The `?from=` token on each link names the listing channel; the API records it on the first call and `/lab` reports the counts with unknown as its own row.
 
@@ -515,7 +515,7 @@ is challenge-only, and that malformed input fails closed. Read-only: no payment,
 key, no account. Exit code 1 if anything is off.
 
 It runs daily in CI ([cadence.yml](.github/workflows/cadence.yml)) and the result
-history is on the [site](https://paystage.xyz).
+history is on the [site](https://paystage.xyz?channel=readme).
 
 A green tick is a claim; the run's JSON is the evidence. Every run uploads the full
 JSON as the workflow artefact `conformance-<run id>`, retained for 30 days, and a
@@ -539,7 +539,7 @@ tools it bundles.
 
 ## Links
 
-- Website: https://paystage.xyz
+- Website: https://paystage.xyz?channel=readme
 - X: https://x.com/paystage_xyz
 - GitHub: https://github.com/base-buzz/paystage?channel=github
 - npm: https://www.npmjs.com/org/paystage?channel=npm
@@ -570,7 +570,7 @@ Look for issues labelled `good first issue` to get started.
 
 ## Badge sources
 
-Every non-static badge in the row at the top reads its value at render time, from the source linked here: the [`@paystage/mcp` version](https://www.npmjs.com/package/@paystage/mcp) from `registry.npmjs.org`; [CI status](https://github.com/base-buzz/paystage/actions/workflows/ci.yml) from the `ci.yml` run history — the workflow that gates merges; the [licence](LICENSE) from `LICENSE` in this repo; the canary last-published date from [`badges/canary.json`](https://github.com/base-buzz/paystage/blob/badges/badges/canary.json) on the `badges` branch, written only by [the scheduled `release.yml` run](https://github.com/base-buzz/paystage/actions/workflows/release.yml?query=event%3Aschedule) after a successful canary publish; and the MCP Registry entry from [the registry's own API](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz). npm provenance is not a badge — it is [an attestation on each published version](https://www.npmjs.com/package/@paystage/mcp) and `scripts/check-provenance.mjs` fails a release when a version carries none. The sixth badge, **`x402 · Base`**, is static: it is a label for what this project is, not a measurement, and it is the only one of the six that cannot change on its own.
+Every non-static badge in the row at the top reads its value at render time, from the source linked here: the [`@paystage/mcp` version](https://www.npmjs.com/package/@paystage/mcp?channel=npm) from `registry.npmjs.org`; [CI status](https://github.com/base-buzz/paystage/actions/workflows/ci.yml) from the `ci.yml` run history — the workflow that gates merges; the [licence](LICENSE) from `LICENSE` in this repo; the canary last-published date from [`badges/canary.json`](https://github.com/base-buzz/paystage/blob/badges/badges/canary.json) on the `badges` branch, written only by [the scheduled `release.yml` run](https://github.com/base-buzz/paystage/actions/workflows/release.yml?query=event%3Aschedule) after a successful canary publish; and the MCP Registry entry from [the registry's own API](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz&channel=mcp-registry). npm provenance is not a badge — it is [an attestation on each published version](https://www.npmjs.com/package/@paystage/mcp?channel=npm) and `scripts/check-provenance.mjs` fails a release when a version carries none. The sixth badge, **`x402 · Base`**, is static: it is a label for what this project is, not a measurement, and it is the only one of the six that cannot change on its own.
 
 ## License
 

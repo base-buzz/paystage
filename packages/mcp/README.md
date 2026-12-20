@@ -5,7 +5,7 @@ PayStage umbrella MCP server: payment preflight, auth watch, HIP-3 trade preflig
 > Not financial advice. The trade preflight tool is a local policy gate only — it does not
 > place orders or recommend trades.
 
-Published on npm as **`@paystage/mcp`** — see the [npm page](https://www.npmjs.com/package/@paystage/mcp) for the current version rather than a number here that can go stale.
+Published on npm as **`@paystage/mcp`** — see the [npm page](https://www.npmjs.com/package/@paystage/mcp?channel=npm) for the current version rather than a number here that can go stale.
 
 ## Hosted endpoints
 
@@ -125,7 +125,7 @@ Flags outstanding authorizations that need attention (e.g. authorized but never 
 Evaluates a proposed HIP-3 / trade.xyz order against a local `TradePolicy` and returns a
 decision: `allow` | `review` | `do_not_trade`.
 
-Backed by [`@paystage/trade-preflight`](https://www.npmjs.com/package/@paystage/trade-preflight)
+Backed by [`@paystage/trade-preflight`](https://www.npmjs.com/package/@paystage/trade-preflight?channel=npm)
 (published separately), which can also be run standalone:
 
 ```sh
@@ -251,9 +251,9 @@ Full table: [SECURITY.md](../../SECURITY.md).
 
 - Verify receipts: `npx -y -p @paystage/mcp paystage-verify <receipt.json>`
 
-- Website: [paystage.xyz](https://paystage.xyz)
+- Website: [paystage.xyz](https://paystage.xyz?channel=npm)
 - HIP-3 context: [docs.trade.xyz](https://docs.trade.xyz)
-- Source: [github.com/base-buzz/paystage](https://github.com/base-buzz/paystage)
+- Source: [github.com/base-buzz/paystage](https://github.com/base-buzz/paystage?channel=github)
 - X: [x.com/paystage_xyz](https://x.com/paystage_xyz)
 
 ## License

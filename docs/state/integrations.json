@@ -166,9 +166,9 @@
       "host_version_tested": "0.8.19",
       "proof_class": "public-listing",
       "last_verified_at": "2026-12-15",
-      "evidence_ref": "https://registry.modelcontextprotocol.io/v0/servers?search=paystage&from=mcp-registry",
+      "evidence_ref": "https://registry.modelcontextprotocol.io/v0/servers?search=paystag&channel=mcp-registrye&channel=mcp-registry",
       "evidence_command": "node scripts/check-registry-remotes.mjs && node scripts/mcp-registry-playback.mjs",
-      "notes": "Live probe 2026-12-15: search=paystage returns xyz.paystage/mcp 0.8.19 with remotes streamable-http https://api.paystage.xyz/mcp — a remote-only compatibility entry republished 2026-12-15 via registry-xyz.yml using the MCP_REGISTRY_KEY repository secret (the key that published 0.3.2 on 2026-11-10). Canonical io.github.base-buzz/x402-payment-safety 0.8.19 (search=io.github.base-buzz) carries the same hosted remote; preflight 0.6.2 and x402-guard 0.5.2 are stdio-only with stated reasons in registry/mcp-servers.json. scripts/mcp-registry-playback.mjs calls the played-back xyz entry over raw Streamable HTTP with no package installed."
+      "notes": "Live probe 2026-12-15: search=paystage returns xyz.paystage/mcp 0.8.19 with remotes streamable-http https://api.paystage.xyz/mcp?channel=integrations — a remote-only compatibility entry republished 2026-12-15 via registry-xyz.yml using the MCP_REGISTRY_KEY repository secret (the key that published 0.3.2 on 2026-11-10). Canonical io.github.base-buzz/x402-payment-safety 0.8.19 (search=io.github.base-buzz) carries the same hosted remote; preflight 0.6.2 and x402-guard 0.5.2 are stdio-only with stated reasons in registry/mcp-servers.json. scripts/mcp-registry-playback.mjs calls the played-back xyz entry over raw Streamable HTTP with no package installed."
     },
     {
       "id": "mcp-so",
