@@ -45,7 +45,7 @@
 </section>
 
 <div class="warn-note">
-  <p><strong>Current status: live.</strong> The three certificate routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. There is no free tier on these routes: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid retry returns the body with a receipt. The free door is the keyed <code>POST /v1/intel402/ask</code> with a free <code>psk_</code> key, labelled <code>x-intel402-mode: free</code>. <a href="/status">Full status</a>.</p>
+  <p><strong>Current status: live.</strong> The three certificate routes (<code>/seller</code>, <code>/category</code>, <code>/cost</code>) are served at <code>https://api.paystage.xyz/v1/intel402</code>. There is no free tier on these routes: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid retry returns the body with a receipt. The separate free door is the keyed <code>POST /v1/intel402/ask</code> with a free <code>psk_</code> key, labelled <code>x-intel402-mode: free</code>. <a href="/status">Full status</a>.</p>
 </div>
 
 <h2>For an agent</h2>
@@ -82,7 +82,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.co
     <tr><td data-label="Surface"><code>POST /v1/intel402/cost</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">An unpaid call gets a 402 challenge; a paid call returns the cost body.</td></tr>
     <tr><td data-label="Surface"><code>POST /v1/intel402/ask</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">A keyed natural-language answer, free with a <code>psk_</code> API key, labelled <code>x-intel402-mode: free</code>.</td></tr>
     <tr><td data-label="Surface">Payments</td><td data-label="Status">Open</td><td data-label="What you get">USDC on Base only (eip155:8453) via x402; the 402 challenge carries the price, payee and network.</td></tr>
-    <tr><td data-label="Surface">Free key (300 calls/month, no payment method)</td><td data-label="Status">Planned, not yet open</td><td data-label="What you get">No key can be issued for this tier yet.</td></tr>  </tbody>
+    <tr><td data-label="Surface">Free key data tier (300 calls/month, no payment method)</td><td data-label="Status">Planned separate tier, not yet open</td><td data-label="What you get">No key can be issued for this tier yet. The keyed ask above uses a free <code>psk_</code> key now.</td></tr>  </tbody>
 </table>
 </div>
 
@@ -90,7 +90,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.co
 <ul>
   <li>a wallet holding USDC on Base only (eip155:8453), and a way to sign EIP-3009;</li>
   <li>an x402-aware client, or <code>curl</code> plus a signing step;</li>
-  <li>nothing else: no account, no API key, no email address.</li>
+  <li>nothing else for a paid certificate call: no account, no API key, no email address. The keyed ask needs a free <code>psk_</code> key.</li>
 </ul>
 
 <div class="note"><p><strong>Honesty strip:</strong> The certificate routes are live and paid; the free door is the keyed ask. External callers are counted from settled payments, and the line changes when the number does, in both directions.</p></div>
@@ -131,7 +131,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.co
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

@@ -46,7 +46,7 @@
 <section class="hero">
   <p class="kicker">Assay office for x402 sellers</p>
   <h1>Know what a seller <em>answers</em>, before you pay it.</h1>
-  <p class="lede">One call in front of one payment. The snapshot covers <strong>5,705</strong> host listings in the <strong>2026-12-01</strong> census and <strong>2,350</strong> origins (<strong>399,638</strong> routes) in the <strong>2026-11-29</strong> tools atlas. The checked-sellers probe called <strong>30</strong> hosts, and <strong>96 of 100</strong> resources answered a v2 challenge on <strong>2026-11-27</strong>; every other census host is reported as <em>in the census, not probed</em>. Ask about one seller for 2¢, paid in USDC on Base via x402 with no account or API key; a keyed free question is available at <code>POST /v1/intel402/ask</code>.</p>  <div class="cta-row">
+  <p class="lede">One call in front of one payment. The snapshot covers <strong>5,705</strong> host listings in the <strong>2026-12-01</strong> census and <strong>2,350</strong> origins (<strong>399,638</strong> routes) in the <strong>2026-11-29</strong> tools atlas. The checked-sellers probe called <strong>30</strong> hosts, and <strong>96 of 100</strong> resources answered a v2 challenge on <strong>2026-11-27</strong>; every other census host is reported as <em>in the census, not probed</em>. Ask about one seller for 2¢, paid in USDC on Base via x402 with no account or API key for the paid call; a separate keyed free question is available at <code>POST /v1/intel402/ask</code>.</p>  <div class="cta-row">
     <a class="btn" href="/seller">Seller certificate · $0.02</a>
     <a class="btn secondary" href="/method">Read the method</a>
   </div>
@@ -95,7 +95,7 @@
     <aside class="cert-side">
       <p class="cert-label">Price for this answer</p>
       <p class="big-price">$0.02<small>USDC on Base only (eip155:8453) · per call</small></p>
-      <p class="muted">No account, no API key. The 402 challenge carries the price, the payee and the network; the answer carries a settlement receipt.</p>
+      <p class="muted">No account or API key for the paid call. The 402 challenge carries the price, the payee and the network; the answer carries a settlement receipt.</p>
       <a class="btn" href="/seller">The seller route</a>
     </aside>
   </div>
@@ -166,7 +166,7 @@
     <li><a href="/.well-known/security.txt">/.well-known/security.txt</a></li>
   </ul>
   <p class="muted">Read the 402 challenge first: it is the only universal discovery surface. The four discovery files are optional metadata; this host publishes all four, x402 links the other three, and the <a href="/method">method page</a> states the read order. The snapshot dates are in every paid response: <code>snapshot.date</code> is the census capture date, and the atlas and probe dates travel with their own fields.</p>
-  <p class="muted">/llms.txt is the entry point for an agent; the routes are live at <code>https://api.paystage.xyz/v1/intel402</code> and the API's OpenAPI document is at <code>https://api.paystage.xyz/openapi.json</code>. <a href="/pricing">The three tiers and their limits</a>.</p>  <div class="honesty"><strong>Honesty strip</strong>Every certificate call is paid: an unpaid request answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, never a free answer. The keyed free ask is <code>POST /v1/intel402/ask</code>.</div>
+  <p class="muted">/llms.txt is the entry point for an agent; the routes are live at <code>https://api.paystage.xyz/v1/intel402</code> and the API's OpenAPI document is at <code>https://api.paystage.xyz/openapi.json</code>. <a href="/pricing">The three tiers and their limits</a>.</p>  <div class="honesty"><strong>Honesty strip</strong>Every certificate call on the three certificate routes is paid: an unpaid request answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, never a free answer. The separate keyed free ask is <code>POST /v1/intel402/ask</code>.</div>
 </section>
 </main>
 <footer class="site-footer">
@@ -205,7 +205,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

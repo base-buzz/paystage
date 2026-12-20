@@ -41,11 +41,11 @@
 <section class="page-head">
   <p class="eyebrow">Pricing</p>
   <h1>Three routes, three prices.</h1>
-  <p class="lead">No account and no invoice. The three certificate routes are paid x402 calls in USDC on Base only: seller $0.02, category $0.03, cost $0.01. A separate keyed natural-language ask, <code>POST /v1/intel402/ask</code>, is free with a <code>psk_</code> API key.</p>
+  <p class="lead">No account and no invoice for the certificate routes. The three certificate routes are paid x402 calls in USDC on Base only: seller $0.02, category $0.03, cost $0.01. A separate keyed natural-language ask, <code>POST /v1/intel402/ask</code>, is free with a <code>psk_</code> API key.</p>
 </section>
 
 <div class="warn-note">
-  <p><strong>No free tier on these routes.</strong> Every certificate call is paid: an unpaid request gets the <code>402</code> challenge, never a free answer. The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. The free door is the keyed <code>POST /v1/intel402/ask</code> (free <code>psk_</code> API key, 1,000 calls per day per key account per Worker instance, labelled <code>x-intel402-mode: free</code>).</p>
+  <p><strong>No free tier on these routes.</strong> The three certificate routes (<code>/seller</code>, <code>/category</code>, <code>/cost</code>) have no free tier: every certificate call is paid, and an unpaid request gets the <code>402</code> challenge, never a free answer. They are served at <code>https://api.paystage.xyz/v1/intel402</code>. The separate free door is the keyed <code>POST /v1/intel402/ask</code> (free <code>psk_</code> API key, 1,000 calls per day per key account per Worker instance, labelled <code>x-intel402-mode: free</code>).</p>
 </div>
 
 <div class="table-wrap" data-stack>
@@ -73,7 +73,7 @@
 </div>
 
 <h2>Three tiers, with their limits</h2>
-<p>The three certificate routes are paid per call. The free door is the keyed ask; a planned free key tier is still not open.</p>
+<p>The three certificate routes are paid per call. The free door is the keyed ask; a planned separate free key data tier (300 calls per month) is still not open.</p>
 <div class="table-wrap">
 <table class="tier-table">
   <thead><tr><th>Tier</th><th>Key</th><th>Limit</th><th>Price</th><th>Status today</th></tr></thead>
@@ -86,7 +86,7 @@
       <td data-label="Status today"><strong>Live.</strong> A natural-language question at <code>POST /v1/intel402/ask</code>, labelled <code>x-intel402-mode: free</code>. It is not the certificate routes.</td>
     </tr>
     <tr>
-      <td data-label="Tier"><strong>Free key</strong><span class="tier-note">planned</span></td>
+      <td data-label="Tier"><strong>Free key data tier</strong><span class="tier-note">planned</span></td>
       <td data-label="Key">One free API key</td>
       <td data-label="Limit"><strong>300 calls per month</strong>, no payment method</td>
       <td data-label="Price">$0</td>
@@ -102,7 +102,7 @@
   </tbody>
 </table>
 </div>
-<p class="muted">The certificate routes have no free tier. The keyed ask returns a natural-language answer about the snapshot with its sources and dates, and records usage per key account. Call a paid route yourself before paying anything; the 402 challenge carries the price.</p>
+<p class="muted">The three certificate routes have no free tier. The keyed ask is a separate route: it returns a natural-language answer about the snapshot with its sources and dates, and records usage per key account. Call a paid route yourself before paying anything; the 402 challenge carries the price.</p>
 <div class="code"><code># keyed free ask — needs a free psk_ key from paystage.xyz/developers
 curl -i -X POST "https://api.paystage.xyz/v1/intel402/ask" \
   -H "Authorization: Bearer psk_…" -H "content-type: application/json" \
@@ -125,7 +125,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.co
 
 <h2>What is not included</h2>
 <ul>
-  <li>No paid subscription, minimum spend or monthly plan; the free key tier (300 calls/month, no payment method) is planned and not yet open.</li>
+  <li>No paid subscription, minimum spend or monthly plan; the separate free key data tier (300 calls/month, no payment method) is planned and not yet open.</li>
   <li>No volume discount on paid calls — the per-call price is the same at 1 call and at 10,000.</li>
   <li>No advice and no safety verdict. A price band is a measurement, not a recommendation.</li>
 </ul>
@@ -168,7 +168,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.co
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

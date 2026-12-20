@@ -56,7 +56,7 @@
 </ul>
 
 <h2>Payments</h2>
-<p>The three certificate routes have no free tier: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call is paid in USDC on Base only (eip155:8453) via x402. The free door is the keyed <code>POST /v1/intel402/ask</code> with a <code>psk_</code> API key (free, 1,000 calls per day per key account per Worker instance). A free API key tier (300 calls per month, no payment method) is planned and not yet open. An on-chain payment is irreversible. We do not take custody of funds, hold them, move them or settle on your behalf, and we cannot refund or reverse a payment. <a href="/pricing">Pricing and the three tiers</a>.</p>
+<p>The three certificate routes (<code>/seller</code>, <code>/category</code>, <code>/cost</code>) have no free tier: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call is paid in USDC on Base only (eip155:8453) via x402. The separate free door is the keyed <code>POST /v1/intel402/ask</code> with a <code>psk_</code> API key (free, 1,000 calls per day per key account per Worker instance). A separate free API key data tier (300 calls per month, no payment method) is planned and not yet open. An on-chain payment is irreversible. We do not take custody of funds, hold them, move them or settle on your behalf, and we cannot refund or reverse a payment. <a href="/pricing">Pricing and the three tiers</a>.</p>
 
 <h2>No legal entity</h2>
 <p>The project operates without a legal entity. There is no company to name as a contracting party and no jurisdiction we can honestly claim as governing law, so these terms do not assert one. The software is released under the MIT licence in the repository's <a href="https://github.com/base-buzz/paystage/blob/main/LICENSE" rel="noopener">LICENSE</a>.</p>
@@ -102,7 +102,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

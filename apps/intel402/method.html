@@ -57,7 +57,7 @@
 <p>So the read order is: <strong>402 challenge → <code>/.well-known/x402</code> → <code>/openapi.json</code> → <code>/llms.txt</code> → <code>/sitemap.xml</code></strong>. PayStage's own hosts publish all four: <a href="/llms.txt">/llms.txt</a>, <a href="/sitemap.xml">/sitemap.xml</a>, <a href="/.well-known/x402">/.well-known/x402</a> and <a href="/openapi.json">/openapi.json</a>, and the x402 document links the other three.</p>
 
 <h2>What a call is</h2>
-<p>One HTTP request to one route. The three certificate routes have no free tier: an unpaid request gets the <code>402</code> challenge, and the route does not run until its x402 payment settles, so a paid call that returns an answer is also a settlement. A separate keyed natural-language ask at <code>POST /v1/intel402/ask</code> is free with a <code>psk_</code> API key, capped at 1,000 calls per day per key account per Worker instance, and labelled <code>x-intel402-mode: free</code>.</p>
+<p>One HTTP request to one route. The three certificate routes (<code>/seller</code>, <code>/category</code>, <code>/cost</code>) have no free tier: an unpaid request gets the <code>402</code> challenge, and the route does not run until its x402 payment settles, so a paid call that returns an answer is also a settlement. A separate keyed natural-language ask at <code>POST /v1/intel402/ask</code> is free with a <code>psk_</code> API key, capped at 1,000 calls per day per key account per Worker instance, and labelled <code>x-intel402-mode: free</code>.</p>
 
 <h2>How a settlement is attributed</h2>
 <p>A paid call settles as a USDC transfer on Base. The payer address in that transfer is the attribution: it is the public fact that says which wallet caused the call. We do not infer identity from it and do not attach a motive to it.</p>
@@ -130,7 +130,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

@@ -45,7 +45,7 @@
 </section>
 
 <div class="warn-note">
-  <p><strong>Live.</strong> The three certificate routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. There is no free tier on these routes: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and the body arrives when paid. The free door is the keyed <code>POST /v1/intel402/ask</code> (free <code>psk_</code> key, 1,000 calls per day per key account per Worker instance, labelled <code>x-intel402-mode: free</code>).</p>
+  <p><strong>Live.</strong> The three certificate routes (<code>/seller</code>, <code>/category</code>, <code>/cost</code>) are served at <code>https://api.paystage.xyz/v1/intel402</code>. There is no free tier on these routes: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and the body arrives when paid. The separate free door is the keyed <code>POST /v1/intel402/ask</code> (free <code>psk_</code> key, 1,000 calls per day per key account per Worker instance, labelled <code>x-intel402-mode: free</code>).</p>
 </div>
 
 <h2>Surfaces</h2>
@@ -59,7 +59,7 @@
     <tr><td data-label="Surface"><code>POST /v1/intel402/category</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">An unpaid call gets a <code>402</code> challenge; a paid call returns the category body.</td></tr>
     <tr><td data-label="Surface"><code>POST /v1/intel402/cost</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">An unpaid call gets a <code>402</code> challenge; a paid call returns the cost body.</td></tr>
     <tr><td data-label="Surface"><code>POST /v1/intel402/ask</code></td><td data-label="State"><strong>Live</strong></td><td data-label="What a caller sees">A keyed natural-language answer, free with a <code>psk_</code> API key, labelled <code>x-intel402-mode: free</code>.</td></tr>
-    <tr><td data-label="Surface">Free key (300 calls/month)</td><td data-label="State">Planned, not yet open</td><td data-label="What a caller sees">300 calls/month, no payment method; no key can be issued for this tier yet.</td></tr>
+    <tr><td data-label="Surface">Free key data tier (300 calls/month)</td><td data-label="State">Planned separate tier, not yet open</td><td data-label="What a caller sees">300 calls/month, no payment method; no key can be issued for this tier yet. The keyed ask above uses a free <code>psk_</code> key now.</td></tr>
     <tr><td data-label="Surface">Payments</td><td data-label="State">Open</td><td data-label="What a caller sees">USDC on Base only (eip155:8453) via x402; the challenge carries price, payee and network.</td></tr>  </tbody>
 </table>
 </div>
@@ -123,7 +123,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

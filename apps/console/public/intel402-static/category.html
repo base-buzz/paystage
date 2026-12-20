@@ -48,7 +48,7 @@
 <p>Seller count, price p50 and p90, and the top sellers by x402scan attribution. <code>share_answering</code> is absent with a note: the snapshot is the 5,705-host census and only 30 hosts were called by the checked-sellers probe, so a share would mix probed and unprobed hosts.</p>
 
 <h2>Price</h2>
-<p><strong>$0.03</strong> (3¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/<wbr>category</code> — no account, no API key, no volume tiers, and no free tier on this route. <a href="/pricing">Pricing and limits</a>.</p>
+<p><strong>$0.03</strong> (3¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/<wbr>category</code> — no account or API key for the paid call, no volume tiers, and no free tier on this route. <a href="/pricing">Pricing and limits</a>.</p>
 <h2>Request</h2>
 <div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>category?c=search"</code></div>
 <p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header. The paid response is JSON.</p>
@@ -126,7 +126,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>
