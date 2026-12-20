@@ -181,6 +181,7 @@ describe("the counted income carries its developers.ethos.network caveat", () =>
     expect(attribute(html, "data-income-caveat")).toBe("developers.ethos.network");
     expect(html).toContain("developers.ethos.network");
     expect(html).toContain("$391,432.94");
+    expect(html).toContain("$391,433");
     expect(html).toContain("39.9%");
     expect(html).toContain("$589,273");
     expect(html).toContain("47 transfers");

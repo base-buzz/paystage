@@ -10,6 +10,7 @@ import {
   oneDecimalPercent,
   percentOf,
   twoDecimalPercent,
+  wholeDollars,
   wholePercent,
 } from "@/lib/before-payload";
 
@@ -288,7 +289,8 @@ export default function BeforePayloadPage() {
                   income.
                 </strong>{" "}
                 The {usdWhole(observatory.incomeCountedUsd)} counted income includes <code>{caveat.host}</code> at{" "}
-                {usdExact(caveat.income7dUsd)} — {oneDecimalPercent(caveat.shareOfCountedPct)} of the total — from{" "}
+                {usdExact(caveat.income7dUsd)} (rounds to {usdWhole(wholeDollars(caveat.income7dUsd))}) —{" "}
+                {oneDecimalPercent(caveat.shareOfCountedPct)} of the total — from{" "}
                 {count(caveat.transfers7d)} transfers and {count(caveat.payerAddresses7d)} payers: an average of{" "}
                 {usdWhole(caveat.avgPerTransferUsd)} per transfer against a{" "}
                 <strong>${caveat.listPriceUsd.toFixed(3)}</strong> listed call price. Without it the counted total is{" "}
