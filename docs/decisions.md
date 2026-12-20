@@ -3,6 +3,10 @@
 > One entry per decision, newest first, with the alternative, the reason, and the reversal cost.
 > Row #436 starts this file; older decisions live in the operations tree.
 
+## 2026-12-20 — intel402 certificate routes are paid-only; the free door is the keyed ask (#1731)
+
+**Decided:** `INTEL402_FREE_MODE = "0"` in `apps/hosted/wrangler.toml`, ending the 2026-12-03 free preview on the three certificate routes (`POST /v1/intel402/seller`, `/category`, `/cost`). An unpaid call answers `402` with a `PAYMENT-REQUIRED` challenge at $0.02 / $0.03 / $0.01. The free door is the keyed `POST /v1/intel402/ask` (free `psk_` API key, 1,000 calls per day per key account per Worker instance, labelled `x-intel402-mode: free`). The preview middleware stays behind the env switch so a reversal does not reconstruct a paywall, and `scripts/check-intel402-site.mjs` fails if the switch is on while the pricing page says there is no free tier. The landers say the routes are live and paid, with no stale "when live" or "0 external callers · as of 2026-11-29" lines. **Alternative:** keep a 1-per-IP/day preview on the certificate routes; rejected because the plan's first move is to stop giving the paid answer away and the keyed ask already serves the trial. **Reversal cost:** set `INTEL402_FREE_MODE = "1"` and restore the preview copy (under an hour, one env var and the site check names the mismatch). **Revisit if:** the first-paid-call review says the certificate needs a free sample to convert; the keyed ask is the first place to add it.
+
 ## 2026-12-15 — mint402 records a self-declared wallet at mint, and stops only illegal content (#1258)
 
 **Decided:** every mint requires an explicit acceptance of the versioned mint402 terms, a 0x wallet address and the

@@ -41,18 +41,18 @@
 <section class="page-head">
   <p class="eyebrow">Quickstart</p>
   <h1>How to call it, and what works today.</h1>
-  <p class="lead">One HTTP request per answer. A free preview answers 20 calls per day per IP without a key; past that the same route asks for an x402 payment. This page shows both against the real host.</p>
+  <p class="lead">One HTTP request per answer. An unpaid call to a certificate route gets the <code>402</code> challenge; sign it and retry for the answer. A separate keyed ask is free with a <code>psk_</code> API key.</p>
 </section>
 
 <div class="warn-note">
-  <p><strong>Current status: live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. A call with no payment header gets up to 20 free preview answers per day per IP, labelled <code>x-intel402-mode: free</code>; after the cap an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid retry returns the body with a receipt. <a href="/status">Full status</a>.</p>
+  <p><strong>Current status: live.</strong> The three certificate routes are served at <code>https://api.paystage.xyz/v1/intel402</code>. There is no free tier on these routes: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid retry returns the body with a receipt. The free door is the keyed <code>POST /v1/intel402/ask</code> with a free <code>psk_</code> key, labelled <code>x-intel402-mode: free</code>. <a href="/status">Full status</a>.</p>
 </div>
 
 <h2>For an agent</h2>
 <ol>
   <li>Read <a href="/llms.txt">/llms.txt</a> first. It lists the three routes with prices inline.</li>
   <li>Pick one route: <a href="/seller">seller</a> $0.02, <a href="/category">category</a> $0.03, <a href="/cost">cost</a> $0.01.</li>
-  <li>Call it. With no payment header you get a free preview answer (up to 20 calls per day per IP) with <code>x-intel402-mode: free</code>; after the cap the same call returns <code>402</code> with <code>PAYMENT-REQUIRED</code>: the price, the payee and the network.</li>
+  <li>Call it. With no payment header it returns <code>402</code> with <code>PAYMENT-REQUIRED</code>: the price, the payee and the network.</li>
   <li>Sign an EIP-3009 <code>TransferWithAuthorization</code> from a wallet that holds USDC on Base only (eip155:8453).</li>
   <li>Retry with <code>PAYMENT-SIGNATURE</code>. Read the answer, and read <code>PAYMENT-RESPONSE</code> for the settlement.</li>
 </ol>
@@ -67,7 +67,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>category?c=search"   
 curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.com&amp;calls=100"  # $0.01</code></div>
 
 <h2>For a person</h2>
-<p>You need <code>curl</code>; a wallet that can sign EIP-3009 is only needed once the free preview cap is spent. There is no dashboard, no key to create and no account to sign up for. <a href="/pricing">The three tiers and their limits</a>.</p>
+<p>You need <code>curl</code> and a wallet that can sign EIP-3009 for a paid certificate. There is no dashboard and no account to sign up for. If you want a free natural-language answer first, <code>POST /v1/intel402/ask</code> takes a free <code>psk_</code> API key. <a href="/pricing">Pricing and limits</a>.</p>
 <p>If you only want to see what the answers look like, read <a href="/seller">/seller</a>, <a href="/category">/category</a> and <a href="/cost">/cost</a> for the body shape, or call the route with <code>curl</code> and read the 402 before paying anything.</p>
 
 <h2>What works today</h2>
@@ -77,11 +77,12 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.co
   <tbody>
     <tr><td data-label="Surface">The static pages</td><td data-label="Status">Static HTML</td><td data-label="What you get">The copy, prices and request/response shapes on this site.</td></tr>
     <tr><td data-label="Surface"><code>/llms.txt</code></td><td data-label="Status">Static text</td><td data-label="What you get">The route list and prices for an agent.</td></tr>
-    <tr><td data-label="Surface"><code>POST /v1/intel402/seller</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">A free preview answer up to 20 calls/day per IP, then a 402 challenge; the certificate body paid.</td></tr>
-    <tr><td data-label="Surface"><code>POST /v1/intel402/category</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">A free preview answer up to 20 calls/day per IP, then a 402 challenge; the category body paid.</td></tr>
-    <tr><td data-label="Surface"><code>POST /v1/intel402/cost</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">A free preview answer up to 20 calls/day per IP, then a 402 challenge; the cost body paid.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/seller</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">An unpaid call gets a 402 challenge; a paid call returns the certificate body.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/category</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">An unpaid call gets a 402 challenge; a paid call returns the category body.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/cost</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">An unpaid call gets a 402 challenge; a paid call returns the cost body.</td></tr>
+    <tr><td data-label="Surface"><code>POST /v1/intel402/ask</code></td><td data-label="Status"><strong>Live</strong></td><td data-label="What you get">A keyed natural-language answer, free with a <code>psk_</code> API key, labelled <code>x-intel402-mode: free</code>.</td></tr>
     <tr><td data-label="Surface">Payments</td><td data-label="Status">Open</td><td data-label="What you get">USDC on Base only (eip155:8453) via x402; the 402 challenge carries the price, payee and network.</td></tr>
-    <tr><td data-label="Surface">Free key (300 calls/month, no payment method)</td><td data-label="Status">Planned, not yet open</td><td data-label="What you get">No key can be issued yet; the free preview is the only free tier live today.</td></tr>  </tbody>
+    <tr><td data-label="Surface">Free key (300 calls/month, no payment method)</td><td data-label="Status">Planned, not yet open</td><td data-label="What you get">No key can be issued for this tier yet.</td></tr>  </tbody>
 </table>
 </div>
 
@@ -92,7 +93,7 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.co
   <li>nothing else: no account, no API key, no email address.</li>
 </ul>
 
-<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The routes are live at the host above; this line changes when the number does, in both directions.</p></div>
+<div class="note"><p><strong>Honesty strip:</strong> The certificate routes are live and paid; the free door is the keyed ask. External callers are counted from settled payments, and the line changes when the number does, in both directions.</p></div>
 </main>
 <footer class="site-footer">
   <div class="wrap footer-grid">
