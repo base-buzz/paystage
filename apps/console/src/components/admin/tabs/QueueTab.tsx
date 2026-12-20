@@ -3,6 +3,7 @@ import { AbsenceBanner, AdminTable, Cell, EnumChip, Figure, FigureGrid, Panel, P
 import type { OverviewWindow } from "@/lib/admin-overview";
 import { formatNzt } from "@/lib/admin-format";
 import { loopFailureSentence, readQueue, type QueueData } from "@/lib/admin-queue";
+import { formatLaneAge, lanesFailureSentence, lanesSummaryLine } from "@/lib/admin-lanes";
 import { adminFixtureMode, fixtureQueue } from "@/lib/admin-fixtures";
 
 /**
@@ -46,14 +47,21 @@ export function queueBanners(data: QueueData): TabBanner[] {
       what: `${BACKLOG_FAILURE[data.backlog.state] ?? BACKLOG_FAILURE.unreachable}. Blocked by gate and the five oldest claimable rows would be filled from it.`,
     });
   }
+  if (data.lanes.state !== "ok") {
+    banners.push({
+      source: "Lanes · loop_lanes view over loop.items",
+      what: `${lanesFailureSentence(data.lanes.state)}. The taken rows (id, title, repo, lane, age, lease) would be listed from it.`,
+    });
+  }
   return banners;
 }
 
 export function QueueView({ data }: { data: QueueData }) {
-  const { telemetry, backlog, window } = data;
+  const { telemetry, backlog, lanes, window } = data;
   const banners = queueBanners(data);
   const loopOk = telemetry.state === "ok";
   const backlogOk = backlog.state === "ok";
+  const lanesOk = lanes.state === "ok" && lanes.summary !== null;
   const openTotal = loopOk ? telemetry.byState.reduce((sum, row) => sum + row.count, 0) : null;
 
   return (
@@ -61,6 +69,43 @@ export function QueueView({ data }: { data: QueueData }) {
       {banners.map((banner) => (
         <AbsenceBanner key={banner.source} source={banner.source} what={banner.what} />
       ))}
+
+      {lanesOk && lanes.summary !== null && (
+        <Panel
+          id="queue-lanes"
+          title="Lanes"
+          meaning="Every loop row currently taken: which lane holds it, on which repo, for how long and whether its lease is still alive."
+          source="loop_lanes · public view over loop.items · state=taken"
+          meta={{ asOf: data.readAt, window, n: lanes.rows.length, nLabel: "taken rows" }}
+          note="A lease is live while lease_expires_at is in the future and stale once it has passed; a row with no lease date is unknown. The view is applied by the Master (apps/console/sql/loop_lanes.sql)."
+        >
+          <p className="admin-meta" style={{ margin: "0 0 8px" }} data-lanes-summary>
+            {lanesSummaryLine(lanes.summary)}
+          </p>
+          {lanes.rows.length === 0 ? (
+            <p className="admin-meta" style={{ margin: 0 }}>
+              no loop row is taken
+            </p>
+          ) : (
+            <AdminTable head={["Row", "Lane", "Repo", "Taken", "Age", "Lease"]}>
+              {lanes.rows.map((row) => (
+                <tr key={row.id}>
+                  <TextCell label="Row" value={`#${row.id}`} title={row.title} />
+                  <TextCell label="Lane" value={row.lane} title={row.session ?? "no session recorded"} />
+                  <TextCell label="Repo" value={row.repo ?? "—"} />
+                  <TextCell label="Taken" value={formatNzt(row.takenAt)} />
+                  <TextCell label="Age" value={formatLaneAge(row.ageMinutes)} />
+                  <TextCell
+                    label="Lease"
+                    value={row.lease === "unknown" ? "unknown" : `${row.lease} (${row.lease === "live" ? "in" : "expired"} ${Math.abs(row.leaseMinutes ?? 0)}m)`}
+                    title={row.leaseExpiresAt ? `expires ${row.leaseExpiresAt}` : "no lease date"}
+                  />
+                </tr>
+              ))}
+            </AdminTable>
+          )}
+        </Panel>
+      )}
 
       <PanelGrid>
         {loopOk && (
