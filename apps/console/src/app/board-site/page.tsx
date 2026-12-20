@@ -10,6 +10,7 @@ import {
   Ticker,
 } from "@/components/board-site/BoardSections";
 import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
+import { StellarReceiptsPanel } from "@/components/board-site/StellarReceiptsPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
@@ -189,6 +190,7 @@ export default async function BoardSiteHome({
       {tab === "market" ? (
         <>
           <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
+          <StellarReceiptsPanel market={market} />
           <DiscoveryIndexPanel />
           <MarketRankings />
           <MarketShapeCurve />

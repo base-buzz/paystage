@@ -1,0 +1,597 @@
+{
+  "schema": "stellar-receipts/1",
+  "measuredOn": "2026-12-18",
+  "readAt": "2026-12-18T05:32:06.489Z",
+  "network": "stellar:pubnet",
+  "source": "Horizon pubnet accounts + all /payments pages; payment ops plus invoke_host_function asset_balance_changes (SAC transfers)",
+  "sourceFile": "docs/research/r581-stellar-horizon-2026-12-18.json",
+  "researchFile": "docs/research/r581-all-11-stellar-payees-have-received-stellar-usdc-1278-transfers-19-usdc-over-up-to-nine-months-two-senders-drive-two-thirds-and-dermis-testnet-first-is-april-testing.md",
+  "usdcIssuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  "usdcSac": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+  "method": "Counted per payee from Horizon pubnet /accounts/{id}/payments (all pages): a classic payment or path-payment op moving USDC to the payee, or an invoke_host_function asset_balance_changes entry of type transfer with USDC to the payee. Not every transfer is one 402 price.",
+  "totals": {
+    "transfers": 1278,
+    "usdc": "19.1731566",
+    "usdcDisplay": "19.17",
+    "distinctSenders": 30,
+    "payees": 11,
+    "from": "2026-03-31",
+    "to": "2026-12-18"
+  },
+  "methods": {
+    "invokeHostFunction": 1195,
+    "classicPayment": 80,
+    "classicPathPayment": 3
+  },
+  "classicOnly": {
+    "transfers": 80,
+    "usdc": "3.1733477",
+    "distinctSenders": 6,
+    "payeesWithUsdc": 5,
+    "payeesZero": 6,
+    "zeroPayees": [
+      "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI",
+      "GD6AWK4HTMG3FHNTXRFI2GZC2AQQCNQRFBMS5RXWYIJTEX2RR7GOYSAH",
+      "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY",
+      "GAS2NOWYPWAJII3OXJI7IMFJDTWCWPIFL6UZ42ZBNFUNCNM5BA2DNYFV",
+      "GAROVY3KM7MSM44NXTWXQPHBGJAVX3JXT3Q3M43NGMJNSS2DPAYWMOIV"
+    ],
+    "note": "R581's summary said 0 classic USDC payments on 9 of 11 payees; the R581 JSON itself carries 80 classic payment ops on 5 payees (agentpay.tools 72, app.heinrichstech.com 5, api.lumitrades.io 1, presign-guard.fizzl.eu 1, helprentdanang.com 1), so the measured zero count is 6 of 11. A classic payment-only reader still misses 1,195 of 1,278 transfers.",
+    "perPayee": [
+      {
+        "payee": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+        "hosts": [
+          "agent402.tools"
+        ],
+        "classicPaymentTransfers": 0,
+        "classicPathPaymentTransfers": 1,
+        "invokeHostFunctionTransfers": 741
+      },
+      {
+        "payee": "GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI",
+        "hosts": [
+          "api.chainmarket-api.workers.dev",
+          "api.companyrecords-api.workers.dev",
+          "api.fadeandco.workers.dev",
+          "api.jobsproperty-api.workers.dev",
+          "api.healthtravel-api.workers.dev",
+          "api.shopsocial-api.workers.dev",
+          "api.webintel-api.workers.dev",
+          "api.tradeenergy-api.workers.dev",
+          "api.sitecheck-api.workers.dev"
+        ],
+        "classicPaymentTransfers": 0,
+        "classicPathPaymentTransfers": 0,
+        "invokeHostFunctionTransfers": 314
+      },
+      {
+        "payee": "GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
+        "hosts": [
+          "agentpay.tools"
+        ],
+        "classicPaymentTransfers": 72,
+        "classicPathPaymentTransfers": 0,
+        "invokeHostFunctionTransfers": 20
+      },
+      {
+        "payee": "GCH2J5UAY24YNKA65MPAATVKWRCZZRZNF3JZKYYS5MIBZPG6U7WJ6CDQ",
+        "hosts": [
+          "presign-guard.fizzl.eu",
+          "x402-doctor.fizzl.eu",
+          "buy.fizzl.eu",
+          "presign-guard.onrender.com",
+          "x402-doctor.onrender.com"
+        ],
+        "classicPaymentTransfers": 1,
+        "classicPathPaymentTransfers": 0,
+        "invokeHostFunctionTransfers": 59
+      },
+      {
+        "payee": "GD6AWK4HTMG3FHNTXRFI2GZC2AQQCNQRFBMS5RXWYIJTEX2RR7GOYSAH",
+        "hosts": [
+          "api.vextorium.com"
+        ],
+        "classicPaymentTransfers": 0,
+        "classicPathPaymentTransfers": 1,
+        "invokeHostFunctionTransfers": 20
+      },
+      {
+        "payee": "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY",
+        "hosts": [
+          "dermi-znuq.onrender.com"
+        ],
+        "classicPaymentTransfers": 0,
+        "classicPathPaymentTransfers": 0,
+        "invokeHostFunctionTransfers": 12
+      },
+      {
+        "payee": "GAS2NOWYPWAJII3OXJI7IMFJDTWCWPIFL6UZ42ZBNFUNCNM5BA2DNYFV",
+        "hosts": [
+          "reel24-web-792007954609.us-central1.run.app"
+        ],
+        "classicPaymentTransfers": 0,
+        "classicPathPaymentTransfers": 0,
+        "invokeHostFunctionTransfers": 10
+      },
+      {
+        "payee": "GB3XVWOCLA6XERF4AXOW5UV6Z534CGP2KFUPNYSXCNNVA57PWAMWYJP7",
+        "hosts": [
+          "helprentdanang.com"
+        ],
+        "classicPaymentTransfers": 1,
+        "classicPathPaymentTransfers": 0,
+        "invokeHostFunctionTransfers": 8
+      },
+      {
+        "payee": "GAROVY3KM7MSM44NXTWXQPHBGJAVX3JXT3Q3M43NGMJNSS2DPAYWMOIV",
+        "hosts": [
+          "api.agentweather.io"
+        ],
+        "classicPaymentTransfers": 0,
+        "classicPathPaymentTransfers": 1,
+        "invokeHostFunctionTransfers": 8
+      },
+      {
+        "payee": "GCB5WZT5VCBBATGMQMTB6TLUXD6KQC6N5ITRWK3CCP4J3YOCE45FA2GO",
+        "hosts": [
+          "app.heinrichstech.com"
+        ],
+        "classicPaymentTransfers": 5,
+        "classicPathPaymentTransfers": 0,
+        "invokeHostFunctionTransfers": 0
+      },
+      {
+        "payee": "GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L",
+        "hosts": [
+          "api.lumitrades.io"
+        ],
+        "classicPaymentTransfers": 1,
+        "classicPathPaymentTransfers": 0,
+        "invokeHostFunctionTransfers": 3
+      }
+    ]
+  },
+  "dominantSenders": [
+    {
+      "address": "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
+      "shortAddress": "GCEOU7BS…",
+      "transfers": 494,
+      "usdc": "4.998",
+      "usdcDisplay": "4.9980",
+      "payees": 8,
+      "name": "vet402 observatory",
+      "kind": "monitor",
+      "label": "vet402 observatory (monitor)",
+      "source": "AgentPay MONITOR_ADDRESSES; vet402 methodology/state (R597, 2026-12-18)"
+    },
+    {
+      "address": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+      "shortAddress": "GBA2DDJ4…",
+      "transfers": 353,
+      "usdc": "0.52",
+      "usdcDisplay": "0.5200",
+      "payees": 1,
+      "name": "Agent402 test payer",
+      "kind": "self-test",
+      "label": "Agent402 test payer (self-test)",
+      "source": "Agent402 OUR_STELLAR_WALLETS / scripts/test-payer.js (R597, 2026-12-18)"
+    }
+  ],
+  "topTwoSharePct": 66.3,
+  "monitorClass": {
+    "label": "monitor/test class",
+    "note": "The six largest Stellar senders are monitors, self-tests or integration tests (R597, 2026-12-18), recorded as a class and never summed into external demand.",
+    "wallets": [
+      {
+        "address": "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
+        "shortAddress": "GCEOU7BS…",
+        "name": "vet402 observatory",
+        "kind": "monitor",
+        "label": "vet402 observatory (monitor)",
+        "source": "AgentPay MONITOR_ADDRESSES; vet402 methodology/state (R597, 2026-12-18)",
+        "transfers": 494,
+        "usdc": "4.998",
+        "usdcDisplay": "4.9980",
+        "payees": 8
+      },
+      {
+        "address": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+        "shortAddress": "GBA2DDJ4…",
+        "name": "Agent402 test payer",
+        "kind": "self-test",
+        "label": "Agent402 test payer (self-test)",
+        "source": "Agent402 OUR_STELLAR_WALLETS / scripts/test-payer.js (R597, 2026-12-18)",
+        "transfers": 353,
+        "usdc": "0.52",
+        "usdcDisplay": "0.5200",
+        "payees": 1
+      },
+      {
+        "address": "GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L",
+        "shortAddress": "GCKTH26V…",
+        "name": "Lumi Trades",
+        "kind": "monitor",
+        "label": "Lumi Trades (monitor)",
+        "source": "Lumi /v1/check/wallets stellar:pubnet and api.lumitrades.io payee (R597, 2026-12-18)",
+        "transfers": 184,
+        "usdc": "0.797",
+        "usdcDisplay": "0.7970",
+        "payees": 8
+      },
+      {
+        "address": "GA5WN2JBYTPARINB7YCAVGBHPV65475GY37DN7VDKU2VXYSY6MQAIUA3",
+        "shortAddress": "GA5WN2JB…",
+        "name": "AgentLedger integration test",
+        "kind": "integration-test",
+        "label": "AgentLedger integration test (integration-test)",
+        "source": "nirium-core statsData.ts kind: integration-test (R597, 2026-12-18)",
+        "transfers": 89,
+        "usdc": "0.089",
+        "usdcDisplay": "0.0890",
+        "payees": 1
+      },
+      {
+        "address": "GBCVQCNFWPM3GDO4GPT4YEQ42ZHPY67QTJA3WN5ERQIKQDXKBX62SLNJ",
+        "shortAddress": "GBCVQCNF…",
+        "name": "AgentPay test agent",
+        "kind": "self-test",
+        "label": "AgentPay test agent (self-test)",
+        "source": "AgentPay registry.py 'Stellar test agent (mainnet)' (R597, 2026-12-18)",
+        "transfers": 48,
+        "usdc": "0.159",
+        "usdcDisplay": "0.1590",
+        "payees": 1
+      },
+      {
+        "address": "GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
+        "shortAddress": "GB7THTEV…",
+        "name": "AgentPay gateway",
+        "kind": "self-test",
+        "label": "AgentPay gateway (self-test)",
+        "source": "AgentPay registry.py 'Stellar gateway (mainnet)' (R597, 2026-12-18)",
+        "transfers": 29,
+        "usdc": "0.0476",
+        "usdcDisplay": "0.0476",
+        "payees": 1
+      }
+    ],
+    "topSix": {
+      "wallets": 6,
+      "transfers": 1197,
+      "usdc": "6.6106",
+      "usdcDisplay": "6.6106",
+      "transferSharePct": 93.7,
+      "usdcSharePct": 34.5,
+      "ofTransfers": 1278,
+      "ofUsdc": "19.1732"
+    },
+    "otherSenders": {
+      "label": "other senders",
+      "wallets": 24,
+      "transfers": 81,
+      "usdc": "12.5625566",
+      "usdcDisplay": "12.5626",
+      "transferSharePct": 6.3,
+      "usdcSharePct": 65.5,
+      "ofTransfers": 1278,
+      "ofUsdc": "19.1732"
+    }
+  },
+  "residualSplit": {
+    "label": "residual split",
+    "note": "The 81 transfers / 12.5626 USDC residual (other senders) is not demand. Classified by Horizon operation `via` and amount vs the payee's listed Stellar price in docs/state/host-accepts-2026-12-18.json (R612, 2026-12-18); self = sender equals recipient payee. No refunds appear in the inbound data: a refund would be outbound from the payee.",
+    "priceSourceFile": "docs/state/host-accepts-2026-12-18.json",
+    "classifiedFile": "docs/research/r612-classified-2026-12-18.json",
+    "researchFile": "docs/research/r612-the-residual-81-stellar-transfers-26-are-invoke-at-a-listed-price-0-132-usdc-44-invoke-not-at-list-or-self-and-11-classic-payments.md",
+    "listedPayees": 11,
+    "noRefunds": true,
+    "refundsNote": "No refunds appear in the inbound data; a refund would be outbound from the payee.",
+    "total": {
+      "transfers": 81,
+      "usdc": "12.5625566",
+      "usdcDisplay": "12.5626"
+    },
+    "classes": [
+      {
+        "key": "invokeListedExternal",
+        "label": "invoke at a listed price",
+        "transfers": 26,
+        "usdc": "0.132",
+        "usdcDisplay": "0.132"
+      },
+      {
+        "key": "invokeNotListed",
+        "label": "invoke not at list",
+        "transfers": 40,
+        "usdc": "7.0649006",
+        "usdcDisplay": "7.065"
+      },
+      {
+        "key": "invokeListedSelf",
+        "label": "invoke self",
+        "transfers": 4,
+        "usdc": "0.013",
+        "usdcDisplay": "0.013"
+      },
+      {
+        "key": "classicExternal",
+        "label": "classic external",
+        "transfers": 7,
+        "usdc": "2.9167477",
+        "usdcDisplay": "2.917"
+      },
+      {
+        "key": "classicSelf",
+        "label": "classic self",
+        "transfers": 4,
+        "usdc": "2.4359083",
+        "usdcDisplay": "2.436"
+      }
+    ]
+  },
+  "notAtListSplit": {
+    "label": "invoke not at list split",
+    "note": "The 40 invoke transfers not at a listed price (R626, 2026-12-19): 9 / 4.010 USDC match the observatory page price where the page and the 402 accept disagree (reel24-web-792007954609.us-central1.run.app 8 × page $0.50 vs accept $19.99; helprentdanang.com 1 × page $0.01 vs accept $0.25), and 31 / 3.055 USDC match no price we hold (funding/undetermined; 7 of the 8 unlabelled single-seller wallets); the at-listed-price external invokes stay 26 / 0.132 USDC.",
+    "acceptPriceSourceFile": "docs/state/host-accepts-2026-12-18.json",
+    "pagePriceSourceFile": "docs/state/host-sweep-2026-12-19.json",
+    "evidenceFile": "docs/state/r626-stellar-not-at-list-2026-12-19.json",
+    "researchFile": "docs/research/r626-the-40-not-at-list-stellar-invoke-transfers-are-from-8-unlabelled-single-seller-wallets-9-match-a-page-price-the-402-accept-disputes-reel24-0-50-vs-19-99-helprentdanang-0-01-vs-0-25-and-31-match-no-price.md",
+    "classifiedFile": "docs/research/r612-classified-2026-12-18.json",
+    "senders": 8,
+    "senderNote": "8 unlabelled single-seller wallets",
+    "total": {
+      "transfers": 40,
+      "usdc": "7.0649006",
+      "usdcDisplay": "7.065"
+    },
+    "pagePrice": {
+      "key": "invokePagePrice",
+      "label": "invoke at the page price",
+      "transfers": 9,
+      "usdc": "4.01",
+      "usdcDisplay": "4.010",
+      "senders": 2,
+      "sellers": [
+        {
+          "payee": "GAS2NOWYPWAJII3OXJI7IMFJDTWCWPIFL6UZ42ZBNFUNCNM5BA2DNYFV",
+          "host": "reel24-web-792007954609.us-central1.run.app",
+          "hosts": [
+            "reel24-web-792007954609.us-central1.run.app"
+          ],
+          "transfers": 8,
+          "usdc": "4",
+          "usdcDisplay": "4.000",
+          "pagePrice": "0.50",
+          "acceptPrice": "19.99",
+          "acceptPrices": [
+            "19.99"
+          ],
+          "note": "page $0.50 vs accept $19.99"
+        },
+        {
+          "payee": "GB3XVWOCLA6XERF4AXOW5UV6Z534CGP2KFUPNYSXCNNVA57PWAMWYJP7",
+          "host": "helprentdanang.com",
+          "hosts": [
+            "helprentdanang.com"
+          ],
+          "transfers": 1,
+          "usdc": "0.01",
+          "usdcDisplay": "0.010",
+          "pagePrice": "0.01",
+          "acceptPrice": "0.25",
+          "acceptPrices": [
+            "0.25"
+          ],
+          "note": "page $0.01 vs accept $0.25"
+        }
+      ]
+    },
+    "unmatched": {
+      "key": "invokeUnmatched",
+      "label": "funding/undetermined",
+      "transfers": 31,
+      "usdc": "3.0549006",
+      "usdcDisplay": "3.055",
+      "senders": 7,
+      "senderNote": "7 of the 8 unlabelled single-seller wallets"
+    }
+  },
+  "payees": [
+    {
+      "payee": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "hosts": [
+        "agent402.tools"
+      ],
+      "transfers": 742,
+      "usdc": "5.4110197",
+      "usdcDisplay": "5.4110",
+      "senders": 15,
+      "from": "2026-07-04",
+      "to": "2026-12-18",
+      "classicPaymentTransfers": 0,
+      "classicPathPaymentTransfers": 1,
+      "invokeHostFunctionTransfers": 741
+    },
+    {
+      "payee": "GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI",
+      "hosts": [
+        "api.chainmarket-api.workers.dev",
+        "api.companyrecords-api.workers.dev",
+        "api.fadeandco.workers.dev",
+        "api.jobsproperty-api.workers.dev",
+        "api.healthtravel-api.workers.dev",
+        "api.shopsocial-api.workers.dev",
+        "api.webintel-api.workers.dev",
+        "api.tradeenergy-api.workers.dev",
+        "api.sitecheck-api.workers.dev"
+      ],
+      "transfers": 314,
+      "usdc": "1.0063287",
+      "usdcDisplay": "1.0063",
+      "senders": 4,
+      "from": "2026-10-24",
+      "to": "2026-12-16",
+      "classicPaymentTransfers": 0,
+      "classicPathPaymentTransfers": 0,
+      "invokeHostFunctionTransfers": 314
+    },
+    {
+      "payee": "GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
+      "hosts": [
+        "agentpay.tools"
+      ],
+      "transfers": 92,
+      "usdc": "1.3911719",
+      "usdcDisplay": "1.3912",
+      "senders": 5,
+      "from": "2026-03-31",
+      "to": "2026-12-15",
+      "classicPaymentTransfers": 72,
+      "classicPathPaymentTransfers": 0,
+      "invokeHostFunctionTransfers": 20
+    },
+    {
+      "payee": "GCH2J5UAY24YNKA65MPAATVKWRCZZRZNF3JZKYYS5MIBZPG6U7WJ6CDQ",
+      "hosts": [
+        "presign-guard.fizzl.eu",
+        "x402-doctor.fizzl.eu",
+        "buy.fizzl.eu",
+        "presign-guard.onrender.com",
+        "x402-doctor.onrender.com"
+      ],
+      "transfers": 60,
+      "usdc": "1.1912477",
+      "usdcDisplay": "1.1912",
+      "senders": 3,
+      "from": "2026-10-17",
+      "to": "2026-12-17",
+      "classicPaymentTransfers": 1,
+      "classicPathPaymentTransfers": 0,
+      "invokeHostFunctionTransfers": 59
+    },
+    {
+      "payee": "GD6AWK4HTMG3FHNTXRFI2GZC2AQQCNQRFBMS5RXWYIJTEX2RR7GOYSAH",
+      "hosts": [
+        "api.vextorium.com"
+      ],
+      "transfers": 21,
+      "usdc": "1.0955606",
+      "usdcDisplay": "1.0956",
+      "senders": 3,
+      "from": "2026-11-09",
+      "to": "2026-12-14",
+      "classicPaymentTransfers": 0,
+      "classicPathPaymentTransfers": 1,
+      "invokeHostFunctionTransfers": 20
+    },
+    {
+      "payee": "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY",
+      "hosts": [
+        "dermi-znuq.onrender.com"
+      ],
+      "transfers": 12,
+      "usdc": "0.12",
+      "usdcDisplay": "0.1200",
+      "senders": 2,
+      "from": "2026-04-04",
+      "to": "2026-04-15",
+      "classicPaymentTransfers": 0,
+      "classicPathPaymentTransfers": 0,
+      "invokeHostFunctionTransfers": 12
+    },
+    {
+      "payee": "GAS2NOWYPWAJII3OXJI7IMFJDTWCWPIFL6UZ42ZBNFUNCNM5BA2DNYFV",
+      "hosts": [
+        "reel24-web-792007954609.us-central1.run.app"
+      ],
+      "transfers": 10,
+      "usdc": "4.5",
+      "usdcDisplay": "4.5000",
+      "senders": 1,
+      "from": "2026-10-09",
+      "to": "2026-11-02",
+      "classicPaymentTransfers": 0,
+      "classicPathPaymentTransfers": 0,
+      "invokeHostFunctionTransfers": 10
+    },
+    {
+      "payee": "GB3XVWOCLA6XERF4AXOW5UV6Z534CGP2KFUPNYSXCNNVA57PWAMWYJP7",
+      "hosts": [
+        "helprentdanang.com"
+      ],
+      "transfers": 9,
+      "usdc": "1.41",
+      "usdcDisplay": "1.4100",
+      "senders": 5,
+      "from": "2026-09-30",
+      "to": "2026-12-08",
+      "classicPaymentTransfers": 1,
+      "classicPathPaymentTransfers": 0,
+      "invokeHostFunctionTransfers": 8
+    },
+    {
+      "payee": "GAROVY3KM7MSM44NXTWXQPHBGJAVX3JXT3Q3M43NGMJNSS2DPAYWMOIV",
+      "hosts": [
+        "api.agentweather.io"
+      ],
+      "transfers": 9,
+      "usdc": "0.274328",
+      "usdcDisplay": "0.2743",
+      "senders": 4,
+      "from": "2026-11-28",
+      "to": "2026-12-17",
+      "classicPaymentTransfers": 0,
+      "classicPathPaymentTransfers": 1,
+      "invokeHostFunctionTransfers": 8
+    },
+    {
+      "payee": "GCB5WZT5VCBBATGMQMTB6TLUXD6KQC6N5ITRWK3CCP4J3YOCE45FA2GO",
+      "hosts": [
+        "app.heinrichstech.com"
+      ],
+      "transfers": 5,
+      "usdc": "0.0005",
+      "usdcDisplay": "0.0005",
+      "senders": 1,
+      "from": "2026-05-13",
+      "to": "2026-05-13",
+      "classicPaymentTransfers": 5,
+      "classicPathPaymentTransfers": 0,
+      "invokeHostFunctionTransfers": 0
+    },
+    {
+      "payee": "GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L",
+      "hosts": [
+        "api.lumitrades.io"
+      ],
+      "transfers": 4,
+      "usdc": "2.773",
+      "usdcDisplay": "2.7730",
+      "senders": 3,
+      "from": "2026-10-23",
+      "to": "2026-12-11",
+      "classicPaymentTransfers": 1,
+      "classicPathPaymentTransfers": 0,
+      "invokeHostFunctionTransfers": 3
+    }
+  ],
+  "copy": {
+    "headline": "Stellar is used but early: 1,278 transfers / 19.17 USDC across 11 payees to 2026-12-18",
+    "label": "USDC receipts on Stellar, not a paid-call count",
+    "shortLabel": "receipts, not paid calls",
+    "dominantSendersSentence": "Two senders drive 66.3% of transfers: vet402 observatory (monitor), 494 transfers / 4.9980 USDC to 8 payees and Agent402 test payer (self-test), 353 transfers / 0.5200 USDC to 1 payee.",
+    "monitorClassSentence": "The six largest Stellar senders are monitors or tests: vet402 observatory (monitor, 494 transfers / 4.9980 USDC); Agent402 test payer (self-test, 353 transfers / 0.5200 USDC); Lumi Trades (monitor, 184 transfers / 0.7970 USDC); AgentLedger integration test (integration-test, 89 transfers / 0.0890 USDC); AgentPay test agent (self-test, 48 transfers / 0.1590 USDC); AgentPay gateway (self-test, 29 transfers / 0.0476 USDC) — together 1,197 of 1,278 transfers (93.7%) and 6.6106 of 19.1732 USDC (34.5%).",
+    "demandCaveat": "The 1,278 transfers / 19.17 USDC total is not demand without the monitor class: 1,197 of 1,278 transfers (93.7%) and 6.6106 of 19.1732 USDC (34.5%) come from the six monitor/test wallets.",
+    "otherSendersSentence": "Other senders — the 24 wallets outside the monitor class — account for the residual 81 transfers / 12.5626 USDC (6.3% of transfers, 65.5% of USDC); the residual is not demand and no refunds appear in the inbound data.",
+    "residualSplitSentence": "Residual split by Horizon operation and the payee's listed Stellar price.",
+    "notAtListSplitSentence": "Keeping the at-listed-price external figure at 26 / 0.132 USDC: of the 40 invoke transfers not at a listed price from 8 unlabelled single-seller wallets, 9 / 4.010 USDC were paid at the observatory page price where the page and the 402 accept disagree (each seller annotated page $X vs accept $Y), and 31 / 3.055 USDC are funding/undetermined (7 of the 8 unlabelled single-seller wallets).",
+    "classicOnlySentence": "A classic payment-only reader returns 0 USDC for 6 of 11 payees: 1,195 of 1,278 transfers are Soroban invoke_host_function SAC transfers read from Horizon asset_balance_changes, not classic payment operations.",
+    "baseBeside": "Base mainnet USDC demand is our existing 7-day index; Stellar receipts are a separate measure and are not summed into it."
+  },
+  "evidence": {
+    "horizon": "https://horizon.stellar.org",
+    "sourceFile": "docs/research/r581-stellar-horizon-2026-12-18.json",
+    "researchFile": "docs/research/r581-all-11-stellar-payees-have-received-stellar-usdc-1278-transfers-19-usdc-over-up-to-nine-months-two-senders-drive-two-thirds-and-dermis-testnet-first-is-april-testing.md"
+  }
+}
