@@ -30,7 +30,7 @@ Probed 2026-12-20 (artefacts in the lane's `artefacts/aws-reads/`):
 | `api.intel402.xyz` | 000 — no host |
 | `api.vouchguard.app` | 000 — no host |
 
-So the only x402 endpoint URL is `api.paystage.xyz`; intel402's paid routes are under its `/v1/intel402` prefix and vouchguard's verification reads `api.paystation…`-side routes too. Neither property has an x402 endpoint host of its own, so neither needs a second product today.
+So the only x402 endpoint URL is `api.paystage.xyz`: intel402's `llms.txt` says *"Live: the three routes are served at https://api.paystage.xyz/v1/intel402"*, and vouchguard.app's `/.well-known/vouchguard.json` names `api.paystage.xyz` as an approved payee with `verify.api` on the same host. Neither property has an x402 endpoint host of its own, so neither needs a second product today.
 
 ## Why this repo changes nothing
 
