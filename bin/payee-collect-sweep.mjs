@@ -11,16 +11,18 @@
  * the universe; the clean pass is the instrument. `--require-clean-pass` makes a missing/behind
  * clean pass fail closed instead of silently collecting a stale list.
  *
- * Non-EVM payees (Solana/other) are part of the recorded universe and are labelled
- * `skipped_non_evm` in the report because this collector's chain readers are Base EVM only. They are
- * never silently dropped.
+ * Non-EVM payees (Solana/Stellar) are part of the recorded universe. Since #1734 they are collected
+ * too, by `bin/payee-collect-non-evm.mjs`: one serialised, paced run over the whole non-EVM subset
+ * (the public Solana RPC 429s under concurrency), writing the same `payee_observations` rows under
+ * `solana-rpc` / `stellar-horizon` source names. `--skip-non-evm` keeps the old EVM-only behaviour and
+ * labels them `skipped_non_evm` in the report. They are never silently dropped.
  *
  * Reads the address set, invokes `bin/payee-collect.mjs` for each EVM address with bounded
  * concurrency, and — with `--ingest` — writes rows carrying `observed_at` to `payee_observations`.
  * The store-level `last_collected_at` is the newest `observed_at` across those rows; this script
  * does not invent a second clock.
  *
- * A run is successful only when every EVM address produced observations and, with `--ingest`, every
+ * A run is successful only when every address produced observations and, with `--ingest`, every
  * ingest was accepted. A partial run exits 1 and names each failed address; it never reports a
  * partial sweep as complete.
  *
@@ -82,15 +84,19 @@ export function parseSweepArgs(argv = process.argv.slice(2)) {
     requireCleanPass: argv.includes("--require-clean-pass"),
     checkInput: argv.includes("--check-input"),
     json: argv.includes("--json"),
+    skipNonEvm: argv.includes("--skip-non-evm"),
     addresses: argValue("--addresses", "docs/state/payee-collection.json"),
     cleanPassDir: argValue("--clean-pass-dir", "docs/research"),
     dailySweepDir: argValue("--daily-sweep-dir", "docs/state"),
     collector: argValue("--collector", "bin/payee-collect.mjs"),
+    nonEvmCollector: argValue("--non-evm-collector", "bin/payee-collect-non-evm.mjs"),
     out: argValue("--out"),
     concurrency: numberArg("--concurrency", 4, { min: 1 }),
     limit: numberArg("--limit", null, { min: 1 }),
     offset: numberArg("--offset", 0, { min: 0 }),
     timeoutMs: numberArg("--timeout-ms", 180_000, { min: 1 }),
+    nonEvmIntervalMs: numberArg("--non-evm-interval-ms", 1_000, { min: 0 }),
+    nonEvmTimeoutMs: numberArg("--non-evm-timeout-ms", 1_800_000, { min: 1 }),
   };
 }
 
@@ -565,8 +571,52 @@ function runCollector({ repoRoot, collector, address, ingest, timeoutMs }) {
   });
 }
 
-async function mapLimit(items, limit, worker, onResult) {
-  const results = new Array(items.length);
+/**
+ * Run the non-EVM collector once over every Solana/Stellar address.
+ *
+ * One process, not one per address, on purpose: the public Solana RPC 429s under concurrency
+ * (measured 2026-12-20), so the collector serialises its own requests and paces them with
+ * `--interval-ms`. Spawning 107 collectors in parallel is exactly the load that gets throttled.
+ * The child prints one summary line per payee; the count of `observed`/`unknown` lines is what the
+ * sweep reports, and its exit code decides success.
+ */
+function runNonEvmCollector({ repoRoot, collector, addresses, ingest, intervalMs, timeoutMs }) {
+  if (addresses.length === 0) return Promise.resolve({ addresses: [], ok: true, code: 0, timedOut: false, stdout: "", stderr: "", observed: 0, unknown: 0, ingested: 0 });
+  const collectorPath = isAbsolute(collector) ? collector : resolve(repoRoot, collector);
+  const args = [collectorPath, "--interval-ms", String(intervalMs)];
+  for (const address of addresses) args.push("--address", address);
+  if (ingest) args.push("--ingest");
+  return new Promise((resolvePromise) => {
+    const child = spawn(process.execPath, args, { cwd: repoRoot, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+      setTimeout(() => child.kill("SIGKILL"), 2_000).unref();
+    }, timeoutMs);
+    child.stdout.on("data", (chunk) => {
+      if (stdout.length < 64_000) stdout += String(chunk);
+    });
+    child.stderr.on("data", (chunk) => {
+      if (stderr.length < 8_000) stderr += String(chunk);
+    });
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      resolvePromise({ addresses, ok: false, code: null, timedOut, stdout, stderr: `${stderr}${error.message}`, observed: 0, unknown: addresses.length, ingested: 0 });
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      const observed = (stdout.match(/\| observed \|/g) ?? []).length;
+      const unknown = (stdout.match(/\| unknown \|/g) ?? []).length;
+      const ingested = Number(/ingested\s+(\d+)\s+observation row/.exec(stdout)?.[1] ?? 0);
+      resolvePromise({ addresses, ok: code === 0 && !timedOut, code, timedOut, stdout, stderr, observed, unknown, ingested });
+    });
+  });
+}
+
+async function mapLimit(items, limit, worker, onResult) {  const results = new Array(items.length);
   let next = 0;
   let completed = 0;
   async function lane() {
@@ -637,8 +687,10 @@ export async function runSweep(options, deps = {}) {
   const startedAt = new Date().toISOString();
   const input = resolved.input;
   const census = resolved.census;
+  const nonEvmPlanned = options.skipNonEvm ? 0 : nonEvmAddresses.length;
   log(
-    `payee-collect-sweep: ${evmAddresses.length} EVM collected / ${nonEvmAddresses.length} non-EVM skipped ` +
+    `payee-collect-sweep: ${evmAddresses.length} EVM collected / ${nonEvmAddresses.length} non-EVM ` +
+      `${options.skipNonEvm ? "skipped (--skip-non-evm)" : `${nonEvmPlanned} collected by the paced non-EVM collector`} ` +
       `(universe ${payees.length}${census ? ` · census ${census.file} +${census.additions_beyond_clean_pass} (${census.evm_additions_beyond_clean_pass} EVM / ${census.non_evm_additions_beyond_clean_pass} non-EVM)` : ""}` +
       `${input ? ` · input ${input.kind} ${input.file} date=${input.date} sha256=${input.sha256}` : ` · state file only ${options.addresses}`} · ` +
       `ingest=${options.ingest} · concurrency=${options.concurrency} · ` +
@@ -668,6 +720,20 @@ export async function runSweep(options, deps = {}) {
       }
     },
   );
+  const nonEvm = await runNonEvmCollector({
+    repoRoot,
+    collector: options.nonEvmCollector ?? "bin/payee-collect-non-evm.mjs",
+    addresses: nonEvmPlanned === 0 ? [] : nonEvmAddresses,
+    ingest: options.ingest,
+    intervalMs: options.nonEvmIntervalMs ?? 1_000,
+    timeoutMs: options.nonEvmTimeoutMs ?? 1_800_000,
+  });
+  if (nonEvmPlanned > 0) {
+    log(
+      `payee-collect-sweep: non-EVM ${nonEvm.ok ? "collected" : "FAILED"} exit=${nonEvm.code ?? "spawn"}${nonEvm.timedOut ? " (timeout)" : ""} ` +
+        `· ${nonEvm.observed} observed · ${nonEvm.unknown} unknown · ${nonEvm.ingested} row(s) ingested`,
+    );
+  }
   const failures = results
     .filter((r) => !r.ok)
     .map((r) => ({
@@ -677,7 +743,18 @@ export async function runSweep(options, deps = {}) {
       stderr: r.stderr.trim().slice(-600),
       stdout: r.stdout.trim().slice(-600),
     }));
-  const ingestedRows = results.reduce((sum, r) => sum + (r.ok ? r.ingested ?? 0 : 0), 0);
+  const nonEvmFailure = nonEvm.ok
+    ? null
+    : {
+        addresses: nonEvm.addresses.length,
+        exit_code: nonEvm.code,
+        timed_out: nonEvm.timedOut,
+        unknown: nonEvm.unknown,
+        stderr: nonEvm.stderr.trim().slice(-600),
+        stdout: nonEvm.stdout.trim().slice(-600),
+      };
+  const ingestedRows =
+    results.reduce((sum, r) => sum + (r.ok ? r.ingested ?? 0 : 0), 0) + (nonEvm.ok ? nonEvm.ingested : 0);
   const report = {
     schema: "paystage-payee-collection-run/v1",
     started_at: startedAt,
@@ -725,7 +802,8 @@ export async function runSweep(options, deps = {}) {
       total: payees.length,
       selected: all.length,
       selected_evm: evmAddresses.length,
-      selected_non_evm_skipped: nonEvmAddresses.length,
+      selected_non_evm: nonEvmAddresses.length,
+      selected_non_evm_skipped: options.skipNonEvm ? nonEvmAddresses.length : 0,
       offset: options.offset,
       limit: options.limit,
     },
@@ -734,17 +812,26 @@ export async function runSweep(options, deps = {}) {
       evm: payees.filter(isEvmPayee).length,
       non_evm: payees.filter((x) => !isEvmPayee(x)).length,
       evm_collected: evmAddresses.length,
-      non_evm_skipped: nonEvmAddresses.length,
+      non_evm_skipped: options.skipNonEvm ? nonEvmAddresses.length : 0,
       zero_address_excluded: true,
     },
     scope: options.limit == null && options.offset === 0
-      ? (nonEvmAddresses.length === 0 ? "full-universe" : "full-evm-universe-non-evm-skipped")
+      ? (nonEvmAddresses.length === 0 ? "full-universe" : options.skipNonEvm ? "full-evm-universe-non-evm-skipped" : "full-universe")
       : "sample",
-    skipped_non_evm: nonEvmAddresses.map((address) => ({ address, reason: "unsupported_non_evm" })),
+    skipped_non_evm: options.skipNonEvm ? nonEvmAddresses.map((address) => ({ address, reason: "skipped_by_flag" })) : [],
+    non_evm_collection: {
+      ran: nonEvmPlanned > 0,
+      addresses: nonEvm.addresses.length,
+      observed: nonEvm.observed,
+      unknown: nonEvm.unknown,
+      ingested_rows: nonEvm.ok ? nonEvm.ingested : 0,
+      interval_ms: options.nonEvmIntervalMs,
+      failure: nonEvmFailure,
+    },
     ingest: options.ingest,
     attempted: evmAddresses.length,
     succeeded: evmAddresses.length - failures.length,
-    failed: failures.length,
+    failed: failures.length + (nonEvmFailure ? 1 : 0),
     ingested_rows: ingestedRows,
     failures,
   };
@@ -756,10 +843,10 @@ export async function runSweep(options, deps = {}) {
   log(
     `payee-collect-sweep: ${report.succeeded}/${report.attempted} EVM address(es) collected` +
       `${input ? ` · input ${input.date} sha256=${input.sha256}` : ""}` +
-      ` · ${payees.filter(isEvmPayee).length} EVM / ${payees.filter((x) => !isEvmPayee(x)).length} non-EVM skipped` +
+      ` · ${payees.filter(isEvmPayee).length} EVM / ${payees.filter((x) => !isEvmPayee(x)).length} non-EVM` +
+      `${nonEvmPlanned > 0 ? ` (${nonEvm.observed} observed, ${nonEvm.unknown} unknown)` : " skipped"}` +
       `${options.ingest ? `, ${ingestedRows} observation row(s) ingested` : ""}` +
-      `, ${report.failed} failed` +
-      `${nonEvmAddresses.length > 0 ? `, ${nonEvmAddresses.length} non-EVM skipped (labelled)` : ""}`,
+      `, ${report.failed} failed`,
   );
   return report;
 }
@@ -774,13 +861,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   if (options.help) {
     console.log(
-      "usage: payee-collect-sweep.mjs [--ingest] [--require-clean-pass] [--check-input]\\n" +
+      "usage: payee-collect-sweep.mjs [--ingest] [--require-clean-pass] [--check-input] [--skip-non-evm]\\n" +
         "                              [--clean-pass-dir docs/research] [--daily-sweep-dir docs/state]\\n" +
         "                              [--addresses <file>] [--limit N] [--offset N]\\n" +
         "                              [--concurrency N] [--collector <file>] [--out <report.json>]\\n" +
         "  --ingest             POST each address's observations to payee_observations (needs SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)\\n" +
         "  --require-clean-pass fail closed when no newest complete clean pass is present or it is behind the newest daily sweep\\n" +
-        "  --check-input        check only: fail when no clean pass is newer than the latest daily host sweep",
+        "  --check-input        check only: fail when no clean pass is newer than the latest daily host sweep\\n" +
+        "  --skip-non-evm       collect EVM payees only; Solana/Stellar are labelled skipped instead of collected",
     );
     process.exit(0);
   }
