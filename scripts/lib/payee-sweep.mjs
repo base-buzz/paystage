@@ -42,9 +42,10 @@ export const EVM_ADDRESS = /^0x[0-9a-f]{40}$/i;
  * EVM case-only duplicates plus the zero address, which is not a payee.
  */
 export const PAYEE_COUNT_METHOD =
-  "Distinct payees are the union of accepts[].payTo and the top-level payTo: every payTo string in the sweep's " +
-  "own rows is trimmed, EVM-40 addresses are lower-cased so a checksum address and its lower-case form are one " +
-  "payee, and non-EVM addresses keep their published case. The union addition is reported as payToOnly. " +
+  "Distinct payees are case-normalised and are the union of accepts[].payTo and the top-level payTo: every payTo " +
+  "string in the sweep's own rows is trimmed, EVM-40 addresses are lower-cased so a checksum address and its " +
+  "lower-case form are one payee, and non-EVM addresses keep their published case. The union addition is reported " +
+  "as payToOnly. " +
   "Raw payee strings are counted as published and reported beside the distinct-address count; the difference " +
   "is EVM case-only duplicates plus the zero address, which is no payee.";
 
