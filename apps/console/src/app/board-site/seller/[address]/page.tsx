@@ -29,6 +29,7 @@ import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refun
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import {
   classifySharedPayeeAmount,
   formatAttributionCount,
@@ -234,6 +235,9 @@ export default async function SellerPage({ params }: PageProps) {
           )}
         </p>
       </header>
+
+      {seller ? <CertifySellerAction host={seller.host} /> : null}
+
 
       {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
 

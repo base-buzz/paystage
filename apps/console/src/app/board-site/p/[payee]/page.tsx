@@ -10,6 +10,7 @@ import { readPayeeLiveLookup } from "@/lib/payee-live";
 import { heldPayee, shortPayee } from "@/lib/scan";
 import { OperatorClusterCard } from "@/components/board-site/OperatorClusterCard";
 import { operatorClusterForPayee } from "@/lib/operator-labels";
+import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -74,6 +75,13 @@ export default async function PayeePage({ params }: PageProps) {
           The left panel is what we hold; the right panel is a live read of the last blocks, with its own window.
         </p>
       </header>
+
+      {held.hosts.length > 0 ? (
+        held.hosts.slice(0, 5).map((entry) => <CertifySellerAction key={entry.host} host={entry.host} />)
+      ) : (
+        <CertifySellerAction host={null} />
+      )}
+
 
       {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
 

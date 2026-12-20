@@ -51,3 +51,16 @@ export function payerPath(address: string): string {
 export function boardUrl(path: string): string {
   return `${BOARD_SITE.host}${path === "/" ? "/" : path}`;
 }
+
+/**
+ * #1732: the intel402 seller record — the paid call a buyer can make at the moment before paying a seller.
+ * It is a POST of $0.02 in USDC to `api.paystage.xyz`; `intel402.xyz/seller` documents the body and the curl.
+ */
+export const INTEL402_SELLER_PRICE = "$0.02";
+export const INTEL402_SELLER_BASE = "https://api.paystage.xyz/v1/intel402/seller";
+export const INTEL402_SELLER_DOCS = "https://intel402.xyz/seller";
+
+/** The seller record for one host. Lower-case, because the directory joins on the lower-cased host. */
+export function intel402SellerUrl(host: string): string {
+  return `${INTEL402_SELLER_BASE}?host=${encodeURIComponent(host.trim().toLowerCase())}`;
+}
