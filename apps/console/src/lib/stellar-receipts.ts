@@ -34,6 +34,34 @@ export interface StellarReceiptsSender {
   usdc: string;
   usdcDisplay: string;
   payees: number;
+  name?: string;
+  kind?: string;
+  label?: string;
+  source?: string | null;
+}
+
+export interface StellarMonitorWallet {
+  address: string;
+  shortAddress: string;
+  name: string;
+  kind: string;
+  label: string;
+  source: string | null;
+  transfers: number;
+  usdc: string;
+  usdcDisplay: string;
+  payees: number;
+}
+
+export interface StellarMonitorClassTotal {
+  wallets: number;
+  transfers: number;
+  usdc: string;
+  usdcDisplay: string;
+  transferSharePct: number;
+  usdcSharePct: number;
+  ofTransfers: number;
+  ofUsdc: string;
 }
 
 export interface StellarReceiptsArtifact {
@@ -79,12 +107,22 @@ export interface StellarReceiptsArtifact {
   };
   dominantSenders: StellarReceiptsSender[];
   topTwoSharePct: number;
+  monitorClass: {
+    label: string;
+    note: string;
+    wallets: StellarMonitorWallet[];
+    topSix: StellarMonitorClassTotal;
+    otherSenders: StellarMonitorClassTotal & { label: string };
+  };
   payees: StellarReceiptsPayee[];
   copy: {
     headline: string;
     label: string;
     shortLabel: string;
     dominantSendersSentence: string;
+    monitorClassSentence: string;
+    demandCaveat: string;
+    otherSendersSentence: string;
     classicOnlySentence: string;
     baseBeside: string;
   };
@@ -117,6 +155,23 @@ export function stellarReceiptsProblems(artifact: StellarReceiptsArtifact = STEL
   if (artifact?.methods?.invokeHostFunction + artifact?.methods?.classicPayment + artifact?.methods?.classicPathPayment !== t?.transfers) {
     problems.push("method split does not sum to the transfer count");
   }
+  const mc = artifact?.monitorClass;
+  if ((mc?.wallets?.length ?? 0) !== 6) problems.push("monitorClass does not carry six wallets");
+  if (mc?.topSix?.transfers !== 1197 || mc?.topSix?.usdcDisplay !== "6.6106") problems.push("monitorClass topSix is not 1,197 transfers / 6.6106 USDC");
+  if (mc?.topSix?.transferSharePct !== 93.7 || mc?.topSix?.usdcSharePct !== 34.5) problems.push("monitorClass topSix shares are not 93.7% / 34.5%");
+  if (mc?.topSix?.ofTransfers !== 1278 || mc?.topSix?.ofUsdc !== "19.1732") problems.push("monitorClass topSix does not carry the 1,278 / 19.1732 total");
+  if (mc?.otherSenders?.label !== "other senders") problems.push("monitorClass residual is not labelled other senders");
+  if (mc?.otherSenders?.transfers !== 81 || mc?.otherSenders?.usdcDisplay !== "12.5626") problems.push("monitorClass otherSenders is not 81 transfers / 12.5626 USDC");
+  if (mc?.topSix?.transfers + mc?.otherSenders?.transfers !== t?.transfers) {
+    problems.push("monitor class split does not sum to the transfer count");
+  }
+  for (const short of ["GCEOU7BS…", "GCKTH26V…"]) {
+    const wallet = mc?.wallets?.find((row) => row.shortAddress === short);
+    if (wallet?.kind !== "monitor") problems.push(`${short} is not labelled a monitor`);
+  }
+  if (!/not\s+demand\s+without\s+the\s+monitor\s+class/i.test(artifact?.copy?.demandCaveat ?? "")) {
+    problems.push("copy.demandCaveat does not say the total is not demand without the monitor class");
+  }
   problems.push(...stellarReceiptsCopyProblems(JSON.stringify(artifact), "artifact"));
   return problems;
 }
@@ -138,6 +193,11 @@ export function stellarReceiptsCopyProblems(text: string, label = "surface"): st
     [/\btransfers?\s+are\s+\d[\d,]*\s+paid\s+calls?\b/i, "reads transfers as paid calls"],
     [/stellar\s+demand\s+(?:equals|is|matched)\s+base\s+demand/i, "claims Stellar demand equals Base demand"],
     [/\bequals\s+base\s+demand\b/i, "claims Stellar demand equals Base demand"],
+    [/\b(?:1,278|1278)\s+(?:transfers?|receipts?)\s+(?:is|are|=|as)\s+(?:market\s+)?demand\b/i, "quotes the 1,278 total as demand"],
+    [/\bstellar\s+demand\s*(?:=|:|is|equals)\s*(?:1,278|1278|19\.17)/i, "quotes the Stellar total as demand"],
+    [/\b(?:1,278|1278)\s+transfers?\s+(?:of|as|are)\s+(?:market\s+)?demand\b/i, "quotes the 1,278 transfers as demand"],
+    [/\bdemand\s*(?:=|is|:)\s*(?:1,278|1278|19\.17)/i, "quotes the Stellar total as demand"],
+    [/\b19\.17\s+USDC\s+(?:of|is|as)\s+(?:market\s+)?demand\b/i, "quotes 19.17 USDC as demand"],
   ];
   for (const [pattern, message] of forbidden) {
     if (pattern.test(value)) problems.push(`${label}: ${message}`);
@@ -148,6 +208,14 @@ export function stellarReceiptsCopyProblems(text: string, label = "surface"): st
     [/USDC receipts on Stellar,\s*not a paid-call count/i, "missing the 'USDC receipts on Stellar, not a paid-call count' label"],
     [/asset_balance_changes/i, "missing Horizon asset_balance_changes"],
     [/invoke_host_function/i, "missing Soroban invoke_host_function"],
+    [/vet402[^.\n]{0,80}\bmonitor\b/i, "does not label vet402 as a monitor"],
+    [/Lumi[^.\n]{0,80}\bmonitor\b/i, "does not label Lumi Trades as a monitor"],
+    [/1,197\s+(?:of|\/)\s+1,278\s+transfers/i, "missing the top-six 1,197 of 1,278 transfer figure"],
+    [/93\.7\s*%/, "missing the top-six 93.7% transfer share"],
+    [/6\.6106\s+(?:of|\/)\s+19\.1732\s+USDC/i, "missing the top-six 6.6106 of 19.1732 USDC figure"],
+    [/34\.5\s*%/, "missing the top-six 34.5% USDC share"],
+    [/not\s+demand\s+without\s+the\s+monitor\s+class/i, "does not say the total is not demand without the monitor class"],
+    [/other\s+senders/i, "does not label the residual as other senders"],
   ] as [RegExp, string][]) {
     if (!pattern.test(value)) problems.push(`${label}: ${message}`);
   }

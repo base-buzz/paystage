@@ -44,6 +44,31 @@ describe("#1610 Stellar USDC receipts artifact", () => {
     expect(stellarReceiptsProblems()).toEqual([]);
   });
 
+  it("labels vet402 and Lumi as monitors, states the top-six figure, and keeps other senders as the residual", () => {
+    const mc = STELLAR_RECEIPTS.monitorClass;
+    expect(mc.wallets).toHaveLength(6);
+    expect(mc.topSix.transfers).toBe(1197);
+    expect(mc.topSix.usdcDisplay).toBe("6.6106");
+    expect(mc.topSix.transferSharePct).toBe(93.7);
+    expect(mc.topSix.usdcSharePct).toBe(34.5);
+    expect(mc.topSix.ofTransfers).toBe(1278);
+    expect(mc.topSix.ofUsdc).toBe("19.1732");
+    const vet402 = mc.wallets.find((row) => row.shortAddress === "GCEOU7BS…");
+    const lumi = mc.wallets.find((row) => row.shortAddress === "GCKTH26V…");
+    expect(vet402?.kind).toBe("monitor");
+    expect(vet402?.label).toBe("vet402 observatory (monitor)");
+    expect(vet402?.transfers).toBe(494);
+    expect(lumi?.kind).toBe("monitor");
+    expect(lumi?.label).toBe("Lumi Trades (monitor)");
+    expect(lumi?.transfers).toBe(184);
+    expect(mc.otherSenders.label).toBe("other senders");
+    expect(mc.otherSenders.wallets).toBe(24);
+    expect(mc.otherSenders.transfers).toBe(81);
+    expect(mc.otherSenders.usdcDisplay).toBe("12.5626");
+    expect(mc.topSix.transfers + mc.otherSenders.transfers).toBe(STELLAR_RECEIPTS.totals.transfers);
+    expect(STELLAR_RECEIPTS.copy.demandCaveat).toContain("not demand without the monitor class");
+  });
+
   it("counts Soroban invoke_host_function SAC transfers and records the classic-only gap", () => {
     expect(STELLAR_RECEIPTS.methods.invokeHostFunction).toBe(1195);
     expect(STELLAR_RECEIPTS.methods.classicPayment).toBe(80);
@@ -94,27 +119,39 @@ describe("#1610 the 402board Market panel", () => {
     expect(html).toContain("USDC receipts on Stellar, not a paid-call count");
     expect(html).toContain("receipts, not paid calls");
     expect(html).toContain("data-stellar-dominant-senders");
-    expect(html).toContain("GCEOU7BS…");
-    expect(html).toContain("GBA2DDJ4…");
+    expect(html).toContain("GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C");
+    expect(html).toContain("GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4");
     expect(html).toContain("494 transfers / 4.9980 USDC to 8 payees");
     expect(html).toContain("353 transfers / 0.5200 USDC to 1 payee");
     expect(html).toContain("asset_balance_changes");
     expect(html).toContain("invoke_host_function");
     expect(html).toContain("data-stellar-classic-only");
+    expect(html).toContain("data-stellar-monitor-class");
+    expect(html).toContain("data-stellar-demand-caveat");
+    expect(html).toContain("data-stellar-other-senders");
+    expect(html).toContain("vet402 observatory (monitor)");
+    expect(html).toContain("Lumi Trades (monitor)");
+    expect(html).toContain("1,197 of 1,278 transfers (93.7%)");
+    expect(html).toContain("6.6106 of 19.1732 USDC (34.5%)");
+    expect(html).toContain("not demand without the monitor class");
+    expect(html).toContain("Other senders");
   });
 
   it("never claims Stellar is a checked box, paid calls, or equal to Base demand", () => {
     expect(html).not.toMatch(/checked\s+box/i);
     expect(html).not.toMatch(/\b1,278\s+paid\s+calls?\b/i);
     expect(html).not.toMatch(/equals\s+base\s+demand/i);
+    expect(html).not.toMatch(/1,278\s+transfers?\s+(?:is|are|=)\s+(?:market\s+)?demand/i);
     expect(html).toContain("not a paid-call count");
     expect(html).toContain("not summed into it");
   });
 
-  it("the copy guard refuses the three forbidden readings and accepts the rendered panel", () => {
+  it("the copy guard refuses the forbidden and demand-quote readings and accepts the rendered panel", () => {
     expect(stellarReceiptsCopyProblems("Stellar is a checked box.").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems("1,278 paid calls on Stellar.").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems("Stellar demand equals Base demand.").length).toBeGreaterThan(0);
+    expect(stellarReceiptsCopyProblems("1,278 transfers are demand.").length).toBeGreaterThan(0);
+    expect(stellarReceiptsCopyProblems("Stellar demand is 1,278 transfers.").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems(html, "panel")).toEqual([]);
   });
 });

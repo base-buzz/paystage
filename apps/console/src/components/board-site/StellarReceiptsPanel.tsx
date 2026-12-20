@@ -20,6 +20,7 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
   const first = r.dominantSenders[0];
   const second = r.dominantSenders[1];
   const horizon = r.evidence.horizon;
+  const captureName = r.sourceFile.split("/").pop() ?? r.sourceFile;
 
   return (
     <section
@@ -31,6 +32,8 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
       data-stellar-usdc={r.totals.usdcDisplay}
       data-stellar-senders={r.totals.distinctSenders}
       data-stellar-classic-only-zero={r.classicOnly.payeesZero}
+      data-stellar-monitor-transfers={r.monitorClass.topSix.transfers}
+      data-stellar-other-transfers={r.monitorClass.otherSenders.transfers}
     >
       <div className="board-section-head">
         <h2 id="stellar-receipts-heading">Stellar USDC receipts beside Base demand</h2>
@@ -40,6 +43,23 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
       </div>
       <p className="board-summary" data-stellar-headline>
         {r.copy.headline}
+      </p>
+      <p
+        className="board-note"
+        data-stellar-demand-caveat
+        style={{
+          marginTop: 12,
+          padding: "10px 12px",
+          border: "1px solid #f5b54466",
+          borderLeft: "3px solid #f5b544",
+          borderRadius: 8,
+          background: "#f5b54412",
+          color: "#eceef4",
+          fontSize: 12.5,
+          lineHeight: 1.55,
+        }}
+      >
+        {r.copy.demandCaveat}
       </p>
 
       <div
@@ -115,7 +135,7 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
             <div>
               <dt>As of</dt>
               <dd>
-                <time dateTime={r.measuredOn}>{r.measuredOn}</time> · {r.totals.from} → {r.totals.to}
+                <time dateTime={r.measuredOn}>{r.measuredOn}</time> · first transfer {r.totals.from}
               </dd>
             </div>
           </dl>
@@ -134,38 +154,117 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
               lineHeight: 1.55,
             }}
           >
-            <strong>{r.copy.label}.</strong> <span data-stellar-short-label>{r.copy.shortLabel}</span> — the amount is
-            not the offer price and the receipts are concentrated.
+            <strong>{r.copy.label}.</strong>{" "}
+            <span data-stellar-short-label>Short label: {r.copy.shortLabel}</span> — the amount is not the offer price;
+            receipts are concentrated.
           </p>
+
+          <div
+            data-stellar-monitor-class
+            style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #1e222c" }}
+          >
+            <h4 style={{ margin: "0 0 6px", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "#b6bdcb" }}>
+              Monitor/test class
+            </h4>
+            <p className="board-note" data-stellar-monitor-sentence style={{ margin: "0 0 8px", fontSize: 12.5, lineHeight: 1.55 }}>
+              {r.copy.monitorClassSentence}
+            </p>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {r.monitorClass.wallets.map((wallet) => (
+                <li
+                  key={wallet.address}
+                  data-monitor-wallet={wallet.address}
+                  data-monitor-kind={wallet.kind}
+                  title={wallet.label}
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: "2px 12px",
+                    padding: "6px 0",
+                    borderBottom: "1px solid #171a22",
+                    fontSize: 12,
+                    lineHeight: 1.45,
+                    color: "#b6bdcb",
+                    minWidth: 0,
+                  }}
+                >
+                  <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}>
+                    <strong style={{ color: "#eceef4" }}>{wallet.name}</strong>{" "}
+                    <span
+                      style={{
+                        display: "inline-block",
+                        padding: "0 5px",
+                        border: `1px solid ${wallet.kind === "monitor" ? "#f5b5448c" : "#6ee7b766"}`,
+                        borderRadius: 999,
+                        fontSize: 9.5,
+                        letterSpacing: "0.05em",
+                        textTransform: "uppercase",
+                        color: wallet.kind === "monitor" ? "#f5b544" : "#6ee7b7",
+                      }}
+                    >
+                      {wallet.kind}
+                    </span>
+                  </span>
+                  <span style={{ flex: "0 1 auto", minWidth: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                    <strong style={{ color: "#eceef4" }}>{formatStellarCount(wallet.transfers)}</strong> transfers /{" "}
+                    <strong style={{ color: "#eceef4" }}>{wallet.usdcDisplay}</strong> USDC · {wallet.payees} payee
+                    {wallet.payees === 1 ? "" : "s"}
+                  </span>
+                  <span style={{ flex: "1 1 100%", minWidth: 0, paddingRight: 12, overflowWrap: "anywhere", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fontSize: 9.5, letterSpacing: "-0.01em" }}>
+                    <a
+                      href={`${horizon}/accounts/${wallet.address}`}
+                      title={wallet.address}
+                      target="_blank"
+                      rel="nofollow noopener"
+                      style={{ display: "inline-block", maxWidth: "100%", overflowWrap: "anywhere" }}
+                    >
+                      {wallet.address}
+                    </a>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
 
       <p className="board-note" data-stellar-dominant-senders style={{ marginTop: 12, fontSize: 12.5, lineHeight: 1.65 }}>
-        <strong>
-          Two senders drive {r.topTwoSharePct}% of transfers:{" "}
-          <a
-            href={`${horizon}/accounts/${first.address}`}
-            title={first.address}
-            target="_blank"
-            rel="nofollow noopener"
-          >
-            {first.shortAddress}
-          </a>{" "}
-          ({first.transfers} transfers / {first.usdcDisplay} USDC to {first.payees} payees) and{" "}
-          <a
-            href={`${horizon}/accounts/${second.address}`}
-            title={second.address}
-            target="_blank"
-            rel="nofollow noopener"
-          >
-            {second.shortAddress}
-          </a>{" "}
-          ({second.transfers} transfers / {second.usdcDisplay} USDC to {second.payees} payee
-          {second.payees === 1 ? "" : "s"}).
-        </strong>{" "}
-        <span data-stellar-evidence>
-          Links open the Horizon accounts; committed capture <code>{r.sourceFile}</code>.
-        </span>
+        <strong>{r.copy.dominantSendersSentence}</strong>{" "}
+        <a
+          href={`${horizon}/accounts/${first.address}`}
+          title={first.address}
+          target="_blank"
+          rel="nofollow noopener"
+        >
+          {first.name ?? first.shortAddress} on Horizon
+        </a>{" "}
+        ·{" "}
+        <a
+          href={`${horizon}/accounts/${second.address}`}
+          title={second.address}
+          target="_blank"
+          rel="nofollow noopener"
+        >
+          {second.name ?? second.shortAddress} on Horizon
+        </a>
+      </p>
+
+      <p
+        className="board-note"
+        data-stellar-other-senders
+        style={{
+          marginTop: 10,
+          padding: "10px 12px",
+          border: "1px solid rgba(35, 39, 51, 0.85)",
+          borderLeft: "3px solid #9aa2b4",
+          borderRadius: 8,
+          background: "#9aa2b40d",
+          fontSize: 12.5,
+          lineHeight: 1.6,
+        }}
+      >
+        {r.copy.otherSendersSentence}
       </p>
 
       <p className="board-note" data-stellar-classic-only style={{ fontSize: 12.5, lineHeight: 1.65 }}>
@@ -174,9 +273,10 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
       <p className="board-note" data-stellar-method style={{ fontSize: 12, lineHeight: 1.65 }}>
         {r.method}
       </p>
-      <p className="board-note" data-stellar-evidence style={{ fontSize: 11.5, lineHeight: 1.6 }}>
-        Source: <a href={horizon} target="_blank" rel="nofollow noopener">{horizon}</a> · findings{" "}
-        <code>{r.researchFile}</code>.
+      <p className="board-note" data-stellar-evidence style={{ fontSize: 11.5, lineHeight: 1.6, color: "#aab2c4" }}>
+        Source: <a href={horizon} target="_blank" rel="nofollow noopener">{horizon}</a> · committed capture{" "}
+        <code title={r.sourceFile}>{captureName}</code> · findings{" "}
+        <span title={r.researchFile}>R581 ({r.measuredOn})</span>.
       </p>
     </section>
   );
