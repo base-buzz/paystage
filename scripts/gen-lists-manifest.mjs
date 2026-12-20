@@ -291,6 +291,22 @@ for (const list of listShapes) {
   });
 }
 const coverageNumerator = allAddresses.size;
+/**
+ * Structural placeholders (#1711, R666): the zero address, a burn/vanity suffix (dead/beef/cafe/babe) or an address
+ * with >=30 zero hex digits is a placeholder entry, not a real address. The entries stay in the list content (they
+ * are deliberate sink entries) but the numerator must not call them addresses: 228 real + 2 placeholders.
+ */
+const PLACEHOLDER_ZERO_DIGITS = 30;
+const PLACEHOLDER_SUFFIX = /(?:dead|beef|cafe|babe)$/;
+function isStructuralPlaceholder(address) {
+  const hex = String(address ?? "").toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(hex)) return false;
+  if ((hex.slice(2).match(/0/g) ?? []).length >= PLACEHOLDER_ZERO_DIGITS) return true;
+  return PLACEHOLDER_SUFFIX.test(hex);
+}
+const allAddressesSorted = [...allAddresses.keys()].sort();
+const structuralPlaceholders = allAddressesSorted.filter(isStructuralPlaceholder);
+const realAddresses = allAddressesSorted.length - structuralPlaceholders.length;
 const matchedAddresses = [...allAddresses.keys()].filter((address) => evmPayees.has(address)).sort();
 const matchedPayees = matchedAddresses.length;
 const coverageRatio = evmDenominator > 0 ? matchedPayees / evmDenominator : null;
@@ -361,6 +377,10 @@ const manifest = {
    */
   coverage: {
     listSize: coverageNumerator,
+    /** 228 real addresses and the 2 structural placeholders (0x000…0000 and 0x000…dEaD), both in nonReceivable (#1711). */
+    realAddresses,
+    structuralPlaceholders: structuralPlaceholders.length,
+    placeholderList: structuralPlaceholders,
     rawTotal: rawCoverageTotal,
     duplicatesRemoved: rawCoverageTotal - coverageNumerator,
     dedupedAcrossLists: true,

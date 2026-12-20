@@ -468,6 +468,30 @@
       "page": "apps/console/src/app/lists/page.tsx"
     },
     {
+      "name": "supply.realAddresses",
+      "value": 228,
+      "population": "real addresses across the shipped deny lists (the 230 unique addresses less the 2 structural placeholders: the zero address and 0x…dEaD)",
+      "n": 230,
+      "measured_at": "2026-12-16",
+      "command": "node scripts/gen-lists-manifest.mjs",
+      "refresh_days": 30,
+      "source": "apps/console/src/lib/lists.generated.ts",
+      "json_path": "coverage.realAddresses",
+      "page": "apps/console/src/app/lists/page.tsx"
+    },
+    {
+      "name": "supply.structuralPlaceholders",
+      "value": 2,
+      "population": "structural placeholder entries in the shipped deny lists (the zero address and 0x…dEaD, both in nonReceivable; counted in the 230 but not as addresses)",
+      "n": 230,
+      "measured_at": "2026-12-16",
+      "command": "node scripts/gen-lists-manifest.mjs",
+      "refresh_days": 30,
+      "source": "apps/console/src/lib/lists.generated.ts",
+      "json_path": "coverage.structuralPlaceholders",
+      "page": "apps/console/src/app/lists/page.tsx"
+    },
+    {
       "name": "supply.enforcedListSize",
       "value": 230,
       "population": "unique deny-list addresses enforced by the preflight evaluator (list size)",

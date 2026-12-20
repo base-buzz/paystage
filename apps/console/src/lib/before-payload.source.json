@@ -336,6 +336,12 @@
       "denominatorKind": "tracked EVM payees in the payee collection (zero address excluded)",
       "generatedAt": "2026-12-20",
       "listSize": 230,
+      "realAddresses": 228,
+      "structuralPlaceholders": 2,
+      "placeholderList": [
+        "0x0000000000000000000000000000000000000000",
+        "0x000000000000000000000000000000000000dead"
+      ],
       "lists": 4,
       "matchedPayees": 0,
       "denominator": 2463,

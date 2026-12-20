@@ -232,7 +232,9 @@ export default function ListsPage() {
       <h1>Deny lists</h1>
       <p className="lp-lead">
         Every payment this product evaluates is checked against {coverage.enforcedListSize} unique addresses across{" "}
-        {coverage.perList.length} lists. {matchedSentence}. The lists hold{" "}
+        {coverage.perList.length} lists — {coverage.realAddresses} addresses on {coverage.perList.length} lists, plus{" "}
+        {coverage.structuralPlaceholders} structural placeholders (the zero address and 0x…dEaD). They stay in the
+        list content as deliberate sink entries and are not counted as addresses. {matchedSentence}. The lists hold{" "}
         {numberFormat.format(coverage.listSize)} listed addresses, which is{" "}
         {coverageSizePercent === null ? "an uncomputable size" : `${coverageSizePercent.toFixed(1)}%`} of the{" "}
         {coverageDenominator === null ? "unavailable" : numberFormat.format(coverageDenominator)} tracked EVM payees by

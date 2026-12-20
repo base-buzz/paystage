@@ -216,6 +216,30 @@ export function buildCoverage(
 export const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
+/**
+ * A structural placeholder in a deny list (#1711, R666): the zero address, a burn/vanity suffix
+ * (dead/beef/cafe/babe), or an address with 30 or more zero hex digits. Placeholders stay in the list content —
+ * they are deliberate sink entries — but the published numerator must not call them addresses: the split is
+ * 228 real addresses plus 2 placeholders (the zero address and 0x…dEaD).
+ */
+export const PLACEHOLDER_ZERO_DIGITS = 30;
+export const PLACEHOLDER_SUFFIX = /(?:dead|beef|cafe|babe)$/;
+
+export function isStructuralPlaceholder(address: string): boolean {
+  const hex = String(address ?? "").toLowerCase();
+  if (!EVM_ADDRESS.test(hex)) return false;
+  if ((hex.slice(2).match(/0/g) ?? []).length >= PLACEHOLDER_ZERO_DIGITS) return true;
+  return PLACEHOLDER_SUFFIX.test(hex);
+}
+
+/** Split a list's addresses into the real addresses and the structural placeholders, preserving order. */
+export function splitPlaceholders(addresses: readonly string[]): { real: string[]; placeholders: string[] } {
+  const real: string[] = [];
+  const placeholders: string[] = [];
+  for (const address of addresses) (isStructuralPlaceholder(address) ? placeholders : real).push(address);
+  return { real, placeholders };
+}
+
 export interface PayeeMatchResult {
   listSize: number;
   /** Listed addresses that are also tracked EVM payees, sorted. */

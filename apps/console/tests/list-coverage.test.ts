@@ -13,6 +13,8 @@ import {
   buildGrowth,
   computePayeeMatches,
   coverageProblems,
+  isStructuralPlaceholder,
+  splitPlaceholders,
   freshnessTone,
   freshnessView,
   growthLabel,
@@ -268,6 +270,29 @@ describe("refresh strip", () => {
   });
 });
 
+describe("structural placeholders (#1711)", () => {
+  it("classifies zero, burn and vanity placeholders as placeholders, not real addresses", () => {
+    expect(isStructuralPlaceholder("0x0000000000000000000000000000000000000000")).toBe(true);
+    expect(isStructuralPlaceholder("0x000000000000000000000000000000000000dEaD")).toBe(true);
+    expect(isStructuralPlaceholder("0x0b5126e1bc27c0de77e02e97945760a674edb034")).toBe(false);
+    expect(isStructuralPlaceholder("0x1111111111111111111111111111111111111111")).toBe(false);
+    expect(isStructuralPlaceholder("not-an-address")).toBe(false);
+  });
+
+  it("counts a placeholder in a list as a placeholder, not an address", () => {
+    const split = splitPlaceholders([
+      "0x0000000000000000000000000000000000000000",
+      "0x0b5126e1bc27c0de77e02e97945760a674edb034",
+      "0x000000000000000000000000000000000000dEaD",
+    ]);
+    expect(split.placeholders).toEqual([
+      "0x0000000000000000000000000000000000000000",
+      "0x000000000000000000000000000000000000dEaD",
+    ]);
+    expect(split.real).toEqual(["0x0b5126e1bc27c0de77e02e97945760a674edb034"]);
+  });
+});
+
 describe("/lists page", () => {
   const SOURCE = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
   const html = renderToStaticMarkup(createElement(ListsPage));
@@ -279,6 +304,7 @@ describe("/lists page", () => {
     expect(SOURCE).toContain("coverage.matchedPayees");
     expect(html).toContain("0 of 2,463 tracked EVM payees match the 230 listed addresses");
     expect(html).toContain("230 listed addresses");
+    expect(html).toContain("228 addresses on 4 lists, plus 2 structural placeholders (the zero address and 0x…dEaD)");
     expect(html).toContain("9.3%");
     expect(html).toContain("list-size comparison, not coverage");
     expect(html).not.toContain("14.6%");
@@ -323,6 +349,13 @@ describe("generated manifest", () => {
 
   it("matches the target EVM payee collection with a dated denominator and zero matched payees", () => {
     expect(LISTS.coverage.listSize).toBe(230);
+    expect(LISTS.coverage.realAddresses).toBe(228);
+    expect(LISTS.coverage.structuralPlaceholders).toBe(2);
+    expect(LISTS.coverage.placeholderList).toEqual([
+      "0x0000000000000000000000000000000000000000",
+      "0x000000000000000000000000000000000000dead",
+    ]);
+    expect(LISTS.coverage.realAddresses + LISTS.coverage.structuralPlaceholders).toBe(LISTS.coverage.listSize);
     expect(LISTS.coverage.matchedPayees).toBe(0);
     expect(LISTS.coverage.matchedAddresses).toEqual([]);
     expect(LISTS.coverage.denominator).toBe(2463);

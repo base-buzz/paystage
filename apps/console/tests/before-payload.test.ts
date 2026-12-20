@@ -245,6 +245,10 @@ describe("the safety findings are re-derived from the committed captures", () =>
   it("matches the deny-list match block on /lists", () => {
     const deny = BEFORE_PAYLOAD.safety.denyListCoverage;
     expect(deny.listSize).toBe(LISTS.coverage.listSize);
+    expect(deny.realAddresses).toBe(LISTS.coverage.realAddresses);
+    expect(deny.structuralPlaceholders).toBe(LISTS.coverage.structuralPlaceholders);
+    expect(deny.placeholderList).toEqual(LISTS.coverage.placeholderList);
+    expect(deny.realAddresses + deny.structuralPlaceholders).toBe(deny.listSize);
     expect(deny.lists).toBe(LISTS.coverage.perList.length);
     expect(deny.matchedPayees).toBe(LISTS.coverage.matchedPayees);
     expect(deny.denominator).toBe(LISTS.coverage.denominator);
@@ -257,6 +261,7 @@ describe("the safety findings are re-derived from the committed captures", () =>
     expect("coveragePercent" in deny).toBe(false);
     expect(html).toContain("0 of 2,463 tracked EVM payees match the 230 listed addresses");
     expect(html).toContain("230 listed addresses");
+    expect(html).toContain("228 addresses on 4 lists, plus 2 structural placeholders (the zero address and 0x…dEaD)");
     expect(html).toContain("9.3%");
     expect(html).toContain("list-size comparison, not coverage");
     expect(html).not.toContain("14.6%");

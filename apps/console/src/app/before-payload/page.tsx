@@ -533,7 +533,10 @@ export default function BeforePayloadPage() {
             <strong>Deny lists are a floor, not a clean bill of health.</strong> On the{" "}
             <time dateTime={deny.denominatorDate}>{deny.denominatorDate}</time> payee collection,{" "}
             <strong>{matchedSentence}</strong>. The shipped lists hold <strong>{count(deny.listSize)} listed addresses</strong>{" "}
-            across {deny.lists} lists; that list size is <strong>{denySizeLabel}</strong> of the{" "}
+            across {deny.lists} lists — {count(deny.realAddresses)} addresses on {deny.lists} lists, plus{" "}
+            {deny.structuralPlaceholders} structural placeholders (the zero address and 0x…dEaD), which stay in the
+            list content as deliberate sink entries and are not counted as addresses. That list size is{" "}
+            <strong>{denySizeLabel}</strong> of the{" "}
             {count(deny.denominator)} tracked EVM payees — a list-size comparison, not coverage. A zero-flagged result
             means only that no payee matched those addresses. See{" "}
             <Link href="/lists">/lists</Link> (matches from <code>{deny.sourceFile}</code>, generated{" "}

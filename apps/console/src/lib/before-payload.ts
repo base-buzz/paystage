@@ -228,6 +228,10 @@ export interface BeforePayloadSource {
       denominatorKind: string;
       generatedAt: string;
       listSize: number;
+      /** #1711: the 230 unique addresses are 228 real addresses + 2 structural placeholders (the zero and 0x…dEaD). */
+      realAddresses: number;
+      structuralPlaceholders: number;
+      placeholderList: string[];
       lists: number;
       matchedPayees: number;
       denominator: number;
@@ -612,6 +616,15 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (!(deny.denominator > 0)) problems.push("safety deny-list EVM denominator is not positive");
   if (!(deny.listSize > 0)) problems.push("safety deny-list list size is not positive");
   if (!(deny.lists > 0)) problems.push("safety deny-list list count is not positive");
+  if (!Number.isInteger(deny.realAddresses) || !Number.isInteger(deny.structuralPlaceholders)) {
+    problems.push("safety deny-list real/placeholder split is not a pair of integers");
+  }
+  if (deny.realAddresses + deny.structuralPlaceholders !== deny.listSize) {
+    problems.push("safety deny-list real addresses plus structural placeholders must equal the list size");
+  }
+  if (!Array.isArray(deny.placeholderList) || deny.placeholderList.length !== deny.structuralPlaceholders) {
+    problems.push("safety deny-list placeholderList length must equal structuralPlaceholders");
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.denominatorDate)) problems.push("safety deny-list denominator has no date");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.generatedAt)) problems.push("safety deny-list generatedAt has no date");
   if (!Number.isInteger(deny.matchedPayees) || deny.matchedPayees < 0 || deny.matchedPayees > deny.listSize) {

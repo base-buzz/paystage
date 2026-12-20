@@ -106,6 +106,12 @@ export const LISTS = {
   "generatedAt": "2026-12-20",
   "coverage": {
     "listSize": 230,
+    "realAddresses": 228,
+    "structuralPlaceholders": 2,
+    "placeholderList": [
+      "0x0000000000000000000000000000000000000000",
+      "0x000000000000000000000000000000000000dead"
+    ],
     "rawTotal": 234,
     "duplicatesRemoved": 4,
     "dedupedAcrossLists": true,
