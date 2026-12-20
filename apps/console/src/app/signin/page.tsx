@@ -39,19 +39,28 @@ export default function SignInPage() {
   }
 
   return (
-    <main style={{ maxWidth: 520, margin: "12vh auto", padding: 24, fontFamily: "system-ui, sans-serif" }}>
-      <h1 style={{ fontSize: 20, marginBottom: 8 }}>Operator sign-in</h1>
-      <p style={{ color: "#555", marginBottom: 20, lineHeight: 1.5 }}>
+    <main style={{ maxWidth: 520, margin: "12vh auto", padding: 24, fontFamily: "system-ui, sans-serif", color: "var(--text, #e6e8ee)" }}>
+      <h1 style={{ fontSize: 20, marginBottom: 8, color: "var(--text, #e6e8ee)" }}>Operator sign-in</h1>
+      <p style={{ color: "var(--muted, #8b90a0)", marginBottom: 12, lineHeight: 1.5 }}>
         This host serves the operator dashboard only. Connect the wallet on the operator allowlist and sign the message.
       </p>
-      <p style={{ color: "#777", marginBottom: 20, lineHeight: 1.5, fontSize: 14 }}>
+      <p style={{ color: "var(--muted, #8b90a0)", marginBottom: 20, lineHeight: 1.5, fontSize: 14 }}>
         On a phone without a wallet extension (iPhone Chrome has none), the same button opens your wallet app through
         WalletConnect and asks for the signature there.
       </p>
       <button
         onClick={signIn}
         disabled={busy}
-        style={{ padding: "10px 16px", fontSize: 15, cursor: busy ? "progress" : "pointer" }}
+        style={{
+          padding: "10px 16px",
+          fontSize: 15,
+          cursor: busy ? "progress" : "pointer",
+          marginLeft: 0,
+          color: "#07080b",
+          background: "var(--text, #e6e8ee)",
+          border: "1px solid var(--border, #232733)",
+          borderRadius: 6,
+        }}
       >
         {busy ? "Waiting for the wallet…" : "Connect wallet and sign in"}
       </button>
