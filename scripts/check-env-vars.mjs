@@ -103,6 +103,12 @@ const INTERNAL = new Set([
   "MCP_SUPERSET_TIMEOUT_MANIFEST",
   "MCP_SUPERSET_TIMEOUT_MCP",
   "MCP_SUPERSET_DIR",
+  /**
+   * #1731 intel402 site check override: points `check-intel402-site.mjs` at a different wrangler.toml (the
+   * `--wrangler` flag's env form) so the check can compare a fixture or another deployment's config. Read only by
+   * that script; nothing deployed reads it and a reader cannot supply it to a production process.
+   */
+  "INTEL402_WRANGLER",
 ]);
 
 function walk(dir, out = []) {
