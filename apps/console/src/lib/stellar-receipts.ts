@@ -64,6 +64,31 @@ export interface StellarMonitorClassTotal {
   ofUsdc: string;
 }
 
+export interface StellarResidualClass {
+  key: string;
+  label: string;
+  transfers: number;
+  usdc: string;
+  usdcDisplay: string;
+}
+
+export interface StellarResidualSplit {
+  label: string;
+  note: string;
+  priceSourceFile: string;
+  classifiedFile: string;
+  researchFile: string;
+  listedPayees: number;
+  noRefunds: boolean;
+  refundsNote: string;
+  total: {
+    transfers: number;
+    usdc: string;
+    usdcDisplay: string;
+  };
+  classes: StellarResidualClass[];
+}
+
 export interface StellarReceiptsArtifact {
   schema: string;
   measuredOn: string;
@@ -114,6 +139,7 @@ export interface StellarReceiptsArtifact {
     topSix: StellarMonitorClassTotal;
     otherSenders: StellarMonitorClassTotal & { label: string };
   };
+  residualSplit: StellarResidualSplit;
   payees: StellarReceiptsPayee[];
   copy: {
     headline: string;
@@ -123,6 +149,7 @@ export interface StellarReceiptsArtifact {
     monitorClassSentence: string;
     demandCaveat: string;
     otherSendersSentence: string;
+    residualSplitSentence: string;
     classicOnlySentence: string;
     baseBeside: string;
   };
@@ -172,6 +199,36 @@ export function stellarReceiptsProblems(artifact: StellarReceiptsArtifact = STEL
   if (!/not\s+demand\s+without\s+the\s+monitor\s+class/i.test(artifact?.copy?.demandCaveat ?? "")) {
     problems.push("copy.demandCaveat does not say the total is not demand without the monitor class");
   }
+  const rs = artifact?.residualSplit;
+  if (rs?.noRefunds !== true) problems.push("residualSplit does not record no refunds");
+  if (!/no\s+refunds/i.test(rs?.refundsNote ?? "")) problems.push("residualSplit.refundsNote does not say no refunds");
+  if (!/outbound/i.test(rs?.refundsNote ?? "")) problems.push("residualSplit.refundsNote does not say a refund would be outbound");
+  if (rs?.total?.transfers !== 81 || rs?.total?.usdcDisplay !== "12.5626") {
+    problems.push("residualSplit total is not 81 transfers / 12.5626 USDC");
+  }
+  if ((rs?.classes?.length ?? 0) !== 5) problems.push("residualSplit does not carry five classes");
+  const wantResidualClasses = [
+    ["invokeListedExternal", "invoke at a listed price", 26, "0.132"],
+    ["invokeNotListed", "invoke not at list", 40, "7.065"],
+    ["invokeListedSelf", "invoke self", 4, "0.013"],
+    ["classicExternal", "classic external", 7, "2.917"],
+    ["classicSelf", "classic self", 4, "2.436"],
+  ] as const;
+  wantResidualClasses.forEach(([key, label, transfers, usdcDisplay], index) => {
+    const row = rs?.classes?.[index];
+    if (row?.key !== key || row?.label !== label || row?.transfers !== transfers || row?.usdcDisplay !== usdcDisplay) {
+      problems.push(`residualSplit class ${index + 1} is not ${transfers} ${label} / ${usdcDisplay} USDC`);
+    }
+  });
+  if ((rs?.classes ?? []).reduce((sum, row) => sum + row.transfers, 0) !== mc?.otherSenders?.transfers) {
+    problems.push("residualSplit classes do not sum to the other-senders transfer count");
+  }
+  if (!/residual\s+is\s+not\s+demand/i.test(artifact?.copy?.otherSendersSentence ?? "")) {
+    problems.push("copy.otherSendersSentence does not say the residual is not demand");
+  }
+  if (!/no\s+refunds/i.test(artifact?.copy?.otherSendersSentence ?? "")) {
+    problems.push("copy.otherSendersSentence does not say no refunds appear in the inbound data");
+  }
   problems.push(...stellarReceiptsCopyProblems(JSON.stringify(artifact), "artifact"));
   return problems;
 }
@@ -198,6 +255,12 @@ export function stellarReceiptsCopyProblems(text: string, label = "surface"): st
     [/\b(?:1,278|1278)\s+transfers?\s+(?:of|as|are)\s+(?:market\s+)?demand\b/i, "quotes the 1,278 transfers as demand"],
     [/\bdemand\s*(?:=|is|:)\s*(?:1,278|1278|19\.17)/i, "quotes the Stellar total as demand"],
     [/\b19\.17\s+USDC\s+(?:of|is|as)\s+(?:market\s+)?demand\b/i, "quotes 19.17 USDC as demand"],
+    [/\bresidual\b[^.\n]{0,60}\b(?:is|are|=|:)\s+(?:market\s+)?demand\b/i, "quotes the Stellar residual as demand"],
+    [/\bresidual\b[^.\n]{0,80}\bas\s+(?:market\s+)?demand\b/i, "quotes the Stellar residual as demand"],
+    [/\b81\s+(?:transfers?|receipts?)\s+(?:is|are|=|as)\s+(?:market\s+)?demand\b/i, "quotes the 81 residual transfers as demand"],
+    [/\b12\.5626\s+USDC\s+(?:of|is|as)\s+(?:market\s+)?demand\b/i, "quotes the 12.5626 residual USDC as demand"],
+    [/\bdemand\s*(?:=|is|:)\s*(?:81|12\.5626)\b/i, "quotes the Stellar residual as demand"],
+    [/\b(?:includes?|including)\b[^.\n]{0,40}\brefunds?\b/i, "claims refunds appear in the inbound data"],
   ];
   for (const [pattern, message] of forbidden) {
     if (pattern.test(value)) problems.push(`${label}: ${message}`);
@@ -216,6 +279,13 @@ export function stellarReceiptsCopyProblems(text: string, label = "surface"): st
     [/34\.5\s*%/, "missing the top-six 34.5% USDC share"],
     [/not\s+demand\s+without\s+the\s+monitor\s+class/i, "does not say the total is not demand without the monitor class"],
     [/other\s+senders/i, "does not label the residual as other senders"],
+    [/invoke at a listed price/i, "missing the residual class 'invoke at a listed price'"],
+    [/invoke not at list/i, "missing the residual class 'invoke not at list'"],
+    [/invoke self/i, "missing the residual class 'invoke self'"],
+    [/classic external/i, "missing the residual class 'classic external'"],
+    [/classic self/i, "missing the residual class 'classic self'"],
+    [/residual\s+is\s+not\s+demand/i, "does not say the residual is not demand"],
+    [/no\s+refunds/i, "does not say no refunds appear in the inbound data"],
   ] as [RegExp, string][]) {
     if (!pattern.test(value)) problems.push(`${label}: ${message}`);
   }

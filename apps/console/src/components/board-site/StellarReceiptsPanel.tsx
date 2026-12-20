@@ -34,6 +34,8 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
       data-stellar-classic-only-zero={r.classicOnly.payeesZero}
       data-stellar-monitor-transfers={r.monitorClass.topSix.transfers}
       data-stellar-other-transfers={r.monitorClass.otherSenders.transfers}
+      data-stellar-residual-transfers={r.residualSplit.total.transfers}
+      data-stellar-residual-usdc={r.residualSplit.total.usdcDisplay}
     >
       <div className="board-section-head">
         <h2 id="stellar-receipts-heading">Stellar USDC receipts beside Base demand</h2>
@@ -69,6 +71,7 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
           gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
           gap: 16,
           marginTop: 14,
+          alignItems: "start",
         }}
       >
         <div className="board-card" data-base-demand-column>
@@ -166,7 +169,7 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
             <h4 style={{ margin: "0 0 6px", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "#b6bdcb" }}>
               Monitor/test class
             </h4>
-            <p className="board-note" data-stellar-monitor-sentence style={{ margin: "0 0 8px", fontSize: 12.5, lineHeight: 1.55 }}>
+            <p className="board-note" data-stellar-monitor-sentence style={{ margin: "0 0 8px", fontSize: 12.5, lineHeight: 1.55, textWrap: "pretty" }}>
               {r.copy.monitorClassSentence}
             </p>
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -211,7 +214,7 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
                     <strong style={{ color: "#eceef4" }}>{wallet.usdcDisplay}</strong> USDC · {wallet.payees} payee
                     {wallet.payees === 1 ? "" : "s"}
                   </span>
-                  <span style={{ flex: "1 1 100%", minWidth: 0, paddingRight: 12, overflowWrap: "anywhere", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fontSize: 9.5, letterSpacing: "-0.01em" }}>
+                  <span style={{ flex: "1 1 100%", minWidth: 0, paddingRight: 0, overflowWrap: "anywhere", color: "#9af5d0", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fontSize: 9.5, letterSpacing: "-0.01em" }}>
                     <a
                       href={`${horizon}/accounts/${wallet.address}`}
                       title={wallet.address}
@@ -225,6 +228,51 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div
+            data-stellar-residual-split
+            style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #1e222c" }}
+          >
+            <h4 style={{ margin: "0 0 6px", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "#b6bdcb" }}>
+              Residual split (other senders)
+            </h4>
+            <p className="board-note" data-stellar-residual-sentence style={{ margin: "0 0 8px", fontSize: 12.5, lineHeight: 1.55, textWrap: "pretty" }}>
+              {r.copy.residualSplitSentence}
+            </p>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {r.residualSplit.classes.map((row) => (
+                <li
+                  key={row.key}
+                  data-residual-class={row.key}
+                  data-residual-label={row.label}
+                  data-residual-transfers={row.transfers}
+                  data-residual-usdc={row.usdcDisplay}
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                    gap: "2px 12px",
+                    padding: "6px 0",
+                    borderBottom: "1px solid #171a22",
+                    fontSize: 12,
+                    lineHeight: 1.45,
+                    color: "#b6bdcb",
+                    minWidth: 0,
+                  }}
+                >
+                  <span style={{ color: "#eceef4" }}>{row.label}</span>
+                  <span style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                    <strong style={{ color: "#eceef4" }}>{formatStellarCount(row.transfers)}</strong> /{" "}
+                    <strong style={{ color: "#eceef4" }}>{row.usdcDisplay}</strong> USDC
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="board-note" data-stellar-residual-note style={{ margin: "8px 0 0", fontSize: 11.5, lineHeight: 1.55 }}>
+              {r.residualSplit.refundsNote}
+            </p>
           </div>
         </div>
       </div>
@@ -273,7 +321,7 @@ export function StellarReceiptsPanel({ market }: { market: MarketView }) {
       <p className="board-note" data-stellar-method style={{ fontSize: 12, lineHeight: 1.65 }}>
         {r.method}
       </p>
-      <p className="board-note" data-stellar-evidence style={{ fontSize: 11.5, lineHeight: 1.6, color: "#aab2c4" }}>
+      <p className="board-note" data-stellar-evidence style={{ fontSize: 11.5, lineHeight: 1.6, color: "#c4cad6" }}>
         Source: <a href={horizon} target="_blank" rel="nofollow noopener">{horizon}</a> · committed capture{" "}
         <code title={r.sourceFile}>{captureName}</code> · findings{" "}
         <span title={r.researchFile}>R581 ({r.measuredOn})</span>.

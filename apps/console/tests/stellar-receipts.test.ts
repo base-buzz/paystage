@@ -69,6 +69,26 @@ describe("#1610 Stellar USDC receipts artifact", () => {
     expect(STELLAR_RECEIPTS.copy.demandCaveat).toContain("not demand without the monitor class");
   });
 
+  it("splits the residual into the five R612 classes and says it is not demand, with no refunds", () => {
+    const rs = STELLAR_RECEIPTS.residualSplit;
+    expect(rs.noRefunds).toBe(true);
+    expect(rs.refundsNote).toContain("No refunds appear in the inbound data");
+    expect(rs.refundsNote).toContain("outbound");
+    expect(rs.total.transfers).toBe(81);
+    expect(rs.total.usdcDisplay).toBe("12.5626");
+    expect(rs.classes.map((row) => [row.key, row.label, row.transfers, row.usdc, row.usdcDisplay])).toEqual([
+      ["invokeListedExternal", "invoke at a listed price", 26, "0.132", "0.132"],
+      ["invokeNotListed", "invoke not at list", 40, "7.0649006", "7.065"],
+      ["invokeListedSelf", "invoke self", 4, "0.013", "0.013"],
+      ["classicExternal", "classic external", 7, "2.9167477", "2.917"],
+      ["classicSelf", "classic self", 4, "2.4359083", "2.436"],
+    ]);
+    expect(rs.classes.reduce((sum, row) => sum + row.transfers, 0)).toBe(STELLAR_RECEIPTS.monitorClass.otherSenders.transfers);
+    expect(STELLAR_RECEIPTS.copy.otherSendersSentence).toContain("residual is not demand");
+    expect(STELLAR_RECEIPTS.copy.otherSendersSentence).toContain("no refunds");
+    expect(STELLAR_RECEIPTS.copy.residualSplitSentence).toBe("Residual split by Horizon operation and the payee's listed Stellar price.");
+  });
+
   it("counts Soroban invoke_host_function SAC transfers and records the classic-only gap", () => {
     expect(STELLAR_RECEIPTS.methods.invokeHostFunction).toBe(1195);
     expect(STELLAR_RECEIPTS.methods.classicPayment).toBe(80);
@@ -135,6 +155,31 @@ describe("#1610 the 402board Market panel", () => {
     expect(html).toContain("6.6106 of 19.1732 USDC (34.5%)");
     expect(html).toContain("not demand without the monitor class");
     expect(html).toContain("Other senders");
+    expect(html).toContain("data-stellar-residual-split");
+    expect(html).toContain('data-stellar-residual-transfers="81"');
+    expect(html).toContain('data-stellar-residual-usdc="12.5626"');
+    expect(html).toContain('data-residual-class="invokeListedExternal"');
+    expect(html).toContain('data-residual-label="invoke at a listed price"');
+    expect(html).toContain('data-residual-transfers="26"');
+    expect(html).toContain('data-residual-usdc="0.132"');
+    expect(html).toContain('data-residual-class="invokeNotListed"');
+    expect(html).toContain('data-residual-label="invoke not at list"');
+    expect(html).toContain('data-residual-transfers="40"');
+    expect(html).toContain('data-residual-usdc="7.065"');
+    expect(html).toContain('data-residual-class="invokeListedSelf"');
+    expect(html).toContain('data-residual-label="invoke self"');
+    expect(html).toContain('data-residual-transfers="4"');
+    expect(html).toContain('data-residual-usdc="0.013"');
+    expect(html).toContain('data-residual-class="classicExternal"');
+    expect(html).toContain('data-residual-label="classic external"');
+    expect(html).toContain('data-residual-transfers="7"');
+    expect(html).toContain('data-residual-usdc="2.917"');
+    expect(html).toContain('data-residual-class="classicSelf"');
+    expect(html).toContain('data-residual-label="classic self"');
+    expect(html).toContain('data-residual-transfers="4"');
+    expect(html).toContain('data-residual-usdc="2.436"');
+    expect(html).toContain("residual is not demand");
+    expect(html).toContain("no refunds");
   });
 
   it("never claims Stellar is a checked box, paid calls, or equal to Base demand", () => {
@@ -142,6 +187,7 @@ describe("#1610 the 402board Market panel", () => {
     expect(html).not.toMatch(/\b1,278\s+paid\s+calls?\b/i);
     expect(html).not.toMatch(/equals\s+base\s+demand/i);
     expect(html).not.toMatch(/1,278\s+transfers?\s+(?:is|are|=)\s+(?:market\s+)?demand/i);
+    expect(html).not.toMatch(/residual\s+(?:is|are)\s+(?:market\s+)?demand/i);
     expect(html).toContain("not a paid-call count");
     expect(html).toContain("not summed into it");
   });
@@ -152,6 +198,9 @@ describe("#1610 the 402board Market panel", () => {
     expect(stellarReceiptsCopyProblems("Stellar demand equals Base demand.").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems("1,278 transfers are demand.").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems("Stellar demand is 1,278 transfers.").length).toBeGreaterThan(0);
+    expect(stellarReceiptsCopyProblems("The residual is demand.").length).toBeGreaterThan(0);
+    expect(stellarReceiptsCopyProblems("81 transfers are demand.").length).toBeGreaterThan(0);
+    expect(stellarReceiptsCopyProblems("including funding, refunds and classic payments").length).toBeGreaterThan(0);
     expect(stellarReceiptsCopyProblems(html, "panel")).toEqual([]);
   });
 });
