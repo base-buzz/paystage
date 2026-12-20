@@ -9,6 +9,7 @@ import {
   type PaymentRequest,
 } from "../src/index";
 import type { SvmValidationPeer } from "../src/solana";
+import { SANCTIONED_ADDRESSES, SANCTIONED_SOLANA_ADDRESSES } from "../src/sanctioned-addresses.js";
 import {
   SVM_DEVNET_CAIP2,
   SVM_MAINNET_CAIP2,
@@ -161,6 +162,42 @@ describe("Solana requirement assertions", () => {
     const result = evaluatePayment(request(solanaAccept()), solanaPolicy, { svmPeer: strictPeer });
     expect(result.decision).toBe("do_not_pay");
     expect(result.reasons[0]).toMatch(/invalid Solana asset/i);
+  });
+});
+
+describe("OFAC SDN screening on Solana", () => {
+  /** The four SDN SOL entries, as the shipped set holds them (#1735). */
+  const SDN_SOL = [...SANCTIONED_SOLANA_ADDRESSES];
+  const SDN_SOL_ADDRESS = "42RLPACwZPx3vYYmxSueqsogfynBDqXK298EDsNoyoHi";
+
+  it("ships the 4 SDN SOL addresses, exactly as published, with the EVM list beside them", () => {
+    expect(SDN_SOL).toHaveLength(4);
+    expect(SDN_SOL).toContain(SDN_SOL_ADDRESS);
+    // Base58 is case-sensitive: a lowercased copy would never match, so the shipped text must be the original.
+    for (const address of SDN_SOL) expect(address).toMatch(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+    expect(SANCTIONED_ADDRESSES.size).toBeGreaterThan(50);
+  });
+
+  it("refuses an SDN SOL payee even when the policy allows it, at accept.sanctions", () => {
+    const result = evaluatePayment(
+      request(solanaAccept({ payTo: SDN_SOL_ADDRESS })),
+      { ...solanaPolicy, allowed_pay_to: [SDN_SOL_ADDRESS] },
+      { svmPeer: null },
+    );
+    expect(result.decision).toBe("do_not_pay");
+    expect(result.reasons.join(" ")).toMatch(/sanctioned address \(OFAC SDN\)/);
+    const step = result.steps.find((s) => s.rule === "accept.sanctions");
+    expect(step?.outcome).toBe("fail");
+    expect(step?.detail).toBe("sanctioned address (OFAC SDN)");
+  });
+
+  it("skips with the list's real coverage for an ordinary Solana payee, and names XLM as uncovered", () => {
+    const result = evaluatePayment(request(solanaAccept()), solanaPolicy, { svmPeer: null });
+    expect(result.decision).toBe("pay");
+    const step = result.steps.find((s) => s.rule === "accept.sanctions");
+    expect(step?.outcome).toBe("skip");
+    expect(step?.detail).toContain("EVM + the 4 SDN SOL addresses");
+    expect(step?.detail).toMatch(/XLM is not covered/);
   });
 });
 

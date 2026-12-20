@@ -68,8 +68,9 @@ exclusive.
 **drainer** — an address or approval that takes funds without delivering. Our list is curated and every entry carries
 a citation; it is deliberately precise rather than exhaustive.
 
-**sanctions / OFAC** — the US Treasury's list of blocked persons, including crypto addresses. We screen the 123 EVM
-addresses the Treasury publishes, regenerated from their own feed.
+**sanctions / OFAC** — the US Treasury's list of blocked persons, including crypto addresses. We screen the EVM
+addresses the Treasury publishes, regenerated from their own feed, plus the four Solana addresses it publishes
+(XLM is not covered).
 
 **verdict** — the answer: `pay`, `review` or `do_not_pay` for payments; `allow`, `review`, `do_not_trade` for trades.
 `review` means the payment needs stronger attestation before it is signed — not that a human must be interrupted.

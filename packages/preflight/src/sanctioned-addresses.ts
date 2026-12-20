@@ -1,5 +1,6 @@
 /**
- * OFAC-sanctioned EVM addresses, generated — do not edit.
+ * OFAC-sanctioned EVM addresses, generated — the EVM set below is rewritten by `ofac-sync.mjs`; the
+ * SOL set at the end of this file is hand-carried and must survive a refresh (a test pins it).
  *
  * Source: US Treasury SDN list, "Digital Currency Address - ETH" entries.
  * https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML
@@ -136,4 +137,30 @@ export const SANCTIONED_ADDRESSES: ReadonlySet<string> = new Set([
   "0xf7b31119c2682c88d88d455dbb9d5932c65cf1be",
   "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
   "0xfda1ec4a6178d4916b001a065422d31ebe5f62ff",
+]);
+
+/**
+ * OFAC SDN "Digital Currency Address - SOL" entries, read from the same publication.
+ *
+ * Source: US Treasury SDN list, "Digital Currency Address - SOL" entries.
+ * https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML
+ * read_date: 2026-12-20
+ * fetched_at: 2026-12-20T08:39:02Z
+ * source_sha256: 85678d080394baa053f1cd85ad69e1a3586d781ea17e371e1cc9ef8de4623873
+ * last_modified: Fri, 18 Dec 2026 16:32:28 GMT
+ *
+ * Solana addresses are base58 and case-sensitive, so they are kept exactly as published and compared
+ * exactly. They are a separate set from the EVM list above for that reason: that set is lowercased,
+ * and lowering a base58 address changes it. The publication carries no XLM (Stellar) entries, so a
+ * Stellar payee is not covered by this list.
+ *
+ * This block is hand-carried: `ofac-sync.mjs` regenerates the EVM set above and does not know about
+ * it. `packages/preflight/tests/solana.test.ts` pins these entries, so a refresh that drops them is a
+ * red test rather than a silent coverage loss.
+ */
+export const SANCTIONED_SOLANA_ADDRESSES: ReadonlySet<string> = new Set([
+  "42RLPACwZPx3vYYmxSueqsogfynBDqXK298EDsNoyoHi",
+  "6wjqWWra8ombzaw6VHrG5xpQ972jCYF6bbHiFCbWmr4U",
+  "Fc1EwQUZyTEagaDvA1utHXCcZNyG1x2PLt2DfNu1cJdH",
+  "FuCC7GoYwt5TsNTjWL23Xx9UKCvC18chjMEFPL3vJDCC",
 ]);
