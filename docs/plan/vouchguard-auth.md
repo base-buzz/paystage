@@ -30,6 +30,15 @@ holds a live pass (`docs/specs/vouchguard-passes.md`). A holder gets the same `v
 gets `403 no-pass` and an explicit empty state; the magic-link routes are untouched. `SIWE_SESSION_SECRET` is the only new
 configuration, and its absence closes the wallet door by name without affecting the email door.
 
+**Wallet sign-in on a phone (#1738).** iPhone Chrome is WebKit and cannot run a wallet extension, so there is no
+`window.ethereum` and a two-step connect-then-sign flow loses the tab during the app switch. `packages/siwe/client`
+therefore prefers an injected wallet (the desktop path is unchanged) and, when there is none, lazily loads Reown
+AppKit and runs WalletConnect **One-Click Auth**: the wallet is handed the CAIP-122 message and returns a signed CACAO
+in one deep link, and AppKit's SIWE client calls the same `/api/siwe/nonce` + `/api/siwe/verify` through a thin adapter
+(text in, boolean out). The Reown project id is resolved on the server by `/api/siwe/config` (`REOWN_PROJECT_ID`;
+`SIWE_MOBILE_ENABLED=0` turns the path off) because a client module must not read `process.env` in these apps. The
+project id is public, not a secret; with none configured the mobile sentence says to open the page in a wallet browser.
+
 **Decision: a shared SIWE package** (alternative: copy the verifier into VouchGuard). A copy is two implementations that
 drift silently, and the console's own header says the message must not differ by a word between surfaces. The cost is a
 workspace package the deploy workflow already knows how to build (`npm run build` before the app's `npm ci`).
