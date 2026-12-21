@@ -113,7 +113,7 @@ function packagesTable() {
      * would 404 for anyone who followed it — the claim outrunning the artefact, which is the one thing this project refuses to ship.
      */
     const pending = PENDING_PUBLISH.has(manifest.name);
-    rows.push(`| \`${manifest.name}\` | ${role} | ${pending ? "in this repo — first publish pending" : `[npm](https://www.npmjs.com/package/${manifest.name})`} |`);
+    rows.push(`| \`${manifest.name}\` | ${role} | ${pending ? "in this repo — first publish pending" : `[npm](https://www.npmjs.com/package/${manifest.name}?channel=npm)`} |`);
   }
   // Umbrella first, then the gate, then the rest alphabetically — the order a reader needs them in.
   rows.sort((a, b) => {
