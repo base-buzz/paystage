@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
+import { IncomeTicketSizesPanel } from "@/components/board-site/IncomeTicketSizesPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 
 import {
@@ -444,6 +445,8 @@ export default function PayeeMarketPage() {
           </table>
         </div>
       </section>
+
+      <IncomeTicketSizesPanel />
 
       <SharedPayeeAttributionSection />
 

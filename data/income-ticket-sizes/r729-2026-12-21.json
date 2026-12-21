@@ -1,0 +1,62 @@
+{
+ "at": "2026-12-20T23:16:12.528806+00:00",
+ "question": "R729 \u2014 the $19k/day bitrefill/moonbeam Base flow: ticket-sized x402 sales, at what price?",
+ "source": "eth_getLogs on Base (https://base-rpc.publicnode.com), USDC 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, topics[2] = payee, 302,400 blocks (7 days) ending 2026-12-20T23:2xZ",
+ "bitrefill_0x480cd46e": {
+  "transfers": 138,
+  "usdc": 16988.422812,
+  "avg": 123.1,
+  "sizes": {
+   "<0.01": 27,
+   "0.01-0.5": 3,
+   "0.5-5": 6,
+   "5-50": 44,
+   "50-500": 50,
+   "500-5k": 8
+  },
+  "ticket_5_to_500": 94,
+  "first_samples": [
+   {
+    "amount": 852.45,
+    "block": 72807254
+   },
+   {
+    "amount": 27.71,
+    "block": 72807259
+   },
+   {
+    "amount": 14.0,
+    "block": 72807285
+   },
+   {
+    "amount": 57.13,
+    "block": 72807310
+   },
+   {
+    "amount": 3e-05,
+    "block": 72807652
+   },
+   {
+    "amount": 1.5e-05,
+    "block": 72813142
+   }
+  ]
+ },
+ "moonbeam_0x3574999d_base": {
+  "transfers": 0,
+  "usdc": 0
+ },
+ "ethos_0x7a20d9_base": {
+  "transfers": 6,
+  "usdc": 0.006,
+  "sizes": {
+   "<0.01": 6
+  }
+ },
+ "challenge_prices": {
+  "api.bitrefill.com": "accepts amount 1000 (0.001 USDC) on eip155:8453/42161/137 and solana \u2014 the cheapest endpoint",
+  "next.moonbeam.network": "accepts amount 800 (0.0008 USDC) on base, 1600 on arbitrum, 185 on 4663/5042 \u2014 cheapest endpoints"
+ },
+ "mismatch": "the observatory report's incomeOnBase.days says 157-355 transfers/day and ~$19,283.60 on 12-20, while the Base-chain scan of the shared 0x480cd4 payee finds 138 transfers / $16,988 over 7 days (~20/day, ~$2.4k/day) \u2014 most of the report's count is not Base-chain to 0x480cd4 (it spans the shared payee set: solana 5yASL, lnbtc 03c913, polygon/arbitrum 0x480cd4, moonbeam's 0x3574 on 7 chains).",
+ "answer": "the Base USDC flows to bitrefill's payee 0x480cd4 are ticket-sized, not $0.001 x402 calls: 138 transfers / $16,988 over 7 days, of which 94 are $5-$500 (44 $5-50, 50 $50-500), 8 are $500-$5k, 27 are <$0.01 (x402-scale), 6 $0.5-5, 3 $0.01-0.5 \u2014 average $123. The 27 sub-cent ones match the advertised 0.001 USDC challenge; the rest are ticket purchases ($5-$500 gift-card band). mood: the payee 0x3574 (moonbeam's Base payee) got 0 Base USDC in 7 days; moonbeam's Base income is via the shared 0x480cd4 payee. The ethos payee got 6 small transfers $0.006 in 7 days (the whale was in R638's window)."
+}

@@ -273,6 +273,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
+    /* #1800/R729: the transfer-size histogram re-derives from the raw Base USDC amounts, the shares
+       add up, and the panel beside the income prints both scales. Static, no network. */
+    "gen-income-ticket-sizes.mjs --check",
+    "check-income-ticket-sizes.mjs",
     /* #942: the catalogue payee view re-derives from the committed 2026-12-05 supply capture: the
        distinct-payee count, the row-based concentration cuts and the multi-host cohort, with the
        atomic-unit limit stated rather than divided by 1e6 into an invented dollar total. */
@@ -602,6 +606,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
+  /* #1800/R729: the income's transfer-size histogram keeps the x402-scale share and the ticket
+     share apart, an unknown price is not measured, and the bands add up to the total. Offline. */
+  runFast("test scripts/income-ticket-sizes", "node", ["--test", "scripts/income-ticket-sizes.test.mjs"], ROOT);
   /* #1557/R452: the split guard's negative cases — a missing date, chain scope or unread chain fails,
      and a surface printing the split without them fails. Offline. */
   runFast("test scripts/check-market-payee-split", "node", ["--test", "scripts/check-market-payee-split.test.mjs"], ROOT);
@@ -1065,6 +1072,10 @@ try {
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
+    /* #1800/R729: the transfer-size histogram re-derives from the raw Base USDC amounts, the shares
+       add up, and the panel beside the income prints both scales. Static, no network. */
+    "gen-income-ticket-sizes.mjs --check",
+    "check-income-ticket-sizes.mjs",
     /* #942: the catalogue payee view re-derives from the committed 2026-12-05 supply capture: the
        distinct-payee count, the row-based concentration cuts and the multi-host cohort, with the
        atomic-unit limit stated rather than divided by 1e6 into an invented dollar total. */

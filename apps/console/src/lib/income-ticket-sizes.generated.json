@@ -1,0 +1,340 @@
+{
+ "schema": "paystage-income-ticket-sizes/v1",
+ "measuredAt": "2026-12-21",
+ "chain": {
+  "id": 8453,
+  "name": "Base",
+  "asset": "USDC",
+  "assetAddress": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+ },
+ "window": {
+  "days": 7,
+  "fromBlock": 70066982,
+  "toBlock": 73090982,
+  "fromTs": "2026-12-13T23:16:12.000Z",
+  "toTs": "2026-12-20T23:16:12.000Z"
+ },
+ "method": "eth_getLogs on Base, USDC Transfer topic, topics[2] = payee (the receiving address), chunked at 50,000 blocks; block timestamps read from mainnet.base.org. Every log is an inbound USDC Transfer to the payee.",
+ "rpc": {
+  "logs": "https://base-rpc.publicnode.com",
+  "blocks": "https://mainnet.base.org"
+ },
+ "bands": [
+  {
+   "key": "sub-cent",
+   "label": "<$0.01",
+   "min": 0,
+   "max": 0.01
+  },
+  {
+   "key": "cent-to-half",
+   "label": "$0.01–0.5",
+   "min": 0.01,
+   "max": 0.5
+  },
+  {
+   "key": "half-to-five",
+   "label": "$0.5–5",
+   "min": 0.5,
+   "max": 5
+  },
+  {
+   "key": "five-to-fifty",
+   "label": "$5–50",
+   "min": 5,
+   "max": 50
+  },
+  {
+   "key": "fifty-to-five-hundred",
+   "label": "$50–500",
+   "min": 50,
+   "max": 500
+  },
+  {
+   "key": "five-hundred-to-five-k",
+   "label": "$500–5k",
+   "min": 500,
+   "max": 5000
+  },
+  {
+   "key": "over-five-k",
+   "label": "≥$5k",
+   "min": 5000,
+   "max": null
+  }
+ ],
+ "x402Scale": {
+  "rule": "the advertised 402 challenge price"
+ },
+ "ticketBand": {
+  "min": 5,
+  "max": 500
+ },
+ "payees": [
+  {
+   "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+   "label": "bitrefill/moonbeam shared",
+   "hosts": [
+    "api.bitrefill.com",
+    "next.moonbeam.network"
+   ],
+   "advertisedPriceUsd": 0.001,
+   "advertisedPriceSource": "api.bitrefill.com 402 challenge accepts amount 1000 (0.001 USDC) on eip155:8453 (R729, read 2026-12-21); next.moonbeam.network accepts 800 (0.0008) on Base",
+   "transfers": 1488,
+   "usd": 127963.11,
+   "averageUsd": 85.997,
+   "bands": [
+    {
+     "key": "sub-cent",
+     "label": "<$0.01",
+     "min": 0,
+     "max": 0.01,
+     "transfers": 505,
+     "usd": 0.67
+    },
+    {
+     "key": "cent-to-half",
+     "label": "$0.01–0.5",
+     "min": 0.01,
+     "max": 0.5,
+     "transfers": 16,
+     "usd": 5.16
+    },
+    {
+     "key": "half-to-five",
+     "label": "$0.5–5",
+     "min": 0.5,
+     "max": 5,
+     "transfers": 85,
+     "usd": 173.67
+    },
+    {
+     "key": "five-to-fifty",
+     "label": "$5–50",
+     "min": 5,
+     "max": 50,
+     "transfers": 411,
+     "usd": 8503.23
+    },
+    {
+     "key": "fifty-to-five-hundred",
+     "label": "$50–500",
+     "min": 50,
+     "max": 500,
+     "transfers": 386,
+     "usd": 59463.31
+    },
+    {
+     "key": "five-hundred-to-five-k",
+     "label": "$500–5k",
+     "min": 500,
+     "max": 5000,
+     "transfers": 85,
+     "usd": 59817.07
+    },
+    {
+     "key": "over-five-k",
+     "label": "≥$5k",
+     "min": 5000,
+     "max": null,
+     "transfers": 0,
+     "usd": 0
+    }
+   ],
+   "x402ScaleUsd": 0.137823,
+   "x402ScaleTransfers": 237,
+   "x402ScaleShare": 0.000001,
+   "ticketTransfers": 808,
+   "ticketUsd": 73466.54,
+   "ticketShare": 0.5741,
+   "overTicketUsd": 54496.43,
+   "overTicketShare": 0.425876
+  },
+  {
+   "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+   "label": "moonbeam own Base payee",
+   "hosts": [
+    "next.moonbeam.network"
+   ],
+   "advertisedPriceUsd": 0.0008,
+   "advertisedPriceSource": "next.moonbeam.network 402 challenge accepts amount 800 (0.0008 USDC) on Base (R729, read 2026-12-21)",
+   "transfers": 147,
+   "usd": 0.24,
+   "averageUsd": 0.002,
+   "bands": [
+    {
+     "key": "sub-cent",
+     "label": "<$0.01",
+     "min": 0,
+     "max": 0.01,
+     "transfers": 146,
+     "usd": 0.22
+    },
+    {
+     "key": "cent-to-half",
+     "label": "$0.01–0.5",
+     "min": 0.01,
+     "max": 0.5,
+     "transfers": 1,
+     "usd": 0.02
+    },
+    {
+     "key": "half-to-five",
+     "label": "$0.5–5",
+     "min": 0.5,
+     "max": 5,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "five-to-fifty",
+     "label": "$5–50",
+     "min": 5,
+     "max": 50,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "fifty-to-five-hundred",
+     "label": "$50–500",
+     "min": 50,
+     "max": 500,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "five-hundred-to-five-k",
+     "label": "$500–5k",
+     "min": 500,
+     "max": 5000,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "over-five-k",
+     "label": "≥$5k",
+     "min": 5000,
+     "max": null,
+     "transfers": 0,
+     "usd": 0
+    }
+   ],
+   "x402ScaleUsd": 0.007027,
+   "x402ScaleTransfers": 18,
+   "x402ScaleShare": 0.029848,
+   "ticketTransfers": 0,
+   "ticketUsd": 0,
+   "ticketShare": 0,
+   "overTicketUsd": 0.23,
+   "overTicketShare": 0.970152
+  },
+  {
+   "address": "0x7a20d99307172d8f6b80bf1e904bbf069c31c131",
+   "label": "ethos",
+   "hosts": [],
+   "advertisedPriceUsd": null,
+   "advertisedPriceSource": null,
+   "transfers": 51,
+   "usd": 391432.95,
+   "averageUsd": 7675.156,
+   "bands": [
+    {
+     "key": "sub-cent",
+     "label": "<$0.01",
+     "min": 0,
+     "max": 0.01,
+     "transfers": 50,
+     "usd": 0.05
+    },
+    {
+     "key": "cent-to-half",
+     "label": "$0.01–0.5",
+     "min": 0.01,
+     "max": 0.5,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "half-to-five",
+     "label": "$0.5–5",
+     "min": 0.5,
+     "max": 5,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "five-to-fifty",
+     "label": "$5–50",
+     "min": 5,
+     "max": 50,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "fifty-to-five-hundred",
+     "label": "$50–500",
+     "min": 50,
+     "max": 500,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "five-hundred-to-five-k",
+     "label": "$500–5k",
+     "min": 500,
+     "max": 5000,
+     "transfers": 0,
+     "usd": 0
+    },
+    {
+     "key": "over-five-k",
+     "label": "≥$5k",
+     "min": 5000,
+     "max": null,
+     "transfers": 1,
+     "usd": 391432.9
+    }
+   ],
+   "x402ScaleUsd": null,
+   "x402ScaleTransfers": null,
+   "x402ScaleShare": null,
+   "ticketTransfers": 0,
+   "ticketUsd": 0,
+   "ticketShare": 0,
+   "overTicketUsd": 391432.95,
+   "overTicketShare": 1
+  }
+ ],
+ "research": {
+  "file": "data/income-ticket-sizes/r729-2026-12-21.json",
+  "measuredAt": "2026-12-20T23:16:12.528806+00:00",
+  "sharedPayee": {
+   "transfers": 138,
+   "usdc": 16988.422812,
+   "averageUsd": 123.1,
+   "sizes": {
+    "<0.01": 27,
+    "0.01-0.5": 3,
+    "0.5-5": 6,
+    "5-50": 44,
+    "50-500": 50,
+    "500-5k": 8
+   },
+   "ticket5To500": 94
+  },
+  "moonbeamOwnBase": {
+   "transfers": 0,
+   "usdc": 0
+  }
+ },
+ "sources": {
+  "raw": {
+   "file": "data/income-ticket-sizes/base-usdc-2026-12-20.json",
+   "sha256": "713bca4814037865ffc138b7d6e73e78df0e3146b62e5f03434ef530dda272c8"
+  },
+  "research": {
+   "file": "data/income-ticket-sizes/r729-2026-12-21.json",
+   "sha256": "0be95da56f43f587fed2f7df6d493f05ab20812522ea4d53cdb8a2eec4be7cd3"
+  }
+ }
+}

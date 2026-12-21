@@ -62,6 +62,7 @@ import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
 import { OPERATOR_LABELS } from "@/lib/operator-labels";
 import { X402_LIST } from "@/lib/x402-list";
+import { INCOME_TICKET_SIZES, SHARED_PAYEE, ticketPayee } from "@/lib/income-ticket-sizes";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -1215,6 +1216,56 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/fleet-endpoint-expansion.generated.json",
     derivation: "FLEET_ENDPOINT_EXPANSION.catalog.endpointLines",
     derive: () => FLEET_ENDPOINT_EXPANSION.catalog.endpointLines,
+  },
+  {
+    id: "income-ticket-sizes.shared-transfers",
+    surface: "/market/payees — transfer-size histogram of the income, shared bitrefill/moonbeam Base payee",
+    module: "income-ticket-sizes.ts",
+    value: ticketPayee(SHARED_PAYEE)!.transfers,
+    population: "inbound Base USDC Transfer logs to 0x480cd46e… (bitrefill/moonbeam shared payee), 7 days ending 2026-12-20 23:16 UTC",
+    captureDate: "2026-12-21",
+    exclusions:
+      "outbound transfers and other chains are not counted; the payee is shared by api.bitrefill.com and next.moonbeam.network, so this is not one host's income",
+    artefact: "apps/console/src/lib/income-ticket-sizes.generated.json",
+    derivation: "ticketPayee(SHARED_PAYEE).transfers",
+    derive: () => ticketPayee(SHARED_PAYEE)!.transfers,
+  },
+  {
+    id: "income-ticket-sizes.shared-ticket-transfers",
+    surface: "/market/payees — transfer-size histogram, $5–$500 ticket band",
+    module: "income-ticket-sizes.ts",
+    value: ticketPayee(SHARED_PAYEE)!.ticketTransfers,
+    population: "inbound Base USDC transfers of $5–$500 to the shared bitrefill/moonbeam payee in the same 7-day window",
+    captureDate: "2026-12-21",
+    exclusions: "transfers under $5 (x402-scale and small calls) and over $500 are separate bands, not counted here",
+    artefact: "apps/console/src/lib/income-ticket-sizes.generated.json",
+    derivation: "ticketPayee(SHARED_PAYEE).ticketTransfers",
+    derive: () => ticketPayee(SHARED_PAYEE)!.ticketTransfers,
+  },
+  {
+    id: "income-ticket-sizes.shared-x402-transfers",
+    surface: "/market/payees — transfer-size histogram, x402-scale band at the advertised price",
+    module: "income-ticket-sizes.ts",
+    value: ticketPayee(SHARED_PAYEE)!.x402ScaleTransfers!,
+    population: "inbound Base USDC transfers at or under the advertised 0.001 USDC challenge price to the shared payee",
+    captureDate: "2026-12-21",
+    exclusions:
+      "a transfer at or under the advertised price is a ceiling on x402 revenue, not proof of a paid call; ticket-sized transfers are not counted",
+    artefact: "apps/console/src/lib/income-ticket-sizes.generated.json",
+    derivation: "ticketPayee(SHARED_PAYEE).x402ScaleTransfers",
+    derive: () => ticketPayee(SHARED_PAYEE)!.x402ScaleTransfers!,
+  },
+  {
+    id: "income-ticket-sizes.moonbeam-own-transfers",
+    surface: "/market/payees — transfer-size histogram, moonbeam's own Base payee",
+    module: "income-ticket-sizes.ts",
+    value: ticketPayee("0x3574999dd4c96eb73bd6e11d4177010c83e14f5b")!.transfers,
+    population: "inbound Base USDC transfers to 0x3574999d… (next.moonbeam.network's own Base payee) in the same 7-day window",
+    captureDate: "2026-12-21",
+    exclusions: "the shared 0x480cd46e payee is a different address and is not summed into this one",
+    artefact: "apps/console/src/lib/income-ticket-sizes.generated.json",
+    derivation: "ticketPayee(moonbeam own).transfers",
+    derive: () => ticketPayee("0x3574999dd4c96eb73bd6e11d4177010c83e14f5b")!.transfers,
   },
   {
     id: "shared-payee-attribution.payees",
