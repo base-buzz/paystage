@@ -160,9 +160,6 @@ const nextConfig: NextConfig = {
         mintRewrite("/", MINT_PREFIX),
         mintRewrite("/.well-known/api-catalog", `${MINT_PREFIX}/.well-known/api-catalog`),
 
-        siftRewrite("/", "/sift/prospects"),
-        siftRewrite("/prospects", "/sift/prospects"),
-        siftRewrite("/costs", "/sift/costs"),
         mintRewrite("/llms.txt", `${MINT_PREFIX}/llms.txt`),
         /** #1258: the policy page, report form and accepted terms get clean URLs on the funnel's own host. */
         mintRewrite("/policy", "/mint/policy"),
