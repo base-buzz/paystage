@@ -1,0 +1,160 @@
+{
+  "asOf": "2026-12-21",
+  "issueSource": {
+    "repo": "x402-foundation/x402",
+    "kind": "open feature/proposal issues among the 100 newest open issues",
+    "url": "https://github.com/x402-foundation/x402/issues?q=is%3Aissue+is%3Aopen",
+    "file": "docs/state/x402-issues-2026-12-21.json",
+    "fetchedWith": "committed JSON (gh issue list shape)",
+    "issueDate": "2026-12-21",
+    "featureProposalIssues": 55
+  },
+  "capture": {
+    "file": "docs/state/market-snapshots/2026-12-20-3133a18b48c1f914.json.gz",
+    "population": "provider rows in the newest committed observatory capture (hostname + display name)",
+    "captureDate": "2026-12-20",
+    "providers": 6081
+  },
+  "rule": {
+    "issuePopulation": "Open issues among the 100 newest returned for x402-foundation/x402 whose title starts with [Feature], [Extension proposal], [RFC], Proposal:, or a spec prefix; [Bug] issues, bug-labelled issues and SDK-drift notices are excluded.",
+    "issueClassification": "Each feature/proposal issue is matched on its title against every category's ask keywords; an issue may count in more than one category (the categories are overlapping signals, not a partition).",
+    "sellerPopulation": "Every provider row in the newest committed observatory capture, matched on hostname plus display name against each category's seller keywords; categories can overlap.",
+    "ratio": "asks divided by sellers for the same category. Sellers are only providers whose hostname or display name says the word; when sellers is 0 the ratio is null and the page prints 'no named seller', not zero or infinity."
+  },
+  "populations": {
+    "issuesSampled": 100,
+    "featureProposalIssues": 55,
+    "issuesInAtLeastOneCategory": 34,
+    "providersInCapture": 6081,
+    "providersInAtLeastOneCategory": 549
+  },
+  "caveats": [
+    "Name match undercounts sellers: a provider can sell escrow or payment-on-delivery without the word in its hostname or display name. The ask counts are keyword matches on issue titles too; the seller counts are directional, not a census of capability.",
+    "An ask is a feature/proposal issue, not revenue: a spec issue is evidence of a protocol gap, not proof an agent would pay. The demand side of this market is still unmeasured."
+  ],
+  "categories": [
+    {
+      "name": "payment-on-delivery",
+      "asks": 21,
+      "sellers": 3,
+      "ratio": 7,
+      "description": "payment released on proof/verification of delivery: escrow, bond, auth-capture, delivery receipts, payout manifests",
+      "examples": [
+        "#4774 [Feature]: Optional delivery-recovery extension for paid-but-undelivered x402 fulfillment",
+        "#4698 spec: §6.1 requires paymentFlow when the flow is not authorization; upto-SVM says to omit it for escrow",
+        "#4593 Proposal: arl-escrow scheme, payment released on independently verified delivery (ERC-8183)",
+        "#4574 [Feature]: Independent Go verifier for signed payout manifests (#4564)"
+      ],
+      "sellerExamples": [
+        "escrowpulse.waltsoft.net",
+        "legit.gonna.bond",
+        "solana-escrow-lookup-86kz.basic-toast-1946.chatgpt.site"
+      ]
+    },
+    {
+      "name": "discovery",
+      "asks": 2,
+      "sellers": 168,
+      "ratio": 0.01,
+      "description": "discovery and marketplace semantics: Bazaar, listings, directories, callable examples",
+      "examples": [
+        "#4501 spec: discovery output.example has no defined relationship to input.example — and the doc presents them as one pair",
+        "#4284 [Feature]: Bazaar: list a dynamic route under a callable example URL, and stop publishing buyer path values"
+      ],
+      "sellerExamples": [
+        "4yearcycle.com",
+        "adradarmcp.cloud",
+        "agent-earning-directory.agentdir.workers.dev",
+        "agent-open-work.lyb-1258838202-eagvnz-cloudflare.workers.dev",
+        "agent-research-docs.loudtzu.workers.dev"
+      ]
+    },
+    {
+      "name": "proofs-receipts-audit",
+      "asks": 17,
+      "sellers": 195,
+      "ratio": 0.09,
+      "description": "proofs, receipts, attestations, audit and verification",
+      "examples": [
+        "#4838 [Spec Proposal]: Proof of Data (payload_sha256 & Freshness Provenance), Zero-Burn Settlement Assurance, and Split-Latency Telemetry",
+        "#4593 Proposal: arl-escrow scheme, payment released on independently verified delivery (ERC-8183)",
+        "#4574 [Feature]: Independent Go verifier for signed payout manifests (#4564)",
+        "#4564 [Feature]: Signed payout manifest with sequence floor (additive to #4320 / #4524)"
+      ],
+      "sellerExamples": [
+        "402registry.com",
+        "a-2bfcb8e6-p347-fiatdock-audit-mcp-3hgwe6ziea-uc.a.run.app",
+        "aegis-audit-x402.project-easy-x.workers.dev",
+        "agent-audit.agent-audit.workers.dev",
+        "agent-contract-proof.mattskowronis.workers.dev"
+      ]
+    },
+    {
+      "name": "policy-spend",
+      "asks": 4,
+      "sellers": 101,
+      "ratio": 0.04,
+      "description": "client policy and spend controls: budgets, limits, refusal, idempotency",
+      "examples": [
+        "#4618 [Feature]: client spend controls: reject requirements with payTo = 0x0000000000000000000000000000000000000000 by default",
+        "#4198 [Feature]: Design question: caller-supplied idempotency key — closing the duplicate-payment window for identical concurrent offers",
+        "#4091 [Feature]: Stellar exact: a swap asset transfer method (payer spends another asset, payTo gets the exact amount)",
+        "#4087 [Feature]: [Feature]: refusal extension — a buyer tells the seller why it didn't pay"
+      ],
+      "sellerExamples": [
+        "agent-budget-guard.onrender.com",
+        "agent-control.net",
+        "agent-guard-x402.architect-x402.workers.dev",
+        "agent-guard.annushka1190.workers.dev",
+        "agent-payment-guard.agent-data-apis.workers.dev"
+      ]
+    },
+    {
+      "name": "trust-reputation-identity",
+      "asks": 3,
+      "sellers": 84,
+      "ratio": 0.04,
+      "description": "trust, reputation, identity and who-is-paid proofs",
+      "examples": [
+        "#4320 [Feature]: Payout-address proofs (_x402-payto DNS record + wallet signature)",
+        "#4182 [Feature]: Concordium exact scheme: optional identity extensions (who is paid, who pays) with zero-knowledge proofs",
+        "#4127 Proposal: optional verifiable measurement references (402 body + receipts) + Measurement & Trust workstream"
+      ],
+      "sellerExamples": [
+        "agent-trust-layer.agent-trust-layer.workers.dev",
+        "agent.trustyourcoin.com",
+        "agentpay.tools",
+        "agenttrust.uk",
+        "api.agents-trust.com"
+      ]
+    },
+    {
+      "name": "negotiation",
+      "asks": 1,
+      "sellers": 13,
+      "ratio": 0.08,
+      "description": "machine-negotiated price or quote before settlement",
+      "examples": [
+        "#4710 [Feature]: optional negotiation extension — machine-negotiated unit price before settlement"
+      ],
+      "sellerExamples": [
+        "api.auctiontrace.com",
+        "brl-depth-quote-4a6b.rafaelantunes137.workers.dev",
+        "claim-quote-checker.fmf-x402.workers.dev",
+        "fluid-quote.kanugideontownsville.workers.dev",
+        "gas-pulse.nexusconductor.com"
+      ]
+    },
+    {
+      "name": "dispute",
+      "asks": 0,
+      "sellers": 1,
+      "ratio": 0,
+      "description": "dispute and arbitration",
+      "examples": [],
+      "sellerExamples": [
+        "reportdisputer.xyz"
+      ]
+    }
+  ]
+}

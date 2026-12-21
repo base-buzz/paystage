@@ -2,8 +2,15 @@ import {
   DEMAND_CAPTURE,
   DEMAND_GAP_METHOD,
   DEMAND_GAPS,
+  DEMAND_SUPPLY,
+  asksOutnumberSellers,
   assertDemandGapsPublishable,
+  assertDemandSupplyPublishable,
+  demandSupplyRows,
   evidenceLabel,
+  formatCount,
+  mostOversuppliedBySellers,
+  ratioLabel,
   supplySentence,
   type DemandGapEntry,
 } from "@/lib/demand-gaps";
@@ -75,6 +82,163 @@ export function DemandGapCard({ entry }: { entry: DemandGapEntry }) {
   );
 }
 
+/**
+ * #1829 — the grouped protocol asks beside named supply.
+ *
+ * Every figure comes from `demand-supply.generated.json` (generated from `docs/state/x402-issues-<date>.json` and the
+ * dated observatory capture by `scripts/gen-demand-supply.mjs`). The snapshot date is printed beside the table, the
+ * name-match caveat is printed in the same block, and `assertDemandSupplyPublishable` refuses to render when the issue
+ * snapshot and capture are more than 7 days apart. The two findings are derived from the rows, not retyped:
+ * payment-on-delivery is the group where asks outnumber named sellers, and discovery is the group most oversupplied by
+ * name.
+ */
+function DemandSupplyBlock() {
+  assertDemandSupplyPublishable();
+  const rows = demandSupplyRows();
+  const upsideDown = rows.filter(asksOutnumberSellers);
+  const oversupplied = mostOversuppliedBySellers();
+  return (
+    <div data-demand-supply style={{ marginTop: 26, paddingTop: 18, borderTop: "1px solid var(--line, #d8d8d8)", maxWidth: 1120 }}>
+      <h3 style={{ margin: 0, fontSize: 16 }}>What agents ask the protocol for, beside what the market sells by name</h3>
+      <p className="board-demand-copy" data-demand-supply-populations style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.7, maxWidth: 820 }}>
+        <strong>Asks:</strong> {formatCount(DEMAND_SUPPLY.issueSource.featureProposalIssues)} open feature/proposal issues
+        among the {formatCount(DEMAND_SUPPLY.populations.issuesSampled)} newest open issues in{" "}
+        <code>{DEMAND_SUPPLY.issueSource.repo ?? "x402-foundation/x402"}</code>, snapshot{" "}
+        <time dateTime={DEMAND_SUPPLY.asOf} data-demand-supply-issue-date>{DEMAND_SUPPLY.asOf}</time>.{" "}
+        <strong>Named sellers:</strong> {formatCount(DEMAND_SUPPLY.capture.providers)} providers in the{" "}
+        <time dateTime={DEMAND_SUPPLY.capture.captureDate} data-demand-supply-capture-date>{DEMAND_SUPPLY.capture.captureDate}</time>{" "}
+        observatory capture, matched on hostname and display name only.
+      </p>
+
+      <div
+        style={{
+          marginTop: 12,
+          padding: "4px 8px 10px",
+          border: "1px solid rgba(128,128,128,0.22)",
+          borderRadius: 8,
+          background: "rgba(255,255,255,0.02)",
+          overflowX: "auto",
+        }}
+      >
+        <table
+          data-demand-supply-table
+          style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, lineHeight: 1.5, color: "var(--lp-text, #eceef4)" }}
+        >
+          <caption
+            data-demand-supply-asof
+            style={{ captionSide: "bottom", textAlign: "left", padding: "10px 4px 0", fontSize: 12.5, color: "var(--lp-text, #eceef4)", lineHeight: 1.6 }}
+          >
+            Ask snapshot <time dateTime={DEMAND_SUPPLY.asOf}>{DEMAND_SUPPLY.asOf}</time> · named supply captured{" "}
+            <time dateTime={DEMAND_SUPPLY.capture.captureDate}>{DEMAND_SUPPLY.capture.captureDate}</time>.
+          </caption>
+          <thead>
+            <tr style={{ textAlign: "left", borderBottom: "1px solid var(--lp-line, #2a2f3a)", background: "rgba(255,255,255,0.04)" }}>
+              <th scope="col" style={{ padding: "8px 8px 8px 4px", fontWeight: 700, color: "var(--lp-text, #eceef4)" }}>Group</th>
+              <th scope="col" style={{ padding: "8px 8px", fontWeight: 700, textAlign: "right", color: "var(--lp-text, #eceef4)" }}>Asks</th>
+              <th scope="col" style={{ padding: "8px 8px", fontWeight: 700, textAlign: "right", lineHeight: 1.3, color: "var(--lp-text, #eceef4)" }}>Named sellers</th>
+              <th scope="col" style={{ padding: "8px 4px 8px 8px", fontWeight: 700, textAlign: "right", color: "var(--lp-text, #eceef4)" }}>Ratio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((category, index) => {
+              const upside = asksOutnumberSellers(category);
+              return (
+                <tr
+                  key={category.name}
+                  data-demand-supply-category={category.name}
+                  data-asks-vs-sellers={upside ? "asks-outnumber-sellers" : category.sellers > category.asks ? "sellers-outnumber-asks" : "balanced"}
+                  style={{
+                    borderBottom: index === rows.length - 1 ? "none" : "1px solid rgba(128,128,128,0.28)",
+                    background: upside ? "rgba(200, 120, 0, 0.08)" : undefined,
+                  }}
+                >
+                  <td style={{ padding: "10px 8px 10px 4px", verticalAlign: "top", minWidth: 100 }}>
+                    <strong style={{ overflowWrap: "anywhere", color: "var(--lp-text, #eceef4)" }}>{category.name}</strong>
+                    {upside ? (
+                      <span
+                        data-demand-supply-badge
+                        style={{
+                          display: "inline-block",
+                          marginTop: 4,
+                          padding: "1px 7px",
+                          borderRadius: 999,
+                          border: "1px solid rgba(245, 181, 68, 0.55)",
+                          color: "var(--lp-amber, #f5b544)",
+                          fontSize: 11,
+                          fontWeight: 600,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        asks &gt; sellers
+                      </span>
+                    ) : null}
+                    {category.description ? (
+                      <div style={{ fontSize: 13, color: "var(--lp-text, #eceef4)", marginTop: 3, lineHeight: 1.5, overflowWrap: "anywhere" }}>
+                        {category.description}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td
+                    data-demand-supply-asks={category.name}
+                    style={{ padding: "10px 8px", textAlign: "right", verticalAlign: "top", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+                  >
+                    {formatCount(category.asks)}
+                  </td>
+                  <td
+                    data-demand-supply-sellers={category.name}
+                    style={{ padding: "10px 8px", textAlign: "right", verticalAlign: "top", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+                  >
+                    {formatCount(category.sellers)}
+                  </td>
+                  <td
+                    data-demand-supply-ratio={category.name}
+                    style={{ padding: "10px 4px 10px 8px", textAlign: "right", verticalAlign: "top", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+                  >
+                    {ratioLabel(category)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {upsideDown.length > 0 || oversupplied ? (
+        <p className="board-demand-copy" data-demand-supply-finding style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.7, maxWidth: 720 }}>
+          {upsideDown.length > 0 ? (
+            <>
+              <strong>{upsideDown.map((category) => category.name).join(", ")}</strong>{" "}
+              {upsideDown.length === 1 ? "is the one group where" : "are the groups where"} asks outnumber named sellers (
+              {upsideDown
+                .map(
+                  (category) =>
+                    `${formatCount(category.asks)} asks, ${formatCount(category.sellers)} named sellers, ratio ${ratioLabel(category)}`,
+                )
+                .join("; ")}
+              ).
+            </>
+          ) : null}{" "}
+          {oversupplied ? (
+            <>
+              <strong>{oversupplied.name}</strong> is the group most oversupplied by name:{" "}
+              {formatCount(oversupplied.asks)} asks against {formatCount(oversupplied.sellers)} named sellers.
+            </>
+          ) : null}
+        </p>
+      ) : null}
+
+      <p className="board-note" data-demand-supply-caveat style={{ color: "var(--lp-text, #eceef4)", fontSize: 12.5, lineHeight: 1.7, maxWidth: 720 }}>
+        <strong>Name-match caveat.</strong> {DEMAND_SUPPLY.caveats.join(" ")}
+      </p>
+
+      <p className="board-note" data-demand-supply-rule style={{ color: "var(--lp-text, #eceef4)", fontSize: 12.5, lineHeight: 1.7, maxWidth: 720 }}>
+        <strong>How each group was counted.</strong> {DEMAND_SUPPLY.rule.issuePopulation}{" "}
+        {DEMAND_SUPPLY.rule.issueClassification} {DEMAND_SUPPLY.rule.sellerPopulation} {DEMAND_SUPPLY.rule.ratio}
+      </p>
+    </div>
+  );
+}
+
 export function DemandGapsSection() {
   assertDemandGapsPublishable();
   return (
@@ -107,6 +271,8 @@ export function DemandGapsSection() {
         {DEMAND_CAPTURE.measured.detail} ({DEMAND_CAPTURE.measured.sourceLabel}, read{" "}
         {DEMAND_CAPTURE.measured.date}).
       </p>
+
+      <DemandSupplyBlock />
     </section>
   );
 }
