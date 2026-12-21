@@ -1,0 +1,101 @@
+{
+  "schema": "paystage-settlement-attribution-fixture/v1",
+  "row": 1864,
+  "source": "R806 measured 2026-12-22 (6,000 Base USDC Transfer blocks) and R803 (x402scan buyer list 2026-12-20)",
+  "settlers": {
+    "0x625d8a65134079f8faaac39a7947c73d93c6ac39": "one settler, two sellers: ax1 nonces 2277996-2278000 then xpay 2278109"
+  },
+  "payees": {
+    "0x7284d41b5b852f2bd4c99bdf95043d84452d299c": ["ax1"],
+    "0x589a2314a2e05f45e40c4823da3ba58d421db3d8": ["xpay"],
+    "0x480cd46e6fade651a0437deadda53d5c8e7d846a": ["api.bitrefill.com", "next.moonbeam.network"],
+    "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b": ["next.moonbeam.network"]
+  },
+  "buyers": {
+    "0x1111111111111111111111111111111111111111": ["next.moonbeam.network"],
+    "0x2222222222222222222222222222222222222222": ["api.bitrefill.com", "next.moonbeam.network"],
+    "0x3333333333333333333333333333333333333333": ["some-other-seller.example"]
+  },
+  "transfers": [
+    {
+      "case": "one settler, consecutive nonces, ax1 first",
+      "tx": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "block": 100,
+      "settler": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "nonce": 2277996,
+      "tokenSender": "0x1111111111111111111111111111111111111111",
+      "payTo": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+      "expected": { "kind": "recipient", "seller": "ax1" }
+    },
+    {
+      "case": "same settler, next nonce, still ax1",
+      "tx": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "block": 101,
+      "settler": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "nonce": 2277997,
+      "tokenSender": "0x2222222222222222222222222222222222222222",
+      "payTo": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+      "expected": { "kind": "recipient", "seller": "ax1" }
+    },
+    {
+      "case": "same settler, a later nonce, xpay",
+      "tx": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "block": 102,
+      "settler": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "nonce": 2278109,
+      "tokenSender": "0x1111111111111111111111111111111111111111",
+      "payTo": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+      "expected": { "kind": "recipient", "seller": "xpay" }
+    },
+    {
+      "case": "shared payee, a listed buyer names exactly one host",
+      "tx": "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "block": 103,
+      "settler": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "nonce": 2278110,
+      "tokenSender": "0x1111111111111111111111111111111111111111",
+      "payTo": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "expected": { "kind": "buyer-side", "seller": "next.moonbeam.network" }
+    },
+    {
+      "case": "shared payee, the buyer names both hosts",
+      "tx": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "block": 104,
+      "settler": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "nonce": 2278111,
+      "tokenSender": "0x2222222222222222222222222222222222222222",
+      "payTo": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "expected": { "kind": "shared-unattributed", "seller": null }
+    },
+    {
+      "case": "shared payee, the sender is not a listed buyer",
+      "tx": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "block": 105,
+      "settler": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "nonce": 2278112,
+      "tokenSender": "0x9999999999999999999999999999999999999999",
+      "payTo": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "expected": { "kind": "shared-unattributed", "seller": null }
+    },
+    {
+      "case": "a listed buyer of another seller does not attribute a shared payee",
+      "tx": "0x1010101010101010101010101010101010101010101010101010101010101010",
+      "block": 106,
+      "settler": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "nonce": 2278113,
+      "tokenSender": "0x3333333333333333333333333333333333333333",
+      "payTo": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "expected": { "kind": "shared-unattributed", "seller": null }
+    },
+    {
+      "case": "moonbeam's own payee is unique, so the recipient attributes it",
+      "tx": "0x2020202020202020202020202020202020202020202020202020202020202020",
+      "block": 107,
+      "settler": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "nonce": 2278114,
+      "tokenSender": "0x1111111111111111111111111111111111111111",
+      "payTo": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+      "expected": { "kind": "recipient", "seller": "next.moonbeam.network" }
+    }
+  ]
+}
