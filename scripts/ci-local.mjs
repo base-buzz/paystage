@@ -224,6 +224,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1824: every derived-data challenge carries `paystage.provenance` with the four fields, its
+       snapshotId re-derived from the committed snapshot bytes, and the readable sentence in
+       `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
+       hosted provenance-extension test below. Static, no network. */
+    "check-provenance-extension.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -1027,6 +1032,11 @@ try {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1824: every derived-data challenge carries `paystage.provenance` with the four fields, its
+       snapshotId re-derived from the committed snapshot bytes, and the readable sentence in
+       `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
+       hosted provenance-extension test below. Static, no network. */
+    "check-provenance-extension.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
