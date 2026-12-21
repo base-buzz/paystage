@@ -411,3 +411,34 @@ jobs:
       - name: Typecheck hosted app (scoped)
         working-directory: apps/hosted
         run: npm run typecheck
+
+  # #1661 (2026-12-19): two apps/console tests passed CI on main but failed the deploy-console Test step after the four recovery
+  # patches merged. After #987 console-ci.yml runs only on branches/PRs, not main, and ci.yml never ran apps/console at all — so a red
+  # console test was invisible until a deploy. Run the same workspace install, package build, console install, typecheck and test
+  # sequence as deploy-console here on the heavy path, so a deliberately failing console test makes CI red instead.
+  console:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.scope != 'fast')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/console/package-lock.json
+      - name: Install workspace dependencies
+        working-directory: .
+        run: npm ci
+      - name: Build workspace packages
+        working-directory: .
+        run: npm run build
+      - name: Install console dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Test
+        run: npm test
