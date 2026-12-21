@@ -689,8 +689,8 @@ export async function runSweep(options, deps = {}) {
   const census = resolved.census;
   const nonEvmPlanned = options.skipNonEvm ? 0 : nonEvmAddresses.length;
   log(
-    `payee-collect-sweep: ${evmAddresses.length} EVM collected / ${nonEvmAddresses.length} non-EVM ` +
-      `${options.skipNonEvm ? "skipped (--skip-non-evm)" : `${nonEvmPlanned} collected by the paced non-EVM collector`} ` +
+    `payee-collect-sweep: ${evmAddresses.length} EVM to collect / ${nonEvmAddresses.length} non-EVM ` +
+      `${options.skipNonEvm ? "skipped (--skip-non-evm)" : "collected by the paced non-EVM collector"} ` +
       `(universe ${payees.length}${census ? ` · census ${census.file} +${census.additions_beyond_clean_pass} (${census.evm_additions_beyond_clean_pass} EVM / ${census.non_evm_additions_beyond_clean_pass} non-EVM)` : ""}` +
       `${input ? ` · input ${input.kind} ${input.file} date=${input.date} sha256=${input.sha256}` : ` · state file only ${options.addresses}`} · ` +
       `ingest=${options.ingest} · concurrency=${options.concurrency} · ` +

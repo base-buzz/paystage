@@ -254,7 +254,11 @@ test("a non-EVM payee is probed, not skipped: the sample covers all three addres
       address,
       last_collected_at: "2026-12-16T10:00:00.000Z",
       observation_count: 3,
-      observations: [{ field: "code" }, { field: "holds_asset" }, { field: "tx_count" }],
+      observations: [
+        { field: "code", observed_at: "2026-12-16T09:00:00.000Z" },
+        { field: "holds_asset", observed_at: "2026-12-16T09:00:00.000Z" },
+        { field: "tx_count", observed_at: "2026-12-16T09:00:00.000Z" },
+      ],
     });
   }, async (base) => {
     const r = await runCli(["--base-url", base, "--address", A, "--address", SOL, "--now", NOW]);
