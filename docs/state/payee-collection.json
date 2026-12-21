@@ -520,7 +520,10 @@
     "row": 1734,
     "script": "bin/payee-collect-non-evm.mjs",
     "runs_from": "bin/payee-collect-sweep.mjs (one paced process over the non-EVM subset; --skip-non-evm keeps the EVM-only behaviour)",
-    "sources": ["solana-rpc", "stellar-horizon"],
+    "sources": [
+      "solana-rpc",
+      "stellar-horizon"
+    ],
     "endpoints": {
       "solana_rpc": "https://api.mainnet-beta.solana.com",
       "stellar_horizon": "https://horizon.stellar.org"
