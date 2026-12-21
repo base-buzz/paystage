@@ -1131,178 +1131,161 @@ export function queueCharts(data: QueueData, daily?: AdminDailyData): TabCharts 
 
 /* ── Research ─────────────────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * The Research tab's charts come from the loop API's `/research` (#1649), the same object the tab
+ * renders. A source that could not be read is `null` in the reader and its scorecards say
+ * `not measured` with the reason in `unavailable`; they are never a zero, and no empty series is
+ * drawn for absence. The queue is `docs/research-backlog.md`, not `research_seeds`.
+ */
 export function researchCharts(data: ResearchData): TabCharts {
-  const readOk = data.read.state === "ok";
-  const now = Date.parse(data.readAt);
-  const safeNow = Number.isFinite(now) ? now : Date.now();
-  const buckets = seriesBuckets(data.window, safeNow, data.daily.length || bucketCount(data.window));
-  const labels = buckets.map((bucket) => ({ key: bucket.key, label: bucket.label }));
-  const statusCount = (status: string) => data.statusMix.find((row) => row.key === status)?.count ?? 0;
-  const openCount = readOk ? statusCount("open") : null;
-  const answeredCount = readOk ? statusCount("answered") : null;
-  const closedValues = data.daily.map((point) => point.closed);
-  const rowsValues = data.daily.map((point) => point.rowsFiled);
-  const depthValues = data.daily.map((point) => point.queueDepth);
-  const hasClosed = readOk && (data.closedInWindow ?? 0) > 0 && closedValues.some((value) => value > 0);
-  const hasDepth = readOk && depthValues.some((value) => value > 0);
+  const readOk = data.read.ok;
+  const queue = readOk ? data.read.queue : null;
+  const claims = readOk ? data.read.claims : null;
+  const counts = queue?.statusCounts ?? null;
+  const totals = claims?.totals ?? null;
+  const queued = queue?.queued ?? null;
+  const pickable = queued ? queued.filter((row) => row.pickable).length : null;
+  const queueSource = queue?.source.name ?? "docs/research-backlog.md";
+  const claimsSource = claims?.source.name ?? "loop.research_claims";
+  const queueAsOf = queue?.source.updatedAt ?? data.readAt;
+  const claimsAsOf = claims?.lastUpdate ?? claims?.source.updatedAt ?? data.readAt;
+  const unavailable = readOk ? null : "loop API /research unavailable";
 
   const scorecards: ScorecardSpec[] = [
     {
       id: "research-queued",
       label: "Queued",
-      value: readOk ? formatInteger(data.n ?? 0) : "not measured",
-      raw: data.n,
-      note: "subjects in research_seeds",
-      unavailable: readOk ? null : "research_seeds unavailable",
-      asOf: data.asOf,
+      value: counts === null ? "not measured" : formatInteger(counts.queued),
+      raw: counts?.queued ?? null,
+      note: `${queueSource} · status queued`,
+      unavailable: counts === null ? (unavailable ?? `${queueSource} unavailable`) : null,
+      asOf: queueAsOf,
       window: data.window,
-      n: data.n,
+      n: counts?.total ?? null,
       format: "integer",
     },
     {
       id: "research-pickable",
       label: "Pickable",
-      value: openCount === null ? "not measured" : formatInteger(openCount),
-      raw: openCount,
-      note: "open subjects waiting for a decision",
-      unavailable: readOk ? null : "research_seeds unavailable",
-      asOf: data.asOf,
+      value: pickable === null ? "not measured" : formatInteger(pickable),
+      raw: pickable,
+      note: "queued with a known lever and no gate",
+      unavailable: pickable === null ? (unavailable ?? `${queueSource} unavailable`) : null,
+      asOf: queueAsOf,
       window: data.window,
-      n: data.n,
+      n: queued?.length ?? null,
       format: "integer",
     },
     {
       id: "research-answered",
       label: "Answered",
-      value: answeredCount === null ? "not measured" : formatInteger(answeredCount),
-      raw: answeredCount,
-      note: "subjects with status answered",
-      unavailable: readOk ? null : "research_seeds unavailable",
-      asOf: data.asOf,
+      value: counts === null ? "not measured" : formatInteger(counts.answered),
+      raw: counts?.answered ?? null,
+      note: `${queueSource} · status answered`,
+      unavailable: counts === null ? (unavailable ?? `${queueSource} unavailable`) : null,
+      asOf: queueAsOf,
       window: data.window,
-      n: data.n,
+      n: counts?.total ?? null,
       format: "integer",
     },
     {
-      id: "research-closed-window",
-      label: `Closed (${data.window})`,
-      value: readOk ? formatInteger(data.closedInWindow ?? 0) : "not measured",
-      raw: data.closedInWindow,
-      note: "answered or rejected in this window",
-      unavailable: readOk ? null : "research_seeds unavailable",
-      asOf: data.asOf,
+      id: "research-claims-open",
+      label: "Claims open",
+      value: totals?.open == null ? "not measured" : formatInteger(totals.open),
+      raw: totals?.open ?? null,
+      note: `${claimsSource} · answered_at is null`,
+      unavailable: totals === null ? (unavailable ?? `${claimsSource} unavailable`) : null,
+      asOf: claimsAsOf,
       window: data.window,
-      n: data.closedInWindow,
+      n: totals?.total ?? null,
       format: "integer",
     },
   ];
 
   const charts: ChartSpec[] = [];
-  if (!hasClosed) {
+  if (counts === null) {
     charts.push(
       emptyChart({
-        id: "research-closed-day",
-        title: "Subjects closed / day",
-        meaning: "Subjects that reached a decision (answered or rejected) per UTC bucket.",
+        id: "research-status-mix",
+        title: "Subjects by status",
+        meaning: "The research backlog by status: answered, queued, unset and blocked.",
+        kind: "bars",
         format: "integer",
         window: data.window,
-        asOf: data.asOf,
-        n: data.closedInWindow,
-        nLabel: "closed in window",
-        source: "research_seeds · updated_at",
+        asOf: queueAsOf,
+        n: null,
+        source: queueSource,
         recordingSince: data.readAt,
-        note: readOk ? "no subject closed in this window" : "research_seeds did not answer",
-      }),
-    );
-    charts.push(
-      emptyChart({
-        id: "research-rows-filed-day",
-        title: "Rows filed / day",
-        meaning: "Backlog rows produced by subjects closed in each UTC bucket.",
-        format: "integer",
-        window: data.window,
-        asOf: data.asOf,
-        n: data.closedInWindow,
-        nLabel: "closed subjects",
-        source: "research_seeds · produced_rows",
-        recordingSince: data.readAt,
-        note: readOk ? "no subject closed in this window" : "research_seeds did not answer",
+        note: readOk ? "the backlog answered without status counts" : "the loop API did not answer",
       }),
     );
   } else {
+    const bars = [
+      { key: "answered", label: "answered", value: counts.answered },
+      { key: "queued", label: "queued", value: counts.queued },
+      { key: "unset", label: "unset", value: counts.unset },
+      { key: "blocked", label: "blocked", value: counts.blocked },
+    ];
     charts.push(
       finishChart({
-        id: "research-closed-day",
-        title: "Subjects closed / day",
-        meaning: "Subjects that reached a decision (answered or rejected) per UTC bucket.",
-        kind: "line",
+        id: "research-status-mix",
+        title: "Subjects by status",
+        meaning: "The research backlog by status: answered, queued, unset and blocked.",
+        kind: "bars",
         format: "integer",
-        series: [seriesFromValues("closed", "Closed", closedValues, labels)],
-        bars: [],
+        series: [],
+        bars,
         window: data.window,
-        asOf: data.asOf,
-        n: data.closedInWindow,
-        nLabel: "closed in window",
-        source: "research_seeds · updated_at",
-        valueText: formatInteger(data.closedInWindow ?? 0),
-        valueRaw: data.closedInWindow,
-        recordingSince: data.readAt,
-      }),
-    );
-    charts.push(
-      finishChart({
-        id: "research-rows-filed-day",
-        title: "Rows filed / day",
-        meaning: "Backlog rows produced by subjects closed in each UTC bucket.",
-        kind: "line",
-        format: "integer",
-        series: [seriesFromValues("rows", "Rows filed", rowsValues, labels)],
-        bars: [],
-        window: data.window,
-        asOf: data.asOf,
-        n: data.closedInWindow,
-        nLabel: "closed subjects",
-        source: "research_seeds · produced_rows",
-        valueText: formatInteger(data.rowsFiled ?? 0),
-        valueRaw: data.rowsFiled,
+        asOf: queueAsOf,
+        n: counts.total,
+        nLabel: "subjects",
+        source: queueSource,
+        valueText: formatInteger(counts.total),
+        valueRaw: counts.total,
         recordingSince: data.readAt,
       }),
     );
   }
 
-  if (!hasDepth) {
+  if (totals === null) {
     charts.push(
       emptyChart({
-        id: "research-queue-depth",
-        title: "Queue depth",
-        meaning: "Open research subjects at the end of each UTC bucket.",
+        id: "research-claim-ledger",
+        title: "Claim ledger",
+        meaning: "Research claims by outcome: answered, open, running and reclaimed.",
+        kind: "bars",
         format: "integer",
         window: data.window,
-        asOf: data.asOf,
-        n: data.n,
-        nLabel: "subjects",
-        source: "research_seeds · status = open",
+        asOf: claimsAsOf,
+        n: null,
+        source: claimsSource,
         recordingSince: data.readAt,
-        note: readOk ? "no open subject in this window" : "research_seeds did not answer",
+        note: readOk ? "the claims table answered without totals" : "the loop API did not answer",
       }),
     );
   } else {
+    const bars = [
+      { key: "answered", label: "answered", value: totals.answered ?? 0 },
+      { key: "open", label: "open", value: totals.open ?? 0 },
+      { key: "running", label: "running", value: totals.running ?? 0 },
+      { key: "reclaimed", label: "reclaimed", value: totals.reclaimed ?? 0 },
+    ];
     charts.push(
       finishChart({
-        id: "research-queue-depth",
-        title: "Queue depth",
-        meaning: "Open research subjects at the end of each UTC bucket.",
-        kind: "line",
+        id: "research-claim-ledger",
+        title: "Claim ledger",
+        meaning: "Research claims by outcome: answered, open, running and reclaimed.",
+        kind: "bars",
         format: "integer",
-        series: [seriesFromValues("depth", "Queue depth", depthValues, labels)],
-        bars: [],
+        series: [],
+        bars,
         window: data.window,
-        asOf: data.asOf,
-        n: data.n,
-        nLabel: "subjects",
-        source: "research_seeds · status = open",
-        valueText: openCount === null ? "—" : formatInteger(openCount),
-        valueRaw: openCount,
+        asOf: claimsAsOf,
+        n: totals.total,
+        nLabel: "claims",
+        source: claimsSource,
+        valueText: totals.total === null ? "not reported" : formatInteger(totals.total),
+        valueRaw: totals.total,
         recordingSince: data.readAt,
       }),
     );
@@ -1312,7 +1295,7 @@ export function researchCharts(data: ResearchData): TabCharts {
     tab: "research",
     label: tabLabel("research"),
     window: data.window,
-    asOf: data.asOf ?? data.readAt,
+    asOf: claimsAsOf ?? queueAsOf,
     scorecards,
     charts,
   };

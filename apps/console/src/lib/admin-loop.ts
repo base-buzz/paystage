@@ -203,6 +203,196 @@ export async function readLoopTelemetry(): Promise<LoopTelemetryRead> {
   }
 }
 
+/* ── /research (#1649) ─────────────────────────────────────────────────────────────────────────────
+ *
+ * `GET ${LOOP_API_URL}/research` is the research queue and claim ledger: status counts and the
+ * queued subjects (with levers/gates) from `docs/research-backlog.md`, plus `loop.research_claims`
+ * totals and timestamps. The response is shaped by `bin/lib/loop-research.mjs` on the ops side.
+ *
+ * The same two rules as `/telemetry` apply, and they are the whole point of this reader:
+ *  - **an absent source is null, never zero** — `queue.status_counts`/`claims.totals` are null when
+ *    their source could not be read, and each carries a named error in `errors[]`;
+ *  - **a missing token is `not_configured`**, not an empty queue.
+ */
+
+export interface LoopResearchQueued {
+  id: string;
+  subject: string;
+  lever: string | null;
+  gate: string;
+  gate_detail: string | null;
+  pickable: boolean;
+}
+
+export interface LoopResearchStatusCounts {
+  answered: number;
+  queued: number;
+  unset: number;
+  blocked: number;
+  total: number;
+}
+
+export interface LoopResearchClaimTotals {
+  total: number | null;
+  answered: number | null;
+  open: number | null;
+  running: number | null;
+  reclaimed: number | null;
+}
+
+export interface LoopResearchSource {
+  /** The file or table this block reads, as the API names it. */
+  name: string;
+  ok: boolean;
+  updatedAt: string | null;
+  error: string | null;
+}
+
+export type LoopResearchRead =
+  | {
+      ok: true;
+      generatedAt: string | null;
+      queue: {
+        source: LoopResearchSource;
+        statusCounts: LoopResearchStatusCounts | null;
+        queued: LoopResearchQueued[] | null;
+      };
+      claims: {
+        source: LoopResearchSource;
+        totals: LoopResearchClaimTotals | null;
+        lastClaimedAt: string | null;
+        lastAnsweredAt: string | null;
+        lastUpdate: string | null;
+      };
+      /** The named missing sources, each `{ source, error }`. Empty when every source answered. */
+      errors: Array<{ source: string; error: string }>;
+    }
+  | { ok: false; reason: "not_configured" | "forbidden" | "unreachable" };
+
+function isoOrNull(value: unknown): string | null {
+  const text = textOrNull(value);
+  if (!text || !Number.isFinite(Date.parse(text))) return null;
+  return new Date(Date.parse(text)).toISOString();
+}
+
+function recordOrNull(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+/**
+ * The source line for one block. `/research` states it twice: `sources.queue`/`sources.claims` carry
+ * `{ path|table, ok, updated_at, error }`, and the block itself repeats `source`/`updated_at`/`error`.
+ * The `sources` entry is preferred and the block is the fallback, so neither spelling loses the date.
+ */
+function parseResearchSource(listed: unknown, block: Record<string, unknown>, fallbackName: string): LoopResearchSource {
+  const record = recordOrNull(listed) ?? {};
+  const name = textOrNull(record.path) ?? textOrNull(record.table) ?? textOrNull(record.source) ?? textOrNull(block.source) ?? fallbackName;
+  const updatedAt = isoOrNull(record.updated_at) ?? isoOrNull(block.updated_at);
+  const error = textOrNull(record.error) ?? textOrNull(block.error);
+  const ok = typeof record.ok === "boolean" ? record.ok : block.available === true && error === null;
+  return { name, ok, updatedAt, error };
+}
+
+function parseResearchStatusCounts(value: unknown): LoopResearchStatusCounts | null {
+  const record = recordOrNull(value);
+  if (!record) return null;
+  const total = numberOrNull(record.total);
+  if (total === null) return null;
+  const n = (key: string) => numberOrNull(record[key]) ?? 0;
+  return {
+    answered: n("answered"),
+    queued: n("queued"),
+    unset: n("unset"),
+    blocked: n("blocked"),
+    total,
+  };
+}
+
+function parseResearchQueued(value: unknown): LoopResearchQueued[] | null {
+  if (!Array.isArray(value)) return null;
+  const rows: LoopResearchQueued[] = [];
+  for (const entry of value) {
+    const record = recordOrNull(entry);
+    const id = textOrNull(record?.id);
+    if (!record || !id) continue;
+    rows.push({
+      id,
+      subject: textOrNull(record.subject) ?? "",
+      lever: textOrNull(record.lever),
+      gate: textOrNull(record.gate) ?? "none",
+      gate_detail: textOrNull(record.gate_detail),
+      pickable: record.pickable === true,
+    });
+  }
+  return rows;
+}
+
+function parseResearchClaimTotals(value: unknown): LoopResearchClaimTotals | null {
+  const record = recordOrNull(value);
+  if (!record) return null;
+  return {
+    total: numberOrNull(record.total),
+    answered: numberOrNull(record.answered),
+    open: numberOrNull(record.open),
+    running: numberOrNull(record.running),
+    reclaimed: numberOrNull(record.reclaimed),
+  };
+}
+
+function parseResearchErrors(value: unknown): Array<{ source: string; error: string }> {
+  if (!Array.isArray(value)) return [];
+  const rows: Array<{ source: string; error: string }> = [];
+  for (const entry of value) {
+    const record = recordOrNull(entry);
+    const source = textOrNull(record?.source);
+    const error = textOrNull(record?.error);
+    if (source && error) rows.push({ source, error });
+  }
+  return rows;
+}
+
+/** The one `/research` read. A failure is a named state, never an empty queue. */
+export async function readLoopResearch(): Promise<LoopResearchRead> {
+  const base = process.env.LOOP_API_URL?.trim();
+  const token = process.env.LOOP_API_TOKEN?.trim();
+  if (!base || !token) return { ok: false, reason: "not_configured" };
+
+  try {
+    const response = await fetch(`${base.replace(/\/+$/, "")}/research`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(LOOP_TIMEOUT_MS),
+    });
+    if (response.status === 401 || response.status === 403) return { ok: false, reason: "forbidden" };
+    if (!response.ok) return { ok: false, reason: "unreachable" };
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object") return { ok: false, reason: "unreachable" };
+    const record = payload as Record<string, unknown>;
+    const queue = recordOrNull(record.queue) ?? {};
+    const claims = recordOrNull(record.claims) ?? {};
+    const sources = recordOrNull(record.sources) ?? {};
+    return {
+      ok: true,
+      generatedAt: isoOrNull(record.generated_at),
+      queue: {
+        source: parseResearchSource(sources.queue, queue, "docs/research-backlog.md"),
+        statusCounts: parseResearchStatusCounts(queue.status_counts),
+        queued: parseResearchQueued(queue.queued),
+      },
+      claims: {
+        source: parseResearchSource(sources.claims, claims, "loop.research_claims"),
+        totals: parseResearchClaimTotals(claims.totals),
+        lastClaimedAt: isoOrNull(claims.last_claimed_at),
+        lastAnsweredAt: isoOrNull(claims.last_answered_at),
+        lastUpdate: isoOrNull(claims.last_update),
+      },
+      errors: parseResearchErrors(record.errors),
+    };
+  } catch {
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
 /** The sentence every panel prints when the loop API is unset or unreachable. Never a zero. */
 export function loopFailureSentence(reason: "not_configured" | "forbidden" | "unreachable"): string {
   if (reason === "not_configured") return LOOP_NOT_CONFIGURED;

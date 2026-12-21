@@ -37,6 +37,7 @@ import { MoneyView } from "@/components/admin/tabs/MoneyTab";
 import { TrafficView } from "@/components/admin/tabs/TrafficTab";
 import { QueueView } from "@/components/admin/tabs/QueueTab";
 import { ResearchView } from "@/components/admin/tabs/ResearchTab";
+import { buildResearch } from "@/lib/admin-research";
 import { SpendView } from "@/components/admin/tabs/SpendTab";
 import { MarketView } from "@/components/admin/tabs/MarketTab";
 import { MachineView } from "@/components/admin/tabs/MachineTab";
@@ -222,17 +223,35 @@ describe("a chart's latest value equals the number on the matching dashboard tab
     expect(closed.valueRaw).toBe(data.telemetry.closures.reduce((sum, row) => sum + row.count, 0));
   });
 
-  it("Research: closed/subjects scorecards match the dashboard, and queue depth's latest point equals open", () => {
+  it("Research: the status-mix and ledger charts match the /research payload the dashboard renders", () => {
     const data = fixtureResearch("7d");
     const charts = researchCharts(data);
     const dashboard = renderToStaticMarkup(createElement(ResearchView, { data }));
-    const open = data.statusMix.find((row) => row.key === "open")?.count ?? 0;
-    expect(charts.scorecards.find((card) => card.id === "research-pickable")!.raw).toBe(open);
-    expect(charts.scorecards.find((card) => card.id === "research-closed-window")!.raw).toBe(data.closedInWindow);
-    expect(dashboard).toContain(`n ${data.closedInWindow} closed in window`);
-    const depth = charts.charts.find((chart) => chart.id === "research-queue-depth")!;
-    expect(depth.latestRaw).toBe(open);
-    expect(charts.charts.find((chart) => chart.id === "research-closed-day")!.valueRaw).toBe(data.closedInWindow);
+    if (!data.read.ok) throw new Error("fixture must be a successful read");
+    const counts = data.read.queue.statusCounts!;
+    const totals = data.read.claims.totals!;
+    const pickable = data.read.queue.queued!.filter((row) => row.pickable).length;
+    expect(charts.scorecards.find((card) => card.id === "research-pickable")!.raw).toBe(pickable);
+    expect(charts.scorecards.find((card) => card.id === "research-claims-open")!.raw).toBe(totals.open);
+    expect(dashboard).toContain(`n ${counts.total} subjects`);
+    expect(dashboard).toContain(`n ${totals.total} claims`);
+    const mix = charts.charts.find((chart) => chart.id === "research-status-mix")!;
+    expect(mix.valueRaw).toBe(counts.total);
+    expect(mix.bars.find((bar) => bar.key === "queued")!.value).toBe(counts.queued);
+    expect(charts.charts.find((chart) => chart.id === "research-claim-ledger")!.valueRaw).toBe(totals.total);
+  });
+
+  it("Research: an unread loop API draws no chart series and says not measured, never zero", () => {
+    const read = { ok: false as const, reason: "not_configured" as const };
+    const charts = researchCharts(buildResearch(read, "7d", Date.parse("2026-12-14T09:00:00.000Z")));
+    for (const card of charts.scorecards) {
+      expect(card.value).toBe("not measured");
+      expect(card.raw).toBeNull();
+    }
+    for (const chart of charts.charts) {
+      expect(chart.hasSeries).toBe(false);
+      expect(chart.valueRaw).toBeNull();
+    }
   });
 
   it("Spend: the spend/day chart's latest point is today's total and equals the dashboard's today figure", () => {

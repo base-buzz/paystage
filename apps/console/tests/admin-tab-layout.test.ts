@@ -19,12 +19,13 @@ import { CELL_MAX, ENUMS, clipCell } from "@/components/admin/tabs/parts";
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
+import type { LoopResearchRead } from "@/lib/admin-loop";
 import { summariseSpend } from "@/lib/admin-spend";
 import { NPM_PACKAGES, summariseDownloads } from "@/lib/admin-traffic";
 import type { MachineData } from "@/lib/admin-machine";
 import type { QueueData } from "@/lib/admin-queue";
 import type { OverviewPayload } from "@/lib/admin-overview";
-import { fixtureMachine, fixtureOverview, fixtureProspects, fixturePropertyPerformance, fixtureQueue, fixtureResearchSeeds, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
+import { fixtureLoopResearch, fixtureMachine, fixtureOverview, fixtureProspects, fixturePropertyPerformance, fixtureQueue, fixtureResearch, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import type { ProspectStats } from "@/lib/prospects-query";
 import type { PropertyPerformanceData } from "@/lib/property-performance";
 
@@ -71,7 +72,7 @@ const machineMissing: MachineData = {
   telemetryManager: { state: "not_configured", snapshot: null },
 };
 
-const researchMissing: ResearchData = buildResearch({ state: "no_service_key" }, "7d", NOW);
+const researchMissing: ResearchData = buildResearch({ ok: false, reason: "not_configured" }, "7d", NOW);
 const moneyMissing: MoneyData = summariseMoney(
   { state: "no_service_key", n: null, asOf: null, settlements: [], truncated: false, payersMissing: null },
   "7d",
@@ -115,7 +116,7 @@ const FULL_VIEWS = [
   ["now", () => render(createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }))],
   ["machine", () => render(createElement(MachineView, { data: fixtureMachine() }))],
   ["queue", () => render(createElement(QueueView, { data: fixtureQueue() }))],
-  ["research", () => render(createElement(ResearchView, { data: buildResearch({ state: "ok", seeds: fixtureResearchSeeds() }, "7d", NOW) }))],
+  ["research", () => render(createElement(ResearchView, { data: fixtureResearch("7d") }))],
   ["market", () => render(createElement(MarketView, { data: buildMarket(NOW) }))],
   ["traffic", () => render(createElement(TrafficView, { data: fixtureTraffic() }))],
   ["money", () => render(createElement(MoneyView, { data: fixtureMoneyForTest() }))],
@@ -200,22 +201,31 @@ describe("one absence, one banner — per tab", () => {
     expect(count(markup, /data-absence=/g)).toBe(0);
   });
 
-  it("research: one unread source is one banner, not five empty charts", () => {
+  it("research: one unread source is one banner, not empty charts", () => {
     const markup = render(createElement(ResearchView, { data: researchMissing }));
     expect(count(markup, /data-absence-banner=/g)).toBe(1);
     expect(count(markup, /data-panel=/g)).toBe(0);
     expect(count(markup, /data-figure/g)).toBe(0);
   });
 
-  it("research: an empty window collapses the three windowed panels into one measured zero", () => {
-    const data = buildResearch({ state: "ok", seeds: fixtureResearchSeeds() }, "24h", NOW);
-    const markup = render(createElement(ResearchView, { data }));
-    expect(count(markup, /data-panel=/g)).toBe(3);
-    expect(markup).toContain('data-panel="research-window-empty"');
-    expect(markup).not.toContain('data-panel="research-opened"');
-    expect(markup).not.toContain('data-panel="research-closed"');
-    expect(markup).not.toContain('data-panel="research-conversion"');
-    expect(count(markup, /a measured zero for this window/g)).toBe(1);
+  it("research: one missing source drops only its panels, and the claim ledger still renders", () => {
+    const base = fixtureLoopResearch();
+    if (!base.ok) throw new Error("fixture must be a successful read");
+    const read: LoopResearchRead = {
+      ...base,
+      queue: {
+        source: { name: "docs/research-backlog.md", ok: false, updatedAt: null, error: "missing source docs/research-backlog.md" },
+        statusCounts: null,
+        queued: null,
+      },
+      errors: [{ source: "docs/research-backlog.md", error: "missing source docs/research-backlog.md" }],
+    };
+    const markup = render(createElement(ResearchView, { data: buildResearch(read, "7d", NOW) }));
+    expect(count(markup, /data-absence-banner=/g)).toBe(1);
+    expect(count(markup, /data-panel=/g)).toBe(1);
+    expect(markup).toContain('data-panel="research-claims"');
+    expect(markup).not.toContain('data-panel="research-by-status"');
+    expect(markup).not.toContain('data-panel="research-queued"');
   });
 
   it("market: every panel states a distinct meaning, and no absence sentence is repeated", () => {
@@ -368,9 +378,9 @@ describe("an enum cell is a chip, and an unknown value is named unknown", () => 
     const machine = render(createElement(MachineView, { data: fixtureMachine() }));
     expect(machine).toMatch(/data-enum="status" data-enum-value="success"/);
     const research = render(
-      createElement(ResearchView, { data: buildResearch({ state: "ok", seeds: fixtureResearchSeeds() }, "7d", NOW) }),
+      createElement(ResearchView, { data: fixtureResearch("7d") }),
     );
-    expect(research).toMatch(/data-enum="status" data-enum-value="answered"/);
+    expect(research).toMatch(/data-enum="gate" data-enum-value="money"/);
     const money = render(createElement(MoneyView, { data: fixtureMoneyForTest() }));
     expect(money).toMatch(/data-enum="source" data-enum-value="our-probe"/);
     expect(money).toMatch(/data-enum="source" data-enum-value="unknown-agent"/);

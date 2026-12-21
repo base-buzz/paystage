@@ -4,6 +4,7 @@ import { seriesBuckets, type OverviewPayload, type OverviewWindow } from "@/lib/
 import { buildMarket } from "@/lib/admin-market";
 import { emptyPaidCallsRead, summariseMoney, type Settlement } from "@/lib/admin-money";
 import { buildResearch } from "@/lib/admin-research";
+import type { LoopResearchRead } from "@/lib/admin-loop";
 import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
 import type { TelemetryManagerRead } from "@/lib/admin-telemetry-manager";
 import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
@@ -766,14 +767,41 @@ const SEEDS: Seed[] = [
   },
 ];
 
+/** The research seed manifest rows (`research_seeds`, read by `/manifest`). Not the research queue. */
 export function fixtureResearchSeeds(): Seed[] {
   return SEEDS;
 }
 
+/** A loop API `/research` answer: the backlog queue, the queued subjects and the claim ledger. */
+export function fixtureLoopResearch(): LoopResearchRead {
+  return {
+    ok: true,
+    generatedAt: "2026-12-14T08:56:00.000Z",
+    queue: {
+      source: { name: "docs/research-backlog.md", ok: true, updatedAt: "2026-12-14T08:40:00.000Z", error: null },
+      statusCounts: { answered: 148, queued: 9, unset: 3, blocked: 2, total: 162 },
+      queued: [
+        { id: "R170", subject: "does a second facilitator publish a settlement count?", lever: "D", gate: "none", gate_detail: "none", pickable: true },
+        { id: "R171", subject: "is the merge median improving after the parallel-lane change?", lever: "R", gate: "none", gate_detail: "none", pickable: true },
+        { id: "R172", subject: "which markets publish a repeat-payer count we can compare?", lever: "P", gate: "money", gate_detail: "**money** — a paid probe costs $0.002", pickable: false },
+        { id: "R173", subject: "can the gateway be reached without an account?", lever: "T", gate: "external", gate_detail: "external — needs an outreach send", pickable: false },
+      ],
+    },
+    claims: {
+      source: { name: "loop.research_claims", ok: true, updatedAt: "2026-12-14T08:50:00.000Z", error: null },
+      totals: { total: 47, answered: 41, open: 6, running: 2, reclaimed: 1 },
+      lastClaimedAt: "2026-12-14T08:50:00.000Z",
+      lastAnsweredAt: "2026-12-14T08:10:00.000Z",
+      lastUpdate: "2026-12-14T08:50:00.000Z",
+    },
+    errors: [],
+  };
+}
+
 export function fixtureResearch(window: OverviewWindow = "24h") {
   const missing = missingSources();
-  if (missing.has("supabase")) return buildResearch({ state: "no_service_key" }, window, NOW);
-  return buildResearch({ state: "ok", seeds: SEEDS }, window, NOW);
+  if (missing.has("loop")) return buildResearch({ ok: false, reason: "not_configured" }, window, NOW);
+  return buildResearch(fixtureLoopResearch(), window, NOW);
 }
 
 export function fixtureMarket() {

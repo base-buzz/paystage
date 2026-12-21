@@ -19,9 +19,9 @@ import { fixtureMergeHealth, fixtureOldestClaim, fixtureOverview, fixtureProspec
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData, type Settlement } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
+import type { LoopResearchRead } from "@/lib/admin-loop";
 import type { QueueData } from "@/lib/admin-queue";
 import type { MachineData } from "@/lib/admin-machine";
-import type { Seed } from "@/lib/seeds";
 import { TABS } from "@/lib/tabs";
 
 /**
@@ -91,25 +91,27 @@ function machineData(overrides: Partial<MachineData> = {}): MachineData {
   };
 }
 
-function seed(overrides: Partial<Seed> = {}): Seed {
-  return {
-    id: "R160",
-    lever: "R",
-    question: "does the gateway serve a priced challenge?",
-    settled_by: "one probe",
-    feeds: null,
-    status: "answered",
-    promoted_to: null,
-    produced_rows: ["#1101"],
-    rejected_reason: null,
-    source: null,
-    created_at: "2026-12-10T00:00:00.000Z",
-    updated_at: "2026-12-12T00:00:00.000Z",
-    ...overrides,
-  };
-}
+const researchRead = (overrides: Partial<Extract<LoopResearchRead, { ok: true }>> = {}): LoopResearchRead => ({
+  ok: true,
+  generatedAt: "2026-12-13T18:00:00.000Z",
+  queue: {
+    source: { name: "docs/research-backlog.md", ok: true, updatedAt: "2026-12-13T17:00:00.000Z", error: null },
+    statusCounts: { answered: 12, queued: 3, unset: 1, blocked: 0, total: 16 },
+    queued: [{ id: "R170", subject: "does a facilitator publish a count?", lever: "D", gate: "none", gate_detail: "none", pickable: true }],
+  },
+  claims: {
+    source: { name: "loop.research_claims", ok: true, updatedAt: "2026-12-13T17:30:00.000Z", error: null },
+    totals: { total: 9, answered: 7, open: 2, running: 1, reclaimed: 0 },
+    lastClaimedAt: "2026-12-13T17:30:00.000Z",
+    lastAnsweredAt: "2026-12-13T16:00:00.000Z",
+    lastUpdate: "2026-12-13T17:30:00.000Z",
+  },
+  errors: [],
+  ...overrides,
+});
 
-const researchData = (seeds: Seed[]): ResearchData => buildResearch({ state: "ok", seeds }, "7d", NOW);
+const researchData = (read: LoopResearchRead = researchRead()): ResearchData => buildResearch(read, "7d", NOW);
+
 
 function moneyData(
   rows: Settlement[] = [
@@ -133,7 +135,7 @@ function moneyData(
 const VIEWS = [
   ["queue", () => createElement(QueueView, { data: queueData() })],
   ["machine", () => createElement(MachineView, { data: machineData() })],
-  ["research", () => createElement(ResearchView, { data: researchData([seed()]) })],
+  ["research", () => createElement(ResearchView, { data: researchData() })],
   ["market", () => createElement(MarketView, { data: buildMarket(NOW) })],
   ["traffic", () => createElement(TrafficView, { data: fixtureTraffic() })],
   ["money", () => createElement(MoneyView, { data: moneyData() })],
@@ -197,12 +199,45 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(markup).not.toContain('data-value="0"');
   });
 
-  it("research: an empty seed table is one empty state, not five empty charts", () => {
-    const markup = renderToStaticMarkup(createElement(ResearchView, { data: researchData([]) }));
-    expect(markup).toContain('data-empty-tab="research-empty"');
-    expect(markup.match(/data-empty-tab=/g)).toHaveLength(1);
+  it("research: an unread loop API is one banner naming it, and no panel or zero figure", () => {
+    const markup = renderToStaticMarkup(createElement(ResearchView, { data: researchData({ ok: false, reason: "not_configured" }) }));
+    expect(markup).toContain("LOOP_API_URL");
+    expect(markup.match(/data-absence-banner=/g)).toHaveLength(1);
     expect(markup).not.toContain("data-panel=");
+    expect(markup).not.toContain("data-figure");
     expect(markup).not.toContain('data-value="0"');
+  });
+
+  it("research: a missing source keeps its counts null and names the source, never zero", () => {
+    const read = researchRead({
+      queue: {
+        source: { name: "docs/research-backlog.md", ok: false, updatedAt: null, error: "missing source docs/research-backlog.md" },
+        statusCounts: null,
+        queued: null,
+      },
+      errors: [{ source: "docs/research-backlog.md", error: "missing source docs/research-backlog.md" }],
+    });
+    const markup = renderToStaticMarkup(createElement(ResearchView, { data: researchData(read) }));
+    expect(markup).toContain("missing source docs/research-backlog.md");
+    expect(markup).not.toContain("data-panel=\"research-by-status\"");
+    expect(markup).not.toContain("data-panel=\"research-queued\"");
+    expect(markup).toContain('data-panel="research-claims"');
+    // The claims source answered, so its real zero (reclaimed) is a measured zero; the queue has no figure at all.
+    expect(markup.match(/data-value="/g)?.length).toBeGreaterThan(0);
+    expect(markup).not.toContain('data-count-state="unknown"');
+  });
+
+  it("research: a present-but-empty queue is a measured zero, said in words", () => {
+    const read = researchRead({
+      queue: {
+        source: { name: "docs/research-backlog.md", ok: true, updatedAt: "2026-12-13T17:00:00.000Z", error: null },
+        statusCounts: { answered: 0, queued: 0, unset: 0, blocked: 0, total: 0 },
+        queued: [],
+      },
+    });
+    const markup = renderToStaticMarkup(createElement(ResearchView, { data: researchData(read) }));
+    expect(markup).toContain("a measured zero, not a missing read");
+    expect(markup).toContain('data-panel="research-claims"');
   });
 
   it("money: an empty window says 0 or never in words once, and an unread table is one banner", () => {

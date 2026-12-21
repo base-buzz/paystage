@@ -890,6 +890,9 @@ html[data-admin] .lp-wide {
   padding: 0 8px;
 }
 .admin-filterbar-input { min-width: 180px; }
+/* A select sizes itself to its longest option; on a phone one long subject pushed the table wrap 17px
+   past its panel. The filter bar wraps, so the select shrinks instead of overflowing. */
+.admin-filterbar-select { min-width: 0; max-width: 100%; }
 .admin-filterbar-input:focus,
 .admin-filterbar-select:focus { outline: 2px solid var(--admin-ring); outline-offset: 1px; }
 .admin-filterbar-reset {
