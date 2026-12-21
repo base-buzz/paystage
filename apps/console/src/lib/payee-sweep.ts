@@ -65,8 +65,10 @@ export interface PayeeSweepSummary {
   distinctPayeeStrings: number;
   /** The raw strings that were one address in a different EVM checksum casing. */
   caseOnlyDuplicates: number;
-  /** The zero address in raw form — published, counted, never a payee. */
+  /** The zero address (EVM or Solana) in raw form — published, counted, never a payee. */
   zeroAddressStrings: number;
+  /** #1727: known Solana program/mint IDs in raw form — addresses, never payees. */
+  programOrMintStrings: number;
   rawCloses: boolean;
   noAddress: number;
   closes: boolean;
@@ -121,6 +123,7 @@ const CAUSE_LABELS: Record<string, string> = {
   stale_path: "answered 404 at the listed path",
   wrong_state: "answered without a 402 challenge",
   zero_address: "published only the zero address",
+  program_or_mint: "published only a Solana program or mint ID",
 };
 
 function causesSentence(summary: PayeeSweepSummary, record: PayeeSweepRecord): string {
@@ -186,10 +189,13 @@ export function payeeCountDiscrepancySentence(record: PayeeSweepRecord = PAYEE_S
   const distinct = count.format(summary.distinctPayees);
   const caseOnly = count.format(summary.caseOnlyDuplicates);
   const zero = count.format(summary.zeroAddressStrings);
+  const programOrMint = count.format(summary.programOrMintStrings);
+  const nonPayees = summary.zeroAddressStrings + summary.programOrMintStrings;
   return (
     `The sweep's rows carry ${raw} raw payee strings, which case-normalise to ${distinct} distinct payees. ` +
-    `The gap is ${caseOnly} EVM address${summary.caseOnlyDuplicates === 1 ? "" : "es"} published once in checksum casing and ` +
-    `once in lower case, plus ${zero} zero address${summary.zeroAddressStrings === 1 ? "" : "es"} that ${summary.zeroAddressStrings === 1 ? "is" : "are"} not a payee. ` +
+    `The gap is ${caseOnly} address${summary.caseOnlyDuplicates === 1 ? "" : "es"} published once in checksum casing and ` +
+    `once in lower case, plus ${zero} zero address${summary.zeroAddressStrings === 1 ? "" : "es"} and ` +
+    `${programOrMint} Solana program or mint ID${summary.programOrMintStrings === 1 ? "" : "s"} that ${nonPayees === 1 ? "is" : "are"} not a payee. ` +
     `Method: ${record.payeeCountMethod}`
   );
 }
@@ -219,6 +225,6 @@ export function largestPayeeSentence(record: PayeeSweepRecord = PAYEE_SWEEP): st
 
 export const PAYEE_LIMITS = [
   "A payee is an address, not a host. Distinct payees are counted from the payTo the challenge advertises; the host count is a diagnostic and is never published as a seller count.",
-  "A host with no readable payTo — no answer on the dated probe, not a 402, unparseable, or publishing only the zero address — is counted in the no address line and never in the payee count.",
+  "A host with no readable payTo — no answer on the dated probe, not a 402, unparseable, or publishing only the zero address or a Solana program/mint ID — is counted in the no address line and never in the payee count.",
   "The sample size is printed with the count. A labelled sample is a measurement of the hosts swept, not a statement about the unswept remainder.",
 ] as const;
