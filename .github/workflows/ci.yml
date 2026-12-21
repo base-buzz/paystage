@@ -115,6 +115,10 @@ jobs:
             echo "::error::doc/link checks failed (check-copy=$copy_code check-doc-links=$doc_code check-published-links=$published_code)"
             exit 1
           fi
+      # #1152: every outbound link we publish to PayStage or a listing carries ?channel=<name>, so the
+      # channel can actually be ranked; the negative fixture proves a link without one fails.
+      - run: node scripts/check-channel-links.mjs
+      - run: node --test scripts/check-channel-links.test.mjs
       # #558: intel402.xyz is static files in apps/intel402 with no build step. This asserts the
       # required pages, every internal link, the three prices, the not-yet-live sentence on every
       # priced page, and sitemap/robots/llms/security.txt agreement. No network.
@@ -138,9 +142,13 @@ jobs:
       # #1321: the daily x402helper discovery log — one dated line per day.
       - run: node scripts/check-x402helper-discovery.mjs --check
       - run: node --test scripts/check-x402helper-discovery.test.mjs
-      # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
-      # numbers are worse than none, so a content change without regeneration fails here.
-      - run: node scripts/check-provenance-table.mjs
+      # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256. The table is
+      # regenerated in the working copy before the check so a lane that edits either file no longer has to
+      # touch PROVENANCE.md — that shared-file edit made every pair of lanes conflict and bounced ~10 rows
+      # in one pass (2026-12-21). The committed table on main is refreshed by the auto-merge step.
+      - run: |
+          node scripts/gen-provenance-table.mjs
+          node scripts/check-provenance-table.mjs
       # Every shipped policy example must parse with the product's own validator (#406 A6).
       - run: node scripts/check-examples.mjs
       - run: node scripts/check-claims.mjs
