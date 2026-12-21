@@ -36,7 +36,7 @@ import {
   type StepUpAuthorisation,
   type StepUpInstrument,
 } from "./step-up.js";
-import { PASS_RULES, evaluatePass, type PassLedger, type VouchPassSpec } from "./pass.js";
+import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type VouchPassSpec } from "./pass.js";
 import { createTrustGuardCheck, type TrustGuardCheckOptions, type TrustGuardContext } from "./trust-guard.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
@@ -391,6 +391,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         category?: CategoryAttestation;
         stepUp?: StepUpRequirement;
         packet?: ReviewPacket;
+        selectedAccept?: { payTo?: string; network?: string; amount?: string; asset?: string; maxTimeoutSeconds?: number };
       };
       let attested: CategoryAttestation | undefined;
       let normalized: ReturnType<typeof normalizePaymentRequired>;
@@ -491,18 +492,25 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             : typeof options.now === "function"
               ? options.now()
               : options.now;
-        const accept = normalized.accepts[0];
-        let passResult: Awaited<ReturnType<typeof evaluatePass>>;
+        // #1826: evaluate the pass against every accept the 402 named, not just accepts[0].
+        // The selected option goes first because that is the one x402-fetch will actually sign;
+        // a sibling that the pass allows is still a payment the seller offered.
+        const selected = decision.selectedAccept;
+        const ordered = selected
+          ? [selected, ...normalized.accepts.filter((accept) => accept !== selected)]
+          : normalized.accepts;
+        const requirements = ordered.map((accept) => ({
+          ...(accept.amount === undefined ? {} : { amount: accept.amount }),
+          ...(accept.payTo === undefined ? {} : { payTo: accept.payTo, payee: accept.payTo }),
+          ...(accept.network === undefined ? {} : { network: accept.network }),
+          ...(accept.asset === undefined ? {} : { asset: accept.asset }),
+          ...(accept.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: accept.maxTimeoutSeconds }),
+        }));
+        let passResult: Awaited<ReturnType<typeof evaluatePassOptions>>;
         try {
-          passResult = await evaluatePass({
+          passResult = await evaluatePassOptions({
             pass: options.pass,
-            requirements: {
-              ...(accept?.amount === undefined ? {} : { amount: accept.amount }),
-              ...(accept?.payTo === undefined ? {} : { payTo: accept.payTo, payee: accept.payTo }),
-              ...(accept?.network === undefined ? {} : { network: accept.network }),
-              ...(accept?.asset === undefined ? {} : { asset: accept.asset }),
-              ...(accept?.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: accept.maxTimeoutSeconds }),
-            },
+            requirements,
             ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
             ...(now === undefined ? {} : { now }),
             ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
@@ -657,6 +665,7 @@ export type { TrustGuardCheckOptions, TrustGuardContext, TrustGuardRefusal } fro
 export {
   PASS_RULES,
   evaluatePass,
+  evaluatePassOptions,
   parseVouchPass,
   resolvePassSpec,
   utcDayStartMs,
@@ -666,6 +675,8 @@ export {
   type PassLedgerEntry,
   type PassEvaluation,
   type EvaluatePassInput,
+  type PassOptionsInput,
+  type PassOptionsEvaluation,
   type PassRule,
 } from "./pass.js";
 export {
