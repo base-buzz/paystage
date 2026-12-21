@@ -36,11 +36,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 const EVM_CASE_INSENSITIVE_RE = /^0x[0-9a-f]{40}$/i;
-const OTHER_PAYEE_RE = /^[A-Za-z0-9]{20,128}$/;
+const OTHER_PAYEE_RE = /^(?:nano_[13][0-9a-z]{59}|[A-Za-z0-9]{20,128})$/;
 const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
 const CLEAN_PASS_RE = /(?:^|-)fresh-host-sweep-\d{4}-\d{2}-\d{2}\.json$/;
 const CLEAN_PASS_STATE_RE = /^host-sweep-.*-(?:clean|fresh)\.json$/;
 const DAILY_SWEEP_RE = /^host-sweep-\d{4}-\d{2}-\d{2}\.json$/;
+const CENSUS_PAYTO_RE = /^census-payto-\d{4}-\d{2}-\d{2}\.json$/;
 
 export function sha256Hex(text) {
   return createHash("sha256").update(text).digest("hex");
@@ -213,6 +214,69 @@ export function derivePayeesFromCleanPass(sweep) {
   };
 }
 
+/**
+ * Derive the census payTo address set from the committed census snapshot (#1626): every row
+ * carrying a payTo, canonicalised, excluding the zero address. A malformed payTo fails closed.
+ */
+export function derivePayeesFromCensus(census) {
+  if (!census || typeof census !== "object" || !Array.isArray(census.rows)) {
+    throw new Error("census payTo snapshot has no rows[] array");
+  }
+  const set = new Set();
+  const hosts = new Set();
+  let rows = 0;
+  let zeroPresent = false;
+  for (const row of census.rows) {
+    const raw = String(row?.payTo ?? "").trim();
+    if (!raw) continue;
+    const value = canonicalPayee(raw);
+    if (!value || !isValidPayee(value)) {
+      throw new Error(`census payTo row ${row?.host ?? "?"} has invalid payTo ${JSON.stringify(raw)}`);
+    }
+    rows += 1;
+    hosts.add(String(row?.host ?? "").toLowerCase());
+    if (value === ZERO_ADDRESS) { zeroPresent = true; continue; }
+    set.add(value);
+  }
+  const payees = [...set].sort();
+  return {
+    payees,
+    rows,
+    hosts: hosts.size,
+    zeroPresent,
+    evm: payees.filter(isEvmPayee).length,
+    nonEvm: payees.filter((x) => !isEvmPayee(x)).length,
+  };
+}
+
+/** Union canonical payee lists, deduping case-insensitively while keeping the first spelling seen. */
+export function unionPayees(...lists) {
+  const map = new Map();
+  for (const list of lists) {
+    for (const raw of list ?? []) {
+      const value = canonicalPayee(raw);
+      if (!value) continue;
+      const key = value.toLowerCase();
+      if (!map.has(key)) map.set(key, value);
+    }
+  }
+  return [...map.values()].sort();
+}
+
+/** Find the newest committed census payTo snapshot under docs/state/census-payto-YYYY-MM-DD.json. */
+export function findNewestCensusPayTo(repoRoot, dir = "docs/state") {
+  const base = isAbsolute(dir) ? dir : resolve(repoRoot, dir);
+  const candidates = readSweepCandidates(base, dir, CENSUS_PAYTO_RE);
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => {
+    const aAt = Date.parse(a.data?.computed_at ?? a.data?.census?.at ?? "");
+    const bAt = Date.parse(b.data?.computed_at ?? b.data?.census?.at ?? "");
+    if (Number.isFinite(aAt) && Number.isFinite(bAt) && aAt !== bAt) return bAt - aAt;
+    return b.file.localeCompare(a.file);
+  });
+  return candidates[0];
+}
+
 /** Read every matching JSON row file from a directory, validating its `at` date. */
 function readSweepCandidates(base, relDir, pattern) {
   if (!existsSync(base)) return [];
@@ -330,6 +394,7 @@ export function resolveAddressSet({
   dailySweepDir = "docs/state",
   requireCleanPass = false,
   useCleanPass = true,
+  censusPaytoFile = null,
 }) {
   if (!existsSync(addressesPath)) throw new Error(`address set not found: ${addressesPath}`);
   const stateRel = relative(repoRoot, addressesPath).split(sep).join("/") || addressesPath;
@@ -340,6 +405,7 @@ export function resolveAddressSet({
     statePayees: stateSet.payees,
     cleanPass: null,
     dailySweep: null,
+    census: null,
     input: null,
     derived: null,
     stateAgrees: null,
@@ -379,9 +445,56 @@ export function resolveAddressSet({
     return stateOnly();
   }
 
-  const derived = derivePayeesFromCleanPass(chosen.data);
-  const stateAgrees = derived.payees.length === stateSet.payees.length &&
-    derived.payees.every((address, index) => address === stateSet.payees[index]);
+  const cleanDerived = derivePayeesFromCleanPass(chosen.data);
+  const censusCandidate = censusPaytoFile
+    ? (() => {
+        const abs = isAbsolute(censusPaytoFile) ? censusPaytoFile : resolve(repoRoot, censusPaytoFile);
+        if (!existsSync(abs)) return null;
+        const text = readFileSync(abs, "utf8");
+        let data;
+        try { data = JSON.parse(text); }
+        catch (error) { throw new Error(`${censusPaytoFile} is not valid JSON: ${error instanceof Error ? error.message : error}`); }
+        return {
+          file: relative(repoRoot, abs).split(sep).join("/") || censusPaytoFile,
+          absPath: abs,
+          text,
+          sha256: sha256Hex(text),
+          data,
+        };
+      })()
+    : findNewestCensusPayTo(repoRoot, dailySweepDir);
+  const censusDerived = censusCandidate ? derivePayeesFromCensus(censusCandidate.data) : null;
+  const combinedPayees = censusDerived
+    ? unionPayees(cleanDerived.payees, censusDerived.payees)
+    : cleanDerived.payees;
+  const censusAdditions = combinedPayees.length - cleanDerived.payees.length;
+  const censusMeta = censusCandidate && censusDerived
+    ? {
+        file: censusCandidate.file,
+        sha256: censusCandidate.sha256,
+        computed_at: censusCandidate.data?.computed_at ?? null,
+        hosts_with_payTo: censusDerived.hosts,
+        rows_with_payTo: censusDerived.rows,
+        distinct_payees: censusDerived.payees.length,
+        evm_payees: censusDerived.evm,
+        non_evm_payees: censusDerived.nonEvm,
+        additions_beyond_clean_pass: censusAdditions,
+        evm_additions_beyond_clean_pass: combinedPayees.filter(isEvmPayee).length - cleanDerived.evm,
+        non_evm_additions_beyond_clean_pass: combinedPayees.filter((x) => !isEvmPayee(x)).length - cleanDerived.nonEvm,
+      }
+    : null;
+  const derived = {
+    ...cleanDerived,
+    payees: combinedPayees,
+    evm: combinedPayees.filter(isEvmPayee).length,
+    nonEvm: combinedPayees.filter((x) => !isEvmPayee(x)).length,
+    cleanPassPayees: cleanDerived.payees.length,
+    cleanPassEvm: cleanDerived.evm,
+    cleanPassNonEvm: cleanDerived.nonEvm,
+    census: censusMeta,
+  };
+  const stateAgrees = combinedPayees.length === stateSet.payees.length &&
+    combinedPayees.every((address, index) => address === stateSet.payees[index]);
   const cleanPassMeta = cleanPass
     ? {
         file: cleanPass.file,
@@ -408,7 +521,8 @@ export function resolveAddressSet({
     statePayees: stateSet.payees,
     cleanPass: cleanPassMeta,
     dailySweep: dailySweepMeta,
-    input: inputMetadata(chosen, kind, derived),
+    census: censusMeta,
+    input: inputMetadata(chosen, kind, cleanDerived),
     derived,
     stateAgrees,
     freshness: evaluateInputFreshness({ cleanPass, dailySweep, cleanPassDir }),
@@ -522,9 +636,11 @@ export async function runSweep(options, deps = {}) {
 
   const startedAt = new Date().toISOString();
   const input = resolved.input;
+  const census = resolved.census;
   log(
     `payee-collect-sweep: ${evmAddresses.length} EVM collected / ${nonEvmAddresses.length} non-EVM skipped ` +
-      `(universe ${payees.length}${input ? ` · input ${input.kind} ${input.file} date=${input.date} sha256=${input.sha256}` : ` · state file only ${options.addresses}`} · ` +
+      `(universe ${payees.length}${census ? ` · census ${census.file} +${census.additions_beyond_clean_pass} (${census.evm_additions_beyond_clean_pass} EVM / ${census.non_evm_additions_beyond_clean_pass} non-EVM)` : ""}` +
+      `${input ? ` · input ${input.kind} ${input.file} date=${input.date} sha256=${input.sha256}` : ` · state file only ${options.addresses}`} · ` +
       `ingest=${options.ingest} · concurrency=${options.concurrency} · ` +
       `buyer-class labels ${buyerClassLabels.labelled.length}/${all.length} selected)`,
   );
@@ -597,6 +713,15 @@ export async function runSweep(options, deps = {}) {
       require_clean_pass: Boolean(options.requireCleanPass),
       use_clean_pass: useCleanPass,
       state_agrees_with_clean_pass: input ? resolved.stateAgrees : null,
+      state_agrees_with_sources: input ? resolved.stateAgrees : null,
+      census_file: census?.file ?? null,
+      census_sha256: census?.sha256 ?? null,
+      census_hosts_with_pay_to: census?.hosts_with_payTo ?? null,
+      census_distinct_payees: census?.distinct_payees ?? null,
+      census_additions: census?.additions_beyond_clean_pass ?? null,
+      census_additions_evm: census?.evm_additions_beyond_clean_pass ?? null,
+      census_additions_non_evm: census?.non_evm_additions_beyond_clean_pass ?? null,
+      clean_pass_payees: resolved.derived ? resolved.derived.cleanPassPayees : null,
       total: payees.length,
       selected: all.length,
       selected_evm: evmAddresses.length,
