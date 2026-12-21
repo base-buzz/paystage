@@ -98,7 +98,7 @@ function DemandSupplyBlock() {
   const upsideDown = rows.filter(asksOutnumberSellers);
   const oversupplied = mostOversuppliedBySellers();
   return (
-    <div data-demand-supply style={{ marginTop: 26, paddingTop: 18, borderTop: "1px solid var(--line, #d8d8d8)", maxWidth: 1120 }}>
+    <div data-demand-supply style={{ marginTop: 26, paddingTop: 18, paddingBottom: 6, borderTop: "1px solid var(--line, #d8d8d8)", maxWidth: 1120 }}>
       <h3 style={{ margin: 0, fontSize: 16 }}>What agents ask the protocol for, beside what the market sells by name</h3>
       <p className="board-demand-copy" data-demand-supply-populations style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.7, maxWidth: 820 }}>
         <strong>Asks:</strong> {formatCount(DEMAND_SUPPLY.issueSource.featureProposalIssues)} open feature/proposal issues
