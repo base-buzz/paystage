@@ -548,6 +548,10 @@ function researchFiles() {
   if (RESEARCH_FILES) return RESEARCH_FILES.split(",").map((p) => p.trim()).filter(Boolean).flatMap(resolveOne);
   return readdirSync(join(ROOT, "docs"))
     .filter((entry) => entry.endsWith(".md"))
+    // #1847: PROVENANCE.md is the generated provenance manifest (path, bytes, sha256 rows) that
+    // moved from the repo root into docs/. Its byte counts are file attributes, not research
+    // claims — scanning it as a research doc asks for registry entries for hashes' file sizes.
+    .filter((entry) => entry !== "PROVENANCE.md")
     .map((entry) => join("docs", entry));
 }
 
