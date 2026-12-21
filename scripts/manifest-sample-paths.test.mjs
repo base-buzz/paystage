@@ -30,7 +30,7 @@ test("reads the manifest files first and probes the advertised path before the n
       "/.well-known/x402": [200, MANIFEST],
       "/llms.txt": [404, ""],
       "/openapi.json": [404, ""],
-      "/api/v1/sandbox/exec": [503, '{"error":"handler down"}'],
+      "/api/v1/sandbox/exec": [500, '{"error":"handler down"}'],
       "/paid/route": [402, "{}"],
       "/": [200, "root"],
     },
@@ -40,9 +40,11 @@ test("reads the manifest files first and probes the advertised path before the n
   assert.deepEqual(calls.slice(0, 3), ["/.well-known/x402", "/llms.txt", "/openapi.json"]);
   assert.equal(calls[3], "/api/v1/sandbox/exec");
   assert.deepEqual(row.probes.filter((probe) => probe.source === "manifest").map((probe) => `${probe.path}:${probe.status}`), [
-    "/api/v1/sandbox/exec:503",
+    "/api/v1/sandbox/exec:500",
   ]);
-  assert.equal(row.probes.filter((probe) => probe.source === "conventional").length, 9);
+  const conventional = row.probes.filter((probe) => probe.source === "conventional");
+  assert.equal(conventional.length, 9);
+  assert.ok(conventional.every((probe) => probe.status === 404));
   assert.equal(row.handler.state, "strict");
   assert.equal(row.handler.manifestOnly, true);
   assert.equal(row.handler.handlerBroken, true);

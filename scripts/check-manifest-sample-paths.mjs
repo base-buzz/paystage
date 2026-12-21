@@ -159,17 +159,19 @@ eq("the fallback drops a duplicate", plan.conventional.includes("/try"), true);
 eq("the plan order", plan.all.slice(0, 4), ["/a/sample", "/b/try", "/c/demo", "/d/free"]);
 eq("a sample segment", ["/sandbox/x", "/api/free/flight", "/playground", "/try"].map(isSamplePath), [true, true, true, true]);
 eq("not a sample segment", ["/free-tools", "/v1/paid-try-hard", "/paid"].map(isSamplePath), [false, false, false]);
+const NINE = ["/try", "/api/try", "/api/try/status", "/sample", "/v1/sample", "/v1/try", "/sandbox", "/v1/sandbox", "/demo"];
 const strictFixture = classifyHandler({
   host: "strict.example",
   paid: 402,
   probes: [
-    { path: "/api/sample", status: 503, source: "manifest" },
-    { path: "/try", status: 404, source: "conventional" },
+    { path: "/api/sample", status: 500, source: "manifest" },
+    ...NINE.map((path) => ({ path, status: 404, source: "conventional" })),
   ],
   control: 404,
   root: 200,
 });
 eq("strict fixture", [strictFixture.state, strictFixture.handlerBroken], ["strict", true]);
+eq("strict fixture nine all 404", strictFixture.nineAnswered, 0);
 const hostWideFixture = classifyHandler({
   host: "host-wide.example",
   paid: 402,
