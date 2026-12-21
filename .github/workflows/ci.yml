@@ -277,6 +277,10 @@ jobs:
       # and third-party status re-derive from committed bytes; a licence change fails the guard.
       - run: node scripts/check-x402-list.mjs
       - run: node --test scripts/x402-list.test.mjs
+      # #1626: a census payTo whose address is missing from the committed payee set fails, naming the
+      # host and address; the committed snapshot also lists the 427 additions and 441 uncovered merged hosts.
+      - run: node scripts/check-census-payee-set.mjs
+      - run: node --test scripts/check-census-payee-set.test.mjs
       # #312: the /lab follow-through snapshot is derived from the dated probe JSON; a hand edit or a stale
       # copy fails here rather than publishing a distribution the transcript does not support.
       - run: node scripts/derive-agent-followthrough.mjs --check
