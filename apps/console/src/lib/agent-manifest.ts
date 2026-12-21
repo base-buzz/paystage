@@ -325,6 +325,8 @@ export const PAYSTAGE_MANIFEST = {
     deny_list:
       "GET /v1/deny-list — free, no key: every deny-list address with its list, source, retrievedAt and lastChangedAt, generatedAt and the stated rate limit; the /lists page shows the same rows",
 
+    intel402_ask:
+      "POST /v1/intel402/ask — free, keyed natural-language answer about one x402 seller or endpoint from the measured snapshot (price, endpoints, 402 challenge, payee, liveness dates, networks/Stellar/MPP) with citations and dates; requires Authorization: Bearer psk_…, usage per key, never invents a seller or price",
     guard_verdict: "POST /v1/guard-verdict — turn a preflight verdict into a receipt-shaped response",
     evidence_bundle: "GET /runs/:id — the events.jsonl, proof, receipt and summary.md for one decision",
     payee_categories:

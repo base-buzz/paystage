@@ -1,11 +1,14 @@
 import type { CSSProperties } from "react";
 import {
+  PAYEE_OBSERVATION_DAYS,
   buildPayeeDelta,
+  buildPayeeEntryExit,
   buildSeries,
   concentrationOf,
   concentrationNotice,
   payeeDeltaAddresses,
   payeeDeltaSummary,
+  payeeEntryExitMetrics,
   topPayees,
 } from "@/lib/market-series";
 import type { MarketSupplyRow } from "@/lib/market-demand";
@@ -23,7 +26,7 @@ import { asCount, UNREADABLE } from "@/lib/numeric";
 
 const LABEL_STYLE: CSSProperties = {
   fontSize: 11,
-  opacity: 0.55,
+  opacity: 0.68,
   textTransform: "uppercase",
   letterSpacing: "0.08em",
 };
@@ -32,8 +35,19 @@ function shortAddress(address: string): string {
   return address.length > 18 ? `${address.slice(0, 8)}…${address.slice(-6)}` : address;
 }
 
-function PayeeAddressLine({ label, addresses }: { label: string; addresses: string[] }) {
+function PayeeAddressLine({
+  label,
+  addresses,
+  kind,
+  hideWhenEmpty = false,
+}: {
+  label: string;
+  addresses: string[];
+  kind?: string;
+  hideWhenEmpty?: boolean;
+}) {
   if (addresses.length === 0) {
+    if (hideWhenEmpty) return null;
     return (
       <p style={{ margin: "2px 0 0", fontSize: 12.5, opacity: 0.75 }}>
         {label}: none.
@@ -42,12 +56,18 @@ function PayeeAddressLine({ label, addresses }: { label: string; addresses: stri
   }
   const { shown, more } = payeeDeltaAddresses(addresses);
   return (
-    <p style={{ margin: "2px 0 0", fontSize: 12.5, lineHeight: 1.7, opacity: 0.85 }}>
+    <p
+      data-payee-line={kind}
+      style={{ margin: "2px 0 0", fontSize: 12.5, lineHeight: 1.9, opacity: 0.85, overflowWrap: "anywhere" }}
+    >
       {label}:{" "}
       {shown.map((address, index) => (
         <span key={address}>
           {index > 0 ? ", " : ""}
-          <code style={{ fontFamily: "ui-monospace, monospace", fontSize: 11.5 }} title={address}>
+          <code
+            style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11.5, overflowWrap: "anywhere", wordBreak: "break-word" }}
+            title={address}
+          >
             {address}
           </code>
         </span>
@@ -82,6 +102,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
 
   const top = topPayees(row);
   const payeeDelta = buildPayeeDelta(rows, row);
+  const observation = buildPayeeEntryExit(rows, row);
   const accepts = asCount(row.accepts);
   const runDate = String(row.run_date);
 
@@ -105,55 +126,141 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
           numerator. That is missing data, not a market with no payees.
         </p>
       ) : (
-        <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 12, fontSize: 13.5 }}>
-          <thead>
-            <tr style={{ textAlign: "left", opacity: 0.6 }}>
-              <th style={{ padding: "6px 8px" }}>#</th>
-              <th style={{ padding: "6px 8px" }}>payee</th>
-              <th style={{ padding: "6px 8px", textAlign: "right" }}>accepts</th>
-              <th className="hidden sm:table-cell" style={{ padding: "6px 8px", textAlign: "right" }}>resources</th>
-              <th className="hidden sm:table-cell" style={{ padding: "6px 8px", textAlign: "right" }}>hosts</th>
-            </tr>
-          </thead>
+        <div style={{ overflowX: "auto", marginTop: 12 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <thead>
+              <tr style={{ textAlign: "left", opacity: 0.6 }}>
+                <th style={{ padding: "6px 4px", whiteSpace: "nowrap" }}>#</th>
+                <th style={{ padding: "6px 4px", whiteSpace: "nowrap" }}>payee</th>
+                <th style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>accepts</th>
+                <th className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>resources</th>
+                <th className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>hosts</th>
+              </tr>
+            </thead>
           <tbody>
             {top.map((payee, index) => (
               <tr key={payee.payee} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
-                <td style={{ padding: "6px 8px", opacity: 0.55 }}>{index + 1}</td>
+                <td style={{ padding: "6px 4px", opacity: 0.55, whiteSpace: "nowrap" }}>{index + 1}</td>
                 <td
-                  style={{ padding: "6px 8px", fontFamily: "ui-monospace, monospace", fontSize: 12, whiteSpace: "nowrap" }}
+                  style={{ padding: "6px 4px", fontFamily: "ui-monospace, monospace", fontSize: 12, whiteSpace: "nowrap" }}
                   title={payee.payee}
                 >
                   {shortAddress(payee.payee)}
                 </td>
-                <td style={{ padding: "6px 8px", textAlign: "right" }}>{payee.accepts.toLocaleString("en-US")}</td>
-                <td className="hidden sm:table-cell" style={{ padding: "6px 8px", textAlign: "right" }}>{payee.resources.toLocaleString("en-US")}</td>
-                <td className="hidden sm:table-cell" style={{ padding: "6px 8px", textAlign: "right" }}>{payee.hosts.toLocaleString("en-US")}</td>
+                <td style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.accepts.toLocaleString("en-US")}</td>
+                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.resources.toLocaleString("en-US")}</td>
+                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.hosts.toLocaleString("en-US")}</td>
               </tr>
-            ))}
-          </tbody>
-        </table>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
-      <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid rgba(128,128,128,0.25)" }}>
-        <div style={LABEL_STYLE}>Payee turnover · since the previous consecutive day</div>
+      <div
+        style={{ marginTop: 16, paddingTop: 12, paddingBottom: 4, borderTop: "1px solid rgba(128,128,128,0.25)" }}
+        data-payee-turnover
+      >
+        <div style={LABEL_STYLE}>Payee turnover · one day&apos;s set</div>
         {payeeDelta.comparable ? (
           <>
             <p style={{ margin: "4px 0 0", fontSize: 14.5, lineHeight: 1.55 }}>
               <strong>{payeeDeltaSummary(payeeDelta)}</strong>
             </p>
-            <PayeeAddressLine label="New" addresses={payeeDelta.newPayees} />
-            <PayeeAddressLine label="Gone" addresses={payeeDelta.gonePayees} />
-            <p style={{ margin: "6px 0 0", fontSize: 11.5, opacity: 0.55, lineHeight: 1.5 }}>
-              Matched on the exact payee strings the catalogue returned. A walk that lost a page, or an address the
-              catalogue re-cased, would show up here as new or gone; the set is only as complete as that day&apos;s
-              catalogue read.
+            <PayeeAddressLine label="Only in this day&apos;s set" addresses={payeeDelta.newPayees} />
+            <PayeeAddressLine label="Only in the previous day&apos;s set" addresses={payeeDelta.gonePayees} />
+            <p style={{ margin: "6px 0 0", maxWidth: 760, fontSize: 11.5, opacity: 0.72, lineHeight: 1.55, textWrap: "pretty" }}>
+              Matched on the exact payee strings the catalogue returned. This is one day&apos;s set against the
+              previous day, not a membership roll: a payee whose payments fall out of the 7-day window has not left,
+              and a payee absent from a single catalogue read has not left either. A walk that lost a page, or an
+              address the catalogue re-cased, would show up here as a set change; the set is only as complete as that
+              day&apos;s catalogue read.
             </p>
           </>
         ) : (
           <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.6 }}>
-            <strong>no comparable day</strong> — {payeeDelta.reason}. New and gone payees are not counted across a
-            missing day.
+            <strong>no comparable day</strong> — {payeeDelta.reason}. Set changes are not counted across a missing day.
           </p>
+        )}
+      </div>
+
+      {/*
+        #1124: entry and exit are a question about the record, not about one day's set. The block is separate from
+        the turnover above so "absent from window" cannot be read as "left", and "first observed" cannot be read as
+        "new to the market".
+      */}
+      <div
+        style={{ marginTop: 16, paddingTop: 12, paddingBottom: 4, borderTop: "1px solid rgba(128,128,128,0.25)" }}
+        data-payee-observation
+        data-payee-as-of={observation.asOf ?? ""}
+        data-payee-first-observed={observation.firstObserved.length}
+        data-payee-returned={observation.returned.length}
+        data-payee-absent={observation.absentFromWindow.length}
+        data-payee-no-observation={observation.noObservation.length}
+        data-payee-entry-readable={observation.entryReadable ? "true" : "false"}
+      >
+        <div style={LABEL_STYLE}>Payee observation · entry and exit</div>
+        {observation.reason !== null ? (
+          <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.6 }}>
+            <strong>no observation window</strong> — {observation.reason}. First seen and no observation are not
+            counted.
+          </p>
+        ) : (
+          <>
+            <p style={{ margin: "4px 0 0", fontSize: 14.5, lineHeight: 1.55 }}>
+              <strong style={{ display: "inline-flex", flexWrap: "wrap", columnGap: 16, rowGap: 2 }}>
+                {payeeEntryExitMetrics(observation).map((part) => (
+                  <span key={part} style={{ whiteSpace: "nowrap" }}>
+                    {part}
+                  </span>
+                ))}
+              </strong>
+            </p>
+            {observation.entryReadable ? (
+              <PayeeAddressLine
+                kind="first-observed"
+                label={`First observed ${observation.asOf}`}
+                addresses={observation.firstObserved.map((entry) => entry.payee)}
+                hideWhenEmpty
+              />
+            ) : (
+              <p style={{ margin: "2px 0 0", fontSize: 12.5, lineHeight: 1.6, opacity: 0.75 }}>
+                Only one readable day in the loaded window, so first observation cannot be established; a payee
+                present here may have been observed before it.
+              </p>
+            )}
+            <PayeeAddressLine
+              kind="returned"
+              label="Observed again after a gap"
+              addresses={observation.returned.map((entry) => entry.payee)}
+              hideWhenEmpty
+            />
+            <PayeeAddressLine
+              kind="absent-from-window"
+              label={`Absent from window (last seen within ${observation.exitDays} days)`}
+              addresses={observation.absentFromWindow.map((entry) => entry.payee)}
+              hideWhenEmpty
+            />
+            <PayeeAddressLine
+              kind="no-observation"
+              label={`No observation in ${observation.exitDays} days`}
+              addresses={observation.noObservation.map((entry) => entry.payee)}
+              hideWhenEmpty
+            />
+            <p style={{ margin: "6px 0 0", maxWidth: 760, fontSize: 11.5, opacity: 0.72, lineHeight: 1.55, textWrap: "pretty" }}>
+              Observation window {observation.windowStart ?? "unknown"} to {observation.asOf ?? "unknown"} (
+              {observation.observedDays} readable day{observation.observedDays === 1 ? "" : "s"}). A day with no
+              catalogue row is a gap, not an absence.&nbsp;
+              {observation.censoredFirstSeen > 0
+                ? `${observation.censoredFirstSeen.toLocaleString("en-US")} payee${
+                    observation.censoredFirstSeen === 1 ? "" : "s"
+                  } first appeared on the window's first day, so their first observation may predate the window. `
+                : ""}
+              &quot;No observation in {observation.exitDays} days&quot; is the strongest exit this window supports; it
+              is not proof the payee left; a payee whose payments fall out of the 7-day window has not left either;
+              the same is true of a payee absent from one catalogue read.
+            </p>
+          </>
         )}
       </div>
 

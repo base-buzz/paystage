@@ -47,8 +47,17 @@ export const BLOCK_CACHE_MS = 2_000;
 /** How far back a cold client may look. A cursor older than this is clamped rather than allowed to scan for minutes. */
 export const MAX_LOOKBACK_BLOCKS = 120;
 
-/** The first poll reads a short recent window and renders at most this many newest transfers. */
-export const FIRST_WINDOW_BLOCKS = 12;
+/** The first poll reads a short recent window and renders at most this many newest transfers. 6 (was 12): the cold
+ * window is the biggest log scan a poll ever makes, and half the range halves the chance of an Alchemy 429 on a page. */
+export const FIRST_WINDOW_BLOCKS = 6;
+
+/** The one-time fallback RPC when the configured URL errors or answers 429 (gb, 2026-12-19 — the Alchemy rate-limit fix).
+ * It is the same keyless public endpoint the module already defaults to; a second failure degrades with a 503. */
+export const FALLBACK_BASE_RPC = "https://base-rpc.publicnode.com";
+
+/** How long one read is shared by every open page polling the same cursor: half a block is enough to turn a 3-second poll
+ * stampede back into one call. Keyed by (rpcUrl, since); a different cursor is a different read. */
+export const STREAM_CACHE_MS = 3_000;
 
 /** The most settlements one response carries. A poll every three seconds never needs more. */
 export const MAX_RETURN_SETTLEMENTS = 12;
@@ -183,6 +192,7 @@ export function committedRegistry(): ArenaRegistry {
 export function resetArenaStreamCacheForTest(): void {
   registryCache = null;
   blockCache = null;
+  streamCache.clear();
 }
 
 interface BlockCacheEntry {
@@ -192,6 +202,17 @@ interface BlockCacheEntry {
 }
 
 let blockCache: BlockCacheEntry | null = null;
+
+type StreamResult = ArenaStreamRead | ArenaStreamUnavailable;
+
+interface StreamCacheEntry {
+  at: number;
+  promise: Promise<StreamResult>;
+}
+
+/** Single-flight read cache: concurrent polls for the same (rpcUrl, since) share one in-flight read; a settled read is
+ * reused for STREAM_CACHE_MS. */
+const streamCache = new Map<string, StreamCacheEntry>();
 
 export type RpcFailure = "rpc_unreachable" | "rpc_error";
 
@@ -267,13 +288,13 @@ async function readBlockNumber(url: string, now: number, fetchImpl: typeof fetch
  * The cursor is over **logs**, not the snapshot: `block:index`. A second call with the first call's cursor returns only
  * logs after that position — and the test that matters asserts it returns nothing when the chain has not moved.
  */
-export async function readArenaStream(options: ReadArenaStreamOptions = {}): Promise<ArenaStreamRead | ArenaStreamUnavailable> {
-  const now = options.now ?? Date.now();
-  const url = options.rpcUrl ?? baseRpcUrl();
-  const fetchImpl = options.fetchImpl ?? fetch;
-  const registry = options.registry ?? committedRegistry();
-  const since = parseCursor(options.since);
-
+async function readOnce({ url, fetchImpl, registry, since, now }: {
+  url: string;
+  fetchImpl: typeof fetch;
+  registry: ArenaRegistry;
+  since: ParsedCursor | null;
+  now: number;
+}): Promise<ArenaStreamRead | ArenaStreamUnavailable> {
   let block: number;
   try {
     block = await readBlockNumber(url, now, fetchImpl);
@@ -353,4 +374,38 @@ export async function readArenaStream(options: ReadArenaStreamOptions = {}): Pro
     window: { fromBlock, toBlock: cursorBlock },
     scannedLogs: decoded.length,
   };
+}
+
+/**
+ * Read the chain height and the settlements since `since`.
+ *
+ * The cursor is over **logs**, not the snapshot: `block:index`. A second call with the first call's cursor returns only
+ * logs after that position — and the test that matters asserts it returns nothing when the chain has not moved.
+ *
+ * Two protections added for the 2026-12-19 Alchemy alert: concurrent polls for the same `(rpcUrl, since)` share one
+ * in-flight read and a settled read is reused for STREAM_CACHE_MS; and one `rpc_error` (including an HTTP 429) retries
+ * once against the keyless public RPC before the read degrades.
+ */
+export async function readArenaStream(options: ReadArenaStreamOptions = {}): Promise<ArenaStreamRead | ArenaStreamUnavailable> {
+  const now = options.now ?? Date.now();
+  const url = options.rpcUrl ?? baseRpcUrl();
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const registry = options.registry ?? committedRegistry();
+  const since = parseCursor(options.since);
+  const key = `${url}\u0000${options.since ?? ""}`;
+
+  const cached = streamCache.get(key);
+  if (cached && now - cached.at < STREAM_CACHE_MS) return cached.promise;
+
+  const promise = (async () => {
+    const first = await readOnce({ url, fetchImpl, registry, since, now });
+    if (first.ok || first.reason !== "rpc_error" || url === FALLBACK_BASE_RPC) return first;
+    return readOnce({ url: FALLBACK_BASE_RPC, fetchImpl, registry, since, now });
+  })();
+  streamCache.set(key, { at: now, promise });
+  // Bound the map: drop entries older than the reuse window (a page count is small, but this is a long-lived Worker).
+  if (streamCache.size > 200) {
+    for (const [k, entry] of streamCache) if (now - entry.at >= STREAM_CACHE_MS) streamCache.delete(k);
+  }
+  return promise;
 }

@@ -86,6 +86,10 @@ const PUBLIC_API_PREFIXES = [
   "/api/developers",
   /** #1202: the public weekly reliability-vs-throughput series that /loop and the board read. */
   "/api/loop-series",
+  /** #1268: the free liveness document behind the RFC 9727 catalogs' `status` links. */
+  "/api/health",
+  /** #1806: the social sign-in routes beside SIWE, and the signed-in probe for the session cookie they mint. */
+  "/api/auth",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

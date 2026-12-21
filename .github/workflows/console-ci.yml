@@ -91,6 +91,10 @@ jobs:
         run: |
           node scripts/check-board-site.mjs
           node --test scripts/check-board-site.test.mjs
+          node scripts/check-api-catalog.mjs
+          node --test scripts/check-api-catalog.test.mjs
+          node scripts/check-mcp-x402-superset.mjs
+          node --test scripts/check-mcp-x402-superset.test.mjs
           node scripts/gen-refund-terms.mjs --check
           node --test scripts/gen-refund-terms.test.mjs
           node --test scripts/check-refund-convention.test.mjs

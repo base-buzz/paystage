@@ -477,15 +477,20 @@ html[data-admin] {
 }
 
 .admin-content {
-  padding: 14px 20px 40px;
+  padding: 10px 16px 32px;
 }
 
+/* The operator asked for a compact, consistent frame (2026-12-19): headers run the full width and the
+   page padding is trimmed so a header is two short lines instead of a tall half-width column. */
 html[data-admin] .lp-wide-head {
-  margin: 0 0 var(--admin-gap-3);
+  margin: 0 0 var(--admin-gap-2);
+  max-width: none;
 }
 
 html[data-admin] .lp-wide {
   padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 /* ── type: five steps, no others ─────────────────────────────────────────────────────────────────── */
@@ -510,7 +515,7 @@ html[data-admin] .lp-wide {
   font-size: var(--admin-fs-body);
   line-height: var(--admin-lh-body);
   margin: 0 0 var(--admin-gap-2);
-  max-width: 72ch;
+  max-width: none;
 }
 
 .admin-meta {
@@ -930,6 +935,38 @@ html[data-admin] .lp-wide {
 }
 
 /* ── the table: 40px rows, no column rules, hover at 6% ─────────────────────────────────────────── */
+.admin-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.admin-filterbar-input,
+.admin-filterbar-select {
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--admin-fs-label);
+  padding: 0 8px;
+}
+.admin-filterbar-input { min-width: 180px; }
+.admin-filterbar-input:focus,
+.admin-filterbar-select:focus { outline: 2px solid var(--admin-ring); outline-offset: 1px; }
+.admin-filterbar-reset {
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--admin-fs-label);
+  padding: 0 10px;
+  cursor: pointer;
+}
+.admin-filterbar-count { font-size: var(--admin-fs-label); color: var(--muted); font-variant-numeric: tabular-nums; }
+
 .admin-table-wrap {
   width: 100%;
   max-width: 100%;
@@ -1244,6 +1281,55 @@ html[data-admin] select:focus-visible {
   margin: 0;
 }
 
+/* Telemetry Manager panels: full alert/schedule text wraps instead of clipping in a table cell. */
+.admin-tm-dl {
+  overflow-wrap: break-word;
+}
+
+/* TM panel grids: three vitals columns (six fields, two balanced rows) and a compact two-figure summary. */
+.admin-panel[data-panel="machine-tm-vitals"] .admin-figure-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-panel[data-panel="machine-tm-schedule"] .admin-figure-grid {
+  grid-template-columns: repeat(2, minmax(0, 12rem));
+}
+
+.admin-tm-sources {
+  display: grid;
+  gap: var(--admin-gap-3);
+}
+
+.admin-tm-sources .admin-tm-dl {
+  padding-top: var(--admin-gap-3);
+  border-top: 1px solid var(--border);
+}
+
+.admin-tm-sources .admin-tm-dl:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (max-width: 480px) {
+  .admin-panel[data-panel="machine-tm-vitals"] .admin-figure-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-tm-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .admin-tm-dl dt {
+    margin-top: var(--admin-gap-2);
+    font-size: var(--admin-fs-label);
+  }
+
+  .admin-tm-dl dt:first-child {
+    margin-top: 0;
+  }
+}
+
 /*
  * At a phone width a five-column table cannot fit, so the row becomes a labelled block: the header is
  * dropped and each cell prints its own label. A horizontal scrollbar would be a hidden overflow, which
@@ -1306,7 +1392,8 @@ html[data-admin] select:focus-visible {
 
   /* #1388: the traffic downloads table has six short numeric columns; a fixed label gutter lines the
      values up on a phone instead of starting each one after a different-length label. */
-  [data-panel="traffic-downloads"] .admin-table td.admin-num::before {
+  [data-panel="traffic-downloads"] .admin-table td.admin-num::before,
+  [data-panel="machine-tm-traffic"] .admin-table td::before {
     display: inline-block;
     min-width: 7rem;
   }
@@ -1335,6 +1422,13 @@ html[data-admin] select:focus-visible {
 .admin-doc-toc-list li {
   break-inside: avoid;
   margin: 0 0 var(--admin-gap-1);
+}
+
+@media (max-width: 759px) {
+  /* Two narrow columns broke project identifiers mid-word on a phone; read as one column there. */
+  .admin-doc-toc-list {
+    columns: 1;
+  }
 }
 
 /* The heading's target sits inside preformatted text, so the scroll offset is set on the anchor itself. */
@@ -2110,4 +2204,309 @@ html[data-theme="light"] .wallet-wrap {
   border-radius: var(--admin-radius-sm);
   color: var(--muted);
   font-size: var(--admin-fs-body);
+}
+
+/* ---------------------------------------------------------------------------
+ * `+ Create Key` — the key CTA in every property's top nav (#1632)
+ *
+ * Shared by the site header, the board chrome and the deck top bar. The button is the primary
+ * action; the dialog is the one-time key display, portalled to <body> so a sticky/backdrop
+ * header cannot clip or trap it. Tokens come from landing.css when the page loads it, with the
+ * dark fallbacks for pages that only load globals.css.
+ * ------------------------------------------------------------------------- */
+
+.create-key-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-mint, #6ee7b7);
+  background: var(--lp-mint, #6ee7b7);
+  color: var(--lp-on-mint, #05100c);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.create-key-cta:hover:not(:disabled),
+.create-key-cta:focus-visible {
+  background: var(--lp-mint-dim, #34d399);
+  border-color: var(--lp-mint-dim, #34d399);
+  outline: none;
+}
+
+.create-key-cta:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lp-mint, #6ee7b7) 55%, transparent);
+}
+
+.create-key-cta:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.create-key-cta--inline {
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
+.create-key-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 6, 10, 0.72);
+  overflow-y: auto;
+}
+
+.create-key-dialog {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 22px 22px 26px;
+  border-radius: 14px;
+  border: 1px solid var(--lp-line, #1e222c);
+  background: var(--lp-panel, #0e1015);
+  color: var(--lp-text, #eceef4);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 45%);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.create-key-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lp-dim, #9aa0b0);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.create-key-close:hover,
+.create-key-close:focus-visible {
+  color: var(--lp-text, #eceef4);
+  border-color: var(--lp-line, #1e222c);
+  outline: none;
+}
+
+.create-key-eyebrow {
+  margin: 0 36px 6px 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lp-mint, #6ee7b7);
+}
+
+.create-key-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--lp-text, #eceef4);
+}
+
+.create-key-lede {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--lp-dim, #9aa0b0);
+}
+
+.create-key-keyrow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.create-key-value {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-line, #1e222c);
+  background: color-mix(in srgb, var(--lp-text, #eceef4) 6%, var(--lp-panel, #0e1015));
+  color: var(--lp-text, #eceef4);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  user-select: all;
+}
+
+.create-key-copy {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-line, #1e222c);
+  background: transparent;
+  color: var(--lp-text, #eceef4);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-key-copy:hover,
+.create-key-copy:focus-visible {
+  border-color: var(--lp-mint, #6ee7b7);
+  outline: none;
+}
+
+.create-key-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--lp-dim, #9aa0b0);
+  overflow-wrap: anywhere;
+}
+
+.create-key-hint code,
+.create-key-ok code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--lp-text, #eceef4);
+  overflow-wrap: anywhere;
+}
+
+.create-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.create-key-claim {
+  min-height: 46px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-mint, #6ee7b7);
+  background: transparent;
+  color: var(--lp-text, #eceef4);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-key-claim:hover:not(:disabled),
+.create-key-claim:focus-visible {
+  background: color-mix(in srgb, var(--lp-mint, #6ee7b7) 16%, transparent);
+  outline: none;
+}
+
+.create-key-claim:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.create-key-done {
+  min-height: 46px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--lp-line, #1e222c);
+  background: transparent;
+  color: var(--lp-text, #eceef4);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-key-done:hover,
+.create-key-done:focus-visible {
+  color: var(--lp-text, #eceef4);
+  border-color: var(--lp-fg, var(--lp-text, #eceef4));
+  outline: none;
+}
+
+.create-key-ok {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--lp-text, #eceef4);
+}
+
+.create-key-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--lp-red, #f06a6a) 45%, transparent);
+  background: color-mix(in srgb, var(--lp-red, #f06a6a) 12%, transparent);
+  color: var(--lp-text, #eceef4);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .create-key-overlay {
+    padding: 8px;
+  }
+
+  .create-key-dialog {
+    padding: 18px 14px 22px;
+  }
+
+  /* Fit the 52-character key on one line at 390px with room to spare instead of breaking the hex. */
+  .create-key-value {
+    padding: 10px;
+    font-size: 9.5px;
+  }
+
+  .create-key-copy {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .create-key-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .create-key-claim,
+  .create-key-done {
+    width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .site-actions .site-wallet {
+    display: none;
+  }
 }

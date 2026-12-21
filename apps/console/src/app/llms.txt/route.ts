@@ -105,6 +105,10 @@ ${m.tools.length} for callers that want the whole gate.
   \`/v1/intel402/cost\` (1¢)** — one seller's certificate, a category's price distribution, and the cost of N calls,
   paid per call over x402 like the evaluation routes. The pages are at https://intel402.xyz; the API is on this host
   because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`).
+- **Free keyed x402 data ask: \`https://api.paystage.xyz/v1/intel402/ask\`** — POST \`{ "question": "What does api.exa.ai charge?" }\`
+  with \`Authorization: Bearer psk_…\` (a free API key; create one with \`POST /api/developers/apps\`). It answers one seller
+  or endpoint from the measured snapshot with facts, citations and dates, never invents a seller or price, is free to key
+  holders, and records usage per key; an unknown host answers 404 \`seller_not_in_snapshot\`.
 - **GLEIF entity resolver: \`https://api.paystage.xyz/v1/gleif/entity?name=<legal name>\`** — $0.05 per resolved
   entity: the LEI, legal name, jurisdiction, registration status and ultimate parent (or a named reason there is
   none), from GLEIF's CC0 Global LEI Index. A name that resolves to no single entity answers \`404 not_found\`,
@@ -147,10 +151,13 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 
 - \`/agents.md\` — a drop-in \`AGENTS.md\` block: before any HTTP 402, call the evaluator; sign only on \`pay\`, stop and ask the human on \`review\`. A routing instruction, not a guarantee.
 - \`/directory\` — a dated catalogue of x402 sellers: what each sells, its price, method, chain and when we last checked. A listing
-  means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines.
+  means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines,
+  free and searchable over HTTP: \`/directory.json?q=<text>\` (also \`?host=\`, \`?category=\`, \`?method=\`, \`?minPrice=\`,
+  \`?maxPrice=\`). No payment challenge.
 - \`/lists\` — the deny lists the preflight evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain
   Base blacklist), with per-address sources and retrieval dates. Send \`Accept: application/json\` (or \`?format=json\`) to the
   same URL for the rows as JSON; \`/lists.json\` also serves it directly.
+- \`/.well-known/api-catalog\` — RFC 9727 API catalog linking the spec, docs and liveness (\`/api/health\`) on this host.
 - \`/.well-known/paystage.json\` — manifest: tools, verdicts, dependencies, env
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.

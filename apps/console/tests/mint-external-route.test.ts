@@ -4,6 +4,9 @@ const supabase = vi.hoisted(() => ({
   configured: true,
   upsertRow: vi.fn(),
   selectRows: vi.fn(),
+  selectRowsStrict: vi.fn(),
+  updateRows: vi.fn(),
+  deleteRows: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -11,6 +14,9 @@ vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: () => supabase.configured,
   upsertRow: supabase.upsertRow,
   selectRows: supabase.selectRows,
+  selectRowsStrict: supabase.selectRowsStrict,
+  updateRows: supabase.updateRows,
+  deleteRows: supabase.deleteRows,
 }));
 
 import { POST as registerPost } from "@/app/api/mint/register/route";
@@ -106,6 +112,10 @@ beforeEach(() => {
   supabase.upsertRow.mockReset();
   supabase.selectRows.mockReset();
   supabase.selectRows.mockResolvedValue([]);
+  supabase.selectRowsStrict.mockReset();
+  supabase.selectRowsStrict.mockResolvedValue({ ok: true, rows: [] });
+  supabase.updateRows.mockReset();
+  supabase.deleteRows.mockReset();
   supabase.upsertRow.mockImplementation(async (_table: string, row: Record<string, unknown>) => ({ ...row }));
   stubNetwork();
 });

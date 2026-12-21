@@ -48,7 +48,7 @@ test("a property that returns 200 cannot render as no site", () => {
   );
   assert.equal(contradictionOf({ domain: "mint402.xyz", state: "live", oneSentence: "Live." }, probe), null);
   assert.equal(
-    contradictionOf({ domain: "sift402.com", state: "planned" }, { domain: "sift402.com", state: "no-site", httpStatus: 0 }),
+    contradictionOf({ domain: "planned.example", state: "planned" }, { domain: "planned.example", state: "no-site", httpStatus: 0 }),
     null,
   );
 });
@@ -80,16 +80,16 @@ test("deriveProfile derives state, keeps declaredState when it differs, sorts, a
     count: 2,
     properties: [
       { domain: "mint402.xyz", state: "live", oneSentence: "Any dataset, uploaded or wrapped, from any seller — no affiliation." },
-      { domain: "sift402.com", state: "planned", oneSentence: "Planned." },
+      { domain: "planned.example", state: "planned", oneSentence: "Planned." },
     ],
   };
   const derived = deriveProfile(parsed, new Map([
     ["mint402.xyz", { domain: "mint402.xyz", state: "live", httpStatus: 200 }],
-    ["sift402.com", { domain: "sift402.com", state: "no-site", httpStatus: 0 }],
+    ["planned.example", { domain: "planned.example", state: "no-site", httpStatus: 0 }],
   ]));
   assert.equal(derived.live, 1);
   assert.equal(derived.count, 2);
-  assert.deepEqual(derived.properties.map((p) => p.domain), ["mint402.xyz", "sift402.com"]);
+  assert.deepEqual(derived.properties.map((p) => p.domain), ["mint402.xyz", "planned.example"]);
   assert.equal(derived.properties[0].state, "live");
   assert.equal(derived.properties[0].declaredState, undefined);
   assert.equal(derived.properties[1].state, "no-site");
@@ -102,7 +102,7 @@ test("the committed fixture and published profile agree with the probe derivatio
   const probes = new Map(
     FIXTURE.properties.map((property) => [
       property.domain,
-      property.domain === "sift402.com"
+      property.domain === "planned.example"
         ? { domain: property.domain, state: "no-site", httpStatus: 0 }
         : { domain: property.domain, state: "live", httpStatus: 200 },
     ]),

@@ -16,6 +16,11 @@ import { Button } from "@/components/ui/button";
  *   - **no-pass** — the address signed correctly and holds no pass. That is an explicit empty state with the email link
  *     as the next step, not a red failure, because nothing went wrong with the signature;
  *   - **error** — anything else, with the server's own sentence.
+ *
+ * **The button is the same on every device (#1738).** `signInWithWallet` prefers an injected wallet and falls back to
+ * Reown AppKit's One-Click Auth when there is none, which is the only path iPhone Chrome has (no extensions, so no
+ * `window.ethereum`). Nothing here branches on the device: the shared client decides, and this component only renders
+ * the outcome.
  */
 export function WalletSignIn() {
   const router = useRouter();
@@ -60,7 +65,8 @@ export function WalletSignIn() {
         {pending ? "Waiting for your wallet…" : "Sign in with a wallet"}
       </Button>
       <p className="text-xs leading-relaxed text-muted">
-        One signature proves the address. No transaction, no token approval, nothing spent.
+        One signature proves the address. No transaction, no token approval, nothing spent. On a phone without a wallet
+        app installed in the browser, this opens your wallet app instead.
       </p>
 
       {outcome.kind === "no-pass" ? (

@@ -6,14 +6,19 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
+  derivePayeesFromCensus,
   derivePayeesFromCleanPass,
   evaluateInputFreshness,
   findNewestCleanPass,
+  findNewestCensusPayTo,
   findNewestDailySweep,
+  isValidPayee,
   readAddressSet,
+  readBuyerClassLabels,
   resolveAddressSet,
   runSweep,
   sha256Hex,
+  unionPayees,
 } from './payee-collect-sweep.mjs';
 
 const SWEEP = fileURLToPath(new URL('./payee-collect-sweep.mjs', import.meta.url));
@@ -88,17 +93,24 @@ test('the sweep re-derives from the newest clean pass and labels non-EVM payees 
     limit: null,
     timeoutMs: 5_000,
     ingest: false,
+    nonEvmCollector: fake,
+    nonEvmIntervalMs: 0,
     out,
   }, { repoRoot: dir, log: () => {} });
   assert.equal(report.address_set.derived_from, 'docs/research/r1-fresh-host-sweep-2026-12-16.json');
   assert.equal(report.address_set.total, 2);
   assert.equal(report.address_set.selected_evm, 1);
-  assert.equal(report.address_set.selected_non_evm_skipped, 1);
+  assert.equal(report.address_set.selected_non_evm, 1);
+  assert.equal(report.address_set.selected_non_evm_skipped, 0);
   assert.equal(report.address_set.state_agrees_with_clean_pass, false);
   assert.equal(report.attempted, 1);
   assert.equal(report.failed, 0);
-  assert.deepEqual(report.skipped_non_evm, [{ address: SOL, reason: 'unsupported_non_evm' }]);
-  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [A.toLowerCase()]);
+  // #1734: the Solana payee is no longer skipped; the paced non-EVM collector ran over it too.
+  assert.deepEqual(report.skipped_non_evm, []);
+  assert.equal(report.non_evm_collection.ran, true);
+  assert.equal(report.non_evm_collection.addresses, 1);
+  assert.equal(report.scope, 'full-universe');
+  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [A.toLowerCase(), SOL]);
   const written = JSON.parse(readFileSync(out, 'utf8'));
   assert.equal(written.universe.zero_address_excluded, true);
 });
@@ -264,6 +276,8 @@ test('the sweep consumes the newest daily sweep target rows with the same deriva
     limit: null,
     timeoutMs: 5_000,
     ingest: false,
+    nonEvmCollector: fake,
+    nonEvmIntervalMs: 0,
     out,
   }, { repoRoot: dir, log: (line) => lines.push(String(line)) });
   assert.equal(report.input.kind, 'daily-sweep');
@@ -277,20 +291,25 @@ test('the sweep consumes the newest daily sweep target rows with the same deriva
   assert.equal(report.address_set.input_behind_daily_sweep, false);
   assert.equal(report.address_set.total, 3);
   assert.equal(report.address_set.selected_evm, 2);
-  assert.equal(report.address_set.selected_non_evm_skipped, 1);
+  assert.equal(report.address_set.selected_non_evm, 1);
+  assert.equal(report.address_set.selected_non_evm_skipped, 0);
   assert.equal(report.universe.evm_collected, 2);
-  assert.equal(report.universe.non_evm_skipped, 1);
-  assert.deepEqual(report.skipped_non_evm, [{ address: SOL, reason: 'unsupported_non_evm' }]);
-  assert.deepEqual(readFileSync(logPath, 'utf8').trim().split('\n').sort(), [A.toLowerCase(), C.toLowerCase()].sort());
+  assert.equal(report.universe.non_evm_skipped, 0);
+  assert.deepEqual(report.skipped_non_evm, []);
+  assert.equal(report.non_evm_collection.ran, true);
+  assert.deepEqual(
+    readFileSync(logPath, 'utf8').trim().split('\n').sort(),
+    [A.toLowerCase(), C.toLowerCase(), SOL].sort(),
+  );
   const written = JSON.parse(readFileSync(out, 'utf8'));
   assert.equal(written.input.kind, 'daily-sweep');
   assert.equal(written.input.evm_collected, 2);
   assert.equal(written.input.non_evm_skipped, 1);
   assert.ok(lines.some((line) => line.includes('2026-12-17') && line.includes(sha256Hex(dailyText))));
-  assert.ok(lines.some((line) => line.includes('2 EVM collected / 1 non-EVM skipped')));
+  assert.ok(lines.some((line) => line.includes('2 EVM to collect / 1 non-EVM collected by the paced non-EVM collector')));
 });
 
-test('the committed clean pass reports its date, sha and the 2,463 EVM / 107 non-EVM split', () => {
+test('the committed sources derive the 2,997-payee set: clean pass 2,570 + census payTo 427 (381 EVM / 46 non-EVM)', () => {
   const repoRoot = fileURLToPath(new URL('..', import.meta.url));
   const resolved = resolveAddressSet({
     repoRoot,
@@ -307,8 +326,87 @@ test('the committed clean pass reports its date, sha and the 2,463 EVM / 107 non
   assert.equal(resolved.input.evm_payees, 2463);
   assert.equal(resolved.input.non_evm_payees, 107);
   assert.equal(resolved.input.rows, 5680);
-  assert.equal(resolved.payees.length, 2570);
+  assert.equal(resolved.census.file, 'docs/state/census-payto-2026-12-18.json');
+  assert.equal(resolved.census.hosts_with_payTo, 1118);
+  assert.equal(resolved.census.distinct_payees, 733);
+  assert.equal(resolved.census.additions_beyond_clean_pass, 427);
+  assert.equal(resolved.census.evm_additions_beyond_clean_pass, 381);
+  assert.equal(resolved.census.non_evm_additions_beyond_clean_pass, 46);
+  assert.equal(resolved.payees.length, 2997);
+  assert.equal(resolved.derived.evm, 2844);
+  assert.equal(resolved.derived.nonEvm, 153);
+  assert.equal(resolved.stateAgrees, true);
   assert.equal(resolved.freshness.ok, true);
+});
+
+test('census payTo derivation validates and unions rows, accepting Nano non-EVM payees', () => {
+  const nano = 'nano_19zs7s5cwnccx7nqyhukxhuxnjqk14xzicbhue1o9kn6n3bescfc8rbpwmdg';
+  assert.equal(isValidPayee(nano), true);
+  assert.equal(isValidPayee(A), true);
+  assert.equal(isValidPayee('not-an-address'), false);
+  const derived = derivePayeesFromCensus({
+    rows: [
+      { host: 'a.example', payTo: A },
+      { host: 'a2.example', payTo: A.toLowerCase() },
+      { host: 'sol.example', payTo: SOL },
+      { host: 'nano.example', payTo: nano },
+      { host: 'none.example' },
+    ],
+  });
+  assert.equal(derived.rows, 4);
+  assert.equal(derived.hosts, 4);
+  assert.equal(derived.evm, 1);
+  assert.equal(derived.nonEvm, 2);
+  assert.deepEqual(derived.payees, [A.toLowerCase(), SOL, nano].sort());
+  assert.deepEqual(unionPayees([A], [B, A]), [A.toLowerCase(), B.toLowerCase()].sort());
+  assert.throws(() => derivePayeesFromCensus({ rows: [{ host: 'bad.example', payTo: 'not-an-address' }] }), /invalid payTo/);
+});
+
+test('resolveAddressSet unions the census snapshot with the clean pass and reports state disagreement', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'census-payto-union-'));
+  mkdirSync(join(dir, 'docs/research'), { recursive: true });
+  mkdirSync(join(dir, 'docs/state'), { recursive: true });
+  writeFileSync(join(dir, 'docs/research/r1-fresh-host-sweep-2026-12-16.json'), JSON.stringify(sweepFixture('2026-12-16T10:00:00.000Z', [
+    { host: 'a.example', status: 402, payTo: A },
+  ])));
+  const censusText = JSON.stringify({
+    schema: 'paystage-census-payto/v1',
+    at: '2026-12-18T00:00:00.000Z',
+    computed_at: '2026-12-18T00:00:00.000Z',
+    rows: [
+      { host: 'a.example', payTo: A },
+      { host: 'b.example', payTo: B },
+      { host: 'sol.example', payTo: SOL },
+    ],
+  });
+  writeFileSync(join(dir, 'docs/state/census-payto-2026-12-18.json'), censusText);
+  const addresses = join(dir, 'docs/state/payee-collection.json');
+  writeFileSync(addresses, JSON.stringify({ payees: [A.toLowerCase(), B.toLowerCase(), SOL].sort() }));
+  const resolved = resolveAddressSet({
+    repoRoot: dir,
+    addressesPath: addresses,
+    cleanPassDir: 'docs/research',
+    dailySweepDir: 'docs/state',
+    requireCleanPass: true,
+    useCleanPass: true,
+  });
+  assert.equal(resolved.payees.length, 3);
+  assert.equal(resolved.census.file, 'docs/state/census-payto-2026-12-18.json');
+  assert.equal(resolved.census.sha256, sha256Hex(censusText));
+  assert.equal(resolved.census.additions_beyond_clean_pass, 2);
+  assert.equal(resolved.census.evm_additions_beyond_clean_pass, 1);
+  assert.equal(resolved.census.non_evm_additions_beyond_clean_pass, 1);
+  assert.equal(resolved.stateAgrees, true);
+  writeFileSync(addresses, JSON.stringify({ payees: [A.toLowerCase()] }));
+  const stale = resolveAddressSet({
+    repoRoot: dir,
+    addressesPath: addresses,
+    cleanPassDir: 'docs/research',
+    dailySweepDir: 'docs/state',
+    requireCleanPass: true,
+    useCleanPass: true,
+  });
+  assert.equal(stale.stateAgrees, false);
 });
 
 test('--check-input exits 0 on the committed clean pass and reports its date/sha', () => {
@@ -341,4 +439,59 @@ test('--check-input exits 1 when the newest daily sweep is newer than the clean 
   assert.ok(result.problems.some((x) => x.includes('not newer than the newest daily sweep')));
   assert.equal(result.clean_pass.date, '2026-12-16');
   assert.equal(result.newest_daily_sweep.date, '2026-12-17');
+});
+
+test('#1629 labels a monitor wallet and an unlabelled wallet as two buyer classes in the sweep report', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'payee-sweep-buyer-class-'));
+  mkdirSync(join(dir, 'docs/state'), { recursive: true });
+  const MONITOR = '0xc9c7b38c0942914fc8ea12063bc92dcd3b581670';
+  const UNLABELLED = A.toLowerCase();
+  writeFileSync(
+    join(dir, 'docs/state/monitor-wallets.json'),
+    JSON.stringify({
+      schema: 'paystage-monitor-wallets/v1',
+      measured_at: '2026-12-18',
+      wallets: [
+        {
+          address: MONITOR,
+          chain: 'base',
+          buyer_class: 'monitor',
+          label: 'vet402 observatory (Base)',
+          source: 'AgentPay tools/agentpay_usage.py MONITOR_ADDRESSES',
+          date: '2026-12-18',
+        },
+      ],
+    }),
+  );
+  const addresses = join(dir, 'set.json');
+  writeFileSync(addresses, JSON.stringify({ payees: [MONITOR, UNLABELLED] }));
+  const fake = join(dir, 'collector.mjs');
+  writeFileSync(fake, "console.log('ok');\n");
+  const report = await runSweep(
+    {
+      addresses,
+      useCleanPass: false,
+      collector: fake,
+      concurrency: 1,
+      offset: 0,
+      limit: null,
+      timeoutMs: 5_000,
+      ingest: false,
+    },
+    { repoRoot: dir, log: () => {} },
+  );
+  assert.equal(report.buyer_class_labels.present, true);
+  assert.equal(report.buyer_class_labels.measured_at, '2026-12-18');
+  assert.equal(report.buyer_class_labels.selected, 2);
+  assert.equal(report.buyer_class_labels.labelled.length, 1);
+  assert.equal(report.buyer_class_labels.labelled[0].address, MONITOR);
+  assert.equal(report.buyer_class_labels.labelled[0].buyer_class, 'monitor');
+  assert.equal(report.buyer_class_labels.labelled[0].date, '2026-12-18');
+  assert.equal(report.buyer_class_labels.unlabelled_count, 1);
+  assert.match(report.buyer_class_labels.note, /never summed/);
+  // The label reader refuses a class outside monitor|test|integration-test.
+  assert.throws(
+    () => readBuyerClassLabels(JSON.stringify({ wallets: [{ address: MONITOR, buyer_class: 'demand', source: 'x', date: '2026-12-18' }] })),
+    /invalid buyer_class/,
+  );
 });

@@ -9,7 +9,6 @@ import {
   MINT_HOSTS,
   PAYSTAGE_HOSTS,
   PUMP_HOSTS,
-  SIFT_HOSTS,
 } from "@/lib/properties";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
@@ -71,9 +70,7 @@ const ARENA_PREFIX = "/arena";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/admin/packages", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
-const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
-
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/distribution", "/admin/packages", "/api/siwe", "/api/auth", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);
@@ -157,10 +154,7 @@ export async function middleware(request: NextRequest) {
    */
   const boardPublicSellers =
     BOARD_HOSTS.has(host) && (request.nextUrl.pathname === "/sellers" || request.nextUrl.pathname === "/sellers/");
-  if (
-    (isSiftPath(request.nextUrl.pathname) && !boardPublicSellers) ||
-    (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))
-  ) {
+  if (isSiftPath(request.nextUrl.pathname) && !boardPublicSellers) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {
       const unauthorized = siftUnauthorized(auth);

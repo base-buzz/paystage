@@ -33,10 +33,12 @@ Our index is free to read — no account and no per-read payment; /directory.jso
 
 ${pages}
 
-## Free APIs
+## Machine-readable
 
-- ${boardUrl("/directory.json")} — the checked-seller directory as JSON, schema \`x402-merchant-directory/v1\`: host, resource, price, method, chain, payee, verified dates, and x402scan demand when it has one.
+- ${boardUrl("/.well-known/api-catalog")} — RFC 9727 API catalog linking this site's spec, docs and health.
+- ${boardUrl("/directory.json")} — the free x402 merchant directory; search over HTTP with \`?q=<text>\` (also \`?host=\`, \`?category=\`, \`?method=\`, \`?minPrice=\`, \`?maxPrice=\`). No payment challenge.
 - ${boardUrl("/lists")} — the deny lists the evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain Base blacklist): every address with its source and retrieval date. Send \`Accept: application/json\` (or \`?format=json\`) for the same rows as JSON.
+
 
 ## Add a project
 

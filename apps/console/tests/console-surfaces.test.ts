@@ -183,7 +183,7 @@ describe("/ops is the admin host's page and nowhere else", () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
-    for (const host of ["paystage.xyz", "www.paystage.xyz", "sift402.com"]) {
+    for (const host of ["paystage.xyz", "www.paystage.xyz"]) {
       const res = await middleware(request("/ops", host));
       expect(res.status, host).toBe(404);
     }

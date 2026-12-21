@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WalletChip } from "@/components/WalletChip";
+import { CreateKeyButton } from "@/components/CreateKeyButton";
 import { navForProperty, type PropertyId } from "@/lib/properties";
 
 /**
@@ -211,6 +212,7 @@ export function SiteHeader({ property }: { property?: PropertyId | null }) {
           ) : null}
 
           {config.wallet ? <WalletChip /> : null}
+          <CreateKeyButton property={property === "mint402" ? "mint402.xyz" : "paystage.xyz"} variant="site" />
         </div>
       </div>
     </header>

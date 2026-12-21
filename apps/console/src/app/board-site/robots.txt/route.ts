@@ -11,7 +11,9 @@ export const dynamic = "force-static";
  */
 export function GET() {
   const privatePages = BOARD_PAGES.filter((page) => page.indexable === false).map((page) => page.path);
-  const body = `# 402board — public measurements of x402 settlements on Base.
+  const body = `# 402board — public measurements of x402 settlements on Base mainnet (eip155:8453).
+# Public pages are open to crawlers: /sellers, /payers, /routes, /liveness, /method, /measurements, /citations.
+# Machine files: /llms.txt, /sitemap.xml, /directory.json, /mcp-x402.json, /.well-known/mcp.json · MCP: /mcp
 User-agent: *
 Allow: /
 ${privatePages.map((path) => `Disallow: ${path}`).join("\n")}
