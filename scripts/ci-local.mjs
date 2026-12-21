@@ -299,6 +299,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-soak-mesh.mjs",
     /* #498: the census page's figures are derived from the raw rows, not trusted from a JSON copy. */
     "derive-census.mjs",
+    /* #1626: every census payTo host's address must be in the committed payee set; the additions list
+       and the 441 uncovered merged hosts carry probe dates. Static, no network. */
+    "check-census-payee-set.mjs",
     /* #312: /lab renders the follow-through snapshot derived from the dated probe JSON — a hand-edited or
        stale snapshot would print a distribution the evidence does not support. */
     "derive-agent-followthrough.mjs --check",
@@ -364,6 +367,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1268: RFC 9727 api-catalog on board/mint/paystage and the free query-driven /directory.json search. */
+    "check-api-catalog.mjs",
     /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
        the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
     "check-payer-type.mjs",
@@ -474,6 +479,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped
        line breaks 402board.com while paystage.xyz/board keeps answering 200. Static, no server. */
     "check-board-hosts.mjs",
+    /* #1268: RFC 9727 /.well-known/api-catalog on the board, mint and paystage hosts; /directory.json stays free
+       and query-searchable. Static source checks; --live fetches both hosts and their spec/doc/health links. */
+    "check-api-catalog.mjs",
     /* #558: the intel402 site is plain HTML with no build step, so this checker is the only
        thing that notices a renamed page, a dead nav link or a priced page that lost the
        "not yet live" sentence. Static files only, no network. */
@@ -513,6 +521,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
      licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
   runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
+  /* #1626: the census payTo/payee-set disagreement guard. */
+  runFast("test scripts/check-census-payee-set", "node", ["--test", "scripts/check-census-payee-set.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
   /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both
@@ -535,6 +545,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1268: the api-catalog guard's negative fixture — a dropped rewrite, a missing route or a lost relation must be red. */
+  runFast("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], ROOT);
   /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
   runFast("test scripts/probe-payer-types", "node", ["--test", "scripts/probe-payer-types.test.mjs"], ROOT);
   /* #1293: an unreadable source artifact must fail the superset guard rather than read as empty. */
@@ -849,6 +861,8 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #1268: the api-catalog and free-directory-search guard's negative fixture, in the clean checkout too.
+  run("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], worktree);
   // #1293: the same negative cases for the MCP x402 superset guard in the clean checkout.
   run("test scripts/check-mcp-x402-superset", "node", ["--test", "scripts/check-mcp-x402-superset.test.mjs"], worktree);
   // #1163: the refund-convention checker and snapshot guard, in the clean checkout as in the fast pass.

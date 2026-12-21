@@ -46,6 +46,11 @@ const BOARD_LINKED_APIS = ["/directory.json"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
 
+/** The canonical check accepts the metadata form used by dynamic pages. */
+function sourceUsesCanonical(source) {
+  return source.includes("canonical: boardUrl(");
+}
+
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
@@ -188,6 +193,17 @@ export function evaluate(site) {
     fail(
       `the home meta description states a ${descriptionWindows[0]}-day window but the page ranks a ${pageWindowDays}-day window`,
     );
+  }
+
+  // #1164: the payee page is a second dynamic card, addressed by payee rather than by host.
+  if (inventory.payeePattern && inventory.payeeFile) {
+    const full = join(APP, inventory.payeeFile);
+    if (!existsSync(full)) fail(`payee page ${inventory.payeePattern} has no route file at ${inventory.payeeFile}`);
+    else {
+      const payeeSource = readFileSync(full, "utf8");
+      if (!sourceUsesCanonical(payeeSource)) fail(`payee page ${inventory.payeePattern} does not set a canonical boardUrl()`);
+      if (!/readPayeeProfile/.test(payeeSource)) fail("the payee page does not read the committed payee profile");
+    }
   }
 
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
