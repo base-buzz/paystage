@@ -87,7 +87,7 @@ function read(rel) {
 function isHistoricalRecord(file) {
   return (
     file === "CHANGELOG.md" ||
-    /^RELEASE-.*\.md$/.test(file) ||
+    /^(docs\/)?RELEASE-.*\.md$/.test(file) ||
     file.startsWith("docs/state/") ||
     /\.generated\.json$/.test(file) ||
     /^apps\/console\/\.(open-)?next\//.test(file)
@@ -107,7 +107,10 @@ const files = trackedFiles();
 let historicalMentions = 0;
 for (const file of files) {
   if (isHistoricalRecord(file)) continue;
-  const documentation = file.endsWith(".md") || file.startsWith("docs/") || file.startsWith("docs/launch/");
+  // #1847: "documentation" is the prose we write (markdown/text). The registry publish payloads
+  // moved under docs/registry/ are data, not documentation — the frozen xyz.paystage payload is
+  // published state, not a citation of a current name.
+  const documentation = file.endsWith(".md") || file.endsWith(".txt");
   if (!documentation) continue;
   const text = read(file);
   const archival = hasArchivalHeader(text);
