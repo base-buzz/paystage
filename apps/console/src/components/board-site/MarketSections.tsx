@@ -14,6 +14,7 @@ import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
+import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
@@ -181,6 +182,9 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           )}
         </span>
       </div>
+      <p className="board-note" data-discovery-index-scale>
+        {discoveryIndexScaleSentence(marketCounts().total)}
+      </p>
       <p className="board-note">
         <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}

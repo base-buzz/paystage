@@ -1,0 +1,170 @@
+{
+  "schema": "model-quote-identity-fixture/1",
+  "cases": [
+    {
+      "name": "match — the quote names the called model id",
+      "input": {
+        "calledId": "zai-org/GLM-5.3",
+        "declaredAlias": null,
+        "quoteDescription": "zai-org/GLM-5.3: chat, summarize, translate, extract, classify and write code through one OpenAI-compatible call."
+      },
+      "expect": {
+        "class": "match",
+        "declared_alias": null,
+        "quoted_model": "zai-org/GLM-5.3",
+        "same_family": true,
+        "flagged": false,
+        "wrong_model": false
+      }
+    },
+    {
+      "name": "alias — Taifoon slug id resolved by the catalog reference_model",
+      "input": {
+        "calledId": "z-ai-glm-5-3",
+        "declaredAlias": "glm-5.3",
+        "quoteDescription": "zai-org/GLM-5.3: chat, summarize, translate, extract, classify and write code through one OpenAI-compatible call."
+      },
+      "expect": {
+        "class": "alias",
+        "declared_alias": "glm-5.3",
+        "quoted_model": "zai-org/GLM-5.3",
+        "same_family": true,
+        "flagged": false,
+        "wrong_model": false
+      }
+    },
+    {
+      "name": "variant-diff — same-family fleet suffix/tier difference (-nano to base :batch)",
+      "input": {
+        "calledId": "openai/gpt-4.1-nano",
+        "declaredAlias": null,
+        "quoteDescription": "LLM inference — openai/gpt-4.1:batch via OpenRouter. $0.037/call, max 1500 output tokens."
+      },
+      "expect": {
+        "class": "variant-diff",
+        "declared_alias": null,
+        "quoted_model": "openai/gpt-4.1:batch",
+        "same_family": true,
+        "flagged": true,
+        "wrong_model": false
+      }
+    },
+    {
+      "name": "variant-diff — same-family channel difference (:tee to :batch)",
+      "input": {
+        "calledId": "deepseek/deepseek-v4.1-flash-1214:tee",
+        "declaredAlias": null,
+        "quoteDescription": "LLM inference — deepseek/deepseek-v4.1-flash-1214:batch via OpenRouter. $0.003/call."
+      },
+      "expect": {
+        "class": "variant-diff",
+        "declared_alias": null,
+        "quoted_model": "deepseek/deepseek-v4.1-flash-1214:batch",
+        "same_family": true,
+        "flagged": true,
+        "wrong_model": false
+      }
+    },
+    {
+      "name": "variant-diff — same-family suffix omission (-base omitted by the description)",
+      "input": {
+        "calledId": "deepseek-v3.1-base",
+        "declaredAlias": null,
+        "quoteDescription": "deepseek-ai/DeepSeek-V3.1: chat, summarize, translate, extract, classify and write code through one OpenAI-compatible call."
+      },
+      "expect": {
+        "class": "variant-diff",
+        "declared_alias": null,
+        "quoted_model": "deepseek-ai/DeepSeek-V3.1",
+        "same_family": true,
+        "flagged": true,
+        "wrong_model": false
+      }
+    },
+    {
+      "name": "generic — modelprices generic price/capability description names no model",
+      "input": {
+        "calledId": "claude-sonnet-5",
+        "declaredAlias": null,
+        "quoteDescription": "Single-model price lookup: current per-token cost for one AI model by id (e.g. claude-sonnet-5, gpt-5, gemini-3-pro) — input, output, cache and batch USD per 1M tokens."
+      },
+      "expect": {
+        "class": "generic",
+        "declared_alias": null,
+        "quoted_model": null,
+        "same_family": false,
+        "flagged": false,
+        "wrong_model": false
+      }
+    },
+    {
+      "name": "generic — Taifoon generic API description names no model",
+      "input": {
+        "calledId": "dolphin-mistral-24b-venice-edition",
+        "declaredAlias": null,
+        "quoteDescription": "OpenAI-compatible LLM chat completions API by Taifoon (base URL https://inference.taifoon.dev/v1): 57 models (qwen, deepseek, glm, gemma, inkling, kimi, gpt), streaming, tools and more."
+      },
+      "expect": {
+        "class": "generic",
+        "declared_alias": null,
+        "quoted_model": null,
+        "same_family": false,
+        "flagged": false,
+        "wrong_model": false
+      }
+    },
+    {
+      "name": "generic — Telnyx prose omits the alias variant suffix (thinking)",
+      "input": {
+        "calledId": "kimi-k3.1-pro-thinking",
+        "declaredAlias": "moonshotai/Kimi-K3.1-Pro-thinking",
+        "quoteDescription": "Featured model. Frontier thinking-model chat completions via Telnyx Inference (Kimi K3.1 Pro, beta), reasoning on. OpenAI-compatible."
+      },
+      "expect": {
+        "class": "generic",
+        "declared_alias": "moonshotai/Kimi-K3.1-Pro-thinking",
+        "quoted_model": null,
+        "same_family": false,
+        "flagged": false,
+        "wrong_model": false
+      }
+    },
+    {
+      "name": "different-family — a quote naming a different base model family",
+      "input": {
+        "calledId": "openai/gpt-4.1-nano",
+        "declaredAlias": null,
+        "quoteDescription": "LLM inference — anthropic/claude-sonnet-5 via OpenRouter. $0.081/call."
+      },
+      "expect": {
+        "class": "different-family",
+        "declared_alias": null,
+        "quoted_model": "anthropic/claude-sonnet-5",
+        "same_family": false,
+        "flagged": true,
+        "wrong_model": true
+      }
+    },
+    {
+      "name": "alias with /upto path — Telnyx quotes the /upto resource URL for a non-upto call",
+      "input": {
+        "calledId": "glm-5.2",
+        "declaredAlias": "zai-org/GLM-5.2",
+        "quoteDescription": "Chat completions via Telnyx Inference (zai-org/GLM-5.2). OpenAI-compatible. (upto metered — large context)",
+        "calledUrl": "https://x402.telnyx.com/v1/chat/completions/_t/glm-5.2",
+        "resourceUrl": "https://x402.telnyx.com/v1/chat/completions/_t/glm-5.2/upto"
+      },
+      "expect": {
+        "class": "alias",
+        "declared_alias": "zai-org/GLM-5.2",
+        "quoted_model": "zai-org/GLM-5.2",
+        "same_family": true,
+        "flagged": false,
+        "wrong_model": false,
+        "path_matches": true,
+        "upto_normalized": true,
+        "path_form": "upto"
+      }
+    }
+  ]
+}

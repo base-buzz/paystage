@@ -316,23 +316,61 @@
     },
     "ourAttribution": {
       "sourceFile": "apps/console/src/lib/facilitator-attribution.generated.json",
-      "readOn": "2026-12-03",
-      "window": "7 days 2026-11-26T14:01:16Z → 2026-12-03T14:01:16Z",
-      "transfers7d": 348895,
-      "usdc": 22400.60927,
-      "addresses": 491,
-      "payers7d": 1206,
-      "attributedTransfers7d": 0,
-      "unattributedPct": 100
+      "readOn": "2026-12-20",
+      "window": "7 days 2026-12-12T08:11:38Z → 2026-12-19T08:11:38Z",
+      "transfers7d": 217805,
+      "usdc": 15292.264576,
+      "addresses": 444,
+      "payers7d": 1470,
+      "attributedTransfers7d": 214589,
+      "attributedUsdc": 5290.945754,
+      "attributedPct": 98.5,
+      "selfSettledTransfers7d": 868,
+      "selfSettledUsdc": 514.386256,
+      "selfSettledPct": 0.4,
+      "unattributedTransfers7d": 2348,
+      "unattributedUsdc": 9486.932566,
+      "unattributedPct": 1.1,
+      "unattributedShareOfUsdcPct": 62.0,
+      "operators": [
+        {
+          "operator": "Coinbase",
+          "transfers7d": 205935,
+          "usdc": 4080.587184,
+          "shareOfTransfersPct": 94.6,
+          "shareOfUsdcPct": 26.7
+        },
+        {
+          "operator": "UltravioletaDAO",
+          "transfers7d": 5919,
+          "usdc": 587.948869,
+          "shareOfTransfersPct": 2.7,
+          "shareOfUsdcPct": 3.8
+        },
+        {
+          "operator": "PayAI",
+          "transfers7d": 2735,
+          "usdc": 622.409701,
+          "shareOfTransfersPct": 1.3,
+          "shareOfUsdcPct": 4.1
+        },
+        {
+          "operator": "FluxA",
+          "transfers7d": 0,
+          "usdc": 0,
+          "shareOfTransfersPct": 0,
+          "shareOfUsdcPct": 0
+        }
+      ]
     },
-    "note": "Three dated snapshots from one source: November report fluxa 54% / coinbase 37%; December report coinbase 78% / fluxa 16%; live 2026-12-17 30-day coinbase 70.6% / fluxa 24.6%. The 45- and 41-point swings in consecutive months are not a trend. Our own attribution table is 100% unattributed (348,895 transfers, $22,400.61, 2026-12-03), so we cannot add a second source to the split."
+    "note": "Three dated snapshots from one source: November report fluxa 54% / coinbase 37%; December report coinbase 78% / fluxa 16%; live 2026-12-17 30-day coinbase 70.6% / fluxa 24.6%. The 45- and 41-point swings in consecutive months are not a trend. Our own 7-day tx-sender join (read 2026-12-20 over the 2026-12-12 to 2026-12-19 window) attributes 98.5% of 217,805 transfers to a mapped facilitator (Coinbase 94.6% of counted transfers but 26.7% of scanned value, UltravioletaDAO 2.7%, PayAI 1.3%, FluxA 0%), with 0.4% self-settled and 1.1% unattributed; 62.0% of scanned value sits in the unattributed remainder. It does not reproduce x402stats' 70.6% / 24.6%, so that split remains a single-source citation."
   },
   "safety": {
     "denyListCoverage": {
       "sourcePage": "https://paystage.xyz/lists",
       "sourceFile": "apps/console/src/lib/lists.generated.ts",
       "catalogueSnapshot": "2026-12-05",
-      "generatedAt": "2026-12-09",
+      "generatedAt": "2026-12-20",
       "uniqueAddresses": 230,
       "lists": 4,
       "cataloguePayees": 1573,
