@@ -2904,6 +2904,18 @@ html {
   min-width: 0;
 }
 
+.bs-liveness-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bs-liveness-page section[id] {
+  scroll-margin-top: 96px;
+}
+
 .bs-liveness-host {
   color: var(--lp-text);
   font-size: 13.5px;
@@ -2949,6 +2961,83 @@ html {
 
 .bs-liveness-state-unknown {
   color: var(--lp-dim);
+}
+
+.bs-liveness-handler {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-line);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.bs-liveness-handler-challenge-only {
+  color: var(--lp-dim);
+  border-color: var(--lp-line);
+  background: var(--lp-panel-2);
+}
+
+.bs-liveness-handler-handler-broken {
+  color: var(--lp-red);
+  border-color: color-mix(in srgb, var(--lp-red) 36%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-red) 7%, var(--lp-panel));
+}
+
+.bs-handler-probe-group {
+  margin: 14px 0 0;
+}
+
+.bs-handler-probe-group h3 {
+  margin: 0 0 8px;
+  color: var(--lp-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.bs-handler-probe-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-handler-probe-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) 200px minmax(0, 1.5fr);
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--lp-line);
+  border-radius: 9px;
+  background: var(--lp-panel);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-handler-probe-list li > * {
+  min-width: 0;
+}
+
+.bs-handler-probe-detail {
+  color: var(--lp-dim);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bs-handler-probe-detail code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .bs-liveness-count {
@@ -3007,6 +3096,14 @@ html {
   .bs-liveness-probed {
     grid-column: 1 / -1;
   }
+
+  .bs-handler-probe-list li {
+    grid-template-columns: minmax(0, 1fr) 200px;
+  }
+
+  .bs-handler-probe-detail {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 560px) {
@@ -3021,9 +3118,24 @@ html {
     padding: 11px 12px;
   }
 
+  .bs-liveness-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
   .bs-liveness-probed,
   .bs-liveness-reason {
     grid-column: 1 / -1;
+  }
+
+  .bs-handler-probe-list li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .bs-handler-probe-detail {
+    grid-column: auto;
   }
 }
 

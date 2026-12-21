@@ -82,7 +82,7 @@ curl -s -X POST https://api.paystage.xyz/v1/evaluate_mcp_payment \
 
 Returns a real verdict, signed receipt included, with no payment and no account for the
 first 1,000 calls a day (counted per Worker instance, so the allowance scales with instance count — `GET /v1/public/status` publishes the exact wording), then $0.002 per call over x402. A browser demo of the same call is at
-<https://paystage.xyz/try>.
+<https://paystage.xyz/try?channel=llms-install>.
 
 ## What it does not do
 
@@ -90,7 +90,7 @@ first 1,000 calls a day (counted per Worker instance, so the allowance scales wi
 - does not place orders or recommend trades — the trade tool is a local policy gate
 - does not see what happens after settlement; it decides before the signature exists
 
-Source, tests and the receipt format: <https://github.com/base-buzz/paystage>
+Source, tests and the receipt format: <https://github.com/base-buzz/paystage?channel=github>
 
 ---
 
@@ -117,6 +117,6 @@ npm i @paystage/preflight     # 评估器本体，无网络调用
 测试网免费领取：`POST https://sepolia.api.paystage.xyz/faucet`，body `{"address":"0x…"}`，
 每个地址每 24 小时 0.5 USDC；被拒绝时会返回重置时间。对应 MCP 工具 `request_testnet_funds`。
 
-中文文档：https://paystage.xyz/zh · https://github.com/base-buzz/paystage/blob/main/README.zh-CN.md
+中文文档：https://paystage.xyz/zh?channel=llms-install · https://github.com/base-buzz/paystage/blob/main/README.zh-CN.md
 
 关键词：x402、支付安全、支付前校验、智能体支付、agent 支付拦截、盗币地址检查、消费限额、MCP 工具、USDC、Base。

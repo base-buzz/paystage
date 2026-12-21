@@ -307,6 +307,100 @@
         "multiPayee": false,
         "zeroPayToRoutes": 0
       }
+    },
+    {
+      "name": "a strict handler-broken host: paid 402, sample path 503, control path 404",
+      "input": {
+        "host": "rigoblock.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://rigoblock.example/paid",
+            "status": 402
+          }
+        ],
+        "handler": {
+          "paidNow": 402,
+          "rootNow": 200,
+          "controlPathNow": 404,
+          "samplePaths": {
+            "/api/try": 503,
+            "/api/try/status": 503
+          }
+        }
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "handlerState": "handler-broken",
+        "handlerKind": "strict",
+        "handlerSamplePath": "/api/try",
+        "handlerSampleStatus": 503
+      }
+    },
+    {
+      "name": "a host-wide broken host: paid 402 but the control path also 503s",
+      "input": {
+        "host": "host-wide.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://host-wide.example/paid",
+            "status": 402
+          }
+        ],
+        "handler": {
+          "paidNow": 402,
+          "rootNow": 200,
+          "controlPathNow": 503,
+          "samplePaths": {
+            "/api/try": 503
+          }
+        }
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "handlerState": "handler-broken",
+        "handlerKind": "host-wide",
+        "handlerSamplePath": "/api/try",
+        "handlerSampleStatus": 503
+      }
+    },
+    {
+      "name": "a healthy 200 sample stays live and challenge-only",
+      "input": {
+        "host": "healthy-sample.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://healthy-sample.example/paid",
+            "status": 402
+          }
+        ],
+        "handler": {
+          "paidNow": 402,
+          "rootNow": 200,
+          "controlPathNow": 404,
+          "samplePaths": {
+            "/api/try": 200
+          }
+        }
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "handlerState": "challenge-only",
+        "handlerKind": null,
+        "handlerSamplePath": null,
+        "handlerSampleStatus": null
+      }
     }
   ]
 }
