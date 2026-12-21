@@ -385,3 +385,43 @@ export function artefactDriftProblems(committed, derived) {
 
   return problems;
 }
+
+/**
+ * The pages that quote the unclaimed hit rate, and whether each names Wisconsin as its single population (#1867).
+ *
+ * The open-data-portal route produced one state-level file (Texas 2021, non-tabular, row API 403) and no API, and the
+ * Socrata federation search for unclaimed property returns five datasets, four of them municipal/demo. None of them is
+ * a second comparable observation, so a page that quotes the unclaimed hit rate has exactly one population it may
+ * name: Wisconsin. A page that prints a measured rate, an owner count or the price band's hit-rate input must carry the
+ * dated Wisconsin sentence, and any "measured in <state>" on it must be Wisconsin or the labelled Oklahoma sentence.
+ *
+ * A page quotes the rate when it reads the provenance module, prints one of the measured rate values, or prints an
+ * owner count. Generic talk about a different hit rate (payee address matching on `/state-of-x402`) is not this rate.
+ *
+ * `pages` is `[{ path, text }]`. Returns human-readable problems; empty means every quoting page names Wisconsin.
+ */
+export function hitRatePageProblems(pages, { wisconsin, oklahoma, measuredValues = [], ownerCounts = [] } = {}) {
+  const problems = [];
+  const quotesRate = (text) =>
+    /@\/lib\/(?:hit-rate-provenance|unclaimed-hit-rate)/.test(text) ||
+    measuredValues.some((value) => text.includes(value)) ||
+    ownerCounts.some((count) => text.includes(count));
+
+  for (const { path, text } of pages) {
+    if (!quotesRate(text)) continue;
+    /* The literal sentence, or the exported constant that carries it (`\b` keeps `OKLAHOMA_UNVERIFIED_ELSEWHERE` from
+       counting). The generated sentence itself is checked above, so referencing the constant is naming Wisconsin. */
+    const namesWisconsin = typeof wisconsin === "string" && (text.includes(wisconsin) || /\bUNVERIFIED_ELSEWHERE\b/.test(text));
+    if (!namesWisconsin) {
+      problems.push(`${path}: quotes the unclaimed hit rate without naming Wisconsin as its population${typeof wisconsin === "string" ? ` ("${wisconsin}")` : ""}`);
+    }
+    /* "measured in X" is the phrase that names a population. Only Wisconsin and the labelled Oklahoma sentence may appear. */
+    for (const match of text.matchAll(/measured in ([A-Z][a-z]+)/g)) {
+      const state = match[1];
+      if (state === "Wisconsin") continue;
+      if (state === "Oklahoma" && oklahoma && text.includes(oklahoma)) continue;
+      problems.push(`${path}: says "measured in ${state}", which presents a second population as the rate's source`);
+    }
+  }
+  return problems;
+}

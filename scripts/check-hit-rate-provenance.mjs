@@ -20,18 +20,24 @@
  *   4. **the pages** — the price page reads the module and renders `state`, `file` and `dateRead` beside the value, both
  *      the price page and `/unclaimed` print "measured in Wisconsin on 2026-12-03; unverified elsewhere" (or the Oklahoma sentence),
  *      and neither types a measured percentage into its own copy;
- *   5. **the render test** — the test file that asserts each rate is inside a row with its state, file and date exists
+ *   5. **every page that quotes the hit rate names Wisconsin as its single population** (#1867) — every `.ts`/`.tsx` under
+ *      `apps/console/src/app` is walked, and any page that reads a hit-rate module, prints a measured rate value or prints
+ *      an owner count must also carry the dated Wisconsin sentence, and any "measured in <state>" on it must be Wisconsin
+ *      or the labelled Oklahoma sentence. The open-data-portal route found one state-level file (Texas 2021, non-tabular,
+ *      row API 403) and no API, and the Socrata federation search returns five datasets, four of them municipal/demo, so a
+ *      page that quotes the unclaimed hit rate has exactly one comparable population: Wisconsin;
+ *   6. **the render test** — the test file that asserts each rate is inside a row with its state, file and date exists
  *      and checks those fields by name.
  *
  *   node scripts/check-hit-rate-provenance.mjs      # exit 0 clean · 1 a problem · 2 a source is unreadable
  *
  * Static: no network, no build. Runs in `ci-local` and in CI.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { artefactDriftProblems, deriveProvenance, sourceProblems } from "./lib/hit-rate-provenance.mjs";
+import { artefactDriftProblems, deriveProvenance, hitRatePageProblems, sourceProblems } from "./lib/hit-rate-provenance.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PATHS = {
@@ -180,13 +186,43 @@ if (!/UNVERIFIED_ELSEWHERE/.test(lib) || !/OKLAHOMA_UNVERIFIED_ELSEWHERE/.test(l
 if (!/never combined|never merged/.test(lib)) problems.push(`${PATHS.lib}: the module does not say the measurements are never combined`);
 if (!/provenanceGaps/.test(lib)) problems.push(`${PATHS.lib}: no gap checker for a row missing its state, file or date`);
 
-/** 5. The render test asserts the proximity rule by field name. */
+/**
+ * 5. Every page that quotes the hit rate names Wisconsin as its single population (#1867).
+ *
+ * The previous checks named two pages by hand, so a third page could quote the rate with no population at all. The walk
+ * is the rule: every `.ts`/`.tsx` under `apps/console/src/app` is read, and any file that quotes the rate must carry the
+ * dated Wisconsin sentence and must not present a second population as its source.
+ */
+const APP_DIR = join(ROOT, "apps/console/src/app");
+function walkApp(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!["node_modules", ".next", "dist"].includes(entry.name)) walkApp(full, out);
+    } else if (/\.(tsx|ts)$/.test(entry.name)) {
+      out.push({ path: full.replace(`${ROOT}/`, ""), text: readFileSync(full, "utf8") });
+    }
+  }
+  return out;
+}
+const appPages = walkApp(APP_DIR);
+if (appPages.length === 0) problems.push("apps/console/src/app: no pages found to walk");
+for (const problem of hitRatePageProblems(appPages, {
+  wisconsin: published.unverifiedElsewhere?.wisconsin,
+  oklahoma: published.unverifiedElsewhere?.oklahoma,
+  measuredValues: rates.map((rate) => rate.valueDisplay),
+  ownerCounts: rows.filter((row) => row.kind === "count").map((row) => row.valueDisplay),
+})) {
+  problems.push(problem);
+}
+
+/** 6. The render test asserts the proximity rule by field name. */
 for (const required of ["row.state", "row.file", "row.dateRead", "renderToStaticMarkup", "provenanceGaps"]) {
   if (!read(PATHS.test).includes(required)) problems.push(`${PATHS.test}: the render test does not check ${required}`);
 }
 if (!/hit-rate-provenance/.test(read(PATHS.gen))) problems.push(`${PATHS.gen}: the generator does not name the provenance artefact`);
 
-/** 6. The pilot's parser reads the file's own columns, and the committed columns are the transcription's. */
+/** 7. The pilot's parser reads the file's own columns, and the committed columns are the transcription's. */
 const parser = read(PATHS.parser);
 for (const column of source.wisconsin?.columns ?? []) {
   if (!parser.includes(`"${column}"`)) problems.push(`${PATHS.parser}: does not carry the published column ${JSON.stringify(column)}`);
@@ -206,5 +242,5 @@ if (problems.length > 0) {
 console.log(
   `check-hit-rate-provenance: clean — ${rows.length} figures in ${[...states].join(" and ")}, every row has state · file · date; ${rates
     .map((row) => `${row.valueDisplay} ${row.state}`)
-    .join(" · ")} · pilot first state ${published.pilot.state} · both pages carry 'unverified elsewhere'`,
+    .join(" · ")} · pilot first state ${published.pilot.state} · ${appPages.length} pages walked, every page quoting the rate names Wisconsin`,
 );
