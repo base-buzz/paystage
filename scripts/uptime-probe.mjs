@@ -24,6 +24,13 @@ const TARGETS = [
   { name: "sepolia /health", url: "https://sepolia.api.paystage.xyz/health", expect: [200] },
   { name: "site", url: "https://paystage.xyz/", expect: [200] },
   { name: "cadence", url: "https://paystage.xyz/v1/public/cadence.json", expect: [200] },
+  // #1268: the RFC 9727 catalogs and the free directory search. A 404 on either host is a
+  // missing discovery surface, not a degraded one.
+  { name: "402board api-catalog", url: "https://402board.com/.well-known/api-catalog", expect: [200] },
+  { name: "mint402 api-catalog", url: "https://mint402.xyz/.well-known/api-catalog", expect: [200] },
+  { name: "paystage api-catalog", url: "https://paystage.xyz/.well-known/api-catalog", expect: [200] },
+  { name: "402board directory search", url: "https://402board.com/directory.json?q=weather", expect: [200] },
+  { name: "mint402 directory search", url: "https://mint402.xyz/directory.json?q=weather", expect: [200] },
 ];
 
 /**

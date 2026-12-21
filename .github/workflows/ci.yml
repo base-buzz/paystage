@@ -324,6 +324,10 @@ jobs:
       # #1294: the route leaderboard's sanity rule, advertised-price copy, sortable price column and host-row link.
       - run: node scripts/check-route-leaderboard.mjs
       - run: node --test scripts/check-board-site.test.mjs
+      # #1268: RFC 9727 /.well-known/api-catalog on the board, mint and paystage hosts, and the free
+      # query-driven /directory.json search. Static source assertions plus the negative fixture.
+      - run: node scripts/check-api-catalog.mjs
+      - run: node --test scripts/check-api-catalog.test.mjs
       # #1159: a sitemap URL that answers 401/404 fails the live check (negative tests, offline).
       - run: node --test scripts/check-board-sitemap.test.mjs
       # #986: the published-vs-build comparison in assert-artifact must see added and removed dist files, not only changed ones.
