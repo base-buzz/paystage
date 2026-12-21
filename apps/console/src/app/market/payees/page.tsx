@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
+import { SolanaFirstEvmCohortPanel } from "@/components/SolanaFirstEvmCohortPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 
 import {
@@ -569,6 +570,8 @@ export default function PayeeMarketPage() {
           </table>
         </div>
       </section>
+
+      <SolanaFirstEvmCohortPanel />
 
       <SharedPayeeAttributionSection />
 

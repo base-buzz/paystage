@@ -29,6 +29,7 @@ import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refun
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { SolanaFirstEvmPayeeLine } from "@/components/SolanaFirstEvmCohortPanel";
 import { readHostRouteCount, routesForHostHref } from "@/lib/route-index";
 import {
   classifySharedPayeeAmount,
@@ -258,6 +259,7 @@ export default async function SellerPage({ params }: PageProps) {
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
 
+      <SolanaFirstEvmPayeeLine address={clean} />
       {shared ? <SharedPayeeAttributionCard address={clean} /> : null}
 
       {fleet ? <FleetSellerCard fleet={fleet} /> : null}

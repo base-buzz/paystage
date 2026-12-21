@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "../landing.css";
+import { SolanaFirstEvmCohortPanel } from "@/components/SolanaFirstEvmCohortPanel";
 import {
   EMPTY_MESSAGE,
   loadWalletView,
@@ -288,6 +289,7 @@ export default async function WalletsPage({
   return (
     <main className="lp-wrap lp-prose">
       <h1>Payee categories</h1>
+      <SolanaFirstEvmCohortPanel />
       <AddressForm address={address} />
 
       {view.kind === "idle" ? (

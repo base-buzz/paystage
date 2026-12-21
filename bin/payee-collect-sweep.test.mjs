@@ -309,7 +309,7 @@ test('the sweep consumes the newest daily sweep target rows with the same deriva
   assert.ok(lines.some((line) => line.includes('2 EVM to collect / 1 non-EVM collected by the paced non-EVM collector')));
 });
 
-test('the committed sources derive the 2,997-payee set: clean pass 2,570 + census payTo 427 (381 EVM / 46 non-EVM)', () => {
+test('the committed sources derive the 3,046-payee set: clean pass 2,570 + census payTo 427 + Solana-first EVM 49', () => {
   const repoRoot = fileURLToPath(new URL('..', import.meta.url));
   const resolved = resolveAddressSet({
     repoRoot,
@@ -332,8 +332,11 @@ test('the committed sources derive the 2,997-payee set: clean pass 2,570 + censu
   assert.equal(resolved.census.additions_beyond_clean_pass, 427);
   assert.equal(resolved.census.evm_additions_beyond_clean_pass, 381);
   assert.equal(resolved.census.non_evm_additions_beyond_clean_pass, 46);
-  assert.equal(resolved.payees.length, 2997);
-  assert.equal(resolved.derived.evm, 2844);
+  assert.equal(resolved.solanaFirst.file, 'docs/research/r604-base-usdc-incoming-2026-12-18.json');
+  assert.equal(resolved.solanaFirst.distinct_payees, 55);
+  assert.equal(resolved.solanaFirst.additions_beyond_clean_census, 49);
+  assert.equal(resolved.payees.length, 3046);
+  assert.equal(resolved.derived.evm, 2893);
   assert.equal(resolved.derived.nonEvm, 153);
   assert.equal(resolved.stateAgrees, true);
   assert.equal(resolved.freshness.ok, true);

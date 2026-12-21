@@ -25,13 +25,13 @@ const payeeSet = (payees, counts = undefined) => ({
   ...(counts ? { counts } : {}),
 });
 
-test("the committed census payTo snapshot agrees with the 2,997-payee set and records the additions and 441 merged hosts", () => {
+test("the committed census payTo snapshot agrees with the 3,046-payee set and records the additions and 441 merged hosts", () => {
   const result = runCheck(parseCheckArgs([]), ROOT);
   assert.equal(result.ok, true, result.problems.join("\n"));
   assert.equal(result.checked.hosts_checked, 1118);
   assert.equal(result.checked.distinct_census_addresses, 733);
-  assert.equal(result.checked.payees_total, 2997);
-  assert.equal(result.checked.payees_evm, 2844);
+  assert.equal(result.checked.payees_total, 3046);
+  assert.equal(result.checked.payees_evm, 2893);
   assert.equal(result.checked.payees_non_evm, 153);
   assert.deepEqual(result.checked.additions, { total: 427, evm: 381, non_evm: 46 });
   assert.deepEqual(result.checked.uncovered, { total: 441, dated: 441 });

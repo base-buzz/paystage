@@ -59,6 +59,7 @@
             "host": "obsidianridgedefense.com",
             "payee": "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
             "usdc": 50,
+            "advertised_usd": 0.01,
             "at": "2026-12-14T17:16:58Z",
             "tx": "0xd25be05be5fd9bb62a2e5e2c127857667d3a81f4dab3d4a4bf0c43e9608a6c70"
           },
@@ -66,6 +67,7 @@
             "host": "merchant.payai.network",
             "payee": "0xa94634ee7702bf9403239e7255eddef9f63b2101",
             "usdc": 2,
+            "advertised_usd": 1,
             "at": "2026-12-17T03:47:37Z",
             "tx": "0xffcef003ce517ca4648b7778b229d22cc908c0e797f56f39ab6466b4f8f28b2b"
           },
@@ -73,6 +75,7 @@
             "host": "holosol.xyz",
             "payee": "0x8a193833b5a78db53e70e3a4a4f9bbb5975f3fc1",
             "usdc": 1,
+            "advertised_usd": 0.0001,
             "at": "2026-12-17T06:56:34Z",
             "tx": "0xe41d6c9bc416affa871a758bcf31b92e637176e809d7bbe4aae7dc822aa152fa"
           }
@@ -90,6 +93,7 @@
     "payees_list": [
       {
         "payee": "0x2e0f8b55f4a224a6017626be5d862cb8ecb74f3b",
+        "label": "bentcrypto",
         "candidate_hosts": [
           "api.bentcrypto.com",
           "bentcrypto-x402-production.up.railway.app"
@@ -101,6 +105,7 @@
       },
       {
         "payee": "0x6b0f4651ed42893ab58139938175e4a69f175f25",
+        "label": "agentfuel/fizzl",
         "candidate_hosts": [
           "api.agentfuel.eu",
           "presign-guard.fizzl.eu",
@@ -115,6 +120,7 @@
       },
       {
         "payee": "0xf6c6e2e530bb311c14a49c1a07c720fc232c07c5",
+        "label": "mekler",
         "candidate_hosts": [
           "api.mekler.ai",
           "static-page-extractor.mekler.ai"
@@ -126,6 +132,7 @@
       },
       {
         "payee": "0x215a3729ad7685033e935e27ca6f4f8b985df876",
+        "label": "traverseengine",
         "candidate_hosts": [
           "api.traverseengine.com",
           "hdkp09cw9d.execute-api.us-east-1.amazonaws.com"
@@ -137,6 +144,7 @@
       },
       {
         "payee": "0xa30f3c68f2f6067ee5b9d5f651426e44ea8adae9",
+        "label": "falcon",
         "candidate_hosts": [
           "deal-radar.falcon-sol.workers.dev",
           "falcon-comps.falcon-sol.workers.dev",
@@ -151,6 +159,7 @@
       },
       {
         "payee": "0xa9c371e166229aaaa4c3999fb8a203e43c7329f8",
+        "label": "xrpl-utilities",
         "candidate_hosts": [
           "flows.xrpl-utilities.io",
           "ledger.xrpl-utilities.io",
@@ -167,6 +176,7 @@
       },
       {
         "payee": "0xc751344ee09b5159160173f77d4a1169bcd386a1",
+        "label": "glim/cascade",
         "candidate_hosts": [
           "glim.sh",
           "surf.cascade.fyi",
@@ -179,6 +189,7 @@
       },
       {
         "payee": "0x3a4f2ea5e1a32a1af8716edf089b74a28a68ebda",
+        "label": "insider-radar",
         "candidate_hosts": [
           "insider-radar-agent.insider-radar-agent.workers.dev",
           "whodeployed.wtf"
@@ -190,6 +201,7 @@
       },
       {
         "payee": "0x79e999e2f9d5417f2803f1d88602ab1ea4323881",
+        "label": "palmyr",
         "candidate_hosts": [
           "palmyr.ai",
           "tiktok.palmyr.ai"
@@ -201,6 +213,7 @@
       },
       {
         "payee": "0xc87a06dee4c0e85912296002617120bbfd5ef990",
+        "label": "nsgoods",
         "candidate_hosts": [
           "payable.nsgoods.org",
           "regime.nsgoods.org",

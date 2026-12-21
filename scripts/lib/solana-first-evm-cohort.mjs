@@ -185,13 +185,17 @@ export function deriveCohort(inputs) {
   if (Number(unmatched.n) !== EXPECTED.unmatched.transfers || micros(unmatched.u) !== micros(EXPECTED.unmatched.usdc)) {
     throw new Error(`R631 unmatched split ${JSON.stringify(unmatched)} is not ${JSON.stringify(EXPECTED.unmatched)}`);
   }
-  const outlierRows = outliers.map((row) => ({
-    host: row.host,
-    payee: lower(row.payee),
-    usdc: Number(row.usdc),
-    at: row.at ?? null,
-    tx: row.tx ?? null,
-  }));
+  const outlierRows = outliers.map((row) => {
+    const match = /^\s*([0-9]+(?:\.[0-9]+)?)/.exec(String(row.hostPrice ?? ''));
+    return {
+      host: row.host,
+      payee: lower(row.payee),
+      usdc: Number(row.usdc),
+      advertised_usd: match ? Number(match[1]) : null,
+      at: row.at ?? null,
+      tx: row.tx ?? null,
+    };
+  });
   const outlierUsdc = outlierRows.reduce((sum, row) => sum + row.usdc, 0);
   if (outlierRows.length !== EXPECTED.outliers.transfers || micros(outlierUsdc) !== micros(EXPECTED.outliers.usdc)) {
     throw new Error(`R652 outliers ${outlierRows.length}/${outlierUsdc} are not ${EXPECTED.outliers.transfers}/${EXPECTED.outliers.usdc}`);
@@ -291,6 +295,7 @@ export function deriveCohort(inputs) {
       attribution: 'shared — not attributable to a single Solana-first host',
       payees_list: sharedRows.map((row) => ({
         payee: row.payee,
+        label: sharedByPayee.get(row.payee)?.label ?? null,
         candidate_hosts: row.candidate_hosts,
         active: row.active,
         transfers: row.transfers,

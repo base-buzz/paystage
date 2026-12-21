@@ -318,6 +318,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1626: every census payTo host's address must be in the committed payee set; the additions list
        and the 441 uncovered merged hosts carry probe dates. Static, no network. */
     "check-census-payee-set.mjs",
+    /* #1643: the 55 EVM payees behind the 126 Solana-first hosts, their 7-day Base USDC receipts,
+       the dedicated/shared split and R631's price match re-derive from committed captures; the 49
+       missing payees are in the collection. Static, no network. */
+    "gen-solana-first-evm-cohort.mjs --check",
     /* #312: /lab renders the follow-through snapshot derived from the dated probe JSON — a hand-edited or
        stale snapshot would print a distribution the evidence does not support. */
     "derive-agent-followthrough.mjs --check",

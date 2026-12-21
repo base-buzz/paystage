@@ -269,6 +269,31 @@ export function unionPayees(...lists) {
   return [...map.values()].sort();
 }
 
+/**
+ * Derive the EVM payees behind the 126 Solana-first hosts from the R604 capture (#1643).
+ * R604 queried all 55 EVM payees these hosts advertise; every row is an EVM address. The
+ * caller unions these with the clean pass and census so the committed set re-derives.
+ */
+export function derivePayeesFromSolanaFirstEvm(capture) {
+  if (!capture || typeof capture !== "object" || !Array.isArray(capture.payees)) {
+    throw new Error("Solana-first EVM capture has no payees[] array");
+  }
+  const set = new Set();
+  for (const row of capture.payees) {
+    const value = canonicalPayee(row?.payee);
+    if (!value || !isValidPayee(value)) {
+      throw new Error(`Solana-first EVM capture row has invalid payee ${JSON.stringify(row?.payee)}`);
+    }
+    if (!isEvmPayee(value)) {
+      throw new Error(`Solana-first EVM capture row ${value} is not an EVM address`);
+    }
+    if (value === ZERO_ADDRESS) throw new Error("Solana-first EVM capture contains the zero address");
+    set.add(value);
+  }
+  const payees = [...set].sort();
+  return { payees, rows: capture.payees.length, evm: payees.length, nonEvm: 0 };
+}
+
 /** Find the newest committed census payTo snapshot under docs/state/census-payto-YYYY-MM-DD.json. */
 export function findNewestCensusPayTo(repoRoot, dir = "docs/state") {
   const base = isAbsolute(dir) ? dir : resolve(repoRoot, dir);
@@ -401,6 +426,7 @@ export function resolveAddressSet({
   requireCleanPass = false,
   useCleanPass = true,
   censusPaytoFile = null,
+  solanaFirstEvmFile = "docs/research/r604-base-usdc-incoming-2026-12-18.json",
 }) {
   if (!existsSync(addressesPath)) throw new Error(`address set not found: ${addressesPath}`);
   const stateRel = relative(repoRoot, addressesPath).split(sep).join("/") || addressesPath;
@@ -470,10 +496,43 @@ export function resolveAddressSet({
       })()
     : findNewestCensusPayTo(repoRoot, dailySweepDir);
   const censusDerived = censusCandidate ? derivePayeesFromCensus(censusCandidate.data) : null;
-  const combinedPayees = censusDerived
+  const cleanAndCensus = censusDerived
     ? unionPayees(cleanDerived.payees, censusDerived.payees)
     : cleanDerived.payees;
-  const censusAdditions = combinedPayees.length - cleanDerived.payees.length;
+  const censusAdditions = cleanAndCensus.length - cleanDerived.payees.length;
+  const solanaFirstCandidate = (() => {
+    if (!solanaFirstEvmFile) return null;
+    const abs = isAbsolute(solanaFirstEvmFile) ? solanaFirstEvmFile : resolve(repoRoot, solanaFirstEvmFile);
+    if (!existsSync(abs)) return null;
+    const text = readFileSync(abs, "utf8");
+    let data;
+    try { data = JSON.parse(text); }
+    catch (error) { throw new Error(`${solanaFirstEvmFile} is not valid JSON: ${error instanceof Error ? error.message : error}`); }
+    return {
+      file: relative(repoRoot, abs).split(sep).join("/") || solanaFirstEvmFile,
+      absPath: abs,
+      text,
+      sha256: sha256Hex(text),
+      data,
+    };
+  })();
+  const solanaFirstDerived = solanaFirstCandidate ? derivePayeesFromSolanaFirstEvm(solanaFirstCandidate.data) : null;
+  const combinedPayees = solanaFirstDerived
+    ? unionPayees(cleanAndCensus, solanaFirstDerived.payees)
+    : cleanAndCensus;
+  const solanaFirstAdditions = combinedPayees.length - cleanAndCensus.length;
+  const solanaFirstMeta = solanaFirstCandidate && solanaFirstDerived
+    ? {
+        file: solanaFirstCandidate.file,
+        sha256: solanaFirstCandidate.sha256,
+        measured_at: solanaFirstCandidate.data?.at ?? null,
+        rows: solanaFirstDerived.rows,
+        distinct_payees: solanaFirstDerived.payees.length,
+        evm_payees: solanaFirstDerived.evm,
+        non_evm_payees: solanaFirstDerived.nonEvm,
+        additions_beyond_clean_census: solanaFirstAdditions,
+      }
+    : null;
   const censusMeta = censusCandidate && censusDerived
     ? {
         file: censusCandidate.file,
@@ -485,8 +544,8 @@ export function resolveAddressSet({
         evm_payees: censusDerived.evm,
         non_evm_payees: censusDerived.nonEvm,
         additions_beyond_clean_pass: censusAdditions,
-        evm_additions_beyond_clean_pass: combinedPayees.filter(isEvmPayee).length - cleanDerived.evm,
-        non_evm_additions_beyond_clean_pass: combinedPayees.filter((x) => !isEvmPayee(x)).length - cleanDerived.nonEvm,
+        evm_additions_beyond_clean_pass: cleanAndCensus.filter(isEvmPayee).length - cleanDerived.evm,
+        non_evm_additions_beyond_clean_pass: cleanAndCensus.filter((x) => !isEvmPayee(x)).length - cleanDerived.nonEvm,
       }
     : null;
   const derived = {
@@ -498,6 +557,7 @@ export function resolveAddressSet({
     cleanPassEvm: cleanDerived.evm,
     cleanPassNonEvm: cleanDerived.nonEvm,
     census: censusMeta,
+    solanaFirst: solanaFirstMeta,
   };
   const stateAgrees = combinedPayees.length === stateSet.payees.length &&
     combinedPayees.every((address, index) => address === stateSet.payees[index]);
@@ -528,6 +588,7 @@ export function resolveAddressSet({
     cleanPass: cleanPassMeta,
     dailySweep: dailySweepMeta,
     census: censusMeta,
+    solanaFirst: solanaFirstMeta,
     input: inputMetadata(chosen, kind, cleanDerived),
     derived,
     stateAgrees,
@@ -688,10 +749,12 @@ export async function runSweep(options, deps = {}) {
   const input = resolved.input;
   const census = resolved.census;
   const nonEvmPlanned = options.skipNonEvm ? 0 : nonEvmAddresses.length;
+  const solanaFirst = resolved.solanaFirst;
   log(
     `payee-collect-sweep: ${evmAddresses.length} EVM to collect / ${nonEvmAddresses.length} non-EVM ` +
       `${options.skipNonEvm ? "skipped (--skip-non-evm)" : "collected by the paced non-EVM collector"} ` +
       `(universe ${payees.length}${census ? ` · census ${census.file} +${census.additions_beyond_clean_pass} (${census.evm_additions_beyond_clean_pass} EVM / ${census.non_evm_additions_beyond_clean_pass} non-EVM)` : ""}` +
+      `${solanaFirst ? ` · solana-first EVM ${solanaFirst.file} +${solanaFirst.additions_beyond_clean_census} (${solanaFirst.evm_payees} EVM)` : ""}` +
       `${input ? ` · input ${input.kind} ${input.file} date=${input.date} sha256=${input.sha256}` : ` · state file only ${options.addresses}`} · ` +
       `ingest=${options.ingest} · concurrency=${options.concurrency} · ` +
       `buyer-class labels ${buyerClassLabels.labelled.length}/${all.length} selected)`,
@@ -798,6 +861,11 @@ export async function runSweep(options, deps = {}) {
       census_additions: census?.additions_beyond_clean_pass ?? null,
       census_additions_evm: census?.evm_additions_beyond_clean_pass ?? null,
       census_additions_non_evm: census?.non_evm_additions_beyond_clean_pass ?? null,
+      solana_first_evm_file: solanaFirst?.file ?? null,
+      solana_first_evm_sha256: solanaFirst?.sha256 ?? null,
+      solana_first_evm_measured_at: solanaFirst?.measured_at ?? null,
+      solana_first_evm_payees: solanaFirst?.distinct_payees ?? null,
+      solana_first_evm_additions: solanaFirst?.additions_beyond_clean_census ?? null,
       clean_pass_payees: resolved.derived ? resolved.derived.cleanPassPayees : null,
       total: payees.length,
       selected: all.length,
