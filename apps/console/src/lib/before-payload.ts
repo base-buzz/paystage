@@ -220,16 +220,33 @@ export interface BeforePayloadSource {
       selfSettledTransfers7d: number;
       selfSettledUsdc: number;
       selfSettledPct: number;
+      payeeTransfers7d: number;
+      payeeUsdc: number;
+      payeePct: number;
+      payeeShareOfUsdcPct: number;
       unattributedTransfers7d: number;
       unattributedUsdc: number;
       unattributedPct: number;
       unattributedShareOfUsdcPct: number;
+      roleSplit: {
+        buyer: { transfers7d: number; usdc: number; pct: number };
+        payee: { transfers7d: number; usdc: number; pct: number };
+        settler: { transfers7d: number; usdc: number; pct: number };
+        other: { transfers7d: number; usdc: number; pct: number };
+      };
+      comparison: {
+        stats30d: string;
+        ourSettledOnly: string;
+        note: string;
+      };
       operators: Array<{
         operator: string;
         transfers7d: number;
         usdc: number;
         shareOfTransfersPct: number;
         shareOfUsdcPct: number;
+        shareOfSettledTransfersPct: number;
+        shareOfSettledUsdcPct: number;
       }>;
     };
     note: string;
@@ -606,13 +623,33 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (!isDate(ours.readOn)) problems.push("our attribution block has no readOn date");
   if (!(ours.transfers7d > 0) || !(ours.usdc > 0)) problems.push("our facilitator attribution totals are not positive");
   if (!(ours.attributedTransfers7d > 0)) problems.push("our facilitator attribution claims no attributed transfers");
-  if (ours.attributedTransfers7d + ours.selfSettledTransfers7d + ours.unattributedTransfers7d !== ours.transfers7d) {
+  if (ours.attributedTransfers7d + ours.selfSettledTransfers7d + ours.payeeTransfers7d + ours.unattributedTransfers7d !== ours.transfers7d) {
     problems.push("our facilitator attribution buckets do not add up to transfers7d");
   }
-  const usdcSum = ours.attributedUsdc + ours.selfSettledUsdc + ours.unattributedUsdc;
+  const usdcSum = ours.attributedUsdc + ours.selfSettledUsdc + ours.payeeUsdc + ours.unattributedUsdc;
   if (Math.abs(usdcSum - ours.usdc) > 0.01) problems.push("our facilitator attribution USDC buckets do not add up to usdc");
-  const shareSum = ours.attributedPct + ours.selfSettledPct + ours.unattributedPct;
+  const shareSum = ours.attributedPct + ours.selfSettledPct + ours.payeePct + ours.unattributedPct;
   if (Math.abs(shareSum - 100) > 0.2) problems.push(`our facilitator attribution shares add to ${shareSum}%`);
+  const role = ours.roleSplit;
+  if (!role || !role.buyer || !role.payee || !role.settler || !role.other) {
+    problems.push("our facilitator attribution role split is missing a role");
+  } else {
+    const roleTransfers = role.buyer.transfers7d + role.payee.transfers7d + role.settler.transfers7d + role.other.transfers7d;
+    if (roleTransfers !== ours.transfers7d) problems.push("our facilitator attribution role split does not add up to transfers7d");
+    const roleUsdc = role.buyer.usdc + role.payee.usdc + role.settler.usdc + role.other.usdc;
+    if (Math.abs(roleUsdc - ours.usdc) > 0.01) problems.push("our facilitator attribution role split USDC does not add up to usdc");
+    if (role.payee.transfers7d !== ours.payeeTransfers7d || role.settler.transfers7d !== ours.attributedTransfers7d) {
+      problems.push("our facilitator attribution role split does not match the bucket totals");
+    }
+    if (role.buyer.transfers7d !== ours.selfSettledTransfers7d || role.other.transfers7d !== ours.unattributedTransfers7d) {
+      problems.push("our facilitator attribution role split does not match the bucket totals");
+    }
+  }
+  if (!ours.comparison || !/70\.6/.test(ours.comparison.stats30d) || !/24\.6/.test(ours.comparison.stats30d)) {
+    problems.push("our facilitator attribution comparison does not restate the 70.6 / 24.6 split");
+  } else if (!/payee/i.test(ours.comparison.note) || !/exclud|without|aside/i.test(ours.comparison.note)) {
+    problems.push("our facilitator attribution comparison note does not say payee-submitted transfers are excluded");
+  }
   if (!/not a trend/i.test(facilitators.note) || !/single-source/i.test(facilitators.note)) {
     problems.push("facilitator note does not state no-trend and single-source");
   }

@@ -40,7 +40,10 @@ describe("the facilitator exclusion file", () => {
     expect(exclusionProblems(EXCLUSIONS)).toEqual([]);
     expect(EXCLUSIONS.entries.length).toBeGreaterThan(0);
     for (const entry of EXCLUSIONS.entries) {
-      expect(entry.address).toMatch(/^0x[a-fA-F0-9]{40}$/);
+      expect(entry.address).toMatch(/^(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,48})$/);
+      const chains = Array.isArray(entry.chain) ? entry.chain : [entry.chain];
+      expect(chains.length).toBeGreaterThan(0);
+      for (const chain of chains) expect(chain).toMatch(/^[a-z0-9-]+:[0-9a-zA-Z]{1,64}$/);
       expect(entry.source).toMatch(/^https?:\/\//);
       expect(entry.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(entry.operator.trim().length).toBeGreaterThan(0);
@@ -55,6 +58,10 @@ describe("the facilitator exclusion file", () => {
     const withoutDate = structuredClone(EXCLUSIONS) as unknown as { entries: Record<string, unknown>[] };
     delete withoutDate.entries[0].readOn;
     expect(exclusionProblems(withoutDate).join(" ")).toContain("no YYYY-MM-DD read date");
+
+    const withoutChain = structuredClone(EXCLUSIONS) as unknown as { entries: Record<string, unknown>[] };
+    delete withoutChain.entries[0].chain;
+    expect(exclusionProblems(withoutChain).join(" ")).toContain("has no chain");
   });
 
   it("reports the checked and unattributed counts rather than implying the list is complete", () => {

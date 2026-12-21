@@ -170,6 +170,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-dataset-names.mjs",
     "gen-glossary.mjs --check",
     "check-provenance-wording.mjs",
+    "check-facilitator-settler-map.mjs",
     "check-provenance-table.mjs",
     "check-examples.mjs",
     "check-pass-assets.mjs",
@@ -518,6 +519,7 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
      licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
   runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
+  runFast("test scripts/check-facilitator-settler-map", "node", ["--test", "scripts/check-facilitator-settler-map.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
   /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both

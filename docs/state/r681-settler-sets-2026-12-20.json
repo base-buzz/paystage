@@ -1,0 +1,1365 @@
+{
+  "schema": "paystage-r681-settler-sets/v1",
+  "readOn": "2026-12-20",
+  "measuredAt": "2026-12-20T09:25:00Z",
+  "source": {
+    "x402list": "https://x402-list.com/api/v1/facilitators (and per-facilitator detail, 48 facilitators)",
+    "ourMap": "data/exclusions/facilitator-addresses.json",
+    "ourMapBefore": "81 addresses, 11 operators, read 2026-12-19/2026-12-03",
+    "r681Artifacts": "docs/research/r681-artifacts/ (ops repo) and /work/.wt/ops-run/docs/research/r681-artifacts/"
+  },
+  "list": {
+    "facilitators": 48,
+    "settlerEntries": 188,
+    "uniqueSettlerAddresses": 183,
+    "evmAddresses": 158,
+    "solanaAddresses": 25,
+    "byOriginEntries": {
+      "x402scan": 73,
+      "swader": 64,
+      "facilitator-supported": 1,
+      "manual": 50
+    },
+    "byChainEntries": {
+      "eip155:8453": 132,
+      "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": 25,
+      "eip155:42220": 1,
+      "eip155:137": 26,
+      "eip155:42161": 3,
+      "eip155:4663": 1
+    }
+  },
+  "oursBefore": {
+    "addresses": 81,
+    "operators": 11
+  },
+  "overlap": {
+    "shared": 50,
+    "oursOnly": 31,
+    "listOnly": 133,
+    "addedToMap": 133,
+    "addedByOrigin": {
+      "manual": 45,
+      "x402scan": 36,
+      "swader": 51,
+      "facilitator-supported": 1
+    },
+    "addedBySourceOperator": {
+      "Radius x402 facilitator": 25,
+      "X402rs": 6,
+      "Heurist": 9,
+      "Polygon Facilitator": 24,
+      "Celo": 1,
+      "AnySpend": 1,
+      "AurraCloud": 4,
+      "AgentData Facilitator": 1,
+      "Cascade": 2,
+      "Allotr Facilitator": 1,
+      "Primer": 1,
+      "xEcho": 1,
+      "Sperax x402 Facilitator": 1,
+      "Dexter": 3,
+      "Questflow": 10,
+      "OMNIGATE": 1,
+      "X Pay": 1,
+      "CodeNut": 5,
+      "402104": 1,
+      "KAMIYO": 1,
+      "x402Fi": 1,
+      "Agentgates": 2,
+      "Virtuals Protocol": 1,
+      "Brave": 1,
+      "AurasPay Agentic Payments \u2014 checkout-specific settlement": 2,
+      "Apiosk": 1,
+      "Neuronto Payments": 1,
+      "Solvador": 1,
+      "Central City": 1,
+      "Obol": 1,
+      "Xynaptic Facilitator": 2,
+      "Accrue": 2,
+      "Mogami": 1,
+      "PayAI": 2,
+      "X402jobs": 1,
+      "OpenX402": 1,
+      "Figment": 1,
+      "Coinbase": 6,
+      "BridgeNode": 1,
+      "Daydreams": 1,
+      "UltravioletaDAO": 1,
+      "OpenFacilitator": 1,
+      "Bitrefill": 1,
+      "three.ws": 1
+    },
+    "oursOnlyByOperator": {
+      "Meridian": 1,
+      "RelAI": 1,
+      "Coinbase": 10,
+      "PayAI": 10,
+      "Thirdweb": 9
+    },
+    "sharedByOperator": {
+      "Meridian": 1,
+      "FluxA": 6,
+      "Coinbase": 30,
+      "PayAI": 5,
+      "UltravioletaDAO": 1,
+      "Polymer": 1,
+      "Daydreams": 2,
+      "OpenX402": 2,
+      "Thirdweb": 1,
+      "OpenFacilitator": 1
+    },
+    "sharedAddresses": [
+      "0x001ddabba5782ee48842318bd9ff4008647c8d9c",
+      "0x103040545ac5031a11e8c03dd11324c7333a13c7",
+      "0x1363c7ff51ccce10258a7f7bddd63baab6aaf678",
+      "0x14fda13953fc30428938e6bf950d036e77214e52",
+      "0x24d4f332d8e886fc005bb4a103bad21d9ebc2b7f",
+      "0x25659315106580ce2a787ceec5efb2d347b539c9",
+      "0x279e08f711182c79ba6d09669127a426228a4653",
+      "0x2a89407a98a0732b7fd578c4e156b7166540eb5a",
+      "0x3210d7b21bfe1083c9dddbe17e8f947c9029a584",
+      "0x3a70788150c7645a21b95b7062ab1784d3cc2104",
+      "0x42dd53906b49c202e8e934b059dc019e04634b00",
+      "0x4c934c63c786157fefd990945b25ea60a0fb0205",
+      "0x59b7ebc67a3d627fabaf06768c818638452ae704",
+      "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+      "0x64cc42b1ce598e3abcfbb64df4688521ddbf1f0a",
+      "0x66c40946b0dffd04be467e18309857307ecd37cb",
+      "0x67b9ce703d9ce658d7c4ac3c289cea112fe662af",
+      "0x68a96f41ff1e9f2e7b591a931a4ad224e7c07863",
+      "0x68efafe862d89ce66dd3d7b07d5a3747a0871164",
+      "0x708e57b6650a9a741ab39cae1969ea1d2d10eca1",
+      "0x772003a2e9c2ccc8af956870a37a66f64f8cec38",
+      "0x7c766f5fd9ab3dc09acad5ecfacc99c4781efe29",
+      "0x7f6d822467df2a85f792d4508c5722ade96be056",
+      "0x7f72a02c682e908d46a5677fe937cdb612d94a3b",
+      "0x80c08de1a05df2bd633cf520754e40fde3c794d3",
+      "0x8cda367232d78c067116e3260da881d2da8ffa39",
+      "0x8f5cb67b49555e614892b7233cfddebfb746e531",
+      "0x93f6601151ccb08f333ab4b1cccfb1e188c0be44",
+      "0x97316fa4730bc7d3b295234f8e4d04a0a4c093e8",
+      "0x97acce27d5069544480bde0f04d9f47d7422a016",
+      "0x97db9b5291a218fc77198c285cefdc943ef74917",
+      "0x9aae2b0d1b9dc55ac9bab9556f9a26cb64995fb9",
+      "0x9c09faa49c4235a09677159ff14f17498ac48738",
+      "0x9fb2714af0a84816f5c6322884f2907e33946b88",
+      "0xa32ccda98ba7529705a059bd2d213da8de10d101",
+      "0xaa0df01e4d11decf2ad2c459c81d3a495e4f1925",
+      "0xb2bd29925cbbcea7628279c91945ca5b98bf371b",
+      "0xb5d25e1fa0718bf3e1bf698f96791d4e93632ec8",
+      "0xb87e1a2cc2b4643f2892768e80e41167f17c5860",
+      "0xb8f41cb13b1f213da1e94e1b742ec1323235c48f",
+      "0xc6699d2aada6c36dfea5c248dd70f9cb0235cb63",
+      "0xc67b555b4a9d340ed7c5d87743163c31a75f2254",
+      "0xca5e87f82b3fa093800e6ad67d621a427d79c70d",
+      "0xcbb10c30a9a72fae9232f41cbbd566a097b4e03a",
+      "0xce82eeec8e98e443ec34fda3c3e999cbe4cb6ac2",
+      "0xd2f74a14522d40e4a1d7fbb62aa97ce99fa1a7e5",
+      "0xdbdf3d8ed80f84c35d01c6c9f9271761bad90ba6",
+      "0xe575fa51af90957d66fab6d63355f1ed021b887b",
+      "0xe72f0af4cf41356d433723547f1412ca27fbb1b8",
+      "0xe74817f4cdc15844314812b2271276e64e890fae"
+    ],
+    "oursOnlyAddresses": [
+      "0x03a3f7ce8e21e6f8d9fa14c67d8876b2470dc2f1",
+      "0x052aaae3cad5c095850246f8ffb228354c56752a",
+      "0x1892f72fdb3a966b2ad8595aa5f7741ef72d6085",
+      "0x2daaef6f941de214bf7d6daf322bc6bc7406accb",
+      "0x2fae4026a31f19183947f0a6045ef975ebfa9ca8",
+      "0x3a5ca1c6aa6576ae9c1c0e7fa2b4883346bc5aa0",
+      "0x47d8b3c9717e976f31025089384f23900750a5f4",
+      "0x489c40fc3c2a19ad8cb275b7dd6aa194e9219c4f",
+      "0x4ffeffa616a1460570d1eb0390e264d45a199e91",
+      "0x552300992857834c0ad41c8e1a6934a5e4a2e4ca",
+      "0x675707bc7d03089f820c1b7d49f7480083e8f4df",
+      "0x6831508455a716f987782a1ab41e204856055cc2",
+      "0x6ccf245c883f9f3c6caee0687aa61daf7bc96e32",
+      "0x7e20b62bf36554b704774afb0fcc0ae8f899213b",
+      "0x88800e08e20b45c9b1f0480cf759b5bf2f05180c",
+      "0x8e7769d440b3460b92159dd9c6d17302b036e2d6",
+      "0x91d313853ad458addda56b35a7686e2f38ff3952",
+      "0x91ddea05f741b34b63a7548338c90fc152c8631f",
+      "0x94701e1df9ae06642bf6027589b8e05dc7004813",
+      "0x9df61a719ddae27c20a63a417271cc2c704654bd",
+      "0xa1822b21202a24669eaf9277723d180cd6dae874",
+      "0xaaca1ba9d2627cbc0739ba69890c30f95de046e4",
+      "0xadd5585c776b9b0ea77e9309c1299a40442d820f",
+      "0xaf990eef9846b63d896056050fdc0b28bca9c24b",
+      "0xd7469bf02d221968ab9f0c8b9351f55f8668ac4f",
+      "0xd88a9a58806b895ff06744082c6a20b9d7184b0f",
+      "0xdc8fbad54bf5151405de488f45acd555517e0958",
+      "0xe299c486066739c4a31609e1268d93229632dd47",
+      "0xea52f2c6f6287f554f9b54c5417e1e431fe5710e",
+      "0xec10243b54df1a71254f58873b389b7ecece89c2",
+      "0xf46833d4ac4f0f1405cc05c30edfd86770f721c9"
+    ],
+    "listOnlyAddresses": [
+      "0x010ad01f0d6016e8e084b25fac5ae909344644f5",
+      "0x0155c441e514a7cbee6e628a417ac3ca0a5dd430",
+      "0x0168f80e035ea68b191faf9bfc12778c87d92008",
+      "0x021cc47adeca6673def958e324ca38023b80a5be",
+      "0x02c6d3d67617b6c70c16cd7fc2bc6e2b284d24ae",
+      "0x033e190a34b5036ed201187406f9a5bf1ed354d1",
+      "0x04f91a37f2f05d6faa8a8c9de76ffc4f5fd7b7f4",
+      "0x064a6d0df994e7944c6d15a297357619a72d25fe",
+      "0x080ea74f5a1281a373835d8507678796670c91df",
+      "0x09b22f80f6b7067e5afa21fbb70f8ca48c865d1e",
+      "0x0a8b10fe8bd3072351600adef4796f3f7af72ab0",
+      "0x0d74d5cefd2e7f24e623330ebe3d8d4cb45ffb48",
+      "0x1042591c9aecab0ecf68cc0421dd6dc6230fa559",
+      "0x11da3fe5ada6f5382ebe972f14c3585da4e65aea",
+      "0x12f2e4558c217401052cfacca78b85737df8f3fe",
+      "0x135dfe729f9bbd7f88181e1b708d7506fd499140",
+      "0x153f3a70e4400c211d9b482b62ad721bb02f96f6",
+      "0x16a36c733fa280c191a08597339c11e2ebee1ef4",
+      "0x179761d9eed0f0d1599330cc94b0926e68ae87f1",
+      "0x18a1fc067018c0cf3962a34aa61774828e6b1783",
+      "0x1923de1eaef24ab4eaf8ba49dc10688a27ad46a4",
+      "0x1974d3ed3b5098f365485f6363acffe3a43768d3",
+      "0x1b4bd62826c97ba0848fb03d91252752b1797632",
+      "0x1d5054c95e0b90d7f0a0dd42abeb3f52bb699480",
+      "0x1d79ae7526d4d519b64194c2bae7a64f8c2a0474",
+      "0x1e48ed59a502d0b324cdaf83362865b3ff49aba2",
+      "0x1fc230ee3c13d0d520d49360a967dbd1555c8326",
+      "0x222c4367a2950f3b53af260e111fc3060b0983ff",
+      "0x2273d509e8f959fc0f2af8bec09bf250e077a7e5",
+      "0x227a3a70e889023c437c49fb15d492b06cfa4986",
+      "0x23f80cb3f0611b22ed6bf24f02ec99adb65ee556",
+      "0x240bf4253d6c92fa4760a601c0a9bba97f4c4acc",
+      "0x26ab448c77b9d08898f3edfe5dda69c6e062f266",
+      "0x2722c0ac494463054ca5a1f2d232e8ecc12dab03",
+      "0x290d8b8edcafb25042725cb9e78bcac36b8865f8",
+      "0x29df60c005506aa325d7179f6e09eb4b4875dade",
+      "0x2bb201f1bb056eb738718bd7a3ad1bef24b883bb",
+      "0x2cfa7fd8c516586f138bc769fc43ad444d801970",
+      "0x2d41c11e57d34a65d70a0bf94fe45f52206b368c",
+      "0x3202643514d128ff0b4625d2682c0244cf58131c",
+      "0x331632942ecafd0a280c4b8506c66a3c27dd3dbf",
+      "0x37dfb4033d5dd98fd335f24d0d42e8fe68d587d6",
+      "0x38a349b984dfced5478e5ba741508e4a1791f18e",
+      "0x3be45f576696a2fd5a93c1330cd19f1607ab311d",
+      "0x3f61093f61817b29d9556d3b092e67746af8cdfd",
+      "0x402bb1a2b614e4fba1a19b270fb8183fa7e18402",
+      "0x402feee072d655b85e08f1751af9ddbcd249521f",
+      "0x42618f623ec19beff78de9dbbfb653bfeac05d09",
+      "0x4544b535938b67d2a410a98a7e3b0f8f68921ca7",
+      "0x4638bc811c93bf5e60deed32325e93505f681576",
+      "0x48ab4b0af4ddc2f666a3fcc43666c793889787a3",
+      "0x575856d41970615e0a7df3f76e4f7e5ec0d4e6b0",
+      "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+      "0x59e8014a3b884392fbb679fe461da07b18c1ff81",
+      "0x5e437bee4321db862ac57085ea5eb97199c0ccc5",
+      "0x5eab3d78264dab340340d6a37ff0836464ae5773",
+      "0x612d72dc8402bba997c61aa82ce718ea23b2df5d",
+      "0x65058cf664d0d07f68b663b0d4b4f12a5e331a38",
+      "0x724efafb051f17ae824afcdf3c0368ae312da264",
+      "0x73b2b8df52fbe7c40fe78db52e3dffdd5db5ad07",
+      "0x742d35cc6634c0532925a3b844bc9e7595f0bee4",
+      "0x76eee8f0acabd6b49f1cc4e9656a0c8892f3332e",
+      "0x76fcb8ae3365a487e6ea235386c1cf3abadeda60",
+      "0x79678f054624b50b6d2fb7b43d45c9402181abea",
+      "0x7bc5ccd04564cdb5350e9d65492b411c6d256e7d",
+      "0x80735b3f7808e2e229ace880dbe85e80115631ca",
+      "0x82732c476121d9bd71b638dc0153397ad822e5a1",
+      "0x85282b9775cd68d2c36622963fb3bdc28047880c",
+      "0x87af99356d774312b73018b3b6562e1ae0e018c9",
+      "0x88e13d4c764a6c840ce722a0a3765f55a85b327e",
+      "0x8d8fa42584a727488eeb0e29405ad794a105bb9b",
+      "0x90d5e567017f6c696f1916f4365dd79985fce50f",
+      "0x90da501fdbec74bb0549100967eb221fed79c99b",
+      "0x9523b120c75640469f1d16490da0388928229452",
+      "0x971b4079a618f72fa0f1792b07ed5923dfbf3500",
+      "0x97d38aa5de015245dcca76305b53abe6da25f6a5",
+      "0x99efc08bb42282716fb59d221792f5207f714c9d",
+      "0x9e281d4e26e1a4e7c27014e2ca8cee7f2d44fa52",
+      "0xa039e3deb5ca71e41905f90491fc5d016ce23b79",
+      "0xa1dcbdc2c34577acd4a1152a98807b2f281a112e",
+      "0xa9a54ef09fc8b86bc747cec6ef8d6e81c38c6180",
+      "0xafdbfacb5ed691bf0bcfa660901f299ce9775489",
+      "0xb578b7db22581507d62bdbeb85e06acd1be09e11",
+      "0xb648c75bc8303062bd4a6311808827e08a52c61d",
+      "0xb70c4fe126de09bd292fe3d1e40c6d264ca6a52a",
+      "0xbccc36f3cf8f3c8c90fab1a513284dceedbfd919",
+      "0xbe5115800247405f020197bf473ebfd085a2c635",
+      "0xc077c1a915a61021b16d1581067c828b7c76f8e7",
+      "0xc19829b32324f116ee7f80d193f99e445968499a",
+      "0xc8d6bac2ff7182d22c4f316bfff9f713261a6cec",
+      "0xce7819f0b0b871733c933d1f486533bab95ec47b",
+      "0xd348e724e0ef36291a28dfeccf692399b0e179f8",
+      "0xd5dd012019c58882dd507a8b3fcbb7b62e9a24c3",
+      "0xd744494e28b01073514ebc89987b305001ed257a",
+      "0xd7d91a42dfadd906c5b9ccde7226d28251e4cd0f",
+      "0xd8dfc729cbd05381647eb5540d756f4f8ad63eec",
+      "0xd940b3f4b70116c54d1ca0cb0d322b6888c843ca",
+      "0xd97c12726dcf994797c981d31cfb243d231189fb",
+      "0xdcb0ac359025dc0db1e22e6d33f404e5c92a1564",
+      "0xe5d4197efd5d03e3f30cbf11c0ff63eb95a0a656",
+      "0xe6123e6b389751c5f7e9349f3d626b105c1fe618",
+      "0xea55e489a825319fad7a537f31d661d391696cc4",
+      "0xf09a94831c18566781f70937f0996b96efe691c8",
+      "0xf70e7cb30b132fab2a0a5e80d41861aa133ea21b",
+      "0xf744e153ef63f7eee4a58e0f13761d16c2125ee3",
+      "0xfac8edb989f1ba7f9dbb7a1233542d4e1fd6144f",
+      "0xfe0920a0a7f0f8a1ec689146c30c3bbef439bf8a",
+      "0xfff23108338c218f895d75980e14688218d4e92a",
+      "2hjrxukyyrggjktvzc5hxss7zmdxzfzkhgvkyneyvqau",
+      "2wkuplr9q6wxyppw8gr2nvwxkbuqm4ppjkkqfoxhdbg4",
+      "561oabzy81vxyybs1zhr1bvpier6nbfd6pgtxpshoz4p",
+      "5xvht4fyds99yprfm4ueuhslxmbrpotfbtucqqm3odng",
+      "7netkx8turmbpqyfkzcvetknuvwcptrgekmgrsjwtmfn",
+      "8x8czkthtykw18frrtr7hdcv6fsjenvcykjaxwvopqw",
+      "93synmtt1ttd5ztpwhqzgf6cm7fkhmmarpv4am4ftynx",
+      "benrloubndxonmus5jxapgmtnykljfxxixmtpdwdr9sp",
+      "bfk9tlc3edb13k6v4yyh3dwpb5dsupkwvb7xnqcl9b4f",
+      "bhmdv3ri3lbezjezjgdzeuiguvx7lmscsttxbm3dl8rn",
+      "cjnftjvbhbjjd2b5eppmhrlx1elzpa8dwqggl727ekww",
+      "d6zhtnq5nt9znthubqxzstx5mh2rpfibbggx4hy1wepm",
+      "dcz4pnvtzwemfis9bg2cbroqrsrpcntrd7bosjsddxnd",
+      "dexterr2kqm8avrhnnpatwke46tfacmebdjb6fysoab8",
+      "dexvs3su4dzqwtvvpnldjlrk1ceekg6k3qqdzthgaknv",
+      "duq4jfmmvabwgxabyhfkgzdyejgs1hp4wrructsjgt9a",
+      "f742c4vfflq9zrqyithoj5229zgtx2wqkcsfkgh2ethq",
+      "gvjj7rdgixr5xaybrwrbjfajl7fmwrygfi1h6agqdveb",
+      "hbe1vdfs4eqvvazcv12muhhr6dekwrt9romxgplxlblp",
+      "hc3sdeascgqcpgfivywog9uwtk8gubuzgsxdme1ejy88",
+      "hsozmjwwhnadozrmhdgkzua6xw6nnfnddq4cke9i5wht",
+      "l54zkapqfetn1useqieexbqwrpshiazepd7ms5wxfqg",
+      "pctzwki36z5y82taatkk48xudfsgms5olkw2ta7vwyk",
+      "wwwugbqhrwf5rg89khubmrwevjnrh9k5kvm5p7t3www",
+      "wzmal78srutrf6csxekwuhmadf5hza6jnraepengqpb"
+    ]
+  },
+  "facilitators": [
+    {
+      "id": "402104",
+      "name": "402104",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x73b2b8df52fbe7c40fe78db52e3dffdd5db5ad07"
+      ],
+      "sourceOrigins": {
+        "swader": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "accrue",
+      "name": "Accrue",
+      "settlerEntries": 2,
+      "uniqueAddresses": 2,
+      "sharedWithOurs": 0,
+      "listOnly": 2,
+      "listOnlyAddresses": [
+        "0xea55e489a825319fad7a537f31d661d391696cc4",
+        "wzmal78srutrf6csxekwuhmadf5hza6jnraepengqpb"
+      ],
+      "sourceOrigins": {
+        "manual": 2
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "agentdata",
+      "name": "AgentData Facilitator",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x227a3a70e889023c437c49fb15d492b06cfa4986"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "agentgates",
+      "name": "Agentgates",
+      "settlerEntries": 2,
+      "uniqueAddresses": 2,
+      "sharedWithOurs": 0,
+      "listOnly": 2,
+      "listOnlyAddresses": [
+        "0x7bc5ccd04564cdb5350e9d65492b411c6d256e7d",
+        "dcz4pnvtzwemfis9bg2cbroqrsrpcntrd7bosjsddxnd"
+      ],
+      "sourceOrigins": {
+        "manual": 2
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "allotr",
+      "name": "Allotr Facilitator",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x2cfa7fd8c516586f138bc769fc43ad444d801970"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "anyspend",
+      "name": "AnySpend",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x179761d9eed0f0d1599330cc94b0926e68ae87f1"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "apiosk",
+      "name": "Apiosk",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0xa039e3deb5ca71e41905f90491fc5d016ce23b79"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "auraspay",
+      "name": "AurasPay Agentic Payments \u2014 checkout-specific settlement",
+      "settlerEntries": 2,
+      "uniqueAddresses": 2,
+      "sharedWithOurs": 0,
+      "listOnly": 2,
+      "listOnlyAddresses": [
+        "0x85282b9775cd68d2c36622963fb3bdc28047880c",
+        "0xbccc36f3cf8f3c8c90fab1a513284dceedbfd919"
+      ],
+      "sourceOrigins": {
+        "manual": 2
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "aurracloud",
+      "name": "AurraCloud",
+      "settlerEntries": 4,
+      "uniqueAddresses": 4,
+      "sharedWithOurs": 0,
+      "listOnly": 4,
+      "listOnlyAddresses": [
+        "0x222c4367a2950f3b53af260e111fc3060b0983ff",
+        "0xb70c4fe126de09bd292fe3d1e40c6d264ca6a52a",
+        "0xd348e724e0ef36291a28dfeccf692399b0e179f8",
+        "8x8czkthtykw18frrtr7hdcv6fsjenvcykjaxwvopqw"
+      ],
+      "sourceOrigins": {
+        "swader": 4
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "bitrefill",
+      "name": "Bitrefill",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "pctzwki36z5y82taatkk48xudfsgms5olkw2ta7vwyk"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "brave",
+      "name": "Brave",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x82732c476121d9bd71b638dc0153397ad822e5a1"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "bridgenode",
+      "name": "BridgeNode",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "bhmdv3ri3lbezjezjgdzeuiguvx7lmscsttxbm3dl8rn"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "cascade",
+      "name": "Cascade",
+      "settlerEntries": 2,
+      "uniqueAddresses": 2,
+      "sharedWithOurs": 0,
+      "listOnly": 2,
+      "listOnlyAddresses": [
+        "0x2bb201f1bb056eb738718bd7a3ad1bef24b883bb",
+        "7netkx8turmbpqyfkzcvetknuvwcptrgekmgrsjwtmfn"
+      ],
+      "sourceOrigins": {
+        "x402scan": 2
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "celo",
+      "name": "Celo",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x0d74d5cefd2e7f24e623330ebe3d8d4cb45ffb48"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:42220"
+      ]
+    },
+    {
+      "id": "central-city",
+      "name": "Central City",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0xc8d6bac2ff7182d22c4f316bfff9f713261a6cec"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "codenut",
+      "name": "CodeNut",
+      "settlerEntries": 5,
+      "uniqueAddresses": 5,
+      "sharedWithOurs": 0,
+      "listOnly": 5,
+      "listOnlyAddresses": [
+        "0x65058cf664d0d07f68b663b0d4b4f12a5e331a38",
+        "0x87af99356d774312b73018b3b6562e1ae0e018c9",
+        "0x88e13d4c764a6c840ce722a0a3765f55a85b327e",
+        "0x8d8fa42584a727488eeb0e29405ad794a105bb9b",
+        "hsozmjwwhnadozrmhdgkzua6xw6nnfnddq4cke9i5wht"
+      ],
+      "sourceOrigins": {
+        "swader": 5
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "coinbase",
+      "name": "Coinbase",
+      "settlerEntries": 36,
+      "uniqueAddresses": 36,
+      "sharedWithOurs": 30,
+      "listOnly": 6,
+      "listOnlyAddresses": [
+        "benrloubndxonmus5jxapgmtnykljfxxixmtpdwdr9sp",
+        "bfk9tlc3edb13k6v4yyh3dwpb5dsupkwvb7xnqcl9b4f",
+        "d6zhtnq5nt9znthubqxzstx5mh2rpfibbggx4hy1wepm",
+        "gvjj7rdgixr5xaybrwrbjfajl7fmwrygfi1h6agqdveb",
+        "hc3sdeascgqcpgfivywog9uwtk8gubuzgsxdme1ejy88",
+        "l54zkapqfetn1useqieexbqwrpshiazepd7ms5wxfqg"
+      ],
+      "sourceOrigins": {
+        "x402scan": 25,
+        "swader": 11
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "daydreams",
+      "name": "Daydreams",
+      "settlerEntries": 3,
+      "uniqueAddresses": 3,
+      "sharedWithOurs": 2,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "duq4jfmmvabwgxabyhfkgzdyejgs1hp4wrructsjgt9a"
+      ],
+      "sourceOrigins": {
+        "x402scan": 2,
+        "swader": 1
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "dexter",
+      "name": "Dexter",
+      "settlerEntries": 3,
+      "uniqueAddresses": 3,
+      "sharedWithOurs": 0,
+      "listOnly": 3,
+      "listOnlyAddresses": [
+        "0x402feee072d655b85e08f1751af9ddbcd249521f",
+        "dexterr2kqm8avrhnnpatwke46tfacmebdjb6fysoab8",
+        "dexvs3su4dzqwtvvpnldjlrk1ceekg6k3qqdzthgaknv"
+      ],
+      "sourceOrigins": {
+        "x402scan": 2,
+        "swader": 1
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "figment-facilitator",
+      "name": "Figment",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "93synmtt1ttd5ztpwhqzgf6cm7fkhmmarpv4am4ftynx"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "fluxa",
+      "name": "FluxA",
+      "settlerEntries": 6,
+      "uniqueAddresses": 6,
+      "sharedWithOurs": 6,
+      "listOnly": 0,
+      "listOnlyAddresses": [],
+      "sourceOrigins": {
+        "x402scan": 6
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "heurist",
+      "name": "Heurist",
+      "settlerEntries": 9,
+      "uniqueAddresses": 9,
+      "sharedWithOurs": 0,
+      "listOnly": 9,
+      "listOnlyAddresses": [
+        "0x021cc47adeca6673def958e324ca38023b80a5be",
+        "0x1fc230ee3c13d0d520d49360a967dbd1555c8326",
+        "0x290d8b8edcafb25042725cb9e78bcac36b8865f8",
+        "0x3f61093f61817b29d9556d3b092e67746af8cdfd",
+        "0x48ab4b0af4ddc2f666a3fcc43666c793889787a3",
+        "0x612d72dc8402bba997c61aa82ce718ea23b2df5d",
+        "0x90d5e567017f6c696f1916f4365dd79985fce50f",
+        "0xb578b7db22581507d62bdbeb85e06acd1be09e11",
+        "0xd97c12726dcf994797c981d31cfb243d231189fb"
+      ],
+      "sourceOrigins": {
+        "x402scan": 8,
+        "swader": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "kamiyo",
+      "name": "KAMIYO",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x742d35cc6634c0532925a3b844bc9e7595f0bee4"
+      ],
+      "sourceOrigins": {
+        "swader": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "mogami",
+      "name": "Mogami",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0xfe0920a0a7f0f8a1ec689146c30c3bbef439bf8a"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "mrdn",
+      "name": "Meridian",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 1,
+      "listOnly": 0,
+      "listOnlyAddresses": [],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "neuronto-payments",
+      "name": "Neuronto Payments",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0xb648c75bc8303062bd4a6311808827e08a52c61d"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "obol",
+      "name": "Obol",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0xd744494e28b01073514ebc89987b305001ed257a"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "omnigate",
+      "name": "OMNIGATE",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x575856d41970615e0a7df3f76e4f7e5ec0d4e6b0"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "openfacilitator",
+      "name": "OpenFacilitator",
+      "settlerEntries": 2,
+      "uniqueAddresses": 2,
+      "sharedWithOurs": 1,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "hbe1vdfs4eqvvazcv12muhhr6dekwrt9romxgplxlblp"
+      ],
+      "sourceOrigins": {
+        "x402scan": 2
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "openx402",
+      "name": "OpenX402",
+      "settlerEntries": 3,
+      "uniqueAddresses": 3,
+      "sharedWithOurs": 2,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "5xvht4fyds99yprfm4ueuhslxmbrpotfbtucqqm3odng"
+      ],
+      "sourceOrigins": {
+        "x402scan": 2,
+        "swader": 1
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "payAI",
+      "name": "PayAI",
+      "settlerEntries": 7,
+      "uniqueAddresses": 7,
+      "sharedWithOurs": 5,
+      "listOnly": 2,
+      "listOnlyAddresses": [
+        "2wkuplr9q6wxyppw8gr2nvwxkbuqm4ppjkkqfoxhdbg4",
+        "cjnftjvbhbjjd2b5eppmhrlx1elzpa8dwqggl727ekww"
+      ],
+      "sourceOrigins": {
+        "x402scan": 4,
+        "swader": 2,
+        "facilitator-supported": 1
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "polygon",
+      "name": "Polygon Facilitator",
+      "settlerEntries": 24,
+      "uniqueAddresses": 24,
+      "sharedWithOurs": 0,
+      "listOnly": 24,
+      "listOnlyAddresses": [
+        "0x0a8b10fe8bd3072351600adef4796f3f7af72ab0",
+        "0x11da3fe5ada6f5382ebe972f14c3585da4e65aea",
+        "0x135dfe729f9bbd7f88181e1b708d7506fd499140",
+        "0x153f3a70e4400c211d9b482b62ad721bb02f96f6",
+        "0x1e48ed59a502d0b324cdaf83362865b3ff49aba2",
+        "0x29df60c005506aa325d7179f6e09eb4b4875dade",
+        "0x3202643514d128ff0b4625d2682c0244cf58131c",
+        "0x42618f623ec19beff78de9dbbfb653bfeac05d09",
+        "0x5eab3d78264dab340340d6a37ff0836464ae5773",
+        "0x76fcb8ae3365a487e6ea235386c1cf3abadeda60",
+        "0x9523b120c75640469f1d16490da0388928229452",
+        "0x971b4079a618f72fa0f1792b07ed5923dfbf3500",
+        "0x99efc08bb42282716fb59d221792f5207f714c9d",
+        "0x9e281d4e26e1a4e7c27014e2ca8cee7f2d44fa52",
+        "0xa1dcbdc2c34577acd4a1152a98807b2f281a112e",
+        "0xafdbfacb5ed691bf0bcfa660901f299ce9775489",
+        "0xbe5115800247405f020197bf473ebfd085a2c635",
+        "0xd5dd012019c58882dd507a8b3fcbb7b62e9a24c3",
+        "0xdcb0ac359025dc0db1e22e6d33f404e5c92a1564",
+        "0xe5d4197efd5d03e3f30cbf11c0ff63eb95a0a656",
+        "0xf09a94831c18566781f70937f0996b96efe691c8",
+        "0xf744e153ef63f7eee4a58e0f13761d16c2125ee3",
+        "0xfac8edb989f1ba7f9dbb7a1233542d4e1fd6144f",
+        "0xfff23108338c218f895d75980e14688218d4e92a"
+      ],
+      "sourceOrigins": {
+        "swader": 24
+      },
+      "chains": [
+        "eip155:137"
+      ]
+    },
+    {
+      "id": "polymer",
+      "name": "Polymer",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 1,
+      "listOnly": 0,
+      "listOnlyAddresses": [],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "primer",
+      "name": "Primer",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x37dfb4033d5dd98fd335f24d0d42e8fe68d587d6"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "questflow",
+      "name": "Questflow",
+      "settlerEntries": 10,
+      "uniqueAddresses": 10,
+      "sharedWithOurs": 0,
+      "listOnly": 10,
+      "listOnlyAddresses": [
+        "0x4544b535938b67d2a410a98a7e3b0f8f68921ca7",
+        "0x4638bc811c93bf5e60deed32325e93505f681576",
+        "0x59e8014a3b884392fbb679fe461da07b18c1ff81",
+        "0x724efafb051f17ae824afcdf3c0368ae312da264",
+        "0x90da501fdbec74bb0549100967eb221fed79c99b",
+        "0xa9a54ef09fc8b86bc747cec6ef8d6e81c38c6180",
+        "0xce7819f0b0b871733c933d1f486533bab95ec47b",
+        "0xd7d91a42dfadd906c5b9ccde7226d28251e4cd0f",
+        "0xe6123e6b389751c5f7e9349f3d626b105c1fe618",
+        "0xf70e7cb30b132fab2a0a5e80d41861aa133ea21b"
+      ],
+      "sourceOrigins": {
+        "swader": 10
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "radius",
+      "name": "Radius x402 facilitator",
+      "settlerEntries": 25,
+      "uniqueAddresses": 25,
+      "sharedWithOurs": 0,
+      "listOnly": 25,
+      "listOnlyAddresses": [
+        "0x010ad01f0d6016e8e084b25fac5ae909344644f5",
+        "0x0155c441e514a7cbee6e628a417ac3ca0a5dd430",
+        "0x02c6d3d67617b6c70c16cd7fc2bc6e2b284d24ae",
+        "0x033e190a34b5036ed201187406f9a5bf1ed354d1",
+        "0x04f91a37f2f05d6faa8a8c9de76ffc4f5fd7b7f4",
+        "0x064a6d0df994e7944c6d15a297357619a72d25fe",
+        "0x080ea74f5a1281a373835d8507678796670c91df",
+        "0x09b22f80f6b7067e5afa21fbb70f8ca48c865d1e",
+        "0x1042591c9aecab0ecf68cc0421dd6dc6230fa559",
+        "0x12f2e4558c217401052cfacca78b85737df8f3fe",
+        "0x16a36c733fa280c191a08597339c11e2ebee1ef4",
+        "0x18a1fc067018c0cf3962a34aa61774828e6b1783",
+        "0x1923de1eaef24ab4eaf8ba49dc10688a27ad46a4",
+        "0x1974d3ed3b5098f365485f6363acffe3a43768d3",
+        "0x1b4bd62826c97ba0848fb03d91252752b1797632",
+        "0x1d5054c95e0b90d7f0a0dd42abeb3f52bb699480",
+        "0x1d79ae7526d4d519b64194c2bae7a64f8c2a0474",
+        "0x2273d509e8f959fc0f2af8bec09bf250e077a7e5",
+        "0x23f80cb3f0611b22ed6bf24f02ec99adb65ee556",
+        "0x240bf4253d6c92fa4760a601c0a9bba97f4c4acc",
+        "0x26ab448c77b9d08898f3edfe5dda69c6e062f266",
+        "0x2722c0ac494463054ca5a1f2d232e8ecc12dab03",
+        "0x2d41c11e57d34a65d70a0bf94fe45f52206b368c",
+        "0x331632942ecafd0a280c4b8506c66a3c27dd3dbf",
+        "0x38a349b984dfced5478e5ba741508e4a1791f18e"
+      ],
+      "sourceOrigins": {
+        "manual": 25
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "solvador",
+      "name": "Solvador",
+      "settlerEntries": 3,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0xc077c1a915a61021b16d1581067c828b7c76f8e7"
+      ],
+      "sourceOrigins": {
+        "manual": 3
+      },
+      "chains": [
+        "eip155:137",
+        "eip155:42161",
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "sperax",
+      "name": "Sperax x402 Facilitator",
+      "settlerEntries": 2,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x402bb1a2b614e4fba1a19b270fb8183fa7e18402"
+      ],
+      "sourceOrigins": {
+        "manual": 2
+      },
+      "chains": [
+        "eip155:42161",
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "thirdweb",
+      "name": "Thirdweb",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 1,
+      "listOnly": 0,
+      "listOnlyAddresses": [],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "three-ws",
+      "name": "three.ws",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "wwwugbqhrwf5rg89khubmrwevjnrh9k5kvm5p7t3www"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "ultravioletadao",
+      "name": "Ultravioleta DAO",
+      "settlerEntries": 2,
+      "uniqueAddresses": 2,
+      "sharedWithOurs": 1,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "f742c4vfflq9zrqyithoj5229zgtx2wqkcsfkgh2ethq"
+      ],
+      "sourceOrigins": {
+        "x402scan": 2
+      },
+      "chains": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "virtuals",
+      "name": "Virtuals Protocol",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x80735b3f7808e2e229ace880dbe85e80115631ca"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "x402fi",
+      "name": "x402Fi",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x79678f054624b50b6d2fb7b43d45c9402181abea"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:4663"
+      ]
+    },
+    {
+      "id": "x402jobs",
+      "name": "X402jobs",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "561oabzy81vxyybs1zhr1bvpier6nbfd6pgtxpshoz4p"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    },
+    {
+      "id": "x402rs",
+      "name": "X402rs",
+      "settlerEntries": 6,
+      "uniqueAddresses": 6,
+      "sharedWithOurs": 0,
+      "listOnly": 6,
+      "listOnlyAddresses": [
+        "0x0168f80e035ea68b191faf9bfc12778c87d92008",
+        "0x5e437bee4321db862ac57085ea5eb97199c0ccc5",
+        "0x76eee8f0acabd6b49f1cc4e9656a0c8892f3332e",
+        "0x97d38aa5de015245dcca76305b53abe6da25f6a5",
+        "0xc19829b32324f116ee7f80d193f99e445968499a",
+        "0xd8dfc729cbd05381647eb5540d756f4f8ad63eec"
+      ],
+      "sourceOrigins": {
+        "x402scan": 4,
+        "swader": 2
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "xecho",
+      "name": "xEcho",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x3be45f576696a2fd5a93c1330cd19f1607ab311d"
+      ],
+      "sourceOrigins": {
+        "x402scan": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "xpay",
+      "name": "X Pay",
+      "settlerEntries": 1,
+      "uniqueAddresses": 1,
+      "sharedWithOurs": 0,
+      "listOnly": 1,
+      "listOnlyAddresses": [
+        "0x589a2314a2e05f45e40c4823da3ba58d421db3d8"
+      ],
+      "sourceOrigins": {
+        "manual": 1
+      },
+      "chains": [
+        "eip155:8453"
+      ]
+    },
+    {
+      "id": "xynaptic",
+      "name": "Xynaptic Facilitator",
+      "settlerEntries": 4,
+      "uniqueAddresses": 2,
+      "sharedWithOurs": 0,
+      "listOnly": 2,
+      "listOnlyAddresses": [
+        "0xd940b3f4b70116c54d1ca0cb0d322b6888c843ca",
+        "2hjrxukyyrggjktvzc5hxss7zmdxzfzkhgvkyneyvqau"
+      ],
+      "sourceOrigins": {
+        "manual": 4
+      },
+      "chains": [
+        "eip155:137",
+        "eip155:42161",
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ]
+    }
+  ],
+  "note": "R681 measured 183 unique x402-list settler addresses against our committed 81-address map: 50 shared, 31 ours-only, 133 list-only. The 133 list-only addresses are the ones added to data/exclusions/facilitator-addresses.json with chain, source and 2026-12-20 read date; one carries x402-list's recorded origin facilitator-supported.",
+  "rerun": {
+    "source": "Every transfer's transaction sender (`tx.from`, the EIP-3009 submitter) is classified before any facilitator share is computed: `payee` when tx.from equals the USDC Transfer `to` (the payee relayed its own inflow; never facilitator-settled), `buyer` when tx.from equals the Transfer `from` (direct buyer send), `settler:<operator>` when tx.from is a sourced settler address whose recorded chain includes eip155:8453 in data/exclusions/facilitator-addresses.json, and `other` otherwise (unknown relayer or unresolved sender). The payTo identifies the seller and is not used to infer a facilitator.",
+    "map": {
+      "path": "data/exclusions/facilitator-addresses.json",
+      "version": 3,
+      "addresses": 214,
+      "operators": 49
+    },
+    "generatedAt": "2026-12-21T06:08:30.883Z",
+    "readOn": "2026-12-21",
+    "window": {
+      "fromBlock": 69363616,
+      "toBlock": 72387615,
+      "from": "2026-12-12T08:11:38.000Z",
+      "to": "2026-12-19T08:11:38.000Z",
+      "requestedDays": 7,
+      "days": 7,
+      "blocks": 3024000,
+      "searchedByTimestamp": false
+    },
+    "totals": {
+      "transfers7d": 217805,
+      "usdc": 15292.264576,
+      "atomic": "15292264576",
+      "addresses": 444,
+      "payers7d": 1470
+    },
+    "roleSplit": {
+      "buyer": {
+        "transfers7d": 867,
+        "usdc": 465.386256,
+        "shareOfTransfers": 0.003980624870870733,
+        "shareOfUsdc": 0.030432788661686312
+      },
+      "payee": {
+        "transfers7d": 30,
+        "usdc": 5089.04411,
+        "shareOfTransfers": 0.00013773788480521567,
+        "shareOfUsdc": 0.3327855128786388
+      },
+      "settler": {
+        "transfers7d": 214610,
+        "usdc": 5291.027754,
+        "shareOfTransfers": 0.985331,
+        "shareOfUsdc": 0.345994
+      },
+      "other": {
+        "transfers7d": 2298,
+        "usdc": 4446.806456,
+        "shareOfTransfers": 0.01055072197607952,
+        "shareOfUsdc": 0.29078796236490123
+      }
+    },
+    "byOperatorNonZero": [
+      {
+        "operator": "Coinbase",
+        "transfers7d": 205935,
+        "usdc": 4080.587184,
+        "shareOfSettledTransfersPct": 95.96,
+        "shareOfSettledUsdcPct": 77.12
+      },
+      {
+        "operator": "PayAI",
+        "transfers7d": 2735,
+        "usdc": 622.409701,
+        "shareOfSettledTransfersPct": 1.27,
+        "shareOfSettledUsdcPct": 11.76
+      },
+      {
+        "operator": "UltravioletaDAO",
+        "transfers7d": 5919,
+        "usdc": 587.948869,
+        "shareOfSettledTransfersPct": 2.76,
+        "shareOfSettledUsdcPct": 11.11
+      },
+      {
+        "operator": "OMNIGATE",
+        "transfers7d": 20,
+        "usdc": 0.072,
+        "shareOfSettledTransfersPct": 0.01,
+        "shareOfSettledUsdcPct": 0.0
+      },
+      {
+        "operator": "xEcho",
+        "transfers7d": 1,
+        "usdc": 0.01,
+        "shareOfSettledTransfersPct": 0.0,
+        "shareOfSettledUsdcPct": 0.0
+      }
+    ],
+    "comparisonWithPayeeExcluded": {
+      "x402stats30d": "70.6% / 24.6%",
+      "payeeTransfersExcluded": 30,
+      "payeeUsdcExcluded": 5089.04411,
+      "payeeShareOfUsdcPct": 33.28,
+      "denominatorTransfers": 217775,
+      "denominatorUsdc": 10203.220466,
+      "coinbaseShareOfTransfersPct": 94.56,
+      "coinbaseShareOfUsdcPct": 39.99,
+      "fluxaShareOfTransfersPct": 0.0,
+      "fluxaShareOfUsdcPct": 0.0,
+      "settledOnlyCoinbaseShareOfTransfersPct": 95.96,
+      "settledOnlyCoinbaseShareOfUsdcPct": 77.12,
+      "note": "With the 30 payee-submitted transfers ($5,089.04, 33.3% of scanned value) excluded, Coinbase is 94.56% of transfers / 39.99% of value and FluxA 0.00%, against x402stats' 70.6% / 24.6%; among facilitator-settled transfers Coinbase is 95.96% / 77.12% of value. The split still does not reproduce the 30-day whole-market snapshot and remains a single-source citation."
+    }
+  }
+}

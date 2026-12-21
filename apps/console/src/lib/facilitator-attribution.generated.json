@@ -1,9 +1,9 @@
 {
-  "schema": "paystage-facilitator-attribution/v2",
-  "generatedAt": "2026-12-20T00:20:08.545Z",
-  "readOn": "2026-12-20",
+  "schema": "paystage-facilitator-attribution/v3",
+  "generatedAt": "2026-12-21T06:08:30.883Z",
+  "readOn": "2026-12-21",
   "method": {
-    "attribution": "A transfer is attributed to a facilitator only when its transaction sender (`tx.from`, the EIP-3009 submitter) is one of the sourced settler addresses in data/exclusions/facilitator-addresses.json. The USDC Transfer `from` is the buyer/authoriser, not the facilitator: a transfer whose tx.from equals the Transfer `from` is `self-settled`, and every other transfer whose sender is not on the map is `unattributed`. The payTo identifies the seller and is not used to infer a facilitator.",
+    "attribution": "Every transfer's transaction sender (`tx.from`, the EIP-3009 submitter) is classified before any facilitator share is computed: `payee` when tx.from equals the USDC Transfer `to` (the payee relayed its own inflow; never facilitator-settled), `buyer` when tx.from equals the Transfer `from` (direct buyer send), `settler:<operator>` when tx.from is a sourced settler address whose recorded chain includes eip155:8453 in data/exclusions/facilitator-addresses.json, and `other` otherwise (unknown relayer or unresolved sender). The payTo identifies the seller and is not used to infer a facilitator.",
     "fetch": "One eth_getLogs filter per block chunk over USDC on Base, topics = [Transfer, null, OR-list of the committed seller payTo addresses]. No per-address requests, no paid indexer, no key. Chunks are at most 50,000 blocks; a failed chunk is retried, halved, and then recorded as uncovered with its reason. Every unique transfer transaction hash is then joined to its transaction sender with batched eth_getTransactionByHash (up to 500 per JSON-RPC batch); a hash that cannot be resolved is recorded as unresolved and counted unattributed, never guessed from the buyer.",
     "sellerSet": {
       "path": "apps/console/src/lib/payto-watchlist.generated.json",
@@ -54,8 +54,8 @@
   "facilitatorMap": {
     "path": "data/exclusions/facilitator-addresses.json",
     "schema": "paystage-facilitator-exclusions/v1",
-    "version": 2,
-    "readOn": "2026-12-19",
+    "version": 3,
+    "readOn": "2026-12-20",
     "operators": [
       "Meridian",
       "RelAI",
@@ -67,496 +67,1693 @@
       "Daydreams",
       "OpenX402",
       "Thirdweb",
-      "OpenFacilitator"
+      "OpenFacilitator",
+      "Radius x402 facilitator",
+      "X402rs",
+      "Heurist",
+      "Polygon Facilitator",
+      "Celo",
+      "AnySpend",
+      "AurraCloud",
+      "AgentData Facilitator",
+      "Cascade",
+      "Allotr Facilitator",
+      "Primer",
+      "xEcho",
+      "Sperax x402 Facilitator",
+      "Dexter",
+      "Questflow",
+      "OMNIGATE",
+      "X Pay",
+      "CodeNut",
+      "402104",
+      "KAMIYO",
+      "x402Fi",
+      "Agentgates",
+      "Virtuals Protocol",
+      "Brave",
+      "AurasPay Agentic Payments \u2014 checkout-specific settlement",
+      "Apiosk",
+      "Neuronto Payments",
+      "Solvador",
+      "Central City",
+      "Obol",
+      "Xynaptic Facilitator",
+      "Accrue",
+      "Mogami",
+      "X402jobs",
+      "Figment",
+      "BridgeNode",
+      "Bitrefill",
+      "three.ws"
     ],
-    "addresses": 81,
-    "note": "The ten facilitators x402stats lists plus RelAI (carried from the 2026-12-03 map) were read from x402-trust on 2026-12-19: 81 sourced settler addresses across 11 operators. Facilitators outside that source were not checked; their absence is an unverified gap, not a finding that they have no settlement addresses.",
+    "addresses": 214,
+    "note": "81 sourced settler addresses across 11 operators carried from the 2026-12-19 x402-trust map (chains read from the same x402-trust facilitator pages on 2026-12-21), plus the 133 x402-list settler addresses we did not hold, read 2026-12-20 from x402-list's facilitator details with each address's recorded origin. 132 of the 133 are recorded as x402scan, swader or manual; one PayAI address is recorded by x402-list as facilitator-supported and keeps that origin rather than being relabelled. Facilitators outside x402-trust and x402-list were not checked; their absence is an unverified gap, not a finding that they have no settlement addresses.",
     "entries": [
       {
         "operator": "Meridian",
         "address": "0x8e7769d440b3460b92159dd9c6d17302b036e2d6",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/meridian",
         "readOn": "2026-12-03"
       },
       {
         "operator": "Meridian",
         "address": "0x3210d7b21bfe1083c9dddbe17e8f947c9029a584",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/meridian",
         "readOn": "2026-12-03"
       },
       {
         "operator": "RelAI",
         "address": "0x1892f72fdb3a966b2ad8595aa5f7741ef72d6085",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/relai",
         "readOn": "2026-12-03"
       },
       {
         "operator": "FluxA",
         "address": "0xd2f74a14522d40e4a1d7fbb62aa97ce99fa1a7e5",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
         "operator": "FluxA",
         "address": "0x24d4f332d8e886fc005bb4a103bad21d9ebc2b7f",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
         "operator": "FluxA",
         "address": "0x7f72a02c682e908d46a5677fe937cdb612d94a3b",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
         "operator": "FluxA",
         "address": "0xaa0df01e4d11decf2ad2c459c81d3a495e4f1925",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
         "operator": "FluxA",
         "address": "0xb5d25e1fa0718bf3e1bf698f96791d4e93632ec8",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
         "operator": "FluxA",
         "address": "0xc67b555b4a9d340ed7c5d87743163c31a75f2254",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/fluxa",
         "readOn": "2026-12-03"
       },
       {
         "operator": "Coinbase",
         "address": "0x001ddabba5782ee48842318bd9ff4008647c8d9c",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x14fda13953fc30428938e6bf950d036e77214e52",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x2a89407a98a0732b7fd578c4e156b7166540eb5a",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x3a70788150c7645a21b95b7062ab1784d3cc2104",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x42dd53906b49c202e8e934b059dc019e04634b00",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x47d8b3c9717e976f31025089384f23900750a5f4",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x4c934c63c786157fefd990945b25ea60a0fb0205",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x4ffeffa616a1460570d1eb0390e264d45a199e91",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x552300992857834c0ad41c8e1a6934a5e4a2e4ca",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x59b7ebc67a3d627fabaf06768c818638452ae704",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x625d8a65134079f8faaac39a7947c73d93c6ac39",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x64cc42b1ce598e3abcfbb64df4688521ddbf1f0a",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x67b9ce703d9ce658d7c4ac3c289cea112fe662af",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x6831508455a716f987782a1ab41e204856055cc2",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x68a96f41ff1e9f2e7b591a931a4ad224e7c07863",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x68efafe862d89ce66dd3d7b07d5a3747a0871164",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x708e57b6650a9a741ab39cae1969ea1d2d10eca1",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x772003a2e9c2ccc8af956870a37a66f64f8cec38",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x7f6d822467df2a85f792d4508c5722ade96be056",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x88800e08e20b45c9b1f0480cf759b5bf2f05180c",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x8cda367232d78c067116e3260da881d2da8ffa39",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x8f5cb67b49555e614892b7233cfddebfb746e531",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x91d313853ad458addda56b35a7686e2f38ff3952",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x93f6601151ccb08f333ab4b1cccfb1e188c0be44",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x94701e1df9ae06642bf6027589b8e05dc7004813",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x97acce27d5069544480bde0f04d9f47d7422a016",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x9aae2b0d1b9dc55ac9bab9556f9a26cb64995fb9",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x9c09faa49c4235a09677159ff14f17498ac48738",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0x9fb2714af0a84816f5c6322884f2907e33946b88",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xa32ccda98ba7529705a059bd2d213da8de10d101",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xadd5585c776b9b0ea77e9309c1299a40442d820f",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xb87e1a2cc2b4643f2892768e80e41167f17c5860",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xca5e87f82b3fa093800e6ad67d621a427d79c70d",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xcbb10c30a9a72fae9232f41cbbd566a097b4e03a",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xce82eeec8e98e443ec34fda3c3e999cbe4cb6ac2",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xd7469bf02d221968ab9f0c8b9351f55f8668ac4f",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xdbdf3d8ed80f84c35d01c6c9f9271761bad90ba6",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xdc8fbad54bf5151405de488f45acd555517e0958",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xe72f0af4cf41356d433723547f1412ca27fbb1b8",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Coinbase",
         "address": "0xe74817f4cdc15844314812b2271276e64e890fae",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/coinbase",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0x03a3f7ce8e21e6f8d9fa14c67d8876b2470dc2f1",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0x25659315106580ce2a787ceec5efb2d347b539c9",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0x2daaef6f941de214bf7d6daf322bc6bc7406accb",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0x2fae4026a31f19183947f0a6045ef975ebfa9ca8",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0x489c40fc3c2a19ad8cb275b7dd6aa194e9219c4f",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0x675707bc7d03089f820c1b7d49f7480083e8f4df",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0x6ccf245c883f9f3c6caee0687aa61daf7bc96e32",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0x9df61a719ddae27c20a63a417271cc2c704654bd",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0xaf990eef9846b63d896056050fdc0b28bca9c24b",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0xb2bd29925cbbcea7628279c91945ca5b98bf371b",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0xb8f41cb13b1f213da1e94e1b742ec1323235c48f",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0xc6699d2aada6c36dfea5c248dd70f9cb0235cb63",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0xe299c486066739c4a31609e1268d93229632dd47",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0xe575fa51af90957d66fab6d63355f1ed021b887b",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "PayAI",
         "address": "0xf46833d4ac4f0f1405cc05c30edfd86770f721c9",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/payai",
         "readOn": "2026-12-19"
       },
       {
         "operator": "UltravioletaDAO",
         "address": "0x103040545ac5031a11e8c03dd11324c7333a13c7",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/ultravioletadao",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Polymer",
         "address": "0x66c40946b0dffd04be467e18309857307ecd37cb",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/polymer",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Daydreams",
         "address": "0x1363c7ff51ccce10258a7f7bddd63baab6aaf678",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/daydreams",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Daydreams",
         "address": "0x279e08f711182c79ba6d09669127a426228a4653",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/daydreams",
         "readOn": "2026-12-19"
       },
       {
         "operator": "OpenX402",
         "address": "0x97316fa4730bc7d3b295234f8e4d04a0a4c093e8",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/openx402",
         "readOn": "2026-12-19"
       },
       {
         "operator": "OpenX402",
         "address": "0x97db9b5291a218fc77198c285cefdc943ef74917",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/openx402",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0x052aaae3cad5c095850246f8ffb228354c56752a",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0x3a5ca1c6aa6576ae9c1c0e7fa2b4883346bc5aa0",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0x7e20b62bf36554b704774afb0fcc0ae8f899213b",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0x80c08de1a05df2bd633cf520754e40fde3c794d3",
+        "chain": [
+          "eip155:137",
+          "eip155:8453"
+        ],
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0x91ddea05f741b34b63a7548338c90fc152c8631f",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0xa1822b21202a24669eaf9277723d180cd6dae874",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0xaaca1ba9d2627cbc0739ba69890c30f95de046e4",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0xd88a9a58806b895ff06744082c6a20b9d7184b0f",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0xea52f2c6f6287f554f9b54c5417e1e431fe5710e",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "Thirdweb",
         "address": "0xec10243b54df1a71254f58873b389b7ecece89c2",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/thirdweb",
         "readOn": "2026-12-19"
       },
       {
         "operator": "OpenFacilitator",
         "address": "0x7c766f5fd9ab3dc09acad5ecfacc99c4781efe29",
+        "chain": "eip155:8453",
         "source": "https://x402-trust.com/facilitator/openfacilitator",
         "readOn": "2026-12-19"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x010ad01f0d6016e8e084b25fac5ae909344644f5",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x0155c441e514a7cbee6e628a417ac3ca0a5dd430",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "X402rs",
+        "address": "0x0168f80e035ea68b191faf9bfc12778c87d92008",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/x402rs",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0x021cc47adeca6673def958e324ca38023b80a5be",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x02c6d3d67617b6c70c16cd7fc2bc6e2b284d24ae",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x033e190a34b5036ed201187406f9a5bf1ed354d1",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x04f91a37f2f05d6faa8a8c9de76ffc4f5fd7b7f4",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x064a6d0df994e7944c6d15a297357619a72d25fe",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x080ea74f5a1281a373835d8507678796670c91df",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x09b22f80f6b7067e5afa21fbb70f8ca48c865d1e",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x0a8b10fe8bd3072351600adef4796f3f7af72ab0",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Celo",
+        "address": "0x0d74d5cefd2e7f24e623330ebe3d8d4cb45ffb48",
+        "chain": "eip155:42220",
+        "source": "https://x402-list.com/api/v1/facilitators/celo",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x1042591c9aecab0ecf68cc0421dd6dc6230fa559",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x11da3fe5ada6f5382ebe972f14c3585da4e65aea",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x12f2e4558c217401052cfacca78b85737df8f3fe",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x135dfe729f9bbd7f88181e1b708d7506fd499140",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x153f3a70e4400c211d9b482b62ad721bb02f96f6",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x16a36c733fa280c191a08597339c11e2ebee1ef4",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "AnySpend",
+        "address": "0x179761d9eed0f0d1599330cc94b0926e68ae87f1",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/anyspend",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x18a1fc067018c0cf3962a34aa61774828e6b1783",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x1923de1eaef24ab4eaf8ba49dc10688a27ad46a4",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x1974d3ed3b5098f365485f6363acffe3a43768d3",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x1b4bd62826c97ba0848fb03d91252752b1797632",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x1d5054c95e0b90d7f0a0dd42abeb3f52bb699480",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x1d79ae7526d4d519b64194c2bae7a64f8c2a0474",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x1e48ed59a502d0b324cdaf83362865b3ff49aba2",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0x1fc230ee3c13d0d520d49360a967dbd1555c8326",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "AurraCloud",
+        "address": "0x222c4367a2950f3b53af260e111fc3060b0983ff",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/aurracloud",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x2273d509e8f959fc0f2af8bec09bf250e077a7e5",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "AgentData Facilitator",
+        "address": "0x227a3a70e889023c437c49fb15d492b06cfa4986",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/agentdata",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x23f80cb3f0611b22ed6bf24f02ec99adb65ee556",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x240bf4253d6c92fa4760a601c0a9bba97f4c4acc",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x26ab448c77b9d08898f3edfe5dda69c6e062f266",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x2722c0ac494463054ca5a1f2d232e8ecc12dab03",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0x290d8b8edcafb25042725cb9e78bcac36b8865f8",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x29df60c005506aa325d7179f6e09eb4b4875dade",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Cascade",
+        "address": "0x2bb201f1bb056eb738718bd7a3ad1bef24b883bb",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/cascade",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Allotr Facilitator",
+        "address": "0x2cfa7fd8c516586f138bc769fc43ad444d801970",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/allotr",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x2d41c11e57d34a65d70a0bf94fe45f52206b368c",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x3202643514d128ff0b4625d2682c0244cf58131c",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x331632942ecafd0a280c4b8506c66a3c27dd3dbf",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Primer",
+        "address": "0x37dfb4033d5dd98fd335f24d0d42e8fe68d587d6",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/primer",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Radius x402 facilitator",
+        "address": "0x38a349b984dfced5478e5ba741508e4a1791f18e",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/radius",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "xEcho",
+        "address": "0x3be45f576696a2fd5a93c1330cd19f1607ab311d",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/xecho",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0x3f61093f61817b29d9556d3b092e67746af8cdfd",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Sperax x402 Facilitator",
+        "address": "0x402bb1a2b614e4fba1a19b270fb8183fa7e18402",
+        "chain": [
+          "eip155:42161",
+          "eip155:8453"
+        ],
+        "source": "https://x402-list.com/api/v1/facilitators/sperax",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Dexter",
+        "address": "0x402feee072d655b85e08f1751af9ddbcd249521f",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/dexter",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x42618f623ec19beff78de9dbbfb653bfeac05d09",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0x4544b535938b67d2a410a98a7e3b0f8f68921ca7",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0x4638bc811c93bf5e60deed32325e93505f681576",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0x48ab4b0af4ddc2f666a3fcc43666c793889787a3",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "OMNIGATE",
+        "address": "0x575856d41970615e0a7df3f76e4f7e5ec0d4e6b0",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/omnigate",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "X Pay",
+        "address": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/xpay",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0x59e8014a3b884392fbb679fe461da07b18c1ff81",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "X402rs",
+        "address": "0x5e437bee4321db862ac57085ea5eb97199c0ccc5",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/x402rs",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x5eab3d78264dab340340d6a37ff0836464ae5773",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0x612d72dc8402bba997c61aa82ce718ea23b2df5d",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "CodeNut",
+        "address": "0x65058cf664d0d07f68b663b0d4b4f12a5e331a38",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/codenut",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0x724efafb051f17ae824afcdf3c0368ae312da264",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "402104",
+        "address": "0x73b2b8df52fbe7c40fe78db52e3dffdd5db5ad07",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/402104",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "KAMIYO",
+        "address": "0x742d35cc6634c0532925a3b844bc9e7595f0bee4",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/kamiyo",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "X402rs",
+        "address": "0x76eee8f0acabd6b49f1cc4e9656a0c8892f3332e",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/x402rs",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x76fcb8ae3365a487e6ea235386c1cf3abadeda60",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "x402Fi",
+        "address": "0x79678f054624b50b6d2fb7b43d45c9402181abea",
+        "chain": "eip155:4663",
+        "source": "https://x402-list.com/api/v1/facilitators/x402fi",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Agentgates",
+        "address": "0x7bc5ccd04564cdb5350e9d65492b411c6d256e7d",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/agentgates",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Virtuals Protocol",
+        "address": "0x80735b3f7808e2e229ace880dbe85e80115631ca",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/virtuals",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Brave",
+        "address": "0x82732c476121d9bd71b638dc0153397ad822e5a1",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/brave",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "AurasPay Agentic Payments \u2014 checkout-specific settlement",
+        "address": "0x85282b9775cd68d2c36622963fb3bdc28047880c",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/auraspay",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "CodeNut",
+        "address": "0x87af99356d774312b73018b3b6562e1ae0e018c9",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/codenut",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "CodeNut",
+        "address": "0x88e13d4c764a6c840ce722a0a3765f55a85b327e",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/codenut",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "CodeNut",
+        "address": "0x8d8fa42584a727488eeb0e29405ad794a105bb9b",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/codenut",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0x90d5e567017f6c696f1916f4365dd79985fce50f",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0x90da501fdbec74bb0549100967eb221fed79c99b",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x9523b120c75640469f1d16490da0388928229452",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x971b4079a618f72fa0f1792b07ed5923dfbf3500",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "X402rs",
+        "address": "0x97d38aa5de015245dcca76305b53abe6da25f6a5",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/x402rs",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x99efc08bb42282716fb59d221792f5207f714c9d",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0x9e281d4e26e1a4e7c27014e2ca8cee7f2d44fa52",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Apiosk",
+        "address": "0xa039e3deb5ca71e41905f90491fc5d016ce23b79",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/apiosk",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xa1dcbdc2c34577acd4a1152a98807b2f281a112e",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0xa9a54ef09fc8b86bc747cec6ef8d6e81c38c6180",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xafdbfacb5ed691bf0bcfa660901f299ce9775489",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0xb578b7db22581507d62bdbeb85e06acd1be09e11",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Neuronto Payments",
+        "address": "0xb648c75bc8303062bd4a6311808827e08a52c61d",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/neuronto-payments",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "AurraCloud",
+        "address": "0xb70c4fe126de09bd292fe3d1e40c6d264ca6a52a",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/aurracloud",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "AurasPay Agentic Payments \u2014 checkout-specific settlement",
+        "address": "0xbccc36f3cf8f3c8c90fab1a513284dceedbfd919",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/auraspay",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xbe5115800247405f020197bf473ebfd085a2c635",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Solvador",
+        "address": "0xc077c1a915a61021b16d1581067c828b7c76f8e7",
+        "chain": [
+          "eip155:137",
+          "eip155:42161",
+          "eip155:8453"
+        ],
+        "source": "https://x402-list.com/api/v1/facilitators/solvador",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "X402rs",
+        "address": "0xc19829b32324f116ee7f80d193f99e445968499a",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/x402rs",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Central City",
+        "address": "0xc8d6bac2ff7182d22c4f316bfff9f713261a6cec",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/central-city",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0xce7819f0b0b871733c933d1f486533bab95ec47b",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "AurraCloud",
+        "address": "0xd348e724e0ef36291a28dfeccf692399b0e179f8",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/aurracloud",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xd5dd012019c58882dd507a8b3fcbb7b62e9a24c3",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Obol",
+        "address": "0xd744494e28b01073514ebc89987b305001ed257a",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/obol",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0xd7d91a42dfadd906c5b9ccde7226d28251e4cd0f",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "X402rs",
+        "address": "0xd8dfc729cbd05381647eb5540d756f4f8ad63eec",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/x402rs",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Xynaptic Facilitator",
+        "address": "0xd940b3f4b70116c54d1ca0cb0d322b6888c843ca",
+        "chain": [
+          "eip155:137",
+          "eip155:42161",
+          "eip155:8453"
+        ],
+        "source": "https://x402-list.com/api/v1/facilitators/xynaptic",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Heurist",
+        "address": "0xd97c12726dcf994797c981d31cfb243d231189fb",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/heurist",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xdcb0ac359025dc0db1e22e6d33f404e5c92a1564",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xe5d4197efd5d03e3f30cbf11c0ff63eb95a0a656",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0xe6123e6b389751c5f7e9349f3d626b105c1fe618",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Accrue",
+        "address": "0xea55e489a825319fad7a537f31d661d391696cc4",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/accrue",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xf09a94831c18566781f70937f0996b96efe691c8",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Questflow",
+        "address": "0xf70e7cb30b132fab2a0a5e80d41861aa133ea21b",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/questflow",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xf744e153ef63f7eee4a58e0f13761d16c2125ee3",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xfac8edb989f1ba7f9dbb7a1233542d4e1fd6144f",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Mogami",
+        "address": "0xfe0920a0a7f0f8a1ec689146c30c3bbef439bf8a",
+        "chain": "eip155:8453",
+        "source": "https://x402-list.com/api/v1/facilitators/mogami",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Polygon Facilitator",
+        "address": "0xfff23108338c218f895d75980e14688218d4e92a",
+        "chain": "eip155:137",
+        "source": "https://x402-list.com/api/v1/facilitators/polygon",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Xynaptic Facilitator",
+        "address": "2hjRxUkyYRGGjKTVZc5hxss7ZmdXZfZKHgvKYneyVQaU",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/xynaptic",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "PayAI",
+        "address": "2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/payAI",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "X402jobs",
+        "address": "561oabzy81vXYYbs1ZHR1bvpiEr6Nbfd6PGTxPshoz4p",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/x402jobs",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "OpenX402",
+        "address": "5xvht4fYDs99yprfm4UeuHSLxMBRpotfBtUCQqM3oDNG",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/openx402",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Cascade",
+        "address": "7NetKx8TuRMBpqYFKZCVetkNuvWCPTrgekmGrsJwTmfN",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/cascade",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "AurraCloud",
+        "address": "8x8CzkTHTYkW18frrTR7HdCV6fsjenvcykJAXWvoPQW",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/aurracloud",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Figment",
+        "address": "93syNmtT1tTd5ZtPwHqzGf6CM7fKhMmArpv4AM4FtyNX",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/figment-facilitator",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Coinbase",
+        "address": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/coinbase",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Coinbase",
+        "address": "BFK9TLC3edb13K6v4YyH3DwPb5DSUpkWvb7XnqCL9b4F",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/coinbase",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "BridgeNode",
+        "address": "BHMDv3ri3LBEZjEzJgDZeUiguVX7LmsCstTXbM3dL8rN",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/bridgenode",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "PayAI",
+        "address": "CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/payAI",
+        "sourceOrigin": "facilitator-supported",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Coinbase",
+        "address": "D6ZhtNQ5nT9ZnTHUbqXZsTx5MH2rPFiBBggX4hY1WePM",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/coinbase",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Agentgates",
+        "address": "DCz4pNVtZWEMFis9Bg2cbRoqRSRPCNtRD7BoSJSDDxNd",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/agentgates",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Dexter",
+        "address": "DeXterR2kQm8AvRHnNPatWkE46TfAcMeBDjb6FySoAb8",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/dexter",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Dexter",
+        "address": "DEXVS3su4dZQWTvvPnLDJLRK1CeeKG6K3QqdzthgAkNV",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/dexter",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Daydreams",
+        "address": "DuQ4jFMmVABWGxabYHFkGzdyeJgS1hp4wrRuCtsJgT9a",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/daydreams",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "UltravioletaDAO",
+        "address": "F742C4VfFLQ9zRQyithoj5229ZgtX2WqKCSFKgH2EThq",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/ultravioletadao",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Coinbase",
+        "address": "GVJJ7rdGiXr5xaYbRwRbjfaJL7fmwRygFi1H6aGqDveb",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/coinbase",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "OpenFacilitator",
+        "address": "Hbe1vdFs4EQVVAzcV12muHhr6DEKwrT9roMXGPLxLBLP",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/openfacilitator",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Coinbase",
+        "address": "Hc3sdEAsCGQcpgfivywog9uwtk8gUBUZgsxdME1EJy88",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/coinbase",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "CodeNut",
+        "address": "HsozMJWWHNADoZRmhDGKzua6XW6NNfNDdQ4CkE9i5wHt",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/codenut",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Coinbase",
+        "address": "L54zkaPQFeTn1UsEqieEXBqWrPShiaZEPD7mS5WXfQg",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/coinbase",
+        "sourceOrigin": "swader",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Bitrefill",
+        "address": "PcTZWki36z5Y82TAATKK48XUdfsgmS5oLkw2Ta7vWyK",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/bitrefill",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "three.ws",
+        "address": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/three-ws",
+        "sourceOrigin": "x402scan",
+        "readOn": "2026-12-20"
+      },
+      {
+        "operator": "Accrue",
+        "address": "WzMaL78srutrF6CsxEkWuhMaDF5HZA6jNRaEPengqpb",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "source": "https://x402-list.com/api/v1/facilitators/accrue",
+        "sourceOrigin": "manual",
+        "readOn": "2026-12-20"
       }
     ]
   },
@@ -590,8 +1787,120 @@
       "atomic": "587948869"
     },
     {
+      "operator": "OMNIGATE",
+      "addresses": 1,
+      "transfers7d": 20,
+      "usdc": 0.072,
+      "atomic": "72000"
+    },
+    {
+      "operator": "xEcho",
+      "addresses": 1,
+      "transfers7d": 1,
+      "usdc": 0.01,
+      "atomic": "10000"
+    },
+    {
+      "operator": "402104",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Accrue",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "AgentData Facilitator",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Agentgates",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Allotr Facilitator",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "AnySpend",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Apiosk",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "AurasPay Agentic Payments \u2014 checkout-specific settlement",
+      "addresses": 2,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "AurraCloud",
+      "addresses": 3,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Brave",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Cascade",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Central City",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "CodeNut",
+      "addresses": 4,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
       "operator": "Daydreams",
       "addresses": 2,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Dexter",
+      "addresses": 1,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -604,8 +1913,43 @@
       "atomic": "0"
     },
     {
+      "operator": "Heurist",
+      "addresses": 9,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "KAMIYO",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
       "operator": "Meridian",
       "addresses": 2,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Mogami",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Neuronto Payments",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Obol",
+      "addresses": 1,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -632,7 +1976,42 @@
       "atomic": "0"
     },
     {
+      "operator": "Primer",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Questflow",
+      "addresses": 10,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Radius x402 facilitator",
+      "addresses": 25,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
       "operator": "RelAI",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Solvador",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Sperax x402 Facilitator",
       "addresses": 1,
       "transfers7d": 0,
       "usdc": 0,
@@ -644,68 +2023,538 @@
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
+    },
+    {
+      "operator": "Virtuals Protocol",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "X Pay",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "X402rs",
+      "addresses": 6,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    },
+    {
+      "operator": "Xynaptic Facilitator",
+      "addresses": 1,
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0"
+    }
+  ],
+  "roleSplit": [
+    {
+      "role": "buyer",
+      "transfers7d": 867,
+      "usdc": 465.386256,
+      "atomic": "465386256",
+      "shareOfTransfers": 0.003980624870870733,
+      "shareOfUsdc": 0.030432788661686312
+    },
+    {
+      "role": "payee",
+      "transfers7d": 30,
+      "usdc": 5089.04411,
+      "atomic": "5089044110",
+      "shareOfTransfers": 0.00013773788480521567,
+      "shareOfUsdc": 0.3327855128786388
+    },
+    {
+      "role": "settler:Coinbase",
+      "transfers7d": 205935,
+      "usdc": 4080.587184,
+      "atomic": "4080587184",
+      "shareOfTransfers": 0.945501710245403,
+      "shareOfUsdc": 0.2668399545221156
+    },
+    {
+      "role": "settler:PayAI",
+      "transfers7d": 2735,
+      "usdc": 622.409701,
+      "atomic": "622409701",
+      "shareOfTransfers": 0.012557103831408829,
+      "shareOfUsdc": 0.040700950333858524
+    },
+    {
+      "role": "settler:UltravioletaDAO",
+      "transfers7d": 5919,
+      "usdc": 587.948869,
+      "atomic": "587948869",
+      "shareOfTransfers": 0.027175684672069052,
+      "shareOfUsdc": 0.03844746905064272
+    },
+    {
+      "role": "settler:OMNIGATE",
+      "transfers7d": 20,
+      "usdc": 0.072,
+      "atomic": "72000",
+      "shareOfTransfers": 9.182525653681045e-05,
+      "shareOfUsdc": 4.708262771819832e-06
+    },
+    {
+      "role": "settler:xEcho",
+      "transfers7d": 1,
+      "usdc": 0.01,
+      "atomic": "10000",
+      "shareOfTransfers": 4.591262826840523e-06,
+      "shareOfUsdc": 6.539253849749768e-07
+    },
+    {
+      "role": "settler:402104",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Accrue",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:AgentData Facilitator",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Agentgates",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Allotr Facilitator",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:AnySpend",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Apiosk",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:AurasPay Agentic Payments \u2014 checkout-specific settlement",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:AurraCloud",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Brave",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Cascade",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Central City",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:CodeNut",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Daydreams",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Dexter",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:FluxA",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Heurist",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:KAMIYO",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Meridian",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Mogami",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Neuronto Payments",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Obol",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:OpenFacilitator",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:OpenX402",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Polymer",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Primer",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Questflow",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Radius x402 facilitator",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:RelAI",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Solvador",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Sperax x402 Facilitator",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Thirdweb",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Virtuals Protocol",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:X Pay",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:X402rs",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "settler:Xynaptic Facilitator",
+      "transfers7d": 0,
+      "usdc": 0,
+      "atomic": "0",
+      "shareOfTransfers": 0,
+      "shareOfUsdc": 0
+    },
+    {
+      "role": "other",
+      "transfers7d": 2298,
+      "usdc": 4446.806456,
+      "atomic": "4446806456",
+      "shareOfTransfers": 0.01055072197607952,
+      "shareOfUsdc": 0.29078796236490123
     }
   ],
   "selfSettled": {
-    "label": "self-settled — transaction sender is the buyer (USDC Transfer from)",
-    "transfers7d": 868,
-    "usdc": 514.386256,
-    "atomic": "514386256",
-    "shareOfTransfers": 0.003985216133697574,
-    "shareOfUsdc": 0.033637023048063694
+    "label": "buyer \u2014 transaction sender is the buyer (USDC Transfer from)",
+    "transfers7d": 867,
+    "usdc": 465.386256,
+    "atomic": "465386256",
+    "shareOfTransfers": 0.003980624870870733,
+    "shareOfUsdc": 0.030432788661686312
+  },
+  "payee": {
+    "label": "payee \u2014 transaction sender is the payee (USDC Transfer to)",
+    "transfers7d": 30,
+    "usdc": 5089.04411,
+    "atomic": "5089044110",
+    "shareOfTransfers": 0.00013773788480521567,
+    "shareOfUsdc": 0.3327855128786388
   },
   "unattributed": {
-    "label": "unattributed — transaction sender not on the facilitator map",
-    "transfers7d": 2348,
-    "usdc": 9486.932566,
-    "atomic": "9486932566",
-    "shareOfTransfers": 0.010780285117421547,
-    "shareOfUsdc": 0.6203746030453194
+    "label": "other \u2014 transaction sender is neither buyer, payee, nor on the facilitator map",
+    "transfers7d": 2298,
+    "usdc": 4446.806456,
+    "atomic": "4446806456",
+    "shareOfTransfers": 0.01055072197607952,
+    "shareOfUsdc": 0.29078796236490123
   },
   "coverage": {
     "sellerAddresses": 444,
-    "facilitatorAddresses": 81,
-    "facilitatorOperators": 11,
+    "facilitatorAddresses": 163,
+    "facilitatorOperators": 41,
     "transactionSendersResolved": 217805,
     "transactionSendersMissing": 0,
-    "attributedShareOfTransfers": 0.9852344987488809,
-    "attributedShareOfUsdc": 0.3459883739066169,
-    "selfSettledShareOfTransfers": 0.003985216133697574,
-    "selfSettledShareOfUsdc": 0.033637023048063694,
+    "attributedShareOfTransfers": 0.9853309152682446,
+    "attributedShareOfUsdc": 0.3459937360947737,
+    "selfSettledShareOfTransfers": 0.003980624870870733,
+    "selfSettledShareOfUsdc": 0.030432788661686312,
+    "payeeShareOfTransfers": 0.00013773788480521567,
+    "payeeShareOfUsdc": 0.3327855128786388,
     "floorNotCensus": true,
     "sellerSet": "apps/console/src/lib/payto-watchlist.generated.json",
     "sellerSetAddresses": 805,
     "facilitatorMap": "data/exclusions/facilitator-addresses.json",
     "limits": [
       "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-      "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
-      "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
-      "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
+      "The facilitator map is 214 chain-tagged sourced settler addresses across 49 operators, read 2026-12-19 (81 from x402-trust) and 2026-12-20 (133 added from x402-list); a map entry counts on this Base scan only when its recorded chain includes eip155:8453, and operators or unpublished settler addresses outside it land in the other remainder.",
+      "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay other.",
+      "A transfer whose transaction sender equals the USDC Transfer `from` is classified buyer (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
+      "A transfer whose transaction sender equals the USDC Transfer `to` is classified payee (the payee relayed its own inflow, e.g. EIP-3009 transferWithAuthorization); it is never counted as facilitator-settled.",
       "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",
       "Reorgs, failed chunks and unresolved transaction-sender lookups are bounded by the recorded head and named as gaps; nothing is filled in from another source."
     ]
   },
   "publication": {
     "lines": [
-      "Volume scanned: 217,805 USDC transfers ($15,292.26) to 805 known seller payTo addresses in Base blocks 69,363,616–72,387,615.",
+      "Volume scanned: 217,805 USDC transfers ($15,292.26) to 805 known seller payTo addresses in Base blocks 69,363,616\u201372,387,615.",
       "Coinbase: 205,935 transfers, $4,080.59 (40 settler addresses on the map).",
       "PayAI: 2,735 transfers, $622.41 (15 settler addresses on the map).",
       "UltravioletaDAO: 5,919 transfers, $587.95 (1 settler address on the map).",
+      "OMNIGATE: 20 transfers, $0.07 (1 settler address on the map).",
+      "xEcho: 1 transfers, $0.01 (1 settler address on the map).",
+      "402104: 0 transfers, $0.00 (1 settler address on the map).",
+      "Accrue: 0 transfers, $0.00 (1 settler address on the map).",
+      "AgentData Facilitator: 0 transfers, $0.00 (1 settler address on the map).",
+      "Agentgates: 0 transfers, $0.00 (1 settler address on the map).",
+      "Allotr Facilitator: 0 transfers, $0.00 (1 settler address on the map).",
+      "AnySpend: 0 transfers, $0.00 (1 settler address on the map).",
+      "Apiosk: 0 transfers, $0.00 (1 settler address on the map).",
+      "AurasPay Agentic Payments \u2014 checkout-specific settlement: 0 transfers, $0.00 (2 settler addresses on the map).",
+      "AurraCloud: 0 transfers, $0.00 (3 settler addresses on the map).",
+      "Brave: 0 transfers, $0.00 (1 settler address on the map).",
+      "Cascade: 0 transfers, $0.00 (1 settler address on the map).",
+      "Central City: 0 transfers, $0.00 (1 settler address on the map).",
+      "CodeNut: 0 transfers, $0.00 (4 settler addresses on the map).",
       "Daydreams: 0 transfers, $0.00 (2 settler addresses on the map).",
+      "Dexter: 0 transfers, $0.00 (1 settler address on the map).",
       "FluxA: 0 transfers, $0.00 (6 settler addresses on the map).",
+      "Heurist: 0 transfers, $0.00 (9 settler addresses on the map).",
+      "KAMIYO: 0 transfers, $0.00 (1 settler address on the map).",
       "Meridian: 0 transfers, $0.00 (2 settler addresses on the map).",
+      "Mogami: 0 transfers, $0.00 (1 settler address on the map).",
+      "Neuronto Payments: 0 transfers, $0.00 (1 settler address on the map).",
+      "Obol: 0 transfers, $0.00 (1 settler address on the map).",
       "OpenFacilitator: 0 transfers, $0.00 (1 settler address on the map).",
       "OpenX402: 0 transfers, $0.00 (2 settler addresses on the map).",
       "Polymer: 0 transfers, $0.00 (1 settler address on the map).",
+      "Primer: 0 transfers, $0.00 (1 settler address on the map).",
+      "Questflow: 0 transfers, $0.00 (10 settler addresses on the map).",
+      "Radius x402 facilitator: 0 transfers, $0.00 (25 settler addresses on the map).",
       "RelAI: 0 transfers, $0.00 (1 settler address on the map).",
+      "Solvador: 0 transfers, $0.00 (1 settler address on the map).",
+      "Sperax x402 Facilitator: 0 transfers, $0.00 (1 settler address on the map).",
       "Thirdweb: 0 transfers, $0.00 (10 settler addresses on the map).",
-      "Self-settled — self-settled — transaction sender is the buyer (USDC Transfer from): 868 transfers, $514.39 (0.4% of transfers, 3.4% of value). The buyer sent the transfer directly, so no facilitator is visible on it.",
-      "Remainder — unattributed — transaction sender not on the facilitator map: 2,348 transfers, $9,486.93 (1.1% of transfers, 62.0% of value). It is named, not dropped.",
-      "Coverage: the map (81 settler addresses, 11 operators, read 2026-12-19) could address 98.5% of scanned transfers through the transaction sender (`tx.from`, the EIP-3009 submitter), and 0.4% are self-settled (tx.from = buyer). That is a floor on facilitator attribution, not a census — the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as unattributed.",
+      "Virtuals Protocol: 0 transfers, $0.00 (1 settler address on the map).",
+      "X Pay: 0 transfers, $0.00 (1 settler address on the map).",
+      "X402rs: 0 transfers, $0.00 (6 settler addresses on the map).",
+      "Xynaptic Facilitator: 0 transfers, $0.00 (1 settler address on the map).",
+      "Role split (classified before any facilitator share is computed):",
+      "  buyer: 867 transfers, $465.39 (0.4% of transfers, 3.0% of value).",
+      "  payee: 30 transfers, $5,089.04 (0.0% of transfers, 33.3% of value).",
+      "  settler:Coinbase: 205,935 transfers, $4,080.59 (94.6% of transfers, 26.7% of value).",
+      "  settler:PayAI: 2,735 transfers, $622.41 (1.3% of transfers, 4.1% of value).",
+      "  settler:UltravioletaDAO: 5,919 transfers, $587.95 (2.7% of transfers, 3.8% of value).",
+      "  settler:OMNIGATE: 20 transfers, $0.07 (0.0% of transfers, 0.0% of value).",
+      "  settler:xEcho: 1 transfers, $0.01 (0.0% of transfers, 0.0% of value).",
+      "  settler:402104: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Accrue: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:AgentData Facilitator: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Agentgates: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Allotr Facilitator: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:AnySpend: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Apiosk: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:AurasPay Agentic Payments \u2014 checkout-specific settlement: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:AurraCloud: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Brave: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Cascade: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Central City: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:CodeNut: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Daydreams: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Dexter: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:FluxA: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Heurist: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:KAMIYO: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Meridian: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Mogami: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Neuronto Payments: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Obol: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:OpenFacilitator: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:OpenX402: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Polymer: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Primer: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Questflow: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Radius x402 facilitator: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:RelAI: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Solvador: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Sperax x402 Facilitator: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Thirdweb: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Virtuals Protocol: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:X Pay: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:X402rs: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  settler:Xynaptic Facilitator: 0 transfers, $0.00 (0.0% of transfers, 0.0% of value).",
+      "  other: 2,298 transfers, $4,446.81 (1.1% of transfers, 29.1% of value).",
+      "Self-settled \u2014 buyer \u2014 transaction sender is the buyer (USDC Transfer from): 867 transfers, $465.39 (0.4% of transfers, 3.0% of value). The buyer sent the transfer directly, so no facilitator is visible on it.",
+      "Payee-submitted \u2014 payee \u2014 transaction sender is the payee (USDC Transfer to): 30 transfers, $5,089.04 (0.0% of transfers, 33.3% of value). The payee relayed its own inflow, so it is never counted as facilitator-settled.",
+      "Other \u2014 other \u2014 transaction sender is neither buyer, payee, nor on the facilitator map: 2,298 transfers, $4,446.81 (1.1% of transfers, 29.1% of value). It is named, not dropped.",
+      "Coverage: the map (163 Base settler addresses, 41 operators, read 2026-12-20) could address 98.5% of scanned transfers through the transaction sender (`tx.from`, the EIP-3009 submitter); 0.4% are buyer-submitted and 0.0% are payee-submitted. That is a floor on facilitator attribution, not a census \u2014 the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as other.",
       "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-      "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
-      "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
-      "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
+      "The facilitator map is 214 chain-tagged sourced settler addresses across 49 operators, read 2026-12-19 (81 from x402-trust) and 2026-12-20 (133 added from x402-list); a map entry counts on this Base scan only when its recorded chain includes eip155:8453, and operators or unpublished settler addresses outside it land in the other remainder.",
+      "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay other.",
+      "A transfer whose transaction sender equals the USDC Transfer `from` is classified buyer (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
+      "A transfer whose transaction sender equals the USDC Transfer `to` is classified payee (the payee relayed its own inflow, e.g. EIP-3009 transferWithAuthorization); it is never counted as facilitator-settled.",
       "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",
       "Reorgs, failed chunks and unresolved transaction-sender lookups are bounded by the recorded head and named as gaps; nothing is filled in from another source."
     ]

@@ -6,7 +6,7 @@
     "publishedOn": "2026-12-17",
     "event": {
       "title": "x402 {payload} North America 2027",
-      "dates": "February 8–9, 2027",
+      "dates": "February 8\u20139, 2027",
       "startDate": "2027-02-08",
       "endDate": "2027-02-09",
       "location": "San Francisco",
@@ -38,7 +38,7 @@
       "avgPaymentUsd": 0.23669199538156027,
       "top10VolumeShare": 0.8944205443698936
     },
-    "organicRule": "organic = ≥$100 revenue over 30 days, ≥3 distinct buyer wallets, average payment ≥$0.001, and the wallet is not a known facilitator settlement address (Meridian, RelAI, FluxA); x402stats labels this filter a heuristic that can overcount organic",
+    "organicRule": "organic = \u2265$100 revenue over 30 days, \u22653 distinct buyer wallets, average payment \u2265$0.001, and the wallet is not a known facilitator settlement address (Meridian, RelAI, FluxA); x402stats labels this filter a heuristic that can overcount organic",
     "unitNote": "x402stats counts seller wallets; our observatory series counts provider hostnames. The two populations are different units and are not comparable.",
     "fields": {
       "windowDays": "snapshot.windowDays",
@@ -80,7 +80,7 @@
         "note": "cheapest advertised call per seller as listed; population is the priced sellers in this capture, not the full directory"
       },
       "definitions": {
-        "transfers": "USDC received by the payout address on Base over 7 days — the source's own income definition, `https://logicnodes.io/observatory`, read 2026-12-12; the event and chain of `transfers7d` are not documented by the source; not an x402 call count",
+        "transfers": "USDC received by the payout address on Base over 7 days \u2014 the source's own income definition, `https://logicnodes.io/observatory`, read 2026-12-12; the event and chain of `transfers7d` are not documented by the source; not an x402 call count",
         "income": "per payout address; shared addresses excluded from the count"
       },
       "transfers7dReproduction": {
@@ -123,7 +123,7 @@
         "split": "EVM $370,403 on 3,827 hosts + Solana $28 on 111 hosts + null payee $609,744 on 815 hosts + not in the sweep $8,072 on 1,047 hosts",
         "sweep": "docs/state/host-sweep-2026-12-14.json",
         "sweepAt": "2026-12-14T14:23:47.017Z",
-        "note": "payee map is from 2026-12-14; income is the capture day — an unmapped host is a coverage gap, not a payee seen earliest today"
+        "note": "payee map is from 2026-12-14; income is the capture day \u2014 an unmapped host is a coverage gap, not a payee seen earliest today"
       },
       "snapshot": "docs/state/market-snapshots/2026-12-16-6c0ebf9404b8b7a0.json.gz",
       "snapshotSha256": "6c0ebf9404b8b7a0",
@@ -174,7 +174,7 @@
     ],
     "method": "R380 rule: a host on one of the 13 multi-tenant suffixes is its own operator tenant; every other host collapses to its registrable domain under the full Public Suffix List (ICANN + PRIVATE). Payee join on the 2026-12-14 host sweep payTo (then the 2026-12-06 sweep for hosts missing there). workers.dev accounts are the label before workers.dev.",
     "caveats": "The zero address is included in the 2,260 distinct non-empty payTo strings. Only workers.dev collapses to an account; other platform suffixes remain host-level.",
-    "line": "4,367 operator tenants · 1,295 on workers.dev across 433 accounts · 3,170 joined to a payee (2,260 distinct)"
+    "line": "4,367 operator tenants \u00b7 1,295 on workers.dev across 433 accounts \u00b7 3,170 joined to a payee (2,260 distinct)"
   },
   "mapCoverage": {
     "research": "R449",
@@ -217,7 +217,7 @@
       },
       "zeroAddress": {
         "address": "0x0000000000000000000000000000000000000000",
-        "label": "0x0 — not a seller",
+        "label": "0x0 \u2014 not a seller",
         "transfers": 94,
         "usd": 659660.86,
         "excludedFromValue": true,
@@ -227,7 +227,7 @@
         ]
       }
     },
-    "note": "The value jump is one address: the zero address 0x0000…0000 — 94 transfers, $659,660.86. Excluding it the extended value is $259.19. The 1,588 beyond are payTo values from the 2026-12-14 sweep, not new sellers; one Base hour only."
+    "note": "The value jump is one address: the zero address 0x0000\u20260000 \u2014 94 transfers, $659,660.86. Excluding it the extended value is $259.19. The 1,588 beyond are payTo values from the 2026-12-14 sweep, not new sellers; one Base hour only."
   },
   "parity": {
     "research": "R491",
@@ -252,7 +252,7 @@
       "volumeUsd": 41110,
       "buyers": 7997
     },
-    "note": "x402scan /all header is a 1-day total; on the same day x402scan and x402stats agree on transactions (93.6%), sellers (97.6%) and volume (81.3%), while buyers differ (57.7%). The ~60× gap against x402stats' 30-day raw ($2,114,080 / $33,408 = 63.3×) is the 30-day vs 1-day window, not a population gap. x402scan total_amount is micro-USDC; its window ends at the latest synced block (10:56Z), not midnight."
+    "note": "x402scan /all header is a 1-day total; on the same day x402scan and x402stats agree on transactions (93.6%), sellers (97.6%) and volume (81.3%), while buyers differ (57.7%). The ~60\u00d7 gap against x402stats' 30-day raw ($2,114,080 / $33,408 = 63.3\u00d7) is the 30-day vs 1-day window, not a population gap. x402scan total_amount is micro-USDC; its window ends at the latest synced block (10:56Z), not midnight."
   },
   "facilitators": {
     "research": "R492",
@@ -316,54 +316,111 @@
     },
     "ourAttribution": {
       "sourceFile": "apps/console/src/lib/facilitator-attribution.generated.json",
-      "readOn": "2026-12-20",
-      "window": "7 days 2026-12-12T08:11:38Z → 2026-12-19T08:11:38Z",
+      "readOn": "2026-12-21",
+      "window": "7 days 2026-12-12T08:11:38Z \u2192 2026-12-19T08:11:38Z",
       "transfers7d": 217805,
       "usdc": 15292.264576,
       "addresses": 444,
       "payers7d": 1470,
-      "attributedTransfers7d": 214589,
-      "attributedUsdc": 5290.945754,
+      "attributedTransfers7d": 214610,
+      "attributedUsdc": 5291.027754,
       "attributedPct": 98.5,
-      "selfSettledTransfers7d": 868,
-      "selfSettledUsdc": 514.386256,
+      "selfSettledTransfers7d": 867,
+      "selfSettledUsdc": 465.386256,
       "selfSettledPct": 0.4,
-      "unattributedTransfers7d": 2348,
-      "unattributedUsdc": 9486.932566,
+      "unattributedTransfers7d": 2298,
+      "unattributedUsdc": 4446.806456,
       "unattributedPct": 1.1,
-      "unattributedShareOfUsdcPct": 62.0,
+      "unattributedShareOfUsdcPct": 29.1,
       "operators": [
         {
           "operator": "Coinbase",
           "transfers7d": 205935,
           "usdc": 4080.587184,
-          "shareOfTransfersPct": 94.6,
-          "shareOfUsdcPct": 26.7
+          "shareOfTransfersPct": 94.5,
+          "shareOfUsdcPct": 26.7,
+          "shareOfSettledTransfersPct": 95.96,
+          "shareOfSettledUsdcPct": 77.12
         },
         {
           "operator": "UltravioletaDAO",
           "transfers7d": 5919,
           "usdc": 587.948869,
           "shareOfTransfersPct": 2.7,
-          "shareOfUsdcPct": 3.8
+          "shareOfUsdcPct": 3.8,
+          "shareOfSettledTransfersPct": 2.76,
+          "shareOfSettledUsdcPct": 11.11
         },
         {
           "operator": "PayAI",
           "transfers7d": 2735,
           "usdc": 622.409701,
           "shareOfTransfersPct": 1.3,
-          "shareOfUsdcPct": 4.1
+          "shareOfUsdcPct": 4.1,
+          "shareOfSettledTransfersPct": 1.27,
+          "shareOfSettledUsdcPct": 11.76
+        },
+        {
+          "operator": "OMNIGATE",
+          "transfers7d": 20,
+          "usdc": 0.072,
+          "shareOfTransfersPct": 0.0,
+          "shareOfUsdcPct": 0.0,
+          "shareOfSettledTransfersPct": 0.01,
+          "shareOfSettledUsdcPct": 0.0
+        },
+        {
+          "operator": "xEcho",
+          "transfers7d": 1,
+          "usdc": 0.01,
+          "shareOfTransfersPct": 0.0,
+          "shareOfUsdcPct": 0.0,
+          "shareOfSettledTransfersPct": 0.0,
+          "shareOfSettledUsdcPct": 0.0
         },
         {
           "operator": "FluxA",
           "transfers7d": 0,
           "usdc": 0,
-          "shareOfTransfersPct": 0,
-          "shareOfUsdcPct": 0
+          "shareOfTransfersPct": 0.0,
+          "shareOfUsdcPct": 0.0,
+          "shareOfSettledTransfersPct": 0.0,
+          "shareOfSettledUsdcPct": 0.0
         }
-      ]
+      ],
+      "payeeTransfers7d": 30,
+      "payeeUsdc": 5089.04411,
+      "payeePct": 0.0,
+      "roleSplit": {
+        "buyer": {
+          "transfers7d": 867,
+          "usdc": 465.386256,
+          "pct": 0.4
+        },
+        "payee": {
+          "transfers7d": 30,
+          "usdc": 5089.04411,
+          "pct": 0.01
+        },
+        "settler": {
+          "transfers7d": 214610,
+          "usdc": 5291.027754,
+          "pct": 98.53
+        },
+        "other": {
+          "transfers7d": 2298,
+          "usdc": 4446.806456,
+          "pct": 1.06
+        }
+      },
+      "comparison": {
+        "stats30d": "70.6% / 24.6%",
+        "ourSettledOnly": "Coinbase 95.96% / FluxA 0.00% of facilitator-settled transfers; with payee-submitted transfers excluded, Coinbase 94.56% of transfers / 39.99% of value and FluxA 0.00%",
+        "note": "Excluding payee-submitted transfers (30 transfers, $5,089.04, 33.3% of scanned value) leaves Coinbase at 94.56% of transfers / 39.99% of value and FluxA 0.00%, against x402stats' 70.6% / 24.6%. That still does not reproduce the 30-day whole-market split, so it remains a single-source citation; by operator among facilitator-settled transfers Coinbase is 95.96% of transfers / 77.12% of value. The snapshots swing month to month and are not a trend."
+      },
+      "payeeShareOfUsdcPct": 33.3
     },
-    "note": "Three dated snapshots from one source: November report fluxa 54% / coinbase 37%; December report coinbase 78% / fluxa 16%; live 2026-12-17 30-day coinbase 70.6% / fluxa 24.6%. The 45- and 41-point swings in consecutive months are not a trend. Our own 7-day tx-sender join (read 2026-12-20 over the 2026-12-12 to 2026-12-19 window) attributes 98.5% of 217,805 transfers to a mapped facilitator (Coinbase 94.6% of counted transfers but 26.7% of scanned value, UltravioletaDAO 2.7%, PayAI 1.3%, FluxA 0%), with 0.4% self-settled and 1.1% unattributed; 62.0% of scanned value sits in the unattributed remainder. It does not reproduce x402stats' 70.6% / 24.6%, so that split remains a single-source citation."
+    "note": "Three dated snapshots from one source: November report fluxa 54% / coinbase 37%; December report coinbase 78% / fluxa 16%; live 2026-12-17 30-day coinbase 70.6% / fluxa 24.6% \u2014 not a trend. Our own 7-day tx-sender join (read 2026-12-21 over the 2026-12-12 to 2026-12-19 window) classifies every transfer before any share: 214,610 settler-submitted, 867 buyer-submitted, 30 payee-submitted ($5,089.04, 33.3% of value), 2,298 other. Restated with payee-submitted transfers excluded, Coinbase is 94.56% of transfers / 39.99% of value and FluxA 0.00%, which still does not reproduce the 70.6% / 24.6% snapshot, so that split remains a single-source citation."
   },
   "safety": {
     "denyListCoverage": {

@@ -15,8 +15,9 @@
  * carry, and applying them here would be a second correction nobody stated. The page says which subtraction it made.
  *
  * The exclusion list is data, not code: `data/exclusions/facilitator-addresses.json`. It is versioned, and every entry
- * must carry the address, the operator, the source URL that says the address belongs to that operator, and the date
- * that URL was read. `exclusionProblems` is the schema check; a test calls it with a missing source and a missing date.
+ * must carry the address (EVM or Solana), the operator, the chain, the source URL that says the address belongs to that
+ * operator, and the date that URL was read. `exclusionProblems` is the schema check; a test calls it with a missing
+ * source and a missing date.
  *
  * Pure apart from the two committed captures it reads. No network, no clock, no React.
  */
@@ -30,7 +31,11 @@ import watchlist from "@/lib/payto-watchlist.generated.json";
 export interface FacilitatorExclusionEntry {
   address: string;
   operator: string;
+  /** CAIP-2 chain id, or a list when one address is recorded on several chains. */
+  chain: string | string[];
   source: string;
+  /** x402-list's recorded origin for the address, when the source is x402-list. */
+  sourceOrigin?: string;
   readOn: string;
   /** A second public page that names the same address, when one exists. Never a substitute for `source`. */
   alsoCitedBy?: string;
@@ -54,6 +59,8 @@ export interface FacilitatorExclusionFile {
 export const EXCLUSIONS = exclusionFile as FacilitatorExclusionFile;
 
 const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
+const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,48}$/;
+const CAIP2 = /^[a-z0-9-]+:[0-9a-zA-Z]{1,64}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HTTP = /^https?:\/\//;
 
@@ -88,13 +95,19 @@ export function exclusionProblems(file: unknown): string[] {
       continue;
     }
     const e = entry as Partial<FacilitatorExclusionEntry>;
-    if (typeof e.address !== "string" || !EVM_ADDRESS.test(e.address.trim())) problems.push(`${at} has no 20-byte hex address`);
-    else {
+    if (typeof e.address !== "string" || !(EVM_ADDRESS.test(e.address.trim()) || SOLANA_ADDRESS.test(e.address.trim()))) {
+      problems.push(`${at} has no valid EVM or Solana address`);
+    } else {
       const address = normalizeAddress(e.address);
       if (seen.has(address)) problems.push(`${at} repeats address ${address}`);
       seen.add(address);
     }
     if (typeof e.operator !== "string" || e.operator.trim().length === 0) problems.push(`${at} has no operator`);
+    const chains = Array.isArray(e.chain) ? e.chain : typeof e.chain === "string" ? [e.chain] : [];
+    if (chains.length === 0) problems.push(`${at} has no chain`);
+    for (const chain of chains) {
+      if (typeof chain !== "string" || !CAIP2.test(chain)) problems.push(`${at} has an invalid chain`);
+    }
     if (typeof e.source !== "string" || !HTTP.test(e.source)) problems.push(`${at} has no http(s) source URL`);
     if (typeof e.readOn !== "string" || !ISO_DATE.test(e.readOn)) problems.push(`${at} has no YYYY-MM-DD read date`);
     if (e.alsoCitedBy !== undefined && (typeof e.alsoCitedBy !== "string" || !HTTP.test(e.alsoCitedBy))) {

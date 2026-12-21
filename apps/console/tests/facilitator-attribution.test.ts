@@ -6,6 +6,7 @@ import generated from "@/lib/facilitator-attribution.generated.json";
 import {
   ATTRIBUTION_REMAINDER_LABEL,
   ATTRIBUTION_SCHEMA,
+  PAYEE_LABEL,
   SELF_SETTLED_LABEL,
   USDC_ADDRESS,
   attributionProblems,
@@ -104,27 +105,53 @@ describe("withTransactionSenders", () => {
 });
 
 describe("labelTransfer", () => {
-  it("labels a facilitator-submitted transfer and a direct buyer transfer differently", () => {
+  it("labels each of the four fixture roles: settler:<operator>, buyer, payee and other", () => {
     const joined = fixtureTransfers.transfers as SubmittedTransfer[];
     expect(labelTransfer(joined[0], MAP)).toMatchObject({
       buyer: UNKNOWN,
+      payee: SELLER,
       txFrom: MERIDIAN_1,
-      kind: "facilitator",
+      role: "settler:Meridian",
       operator: "Meridian",
     });
     expect(labelTransfer(joined[1], MAP)).toMatchObject({
       buyer: UNKNOWN,
+      payee: SELLER,
       txFrom: UNKNOWN,
-      kind: "self-settled",
+      role: "buyer",
+      operator: null,
+    });
+    expect(labelTransfer(joined[2], MAP)).toMatchObject({
+      buyer: UNKNOWN,
+      payee: SELLER,
+      txFrom: SELLER,
+      role: "payee",
+      operator: null,
+    });
+    expect(labelTransfer(joined[3], MAP)).toMatchObject({
+      buyer: UNKNOWN,
+      payee: SELLER,
+      txFrom: RELAYER,
+      role: "other",
       operator: null,
     });
   });
 
-  it("labels a relayer that is neither on the map nor the buyer as unattributed", () => {
+  it("never counts a payee-submitted transfer as facilitator-settled, even when the payee is on the map", () => {
+    const label = labelTransfer(
+      transfer({ from: UNKNOWN, to: MERIDIAN_1, txFrom: MERIDIAN_1 }),
+      MAP,
+    );
+    expect(label.role).toBe("payee");
+    expect(label.operator).toBeNull();
+  });
+
+  it("labels a relayer that is neither on the map nor the buyer as other", () => {
     expect(labelTransfer(transfer({ txFrom: RELAYER }), MAP)).toMatchObject({
       buyer: UNKNOWN,
+      payee: SELLER,
       txFrom: RELAYER,
-      kind: "unattributed",
+      role: "other",
       operator: null,
     });
   });
@@ -143,31 +170,33 @@ describe("facilitatorFor", () => {
     expect(facilitatorFor(SELLER, MAP)).toBeNull();
   });
 
-  it("consumes the committed map: 81 addresses across 11 operators with Coinbase 40 and FluxA 6", () => {
+  it("consumes the committed map: 214 unique addresses across 49 operators, all chain-tagged and sourced", () => {
     const committed = realMap as unknown as FacilitatorMap;
-    expect(committed.entries).toHaveLength(81);
-    expect(new Set(committed.entries.map((entry) => entry.operator))).toEqual(
-      new Set([
-        "Coinbase",
-        "Daydreams",
-        "FluxA",
-        "Meridian",
-        "OpenFacilitator",
-        "OpenX402",
-        "PayAI",
-        "Polymer",
-        "RelAI",
-        "Thirdweb",
-        "UltravioletaDAO",
-      ]),
-    );
+    expect(committed.entries).toHaveLength(214);
+    expect(new Set(committed.entries.map((entry) => entry.address.toLowerCase())).size).toBe(214);
+    expect(new Set(committed.entries.map((entry) => entry.operator)).size).toBe(49);
+    for (const entry of committed.entries) {
+      expect(entry.operator.length).toBeGreaterThan(0);
+      expect(Array.isArray(entry.chain) ? entry.chain.length : entry.chain.length).toBeGreaterThan(0);
+      expect(entry.source).toMatch(/^https:\/\//);
+      expect(entry.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    const listSourced = committed.entries.filter((entry) => entry.source.includes("x402-list.com"));
+    expect(listSourced).toHaveLength(133);
+    for (const entry of listSourced) {
+      expect(["x402scan", "swader", "manual", "facilitator-supported"]).toContain(entry.sourceOrigin);
+      expect(entry.readOn).toBe("2026-12-20");
+    }
     const counts = new Map<string, number>();
     for (const entry of committed.entries) counts.set(entry.operator, (counts.get(entry.operator) ?? 0) + 1);
-    expect(counts.get("Coinbase")).toBe(40);
+    expect(counts.get("Coinbase")).toBe(46);
     expect(counts.get("FluxA")).toBe(6);
-    expect(counts.get("PayAI")).toBe(15);
+    expect(counts.get("PayAI")).toBe(17);
     expect(counts.get("Thirdweb")).toBe(10);
-    for (const entry of committed.entries) expect(facilitatorFor(entry.address, committed)).toBe(entry.operator);
+    for (const entry of committed.entries) {
+      const chains = Array.isArray(entry.chain) ? entry.chain : [entry.chain];
+      if (chains.includes("eip155:8453")) expect(facilitatorFor(entry.address, committed)).toBe(entry.operator);
+    }
   });
 });
 
@@ -197,6 +226,12 @@ describe("summariseAttribution", () => {
       shareOfTransfers: 0.2,
       shareOfUsdc: 1 / 10.5,
     });
+    expect(summary.payee).toMatchObject({
+      label: PAYEE_LABEL,
+      transfers7d: 0,
+      usdc: 0,
+      atomic: "0",
+    });
     expect(summary.unattributed).toMatchObject({
       label: ATTRIBUTION_REMAINDER_LABEL,
       transfers7d: 1,
@@ -205,6 +240,9 @@ describe("summariseAttribution", () => {
       shareOfTransfers: 0.2,
       shareOfUsdc: 4 / 10.5,
     });
+    expect(summary.roleSplit.map((row) => row.role)).toEqual(["buyer", "payee", "settler:Meridian", "settler:FluxA", "other"]);
+    expect(summary.roleSplit.find((row) => row.role === "settler:Meridian")).toMatchObject({ transfers7d: 2, usdc: 5 });
+    expect(summary.roleSplit.find((row) => row.role === "other")).toMatchObject({ transfers7d: 1, usdc: 4 });
     expect(summary.coverage).toMatchObject({
       facilitatorAddresses: 3,
       facilitatorOperators: 2,
@@ -226,6 +264,20 @@ describe("summariseAttribution", () => {
     expect(summary.selfSettled.transfers7d).toBe(1);
     expect(summary.unattributed.transfers7d).toBe(1);
     expect(summary.coverage.transactionSendersMissing).toBe(1);
+  });
+
+  it("keeps a payee-relayed transfer out of the facilitator split even when the payee is a mapped address", () => {
+    const summary = summariseAttribution(
+      [
+        transfer({ from: UNKNOWN, to: MERIDIAN_1, txFrom: MERIDIAN_1, amountAtomic: "7000000", amountUsdc: 7 }),
+        transfer({ from: UNKNOWN, to: SELLER, txFrom: MERIDIAN_1, amountAtomic: "1000000", amountUsdc: 1 }),
+      ],
+      MAP,
+    );
+    expect(summary.payee).toMatchObject({ transfers7d: 1, usdc: 7, atomic: "7000000" });
+    expect(summary.split.find((row) => row.operator === "Meridian")).toMatchObject({ transfers7d: 1, usdc: 1 });
+    expect(summary.totals.transfers7d).toBe(2);
+    expect(summary.roleSplit.find((row) => row.role === "payee")).toMatchObject({ transfers7d: 1, usdc: 7 });
   });
 
   it("publishes both remainders even when they are almost everything", () => {
@@ -250,14 +302,18 @@ describe("summariseAttribution", () => {
     ];
     const summary = summariseAttribution(transfers, MAP);
     const splitAtomic = summary.split.reduce((total, row) => total + BigInt(row.atomic), 0n);
-    expect(splitAtomic + BigInt(summary.selfSettled.atomic) + BigInt(summary.unattributed.atomic)).toBe(
+    expect(splitAtomic + BigInt(summary.selfSettled.atomic) + BigInt(summary.payee.atomic) + BigInt(summary.unattributed.atomic)).toBe(
       BigInt(summary.totals.atomic),
     );
     expect(
       summary.split.reduce((total, row) => total + row.transfers7d, 0) +
         summary.selfSettled.transfers7d +
+        summary.payee.transfers7d +
         summary.unattributed.transfers7d,
     ).toBe(summary.totals.transfers7d);
+    expect(
+      summary.roleSplit.reduce((total, row) => total + BigInt(row.atomic), 0n),
+    ).toBe(BigInt(summary.totals.atomic));
     expect(summary.totals.transfers7d).toBe(4);
   });
 
@@ -298,11 +354,17 @@ describe("attributionStatement", () => {
     expect(lines).toContain("Volume scanned: 3 USDC transfers ($4.00)");
     expect(lines).toContain("Meridian: 1 transfers, $2.00");
     expect(lines).toContain("FluxA: 0 transfers, $0.00");
+    expect(lines).toContain("Role split (classified before any facilitator share is computed):");
+    expect(lines).toContain("  buyer: 1 transfers, $1.00");
+    expect(lines).toContain("  payee: 0 transfers, $0.00");
+    expect(lines).toContain("  settler:Meridian: 1 transfers, $2.00");
+    expect(lines).toContain("  other: 1 transfers, $1.00");
     expect(lines).toContain(`Self-settled — ${SELF_SETTLED_LABEL}: 1 transfers, $1.00`);
-    expect(lines).toContain(`Remainder — ${ATTRIBUTION_REMAINDER_LABEL}: 1 transfers, $1.00`);
+    expect(lines).toContain(`Payee-submitted — ${PAYEE_LABEL}: 0 transfers, $0.00`);
+    expect(lines).toContain(`Other — ${ATTRIBUTION_REMAINDER_LABEL}: 1 transfers, $1.00`);
     expect(lines).toContain("named, not dropped");
     expect(lines).toContain("floor on facilitator attribution, not a census");
-    expect(lines).toContain("3 settler addresses, 2 operators, read 2026-12-03");
+    expect(lines).toContain("3 Base settler addresses, 2 operators, read 2026-12-03");
   });
 
   it("marks a partial window instead of presenting it as the full seven days", () => {
@@ -331,7 +393,9 @@ describe("attributionProblems", () => {
       rpc: { endpoint: "https://base-rpc.publicnode.com", primaryEndpoint: "https://base-rpc.publicnode.com", chunks: 7, failedChunks: 0, partial: false, uncovered: [] },
       totals: summary.totals,
       split: summary.split,
+      roleSplit: summary.roleSplit,
       selfSettled: summary.selfSettled,
+      payee: summary.payee,
       unattributed: summary.unattributed,
       coverage: { ...summary.coverage },
     };
@@ -341,22 +405,34 @@ describe("attributionProblems", () => {
     expect(attributionProblems(valid())).toEqual([]);
   });
 
-  it("rejects a missing self-settled remainder — the new defect this row exists to prevent", () => {
+  it("rejects a missing buyer role bucket", () => {
     const file = valid();
     delete (file as Record<string, unknown>).selfSettled;
     expect(attributionProblems(file).join("\n")).toContain("`selfSettled` is missing");
   });
 
-  it("rejects a missing unattributed remainder", () => {
+  it("rejects a missing payee role bucket — the defect that would count payee relays as settlements", () => {
+    const file = valid();
+    delete (file as Record<string, unknown>).payee;
+    expect(attributionProblems(file).join("\n")).toContain("`payee` is missing");
+  });
+
+  it("rejects a missing other role bucket", () => {
     const file = valid();
     delete (file as Record<string, unknown>).unattributed;
     expect(attributionProblems(file).join("\n")).toContain("`unattributed` is missing");
   });
 
+  it("rejects a missing four-way roleSplit", () => {
+    const file = valid();
+    delete (file as Record<string, unknown>).roleSplit;
+    expect(attributionProblems(file).join("\n")).toContain("`roleSplit` is not an array");
+  });
+
   it("rejects a split that does not add up to the volume", () => {
     const file = valid();
     file.split[0] = { ...file.split[0], transfers7d: 99 };
-    expect(attributionProblems(file).join("\n")).toMatch(/split \+ selfSettled \+ remainder/);
+    expect(attributionProblems(file).join("\n")).toMatch(/split \+ selfSettled \+ payee \+ remainder/);
   });
 
   it("rejects a file with no recorded endpoint or read date", () => {
@@ -376,11 +452,15 @@ describe("attributionProblems", () => {
 
   it("accepts the committed generated file — the output the page would publish", () => {
     expect(attributionProblems(generated)).toEqual([]);
-    expect(generated.split).toHaveLength(11);
+    expect(generated.split.length).toBeGreaterThanOrEqual(11);
+    expect(generated.roleSplit.map((row) => row.role)).toContain("buyer");
+    expect(generated.roleSplit.map((row) => row.role)).toContain("payee");
+    expect(generated.roleSplit.map((row) => row.role)).toContain("other");
     expect(generated.selfSettled.transfers7d).toBeGreaterThanOrEqual(0);
     expect(
       generated.split.reduce((total, row) => total + row.transfers7d, 0) +
         generated.selfSettled.transfers7d +
+        generated.payee.transfers7d +
         generated.unattributed.transfers7d,
     ).toBe(generated.totals.transfers7d);
   });

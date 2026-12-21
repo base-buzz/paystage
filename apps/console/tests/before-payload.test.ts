@@ -223,22 +223,37 @@ describe("the four 2026-12-17 findings are added with their caveats", () => {
     expect(facilitators.live.coinbase.sharePct).toBe(70.6);
     expect(facilitators.live.fluxa.sharePct).toBe(24.6);
     expect(facilitators.ourAttribution.attributedPct).toBe(98.5);
-    expect(facilitators.ourAttribution.attributedTransfers7d).toBe(214589);
-    expect(facilitators.ourAttribution.selfSettledTransfers7d).toBe(868);
-    expect(facilitators.ourAttribution.unattributedTransfers7d).toBe(2348);
-    expect(facilitators.ourAttribution.operators[0]).toMatchObject({ operator: "Coinbase", transfers7d: 205935 });
+    expect(facilitators.ourAttribution.attributedTransfers7d).toBe(214610);
+    expect(facilitators.ourAttribution.selfSettledTransfers7d).toBe(867);
+    expect(facilitators.ourAttribution.payeeTransfers7d).toBe(30);
+    expect(facilitators.ourAttribution.payeeUsdc).toBe(5089.04411);
+    expect(facilitators.ourAttribution.unattributedTransfers7d).toBe(2298);
+    expect(facilitators.ourAttribution.roleSplit.settler.transfers7d).toBe(214610);
+    expect(facilitators.ourAttribution.roleSplit.payee.transfers7d).toBe(30);
+    expect(facilitators.ourAttribution.operators[0]).toMatchObject({
+      operator: "Coinbase",
+      transfers7d: 205935,
+      shareOfSettledTransfersPct: 95.96,
+    });
     expect(facilitators.ourAttribution.operators.find((row) => row.operator === "FluxA")).toMatchObject({ transfers7d: 0 });
     expect(attribute(html, "data-facilitators-nov")).toBe("54:37");
     expect(attribute(html, "data-facilitators-dec")).toBe("78:16");
     expect(attribute(html, "data-facilitators-live")).toBe("70.6:24.6");
     expect(attribute(html, "data-facilitators-ours")).toBe("98.5");
+    expect(attribute(html, "data-facilitators-settled")).toBe("95.96:0");
+    expect(attribute(html, "data-facilitators-payee")).toBe("30:0.01");
     expect(html).toContain("54% / 37%");
     expect(html).toContain("78% / 16%");
     expect(html).toContain("70.6% / 24.6%");
     expect(html).toContain("98.5%");
     expect(html).toContain("217,805");
     expect(html).toContain("$15,292.26");
-    expect(html).toContain("does not reproduce x402stats");
+    expect(html).toContain("Restated against x402stats");
+    expect(html).toContain("with payee-submitted transfers excluded");
+    expect(html).toContain("$5,089.04");
+    expect(html).toContain("33.3% of");
+    expect(html).toContain("payee-submitted");
+    expect(html).toContain("does not reproduce the 30-day whole-market split");
     expect(html).toContain("single-source citation");
     expect(html).toContain("not a direction");
     expect(html).toContain("not a trend");
@@ -353,5 +368,14 @@ describe("the guard refuses a record that would misreport the position", () => {
     expect(problems).toMatch(/buckets do not add up/);
     expect(problems).toMatch(/shares add to/);
     expect(problems).toMatch(/no-trend and single-source/);
+  });
+
+  it("refuses a facilitator attribution whose role split or payee comparison is missing", () => {
+    const record = doctored();
+    delete (record.facilitators.ourAttribution as Partial<typeof record.facilitators.ourAttribution>).roleSplit;
+    delete (record.facilitators.ourAttribution as Partial<typeof record.facilitators.ourAttribution>).comparison;
+    const problems = beforePayloadProblems(record).join(" ");
+    expect(problems).toMatch(/role split is missing a role/);
+    expect(problems).toMatch(/comparison does not restate/);
   });
 });

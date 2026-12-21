@@ -1,5 +1,5 @@
 {
-  "description": "Two decoded USDC Transfer logs already joined to tx.from: one submitted by a mapped facilitator (Meridian) and one sent directly by the buyer (self-settled).",
+  "description": "Four decoded USDC Transfer logs already joined to tx.from: one submitted by a mapped facilitator (Meridian), one sent directly by the buyer, one relayed by the payee (tx.from = the Transfer to), and one sent by an unknown relayer.",
   "mapReadOn": "2026-12-03",
   "transfers": [
     {
@@ -21,6 +21,26 @@
       "amountAtomic": "1000000",
       "amountUsdc": 1,
       "txFrom": "0x9999999999999999999999999999999999999999"
+    },
+    {
+      "tx": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "logIndex": 0,
+      "block": 65500002,
+      "from": "0x9999999999999999999999999999999999999999",
+      "to": "0xabcabcabcabcabcabcabcabcabcabcabcabcabca",
+      "amountAtomic": "3000000",
+      "amountUsdc": 3,
+      "txFrom": "0xabcabcabcabcabcabcabcabcabcabcabcabcabca"
+    },
+    {
+      "tx": "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "logIndex": 0,
+      "block": 65500003,
+      "from": "0x9999999999999999999999999999999999999999",
+      "to": "0xabcabcabcabcabcabcabcabcabcabcabcabcabca",
+      "amountAtomic": "4000000",
+      "amountUsdc": 4,
+      "txFrom": "0x4444444444444444444444444444444444444444"
     }
   ]
 }
