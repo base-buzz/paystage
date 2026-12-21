@@ -89,12 +89,40 @@ interface LivePageDbRow {
   surface: string | null;
   last_seen_at: string | null;
   calls_7d: string | null;
+  /** The materialized view carries the refresh timestamp inside the same query (host queue, 2026-12-12). */
+  computed_at?: string | null;
+}
+
+/** Why the banner is up, not just that it is: the responder acts on this class. */
+export type AttentionClass = "config_missing" | "source_stale" | "true_quiet" | "incident";
+
+export interface AttentionReason {
+  /** Stable dedupe key: one response per key, never two rows for the same surface. */
+  key: string;
+  class: AttentionClass;
+  /** The exact line the banner shows. */
+  message: string;
+  /** The quiet surface, when the reason is `true_quiet`. */
+  surface?: string;
+  /** Calls in the prior 7 days, when the reason is `true_quiet`. */
+  calls_7d?: number;
+  /** The live-pages as-of date for a stale-view reason. */
+  asOf?: string | null;
 }
 
 export interface Fire {
   status: "ok" | "attention" | "unknown";
   reasons: string[];
+  /** One entry per reason, classified for the responder (#1848). */
+  attention: AttentionReason[];
 }
+
+/** A view older than this cannot support a "quiet surface" claim. */
+export const LIVE_PAGES_MAX_AGE_MS = 26 * HOUR_MS;
+/** A surface with fewer calls than this in the prior 7 days is noise, not a quiet surface. */
+export const QUIET_SURFACE_MIN_CALLS = 5;
+/** `coalesce(demand_host,'unknown')` is "no demand_host recorded", never a surface. */
+export const UNKNOWN_SURFACE = "unknown";
 
 export interface KpiProvenance {
   kind: "count" | "usdc";
@@ -474,39 +502,101 @@ export interface FireInput {
  *
  * A failed source is `unknown` unless another source already proves `attention`; in that case the known
  * fire is reported and the unchecked source is named in the reasons. `ok` requires every source to answer.
+ *
+ * The quiet-surface list is only a fact when the materialized view itself is fresh. `live_pages` carries
+ * `computed_at` inside the view, so the alert reads its own age from the same query; older than 26h it
+ * reports `source stale — as of <date>` and names no host. `unknown` is not a surface (it is events with
+ * no `demand_host`) and a host under the calls floor is noise, so neither can "go quiet".
+ *
+ * Every reason is also classified into `attention[]` so the responder (#1848) can map exactly one of
+ * row / job / cos message onto it. A reason and its classified entry are produced together, so they
+ * cannot disagree.
  */
 export function deriveFire(input: FireInput): Fire {
+  const attention: AttentionReason[] = [];
   const reasons: string[] = [];
-  const failures: string[] = [];
+  let knownFire = 0;
+
+  const add = (reason: AttentionReason, isKnownFire = true) => {
+    attention.push(reason);
+    reasons.push(reason.message);
+    if (isKnownFire) knownFire += 1;
+  };
 
   if (input.incidents.ok) {
     if (input.incidents.value > 0) {
       const n = input.incidents.value;
-      reasons.push(`${n} open incident${n === 1 ? "" : "s"}`);
+      add({
+        key: `incident:open:${n}`,
+        class: "incident",
+        message: `${n} open incident${n === 1 ? "" : "s"}`,
+      });
     }
   } else {
-    failures.push(sourceFailure("incidents", input.incidents.reason));
+    add(
+      {
+        key: "incident:incidents_read",
+        class: input.incidents.reason === "not_configured" || input.incidents.reason === "no_service_key" ? "config_missing" : "incident",
+        message: sourceFailure("incidents", input.incidents.reason),
+      },
+      false,
+    );
   }
 
   if (input.livePages.ok) {
-    const stale = input.livePages.value
-      .filter((page) => {
-        const seen = timestampOf(page.last_seen_at);
-        if (seen === null) return false;
-        const calls = typeof page.calls_7d === "number" && Number.isFinite(page.calls_7d) ? page.calls_7d : 0;
-        return seen < input.now - 24 * HOUR_MS && calls > 0;
-      })
-      // The noisiest quiet surfaces are the ones with the most to lose: name the busy ones first.
-      .sort((a, b) => (b.calls_7d ?? 0) - (a.calls_7d ?? 0));
-    for (const page of stale.slice(0, 3)) {
-      const calls = page.calls_7d ?? 0;
-      reasons.push(
-        `${page.surface || "unnamed surface"} has had no event for over 24h (had ${calls} call${calls === 1 ? "" : "s"} in the prior 7 days)`,
-      );
+    const computedAt = timestampOf(input.livePages.computedAt);
+    const asOf = computedAt === null ? null : new Date(computedAt).toISOString().slice(0, 10);
+    const viewStale = computedAt === null || input.now - computedAt >= LIVE_PAGES_MAX_AGE_MS;
+    if (viewStale) {
+      add({
+        key: "source_stale:live_pages",
+        class: "source_stale",
+        message: `live pages source stale — as of ${asOf ?? "unknown"}`,
+        asOf,
+      });
+    } else {
+      const quiet = input.livePages.value
+        .filter((page) => {
+          const surface = (page.surface ?? "").trim();
+          if (!surface || surface.toLowerCase() === UNKNOWN_SURFACE) return false;
+          const calls = typeof page.calls_7d === "number" && Number.isFinite(page.calls_7d) ? page.calls_7d : 0;
+          if (calls < QUIET_SURFACE_MIN_CALLS) return false;
+          const seen = timestampOf(page.last_seen_at);
+          if (seen === null) return false;
+          return seen < input.now - 24 * HOUR_MS;
+        })
+        // The noisiest quiet surfaces are the ones with the most to lose: name the busy ones first.
+        .sort((a, b) => (b.calls_7d ?? 0) - (a.calls_7d ?? 0));
+      // Every quiet surface becomes a classified reason (the responder files one row per surface);
+      // the banner names only the three busiest and then a count, so the page stays readable.
+      for (const [index, page] of quiet.entries()) {
+        const surface = (page.surface ?? "").trim();
+        const calls = page.calls_7d ?? 0;
+        const entry: AttentionReason = {
+          key: `true_quiet:${surface}`,
+          class: "true_quiet",
+          surface,
+          calls_7d: calls,
+          message: `${surface} has had no event for over 24h (had ${calls} call${calls === 1 ? "" : "s"} in the prior 7 days)`,
+        };
+        attention.push(entry);
+        knownFire += 1;
+        if (index < 3) reasons.push(entry.message);
+      }
+      if (quiet.length > 3) reasons.push(`and ${quiet.length - 3} more quiet surface${quiet.length - 3 === 1 ? "" : "s"}`);
     }
-    if (stale.length > 3) reasons.push(`and ${stale.length - 3} more quiet surface${stale.length - 3 === 1 ? "" : "s"}`);
   } else {
-    failures.push(sourceFailure("live pages", input.livePages.reason));
+    add(
+      {
+        key: "source_stale:live_pages_read",
+        class:
+          input.livePages.reason === "not_configured" || input.livePages.reason === "no_service_key"
+            ? "config_missing"
+            : "source_stale",
+        message: sourceFailure("live pages", input.livePages.reason),
+      },
+      false,
+    );
   }
 
   if (input.loop.ok) {
@@ -514,14 +604,27 @@ export function deriveFire(input: FireInput): Fire {
       const at = timestampOf(hour.hour);
       return at !== null && at >= input.bounds.start && at < input.bounds.end && hour.jam > 0;
     }).length;
-    if (jamHours > 0) reasons.push(`${jamHours} loop hour${jamHours === 1 ? "" : "s"} jammed in the hours the loop API reports`);
+    if (jamHours > 0) {
+      add({
+        key: "incident:loop_jam",
+        class: "incident",
+        message: `${jamHours} loop hour${jamHours === 1 ? "" : "s"} jammed in the hours the loop API reports`,
+      });
+    }
   } else {
-    failures.push(sourceFailure("loop", input.loop.reason));
+    add(
+      {
+        key: "config_missing:loop_api",
+        class: input.loop.reason === "not_configured" || input.loop.reason === "no_service_key" ? "config_missing" : "incident",
+        message: sourceFailure("loop", input.loop.reason),
+      },
+      false,
+    );
   }
 
-  if (reasons.length > 0) return { status: "attention", reasons: [...reasons, ...failures] };
-  if (failures.length > 0) return { status: "unknown", reasons: failures };
-  return { status: "ok", reasons: [] };
+  if (knownFire > 0) return { status: "attention", reasons, attention };
+  if (attention.length > 0) return { status: "unknown", reasons, attention };
+  return { status: "ok", reasons: [], attention: [] };
 }
 
 export interface OverviewInput {
@@ -653,9 +756,17 @@ async function readVouchguard(): Promise<ReadState<number>> {
 async function readLivePages(): Promise<ReadState<LivePageRow[]>> {
   const result = await selectRowsStrict<LivePageDbRow>(
     "live_pages",
-    "select=surface,last_seen_at,calls_7d::text&order=last_seen_at.asc&limit=500",
+    "select=surface,last_seen_at,calls_7d::text,computed_at&order=last_seen_at.asc&limit=500",
   );
   if (!result.ok) return { ok: false, reason: result.reason };
+  // `computed_at` is inside the materialized view: the refresh job stamps it and the view carries it,
+  // so the alert's as-of cannot drift from the rows it is judging (host queue, 2026-12-12). Every row
+  // shares one value; take the newest valid one. No rows means no as-of — the stale gate says so.
+  let computedAt: string | null = null;
+  for (const row of result.rows) {
+    const at = timestampOf(row.computed_at);
+    if (at !== null && (computedAt === null || at > Date.parse(computedAt))) computedAt = new Date(at).toISOString();
+  }
   return {
     ok: true,
     value: result.rows.map((row) => ({
@@ -663,7 +774,7 @@ async function readLivePages(): Promise<ReadState<LivePageRow[]>> {
       last_seen_at: typeof row.last_seen_at === "string" ? row.last_seen_at : null,
       calls_7d: asCount(row.calls_7d),
     })),
-    computedAt: null,
+    computedAt,
   };
 }
 

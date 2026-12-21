@@ -90,8 +90,16 @@ export function fixtureOverview(): OverviewPayload {
             "1 open incident",
             "the loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset)",
           ],
+          attention: [
+            { key: "incident:open:1", class: "incident", message: "1 open incident" },
+            {
+              key: "config_missing:loop_api",
+              class: "config_missing",
+              message: "the loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset)",
+            },
+          ],
         }
-      : { status: "ok", reasons: [] },
+      : { status: "ok", reasons: [], attention: [] },
     kpis: [
       {
         key: "paid_calls",

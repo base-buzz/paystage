@@ -42,7 +42,7 @@ export async function GET(request: Request) {
       {
         window,
         generated_at: new Date().toISOString(),
-        fire: { status: "unknown", reasons: ["the overview read failed unexpectedly"] },
+        fire: { status: "unknown", reasons: ["the overview read failed unexpectedly"], attention: [] },
         kpis: [],
         zero_states: [],
       },

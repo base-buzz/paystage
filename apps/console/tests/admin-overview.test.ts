@@ -94,7 +94,11 @@ describe("the BFF's window arithmetic", () => {
 
 describe("the fire-status derivation", () => {
   const bounds = windowBounds("24h", NOW);
-  const ok = <T,>(value: T): ReadState<T> => ({ ok: true, value, computedAt: null });
+  const ok = <T,>(value: T, computedAt: string | null = new Date(NOW).toISOString()): ReadState<T> => ({
+    ok: true,
+    value,
+    computedAt,
+  });
 
   it("is ok only when every source answered and nothing tripped", () => {
     const fire = deriveFire({
@@ -104,7 +108,7 @@ describe("the fire-status derivation", () => {
       livePages: ok<LivePageRow[]>([{ surface: "paystage.xyz", last_seen_at: new Date(NOW - HOUR).toISOString(), calls_7d: 10 }]),
       loop: ok<LoopTelemetry>({ generated_at: null, hours: [{ hour: new Date(NOW - HOUR).toISOString(), closed_total: 3, jam: 0 }] }),
     });
-    expect(fire).toEqual({ status: "ok", reasons: [] });
+    expect(fire).toEqual({ status: "ok", reasons: [], attention: [] });
   });
 
   it("is attention for an open incident", () => {
@@ -125,7 +129,7 @@ describe("the fire-status derivation", () => {
       bounds,
       incidents: ok(0),
       livePages: ok<LivePageRow[]>([
-        { surface: "quiet.example", last_seen_at: new Date(NOW - 25 * HOUR).toISOString(), calls_7d: 3 },
+        { surface: "quiet.example", last_seen_at: new Date(NOW - 25 * HOUR).toISOString(), calls_7d: 8 },
         { surface: "fresh.example", last_seen_at: new Date(NOW - HOUR).toISOString(), calls_7d: 99 },
         { surface: "no-traffic.example", last_seen_at: new Date(NOW - 48 * HOUR).toISOString(), calls_7d: 0 },
       ]),
@@ -135,6 +139,72 @@ describe("the fire-status derivation", () => {
     expect(fire.reasons.join(" ")).toContain("quiet.example");
     expect(fire.reasons.join(" ")).not.toContain("fresh.example");
     expect(fire.reasons.join(" ")).not.toContain("no-traffic.example");
+  });
+
+  it("never counts 'unknown' or a host under the calls floor as a quiet surface", () => {
+    const fire = deriveFire({
+      now: NOW,
+      bounds,
+      incidents: ok(0),
+      livePages: ok<LivePageRow[]>([
+        { surface: "unknown", last_seen_at: new Date(NOW - 48 * HOUR).toISOString(), calls_7d: 5982 },
+        { surface: "small.example", last_seen_at: new Date(NOW - 48 * HOUR).toISOString(), calls_7d: 4 },
+        { surface: "at-floor.example", last_seen_at: new Date(NOW - 48 * HOUR).toISOString(), calls_7d: 5 },
+      ]),
+      loop: ok<LoopTelemetry>({ generated_at: null, hours: [] }),
+    });
+    expect(fire.status).toBe("attention");
+    expect(fire.reasons.join(" ")).toContain("at-floor.example");
+    expect(fire.reasons.join(" ")).not.toContain("unknown");
+    expect(fire.reasons.join(" ")).not.toContain("small.example");
+    expect(fire.attention.map((reason) => reason.surface)).toEqual(["at-floor.example"]);
+    expect(fire.attention[0]?.class).toBe("true_quiet");
+  });
+
+  it("reports a stale live_pages view as source stale with its as-of date, never as dead hosts", () => {
+    const fire = deriveFire({
+      now: NOW,
+      bounds,
+      incidents: ok(0),
+      livePages: ok<LivePageRow[]>(
+        [{ surface: "quiet.example", last_seen_at: new Date(NOW - 8 * DAY).toISOString(), calls_7d: 99 }],
+        new Date(NOW - 27 * HOUR).toISOString(),
+      ),
+      loop: ok<LoopTelemetry>({ generated_at: null, hours: [] }),
+    });
+    expect(fire.status).toBe("attention");
+    expect(fire.reasons[0]).toBe("live pages source stale — as of 2026-12-11");
+    expect(fire.reasons.join(" ")).not.toContain("quiet.example");
+    expect(fire.attention[0]).toMatchObject({ key: "source_stale:live_pages", class: "source_stale", asOf: "2026-12-11" });
+  });
+
+  it("classifies LOOP_API_URL unset as config_missing, not an incident", () => {
+    const fire = deriveFire({
+      now: NOW,
+      bounds,
+      incidents: ok(0),
+      livePages: ok<LivePageRow[]>([]),
+      loop: { ok: false, reason: "not_configured" },
+    });
+    expect(fire.status).toBe("unknown");
+    expect(fire.attention).toEqual([
+      {
+        key: "config_missing:loop_api",
+        class: "config_missing",
+        message: "the loop API is not configured",
+      },
+    ]);
+  });
+
+  it("classifies an open incident as incident", () => {
+    const fire = deriveFire({
+      now: NOW,
+      bounds,
+      incidents: ok(1),
+      livePages: ok<LivePageRow[]>([]),
+      loop: ok<LoopTelemetry>({ generated_at: null, hours: [] }),
+    });
+    expect(fire.attention[0]).toMatchObject({ class: "incident", message: "1 open incident" });
   });
 
   it("is attention when a loop hour in the window jammed", () => {

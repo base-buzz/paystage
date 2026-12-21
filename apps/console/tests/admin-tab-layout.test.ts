@@ -89,6 +89,13 @@ const overviewMissing: OverviewPayload = {
   fire: {
     status: "unknown",
     reasons: ["the loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset)"],
+    attention: [
+      {
+        key: "config_missing:loop_api",
+        class: "config_missing",
+        message: "the loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset)",
+      },
+    ],
   },
   kpis: fixtureOverview().kpis.map((kpi) => ({
     ...kpi,
@@ -427,4 +434,52 @@ describe("every card carries a title, a one-line meaning and its as-of/window/n"
       }
     });
   }
+});
+
+describe("the ATTENTION → response card (#1848)", () => {
+  it("links the row the responder filed, with its state, beside the classified reason", () => {
+    const overview: OverviewPayload = {
+      ...fixtureOverview(),
+      fire: {
+        status: "attention",
+        reasons: ["quiet.example has had no event for over 24h (had 8 calls in the prior 7 days)"],
+        attention: [
+          {
+            key: "true_quiet:quiet.example",
+            class: "true_quiet",
+            surface: "quiet.example",
+            calls_7d: 8,
+            message: "quiet.example has had no event for over 24h (had 8 calls in the prior 7 days)",
+          },
+        ],
+      },
+    };
+    const markup = render(
+      createElement(NowView, {
+        overview,
+        stats: fixtureProspects(),
+        attention: [
+          {
+            key: "true_quiet:quiet.example",
+            class: "true_quiet",
+            action: "row",
+            surface: "quiet.example",
+            summary: "Surface quiet.example quiet: last event >24h (8 calls in 7d)",
+            row_id: 1911,
+            row_state: "open",
+            job: null,
+            job_ok: null,
+            error: null,
+            recorded_at: new Date(NOW).toISOString(),
+            status: "filed",
+          },
+        ],
+      }),
+    );
+    expect(markup).toContain("ATTENTION → response");
+    expect(markup).toContain("true quiet");
+    expect(markup).toContain('href="/backlog#n1911"');
+    expect(markup).toContain("row #1911");
+    expect(markup).toContain("open");
+  });
 });

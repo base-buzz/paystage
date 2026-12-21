@@ -5,12 +5,16 @@ import { AbsenceBanner, EmptyTab, Panel, PanelGrid, ProvenanceSplit, provenanceS
 import { AreaLine } from "@/components/charts/AreaLine";
 import {
   readOverview,
+  type AttentionReason,
   type Fire,
   type Kpi,
   type OverviewPayload,
   type OverviewWindow,
   type ZeroState,
 } from "@/lib/admin-overview";
+import type { ReactNode } from "react";
+import type { AttentionRecord } from "@/lib/admin-attention";
+import { raiseAttention, readAttentionRecords } from "@/lib/admin-attention-store";
 import { adminFixtureMode, fixtureOverview, fixtureProspects, fixtureReferralMatrix } from "@/lib/admin-fixtures";
 import { EMPTY_REFERRAL_STATE, loadReferralMatrix, type ReferralMatrixState } from "@/lib/referral-matrix";
 import { prospectStats, type ProspectStats } from "@/lib/prospects-query";
@@ -109,6 +113,77 @@ function FireBanner({ fire, reasons = fire.reasons }: { fire: Fire; reasons?: st
           </span>
         )}
       </div>
+    </section>
+  );
+}
+
+const ATTENTION_CLASS_LABEL: Record<AttentionReason["class"], string> = {
+  config_missing: "config missing",
+  source_stale: "source stale",
+  true_quiet: "true quiet",
+  incident: "incident",
+};
+
+/** What the responder chose for one reason, as the card prints it (and links the row it filed). */
+function attentionOutcome(reason: AttentionReason, record: AttentionRecord | undefined): ReactNode {
+  if (!record) return <span className="admin-meta">no response recorded yet</span>;
+  if (record.action === "row") {
+    if (record.row_id !== null) {
+      return (
+        <a href={`/backlog#n${record.row_id}`} className="admin-row-hit">
+          row #{record.row_id} · {record.row_state ?? "unknown"}
+        </a>
+      );
+    }
+    return <span className="admin-meta">row {record.status ?? "pending"} — not filed yet</span>;
+  }
+  if (record.action === "job") {
+    const ran = record.job_ok === true || record.status === "done";
+    return (
+      <span className="admin-meta">
+        job {record.job ?? "refresh"} · {ran ? "ran" : record.status ?? "pending"}
+      </span>
+    );
+  }
+  const sent = record.status === "queued" || record.status === "done";
+  return <span className="admin-meta">cos message · {sent ? "queued" : record.status ?? "pending"}</span>;
+}
+
+/**
+ * The ATTENTION → response card: every attention reason, the class it was given, and the one action
+ * the responder chose (a filed row with its id and state, a job run, or a cos message). It reads the
+ * same `attention[]` the fire banner derives, so a reason cannot appear on one and not the other.
+ */
+function AttentionCard({
+  reasons,
+  records,
+}: {
+  reasons: AttentionReason[];
+  records: AttentionRecord[];
+}) {
+  if (reasons.length === 0) return null;
+  const byKey = new Map(records.map((record) => [record.key, record]));
+  return (
+    <section
+      className="admin-card admin-card-pad"
+      aria-label="Attention response"
+      style={{ marginBottom: "var(--admin-gap-4)" }}
+    >
+      <div style={{ display: "flex", alignItems: "baseline", gap: "var(--admin-gap-3)", flexWrap: "wrap" }}>
+        <span className="admin-label">ATTENTION → response</span>
+        <span className="admin-meta" style={{ margin: 0 }}>
+          one of row filed · job run · cos message, per reason
+        </span>
+      </div>
+      <ul style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "grid", gap: 6 }}>
+        {reasons.map((reason) => (
+          <li key={reason.key} style={{ display: "flex", gap: "var(--admin-gap-3)", flexWrap: "wrap", alignItems: "baseline" }}>
+            <span className="admin-chip" style={{ margin: 0 }}>{ATTENTION_CLASS_LABEL[reason.class]}</span>
+            <span>{reason.message}</span>
+            <span style={{ marginLeft: "auto" }}>{attentionOutcome(reason, byKey.get(reason.key))}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -281,10 +356,12 @@ export function NowView({
   overview,
   stats,
   referrals,
+  attention = [],
 }: {
   overview: OverviewPayload;
   stats: ProspectStats;
   referrals?: ReferralMatrixState;
+  attention?: AttentionRecord[];
 }) {
   // A KPI whose source did not answer is not an empty card: its source gets one banner naming the cards
   // it replaces, and those cards are not drawn. Grouped by source, so three event KPIs are one banner.
@@ -301,6 +378,13 @@ export function NowView({
   // repeated in its reasons. Its other reasons (an incident, a stale surface) still print.
   const fireReasons = overview.fire.reasons.filter((reason) =>
     unreadBySource.has("Loop API · /telemetry") ? !reason.startsWith("the loop API") : true,
+  );
+  // The card keeps the classified reason and its response, but when the loop source already has an
+  // absence banner above it repeats neither the config variable nor the same sentence twice.
+  const cardReasons = overview.fire.attention.map((reason) =>
+    unreadBySource.has("Loop API · /telemetry") && reason.message.startsWith("the loop API")
+      ? { ...reason, message: "configuration gap — see the source banner above" }
+      : reason,
   );
   const prospectsMissing = stats.asOf === null;
   const prospectsEmpty = !prospectsMissing && stats.total === 0;
@@ -323,6 +407,8 @@ export function NowView({
       ))}
 
       <FireBanner fire={overview.fire} reasons={fireReasons} />
+
+      <AttentionCard reasons={cardReasons} records={attention} />
 
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--admin-gap-3)" }}>
         <ZeroPills states={overview.zero_states} />
@@ -382,5 +468,10 @@ export async function NowTab({ window }: { window: OverviewWindow }) {
     return <NowView overview={fixtureOverview()} stats={fixtureProspects()} referrals={fixtureReferralMatrix()} />;
   }
   const [overview, stats, referrals] = await Promise.all([readOverview(window), prospectStats(), loadReferralMatrix()]);
-  return <NowView overview={overview} stats={stats} referrals={referrals} />;
+  // Record the attention events for this overview and read back what the responder chose. The write is
+  // deduped by key in the table, so rendering the page does not file the same row twice; a missing
+  // table (SQL not applied) collapses to no records and never breaks the banner.
+  await raiseAttention(overview.fire.attention);
+  const attention = await readAttentionRecords(overview.fire.attention);
+  return <NowView overview={overview} stats={stats} referrals={referrals} attention={attention} />;
 }
