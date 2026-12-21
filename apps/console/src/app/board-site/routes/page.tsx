@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { RouteLeaderboard } from "@/components/board-site/RouteLeaderboard";
+import { RouteIndex } from "@/components/board-site/RouteIndex";
+import { readRouteIndex, type RouteIndexFilters } from "@/lib/route-index";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 
 const page = BOARD_PAGES.find((entry) => entry.path === "/routes")!;
@@ -29,8 +31,29 @@ export const metadata: Metadata = {
 export default async function RoutesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ origin?: string | string[]; sort?: string | string[] }>;
+  searchParams: Promise<{
+    origin?: string | string[];
+    sort?: string | string[];
+    path?: string | string[];
+    price?: string | string[];
+    page?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
-  return <RouteLeaderboard search={params} />;
+  const first = (value: string | string[] | undefined): string =>
+    (Array.isArray(value) ? value[0] : value) ?? "";
+  const filters: RouteIndexFilters = {
+    origin: first(params.origin).trim() || null,
+    path: first(params.path).trim() || null,
+    price: first(params.price).trim() || null,
+  };
+  const page = Math.max(0, Math.floor(Number(first(params.page)) || 0));
+  // The route index reads `public.routes` (server-side); the leaderboard beside it is the committed snapshot.
+  const routeIndex = await readRouteIndex(filters, { page });
+  return (
+    <>
+      <RouteLeaderboard search={params} />
+      <RouteIndex read={routeIndex} filters={filters} />
+    </>
+  );
 }
