@@ -3188,7 +3188,9 @@ html {
 
 .bs-liveness-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(140px, 0.55fr) minmax(0, 1.5fr);
+  grid-template-columns:
+    minmax(0, 1.25fr) minmax(140px, 0.55fr) minmax(0, 1.1fr)
+    minmax(0, 1.5fr);
   gap: 6px 16px;
   align-items: start;
   padding: 11px 14px;
@@ -3215,6 +3217,13 @@ html {
 
 .bs-liveness-page section[id] {
   scroll-margin-top: 96px;
+}
+
+/* The sticky board header is 155px on a phone, so a 96px margin leaves the heading under it. */
+@media (max-width: 560px) {
+  .bs-liveness-page section[id] {
+    scroll-margin-top: 168px;
+  }
 }
 
 .bs-liveness-host {
@@ -3360,6 +3369,23 @@ html {
   font-size: 12.5px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.bs-liveness-sample {
+  min-width: 0;
+  color: var(--lp-dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-liveness-sample[data-sample-source="manifest"] .bs-liveness-sample-text {
+  color: var(--lp-text);
+  font-weight: 600;
+}
+
+.bs-liveness-sample[data-sample-source="none"] .bs-liveness-sample-text {
+  color: var(--lp-faint);
 }
 
 .bs-liveness-label {
