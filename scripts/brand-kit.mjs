@@ -74,7 +74,7 @@ const PAPER = MARK_COLOURS.paper;
 const TEAL = MARK_COLOURS.body;
 const SANS = "Noto Sans, -apple-system, Helvetica Neue, Arial, sans-serif";
 /**
- * The wordmark comes from `brand.json`, not from a constant. `brand/AGENTS.md` says the root file
+ * The wordmark comes from `brand/brand.json`, not from a constant. `brand/AGENTS.md` says the root file
  * is the one place a name lives, and a hardcoded word would have put "PayStage" on the VouchGuard
  * pack's own OG card after the next rebrand.
  */

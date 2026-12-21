@@ -26,7 +26,7 @@ import {
  * the reconciliation the CSV footer has to carry, not a number that can be hidden in a float.
  *
  * The seller address belongs to a real verified payee (`PayStage Evaluate` in
- * `registry/services.json`), so the counterparty test asserts the mapping the repository already
+ * `docs/registry/services.json`), so the counterparty test asserts the mapping the repository already
  * has. The second seller is an address with no record, and the test asserts the response says the
  * name is **unknown** rather than leaving a blank a reader could mistake for a name.
  */
@@ -250,7 +250,7 @@ describe("GET /statement — the counterparty is named, or named as unknown", ()
     const known = body.sellers.find((row) => row.party_id === KNOWN_SELLER);
     expect(known?.party_name).toBe("PayStage Evaluate");
     expect(known?.name_known).toBe(true);
-    expect(known?.name_source).toContain("registry/services.json");
+    expect(known?.name_source).toContain("docs/registry/services.json");
 
     const unknown = body.sellers.find((row) => row.party_id === UNKNOWN_SELLER);
     expect(unknown?.party_name).toBeNull();
@@ -269,7 +269,7 @@ describe("GET /statement — the counterparty is named, or named as unknown", ()
       pay_to: KNOWN_SELLER,
       name: "PayStage Evaluate",
       name_known: true,
-      source: "verified payee registry (registry/services.json)",
+      source: "verified payee registry (docs/registry/services.json)",
       reason: null,
     });
   });

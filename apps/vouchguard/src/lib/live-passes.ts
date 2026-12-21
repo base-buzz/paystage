@@ -80,7 +80,7 @@ async function one(serial: string): Promise<LivePass | { serial: string; error: 
 export async function getLivePasses(): Promise<LivePassesResult> {
   const fetchedAt = new Date().toISOString();
   if (SERIALS.length === 0) {
-    return { passes: [], fetchedAt, error: "no serials are configured for this dashboard (brand.json → demoSerials)" };
+    return { passes: [], fetchedAt, error: "no serials are configured for this dashboard (brand/brand.json → demoSerials)" };
   }
   const results = await Promise.all(SERIALS.map(one));
   const failures = results.filter((r): r is { serial: string; error: string } => "error" in r);

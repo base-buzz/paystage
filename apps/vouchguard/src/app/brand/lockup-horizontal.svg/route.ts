@@ -1,6 +1,6 @@
 import { renderBrandSvg, svgResponse } from "@/lib/brand-assets";
 
-/** Horizontal lockup: wordmark from `brand.json`, for headers and narrow spaces. */
+/** Horizontal lockup: wordmark from `brand/brand.json`, for headers and narrow spaces. */
 export const dynamic = "force-static";
 
 export function GET() {

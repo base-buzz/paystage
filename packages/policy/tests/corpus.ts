@@ -339,9 +339,9 @@ const BOUNDARY_CASES: ReadonlyArray<{ readonly name: string; readonly document: 
 const FIXTURE_PATHS: readonly string[] = [
   "examples/policy.example.json",
   "examples/policies/strict.json",
-  "registry/examples/reader-bot.policy.json",
-  "registry/examples/research-agent.policy.json",
-  "registry/examples/trading-bot.policy.json",
+  "docs/registry/examples/reader-bot.policy.json",
+  "docs/registry/examples/research-agent.policy.json",
+  "docs/registry/examples/trading-bot.policy.json",
   "packages/payment-policy/fixtures/policies/minimal-policy.json",
   "packages/payment-policy/fixtures/policies/full-policy.json",
   "packages/payment-policy/fixtures/spec/spec-example.pre-fix.json",

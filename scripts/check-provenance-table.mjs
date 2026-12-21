@@ -2,7 +2,7 @@
 /**
  * Two provenance assertions in one check.
  *
- *   1. PROVENANCE.md still matches the files whose bytes the safety claims rest on (size + sha256;
+ *   1. docs/PROVENANCE.md still matches the files whose bytes the safety claims rest on (size + sha256;
  *      `mtime` is recorded context only, because git does not preserve mtimes across clones).
  *   2. No public aggregate counts a source it cannot name. Every source literal a public count reads
  *      must be a label from `apps/console/src/lib/provenance.ts` or a legacy value mapped on read.
@@ -17,13 +17,13 @@ import { fileURLToPath } from "node:url";
 import { FILES, provenanceRows } from "./gen-provenance-table.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const TABLE = join(ROOT, "PROVENANCE.md");
+const TABLE = join(ROOT, "docs/PROVENANCE.md");
 
 let text;
 try {
   text = readFileSync(TABLE, "utf8");
 } catch {
-  console.error("provenance-table: PROVENANCE.md is missing — run node scripts/gen-provenance-table.mjs");
+  console.error("provenance-table: docs/PROVENANCE.md is missing — run node scripts/gen-provenance-table.mjs");
   process.exit(1);
 }
 
@@ -36,7 +36,7 @@ const problems = [];
 for (const expected of provenanceRows(ROOT)) {
   const row = parsed.get(expected.file);
   if (!row) {
-    problems.push(`${expected.file}: no row in PROVENANCE.md`);
+    problems.push(`${expected.file}: no row in docs/PROVENANCE.md`);
   } else if (row.size !== expected.size || row.sha256 !== expected.sha256) {
     problems.push(
       `${expected.file}: table says ${row.size} bytes / ${row.sha256.slice(0, 12)}…, file is ${expected.size} bytes / ${expected.sha256.slice(0, 12)}…`,

@@ -153,7 +153,7 @@ try {
   await readFile(`${REPO}/registry/services.json`, "utf8");
   registry = await checkRegistry();
 } catch {
-  process.stderr.write("scan-outbound: cannot read registry/services.json — check PAYSTAGE_REPO\n");
+  process.stderr.write("scan-outbound: cannot read docs/registry/services.json — check PAYSTAGE_REPO\n");
   process.exit(2);
 }
 const bins = await checkMcpBins(Number(process.env.SCAN_LIMIT ?? 120));

@@ -6,7 +6,7 @@
  *
  * Exit 0 every surface carries it · 1 one is missing · 2 a file could not be read.
  *
- * `LIMITS.md` §8b states the posture — "Do not invent authority; fail closed when policy, identity, cost or evidence
+ * `docs/LIMITS.md` §8b states the posture — "Do not invent authority; fail closed when policy, identity, cost or evidence
  * is missing." — and #305 asked for the same line in the MCP tool descriptions. It was in one tool of ten, which is
  * worse than none: a reader who checks two tools concludes the behaviour is per-tool rather than the system's.
  */
@@ -15,7 +15,7 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const LIMITS = join(ROOT, "LIMITS.md");
+const LIMITS = join(ROOT, "docs/LIMITS.md");
 const TOOLS = join(ROOT, "packages/mcp/src/tools.ts");
 
 for (const file of [LIMITS, TOOLS]) {
@@ -38,7 +38,7 @@ try {
 const problems = [];
 
 if (!/do not invent authority; fail closed when policy, identity, cost or evidence is missing/i.test(limits)) {
-  problems.push("LIMITS.md no longer states the sentence a reviewer quotes");
+  problems.push("docs/LIMITS.md no longer states the sentence a reviewer quotes");
 }
 
 /**
@@ -65,5 +65,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-console.log(`fail-closed: LIMITS.md and ${blocks.length} tool description(s) carry the same posture`);
+console.log(`fail-closed: docs/LIMITS.md and ${blocks.length} tool description(s) carry the same posture`);
 process.exit(0);

@@ -1,5 +1,5 @@
 /**
- * The app's single binding to the repo-root `brand.json`.
+ * The app's single binding to the repo-root `brand/brand.json`.
  *
  * Everything that renders a name, wordmark, tint, domain or mode reads this module. There
  * is intentionally no fallback: if the file is absent, malformed, or says `mode: "apple"`

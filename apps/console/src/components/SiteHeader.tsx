@@ -198,7 +198,7 @@ export function SiteHeader({ property = "paystage" }: { property?: "paystage" | 
                 <Link href={navHref("/lists")}>{lang === "zh" ? "名单" : "Lists"}</Link>
                 <Link href={navHref("/glossary")}>{lang === "zh" ? "术语表" : "Glossary"}</Link>
                 <Link href={navHref("/wallet")}>{lang === "zh" ? "钱包" : "Wallet"}</Link>
-                <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a>
+                <a href="https://github.com/base-buzz/paystage/blob/main/docs/LIMITS.md">docs/LIMITS.md</a>
               </div>
             </div>
           )}

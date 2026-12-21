@@ -35,7 +35,7 @@ export const HEAVY_PREFIXES = [
 ];
 
 /** Paths that cannot. Everything else is heavy. */
-export const FAST_PREFIXES = ["docs/", "artefacts/", "releases/", "SECURITY.md", "CHANGELOG.md", "PROVENANCE.md", "README.md"];
+export const FAST_PREFIXES = ["docs/", "artefacts/", "docs/releases/", "SECURITY.md", "CHANGELOG.md", "docs/PROVENANCE.md", "README.md"];
 
 export function classify(paths) {
   const list = (paths ?? []).map((p) => String(p).trim()).filter(Boolean);

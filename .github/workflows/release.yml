@@ -230,15 +230,15 @@ jobs:
             done
 
             # A GitHub Release, because the tag alone is invisible to everything that mirrors releases rather than tags — Glama among them,
-            # which is why our MCP server was missing from its listing while the tag existed. The notes come from `releases/<tag>.md` in the
+            # which is why our MCP server was missing from its listing while the tag existed. The notes come from `docs/releases/<tag>.md` in the
             # repository so the body is reviewable in the PR that cuts the tag, `--verify-tag` stops it inventing a tag, and a `-canary` or
             # `-rN` tag is marked prerelease so "Latest" stays on a stable build.
-            NOTES="releases/${GITHUB_REF_NAME}.md"
+            NOTES="docs/releases/${GITHUB_REF_NAME}.md"
             if [ ! -f "$NOTES" ]; then
               # Not fatal: a release with generated notes beats no release. The guard reports the missing file so it gets written.
               printf '## %s\n\nPackages published from this tag.\n' "${GITHUB_REF_NAME}" > /tmp/notes.md
               NOTES=/tmp/notes.md
-              echo "no releases/${GITHUB_REF_NAME}.md in the repo — creating the Release with placeholder notes"
+              echo "no docs/releases/${GITHUB_REF_NAME}.md in the repo — creating the Release with placeholder notes"
             fi
             if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
               echo "a Release for $GITHUB_REF_NAME already exists — leaving it alone"

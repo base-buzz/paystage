@@ -274,7 +274,7 @@ describe("the middleware refuses before the page or data route renders", () => {
 
 describe("the only configuration is a name", () => {
   /**
-   * **The gate doc is private now (MOAT.md §2, 2026-12-12).** `docs/plan/` left the public tree wholesale, so a clean checkout has no
+   * **The gate doc is private now (docs/MOAT.md §2, 2026-12-12).** `docs/plan/` left the public tree wholesale, so a clean checkout has no
    * `docs/plan/dev-surface-gate.md` and this assertion threw ENOENT — a red that said nothing about the code, and it took the console deploy down with it.
    * The source checks below still run everywhere; the plan-text check runs where the private doc exists.
    */

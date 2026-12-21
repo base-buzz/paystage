@@ -58,7 +58,7 @@ function neverPublished() {
     return false;
   } catch (error) {
     const text = String(error?.stderr ?? "") + String(error?.stdout ?? "") + String(error?.message ?? "");
-    return /E404|404 Not Found|is not in this registry/i.test(text);
+    return /E404|404 Not Found|is not in this docs/registry/i.test(text);
   }
 }
 

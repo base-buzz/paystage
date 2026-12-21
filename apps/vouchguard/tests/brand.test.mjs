@@ -9,7 +9,7 @@ const REPO_BRAND = JSON.parse(readFileSync(new URL("../../../brand.json", import
 /** A known-good raw config, cloned per test so one mutation cannot leak into the next. */
 const valid = () => ({ ...REPO_BRAND });
 
-test("the repository brand.json parses under the demo mode", () => {
+test("the repository brand/brand.json parses under the demo mode", () => {
   const config = parseBrandConfig(valid(), {});
   // Assert the values, not the object identity: the file also carries the optional read settings (#456), and a
   // deep-equal against the raw JSON would fail the moment either side gains a field that does not matter here.

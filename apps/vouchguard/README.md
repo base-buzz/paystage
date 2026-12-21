@@ -1,8 +1,8 @@
 # @paystage/vouchguard
 
-Public lander and signed-in dashboard for the product named in the repo-root **`brand.json`**,
+Public lander and signed-in dashboard for the product named in the repo-root **`brand/brand.json`**,
 a sibling brand to PayStage. PayStage appears only as the issuer line: "vouched by PayStage".
-A fork changes `brand.json` and nothing in this app; the whole contract is in
+A fork changes `brand/brand.json` and nothing in this app; the whole contract is in
 [`docs/specs/fork.md`](../../docs/specs/fork.md).
 
 Next.js 15 App Router, React 19, Tailwind v4 (same wiring as `apps/console`), shadcn-style
@@ -57,7 +57,7 @@ rendered on the lander and the verify page from `src/lib/wallet-support.ts`.
 copy the palette. The values are exposed as CSS custom properties in `layout.tsx` and
 mapped in `globals.css` under `@theme inline`.
 
-`src/lib/brand-config.ts` imports the repo-root `brand.json` and validates it through
+`src/lib/brand-config.ts` imports the repo-root `brand/brand.json` and validates it through
 `src/lib/brand.mjs`. Name, wordmark, tint, domain and mode are read from that one file;
 `tint` becomes the `--vg-brand` accent. The validator rejects unknown keys, names missing
 keys, and fails with `APPLE_PASS_CERT` in the message when `mode` is `"apple"` and no
@@ -91,7 +91,7 @@ deploys: `@opennextjs/cloudflare` builds the app, then `wrangler deploy` ships t
 with a static-assets binding. `open-next.config.ts` mirrors the console's file.
 
 `wrangler.toml` is **generated and gitignored**: `scripts/render-wrangler.mjs` renders it
-from `wrangler.toml.template` plus the Worker name and domain in `brand.json`. That keeps
+from `wrangler.toml.template` plus the Worker name and domain in `brand/brand.json`. That keeps
 the fork to one file; do not commit a generated `wrangler.toml`.
 
 ```bash

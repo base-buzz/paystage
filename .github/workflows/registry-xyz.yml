@@ -32,7 +32,7 @@ jobs:
           ./mcp-publisher --version || ./mcp-publisher --help | head -5
 
       - name: Validate the remote-only xyz.paystage/mcp manifest
-        run: ./mcp-publisher validate registry/publish/xyz.paystage-mcp/server.json
+        run: ./mcp-publisher validate docs/registry/publish/xyz.paystage-mcp/server.json
 
       - name: Authenticate with DNS for xyz.paystage
         env:
@@ -45,4 +45,4 @@ jobs:
           ./mcp-publisher login dns --domain paystage.xyz --private-key "$REGISTRY_KEY"
 
       - name: Publish xyz.paystage/mcp
-        run: ./mcp-publisher publish registry/publish/xyz.paystage-mcp/server.json
+        run: ./mcp-publisher publish docs/registry/publish/xyz.paystage-mcp/server.json

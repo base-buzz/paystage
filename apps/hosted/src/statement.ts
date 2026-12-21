@@ -27,7 +27,7 @@
  *
  * The done-when is that the statement names a business counterparty rather than a bare `payTo`. The
  * repository already holds one payee → business mapping: the verified payee registry generated from
- * `registry/services.json` and published as `VERIFIED_PAYEES` by `@paystage/preflight`. This file
+ * `docs/registry/services.json` and published as `VERIFIED_PAYEES` by `@paystage/preflight`. This file
  * reuses it instead of inventing names. A payee with exactly one service name is named; a payee with
  * several distinct service names is reported as **unknown** (`multiple_service_names_share_payee`)
  * rather than picking one; a payee with no record is **unknown** (`no_verified_payee_record`) and the
@@ -148,7 +148,7 @@ export const PRODUCTION_NETWORK = "eip155:8453";
 export const PAYER_NOT_RECORDED = "payer_not_recorded";
 export const PAYEE_NOT_RECORDED = "payee_not_recorded";
 /** The source string used whenever `VERIFIED_PAYEES` supplied a name. */
-export const COUNTERPARTY_NAME_SOURCE = "verified payee registry (registry/services.json)";
+export const COUNTERPARTY_NAME_SOURCE = "verified payee registry (docs/registry/services.json)";
 
 const MICRO_UNITS_PER_USDC = 1_000_000n;
 const MICRO_UNITS_PER_CENT = 10_000n;

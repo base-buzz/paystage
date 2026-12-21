@@ -54,7 +54,7 @@ describe("versioned MCP manifest", () => {
     expect(body.capabilities).toEqual({ tools: { listChanged: false } });
     expect(body.keywords).toContain("x402");
     expect(body.documentation).toBe("https://paystage.xyz/llms.txt");
-    expect(body.limits).toContain("LIMITS.md");
+    expect(body.limits).toContain("docs/LIMITS.md");
 
     const transports = body.transports as Array<{
       type: string;

@@ -13,7 +13,7 @@
  *   4. loop frames and stills
  *   5. embed the tier PNGs the pack route serves
  *   6. record the asset ledger
- *   7. check-brand-assets (geometry, tiers, the pack versus brand.json, freshness)
+ *   7. check-brand-assets (geometry, tiers, the pack versus brand/brand.json, freshness)
  *   8. check-pass-assets (Apple sizes + the poster mark)
  *   9. re-sign the demo .pkpass
  *  10. record the ledger again, so the signed archive is the one on record

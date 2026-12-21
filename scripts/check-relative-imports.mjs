@@ -85,7 +85,7 @@ for (const path of files) {
 /**
  * Python's version of the same mistake (#345): `Path(__file__).resolve().parents[N]` used as the repository root.
  *
- * `py/tests/test_client.py` said `parents[3]`, which is one directory **above** the checkout, so every path it built read
+ * `packages/py/tests/test_client.py` said `parents[3]`, which is one directory **above** the checkout, so every path it built read
  * `/home/runner/work/paystage/paystage/…` in CI and the suite failed with a FileNotFoundError that looked like a missing file. The
  * JavaScript half of this check would never see it, and the failure only appears on a clean checkout — which is the whole reason this
  * file exists.
@@ -109,7 +109,7 @@ walkPy("py");
 for (const path of pythonFiles) {
   const source = readFileSync(path, "utf8");
   /**
-   * Only a variable named like a repository root is checked. `PACKAGE_ROOT = parents[1]` is `py/` and perfectly correct — assuming every
+   * Only a variable named like a repository root is checked. `PACKAGE_ROOT = parents[1]` is `packages/py/` and perfectly correct — assuming every
    * `parents[N]` means the repo root was the first false positive this branch produced, and a check that cries wolf is a check that gets
    * turned off.
    */

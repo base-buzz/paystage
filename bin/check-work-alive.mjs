@@ -12,7 +12,7 @@
  * **Only during a cheap window**, because a window that is not cheap is a window nobody is meant to be working in: outside off-peak, an idle loop is the plan
  * and calling it dead would make the check red every evening until someone switched it off.
  *
- * "Product commit" means one that touches `apps/`, `packages/` or `registry/` — the surfaces a user can see. Docs, ops state and the queue are work too, but a
+ * "Product commit" means one that touches `apps/`, `packages/` or `docs/registry/` — the surfaces a user can see. Docs, ops state and the queue are work too, but a
  * week of tidy-ups with no product commit is exactly what this is meant to catch.
  */
 import { execFileSync } from "node:child_process";

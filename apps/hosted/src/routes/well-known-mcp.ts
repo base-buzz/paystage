@@ -203,7 +203,7 @@ export function mcpManifest(version: string) {
     // The words an agent searches with, in the file a crawler reads.
     keywords: ["x402", "payment safety", "spend limits", "drainer", "guard", "usdc", "base", "eip155:8453"],
     documentation: "https://paystage.xyz/llms.txt",
-    limits: "https://github.com/base-buzz/paystage/blob/main/LIMITS.md",
+    limits: "https://github.com/base-buzz/paystage/blob/main/docs/LIMITS.md",
   };
 }
 

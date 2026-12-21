@@ -1,4 +1,4 @@
-# Rendered by `scripts/render-wrangler.mjs` from the repo-root brand.json. Do not edit the
+# Rendered by `scripts/render-wrangler.mjs` from the repo-root brand/brand.json. Do not edit the
 # generated wrangler.toml and do not add the Worker name or domain here as literals: the
 # generated file is gitignored so a fork cannot commit one host's values.
 #

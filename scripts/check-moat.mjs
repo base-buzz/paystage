@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The moat check — MOAT.md is the rule, this is the enforcement.
+ * The moat check — docs/MOAT.md is the rule, this is the enforcement.
  *
  *   node scripts/check-moat.mjs              # whole tree vs the private list + bulk ceilings
  *   node scripts/check-moat.mjs --staged     # only what is staged (the pre-commit path)
@@ -29,7 +29,7 @@ const files = listFiles();
 
 for (const path of files) {
   if (rule.private.some((p) => path === p || path.startsWith(`${p}/`))) {
-    violations.push(`${path} — on the private list (MOAT.md §2): strategy lives in Supabase, not the tree`);
+    violations.push(`${path} — on the private list (docs/MOAT.md §2): strategy lives in Supabase, not the tree`);
   }
 }
 
@@ -40,7 +40,7 @@ for (const path of files) {
   try {
     const { size } = statSync(`${ROOT}/${path}`);
     if (size > rule.max_file_bytes) {
-      violations.push(`${path} — ${(size / 1024).toFixed(0)} KB is over the ${(rule.max_file_bytes / 1024).toFixed(0)} KB ceiling for docs/ (MOAT.md §3.2)`);
+      violations.push(`${path} — ${(size / 1024).toFixed(0)} KB is over the ${(rule.max_file_bytes / 1024).toFixed(0)} KB ceiling for docs/ (docs/MOAT.md §3.2)`);
     }
   } catch { /* staged but not on disk: the size is unknown, not zero */ }
 }
@@ -53,7 +53,7 @@ try {
     try { total += statSync(`${ROOT}/${path}`).size; } catch { /* deleted-but-tracked counts next run */ }
   }
   if (total > rule.max_clone_bytes) {
-    violations.push(`the tracked tree is ${(total / 1048576).toFixed(1)} MB, over the ${(rule.max_clone_bytes / 1048576).toFixed(0)} MB ceiling (MOAT.md §3.3)`);
+    violations.push(`the tracked tree is ${(total / 1048576).toFixed(1)} MB, over the ${(rule.max_clone_bytes / 1048576).toFixed(0)} MB ceiling (docs/MOAT.md §3.3)`);
   }
   if (!staged) console.log(`check-moat: ${(total / 1048576).toFixed(1)} MB tracked · ${files.length} files`);
 } catch { /* a repo we cannot measure is reported, not passed */ }

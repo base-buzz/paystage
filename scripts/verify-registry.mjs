@@ -2,7 +2,7 @@
 /**
  * Re-verify every entry in the x402 registry.
  *
- * `verified_at` in `registry/services.json` is only worth the last time someone ran
+ * `verified_at` in `docs/registry/services.json` is only worth the last time someone ran
  * this. A service that dies next week should not stay listed as live, and a one-off
  * manual check is not a property of the list — it is a memory of one afternoon.
  *

@@ -46,12 +46,12 @@ wordmark-{solid,split,plain}.svg       paper-background wordmark variants
 og-1200x630.svg|.png                   the social card
 og-1200x1200.svg|.png                  the square social card
 mark-mono.pdf                          the one-colour ticket as a print page
-brand.json                             the one file that names the brand
+brand/brand.json                             the one file that names the brand
 brand.schema.json                      the JSON Schema that validates it
 sheet-ticket.png                       the review sheet — look at this first
 ```
 
-The wordmark and lockups take their text from the repo-root `brand.json`, not from a constant: a fork that changes the
+The wordmark and lockups take their text from the repo-root `brand/brand.json`, not from a constant: a fork that changes the
 name re-renders its own kit. `scripts/lib/brand-catalogue.mjs` lists every pack entry and every `brand/` file that is
 deliberately excluded, so the pack and the `/brand` table cannot drift.
 

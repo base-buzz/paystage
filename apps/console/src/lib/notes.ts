@@ -81,7 +81,7 @@ export const NOTES: readonly NoteEntry[] = [
       {
         statement:
           "Confirm the payment actually passes through the gate: an agent that signs directly, or uses a client you have not wrapped, never reaches preflight.",
-        boundTo: { kind: "file", path: "LIMITS.md" },
+        boundTo: { kind: "file", path: "docs/LIMITS.md" },
       },
       {
         statement:

@@ -5,7 +5,7 @@ must not, and the trick that makes any name fit.
 
 ## The one file
 
-`brand.json` at the repository root holds every value that names the brand:
+`brand/brand.json` at the repository root holds every value that names the brand:
 
 | field | what it changes |
 |---|---|

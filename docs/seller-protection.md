@@ -89,7 +89,7 @@ Change the amount to `2000` (0.002 USDC) and the payee to the one your policy li
 ```
 
 `pay` means "this payment is within the policy you wrote" — not "this seller is trustworthy". See
-[LIMITS.md](../LIMITS.md) for what a verdict cannot tell you.
+[docs/LIMITS.md](../LIMITS.md) for what a verdict cannot tell you.
 
 ## 5. Keep the receipt
 
@@ -116,4 +116,4 @@ not a pass.
 - a payment your agent makes outside this path
 - a policy you write too permissively
 
-All three are in [LIMITS.md](../LIMITS.md), in the same words we would use to a customer.
+All three are in [docs/LIMITS.md](../LIMITS.md), in the same words we would use to a customer.

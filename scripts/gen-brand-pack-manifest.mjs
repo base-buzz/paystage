@@ -25,7 +25,7 @@ import { buildPackManifest } from "./lib/brand-pack-manifest.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = "brand/pack-manifest.json";
 
-const brand = JSON.parse(readFileSync(join(ROOT, "brand.json"), "utf8"));
+const brand = JSON.parse(readFileSync(join(ROOT, "brand/brand.json"), "utf8"));
 const files = {};
 for (const name of PACK_EMBEDDED_NAMES) {
   files[name] = readFileSync(join(ROOT, "brand", name));

@@ -149,7 +149,7 @@ export async function getPassArtifact(
 
   let mandateStatus: MandateStatus | null = null;
   if (mandateSerial) {
-    // Same default as brand.json → apiBase; overridable per deployment so a fork keeps its own API.
+    // Same default as brand/brand.json → apiBase; overridable per deployment so a fork keeps its own API.
     const base = String(options.apiBase ?? env.VOUCHGUARD_API_BASE ?? "https://api.paystage.xyz")
       .trim()
       .replace(/\/+$/, "");

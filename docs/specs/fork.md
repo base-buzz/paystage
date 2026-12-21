@@ -1,6 +1,6 @@
 # Forking VouchGuard
 
-A fork changes one file, `brand.json` at the repository root, and runs the commands below.
+A fork changes one file, `brand/brand.json` at the repository root, and runs the commands below.
 This page is the whole contract: what the file controls, what it does not, and what a real
 fork still has to supply.
 
@@ -41,7 +41,7 @@ VouchGuard's branding under a fork's domain.
 `mode: "apple"` with no `APPLE_PASS_CERT` fails at build/config time. The message is:
 
 ```
-brand.json: mode is "apple" but no Apple pass signing certificate is configured: set APPLE_PASS_CERT to the .p12 path and APPLE_PASS_CERT_PASSWORD to its password. This build will not emit an unsigned or self-signed .pkpass and call it a pass.
+brand/brand.json: mode is "apple" but no Apple pass signing certificate is configured: set APPLE_PASS_CERT to the .p12 path and APPLE_PASS_CERT_PASSWORD to its password. This build will not emit an unsigned or self-signed .pkpass and call it a pass.
 ```
 
 The check runs before Next builds (`apps/vouchguard/scripts/check-brand.mjs`, wired to
@@ -54,7 +54,7 @@ unsigned pass is never emitted just because a deploy command skipped the npm hoo
 git clone https://github.com/base-buzz/paystage
 cd paystage
 
-# 1. Edit brand.json. That is the whole rebrand.
+# 1. Edit brand/brand.json. That is the whole rebrand.
 
 # 2. Install both trees: the root is an npm workspace over packages/, and
 #    apps/vouchguard is a separate app with its own lockfile.
@@ -74,7 +74,7 @@ npm --prefix apps/vouchguard run build
 # 6. Proof, not a promise: the same fixture kit we run.
 npm run conformance
 
-# 7. One deploy. This renders wrangler.toml from brand.json + the template, builds
+# 7. One deploy. This renders wrangler.toml from brand/brand.json + the template, builds
 #    with OpenNext, and deploys the Worker. Requires a Cloudflare account with the
 #    zone for `domain` and credentials for `wrangler`.
 npm --prefix apps/vouchguard run deploy:prod
@@ -96,7 +96,7 @@ The file covers the values, not the infrastructure or the artwork:
   source images (or the copy step); the five values above are text, colour, host and mode.
 - **Pass palette:** the seven poster tints are shared with the console and the SVG
   renderer in `apps/console/src/lib/pass-tokens.json`. Changing them changes every surface,
-  so they are deliberately outside `brand.json`.
+  so they are deliberately outside `brand/brand.json`.
 - **The mandate store and the Apple account:** a fork runs the code, not our data. It needs
   its own store for issuance (`#423`/`#436`) and its own Pass Type ID if it signs passes.
 

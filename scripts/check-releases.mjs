@@ -56,5 +56,5 @@ if (hasRelease) {
 }
 
 console.log(`releases: ${tag} is tagged but has NO GitHub Release, so every mirror that reads Releases saw nothing since the last one`);
-console.log(`  fix: gh release create ${tag} --notes-file releases/${tag}.md --verify-tag`);
+console.log(`  fix: gh release create ${tag} --notes-file docs/releases/${tag}.md --verify-tag`);
 process.exit(10);

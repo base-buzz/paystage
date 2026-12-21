@@ -2,8 +2,8 @@
  * The SVG masters the brand page and the pack download share.
  *
  * These are not files copied into `public/`: the ticket comes from `scripts/lib/mark.mjs`, and the
- * lockups take their wordmark from the repository's `brand.json`. That is what makes the downloads
- * honest — a fork that changes `brand.json` and rebuilds gets its own name in the lockup, not ours.
+ * lockups take their wordmark from the repository's `brand/brand.json`. That is what makes the downloads
+ * honest — a fork that changes `brand/brand.json` and rebuilds gets its own name in the lockup, not ours.
  */
 import brandJson from "../../../../brand.json";
 import { MARK, tileSvg, ticketSvg } from "../../../../scripts/lib/mark.mjs";

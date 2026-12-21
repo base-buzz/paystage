@@ -293,7 +293,7 @@ value moves through rails no single company controls.
 
 ## What it does not catch
 
-A gate that claims to stop every bad payment is the thing this project argues against. [LIMITS.md](LIMITS.md)
+A gate that claims to stop every bad payment is the thing this project argues against. [docs/LIMITS.md](docs/LIMITS.md)
 is the honest boundary — settlements that already happened, payees that look legitimate and do not
 deliver, payments made outside the wrapper, and eight more. Read it before you trust the gate with money.
 
@@ -426,14 +426,14 @@ server that in fact needs nothing:
 ## Policies
 
 Everything PayStage does is decided by one local policy file. Three complete, annotated
-examples are in [`registry/examples/`](registry/examples/) — copy one, change the
+examples are in [`docs/registry/examples/`](docs/registry/examples/) — copy one, change the
 addresses and amounts, and point `PAYSTAGE_POLICY_PATH` at it. Each is schema-exact for
 [`@paystage/policy`](packages/policy/README.md) and annotated field by field in
-[`registry/examples/README.md`](registry/examples/README.md).
+[`docs/registry/examples/README.md`](docs/registry/examples/README.md).
 
-- [Reader bot](registry/examples/reader-bot.policy.json) — reads articles and search results; 0.05 USDC per call, unknown payees denied.
-- [Trading bot](registry/examples/trading-bot.policy.json) — places HIP-3 orders; per-agent budgets, velocity windows and human review above 10 USDC.
-- [Research agent](registry/examples/research-agent.policy.json) — discovers data endpoints; unknown payees go to review, never an unattended pay.
+- [Reader bot](docs/registry/examples/reader-bot.policy.json) — reads articles and search results; 0.05 USDC per call, unknown payees denied.
+- [Trading bot](docs/registry/examples/trading-bot.policy.json) — places HIP-3 orders; per-agent budgets, velocity windows and human review above 10 USDC.
+- [Research agent](docs/registry/examples/research-agent.policy.json) — discovers data endpoints; unknown payees go to review, never an unattended pay.
 
 ## Tools
 

@@ -74,7 +74,7 @@ else {
 
 // 6. the line a reader looks for first
 const firstCodeLine = readme.split("\n").find((line) => line.trim() !== "" && !line.startsWith("#")) ?? "";
-if (!/pip install paystage/.test(firstCodeLine)) fail(`py/README.md's first non-heading line is "${firstCodeLine.slice(0, 60)}", expected "pip install paystage"`);
+if (!/pip install paystage/.test(firstCodeLine)) fail(`packages/py/README.md's first non-heading line is "${firstCodeLine.slice(0, 60)}", expected "pip install paystage"`);
 
 if (problems.length > 0) {
   console.error(`check-pypi-package: ${problems.length} problem(s)`);

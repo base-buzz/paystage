@@ -89,8 +89,8 @@ export default async function StatusPage() {
 
       <p className="status-footnote">
         Limits and known gaps are published in{" "}
-        <a className="link" href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">
-          LIMITS.md
+        <a className="link" href="https://github.com/base-buzz/paystage/blob/main/docs/LIMITS.md">
+          docs/LIMITS.md
         </a>
         . A public incident is opened here when it is confirmed; the feed above is the evidence beside this page, not a
         substitute for it.

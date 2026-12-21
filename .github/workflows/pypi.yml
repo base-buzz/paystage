@@ -10,7 +10,7 @@
 #   workflow:  pypi.yml
 #   environment: (blank)
 #
-# A tag matching `v*-py-*` publishes the version in py/pyproject.toml.
+# A tag matching `v*-py-*` publishes the version in packages/py/pyproject.toml.
 # `workflow_dispatch` runs the same path, so a manual run can publish too; bump
 # the version first, because PyPI rejects a version that already exists.
 #
@@ -98,7 +98,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: python-dist
-          path: py/dist/
+          path: packages/py/dist/
           if-no-files-found: error
 
   publish:

@@ -107,7 +107,7 @@ const files = trackedFiles();
 let historicalMentions = 0;
 for (const file of files) {
   if (isHistoricalRecord(file)) continue;
-  const documentation = file.endsWith(".md") || file.startsWith("docs/") || file.startsWith("launch/");
+  const documentation = file.endsWith(".md") || file.startsWith("docs/") || file.startsWith("docs/launch/");
   if (!documentation) continue;
   const text = read(file);
   const archival = hasArchivalHeader(text);
@@ -201,7 +201,7 @@ try {
   if (!/workflow_dispatch:/.test(executableXyz)) problems.push(`${XYZ_WORKFLOW} must be workflow_dispatch-only`);
   if (/^\s*(push|pull_request|schedule):/m.test(executableXyz)) problems.push(`${XYZ_WORKFLOW} must not publish automatically on push/schedule`);
   if (!/registry\/publish\/xyz\.paystage-mcp\/server\.json/.test(executableXyz)) {
-    problems.push(`${XYZ_WORKFLOW} does not publish registry/publish/xyz.paystage-mcp/server.json`);
+    problems.push(`${XYZ_WORKFLOW} does not publish docs/registry/publish/xyz.paystage-mcp/server.json`);
   }
   if (!/MCP_REGISTRY_KEY/.test(executableXyz)) problems.push(`${XYZ_WORKFLOW} does not authenticate with MCP_REGISTRY_KEY`);
 } catch {

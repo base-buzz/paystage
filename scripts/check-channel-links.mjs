@@ -7,7 +7,7 @@
  * legacy `?from=` from #326) and stores it on `events.channel`; `/lab` reads it back by channel and by day.
  *
  * Scope — the copy a stranger reads, not internal research or generated snapshots:
- *   - root and package READMEs, `llms-install.md`, `starter/`, `launch/` submissions and the seller-note template;
+ *   - root and package READMEs, `llms-install.md`, `starter/`, `docs/launch/` submissions and the seller-note template;
  *   - the repository's own client manifests and MCP registry `server.json` files;
  *   - the landing and Chinese landing link tables (`LogoBanner.tsx`, `page.tsx`, `zh/page.tsx`);
  *   - the generated integrations table and its JSON source.

@@ -3,7 +3,7 @@
 /*
  * Values come from apps/console/src/lib/pass-tokens.json via src/lib/tokens.ts and are
  * applied as inline custom properties on <html> in layout.tsx. `--vg-brand` comes from
- * the repo-root brand.json (`tint`) through src/lib/brand-config.ts. Nothing in this file
+ * the repo-root brand/brand.json (`tint`) through src/lib/brand-config.ts. Nothing in this file
  * hardcodes a palette value: change either JSON and the app follows.
  */
 @theme inline {

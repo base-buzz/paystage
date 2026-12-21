@@ -8,7 +8,7 @@
 #   apps/vouchguard -> Worker `vouchguard` -> vouchguard.app
 #
 # The Worker name and domain are NOT literals here: `scripts/render-wrangler.mjs` writes the gitignored `wrangler.toml` from the
-# repo-root `brand.json`, so a fork cannot commit one host's values.
+# repo-root `brand/brand.json`, so a fork cannot commit one host's values.
 
 name: deploy-vouchguard
 
@@ -18,7 +18,7 @@ on:
     paths:
       - "apps/vouchguard/**"
       - "packages/pass/**"
-      - "brand.json"
+      - "brand/brand.json"
       - "scripts/render-wrangler.mjs"
       - ".github/workflows/deploy-vouchguard.yml"
   workflow_dispatch:
@@ -77,7 +77,7 @@ jobs:
         working-directory: .
         run: node scripts/check-pass-assets.mjs
 
-      - name: Render the Worker config from brand.json
+      - name: Render the Worker config from brand/brand.json
         run: node scripts/render-wrangler.mjs
 
       # The survey's three bindings, set from repository secrets so the Worker never needs a person at a keyboard. `wrangler secret put`
@@ -144,7 +144,7 @@ jobs:
           workingDirectory: apps/vouchguard
           # `--config wrangler.toml` is required: the repo also carries a `wrangler.jsonc` stub (name + observability only), and
           # wrangler prefers it over the rendered TOML — which is how the first run of this workflow failed with "Missing
-          # entry-point". The TOML is the one `render-wrangler.mjs` writes from brand.json.
+          # entry-point". The TOML is the one `render-wrangler.mjs` writes from brand/brand.json.
           command: deploy --config wrangler.toml
           wranglerVersion: "4"
 

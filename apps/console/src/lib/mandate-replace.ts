@@ -18,7 +18,7 @@
  *     signed envelope (`envelope.signature`, made with the issuer's signing key) and
  *     `Authorization: Bearer <MANDATE_MINT_TOKEN>`. A public page holds neither, and the public read
  *     omits `agent`, `kid` and `scope.allowed_payees`, so it cannot even assemble the envelope. The
- *     blocker is recorded in `BLOCKED.md`; `mintReplacement` below is the client the issuer backend runs,
+ *     blocker is recorded in `docs/BLOCKED.md`; `mintReplacement` below is the client the issuer backend runs,
  *     with the no-store fetch and the body shape the route documents.
  *
  * The page imports the blocker text from here rather than restating it, so "why can this not mint?" has

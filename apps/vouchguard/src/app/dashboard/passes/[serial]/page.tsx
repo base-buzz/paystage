@@ -28,7 +28,7 @@ import { runtimeEnv } from "@/lib/runtime-env";
 import { getPassUsage, type PassUsage } from "@/lib/settlements";
 
 /**
- * Live serials are not known at build time — they are configured in `brand.json` and can change without a deploy of the
+ * Live serials are not known at build time — they are configured in `brand/brand.json` and can change without a deploy of the
  * code. So the route renders on demand when a serial is not one of the fixtures, and the page decides which it is.
  */
 export const dynamicParams = true;

@@ -2,7 +2,7 @@
 /**
  * Generate the provenance table for the two documents that carry the safety claims.
  *
- *   node scripts/gen-provenance-table.mjs          # write PROVENANCE.md
+ *   node scripts/gen-provenance-table.mjs          # write docs/PROVENANCE.md
  *   node scripts/gen-provenance-table.mjs --check  # exit 1 when the table is stale
  *
  * The table lives in its own page because neither source file can carry its own sha256: hashing
@@ -19,7 +19,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "PROVENANCE.md");
+const OUT = join(ROOT, "docs/PROVENANCE.md");
 
 export const FILES = ["SECURITY.md", "packages/preflight/KNOWN_DRAINERS.md"];
 
@@ -62,5 +62,5 @@ ${rows}
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   writeFileSync(OUT, renderProvenanceTable());
-  console.log(`provenance: wrote ${FILES.length} rows to PROVENANCE.md`);
+  console.log(`provenance: wrote ${FILES.length} rows to docs/PROVENANCE.md`);
 }

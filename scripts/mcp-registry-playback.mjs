@@ -11,7 +11,7 @@
  *
  *   node scripts/mcp-registry-playback.mjs                         # live search=paystage compatibility entry
  *   node scripts/mcp-registry-playback.mjs --name io.github.base-buzz/x402-payment-safety
- *   node scripts/mcp-registry-playback.mjs --entry registry/entries/io.github.base-buzz-x402-payment-safety.json
+ *   node scripts/mcp-registry-playback.mjs --entry docs/registry/entries/io.github.base-buzz-x402-payment-safety.json
  *   node scripts/mcp-registry-playback.mjs --json
  *
  * Exit 0 every check passed · 1 a protocol/value check failed · 2 the entry or endpoint could not be read.

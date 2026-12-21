@@ -253,7 +253,7 @@ export default function StateOfX402() {
         The x402 ecosystem is discussed almost entirely in announcements. A count with a method is falsifiable: if
         someone says &ldquo;there are thousands of x402 servers&rdquo;, they can be checked against this. That is the
         same reason{" "}
-        <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a> exists for the product.
+        <a href="https://github.com/base-buzz/paystage/blob/main/docs/LIMITS.md">docs/LIMITS.md</a> exists for the product.
       </p>
 
       <p className="lp-prose-back">

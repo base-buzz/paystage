@@ -114,7 +114,7 @@ The sibling binaries `paystage-verify`, `paystage-policy` and `paystage-explain`
 ## Provenance
 
 Size, mtime and sha256 for this file and the preflight known-drainers document are generated into
-[`PROVENANCE.md`](PROVENANCE.md). Regenerate with `node scripts/gen-provenance-table.mjs`;
+[`docs/PROVENANCE.md`](docs/PROVENANCE.md). Regenerate with `node scripts/gen-provenance-table.mjs`;
 `node scripts/check-provenance-table.mjs` fails CI when the table no longer matches the files.
 
 ## Supply chain

@@ -45,4 +45,4 @@ They are the four things that actually happen to an agent in the wild:
 ## Next steps
 
 - Hosted, no clone: [`docs/seller-protection.md`](../docs/seller-protection.md) — the same idea with `curl`.
-- What this cannot catch: [`LIMITS.md`](../LIMITS.md).
+- What this cannot catch: [`docs/LIMITS.md`](../LIMITS.md).

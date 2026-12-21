@@ -13,10 +13,10 @@
  *
  * What this check enforces:
  *   - every PayStage server on the registry (latest version per name) carries `remotes`,
- *     or has a stated reason it is stdio-only in registry/mcp-servers.json;
+ *     or has a stated reason it is stdio-only in docs/registry/mcp-servers.json;
  *   - every local packages/*\/server.json follows that same rule;
  *   - `search=paystage` returns `xyz.paystage/mcp` with the hosted remote;
- *   - registry/publish/xyz.paystage-mcp/server.json stays remote-only and in sync with the
+ *   - docs/registry/publish/xyz.paystage-mcp/server.json stays remote-only and in sync with the
  *     canonical manifest's version and remote.
  *
  *   node scripts/check-registry-remotes.mjs             # structural + live registry
@@ -30,12 +30,12 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const LEDGER = join(ROOT, "registry/mcp-servers.json");
+const LEDGER = join(ROOT, "docs/registry/mcp-servers.json");
 const REGISTRY = "https://registry.modelcontextprotocol.io/v0/servers";
 const CANONICAL_REMOTE = { type: "streamable-http", url: "https://api.paystage.xyz/mcp" };
 const CANONICAL_NAME = "io.github.base-buzz/x402-payment-safety";
 const SEARCH_ALIAS = "xyz.paystage/mcp";
-const PUBLISH_MANIFEST = join(ROOT, "registry/publish/xyz.paystage-mcp/server.json");
+const PUBLISH_MANIFEST = join(ROOT, "docs/registry/publish/xyz.paystage-mcp/server.json");
 const CANONICAL_MANIFEST = join(ROOT, "packages/mcp/server.json");
 const PAYSTAGE_NAMESPACES = ["io.github.base-buzz/", "xyz.paystage/"];
 const MIN_REASON_CHARS = 20;
@@ -108,7 +108,7 @@ export function validateRemoteList(remotes, label) {
 
 export function validateDeclaration(name, declaration) {
   const problems = [];
-  if (!declaration || typeof declaration !== "object") return [`${name}: no declaration in registry/mcp-servers.json`];
+  if (!declaration || typeof declaration !== "object") return [`${name}: no declaration in docs/registry/mcp-servers.json`];
   if (declaration.namespace !== undefined && declaration.namespace !== String(name).split("/")[0]) {
     problems.push(`${name}: declaration namespace ${JSON.stringify(declaration.namespace)} does not match the name`);
   }
@@ -139,29 +139,29 @@ function manifestReason(server) {
 /** The publishable compatibility manifest for search=paystage must be remote-only and match the canonical release. */
 export function checkPublishManifest(publishManifest, canonicalManifest, ledger) {
   const problems = [];
-  if (!publishManifest || typeof publishManifest !== "object") return ["registry/publish/xyz.paystage-mcp/server.json is not an object"];
+  if (!publishManifest || typeof publishManifest !== "object") return ["docs/registry/publish/xyz.paystage-mcp/server.json is not an object"];
   if (publishManifest.name !== SEARCH_ALIAS) {
-    problems.push(`registry/publish/xyz.paystage-mcp/server.json: name is ${JSON.stringify(publishManifest.name)}, expected ${SEARCH_ALIAS}`);
+    problems.push(`docs/registry/publish/xyz.paystage-mcp/server.json: name is ${JSON.stringify(publishManifest.name)}, expected ${SEARCH_ALIAS}`);
   }
   if (Array.isArray(publishManifest.packages) && publishManifest.packages.length > 0) {
-    problems.push("registry/publish/xyz.paystage-mcp/server.json must be remote-only: an agent reading search=paystage must be handed the hosted endpoint, not an npm install");
+    problems.push("docs/registry/publish/xyz.paystage-mcp/server.json must be remote-only: an agent reading search=paystage must be handed the hosted endpoint, not an npm install");
   }
-  problems.push(...validateRemoteList(publishManifest.remotes, "registry/publish/xyz.paystage-mcp/server.json"));
+  problems.push(...validateRemoteList(publishManifest.remotes, "docs/registry/publish/xyz.paystage-mcp/server.json"));
   const hasHostedRemote =
     Array.isArray(publishManifest.remotes) &&
     publishManifest.remotes.some((r) => r?.type === CANONICAL_REMOTE.type && r?.url === CANONICAL_REMOTE.url);
   if (!hasHostedRemote) {
-    problems.push(`registry/publish/xyz.paystage-mcp/server.json must carry ${CANONICAL_REMOTE.type} ${CANONICAL_REMOTE.url}`);
+    problems.push(`docs/registry/publish/xyz.paystage-mcp/server.json must carry ${CANONICAL_REMOTE.type} ${CANONICAL_REMOTE.url}`);
   }
   if (canonicalManifest && publishManifest.version !== canonicalManifest.version) {
     problems.push(
-      `registry/publish/xyz.paystage-mcp/server.json version ${JSON.stringify(publishManifest.version)} does not match ` +
+      `docs/registry/publish/xyz.paystage-mcp/server.json version ${JSON.stringify(publishManifest.version)} does not match ` +
         `packages/mcp/server.json version ${JSON.stringify(canonicalManifest.version)}; bump both together`,
     );
   }
   const declaration = ledger?.servers?.[SEARCH_ALIAS];
   if (!declaration) {
-    problems.push(`${SEARCH_ALIAS} is not declared in registry/mcp-servers.json`);
+    problems.push(`${SEARCH_ALIAS} is not declared in docs/registry/mcp-servers.json`);
   } else {
     problems.push(...validateDeclaration(SEARCH_ALIAS, declaration));
     if (declaration.transport !== "remote") problems.push(`${SEARCH_ALIAS} declaration must be transport remote for the hosted endpoint`);
@@ -216,7 +216,7 @@ export function remoteIdentity(url) {
 export function checkLocalManifests(manifestFiles, ledger) {
   const problems = [];
   const servers = ledger?.servers;
-  if (!servers || typeof servers !== "object") return ["registry/mcp-servers.json has no servers map"];
+  if (!servers || typeof servers !== "object") return ["docs/registry/mcp-servers.json has no servers map"];
   for (const [name, declaration] of Object.entries(servers)) {
     problems.push(...validateDeclaration(name, declaration));
   }
@@ -234,7 +234,7 @@ export function checkLocalManifests(manifestFiles, ledger) {
     seen.add(name);
     const declaration = servers[name];
     if (!declaration) {
-      problems.push(`packages/${rel}: ${name} is not listed in registry/mcp-servers.json`);
+      problems.push(`packages/${rel}: ${name} is not listed in docs/registry/mcp-servers.json`);
       continue;
     }
     const hasRemotes = Array.isArray(server.remotes) && server.remotes.length > 0;
@@ -243,7 +243,7 @@ export function checkLocalManifests(manifestFiles, ledger) {
       if (declaration.transport !== "remote") problems.push(`packages/${rel} (${name}) has remotes but the ledger calls it ${declaration.transport}`);
       for (const remote of server.remotes ?? []) {
         const declared = (declaration.remotes ?? []).some((d) => d.type === remote?.type && remoteIdentity(d.url) === remoteIdentity(remote?.url));
-        if (!declared) problems.push(`packages/${rel} (${name}) remote ${remote?.type} ${remote?.url} is not listed in registry/mcp-servers.json`);
+        if (!declared) problems.push(`packages/${rel} (${name}) remote ${remote?.type} ${remote?.url} is not listed in docs/registry/mcp-servers.json`);
       }
     } else {
       if (declaration.transport !== "stdio-only") problems.push(`packages/${rel} (${name}) has no remotes but the ledger calls it ${declaration.transport}`);
@@ -272,7 +272,7 @@ export function evaluatePublishedServers(entries, ledger) {
   for (const [name, { version, server }] of latest.entries()) {
     const declaration = servers[name];
     if (!declaration) {
-      problems.push(`${name}@${version} is on the registry but not in registry/mcp-servers.json`);
+      problems.push(`${name}@${version} is on the registry but not in docs/registry/mcp-servers.json`);
       continue;
     }
     problems.push(...validateDeclaration(name, declaration));
@@ -284,7 +284,7 @@ export function evaluatePublishedServers(entries, ledger) {
       }
       for (const remote of remotes) {
         const declared = (declaration.remotes ?? []).some((d) => d.type === remote?.type && remoteIdentity(d.url) === remoteIdentity(remote?.url));
-        if (!declared) problems.push(`${name}@${version} remote ${remote?.type} ${remote?.url} is not listed in registry/mcp-servers.json`);
+        if (!declared) problems.push(`${name}@${version} remote ${remote?.type} ${remote?.url} is not listed in docs/registry/mcp-servers.json`);
       }
       summary.push({ name, version, transport: "remote", remotes });
     } else {
@@ -332,7 +332,7 @@ async function main() {
   try {
     ledger = JSON.parse(readFileSync(LEDGER, "utf8"));
   } catch (error) {
-    console.error(`registry-remotes: cannot read registry/mcp-servers.json — ${error.message}`);
+    console.error(`registry-remotes: cannot read docs/registry/mcp-servers.json — ${error.message}`);
     process.exit(2);
   }
   const packagesDir = join(ROOT, "packages");
@@ -350,7 +350,7 @@ async function main() {
   try {
     publishManifest = JSON.parse(readFileSync(PUBLISH_MANIFEST, "utf8"));
   } catch (error) {
-    problems.push(`registry/publish/xyz.paystage-mcp/server.json cannot be read — ${error.message}`);
+    problems.push(`docs/registry/publish/xyz.paystage-mcp/server.json cannot be read — ${error.message}`);
   }
   try {
     canonicalManifest = JSON.parse(readFileSync(CANONICAL_MANIFEST, "utf8"));

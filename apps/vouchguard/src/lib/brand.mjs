@@ -1,12 +1,12 @@
 /**
- * The one reader and validator for the repo-root `brand.json`.
+ * The one reader and validator for the repo-root `brand/brand.json`.
  *
  * Plain ESM with JSDoc types, not TypeScript, on purpose: the Next app, this app's
  * `scripts/check-brand.mjs`, and the repo-root conformance tooling all import it. Node 20
  * (the CI version) cannot import a `.ts` file, and a second copy of the validator is how
  * the two ends drift.
  *
- * The five fork values live in `brand.json` and nowhere else. This module only names and
+ * The five fork values live in `brand/brand.json` and nowhere else. This module only names and
  * checks them; it never supplies a fallback for `name`, `wordmark`, `tint`, `domain` or
  * `mode`. A missing value is an error, because a silent default is a fork that deploys
  * with the reference branding without noticing.
@@ -75,7 +75,7 @@ const MODES = ["demo", "hosted", "apple"];
 export const APPLE_PASS_CERT_ENV = "APPLE_PASS_CERT";
 
 function fail(detail) {
-  throw new Error(`brand.json: ${detail}`);
+  throw new Error(`brand/brand.json: ${detail}`);
 }
 
 /**

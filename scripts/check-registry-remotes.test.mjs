@@ -14,8 +14,8 @@ import {
 } from "./check-registry-remotes.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const ledger = JSON.parse(readFileSync(join(ROOT, "registry/mcp-servers.json"), "utf8"));
-const publishManifest = JSON.parse(readFileSync(join(ROOT, "registry/publish/xyz.paystage-mcp/server.json"), "utf8"));
+const ledger = JSON.parse(readFileSync(join(ROOT, "docs/registry/mcp-servers.json"), "utf8"));
+const publishManifest = JSON.parse(readFileSync(join(ROOT, "docs/registry/publish/xyz.paystage-mcp/server.json"), "utf8"));
 const canonicalManifest = JSON.parse(readFileSync(join(ROOT, "packages/mcp/server.json"), "utf8"));
 
 const remoteDecl = (url = "https://api.paystage.xyz/mcp") => ({

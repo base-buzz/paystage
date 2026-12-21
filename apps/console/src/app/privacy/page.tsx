@@ -267,7 +267,7 @@ export default function PrivacyPage() {
       <p className="lp-prose-back">
         <Link href="/">← back to PayStage</Link> · <Link href="/terms">terms</Link> ·{" "}
         <Link href="/support">support</Link> · <Link href="/contact">contact</Link> ·{" "}
-        <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a>
+        <a href="https://github.com/base-buzz/paystage/blob/main/docs/LIMITS.md">docs/LIMITS.md</a>
       </p>
     </main>
   );

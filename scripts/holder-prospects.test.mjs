@@ -23,7 +23,7 @@ import {
 
 const ROOT = resolve(import.meta.dirname, "..");
 /**
- * **The artefact is no longer in the tree (MOAT.md §2, 2026-12-12).** A scored target list is the moat, so it lives in `loop.documents` and a checkout does
+ * **The artefact is no longer in the tree (docs/MOAT.md §2, 2026-12-12).** A scored target list is the moat, so it lives in `loop.documents` and a checkout does
  * not carry it. The test therefore skips when the file is absent — and says so out loud, because a guard that silently passes on a missing input is a guard
  * that stopped guarding. A copy at `/tmp/holder-prospects.local.json` runs the full assertions — a path rather than an env var, because every env name in the code must be in the
  * access table and a test-only variable is not a deployment setting.
@@ -31,7 +31,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 const ARTEFACT = existsSync("/tmp/holder-prospects.local.json") ? "/tmp/holder-prospects.local.json" : join(ROOT, "docs/state/holder-prospects.json");
 const artefact = existsSync(ARTEFACT) ? JSON.parse(readFileSync(ARTEFACT, "utf8")) : null;
 
-test("the artefact is sorted, entirely under $10B, and every record has a contact route", { skip: artefact ? false : "the artefact is store-only now (MOAT.md §2); a copy at /tmp/holder-prospects.local.json runs it" }, () => {
+test("the artefact is sorted, entirely under $10B, and every record has a contact route", { skip: artefact ? false : "the artefact is store-only now (docs/MOAT.md §2); a copy at /tmp/holder-prospects.local.json runs it" }, () => {
   assert.deepEqual(validateArtefact(artefact), []);
   assert.equal(artefact.source.fetchedOn, artefact.source.fetchedOn.trim());
   assert.match(artefact.source.fetchedOn, /^\d{4}-\d{2}-\d{2}$/);
@@ -49,7 +49,7 @@ test("the artefact is sorted, entirely under $10B, and every record has a contac
   }
 });
 
-test("the first ten named institutions each carry a contact route, and they are the first ten records", { skip: artefact ? false : "the artefact is store-only now (MOAT.md §2)" }, () => {
+test("the first ten named institutions each carry a contact route, and they are the first ten records", { skip: artefact ? false : "the artefact is store-only now (docs/MOAT.md §2)" }, () => {
   const firstTen = artefact.records.slice(0, 10);
   assert.equal(firstTen.length, 10);
   for (const record of firstTen) {
@@ -88,7 +88,7 @@ test("a website keeps an explicit scheme and gets https only when the API value 
   });
 });
 
-test("validation bites: an out-of-band asset, an unsorted pair and an empty route each fail", { skip: artefact ? false : "the artefact is store-only now (MOAT.md §2)" }, () => {
+test("validation bites: an out-of-band asset, an unsorted pair and an empty route each fail", { skip: artefact ? false : "the artefact is store-only now (docs/MOAT.md §2)" }, () => {
   const copy = structuredClone(artefact);
   copy.records[0].totalAssetsUsd = ASSET_CEILING_USD;
   copy.records[1].cert = copy.records[0].cert - 1;

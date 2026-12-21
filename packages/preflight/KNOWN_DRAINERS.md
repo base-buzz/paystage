@@ -82,7 +82,7 @@ Reviewed but not added (precision over recall): single anonymous Chainabuse repo
 ## Provenance
 
 Size, mtime and sha256 for this file and `SECURITY.md` are generated into
-[`PROVENANCE.md`](../../PROVENANCE.md). Regenerate with `node scripts/gen-provenance-table.mjs`;
+[`docs/PROVENANCE.md`](../../PROVENANCE.md). Regenerate with `node scripts/gen-provenance-table.mjs`;
 `node scripts/check-provenance-table.mjs` fails CI when the table no longer matches the files.
 
 ## Updating

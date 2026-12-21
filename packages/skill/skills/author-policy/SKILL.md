@@ -11,7 +11,7 @@ description: Load when you need to write or fix a PayStage policy — the local 
 ## Shape
 
 A policy is a local JSON file of limits and allow-lists. Start from the three annotated examples in
-`registry/examples/`, which are written to be pasted: `parsePolicy()` accepts version `1`.
+`docs/registry/examples/`, which are written to be pasted: `parsePolicy()` accepts version `1`.
 
 ```bash
 npx -y -p @paystage/mcp paystage-policy policy.json   # validates and explains

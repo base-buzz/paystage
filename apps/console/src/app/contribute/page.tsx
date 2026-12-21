@@ -18,7 +18,7 @@ const WAYS = [
     body: "If you sell anything over x402 on Base, add it. Each entry records what you sell, what it costs and which network you settle on — and gets checked against your live endpoint before it is merged.",
     gives: "You get discovery from agents and developers looking for paid APIs. We get a curated picture of who is actually selling, which is the data the registry needs to be worth anything.",
     cta: "Open a pull request",
-    href: "https://github.com/base-buzz/paystage/blob/main/registry/README.md",
+    href: "https://github.com/base-buzz/paystage/blob/main/docs/registry/README.md",
   },
   {
     tag: "report a payee",

@@ -16,7 +16,7 @@ import { MARK, MARK_COLOURS } from "../../../../../scripts/lib/mark.mjs";
  * exact commands, what you may change, what you must not, the minimum sizes, and the three tests.
  *
  * The pack is the page: every SVG below is served from `/brand/<name>.svg`, drawn by `scripts/lib/mark.mjs` and named by
- * `brand.json`. The zip is assembled at request time from the same two sources. Nothing is a hand-curated folder.
+ * `brand/brand.json`. The zip is assembled at request time from the same two sources. Nothing is a hand-curated folder.
  */
 export const metadata: Metadata = {
   title: "Brand",
@@ -38,7 +38,7 @@ const STEPS: { title: string; body: string; command?: string }[] = [
   },
   {
     title: "2 · Edit one file",
-    body: "name, wordmark, tint, domain and mode live in brand.json and nowhere else. Change those five and the whole kit follows.",
+    body: "name, wordmark, tint, domain and mode live in brand/brand.json and nowhere else. Change those five and the whole kit follows.",
   },
   {
     title: "3 · Render the assets",
@@ -159,7 +159,7 @@ const COLOURS = [
   { token: "paper", hex: PAPER, use: "active print, the page, the paper proof" },
   { token: "revoked", hex: MARK_COLOURS.print.revoked, use: "revoked print only" },
   { token: "expired", hex: MARK_COLOURS.print.expired, use: "expired print only" },
-  { token: "tint", hex: TINT, use: "brand.json's site accent; never inside the mark" },
+  { token: "tint", hex: TINT, use: "brand/brand.json's site accent; never inside the mark" },
 ];
 
 function Figure({ src, alt, caption, width, height }: { src: string; alt: string; caption: string; width: number; height: number }) {
@@ -195,7 +195,7 @@ export default function BrandPage() {
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           One zip, assembled when you ask for it from the same module this page renders from (
           <code className="rounded bg-ink/5 px-1 py-0.5">scripts/lib/mark.mjs</code>) and this repo&apos;s{" "}
-          <code className="rounded bg-ink/5 px-1 py-0.5">brand.json</code>. It is not a folder somebody zipped by hand,
+          <code className="rounded bg-ink/5 px-1 py-0.5">brand/brand.json</code>. It is not a folder somebody zipped by hand,
           and its README repeats the version above.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -393,7 +393,7 @@ export default function BrandPage() {
       <section className="mt-12">
         <h2 className="text-2xl font-bold tracking-tight text-ink">Colour tokens</h2>
         <p className="mt-2 text-sm text-ink/70">
-          Copy these exactly. The tint arrives from <code className="rounded bg-ink/5 px-1 py-0.5">brand.json</code>; the
+          Copy these exactly. The tint arrives from <code className="rounded bg-ink/5 px-1 py-0.5">brand/brand.json</code>; the
           other four are the mark&apos;s own and do not follow a theme.
         </p>
         <table className="mt-4 w-full text-sm">
@@ -436,7 +436,7 @@ export default function BrandPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-2xl font-bold tracking-tight text-ink">brand.json — the whole surface</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-ink">brand/brand.json — the whole surface</h2>
         <p className="mt-2 text-sm text-ink/70">
           Six branding values and two read settings, one file. Nothing else in the code names your brand.
         </p>

@@ -35,3 +35,7 @@ brand/loop/*.png
 # Schema migrations are no longer published (operator override, 2026-11-28). They remain in git history;
 # a rewrite would change every commit SHA cited in public posts, so history is left alone deliberately.
 supabase/migrations/
+
+# repo-root hygiene (#1847): lane receipts and caches are not tracked
+.tmp/
+.npm-cache-1249/

@@ -268,7 +268,7 @@ const ofacRefreshResult = ofacRefreshFailed
  * we have actually probed, with the payee they published on the day we looked — which is what makes rule 7c possible and what a
  * reader can hold us to.
  */
-const services = JSON.parse(readFileSync(join(ROOT, "registry/services.json"), "utf8"));
+const services = JSON.parse(readFileSync(join(ROOT, "docs/registry/services.json"), "utf8"));
 const verifiedPayees = services
   .filter((s) => s.url && s.payTo)
   .map((s) => {

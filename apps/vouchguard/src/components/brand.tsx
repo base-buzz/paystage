@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * The mark is the pass icon from the shared artwork (a rounded square with a gold rule),
  * deliberately not the PayStage mark: this is a sibling brand, not a sub-brand. The text
- * beside it comes from `brand.json` (`wordmark`), so a fork renames without a component edit.
+ * beside it comes from `brand/brand.json` (`wordmark`), so a fork renames without a component edit.
  */
 export function BrandMark({ className }: { className?: string }) {
   return (

@@ -40,9 +40,9 @@ ledger says to build *on* their scores rather than compete with them.
 - Descriptions of the other four are from their own pages at the time of checking; none has been tested against a
   payment we control.
 - If any of them does something listed here as our advantage, this page is wrong and should be corrected — that is the
-  same rule as `LIMITS.md`.
+  same rule as `docs/LIMITS.md`.
 
 ## Related
 
-- [`LIMITS.md`](../LIMITS.md) — what we cannot catch, in more detail than a table can hold
+- [`docs/LIMITS.md`](../LIMITS.md) — what we cannot catch, in more detail than a table can hold
 - [`docs/glossary.md`](glossary.md) — every term used above

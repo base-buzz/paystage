@@ -15,7 +15,7 @@ import { join } from "node:path";
 
 /** The inputs that can change a pixel. If one of these changes, every generated asset is suspect. */
 export const MASTERS = Object.freeze([
-  "brand.json",
+  "brand/brand.json",
   "scripts/lib/mark.mjs",
   "scripts/lib/brand-manifest.mjs",
   "scripts/lib/brand-binary.mjs",

@@ -220,7 +220,7 @@
   installed was told to install it. It now resolves the peer with `createRequire(import.meta.url)`.
   - No test noticed because every test injected `wrap`; there is now one that exercises `defaultWrap` against a real
     installed peer, plus a guard that fails on a bare `require(` in an ESM source file.
-- `registry/services.json`: `verify-registry.mjs` sends `{}` as its POST probe body. It used to send a shaped body with
+- `docs/registry/services.json`: `verify-registry.mjs` sends `{}` as its POST probe body. It used to send a shaped body with
   empty `accepts`, which endpoints reject during validation before the paywall — so every entry read DEAD, including
   our own. Refreshed: 14/14 live.
 

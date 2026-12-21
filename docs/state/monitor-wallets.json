@@ -122,7 +122,7 @@
       "operator": "AgentPay",
       "label": "AgentPay Stellar test agent (mainnet)",
       "source": "AgentPay registry/registry.py (\"Stellar test agent (mainnet)\") + tools/agentpay_usage.py SELF_ADDRESSES; R597",
-      "source_url": "https://github.com/romudille-bit/agentpay/blob/main/registry/registry.py",
+      "source_url": "https://github.com/romudille-bit/agentpay/blob/main/docs/registry/registry.py",
       "also_sources": [
         "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py"
       ],
@@ -136,7 +136,7 @@
       "operator": "AgentPay",
       "label": "AgentPay Stellar gateway (mainnet)",
       "source": "AgentPay registry/registry.py (\"Stellar gateway (mainnet)\") + tools/agentpay_usage.py SELF_ADDRESSES; R597",
-      "source_url": "https://github.com/romudille-bit/agentpay/blob/main/registry/registry.py",
+      "source_url": "https://github.com/romudille-bit/agentpay/blob/main/docs/registry/registry.py",
       "also_sources": [
         "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py"
       ],
@@ -305,7 +305,7 @@
       },
       {
         "name": "AgentPay registry/registry.py — Stellar test agent / gateway labels",
-        "url": "https://github.com/romudille-bit/agentpay/blob/main/registry/registry.py",
+        "url": "https://github.com/romudille-bit/agentpay/blob/main/docs/registry/registry.py",
         "read_on": "2026-12-18"
       },
       {

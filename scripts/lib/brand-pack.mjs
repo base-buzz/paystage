@@ -2,10 +2,10 @@
  * The VouchGuard brand pack: the bytes a fork downloads, not a folder someone zipped by hand.
  *
  * One source of truth. Every SVG in the pack is drawn here from `scripts/lib/mark.mjs` and the
- * repository's `brand.json`; the PNG tier exports are the ones `scripts/brand-kit.mjs` renders from
+ * repository's `brand/brand.json`; the PNG tier exports are the ones `scripts/brand-kit.mjs` renders from
  * the same module, embedded by `scripts/gen-brand-png-module.mjs` so the route can serve them from
  * a Worker where there is no filesystem and `sharp` cannot run. `scripts/check-brand-assets.mjs`
- * compares every embedded PNG with `brand/` and compares the zip's `brand.json` with the repo's, so
+ * compares every embedded PNG with `brand/` and compares the zip's `brand/brand.json` with the repo's, so
  * "generated at request time" cannot silently become "a stale copy".
  *
  * No dependency: `node:zlib` is not needed because the archive is stored (method 0), which the ZIP
@@ -79,7 +79,7 @@ const h = (width) => Math.round((width * MARK.height) / MARK.width);
  *
  * `textLength` is what makes any name fit: without it a long wordmark widens the lockup and the
  * symbol stops being the anchor. This is the same construction as `brand-kit.mjs`, but the wordmark
- * comes from `brand.json` instead of a constant, so the pack cannot ship another brand's name.
+ * comes from `brand/brand.json` instead of a constant, so the pack cannot ship another brand's name.
  *
  * @param {{ brand: { name: string, wordmark: string }, width?: number, markWidth?: number }} [options]
  */
@@ -127,7 +127,7 @@ export function lockupHorizontalSvg({ brand, width = 1200, markWidth = 260, mono
 }
 
 /**
- * The wordmark alone, word for word from `brand.json`. `background: null` gives the transparent
+ * The wordmark alone, word for word from `brand/brand.json`. `background: null` gives the transparent
  * master a back field needs; the default paper plate matches the lockups.
  *
  * @param {{ brand: { wordmark: string }, width?: number, background?: string | null }} [options]
@@ -174,7 +174,7 @@ export function packSvgMasters(brand) {
 const README = ({ brand, version }) => `${brand.name} brand pack — version ${version}
 
 This pack is generated from the same module the live brand page renders from
-(scripts/lib/mark.mjs) plus this repository's brand.json. It is not a folder of
+(scripts/lib/mark.mjs) plus this repository's brand/brand.json. It is not a folder of
 pictures somebody curated by hand.
 
 WHAT IS IN HERE
@@ -183,8 +183,8 @@ WHAT IS IN HERE
   VERSION             the spec date, repeated below
   AGENTS.md           the rebrand contract: what a fork may change and must keep
   BRAND.md            the normative brand spec (geometry, print, tiers, clear space)
-  brand.json          the file that names the brand
-  brand.schema.json   the JSON Schema a fork validates brand.json against
+  brand/brand.json          the file that names the brand
+  brand.schema.json   the JSON Schema a fork validates brand/brand.json against
 
   svg/                the masters: ticket (active/revoked/expired), one-colour,
                       reduced and square icon; vertical, horizontal and
@@ -213,7 +213,7 @@ follows; if a newer pack exists, its README says a different date.
 
 WHAT YOU MAY CHANGE
 
-  - the name and the wordmark (brand.json)
+  - the name and the wordmark (brand/brand.json)
   - the tint, which is the site accent and never enters the mark
   - the domain, the worker name, the copy
   - the certificate, and whose Apple account it belongs to
@@ -444,7 +444,7 @@ export function readStoreZip(bytes) {
  * @returns {Uint8Array}
  */
 export function buildBrandPack({ brand, files, versionDate = PACK_VERSION_DATE } = {}) {
-  if (!brand || typeof brand !== "object") throw new TypeError("brand-pack: brand.json object is required");
+  if (!brand || typeof brand !== "object") throw new TypeError("brand-pack: brand/brand.json object is required");
   if (typeof brand.name !== "string" || brand.name.trim() === "") throw new TypeError("brand-pack: brand.name is required");
   if (typeof brand.wordmark !== "string" || brand.wordmark.trim() === "") {
     throw new TypeError("brand-pack: brand.wordmark is required");
@@ -461,7 +461,7 @@ export function buildBrandPack({ brand, files, versionDate = PACK_VERSION_DATE }
       else if (item.name === "VERSION") add(item.name, `${versionDate}\n`);
       else if (item.name === "LICENCE") add(item.name, MIT_LICENCE);
       else if (item.name === "LICENCE-LUCIDE") add(item.name, ISC_LICENCE);
-      else if (item.name === "brand.json") add(item.name, `${JSON.stringify(brand, null, 2)}\n`);
+      else if (item.name === "brand/brand.json") add(item.name, `${JSON.stringify(brand, null, 2)}\n`);
       else throw new Error(`brand-pack: ${item.name} is marked literal but the builder does not know it`);
       continue;
     }

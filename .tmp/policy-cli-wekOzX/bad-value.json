@@ -1,1 +1,0 @@
-{"version":1,"max_amount":{"value":"lots","asset":"USDC","decimals":6},"allowed_assets":[{"symbol":"USDC","decimals":6,"address":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","network":"eip155:8453"}],"allowed_networks":["eip155:8453"],"allowed_pay_to":["0xc64a71e150cd21ebc4b12695850bed6b067743bc"],"max_timeout_seconds":300,"unknown_payee":"deny"}

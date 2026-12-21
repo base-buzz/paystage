@@ -1680,7 +1680,7 @@ const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
  * Identifiers this process has already turned into a `pay` verdict, with the time it happened.
  *
  * In memory and per process, deliberately: the evaluator holds no keys and talks to no network, so a shared store would make a security decision depend on a second service being up.
- * The cost is honest and belongs in LIMITS.md — a restart forgets, and on a hosted deployment each isolate has its own view.
+ * The cost is honest and belongs in docs/LIMITS.md — a restart forgets, and on a hosted deployment each isolate has its own view.
  */
 const approvedIdentifiers = new Map<string, number>();
 export const DEFAULT_DEDUP_WINDOW_MS = 10 * 60 * 1000;

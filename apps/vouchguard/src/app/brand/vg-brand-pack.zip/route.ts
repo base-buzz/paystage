@@ -6,7 +6,7 @@ import { BRAND_FILES } from "@/lib/brand-pngs.generated.mjs";
  * `GET /brand/vg-brand-pack.zip` — the pack, assembled when the fork asks for it.
  *
  * The SVG masters are drawn from `scripts/lib/mark.mjs` and the lockups take their wordmark from
- * this repository's `brand.json`; every other byte is the file `brand-kit.mjs` wrote into `brand/`,
+ * this repository's `brand/brand.json`; every other byte is the file `brand-kit.mjs` wrote into `brand/`,
  * embedded by `gen-brand-png-module.mjs` because a Worker has no filesystem and no `sharp`. The
  * entry list is `scripts/lib/brand-catalogue.mjs` — the same list `/brand`'s table and the check
  * read — so the download cannot quietly omit a file.
@@ -36,7 +36,7 @@ export function GET() {
       "content-type": "application/zip",
       "content-disposition": 'attachment; filename="vg-brand-pack.zip"',
       "content-length": String(zip.byteLength),
-      // Request-time bytes: short cache, so a brand.json change becomes downloadable, not stale.
+      // Request-time bytes: short cache, so a brand/brand.json change becomes downloadable, not stale.
       "cache-control": "public, max-age=60, must-revalidate",
       "x-brand-pack-version": PACK_VERSION_DATE,
     },

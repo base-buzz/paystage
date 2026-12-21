@@ -11,10 +11,10 @@
  *
  * A pack entry is one of:
  *
- *   - `generated` — an SVG drawn at request time from `scripts/lib/mark.mjs` and `brand.json`;
+ *   - `generated` — an SVG drawn at request time from `scripts/lib/mark.mjs` and `brand/brand.json`;
  *   - `embedded`  — bytes copied from `brand/<source>` and embedded in the Worker by
  *                   `scripts/gen-brand-png-module.mjs` (PNG, ICO, PDF, or a prose/JSON file);
- *   - `literal`   — text this module itself yields (the licence, the README, brand.json).
+ *   - `literal`   — text this module itself yields (the licence, the README, brand/brand.json).
  *
  * `repoEquivalents` names the file(s) in `brand/` that hold the same drawing on disk, so the
  * coverage check can tell "packed under another name" from "silently forgotten". Exclusions are
@@ -34,14 +34,14 @@ export const PACK_ENTRIES = Object.freeze([
   entry("VERSION", "text", "literal", "The mark spec date this pack follows"),
   entry("LICENCE", "text", "literal", "MIT licence: the ticket, the lockups, the tile and the code"),
   entry("LICENCE-LUCIDE", "text", "literal", "ISC notice for the Lucide fingerprint print"),
-  entry("brand.json", "json", "literal", "The eight values a fork edits"),
+  entry("brand/brand.json", "json", "literal", "The eight values a fork edits"),
   entry("AGENTS.md", "text", "embedded", "The rebrand contract for the agent doing the fork", {
     source: "AGENTS.md",
   }),
   entry("BRAND.md", "text", "embedded", "The normative brand spec a fork must preserve", {
     source: "BRAND.md",
   }),
-  entry("brand.schema.json", "json", "embedded", "JSON Schema that validates brand.json", {
+  entry("brand.schema.json", "json", "embedded", "JSON Schema that validates brand/brand.json", {
     source: "brand.schema.json",
   }),
 
@@ -170,7 +170,7 @@ export const PACK_EXCLUSIONS = Object.freeze([
   },
   {
     match: /^wordmark-(?:solid|split|plain)\.svg$/,
-    reason: "paper-background variants of the canonical transparent svg/wordmark.svg; a fork regenerates them from brand.json",
+    reason: "paper-background variants of the canonical transparent svg/wordmark.svg; a fork regenerates them from brand/brand.json",
   },
 ]);
 

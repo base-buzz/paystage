@@ -49,5 +49,5 @@ Edit `allowed_pay_to`, and the same policy is enforced before anything is signed
 
 The interesting difference is not syntax, it is *position*: an MCP tool is called when the agent decides to call it,
 while a client hook runs whether it would have or not. Both are in here so you can pick the one that matches how much
-you trust your own agent. See [`LIMITS.md`](../LIMITS.md) — an agent that signs outside these paths is not covered by
+you trust your own agent. See [`docs/LIMITS.md`](../LIMITS.md) — an agent that signs outside these paths is not covered by
 either.

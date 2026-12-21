@@ -40,7 +40,7 @@ const SKIP_DIRS = new Set(["node_modules", ".git", ".next", "dist", "coverage", 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 /**
- * The directories a reader's number can come from. Sealed research evidence under `research-reports/`
+ * The directories a reader's number can come from. Sealed research evidence under `docs/research-reports/`
  * is deliberately out of scope: it is an immutable snapshot, never a published count field.
  */
 const DEFAULT_ROOTS = ["apps/console/public", "apps/console/src", "data"];

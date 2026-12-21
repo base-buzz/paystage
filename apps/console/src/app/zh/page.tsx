@@ -285,7 +285,7 @@ export default function ZhHome() {
                 },
                 {
                   q: "它覆盖不到什么？",
-                  a: "结算之后的追回、合谋的收款方、以及任何链下的承诺。这道闸决定「要不要签名」；它不能把钱收回来，也不知道卖家收到钱之后会做什么。边界见 LIMITS.md。",
+                  a: "结算之后的追回、合谋的收款方、以及任何链下的承诺。这道闸决定「要不要签名」；它不能把钱收回来，也不知道卖家收到钱之后会做什么。边界见 docs/LIMITS.md。",
                 },
                 {
                   q: "它会持有我的私钥吗？",
@@ -340,7 +340,7 @@ export default function ZhHome() {
               <Link href="/terms">条款</Link>
               <Link href="/support">支持</Link>
               <Link href="/contact">联系</Link>
-              <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a>
+              <a href="https://github.com/base-buzz/paystage/blob/main/docs/LIMITS.md">docs/LIMITS.md</a>
               <a href="https://github.com/base-buzz/paystage/blob/main/README.zh-CN.md">中文 README</a>
             </div>
           </div>

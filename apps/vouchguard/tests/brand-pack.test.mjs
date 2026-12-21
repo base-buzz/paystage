@@ -18,15 +18,15 @@ const FILES = Object.fromEntries(
 const pack = (brand = REPO_BRAND) => buildBrandPack({ brand, files: FILES });
 const decode = (zip, name) => new TextDecoder().decode(readStoreZip(zip).get(name));
 
-test("the pack's brand.json is the repository's, name and all", () => {
-  const zipped = JSON.parse(decode(pack(), "brand.json"));
+test("the pack's brand/brand.json is the repository's, name and all", () => {
+  const zipped = JSON.parse(decode(pack(), "brand/brand.json"));
   assert.deepEqual(zipped, REPO_BRAND);
   assert.equal(zipped.name, REPO_BRAND.name);
 });
 
 test("a different brand is what the pack says — the builder has no hidden default", () => {
   const other = { ...REPO_BRAND, name: "Northwind", wordmark: "Northwind" };
-  const zipped = JSON.parse(decode(buildBrandPack({ brand: other, files: FILES }), "brand.json"));
+  const zipped = JSON.parse(decode(buildBrandPack({ brand: other, files: FILES }), "brand/brand.json"));
   assert.equal(zipped.name, "Northwind");
   assert.equal(zipped.wordmark, "Northwind");
 });
@@ -45,7 +45,7 @@ test("the archive is reproducible: two builds are byte-identical", () => {
 test("every catalogue entry is present, and nothing else is", () => {
   const entries = readStoreZip(pack());
   assert.deepEqual([...entries.keys()], PACK_ENTRIES.map((item) => item.name));
-  for (const name of ["README.txt", "VERSION", "LICENCE", "LICENCE-LUCIDE", "brand.json", "brand.schema.json"]) {
+  for (const name of ["README.txt", "VERSION", "LICENCE", "LICENCE-LUCIDE", "brand/brand.json", "brand.schema.json"]) {
     assert.ok(entries.has(name), `${name} is missing from the zip`);
   }
 });

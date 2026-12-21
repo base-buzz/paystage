@@ -144,7 +144,7 @@ jobs:
       - run: node --test scripts/check-x402helper-discovery.test.mjs
       # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256. The table is
       # regenerated in the working copy before the check so a lane that edits either file no longer has to
-      # touch PROVENANCE.md — that shared-file edit made every pair of lanes conflict and bounced ~10 rows
+      # touch docs/PROVENANCE.md — that shared-file edit made every pair of lanes conflict and bounced ~10 rows
       # in one pass (2026-12-21). The committed table on main is refreshed by the auto-merge step.
       - run: |
           node scripts/gen-provenance-table.mjs
