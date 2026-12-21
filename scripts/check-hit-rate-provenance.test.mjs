@@ -39,8 +39,26 @@ function reformat(value) {
   return value;
 }
 
+/**
+ * The temp root. `os.tmpdir()` honours TMPDIR, and on a host where /work/tmp is not writable by this user the default
+ * mkdtemp fails with EACCES before any assertion runs. Try the environment's root, then the worktree-local `.tmp`, which
+ * is tracked and writable here, so the test proves the check rather than the host's permissions.
+ */
+const tempRoot = () => {
+  for (const candidate of [tmpdir(), join(ROOT, ".tmp")]) {
+    try {
+      const probe = mkdtempSync(join(candidate, "hit-rate-drift-"));
+      rmSync(probe, { recursive: true, force: true });
+      return candidate;
+    } catch {
+      /* try the next writable root */
+    }
+  }
+  throw new Error("no writable temp root for the hit-rate drift fixtures");
+};
+
 const runCheck = (artefact) => {
-  const dir = mkdtempSync(join(tmpdir(), "hit-rate-drift-"));
+  const dir = mkdtempSync(join(tempRoot(), "hit-rate-drift-"));
   const file = join(dir, "hit-rate-provenance.generated.json");
   writeFileSync(file, `${JSON.stringify(artefact, null, 4)}\n`);
   try {
