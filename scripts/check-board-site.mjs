@@ -491,10 +491,11 @@ export function evaluate(site) {
   if (!headline) fail("the board-site HeadlineFigure component is missing");
   for (const token of [
     "data-headline-figure",
-    "income7dUsd.countedUsd",
+    "PAYEE_CLUSTERS",
+    "income.totalUsd",
     "snapshot.at",
     "snapshot.window",
-    "snapshot.withTransfer",
+    "snapshot.withPayee",
     "snapshot.providers",
     "market.summary.withKnownPayee",
     "market.summary.ranked",
