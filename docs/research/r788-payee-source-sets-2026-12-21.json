@@ -1,0 +1,506 @@
+{
+  "schema": "paystage-r788-payee-source-sets/v1",
+  "at": "2026-12-21",
+  "question": "Is a host's 402 challenge payTo the whole payee set, or does the observatory provider report's payoutAddresses name more?",
+  "method": "The 402 challenge is read per network from the committed 2026-12-19 host sweep (accepts[].payTo), the observatory report's payoutAddresses from the R788/R792/R728 provider-report reads on 2026-12-21. Addresses are compared as (address, network) pairs, EVM addresses case-insensitively and non-EVM addresses exactly; the network label 'base' is eip155:8453.",
+  "sources": {
+    "challenge": {
+      "file": "docs/state/host-sweep-2026-12-19.json",
+      "at": "2026-12-19",
+      "field": "accepts[].payTo per network, one probe path per host"
+    },
+    "report": {
+      "research": [
+        "R788",
+        "R792",
+        "R728"
+      ],
+      "endpoint": "POST https://logicnodes.io/v1/tools/x402_provider_report",
+      "at": "2026-12-21",
+      "note": "payoutAddresses is the union of the host's per-route payees and any shared payee set, so it can be wider than one probe path."
+    }
+  },
+  "networkAliases": {
+    "base": "eip155:8453"
+  },
+  "caveats": {
+    "treasury": {
+      "text": "A payee is a treasury address, not an x402-only wallet: it may take non-x402 flows, so inflow to it cannot be read as x402 revenue.",
+      "basis": [
+        "R57",
+        "R262"
+      ],
+      "evidence": "R262 measured the bitrefill payee taking $149,713.81 across four chains in 24h against a ~$215,572/week credited figure, i.e. more than the credited week, and named the address an ordinary treasury."
+    },
+    "x402Share": {
+      "text": "x402 is a small slice of Base USDC activity: 9.0% of transfers by count and 0.02% by value.",
+      "basis": [
+        "R777"
+      ],
+      "countSharePct": 9.0,
+      "valueSharePct": 0.02,
+      "evidence": "R777 measured 13,081 of 145,495 transfers (8.99%) and $82,298.68 of $371,069,943.11 (0.022%) in one hour; 95% of the value slice is the zero address."
+    }
+  },
+  "sharedSet": {
+    "label": "the bitrefill shared set",
+    "addresses": [
+      "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+      "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+    ],
+    "basis": "R728: api.bitrefill.com and next.moonbeam.network report the same three payees and identical incomeOnBase days to the cent. R793/R803: 0x480cd4 took 1,482 Base transfers / $126,750.89 from 1,031 senders in 7 days, only 46 (4.5%) of them listed x402scan buyers."
+  },
+  "hosts": [
+    {
+      "host": "api.bitrefill.com",
+      "challenge": {
+        "status": 402,
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+          },
+          {
+            "network": "eip155:137",
+            "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+          },
+          {
+            "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+          },
+          {
+            "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+          },
+          {
+            "network": "lnbtc:000000000019d6689c085ae165831e93",
+            "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80"
+          }
+        ]
+      },
+      "report": {
+        "entries": [
+          {
+            "network": "eip155:137",
+            "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a"
+          },
+          {
+            "network": "eip155:8453",
+            "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a"
+          },
+          {
+            "network": "lnbtc:000000000019d6689c085ae165831e93",
+            "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80"
+          },
+          {
+            "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+          }
+        ]
+      },
+      "classification": {},
+      "notes": "The 7 accepts collapse to 5 (address, network) pairs; the report names the same 5. This host names the shared set in its own challenge."
+    },
+    {
+      "host": "next.moonbeam.network",
+      "challenge": {
+        "status": 402,
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+          },
+          {
+            "network": "eip155:5042",
+            "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+          },
+          {
+            "network": "eip155:4663",
+            "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+          },
+          {
+            "network": "eip155:143",
+            "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+          },
+          {
+            "network": "eip155:43114",
+            "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+          },
+          {
+            "network": "eip155:24101",
+            "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+          },
+          {
+            "network": "eip155:24101",
+            "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+          },
+          {
+            "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "address": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD"
+          },
+          {
+            "network": "starknet:SN_MAIN",
+            "address": "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d"
+          }
+        ]
+      },
+      "report": {
+        "entries": [
+          {
+            "network": "eip155:137",
+            "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a"
+          },
+          {
+            "network": "eip155:143",
+            "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b"
+          },
+          {
+            "network": "eip155:24101",
+            "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a"
+          },
+          {
+            "network": "eip155:43114",
+            "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b"
+          },
+          {
+            "network": "eip155:4663",
+            "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b"
+          },
+          {
+            "network": "eip155:5042",
+            "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b"
+          },
+          {
+            "network": "eip155:8453",
+            "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b"
+          },
+          {
+            "network": "eip155:8453",
+            "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a"
+          },
+          {
+            "network": "icp:1",
+            "address": "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae"
+          },
+          {
+            "network": "lnbtc:000000000019d6689c085ae165831e93",
+            "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80"
+          },
+          {
+            "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+          },
+          {
+            "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "address": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD"
+          },
+          {
+            "network": "starknet:SN_MAIN",
+            "address": "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d"
+          }
+        ]
+      },
+      "classification": {
+        "0x480cd46e6fade651a0437deadda53d5c8e7d846a": {
+          "class": "shared",
+          "basis": "R728/R793: bitrefill shared set; on no moonbeam route probed"
+        },
+        "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80": {
+          "class": "shared",
+          "basis": "R728/R793: bitrefill shared set; on no moonbeam route probed"
+        },
+        "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn": {
+          "class": "shared",
+          "basis": "R728/R793: bitrefill shared set; on no moonbeam route probed"
+        },
+        "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae": {
+          "class": "per-route",
+          "basis": "R792: named on moonbeam's /api/acp/x402/class/* routes, not on the sweep path"
+        }
+      },
+      "notes": "The report's 15 entries include 6 (address, network) pairs the sweep path does not name: 5 entries are the bitrefill shared set (3 addresses) and 1 is a per-route payee (the ICP c5r7d address, on the class routes). Every report-only entry is classified; none is a moonbeam-owned address the sweep path missed."
+    },
+    {
+      "host": "api.vapinetwork.ai",
+      "challenge": {
+        "status": 402,
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984"
+          }
+        ]
+      },
+      "report": {
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x29a57013bbf3fdbe2ccd6d3612fd45fd7ef27984"
+          },
+          {
+            "network": "eip155:8453",
+            "address": "0x1caa1962428382106eb3f29b9719bdf797621c90"
+          },
+          {
+            "network": "eip155:8453",
+            "address": "0x6B7B3cb62a2D7d232Bf5e0D030676bfb4F9Ba4E5"
+          }
+        ]
+      },
+      "classification": {
+        "0x6b7b3cb62a2d7d232bf5e0d030676bfb4f9ba4e5": {
+          "class": "per-route",
+          "basis": "R792: all 10 .well-known native routes name 0x6B7B3cb6 while the shim sweep path names 0x29A57013"
+        },
+        "0x1caa1962428382106eb3f29b9719bdf797621c90": {
+          "class": "unconfirmed",
+          "basis": "R792: not on any probed route"
+        }
+      },
+      "notes": "One probe path is not the host's payee set: the report names a different route's payee plus one address no probed route named."
+    },
+    {
+      "host": "developers.ethos.network",
+      "challenge": {
+        "status": 402,
+        "basis": "R788 live fetch 2026-12-21 (the 2026-12-19 sweep got a 404 at its stored path and recorded no accepts)",
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x7A20d99307172D8F6B80bf1E904bbF069C31C131"
+          },
+          {
+            "network": "eip155:137",
+            "address": "0x7A20d99307172D8F6B80bf1E904bbF069C31C131"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x7A20d99307172D8F6B80bf1E904bbF069C31C131"
+          },
+          {
+            "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "address": "CwVxxJGmLQPrMmGtyiGzKstPKufJHujzWUEE4upAHu5c"
+          }
+        ]
+      },
+      "report": {
+        "reportBasis": "R788: the report named 4 payout addresses, the same four (address, network) pairs as the challenge",
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x7A20d99307172D8F6B80bf1E904bbF069C31C131"
+          },
+          {
+            "network": "eip155:137",
+            "address": "0x7A20d99307172D8F6B80bf1E904bbF069C31C131"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x7A20d99307172D8F6B80bf1E904bbF069C31C131"
+          },
+          {
+            "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "address": "CwVxxJGmLQPrMmGtyiGzKstPKufJHujzWUEE4upAHu5c"
+          }
+        ]
+      },
+      "classification": {},
+      "notes": "Both sources name the same four entries; the payee is a 2-of-3 Safe that took one Safe-to-Safe treasury transfer (R638), which is the treasury caveat in a single host."
+    },
+    {
+      "host": "mcp.barker.money",
+      "challenge": {
+        "status": 402,
+        "basis": "R788 live fetch 2026-12-21 (the 2026-12-19 sweep found no listed path)",
+        "entries": [
+          {
+            "network": "eip155:196",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          },
+          {
+            "network": "eip155:8453",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          },
+          {
+            "network": "eip155:1",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          },
+          {
+            "network": "eip155:137",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          }
+        ]
+      },
+      "report": {
+        "reportBasis": "R788: the report named 5 payout addresses, the same five (address, network) pairs as the challenge",
+        "entries": [
+          {
+            "network": "eip155:196",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          },
+          {
+            "network": "eip155:8453",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          },
+          {
+            "network": "eip155:1",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          },
+          {
+            "network": "eip155:137",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          },
+          {
+            "network": "eip155:42161",
+            "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+          }
+        ]
+      },
+      "classification": {},
+      "notes": "One EVM payee advertised on five networks; both sources agree."
+    },
+    {
+      "host": "ax1-new.vercel.app",
+      "challenge": {
+        "status": 402,
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+          }
+        ]
+      },
+      "report": {
+        "reportBasis": "R788: the report named 1 payout address against 1 challenge accept; the address is the challenge payee",
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+          }
+        ]
+      },
+      "classification": {},
+      "notes": "Both sources name one payee on Base."
+    },
+    {
+      "host": "api.gondola-ai.com",
+      "challenge": {
+        "status": 402,
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0"
+          }
+        ]
+      },
+      "report": {
+        "reportBasis": "R788: the report named 1 payout address against 1 challenge accept; the address is the challenge payee",
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0"
+          }
+        ]
+      },
+      "classification": {},
+      "notes": "Both sources name one payee on Base."
+    },
+    {
+      "host": "www.api-xpay.com",
+      "challenge": {
+        "status": 402,
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8"
+          }
+        ]
+      },
+      "report": {
+        "reportBasis": "R788: the report named 1 payout address against 1 challenge accept; the address is the challenge payee",
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8"
+          }
+        ]
+      },
+      "classification": {},
+      "notes": "Both sources name one payee on Base."
+    },
+    {
+      "host": "api.slamai.dev",
+      "challenge": {
+        "status": 402,
+        "entries": [
+          {
+            "network": "base",
+            "address": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111"
+          }
+        ]
+      },
+      "report": {
+        "reportBasis": "R788: the report named 1 payout address on eip155:8453 against 1 challenge accept labelled base; the address is the challenge payee",
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111"
+          }
+        ]
+      },
+      "classification": {},
+      "notes": "The challenge labels the network 'base' and the report eip155:8453; the alias makes them one entry, not a difference."
+    },
+    {
+      "host": "api.surplusintelligence.ai",
+      "challenge": {
+        "status": 400,
+        "entries": []
+      },
+      "report": {
+        "entries": [
+          {
+            "network": "eip155:8453",
+            "address": "0x0f99fc0cbd7a114b2da171fda5a0167858f7afc2"
+          }
+        ]
+      },
+      "classification": {
+        "0x0f99fc0cbd7a114b2da171fda5a0167858f7afc2": {
+          "class": "unconfirmed",
+          "basis": "R788: the probe path returned 400, so no challenge payee could be read; the report address is unconfirmed, not absent"
+        }
+      },
+      "notes": "The challenge could not be read (400 on the probe path). The report's one address is unconfirmed, not a difference proven against a challenge."
+    }
+  ]
+}
