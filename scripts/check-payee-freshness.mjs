@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 const EVM_CASE_INSENSITIVE_RE = /^0x[0-9a-f]{40}$/i;
-const OTHER_PAYEE_RE = /^[A-Za-z0-9]{20,128}$/;
+const OTHER_PAYEE_RE = /^(?:nano_[13][0-9a-z]{59}|[A-Za-z0-9]{20,128})$/;
 const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
 
 export function parseFreshnessArgs(argv = process.argv.slice(2)) {
