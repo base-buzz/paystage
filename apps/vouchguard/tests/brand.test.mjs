@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { brandView, parseBrandConfig } from "../src/lib/brand.mjs";
 
-const REPO_BRAND = JSON.parse(readFileSync(new URL("../../../brand.json", import.meta.url), "utf8"));
+const REPO_BRAND = JSON.parse(readFileSync(new URL("../../../brand/brand.json", import.meta.url), "utf8"));
 
 /** A known-good raw config, cloned per test so one mutation cannot leak into the next. */
 const valid = () => ({ ...REPO_BRAND });

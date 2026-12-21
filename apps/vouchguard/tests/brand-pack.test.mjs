@@ -10,7 +10,7 @@ import {
   readStoreZip,
 } from "../../../scripts/lib/brand-pack.mjs";
 
-const REPO_BRAND = JSON.parse(readFileSync(new URL("../../../brand.json", import.meta.url), "utf8"));
+const REPO_BRAND = JSON.parse(readFileSync(new URL("../../../brand/brand.json", import.meta.url), "utf8"));
 const FILES = Object.fromEntries(
   PACK_EMBEDDED_NAMES.map((name) => [name, readFileSync(new URL(`../../../brand/${name}`, import.meta.url))]),
 );
