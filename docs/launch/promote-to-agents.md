@@ -22,7 +22,7 @@ Posts amplify something that already works; they cannot repair a 404.
 ## Shipped today (2026-11-09)
 
 - One source of truth for outbound links:
-  [agent-manifest.ts](../apps/console/src/lib/agent-manifest.ts) `SOCIALS` —
+  [agent-manifest.ts](../../apps/console/src/lib/agent-manifest.ts) `SOCIALS` —
   X (`@paystage_xyz`) and GitHub. It feeds the landing footer, the
   `socials[]` field in `/.well-known/paystage.json`, and `/llms.txt`, so the
   three cannot drift.

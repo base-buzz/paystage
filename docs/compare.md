@@ -44,5 +44,5 @@ ledger says to build *on* their scores rather than compete with them.
 
 ## Related
 
-- [`docs/LIMITS.md`](../LIMITS.md) — what we cannot catch, in more detail than a table can hold
+- [`docs/LIMITS.md`](LIMITS.md) — what we cannot catch, in more detail than a table can hold
 - [`docs/glossary.md`](glossary.md) — every term used above

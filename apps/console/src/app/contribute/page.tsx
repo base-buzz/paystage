@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import services from "../../../../../registry/services.json";
+import services from "../../../../../docs/registry/services.json";
 
 // Read the count from the registry itself so the copy cannot drift from the data.
 const registryCount = (services as unknown[]).length;

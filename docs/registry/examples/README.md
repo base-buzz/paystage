@@ -129,7 +129,7 @@ importable in TypeScript: `parsePolicy(JSON.parse(raw))` returns a typed `Policy
 
 ## Links
 
-- Package and full API: [`@paystage/policy`](../../packages/policy/README.md)
-- Rule semantics: [`packages/preflight/src/evaluate.ts`](../../packages/preflight/src/evaluate.ts)
-- Per-agent rules: [`packages/policy/src/agents.ts`](../../packages/policy/src/agents.ts)
-- Velocity rules: [`packages/velocity/src/check.ts`](../../packages/velocity/src/check.ts)
+- Package and full API: [`@paystage/policy`](../../../packages/policy/README.md)
+- Rule semantics: [`packages/preflight/src/evaluate.ts`](../../../packages/preflight/src/evaluate.ts)
+- Per-agent rules: [`packages/policy/src/agents.ts`](../../../packages/policy/src/agents.ts)
+- Velocity rules: [`packages/velocity/src/check.ts`](../../../packages/velocity/src/check.ts)

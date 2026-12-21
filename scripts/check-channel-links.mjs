@@ -189,7 +189,7 @@ export function copyFiles(root) {
       if (entry.isFile() && predicate(entry.name)) files.push(join(dir, entry.name));
     }
   };
-  addGlob("launch", (name) => name.endsWith(".md"));
+  addGlob("docs/launch", (name) => name.endsWith(".md"));
   addGlob("packages", () => false);
   const packages = join(root, "packages");
   if (existsSync(packages) && statSync(packages).isDirectory()) {

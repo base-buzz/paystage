@@ -36,9 +36,9 @@ from paystage import (  # noqa: E402
 )
 from paystage.client import VERSION  # noqa: E402
 
-# packages/py/tests/test_client.py -> parents[0] is tests/, [1] is packages/py/, [2] is the repository root. Off by one here reads
+# packages/py/tests/test_client.py -> parents[0] is tests/, [1] is packages/py/, [2] is packages/, [3] is the repository root (#1847 moved py/ -> packages/py/). Off by one here reads
 # /home/runner/work/paystage/paystage/... in CI and every path assertion fails with a FileNotFoundError that looks like a missing file.
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 PAYMENT = {
     "x402Version": 2,
     "accepts": [

@@ -150,7 +150,7 @@ async function checkMcpBins(limit = 120) {
 
 let registry;
 try {
-  await readFile(`${REPO}/registry/services.json`, "utf8");
+  await readFile(`${REPO}/docs/registry/services.json`, "utf8");
   registry = await checkRegistry();
 } catch {
   process.stderr.write("scan-outbound: cannot read docs/registry/services.json — check PAYSTAGE_REPO\n");

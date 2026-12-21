@@ -45,7 +45,7 @@ let commit = null;
 try {
   const out = execFileSync(
     "git",
-    ["-C", ROOT, "log", "--since", since, "--format=%h %cI %s", "--", "apps", "packages", "registry"],
+    ["-C", ROOT, "log", "--since", since, "--format=%h %cI %s", "--", "apps", "packages", "docs/registry"],
     { encoding: "utf8", timeout: 30_000 },
   ).trim();
   commit = out.split("\n").filter(Boolean)[0] ?? null;

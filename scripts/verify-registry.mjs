@@ -27,7 +27,7 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 
-const REGISTRY = new URL("../registry/services.json", import.meta.url);
+const REGISTRY = new URL("../docs/registry/services.json", import.meta.url);
 const TIMEOUT_MS = 12_000;
 
 const args = new Set(process.argv.slice(2));

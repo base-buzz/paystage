@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MARK, MARK_COLOURS, ticketGroup, ticketSvg, tileSvg } from "./lib/mark.mjs";
 import { buildIco, buildImagePdf } from "./lib/brand-binary.mjs";
-import BRAND_JSON from "../brand.json" with { type: "json" };
+import BRAND_JSON from "../brand/brand.json" with { type: "json" };
 
 /**
  * Fonts before sharp, or every label on the contact sheets is a row of tofu boxes. Same source the pass renderer uses:

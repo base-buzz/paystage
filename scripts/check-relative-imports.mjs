@@ -105,7 +105,7 @@ const walkPy = (dir) => {
     else if (entry.name.endsWith(".py")) pythonFiles.push(path);
   }
 };
-walkPy("py");
+walkPy("packages/py");
 for (const path of pythonFiles) {
   const source = readFileSync(path, "utf8");
   /**
