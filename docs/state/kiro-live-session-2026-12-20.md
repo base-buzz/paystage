@@ -110,3 +110,33 @@ Transcripts: `artefacts/kiro/hooktrigger-{cast-send,mcp-sign,permission}-2026-12
 real approval flow** (a PreToolUse deny means the call never reaches the prompt, so the docs say
 PermissionRequest does not run for it). The live chat block and the Hook card in a chat turn remain
 unproven and need the operator's Kiro sign-in.
+
+## Re-run 2026-12-21 (UTC): hook runner re-confirmed; mock knobs still cannot reach a tool call
+
+Fourth attempt on the requeued row, same host, same 3.13.0 binary, same isolated HOME. No Kiro
+credential exists here: `~/.kiro` absent, `KIRO_API_KEY` unset, the vault has no Kiro/Builder-ID/AWS
+identity key, and no browser container resolves (`getent hosts browser` empty; `curl http://browser:6090`
+returns 000). The device-flow login is the only sign-in path and it needs a human with a Kiro account.
+
+Re-confirmed today through the CLI's own hook runner (ACP `_kiro/hooks/triggerHook`, dummy key):
+- `PreToolUse` on `execute_bash` `cast send`: guard exit **2**, output
+  `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"PayStage guard: …"}}`
+  plus `[stderr]` of the same reason; trigger `{"success":false,"code":"execution_error","error":"Command execution failed"}`.
+- `PreToolUse` on `mcp_paystage_sign`: identical deny JSON at exit **2**, same trigger error.
+- `PermissionRequest` on the mcp-sign event: exit **0** with
+  `{"hookSpecificOutput":{"decision":{"behavior":"deny","message":"PayStage guard (PermissionRequest): …"}}}`;
+  trigger `{"success":true}`.
+Transcripts: `artefacts/kiro/hooktrigger-final-{cast,mcp,permission}-2026-12-21.log`.
+
+Mock knobs tried to reach a model-driven tool call without an account, all refused at auth before any
+tool or hook fires: `KIRO_MOCK_CHAT_RESPONSE` (V2 and V3, with `KIRO_TEST_MODE=1`), a raw ACP client
+that answers the CLI's outbound requests itself (`artefacts/kiro/mockws/client6.mjs`), `KIRO_TEST_MOCK_KAS_SESSIONS=1`,
+and `KIRO_TEST_CHAT_IPC_SOCKET_PATH` (the test IPC socket is never created; the prompt still answers
+`SignInRequiredError`). The ACP prompt stops at
+`{"errorType":"SignInRequiredError"}`; a dummy API key stops at `ModelRegistryAccessDeniedError`
+(HTTP 403 "The bearer token included in the request is invalid").
+
+**PermissionRequest second deny point: yes on the documented contract** (a separate trigger with its
+own deny shape, executed above), **no observed second deny in a real approval flow** — a PreToolUse
+deny means the call never reaches the prompt. **The in-chat block and the Hook card remain unproven**
+and need the operator's Kiro sign-in (CLI device flow `kiro-cli login`, or `KIRO_API_KEY`).
