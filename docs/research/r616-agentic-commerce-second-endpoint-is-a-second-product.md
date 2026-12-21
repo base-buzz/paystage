@@ -32,6 +32,10 @@ Probed 2026-12-20, https:
 
 - **intel402** is a lander on Cloudflare Pages (`apps/intel402`, `.github/workflows/deploy-intel402-pages.yml`).
   Its paid routes are already inside the one registered prefix: `https://api.paystage.xyz/v1/intel402`.
+  Re-probed 2026-12-21: `api.paystage.xyz/.well-known/x402` still lists three of them by name
+  (`/v1/intel402/seller`, `/v1/intel402/category`, `/v1/intel402/cost`) and the live `openapi.json`
+  documents four (`seller`, `category`, `cost`, `ask`); a bare GET to `seller`/`category` is 404 because
+  they are POST-only, and `cost` GET is 400 without query parameters. The host itself is unchanged.
 - **vouchguard** is a Next.js app on the `vouchguard` Worker (`apps/vouchguard`, `brand.json` domain). Its
   API answers on its own host (`/api/keys` -> 405 on GET) and it publishes
   `/.well-known/vouchguard.json`, not an x402 manifest.
