@@ -206,6 +206,154 @@
   }
 }
 
+/**
+ * The payee-categories tables (#1734, #310) carry long machine tokens: `solana-rpc`, `holds_asset`, an
+ * ISO timestamp, a JSON asset id. A vision review at 390px found the field names split mid-word
+ * (`acti` / `vity_` / `band`) and the read dates stacked five lines deep. The fix is to let a cell be
+ * as wide as its token and scroll the table, not to break the token: a field name read in pieces is
+ * unreadable, and a date split across lines is worse than a sideways scroll.
+ */
+.payee-observations {
+  /* A table of long machine tokens must scroll inside its own box, never push the page sideways. */
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/**
+ * Fixed layout so the four columns share the prose width instead of letting the JSON value
+ * stretch the table past it. Measured 2026-12-20: with auto layout the table's content was 954px
+ * inside a 732px column, so the value column was clipped at the right edge on every row.
+ */
+.payee-observations table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+/*
+ * Column widths apply only where the table is a table. Inside the 640px block layout they would win
+ * over the `width: auto` there (a nth-child selector outranks a bare `td`), squeezing the grid's
+ * content column to a few pixels — which is exactly what the vision review saw as vertical
+ * one-character wrapping on 2026-12-20. The `Read at` column gets 30% because an ISO timestamp is
+ * 24 characters wide and wrapped mid-token at 25%.
+ */
+@media (min-width: 641px) {
+  .payee-observations th:nth-child(1),
+  .payee-observations td:nth-child(1) {
+    width: 18%;
+  }
+  .payee-observations th:nth-child(2),
+  .payee-observations td:nth-child(2) {
+    width: 34%;
+  }
+  .payee-observations th:nth-child(3),
+  .payee-observations td:nth-child(3) {
+    width: 18%;
+  }
+  .payee-observations th:nth-child(4),
+  .payee-observations td:nth-child(4) {
+    width: 30%;
+  }
+}
+
+/* An ISO timestamp is 24 characters and does not fit 25% of the prose column: it wraps at its own
+   `T`/`.` boundaries instead of overflowing the cell (measured 200px of text in 183px, 2026-12-20). */
+.payee-observations td[data-label="Read at"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A word too long for its cell wraps inside it rather than pushing the table sideways. */
+.payee-observations td {
+  overflow-wrap: anywhere;
+}
+
+/* Short tokens (source names, field names, ISO dates) stay on one line; the value cell wraps. */
+.payee-observations th,
+.payee-observations td {
+  white-space: nowrap;
+}
+
+.payee-observations td[data-label="Value"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.payee-observations td code {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* The value column is the one cell allowed to wrap: a JSON asset id is long and breaking it at a
+   separator is more readable than a 700px-wide table. */
+.payee-observations td[data-label="Value"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* A JSON value is the longest token on the page; the `<code>` inside the cell must break too, or the
+   grey background clips at the cell edge (vision review, 2026-12-20, both sizes). */
+.payee-observations td[data-label="Value"] code {
+  /* Block, not inline: a wrapped inline pill paints a ragged background per line, which reads as
+     clipped text (vision review, 2026-12-20). One rectangle that wraps inside the cell is honest. */
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+  padding: 2px 6px;
+}
+
+/**
+ * Under 640px a four-column table has no room for a value beside a source and a date, so each row
+ * becomes a labelled block: the `data-label` on the cell is the header it would have had. The second
+ * vision review (2026-12-20) caught the alternative failing: with the table scrolling sideways, the
+ * value column was clipped at the right edge and the field names were cut to `cod`, `fir`, `hol`.
+ */
+@media (max-width: 640px) {
+  .payee-observations table,
+  .payee-observations thead,
+  .payee-observations tbody,
+  .payee-observations tr,
+  .payee-observations td {
+    display: block;
+    width: auto;
+  }
+  .payee-observations thead {
+    /* The labels move onto each cell, so the header row would be a row of empty words. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .payee-observations tr {
+    border-bottom: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+    padding: 10px 0;
+  }
+  .payee-observations td {
+    border: 0;
+    padding: 2px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: grid;
+    grid-template-columns: 8ch minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+  }
+  .payee-observations td::before {
+    content: attr(data-label);
+    opacity: 0.6;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding-top: 2px;
+  }
+  .payee-observations td[data-label="Value"] {
+    min-width: 0;
+  }
+}
+
 .lp-prose th {
   font-weight: 600;
   opacity: 0.7;

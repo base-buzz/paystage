@@ -61,8 +61,8 @@
   "figures": [
     {
       "id": "board.income7d",
-      "label": "Income 7d",
-      "population": "the observatory's all-networks income count for the host listing",
+      "label": "Payee's income 7d",
+      "population": "the payee's own all-networks 7-day USDC inflow, repeated on each host that shares the payee",
       "unit": "USD",
       "unitId": "usd",
       "rows": [
