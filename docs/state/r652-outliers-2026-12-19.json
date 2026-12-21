@@ -1,0 +1,53 @@
+{
+ "id": "R652",
+ "at": "2026-12-19T19:51\u201320:10Z",
+ "measured_nzdt": "2026-12-20 08:51\u201309:10 NZDT",
+ "question": "The three dedicated-payee outliers (obsidian 50 vs 0.01, merchant.payai 2 vs 1, holosol 1 vs 0.0001) and the 101 small unmatched transfers (1.092 USDC): trace the senders and hosts to say whether they are funding, a sale at an unpublished price or another route's price; add any confirmed 402 route to the price set",
+ "outliers": [
+  {
+   "host": "obsidianridgedefense.com",
+   "payee": "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
+   "usdc": 50,
+   "at": "2026-12-14T17:16:58Z",
+   "tx": "0xd25be05be5fd9bb62a2e5e2c127857667d3a81f4dab3d4a4bf0c43e9608a6c70",
+   "sender": "0xbf2f1213f47e76f1c1d9b7a536f2cb8b347d59b4",
+   "senderKind": "contract (9427 bytes code), nonce 1",
+   "txFrom": "0x3dd42e54a48c109643bbb8b230392a2c0abaa6aa",
+   "txTo": "0xbf2f1213f47e76f1c1d9b7a536f2cb8b347d59b4 (selector 0xca350aa6)",
+   "hostPrice": "0.01 (llms.txt: routes $0.01\u2013$0.25; $125/$400/$800 are monthly human help tiers, not x402)"
+  },
+  {
+   "host": "merchant.payai.network",
+   "payee": "0xa94634ee7702bf9403239e7255eddef9f63b2101",
+   "usdc": 2,
+   "at": "2026-12-17T03:47:37Z",
+   "tx": "0xffcef003ce517ca4648b7778b229d22cc908c0e797f56f39ab6466b4f8f28b2b",
+   "sender": "0xd02ad628a47b5933c0ff12b2d86685db6534ee85",
+   "senderKind": "EOA, nonce 0 (fresh)",
+   "txFrom": "0xb2bd29925cbbcea7628279c91945ca5b98bf371b",
+   "txTo": "0xca11bde05977b3631167028862be2a173976ca11 (Multicall3, selector 0x82ad56cb)",
+   "hostPrice": "1 (vendApiKey /api/v1/keys/vend; one matched 1 USDC transfer by 0x3d32ebed\u2026)"
+  },
+  {
+   "host": "holosol.xyz",
+   "payee": "0x8a193833b5a78db53e70e3a4a4f9bbb5975f3fc1",
+   "usdc": 1,
+   "at": "2026-12-17T06:56:34Z",
+   "tx": "0xe41d6c9bc416affa871a758bcf31b92e637176e809d7bbe4aae7dc822aa152fa",
+   "sender": "0x26e8134ecc3af5cce32f34b03e7bd2f318b25158",
+   "senderKind": "contract (23 bytes code), nonce 1312 \u2014 a busy contract, not a fresh wallet",
+   "txFrom": "0x103040545ac5031a11e8c03dd11324c7333a13c7",
+   "txTo": "0x4020a4f3b7b90cca423b9fabcc0ce57c6c240002 (selector 0xff11e7b4)",
+   "hostPrice": "0.0001 (x402 arrow chat); openapi x-payment-info min 0.00001 max 0.01 all dynamic routes, /api/mpp/pack tiered 0.01\u201399 (MPP only). 1 USDC is 1000x the fixed route and 100x the dynamic max; the $1/$5/$99 in the openapi are the mpp pack tiers"
+  }
+ ],
+ "smallUnmatched": {
+  "r631": "101 transfers, 1.0922 USDC unmatched against all advertised prices",
+  "totalUnmatched": 104,
+  "outliers": 3,
+  "small": 101,
+  "routePriceRecheck": "checked the 27 active hosts' openapi x-payment-info price.amount/max and /.well-known/x402.json route prices: of the 104 unmatched, 86 match a route-level x-payment-info price (0.005, 0.008, 0.02 etc. not in the recorded prices): x402.ochinimus.app 91, mcp.blocksize.info 27\u2192 (0.005/0.008 on /v1/fx, /v1/metal, /v1/bidask max), gl1tchbased 15, api.solenrich 14, x402.monis 14, api.suverse 13\u2192 some, cyre.dev 9 some \u2026; remaining 18 transfers = 53.0532 USDC: the 3 outliers (53 USDC) + 15 small (0.0532): cyre.dev 9 (0.005\u00d73, 0.003\u00d72, 0.002\u00d73 \u2014 no x-payment-info prices published), api.suverse.io 4 (0.00319, 0.001\u00d73 \u2014 openapi has no x-payment-info; its price list is in the manifest), app.fortiblox 0.01, toolvend.dev 0.005 (no x-payment-info)"
+ },
+ "answer": "The 3 outliers are not x402 at an advertised price: each is one transfer far above any route price (50 vs 0.01; 2 vs 1; 1 vs 0.0001 and vs the host's dynamic max 0.01) from a sender that is a contract or a fresh EOA \u2014 obsidian 50 USDC from contract 0xbf2f\u2026 (9427-byte code, nonce 1, funded via 0x3dd4\u2026), payai 2 USDC from fresh EOA 0xd02a\u2026 (nonce 0) sent via Multicall3, holosol 1 USDC from busy contract 0x26e8\u2026 (nonce 1312) via 0x4020\u20260002. The hosts publish no 50/2/1 route that could confirm them as 402 sales: payai offers 1 USDC for /api/v1/keys/vend, holosol's 1 USDC is 100x its dynamic 0.01 max (the $99 tiers are MPP), obsidian's $125/400/800 are monthly human tiers. The 101 small unmatched (1.0922 USDC) are mostly another route's price: 86 of the 104 unmatched match an x-payment-info route price in openapi (0.005/0.008 at blocksize /v1/fx,/v1/metal,/v1/bidask; ochinimus manifests sell 0.005\u20130.008 routes), leaving 15 small transfers (0.0532 USDC) at 4 hosts with no x-payment-info route price (cyre.dev 9, api.suverse.io 4, fortiblox 1, toolvend 1). No confirmed 402 route was added for the 3 outliers; route-level prices were added for 86.",
+ "row": "#1712 \u2014 add route-level x-payment-info prices to the dedicated-payee price set (86 of 104 unmatched become route-price matches) and label the 3 outliers as non-x402 one-offs (contract/fresh senders, 50/2/1 USDC); keep 15 transfers (0.0532) unexplained"
+}

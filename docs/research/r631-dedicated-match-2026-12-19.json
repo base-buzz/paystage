@@ -1,0 +1,618 @@
+{
+ "at": "2026-12-19T05:22:43.591Z",
+ "totals": {
+  "total": {
+   "n": 352,
+   "u": 57.18118999999997
+  },
+  "matchedRecorded": {
+   "n": 142,
+   "u": 1.543999999999995
+  },
+  "matchedAll": {
+   "n": 248,
+   "u": 3.088999999999985
+  },
+  "unmatchedAll": {
+   "n": 104,
+   "u": 54.092189999999974
+  }
+ },
+ "perHost": [
+  {
+   "host": "obsidianridgedefense.com",
+   "payee": "0x54153d62",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.01
+   ],
+   "transfers": 1,
+   "usdc": 50,
+   "mRec": 0,
+   "uRec": 1,
+   "mAll": 0,
+   "uAll": 1,
+   "unmatchedAll": 1,
+   "unmatchedAllUsdc": 50,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "merchant.payai.network",
+   "payee": "0xa94634ee",
+   "prices": [
+    1
+   ],
+   "allPrices": [
+    1
+   ],
+   "transfers": 2,
+   "usdc": 3,
+   "mRec": 1,
+   "uRec": 1,
+   "mAll": 1,
+   "uAll": 1,
+   "unmatchedAll": 1,
+   "unmatchedAllUsdc": 2,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "holosol.xyz",
+   "payee": "0x8a193833",
+   "prices": [
+    0.0001
+   ],
+   "allPrices": [
+    0.0001
+   ],
+   "transfers": 1,
+   "usdc": 1,
+   "mRec": 0,
+   "uRec": 1,
+   "mAll": 0,
+   "uAll": 1,
+   "unmatchedAll": 1,
+   "unmatchedAllUsdc": 1,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "whaletape.xyz",
+   "payee": "0x25a8b697",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.01
+   ],
+   "transfers": 10,
+   "usdc": 0.38,
+   "mRec": 3,
+   "uRec": 7,
+   "mAll": 3,
+   "uAll": 7,
+   "unmatchedAll": 7,
+   "unmatchedAllUsdc": 0.35,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "x402.monis.dpdns.org",
+   "payee": "0x9febfe0f",
+   "prices": [
+    0.004
+   ],
+   "allPrices": [
+    0.004
+   ],
+   "transfers": 15,
+   "usdc": 0.152,
+   "mRec": 1,
+   "uRec": 14,
+   "mAll": 1,
+   "uAll": 14,
+   "unmatchedAll": 14,
+   "unmatchedAllUsdc": 0.148,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "mcp.blocksize.info",
+   "payee": "0x52c76f43",
+   "prices": [
+    0.002
+   ],
+   "allPrices": [
+    0.002
+   ],
+   "transfers": 35,
+   "usdc": 0.154,
+   "mRec": 8,
+   "uRec": 27,
+   "mAll": 8,
+   "uAll": 27,
+   "unmatchedAll": 27,
+   "unmatchedAllUsdc": 0.13800000000000007,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "api.solenrich.com",
+   "payee": "0x8ede9ed2",
+   "prices": [
+    0.001
+   ],
+   "allPrices": [
+    0.001
+   ],
+   "transfers": 14,
+   "usdc": 0.106,
+   "mRec": 0,
+   "uRec": 14,
+   "mAll": 0,
+   "uAll": 14,
+   "unmatchedAll": 14,
+   "unmatchedAllUsdc": 0.10600000000000002,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "trademypage.com",
+   "payee": "0xdcca1144",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.01
+   ],
+   "transfers": 2,
+   "usdc": 0.1,
+   "mRec": 0,
+   "uRec": 2,
+   "mAll": 0,
+   "uAll": 2,
+   "unmatchedAll": 2,
+   "unmatchedAllUsdc": 0.1,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "gl1tchbased.xyz",
+   "payee": "0xbe1e88c0",
+   "prices": [
+    0.001
+   ],
+   "allPrices": [
+    0.001
+   ],
+   "transfers": 15,
+   "usdc": 0.086,
+   "mRec": 0,
+   "uRec": 15,
+   "mAll": 0,
+   "uAll": 15,
+   "unmatchedAll": 15,
+   "unmatchedAllUsdc": 0.086,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "astro-agent.dev",
+   "payee": "0x30eab901",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.01
+   ],
+   "transfers": 4,
+   "usdc": 0.07,
+   "mRec": 1,
+   "uRec": 3,
+   "mAll": 1,
+   "uAll": 3,
+   "unmatchedAll": 3,
+   "unmatchedAllUsdc": 0.06,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "scry.solanahub.de",
+   "payee": "0xf4a904d8",
+   "prices": [
+    0.005
+   ],
+   "allPrices": [
+    0.005
+   ],
+   "transfers": 2,
+   "usdc": 0.038,
+   "mRec": 0,
+   "uRec": 2,
+   "mAll": 0,
+   "uAll": 2,
+   "unmatchedAll": 2,
+   "unmatchedAllUsdc": 0.038,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "cyre.dev",
+   "payee": "0x9ff25c4a",
+   "prices": [
+    0.001
+   ],
+   "allPrices": [
+    0.001
+   ],
+   "transfers": 11,
+   "usdc": 0.034,
+   "mRec": 2,
+   "uRec": 9,
+   "mAll": 2,
+   "uAll": 9,
+   "unmatchedAll": 9,
+   "unmatchedAllUsdc": 0.032,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "api.odilelabs.com",
+   "payee": "0x7edda47e",
+   "prices": [
+    0.001
+   ],
+   "allPrices": [
+    0.001
+   ],
+   "transfers": 4,
+   "usdc": 0.015,
+   "mRec": 2,
+   "uRec": 2,
+   "mAll": 2,
+   "uAll": 2,
+   "unmatchedAll": 2,
+   "unmatchedAllUsdc": 0.013000000000000001,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "app.fortiblox.com",
+   "payee": "0x581ab190",
+   "prices": [
+    0.001
+   ],
+   "allPrices": [
+    0.001
+   ],
+   "transfers": 24,
+   "usdc": 0.033,
+   "mRec": 23,
+   "uRec": 1,
+   "mAll": 23,
+   "uAll": 1,
+   "unmatchedAll": 1,
+   "unmatchedAllUsdc": 0.01,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "api.suverse.io",
+   "payee": "0x260fbe1e",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.07,
+    0.08,
+    0.1,
+    0.15,
+    0.25,
+    0.5
+   ],
+   "transfers": 13,
+   "usdc": 0.4112,
+   "mRec": 0,
+   "uRec": 13,
+   "mAll": 9,
+   "uAll": 4,
+   "unmatchedAll": 4,
+   "unmatchedAllUsdc": 0.00619,
+   "otherRouteMatches": 9
+  },
+  {
+   "host": "toolvend.dev",
+   "payee": "0x55ae5d17",
+   "prices": [
+    0.002
+   ],
+   "allPrices": [
+    0.002
+   ],
+   "transfers": 21,
+   "usdc": 0.045,
+   "mRec": 20,
+   "uRec": 1,
+   "mAll": 20,
+   "uAll": 1,
+   "unmatchedAll": 1,
+   "unmatchedAllUsdc": 0.005,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "47620.xyz",
+   "payee": "0x7f4ce6c2",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.001,
+    0.002,
+    0.003,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.5
+   ],
+   "transfers": 17,
+   "usdc": 0.17,
+   "mRec": 17,
+   "uRec": 0,
+   "mAll": 17,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "api.mankatowebsolutions.com",
+   "payee": "0xe9834a23",
+   "prices": [
+    0.02
+   ],
+   "allPrices": [
+    0.002,
+    0.003,
+    0.004,
+    0.005,
+    0.006,
+    0.008,
+    0.02
+   ],
+   "transfers": 6,
+   "usdc": 0.12,
+   "mRec": 6,
+   "uRec": 0,
+   "mAll": 6,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "aviationapis.com",
+   "payee": "0x954c9074",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.01
+   ],
+   "transfers": 2,
+   "usdc": 0.02,
+   "mRec": 2,
+   "uRec": 0,
+   "mAll": 2,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "app.criptonous.com",
+   "payee": "0x6a9c4976",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.01,
+    0.03,
+    0.04,
+    0.05,
+    0.08,
+    0.1,
+    0.12,
+    0.15,
+    0.35,
+    0.5,
+    1,
+    1.5,
+    2.5,
+    6,
+    9,
+    15
+   ],
+   "transfers": 1,
+   "usdc": 0.03,
+   "mRec": 0,
+   "uRec": 1,
+   "mAll": 1,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 1
+  },
+  {
+   "host": "derivatives-pricer-production.up.railway.app",
+   "payee": "0x93c3fe7f",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.01
+   ],
+   "transfers": 2,
+   "usdc": 0.02,
+   "mRec": 2,
+   "uRec": 0,
+   "mAll": 2,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "kestrova-api.onrender.com",
+   "payee": "0xb40d2b1b",
+   "prices": [
+    0.01
+   ],
+   "allPrices": [
+    0.01
+   ],
+   "transfers": 1,
+   "usdc": 0.01,
+   "mRec": 1,
+   "uRec": 0,
+   "mAll": 1,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "mosn-safety-api.onrender.com",
+   "payee": "0xe10de305",
+   "prices": [
+    0.005
+   ],
+   "allPrices": [
+    0.005
+   ],
+   "transfers": 6,
+   "usdc": 0.03,
+   "mRec": 6,
+   "uRec": 0,
+   "mAll": 6,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 0
+  },
+  {
+   "host": "paper-desk-x402.vercel.app",
+   "payee": "0xd46d5e0e",
+   "prices": [
+    0.005
+   ],
+   "allPrices": [
+    0.005,
+    0.01
+   ],
+   "transfers": 3,
+   "usdc": 0.03,
+   "mRec": 0,
+   "uRec": 3,
+   "mAll": 3,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 3
+  },
+  {
+   "host": "three.ws",
+   "payee": "0x4022de2d",
+   "prices": [
+    0.001
+   ],
+   "allPrices": [
+    0.0005,
+    0.001,
+    0.002,
+    0.003,
+    0.005,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.08,
+    0.1,
+    0.15,
+    0.25,
+    0.5,
+    1,
+    5,
+    12
+   ],
+   "transfers": 4,
+   "usdc": 0.008,
+   "mRec": 3,
+   "uRec": 1,
+   "mAll": 4,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 1
+  },
+  {
+   "host": "static.169.126.216.95.clients.your-server.de",
+   "payee": "0xb6c06eb1",
+   "prices": [
+    0.005
+   ],
+   "allPrices": [
+    0.005,
+    0.01,
+    0.02
+   ],
+   "transfers": 1,
+   "usdc": 0.01,
+   "mRec": 0,
+   "uRec": 1,
+   "mAll": 1,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 1
+  },
+  {
+   "host": "x402.ochinimus.app",
+   "payee": "0x22db3a96",
+   "prices": [
+    0.001,
+    0.0005
+   ],
+   "allPrices": [
+    0.0005,
+    0.001,
+    0.002,
+    0.0025,
+    0.004,
+    0.005,
+    0.0075,
+    0.008,
+    0.01,
+    0.0125,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.05,
+    0.075,
+    0.1,
+    0.125,
+    0.15,
+    0.25,
+    0.5,
+    1,
+    5,
+    20,
+    25
+   ],
+   "transfers": 135,
+   "usdc": 1.109,
+   "mRec": 44,
+   "uRec": 91,
+   "mAll": 135,
+   "uAll": 0,
+   "unmatchedAll": 0,
+   "unmatchedAllUsdc": 0,
+   "otherRouteMatches": 91
+  }
+ ]
+}

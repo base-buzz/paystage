@@ -3,7 +3,7 @@
   "row": 1626,
   "amends": 1394,
   "computed_at": "2026-12-18T17:34:28.089Z",
-  "definition": "distinct lowercase EVM payTo addresses and case-preserved non-EVM (Solana/Nano/other) payTo addresses from the target-host rows of the newest clean host sweep unioned with the census's own payTo snapshot (docs/state/census-payto-2026-12-18.json), excluding the zero address",
+  "definition": "distinct lowercase EVM payTo addresses and case-preserved non-EVM (Solana/Nano/other) payTo addresses from the target-host rows of the newest clean host sweep unioned with the census's own payTo snapshot (docs/state/census-payto-2026-12-18.json) and the 55 EVM payees behind the 126 Solana-first hosts (R588/R604), excluding the zero address",
   "source": {
     "file": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
     "sha256": "b9f41b9c463d06d397fe4ccf6559a61da36e9bc6e01876bfaf009bf221fea7d7",
@@ -25,9 +25,13 @@
     "clean_pass_distinct_payees": 2570,
     "clean_pass_evm_payees": 2463,
     "clean_pass_non_evm_payees": 107,
-    "combined_distinct_payees": 2997,
-    "combined_evm_payees": 2844,
-    "combined_non_evm_payees": 153
+    "combined_distinct_payees": 3046,
+    "combined_evm_payees": 2893,
+    "combined_non_evm_payees": 153,
+    "solana_first_evm_payees": 55,
+    "solana_first_evm_additions": 49,
+    "solana_first_evm_source": "docs/research/r604-base-usdc-incoming-2026-12-18.json",
+    "solana_first_evm_sha256": "42d97c78ae7b82e638d8d76af690e85cb119e7767775f51ff1efab4b8ef843b8"
   },
   "input": {
     "date": "2026-12-16",
@@ -669,6 +673,7 @@
     "0x0cd2c9724f185a029101b4aeacf3f114415c394f",
     "0x0ce5f6e0a685a5195e729e1f229a937ede7ea21e",
     "0x0ceb89c3add0eb15ad3ecdb09c8fea3d5c96dcf5",
+    "0x0cf44185564f2b72e291050dc79e578429e52f83",
     "0x0d04a5c463b145dab8a5a8cde22538e1bfa09e98",
     "0x0d083590c048a243e24a75e3a7c968145de25b44",
     "0x0d25a44f74868ece53b305c97139cf4b62963410",
@@ -913,6 +918,7 @@
     "0x213b6bb4fb073e86167c58da6cb6e9477557daa8",
     "0x213c8d7434e2ae7aa1c392767c5120778d413215",
     "0x215724e10caf99cff38c04263813c4cda5dc3f27",
+    "0x215a3729ad7685033e935e27ca6f4f8b985df876",
     "0x2169fcd1a1d527bf6a9031d898fabda01bfd9d41",
     "0x2193360d55da460dff00245457d3d33e40352bce",
     "0x219c59c7cd9d0117a859306c0338026b07a6846a",
@@ -929,6 +935,7 @@
     "0x22b3d4485c8dcd8fc4840a7570664747c9055530",
     "0x22c24daf579629a6d7418e09e9c71e6c8883f8e2",
     "0x22c7cd2721f5cd14e36a28515e4619677336f400",
+    "0x22db3a9686ee5261e7bf3ed4f91277232e8076e6",
     "0x22e35149493b9bb147f8225af27bcf499407aa7b",
     "0x22ef7cf04362021709af7c804eb4b09eef6a5731",
     "0x22f7e9518dff04a5db1fddaabc0e001b8c425b3a",
@@ -957,6 +964,7 @@
     "0x255cdb4e42afefc7120b0388eb78f96d996d387b",
     "0x2586231a0ec268062f7ef79a290054cfd4c64aaa",
     "0x259e68b2271a934a4eadcf4b4c53711c314d5f30",
+    "0x25a8b697da5c0baf698fd6bd9701b5e825214145",
     "0x25bf35b9afbb0f99cf29d41e97b9b7dc4a61e1ea",
     "0x25e8245f07d5e4873987293dad666afbe56a9608",
     "0x25f3da11589a6d8aa85155f84cbfcab71fd5a901",
@@ -1046,6 +1054,7 @@
     "0x2daf658b01e257206375798a15832e9f547d65dd",
     "0x2dfa330d38450b7755e38475aee5426465e5b832",
     "0x2e089da9306cac792fb0242978989f7d1588f4ef",
+    "0x2e0f8b55f4a224a6017626be5d862cb8ecb74f3b",
     "0x2e6d9b578dc402d8a7650b48ad3ee4facb7c0978",
     "0x2e6e9c7e3a1a286e7b691b53dc90bc8eb703f16d",
     "0x2e87ae5ab4d061c1213c70dd58b0cfb9c955753d",
@@ -1079,6 +1088,7 @@
     "0x309fd902b4b29905c8493c94a569673e1d6dc0d3",
     "0x30a535132ea7573fd339b30fee8b677e0ec947e0",
     "0x30cd7cbaaafce4457ba70dd53450cc16806fcba9",
+    "0x30eab9013826ed708ec072af66ae08f4b379fe07",
     "0x310852d642cce4dcb36c8027c79a5e0a2defce64",
     "0x312e8efd90c134f6e54a0b612df4f55775ec2bd7",
     "0x3130cd1cab59a15dc75931ecb006b6f8c0b4a3fa",
@@ -1094,6 +1104,7 @@
     "0x31ca287b2ece9849db915afb4ce522f02db1a1f6",
     "0x31edb4f019bce7741a416a5cb429b6b79edc5f3b",
     "0x31f767855ee8f03fe313ab6a3929ebbf16eb42ab",
+    "0x3201c49ff1b6c2dfd3250935e7b2fcd26b7f59e5",
     "0x3205859b58fcb55ac6c30a01bd09c7ed371323b7",
     "0x3208f5dfe9b2010bbe711033f39ff7ee83039aaf",
     "0x323172bfc6197c2b787d6de864b7831ad1f4309f",
@@ -1131,6 +1142,7 @@
     "0x34c2d4b19b2d61da1ec98a3463b8e9994fb86522",
     "0x34cd5dae9eaca3ba38f8d0994a2d2f318c3d0255",
     "0x34cfb8bdbf16e4484b7da0ed31deed5771b16c8f",
+    "0x34f5c44bedf2fe6a27403c76c19bf0e71539069b",
     "0x350a947254e59291fab58430e03a86589e0d8ba8",
     "0x3551fa4aed76271e7677da31e677f7d650040ebf",
     "0x355c16f75ef8da4ecc6b60559fcab2e81926eaa8",
@@ -1189,6 +1201,7 @@
     "0x3a438b911b8e2995a9c855578f95b2889752498f",
     "0x3a43fdf92b1596b22ddf719d5b528c537da4237d",
     "0x3a47581264273b29c14bb67f76fa34eef743149b",
+    "0x3a4f2ea5e1a32a1af8716edf089b74a28a68ebda",
     "0x3a6b3ebc90a2f046b02ff0b47e75b68c05825728",
     "0x3a6db4e5dfdb7b4657448cc02c3726efd5cc2074",
     "0x3a6e1866f38385025fa9024304882cf59e3330ab",
@@ -1242,11 +1255,13 @@
     "0x3f9dbb57e651e1870f2f005b43470f709371f358",
     "0x3fb1413adb2aadb1c84f34e762d9cacfd8b068c1",
     "0x3fdb182298535503354647a6c8d48a1a410e36d5",
+    "0x3fe8f0e7026c0574fdce0cd79e26cf11255525ab",
     "0x40019aeb0ed55914aa25429160a40691507434a0",
     "0x4007e27fe7a5f4381909eb7dc12a6862fb3c27e5",
     "0x400d65bb174c546ed92f5d61ce21fbde96b8bacc",
     "0x4015f5f0a72a60d06ee045dbf412bf1e6c861622",
     "0x401623bbd99f9407269e349f9ab78903f3374ce6",
+    "0x4022de2d36c334e73c7a108805cea11c0564f402",
     "0x40252cfdf8b20ed757d61ff157719f33ec332402",
     "0x4028e6dd69d96225885dae3eb730de6069212eeb",
     "0x402d0b142eaad408a805d1dcc591a42162910974",
@@ -1269,6 +1284,7 @@
     "0x40e5a6647803c2dd686049dcdc5f9c34817d7a7f",
     "0x40f90bd19b6cec99661f310a1d6b6442825df3b9",
     "0x413f08dc5c387d3ceb2e60508c85bb4416067339",
+    "0x415cd5819154dd94fe68bc4827d5bc1e39037d3c",
     "0x419f6175524123f18ba45c8e481075899f524dbe",
     "0x41adee1eba2c276be5e8cabe0ce523e4dd792170",
     "0x41deedfe9ea2a1edcc333c0d4e2cb46e82fbd30f",
@@ -1385,6 +1401,7 @@
     "0x4c3b0b1cab290300bd5a36ad5f33a607acbd7ac3",
     "0x4c4860b980a3ae0c91aa69e8eff48009c5469fee",
     "0x4c82cff7398f3d43b36e41b10ff6f42b14dd9385",
+    "0x4c96766f29d98a363a23c30cf739e4dd1cbca5d4",
     "0x4c96da02d7120bfb81594d0e924b237e0c74660d",
     "0x4cb1721e5f569f1c4ec937590c3ca62e34290970",
     "0x4cd4fb93efe67d1bc15e8f9befa8cbe6e9197698",
@@ -1455,6 +1472,7 @@
     "0x52a5795bf77bfd22a40a11bc54540675efe03df6",
     "0x52ab53912d37759b2ad364f22dd06b16714b6c06",
     "0x52c5fb75eb9fc0e2e119f404c28080d733ec9b0b",
+    "0x52c76f43aa871b407e242dcc396ccc54a8c70ade",
     "0x52c9d9b7a0522f6b9beae5f01f31c2ac72fa3a04",
     "0x52d046b281e630aa20f89e7e82d9b1f5cbc0cac4",
     "0x52d4901142e2b5680027da5eb47c86cb02a3ca81",
@@ -1469,6 +1487,7 @@
     "0x53d9230a66deb679be95716b4ee539f68ace84ce",
     "0x540b090cf83d74eaaf12faaacd1b8f481a1b5501",
     "0x540c2aa2526c9c8c2fb4632f0fed668c36424cd5",
+    "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
     "0x5419d08345ed75e31d74ec12c3d5473cd35819be",
     "0x5432ed7c418d15759e10f74e6ed1cb9e173c1e7d",
     "0x543e1bae93553c08a7658f5c5404b93dff3d8fa3",
@@ -1495,6 +1514,7 @@
     "0x55690ba6e4326def17ad6e64c6bd96e31211f5ba",
     "0x55818d2b3edf9fb750a4a1eb6a4c6f527d01abcb",
     "0x55a15ccafdc7431c1bd47dd896a154824bb64b38",
+    "0x55ae5d177cdc9493391a632794fd048e8dba4e20",
     "0x55d06e282a699710e03088c218a9e79d2b1616fc",
     "0x55e6024b4eb9b9325537c7453f53fda5413b8417",
     "0x55ea128dab75d75c565123303b26cbdc1944665f",
@@ -1516,6 +1536,7 @@
     "0x57de743368ef3cf200ea6295ab4981c8784a1054",
     "0x57f86aa3232add9819bb74a1b859023cb00977da",
     "0x57ff5083a700d8a7ba51226139ee0d9e86dfa4e8",
+    "0x581ab190df2b2932175d987e787acd28a85eaa1c",
     "0x582807f02712b4fbaa82d65b73d9b9101b7b33f4",
     "0x583ffee3f6e0e8cab3531fbd5c4e291784d3b6cd",
     "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
@@ -1719,6 +1740,7 @@
     "0x6a5715db03888ca96904754b8b7932483b92dd97",
     "0x6a6f526d8686d0c9edefc65252e720bfa5ea5708",
     "0x6a706d6fcf192c15fb592d7502258ed41425dd36",
+    "0x6a9c49765893cb4bcc1d7bdaa5d65e77c9315c67",
     "0x6aa0c89297340a921d939460da0314be92ebab9f",
     "0x6ab8efe305cce67daa48c97bde29c04402822dff",
     "0x6ac716842c089aaeec8b3041f8096e0823254a84",
@@ -1792,6 +1814,7 @@
     "0x70eca7061a39fdb7563cb053cc2fad53be2b3966",
     "0x70f3fbde8f5d4d861a5aa8427ec5c28dda9fe7c7",
     "0x71033ab6ed376a0b53d1826ea632ddfec96b3661",
+    "0x7112e5768690a4a284bb33133f76f2e8afbd493a",
     "0x712a39287793adef091d4dcbf689979ef8550c53",
     "0x712c78928080adb009e31315c0c3c7473da9648a",
     "0x714f69aef602c76543aded914ea4eb23fe9f8527",
@@ -1896,6 +1919,7 @@
     "0x7971a809c18c918cad50cf004c190cbb6e1bf668",
     "0x79780a17ad31ad63ecf771aa09e5b48abfc4e522",
     "0x79a742900a63648cf9a8228078ce4b8a8501f94c",
+    "0x79e999e2f9d5417f2803f1d88602ab1ea4323881",
     "0x7a19cd388c7f69145fef09b960853e0a429b6f4a",
     "0x7a3c00ef0969378a3e74455cde3dc87c0f016dfa",
     "0x7a469b5965f10690e25da922dedb92939795e773",
@@ -1955,6 +1979,7 @@
     "0x7edda47ebba72189d0c26b75728daecb72cd10ff",
     "0x7eebd75b116a553e02cbaca28cfbd47bc411e6b1",
     "0x7f33b3c113915a0f2981070553ba9538c0f90171",
+    "0x7f4ce6c23f851f13b386efdb22fe0d09821b9d53",
     "0x7f520c845d5dc5e51a27699a1f098dc13aa789b7",
     "0x7f629403fdcc02ad83aa5debd1d4b1548982afac",
     "0x7f74ce6d34ee0180f0217a16ce05f3b91272570f",
@@ -2009,6 +2034,7 @@
     "0x829b8d856d2657d8896ba61dc86f89096cd47ee3",
     "0x82aa2a23ddc7f8c8831b7902ca649e239a383515",
     "0x82c33e1c6ef8d4704d0ad064585d1fb4f83681e6",
+    "0x82d85f69971dfca3bb58218228a722cee72db379",
     "0x82f7d272628cffc810fa13c90634add245da42a5",
     "0x83296221338490185e4304e2dd22ba720d6a8b8a",
     "0x833ca7dcdb6a681ddc0c15982ef0d609bceb3a5e",
@@ -2088,8 +2114,10 @@
     "0x899be41c39d88c97c264f91a95784707341047ec",
     "0x89b3e00e554806a2951166db42a74339120bea91",
     "0x89caab53754691f245fe20823b5c92dbd450a0ca",
+    "0x89ce01cc21c2cb1ea6b0fe720c3422b9e080b7a6",
     "0x89f982eefff6e6cd8e4f4dca6d290a6d6208c291",
     "0x8a08053af9aa9c12cdba7fac38ce748df31817e6",
+    "0x8a193833b5a78db53e70e3a4a4f9bbb5975f3fc1",
     "0x8a1b107e1ddabc868e40b8718f09537b0a50c9ab",
     "0x8a47603d14a82dac7c0cc2677ec8e915de4900a3",
     "0x8a598a28a435fe44d31854251b1c88d0781ea822",
@@ -2148,6 +2176,7 @@
     "0x8e57bfde053dbb6862991759c19affc5f383d5d0",
     "0x8ec0756900c466bb98d73284d62646f2332f959c",
     "0x8ecbd65228930060363c70854da7d37d57ffc358",
+    "0x8ede9ed2e6acdd9b2bafa42ff4078d3f3263607c",
     "0x8f9ef7f8c4744bfaedaa5d315c21f9770c10f931",
     "0x8fb00dd1bd507173c1a0c241eea99a5e8d9cadae",
     "0x8fcb04444e8757306f77728a068d2b327685f978",
@@ -2193,6 +2222,7 @@
     "0x935ad91b70c6d0769871416c5904d06fbf9ef586",
     "0x93835cf2bd459e72b577ed944e33578d8529dacc",
     "0x93a1f57d2e0dbe4cc882b5dbaebe7f0f16443338",
+    "0x93c3fe7f808185786fab6101f1a6e1df81755fc5",
     "0x93c67dabee533a9689a1e3a67201352b6b29dcd4",
     "0x93cf736f908c0c8765c534f096652de20560db3a",
     "0x93d5c5d83dc3137345082ab597c43ed3cea73ea5",
@@ -2207,6 +2237,7 @@
     "0x951bd91ad61d2d867f21b54d2f717d8fff4ad28a",
     "0x95308ead30ff114afe7634a3c1bd4722e4d56d8e",
     "0x9548e84da0713a5c06b5d2cbb48d9670f1e27632",
+    "0x954c90740b8247e4b0d4a3f92201167895405555",
     "0x955012ddc5c9b7f86ad8d48f3f26d61bdbc899a9",
     "0x9552e7d327499a5cfcf3b250bab908da447a2666",
     "0x958a41f9b0adbe65533bec96b55d864d0befbaca",
@@ -2239,6 +2270,7 @@
     "0x978ee956f7777711e7832e93c6873a7c5ca67ac6",
     "0x97909c29c73f373db97219b523137895e58bebb9",
     "0x97971682f3723ca013201ef82b76cfd4e5bad026",
+    "0x979fee791f0af23210df6fbd50bea949188e6fa6",
     "0x97a5667082efba1964437e1ab62f7779dec45e1f",
     "0x97b6eb93ca4474dea337959889f2e49a06eba980",
     "0x97d558417c3d61f1074422ad843e1db1e565b952",
@@ -2327,7 +2359,9 @@
     "0x9f950fbee661d8867750750f600ff03fb7babe8d",
     "0x9f9afad1c7aecc9d80e2208bb5a8292160f3cf17",
     "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
+    "0x9febfe0fae405d8a150e4734bf65b02565b28d3c",
     "0x9ff20511a478aac1b139024185431d04c998f9b9",
+    "0x9ff25c4acf1dcddf15fd2702c127a285f1dfa712",
     "0x9ff3ae3c87b44c7eee748d33d36f0511df9d7c12",
     "0xa00836b2d68d2bca89afe5f892b4e942949fcea8",
     "0xa01df6e3930c5d62cf55b899c3e36aea7afc2ef7",
@@ -2352,6 +2386,7 @@
     "0xa14af7a6b8a37cc51c499140e8470159d9f77435",
     "0xa15c55f39ec1dfd87afb09e1959efac2bf44f4ec",
     "0xa19c0506428f845c33daa2c02964903cf1ebebae",
+    "0xa1b0636e9df93e0acd228d13aceb09fe928ba2ba",
     "0xa1b8be63bde77ddc65d9ffe8a21a2a5f2c9ca6a8",
     "0xa1caaece13804f600df4affd88455395422d5eac",
     "0xa1d3a5b2bf8b7f98bdd64c2026333a51587a60c9",
@@ -2420,6 +2455,7 @@
     "0xa82408abcb1f82cde9eaf56588684e9ac91d96d3",
     "0xa82c8b6971a7379badb2fb96032d82af46eccc0a",
     "0xa844554e3429c85de29dcc644bfe98d83a7d777f",
+    "0xa853129acf56a851f9d51cd8cb47619465260fa9",
     "0xa85ab6b41547139ec6e0e014f04286709b2560ee",
     "0xa8774facfd3da2ea11f240c977b9973d78adfcfe",
     "0xa8804b90fb9d969d9509e0fa79619fc8a19b3bfb",
@@ -2435,6 +2471,7 @@
     "0xa90a92aa47afa34cb03c39e5a1fe08f9f4a2bec8",
     "0xa91269022be3dc5208ab3da1eb288e261de23db5",
     "0xa93485f010f2751ee072cd3d25b3d918f4e0bb82",
+    "0xa94634ee7702bf9403239e7255eddef9f63b2101",
     "0xa94aaf06ad79bad31e0df25187d376780a8836c6",
     "0xa9545da5250eb4984c762f9235b4c3d9d8bf91f1",
     "0xa961eeb4b079ff75a4da025c40bc9bbc52faaf14",
@@ -2443,6 +2480,7 @@
     "0xa98e8c6cbc64b7bb30fd0d2015ab24814c661839",
     "0xa9a38639ed4aebc04092e21f3399c56545450713",
     "0xa9a52a066e342e2ed2488bbdb9fad95efd3d9fd4",
+    "0xa9c371e166229aaaa4c3999fb8a203e43c7329f8",
     "0xa9d3a7517ee39cab5116e9035d55c14e7476a1a9",
     "0xa9dd7cc9cbf0e05551332209289f04be36bc2315",
     "0xa9fcd95e7912ae5a0fe2c5ec078c370080898d85",
@@ -2542,6 +2580,7 @@
     "0xb2be83eb980036e102a88e2b00bf09334d465a08",
     "0xb2bfa671b14feaff42ba098b3a09b296d8efb303",
     "0xb2e03d4aaca935fe1fa512e483edbda012d0dbb0",
+    "0xb2f01909d075b467965bef7b0f1af4da46934573",
     "0xb32e6b14b706bc64ec7a67285973c4556e97a8e6",
     "0xb33134504393140cfd963d76f62907d660880932",
     "0xb33552ad6a8db13da464674c40b90a82f80c79d5",
@@ -2564,6 +2603,7 @@
     "0xb3fd3d9bb8d542ae71bde02815e1af7a223c387a",
     "0xb3ff4e7358c5d3286f6f26cbcc38f08cb9df8c7d",
     "0xb40a687ca5483ebc02f870348f6e08971cae1308",
+    "0xb40d2b1b0717da534e4a98463546ca3e58206ca0",
     "0xb442dacae60c07bb5db8f33c8a6c1572d8f24e83",
     "0xb44df23e9d8477d7ea4b8a32d2f9ae6b5590c42c",
     "0xb4527dccac81eb73d4988a51a4cb1fbbf2c3cabd",
@@ -2602,6 +2642,7 @@
     "0xb6a059e341769c08310a8cfaef17015fc5f896c4",
     "0xb6a6ba7f58fe92e77bce040cc0818c63ab9ac768",
     "0xb6bbd64cbef2cc0a07b84df9870e65c8ae8e9181",
+    "0xb6c06eb1a3f1a1ef155a2b48ea6b4f84e9c128f7",
     "0xb6d00a148ad63fd9ccdd484b687c6012ba1561e1",
     "0xb6e024d5e436d0a5698653ff3be8ddbf901e5649",
     "0xb6e038906af83007d185e5738f94cb364599e524",
@@ -2705,12 +2746,14 @@
     "0xbe0f097cf891db3bbdd2e1125da28ef861963940",
     "0xbe16a1eb3dfa1f402a8bc1dec53bdf5bf96c2f2f",
     "0xbe1c87b71ed7ed7c9b0855674b59706d85fd8aed",
+    "0xbe1e88c07a080078629f793013597e43183f6dca",
     "0xbe3fc886e104904935cfc5f4f32f4ccec06cba79",
     "0xbe578a4543904b4af3f27e3b0db73bc1b1e58f77",
     "0xbe73316193eff1c963b52d205af10d0fa5392762",
     "0xbe8e696e40ffa5885d76aac4dbda808335b77ce8",
     "0xbe9a299e14b12f56a5b047c4bffd8e715e2970a6",
     "0xbecc987508adf6696a3254bed485cc2d9493c8ad",
+    "0xbedac66ceb25dbe53bb36caebc863da0ec4c965a",
     "0xbeebd30639e99bbce11faa2b463fcccf6215831b",
     "0xbf0df63a4a47e5a72a976ece1d78aefeccc773a0",
     "0xbf22b6ddb5a08c823856a779f1004eea60c5ab92",
@@ -2791,6 +2834,7 @@
     "0xc6e6138daac78cec93d491b4581afa1a61b98a17",
     "0xc6f86e170411182114fccdb28793dc76b5e8d144",
     "0xc724e18704ac2ab701e7bb25692c289c449ddd71",
+    "0xc751344ee09b5159160173f77d4a1169bcd386a1",
     "0xc7693f1ba43e6d1f1885292e1194dc1fdc6e7585",
     "0xc781fd74d97eacf5e2846264d6d1674c2032e5ea",
     "0xc794070cf310ab3766a8a3903fc6d50e082c3d65",
@@ -2863,6 +2907,7 @@
     "0xcd73f986e1215574e59b9359ad3410264ad8126c",
     "0xcd7e417a68239aa5cf0fd33c2f2bbdaff35bb1a8",
     "0xcd8975137d48ed9bfd1c299a62c01420b860070d",
+    "0xcd95802a4abddd75a5750dd2d6935007ef268275",
     "0xcdbd1625fb843491ae855c0ea110c07492aecfb3",
     "0xcdd03e4def16d1327295163580a67794a8b8fb9d",
     "0xcdd59c608ad158a8f390a47092eedacf5d3a68e2",
@@ -2872,6 +2917,7 @@
     "0xce58e2e5c5f70d6e16e8dd34a3cb15d6dba42954",
     "0xce77cdc7b97632dbf45cd2328f4b9448e606c036",
     "0xce8c0b54dc6e61aed7df3c77f789bb2f49743d82",
+    "0xcea014a5616b1a38982353b6b03b152eb6f9f751",
     "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f",
     "0xcee93aae231c693905e09b8bce7b800c98b176e1",
     "0xceec1c3f6cd66dc7c91fae0e232eac0d346564e9",
@@ -2881,6 +2927,7 @@
     "0xcf2c13f48a7fb466d5ee87b9a16ac4dfa45b4216",
     "0xcf6dd2751164d2400d9818538be9a7a708739a65",
     "0xcf6f0acfde826d16ae2dfd184f8cd8645201e720",
+    "0xcf7a926337018317f782916e82cac1139d0dc3b5",
     "0xcf8d392d55fde30a0241555ceff502cd4d43529e",
     "0xcf9223ece895258dea8d288aebcf846ab8e342fb",
     "0xcfa26f13c6c18307033ece13bbb8f470da5b4dbe",
@@ -3012,6 +3059,7 @@
     "0xdc81afe75478469d76f0569948e1db0953ca9280",
     "0xdca14e2b0f7995fe9263d77a9e7dcd128d1e6dd7",
     "0xdcc703c0e500b653ca82273b7bfad8045d85a470",
+    "0xdcca11446bba1f5df116d953b955e0d0fa213283",
     "0xdceca23ff8a7145e1b5b35427c9886cf21a67566",
     "0xdd1729943bf7c408456cef52886ad12b05b57dc2",
     "0xdd257723b86b4947483905cdacbbbc70facf2ec0",
@@ -3048,6 +3096,7 @@
     "0xe0c665a465888ca44dadca8241a8040a292ed1e5",
     "0xe0df4aa687080f35c5ffe4235f456c69850d28fb",
     "0xe1018c00ac0bc863d26047faadc6968c7bd5b7a0",
+    "0xe10de3055e997bf06e550719ced4e39caf2436b2",
     "0xe1122ae3bbfa33d6ff21c25692850ca7a58a6740",
     "0xe11d7ff8c7573b15f9f6f6d4961afb4109d3dda5",
     "0xe1946c7a27afc4afc92690cc5c79b2771f85a0c1",
@@ -3145,6 +3194,7 @@
     "0xe95669a03e62eb36f2609b65bba17938905d55f9",
     "0xe9679d9cd1e671ab069447a342b98622273b3ae6",
     "0xe9740820225b3918b4ddd1292c7ca4ca0e2c2f08",
+    "0xe9834a23261cfc658322c5c560b3d2b97970c10f",
     "0xe985b38fac485e720b5fe003e821d24927a26918",
     "0xe9a0caf34e779dfa85de89544f75daa280716f0f",
     "0xe9a49aefa870b52848bfc5e2e833f67f995ed1e7",
@@ -3274,6 +3324,7 @@
     "0xf48968e7c33e8ad45259d1b28d3b44124fa68f58",
     "0xf4a3416f13482d71c5797ee69a1106bdf44ffe9e",
     "0xf4a6cea7ce19ce36d6420905e5a1eafb30bfd133",
+    "0xf4a904d8326786d90157cf791c281302f11b2036",
     "0xf4b1093a9498523e18c484989df5157012abb85f",
     "0xf4b8037bf3709f37c5ffe224004d2e61833d084c",
     "0xf4c3e6fc3e9f5f905651132c2a728027c2048854",
@@ -3289,6 +3340,7 @@
     "0xf5da33d6eee34f52002a2f943074781725bfbce2",
     "0xf5e00b25443d446524dbba13c01abea3a6f17665",
     "0xf5f3a38e8c54c5b74c40c17de64c56f25d070c4c",
+    "0xf5f4eed897be89e9daf53e417a7af9aabef04b48",
     "0xf6177d80e8aab6e85fadfc1bc00dcfa2fe2eac33",
     "0xf61f957d9ac432309219549b1ae79ae8b7c71ff5",
     "0xf624f9fe1d3165c5ca32c7fbdbf82f4a5b1d2d0e",
@@ -3300,6 +3352,7 @@
     "0xf68bc1098469356eb57e70db9fed0bb524707132",
     "0xf69586f5e0e5b3b105a1937364d8b299877c9735",
     "0xf6a201e01c21a746cd6d5e2465b8a3e1e1ecd678",
+    "0xf6c6e2e530bb311c14a49c1a07c720fc232c07c5",
     "0xf6e3166bf52751813215a0e2bf2f96b6f7ddc228",
     "0xf6e600d91cb685d39f55d9a10c52bf5e6381450e",
     "0xf6ec323b6b636111a32c9786d3786d30bd1d0c49",
@@ -3547,8 +3600,8 @@
     "wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU"
   ],
   "counts": {
-    "total": 2997,
-    "evm": 2844,
+    "total": 3046,
+    "evm": 2893,
     "non_evm": 153,
     "clean_pass_payees": 2570,
     "clean_pass_evm": 2463,
@@ -4046,5 +4099,1021 @@
       ],
       "note": "Live read of the public /wallets/:address endpoint; the 381 rows were written by the 2026-12-18 collector run. This branch did not perform a new store write."
     }
+  },
+  "solana_first_evm": {
+    "source": "docs/research/r604-base-usdc-incoming-2026-12-18.json",
+    "source_sha256": "42d97c78ae7b82e638d8d76af690e85cb119e7767775f51ff1efab4b8ef843b8",
+    "hosts_source": "docs/state/other-chain-payees-2026-12-17.json",
+    "hosts_source_sha256": "8d7a17f895099fef7cdb53e3a215e681aec42c26ecfb260764b6496a6731e314",
+    "r588_source": "docs/research/r588-solana-hosts-full-accepts-2026-12-18.json",
+    "r588_sha256": "53f9113e3d96496f83c3b5ffdc679b5ce57898759616039146b5afed3304f0f8",
+    "measured_at": "2026-12-18T14:23:13.171Z",
+    "window": {
+      "label": "7 days ending 2026-12-18 14:22 UTC (Base blocks 69042908..72066908; ~0.2 s/block)",
+      "from_block": "0x41d82fd",
+      "to_block": "0x44ba77d",
+      "usdc": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "rpc": "alchemy base-mainnet"
+    },
+    "hosts": {
+      "solana_first": 126,
+      "with_evm_payee": 70,
+      "solana_only": 56,
+      "source": "docs/state/other-chain-payees-2026-12-17.json",
+      "r588_source": "docs/research/r588-solana-hosts-full-accepts-2026-12-18.json"
+    },
+    "payees": {
+      "total": 55,
+      "active": 35,
+      "transfers": 2358,
+      "usdc": 167.222864,
+      "in_clean_pass_map": {
+        "payees": 5,
+        "active": 4,
+        "transfers": 111,
+        "usdc": 99.62399
+      },
+      "not_in_clean_pass_map": {
+        "payees": 50,
+        "active": 31,
+        "transfers": 2247,
+        "usdc": 67.598874
+      }
+    },
+    "dedicated": {
+      "payees": 45,
+      "active": 27,
+      "transfers": 352,
+      "usdc": 57.18119,
+      "price_match": {
+        "recorded_path": {
+          "transfers": 142,
+          "usdc": 1.544
+        },
+        "any_advertised": {
+          "transfers": 248,
+          "usdc": 3.089
+        },
+        "unmatched": {
+          "transfers": 104,
+          "usdc": 54.09219
+        },
+        "outliers": {
+          "transfers": 3,
+          "usdc": 53,
+          "transfers_list": [
+            {
+              "host": "obsidianridgedefense.com",
+              "payee": "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
+              "usdc": 50,
+              "at": "2026-12-14T17:16:58Z",
+              "tx": "0xd25be05be5fd9bb62a2e5e2c127857667d3a81f4dab3d4a4bf0c43e9608a6c70"
+            },
+            {
+              "host": "merchant.payai.network",
+              "payee": "0xa94634ee7702bf9403239e7255eddef9f63b2101",
+              "usdc": 2,
+              "at": "2026-12-17T03:47:37Z",
+              "tx": "0xffcef003ce517ca4648b7778b229d22cc908c0e797f56f39ab6466b4f8f28b2b"
+            },
+            {
+              "host": "holosol.xyz",
+              "payee": "0x8a193833b5a78db53e70e3a4a4f9bbb5975f3fc1",
+              "usdc": 1,
+              "at": "2026-12-17T06:56:34Z",
+              "tx": "0xe41d6c9bc416affa871a758bcf31b92e637176e809d7bbe4aae7dc822aa152fa"
+            }
+          ]
+        },
+        "note": "A price match is necessary, not proof the payment used x402; 57.18 USDC dedicated inflow is not published as x402 volume."
+      }
+    },
+    "shared": {
+      "payees": 10,
+      "active": 8,
+      "transfers": 2006,
+      "usdc": 110.041674,
+      "attribution": "shared — not attributable to a single Solana-first host",
+      "payees_list": [
+        {
+          "payee": "0x2e0f8b55f4a224a6017626be5d862cb8ecb74f3b",
+          "candidate_hosts": [
+            "api.bentcrypto.com",
+            "bentcrypto-x402-production.up.railway.app"
+          ],
+          "active": false,
+          "transfers": 0,
+          "usdc": 0,
+          "last_seen": null
+        },
+        {
+          "payee": "0x6b0f4651ed42893ab58139938175e4a69f175f25",
+          "candidate_hosts": [
+            "api.agentfuel.eu",
+            "presign-guard.fizzl.eu",
+            "presign-guard.onrender.com",
+            "x402-doctor.fizzl.eu",
+            "x402-doctor.onrender.com"
+          ],
+          "active": true,
+          "transfers": 58,
+          "usdc": 98.9478,
+          "last_seen": "2026-12-17T12:24:58.000Z"
+        },
+        {
+          "payee": "0xf6c6e2e530bb311c14a49c1a07c720fc232c07c5",
+          "candidate_hosts": [
+            "api.mekler.ai",
+            "static-page-extractor.mekler.ai"
+          ],
+          "active": true,
+          "transfers": 68,
+          "usdc": 1.450796,
+          "last_seen": "2026-12-18T14:22:39.000Z"
+        },
+        {
+          "payee": "0x215a3729ad7685033e935e27ca6f4f8b985df876",
+          "candidate_hosts": [
+            "api.traverseengine.com",
+            "hdkp09cw9d.execute-api.us-east-1.amazonaws.com"
+          ],
+          "active": true,
+          "transfers": 4,
+          "usdc": 0.04,
+          "last_seen": "2026-12-16T13:50:27.000Z"
+        },
+        {
+          "payee": "0xa30f3c68f2f6067ee5b9d5f651426e44ea8adae9",
+          "candidate_hosts": [
+            "deal-radar.falcon-sol.workers.dev",
+            "falcon-comps.falcon-sol.workers.dev",
+            "falcon-docs.falcon-sol.workers.dev",
+            "falcon-structures.falcon-sol.workers.dev",
+            "solana-wallet-intel.falcon-sol.workers.dev"
+          ],
+          "active": false,
+          "transfers": 0,
+          "usdc": 0,
+          "last_seen": null
+        },
+        {
+          "payee": "0xa9c371e166229aaaa4c3999fb8a203e43c7329f8",
+          "candidate_hosts": [
+            "flows.xrpl-utilities.io",
+            "ledger.xrpl-utilities.io",
+            "pulse.xrpl-utilities.io",
+            "sentinel.xrpl-utilities.io",
+            "telemetry.xrpl-utilities.io",
+            "trust.xrpl-utilities.io",
+            "vault.xrpl-utilities.io"
+          ],
+          "active": true,
+          "transfers": 2,
+          "usdc": 0.02,
+          "last_seen": "2026-12-17T20:53:35.000Z"
+        },
+        {
+          "payee": "0xc751344ee09b5159160173f77d4a1169bcd386a1",
+          "candidate_hosts": [
+            "glim.sh",
+            "surf.cascade.fyi",
+            "twitter.surf.cascade.fyi"
+          ],
+          "active": true,
+          "transfers": 1756,
+          "usdc": 8.918,
+          "last_seen": "2026-12-18T14:19:29.000Z"
+        },
+        {
+          "payee": "0x3a4f2ea5e1a32a1af8716edf089b74a28a68ebda",
+          "candidate_hosts": [
+            "insider-radar-agent.insider-radar-agent.workers.dev",
+            "whodeployed.wtf"
+          ],
+          "active": true,
+          "transfers": 16,
+          "usdc": 0.22,
+          "last_seen": "2026-12-17T01:45:48.000Z"
+        },
+        {
+          "payee": "0x79e999e2f9d5417f2803f1d88602ab1ea4323881",
+          "candidate_hosts": [
+            "palmyr.ai",
+            "tiktok.palmyr.ai"
+          ],
+          "active": true,
+          "transfers": 65,
+          "usdc": 0.210078,
+          "last_seen": "2026-12-18T03:40:40.000Z"
+        },
+        {
+          "payee": "0xc87a06dee4c0e85912296002617120bbfd5ef990",
+          "candidate_hosts": [
+            "payable.nsgoods.org",
+            "regime.nsgoods.org",
+            "sanctions.nsgoods.org",
+            "schema.nsgoods.org",
+            "signals.nsgoods.org",
+            "solar.nsgoods.org",
+            "trust.nsgoods.org",
+            "x402.nsgoods.org"
+          ],
+          "active": true,
+          "transfers": 37,
+          "usdc": 0.235,
+          "last_seen": "2026-12-18T05:06:35.000Z"
+        }
+      ]
+    },
+    "collection": {
+      "before": 2997,
+      "added": 49,
+      "after": 3046,
+      "already_in_before": 6,
+      "by_census_1626": 1,
+      "in_clean_pass_map": 5
+    },
+    "payee_list": [
+      {
+        "payee": "0x0cf44185564f2b72e291050dc79e578429e52f83",
+        "hosts": [
+          "x402.ochinimus.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x215a3729ad7685033e935e27ca6f4f8b985df876",
+        "hosts": [
+          "api.traverseengine.com",
+          "hdkp09cw9d.execute-api.us-east-1.amazonaws.com"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "api.traverseengine.com",
+          "hdkp09cw9d.execute-api.us-east-1.amazonaws.com"
+        ],
+        "active": true,
+        "transfers": 4,
+        "usdc": 0.04,
+        "first_seen": "2026-12-13T04:00:29.000Z",
+        "last_seen": "2026-12-16T13:50:27.000Z"
+      },
+      {
+        "payee": "0x22db3a9686ee5261e7bf3ed4f91277232e8076e6",
+        "hosts": [
+          "x402.ochinimus.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 135,
+        "usdc": 1.109,
+        "first_seen": "2026-12-11T15:46:23.000Z",
+        "last_seen": "2026-12-18T14:17:21.000Z"
+      },
+      {
+        "payee": "0x25a8b697da5c0baf698fd6bd9701b5e825214145",
+        "hosts": [
+          "whaletape.xyz"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 10,
+        "usdc": 0.38,
+        "first_seen": "2026-12-14T03:32:33.000Z",
+        "last_seen": "2026-12-17T12:35:32.000Z"
+      },
+      {
+        "payee": "0x260fbe1ec46968ee02e5b972507d7bb7f09f82b0",
+        "hosts": [
+          "api.suverse.io"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 13,
+        "usdc": 0.41119,
+        "first_seen": "2026-12-11T15:36:44.000Z",
+        "last_seen": "2026-12-17T23:57:39.000Z"
+      },
+      {
+        "payee": "0x2e0f8b55f4a224a6017626be5d862cb8ecb74f3b",
+        "hosts": [
+          "api.bentcrypto.com",
+          "bentcrypto-x402-production.up.railway.app"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "api.bentcrypto.com",
+          "bentcrypto-x402-production.up.railway.app"
+        ],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x30eab9013826ed708ec072af66ae08f4b379fe07",
+        "hosts": [
+          "astro-agent.dev"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 4,
+        "usdc": 0.07,
+        "first_seen": "2026-12-12T16:41:47.000Z",
+        "last_seen": "2026-12-15T13:41:57.000Z"
+      },
+      {
+        "payee": "0x3201c49ff1b6c2dfd3250935e7b2fcd26b7f59e5",
+        "hosts": [
+          "mystudios.fun"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x34f5c44bedf2fe6a27403c76c19bf0e71539069b",
+        "hosts": [
+          "aws-bedrock.grok.me"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x3a4f2ea5e1a32a1af8716edf089b74a28a68ebda",
+        "hosts": [
+          "insider-radar-agent.insider-radar-agent.workers.dev",
+          "whodeployed.wtf"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "insider-radar-agent.insider-radar-agent.workers.dev",
+          "whodeployed.wtf"
+        ],
+        "active": true,
+        "transfers": 16,
+        "usdc": 0.22,
+        "first_seen": "2026-12-14T05:10:41.000Z",
+        "last_seen": "2026-12-17T01:45:48.000Z"
+      },
+      {
+        "payee": "0x3fe8f0e7026c0574fdce0cd79e26cf11255525ab",
+        "hosts": [
+          "x402-service-production-e242.up.railway.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x4022de2d36c334e73c7a108805cea11c0564f402",
+        "hosts": [
+          "three.ws"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 4,
+        "usdc": 0.008,
+        "first_seen": "2026-12-13T04:10:16.000Z",
+        "last_seen": "2026-12-18T03:40:22.000Z"
+      },
+      {
+        "payee": "0x415cd5819154dd94fe68bc4827d5bc1e39037d3c",
+        "hosts": [
+          "rugcheck.testbot-curt.workers.dev"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x4c96766f29d98a363a23c30cf739e4dd1cbca5d4",
+        "hosts": [
+          "fmcsa-mcp-843680657471.us-central1.run.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x52c76f43aa871b407e242dcc396ccc54a8c70ade",
+        "hosts": [
+          "mcp.blocksize.info"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 35,
+        "usdc": 0.154,
+        "first_seen": "2026-12-12T01:19:16.000Z",
+        "last_seen": "2026-12-18T07:18:23.000Z"
+      },
+      {
+        "payee": "0x54153d6288e44761b33f8c3f3f7d73f0ead484eb",
+        "hosts": [
+          "obsidianridgedefense.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 1,
+        "usdc": 50,
+        "first_seen": "2026-12-14T17:16:58.000Z",
+        "last_seen": "2026-12-14T17:16:58.000Z"
+      },
+      {
+        "payee": "0x55ae5d177cdc9493391a632794fd048e8dba4e20",
+        "hosts": [
+          "toolvend.dev"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 21,
+        "usdc": 0.045,
+        "first_seen": "2026-12-15T00:58:10.000Z",
+        "last_seen": "2026-12-18T05:10:36.000Z"
+      },
+      {
+        "payee": "0x581ab190df2b2932175d987e787acd28a85eaa1c",
+        "hosts": [
+          "app.fortiblox.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 24,
+        "usdc": 0.033,
+        "first_seen": "2026-12-11T15:32:15.000Z",
+        "last_seen": "2026-12-17T12:34:27.000Z"
+      },
+      {
+        "payee": "0x6a9c49765893cb4bcc1d7bdaa5d65e77c9315c67",
+        "hosts": [
+          "app.criptonous.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 1,
+        "usdc": 0.03,
+        "first_seen": "2026-12-15T07:16:30.000Z",
+        "last_seen": "2026-12-15T07:16:30.000Z"
+      },
+      {
+        "payee": "0x6b0f4651ed42893ab58139938175e4a69f175f25",
+        "hosts": [
+          "api.agentfuel.eu"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "api.agentfuel.eu",
+          "presign-guard.fizzl.eu",
+          "presign-guard.onrender.com",
+          "x402-doctor.fizzl.eu",
+          "x402-doctor.onrender.com"
+        ],
+        "active": true,
+        "transfers": 58,
+        "usdc": 98.9478,
+        "first_seen": "2026-12-12T07:50:53.000Z",
+        "last_seen": "2026-12-17T12:24:58.000Z"
+      },
+      {
+        "payee": "0x7112e5768690a4a284bb33133f76f2e8afbd493a",
+        "hosts": [
+          "tomoe-x402.realstreetsmartnyc.workers.dev"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x79e999e2f9d5417f2803f1d88602ab1ea4323881",
+        "hosts": [
+          "palmyr.ai",
+          "tiktok.palmyr.ai"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "palmyr.ai",
+          "tiktok.palmyr.ai"
+        ],
+        "active": true,
+        "transfers": 65,
+        "usdc": 0.210078,
+        "first_seen": "2026-12-11T15:52:08.000Z",
+        "last_seen": "2026-12-18T03:40:40.000Z"
+      },
+      {
+        "payee": "0x7edda47ebba72189d0c26b75728daecb72cd10ff",
+        "hosts": [
+          "api.odilelabs.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 4,
+        "usdc": 0.015,
+        "first_seen": "2026-12-15T00:20:24.000Z",
+        "last_seen": "2026-12-15T03:16:54.000Z"
+      },
+      {
+        "payee": "0x7f4ce6c23f851f13b386efdb22fe0d09821b9d53",
+        "hosts": [
+          "47620.xyz"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 17,
+        "usdc": 0.17,
+        "first_seen": "2026-12-11T19:20:21.000Z",
+        "last_seen": "2026-12-18T07:50:53.000Z"
+      },
+      {
+        "payee": "0x82d85f69971dfca3bb58218228a722cee72db379",
+        "hosts": [
+          "azimuth.day"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x89ce01cc21c2cb1ea6b0fe720c3422b9e080b7a6",
+        "hosts": [
+          "geo-audit-x402.vojtech-digital.workers.dev"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x8a193833b5a78db53e70e3a4a4f9bbb5975f3fc1",
+        "hosts": [
+          "holosol.xyz"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 1,
+        "usdc": 1,
+        "first_seen": "2026-12-17T06:56:34.000Z",
+        "last_seen": "2026-12-17T06:56:34.000Z"
+      },
+      {
+        "payee": "0x8ede9ed2e6acdd9b2bafa42ff4078d3f3263607c",
+        "hosts": [
+          "api.solenrich.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 14,
+        "usdc": 0.106,
+        "first_seen": "2026-12-11T18:01:09.000Z",
+        "last_seen": "2026-12-17T09:00:39.000Z"
+      },
+      {
+        "payee": "0x93c3fe7f808185786fab6101f1a6e1df81755fc5",
+        "hosts": [
+          "derivatives-pricer-production.up.railway.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 2,
+        "usdc": 0.02,
+        "first_seen": "2026-12-11T15:13:56.000Z",
+        "last_seen": "2026-12-15T01:20:20.000Z"
+      },
+      {
+        "payee": "0x954c90740b8247e4b0d4a3f92201167895405555",
+        "hosts": [
+          "aviationapis.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 2,
+        "usdc": 0.02,
+        "first_seen": "2026-12-17T03:32:48.000Z",
+        "last_seen": "2026-12-18T03:38:54.000Z"
+      },
+      {
+        "payee": "0x979fee791f0af23210df6fbd50bea949188e6fa6",
+        "hosts": [
+          "agent402-check402.agent402-ebc.workers.dev"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0x9febfe0fae405d8a150e4734bf65b02565b28d3c",
+        "hosts": [
+          "x402.monis.dpdns.org"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 15,
+        "usdc": 0.152,
+        "first_seen": "2026-12-18T05:04:10.000Z",
+        "last_seen": "2026-12-18T06:10:11.000Z"
+      },
+      {
+        "payee": "0x9ff25c4acf1dcddf15fd2702c127a285f1dfa712",
+        "hosts": [
+          "cyre.dev"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 11,
+        "usdc": 0.034,
+        "first_seen": "2026-12-13T03:37:46.000Z",
+        "last_seen": "2026-12-18T00:10:55.000Z"
+      },
+      {
+        "payee": "0xa1b0636e9df93e0acd228d13aceb09fe928ba2ba",
+        "hosts": [
+          "mcp.visualcon.net"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xa30f3c68f2f6067ee5b9d5f651426e44ea8adae9",
+        "hosts": [
+          "deal-radar.falcon-sol.workers.dev",
+          "falcon-comps.falcon-sol.workers.dev",
+          "falcon-docs.falcon-sol.workers.dev",
+          "falcon-structures.falcon-sol.workers.dev",
+          "solana-wallet-intel.falcon-sol.workers.dev"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "deal-radar.falcon-sol.workers.dev",
+          "falcon-comps.falcon-sol.workers.dev",
+          "falcon-docs.falcon-sol.workers.dev",
+          "falcon-structures.falcon-sol.workers.dev",
+          "solana-wallet-intel.falcon-sol.workers.dev"
+        ],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xa853129acf56a851f9d51cd8cb47619465260fa9",
+        "hosts": [
+          "x402.ochinimus.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xa94634ee7702bf9403239e7255eddef9f63b2101",
+        "hosts": [
+          "merchant.payai.network"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 2,
+        "usdc": 3,
+        "first_seen": "2026-12-15T11:26:21.000Z",
+        "last_seen": "2026-12-17T03:47:37.000Z"
+      },
+      {
+        "payee": "0xa9c371e166229aaaa4c3999fb8a203e43c7329f8",
+        "hosts": [
+          "flows.xrpl-utilities.io",
+          "ledger.xrpl-utilities.io",
+          "pulse.xrpl-utilities.io",
+          "sentinel.xrpl-utilities.io",
+          "telemetry.xrpl-utilities.io",
+          "trust.xrpl-utilities.io",
+          "vault.xrpl-utilities.io"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "flows.xrpl-utilities.io",
+          "ledger.xrpl-utilities.io",
+          "pulse.xrpl-utilities.io",
+          "sentinel.xrpl-utilities.io",
+          "telemetry.xrpl-utilities.io",
+          "trust.xrpl-utilities.io",
+          "vault.xrpl-utilities.io"
+        ],
+        "active": true,
+        "transfers": 2,
+        "usdc": 0.02,
+        "first_seen": "2026-12-15T20:56:49.000Z",
+        "last_seen": "2026-12-17T20:53:35.000Z"
+      },
+      {
+        "payee": "0xb2f01909d075b467965bef7b0f1af4da46934573",
+        "hosts": [
+          "solana-token-check.vercel.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xb40d2b1b0717da534e4a98463546ca3e58206ca0",
+        "hosts": [
+          "kestrova-api.onrender.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 1,
+        "usdc": 0.01,
+        "first_seen": "2026-12-14T02:30:53.000Z",
+        "last_seen": "2026-12-14T02:30:53.000Z"
+      },
+      {
+        "payee": "0xb6c06eb1a3f1a1ef155a2b48ea6b4f84e9c128f7",
+        "hosts": [
+          "static.169.126.216.95.clients.your-server.de"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 1,
+        "usdc": 0.01,
+        "first_seen": "2026-12-17T14:15:18.000Z",
+        "last_seen": "2026-12-17T14:15:18.000Z"
+      },
+      {
+        "payee": "0xbe1e88c07a080078629f793013597e43183f6dca",
+        "hosts": [
+          "gl1tchbased.xyz"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 15,
+        "usdc": 0.086,
+        "first_seen": "2026-12-12T06:10:57.000Z",
+        "last_seen": "2026-12-16T13:25:36.000Z"
+      },
+      {
+        "payee": "0xbedac66ceb25dbe53bb36caebc863da0ec4c965a",
+        "hosts": [
+          "kronos.seshat.markets"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xc751344ee09b5159160173f77d4a1169bcd386a1",
+        "hosts": [
+          "glim.sh",
+          "surf.cascade.fyi",
+          "twitter.surf.cascade.fyi"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "glim.sh",
+          "surf.cascade.fyi",
+          "twitter.surf.cascade.fyi"
+        ],
+        "active": true,
+        "transfers": 1756,
+        "usdc": 8.918,
+        "first_seen": "2026-12-11T14:41:44.000Z",
+        "last_seen": "2026-12-18T14:19:29.000Z"
+      },
+      {
+        "payee": "0xc87a06dee4c0e85912296002617120bbfd5ef990",
+        "hosts": [
+          "sanctions.nsgoods.org"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "payable.nsgoods.org",
+          "regime.nsgoods.org",
+          "sanctions.nsgoods.org",
+          "schema.nsgoods.org",
+          "signals.nsgoods.org",
+          "solar.nsgoods.org",
+          "trust.nsgoods.org",
+          "x402.nsgoods.org"
+        ],
+        "active": true,
+        "transfers": 37,
+        "usdc": 0.235,
+        "first_seen": "2026-12-11T16:06:27.000Z",
+        "last_seen": "2026-12-18T05:06:35.000Z"
+      },
+      {
+        "payee": "0xcd95802a4abddd75a5750dd2d6935007ef268275",
+        "hosts": [
+          "api.x402layer.cc"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xcea014a5616b1a38982353b6b03b152eb6f9f751",
+        "hosts": [
+          "shieldquant-x402.vercel.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xcf7a926337018317f782916e82cac1139d0dc3b5",
+        "hosts": [
+          "api.milypay.xyz"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xd46d5e0ebc17fac1cb37e894a77f7d75a69da944",
+        "hosts": [
+          "paper-desk-x402.vercel.app"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 3,
+        "usdc": 0.03,
+        "first_seen": "2026-12-14T04:04:32.000Z",
+        "last_seen": "2026-12-18T14:02:21.000Z"
+      },
+      {
+        "payee": "0xdcca11446bba1f5df116d953b955e0d0fa213283",
+        "hosts": [
+          "trademypage.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 2,
+        "usdc": 0.1,
+        "first_seen": "2026-12-18T01:15:16.000Z",
+        "last_seen": "2026-12-18T01:30:43.000Z"
+      },
+      {
+        "payee": "0xe10de3055e997bf06e550719ced4e39caf2436b2",
+        "hosts": [
+          "mosn-safety-api.onrender.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 6,
+        "usdc": 0.03,
+        "first_seen": "2026-12-12T03:19:35.000Z",
+        "last_seen": "2026-12-18T06:29:16.000Z"
+      },
+      {
+        "payee": "0xe9834a23261cfc658322c5c560b3d2b97970c10f",
+        "hosts": [
+          "api.mankatowebsolutions.com"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 6,
+        "usdc": 0.12,
+        "first_seen": "2026-12-18T04:55:26.000Z",
+        "last_seen": "2026-12-18T04:56:31.000Z"
+      },
+      {
+        "payee": "0xf4a904d8326786d90157cf791c281302f11b2036",
+        "hosts": [
+          "scry.solanahub.de"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": true,
+        "transfers": 2,
+        "usdc": 0.038,
+        "first_seen": "2026-12-12T05:50:53.000Z",
+        "last_seen": "2026-12-16T03:31:18.000Z"
+      },
+      {
+        "payee": "0xf5f4eed897be89e9daf53e417a7af9aabef04b48",
+        "hosts": [
+          "tools.solsignal.cyou"
+        ],
+        "shared": false,
+        "candidate_hosts": [],
+        "active": false,
+        "transfers": 0,
+        "usdc": 0,
+        "first_seen": null,
+        "last_seen": null
+      },
+      {
+        "payee": "0xf6c6e2e530bb311c14a49c1a07c720fc232c07c5",
+        "hosts": [
+          "api.mekler.ai",
+          "static-page-extractor.mekler.ai"
+        ],
+        "shared": true,
+        "candidate_hosts": [
+          "api.mekler.ai",
+          "static-page-extractor.mekler.ai"
+        ],
+        "active": true,
+        "transfers": 68,
+        "usdc": 1.450796,
+        "first_seen": "2026-12-11T14:49:51.000Z",
+        "last_seen": "2026-12-18T14:22:39.000Z"
+      }
+    ]
   }
 }

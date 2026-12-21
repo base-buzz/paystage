@@ -1,0 +1,2193 @@
+{
+  "schema": "paystage-other-chain-payees/v1",
+  "row": 1578,
+  "source_row": 557,
+  "measured_at": "2026-12-17T17:19:04.878Z",
+  "sample_date": "2026-12-17",
+  "source": {
+    "clean_pass": {
+      "file": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+      "sha256": "b9f41b9c463d06d397fe4ccf6559a61da36e9bc6e01876bfaf009bf221fea7d7",
+      "at": "2026-12-16T10:53:28.549Z",
+      "rows": 5680,
+      "source_total": 5680,
+      "fetched": 5680,
+      "complete": true
+    },
+    "payee_state": "docs/state/payee-collection.json",
+    "research": "docs/research/r557-107-non-evm-payees-106-solana-and-one-stellar-127-hosts-and-19-of-20-sampled-hosts-also-accept-evm.md"
+  },
+  "label": "skipped_non_evm",
+  "collected": false,
+  "decision": "label_the_gap_not_collect",
+  "non_evm_payees": 107,
+  "chains": {
+    "solana": 106,
+    "stellar": 1
+  },
+  "hosts": {
+    "count": 127,
+    "unique_hosts": 127,
+    "rows": 127,
+    "all_status_402": true,
+    "list": [
+      {
+        "host": "47620.xyz",
+        "path": "47620.xyz/agent/util/hash",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "8iZbjedTiMYVYGE9PZBHPm7k2KeXRqWAuCpSAxHm7j68",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:23.755Z"
+      },
+      {
+        "host": "agent402-check402.agent402-ebc.workers.dev",
+        "path": "agent402-check402.agent402-ebc.workers.dev/x402/check402",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "3re9JiNpwbf3y4c4ywT1mDRnVVHfHss14Pq2xaTaTGYH",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:05.694Z"
+      },
+      {
+        "host": "agentnuma.com",
+        "path": "agentnuma.com/api/x402/v1/agent-lookup",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "JrpLh8AwjCjr1jybr1EkKi3hTb6m1RSVFMCit8wgD1J",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:52:19.363Z"
+      },
+      {
+        "host": "agenttollhub.onrender.com",
+        "path": "agenttollhub.onrender.com/check/wallet",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "4Lwshq3sMH6tK5bsZaF9ynScJFdzvUSYdAJ8mnKQd7oA",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:49:54.117Z"
+      },
+      {
+        "host": "api.accessvera.com",
+        "path": "api.accessvera.com/v1/iban",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "Ff8a8YK9n6rYbcKBxWu818LS2vHUhvFJTtWd6mMcSo5C",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:04.074Z"
+      },
+      {
+        "host": "api.agentfuel.eu",
+        "path": "api.agentfuel.eu/v1/launches",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "GV8KjQwQmpUZ2ULCygHQn65VvsiPXCNkVKqAuK87pzRq",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:38:17.874Z"
+      },
+      {
+        "host": "api.bentcrypto.com",
+        "path": "api.bentcrypto.com/v1/token/risk",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "5bZdrGYAbHdbVCqw7RVUpxma22kJehaQCHhp4nHuHCyy",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:40.538Z"
+      },
+      {
+        "host": "api.cookin.fun",
+        "path": "api.cookin.fun/v1/tokens/agents",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "HpZ7TcKzX5GQ1jbFFYB3Npq321g8UrmsnaTKVNicu1Dv",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:40.540Z"
+      },
+      {
+        "host": "api.deepnets.ai",
+        "path": "api.deepnets.ai/api/flagged-tokens",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "Bn7sLNmcL9ru5kt9gNwVn8e8Sx912dBTxiUBNiwjbiY8",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:44.070Z"
+      },
+      {
+        "host": "api.deside.io",
+        "path": "api.deside.io/api/v2/paid/agent",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "Bth9CibjQGiLJxm2A6CdN6URKDaefdcQLrnNdkUsd4K",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:44.071Z"
+      },
+      {
+        "host": "api.mankatowebsolutions.com",
+        "path": "api.mankatowebsolutions.com/v1/budget-lens",
+        "method": "POST",
+        "page_price": 0.02,
+        "status": 402,
+        "payee": "r9KZhKgRwVEVMemHjCXSYemSJs9ourb5NY",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:10.823Z"
+      },
+      {
+        "host": "api.mekler.ai",
+        "path": "api.mekler.ai/v1/compute/inference/generate-completions",
+        "method": "POST",
+        "page_price": 0.002796,
+        "status": 402,
+        "payee": "9mMDrHabSf73MPn1ANdANSmsNw2wKiqE7JZ7eD6EUSRc",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:38:50.504Z"
+      },
+      {
+        "host": "api.milypay.xyz",
+        "path": "api.milypay.xyz/au-bsb/012-002",
+        "method": "GET",
+        "page_price": 0.002,
+        "status": 402,
+        "payee": "mi1ytDfgNFYgm54y4f3xzRQbfbyCz6TBmQcAL3brozA",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:44.077Z"
+      },
+      {
+        "host": "api.odilelabs.com",
+        "path": "api.odilelabs.com/a2a/v1/x402/occasions",
+        "method": "POST",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "GxDijqxEFNQxd9myn9KxVkxPxdcY65D3d17hBn6EvGdJ",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:51:51.276Z"
+      },
+      {
+        "host": "api.ruckerlabs.org",
+        "path": "api.ruckerlabs.org/v1/solana/execution-state",
+        "method": "POST",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "GtARxXoqZbtpoFWBTcQMTNMU2CeHrLRmcxWpUYSytDkz",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:52:22.180Z"
+      },
+      {
+        "host": "api.solenrich.com",
+        "path": "api.solenrich.com/entrypoints/parse-transaction/invoke",
+        "method": "POST",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "66Qvhr1xnwqbCT36KfHfZF1JpoWdmCQ3uFYTN335CGXe",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:39:38.641Z"
+      },
+      {
+        "host": "api.solodyssey.io",
+        "path": "api.solodyssey.io/v1/alt/3r6paeFSLpeUVmWtShb5uZtXYpcBE3729kUxkUS7xKi1",
+        "method": "GET",
+        "page_price": 0.02,
+        "status": 402,
+        "payee": "743MFooQus1GvgKiVDNwALUk8eqNDUYrA4YFXkDtWc7o",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:07.318Z"
+      },
+      {
+        "host": "api.stillroach.com",
+        "path": "api.stillroach.com/x402/v1/token-analysis",
+        "method": "POST",
+        "page_price": 0.02,
+        "status": 402,
+        "payee": "8c4EfJbJXb14irYvHfMBaXd4vMh6uq7eHq7gbfM9F8UU",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:57.722Z"
+      },
+      {
+        "host": "api.suverse.io",
+        "path": "api.suverse.io/v1/freight/trip_telematics",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "CBYMYxfMGdA98qkzrYqTzTiQhP3H2scU95EB4ZxoRxuM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:39:54.673Z"
+      },
+      {
+        "host": "api.traverseengine.com",
+        "path": "api.traverseengine.com/v1/execution/historical-cost",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "DcHLkNnLLDV4UFwwsDwfybQTMSP4SNPb5B9UUy72fhk4",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:29.792Z"
+      },
+      {
+        "host": "api.wurk.fun",
+        "path": "api.wurk.fun/solana/xraid/myraid/nano",
+        "method": "GET",
+        "page_price": 0.403,
+        "status": 402,
+        "payee": "SAT8g2xU7AFy7eUmNJ9SNrM6yYo7LDCi13GXJ8Ez9kC",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:47.407Z"
+      },
+      {
+        "host": "api.x402layer.cc",
+        "path": "api.x402layer.cc/e/gifu-ai",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "3rcdSzTam4h5e6UN2USv5L2t9R4Ah466B4mHgxRVEqCx",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:44:45.575Z"
+      },
+      {
+        "host": "api.xona-agent.com",
+        "path": "api.xona-agent.com/llm/prova",
+        "method": "POST",
+        "page_price": 0.0014,
+        "status": 402,
+        "payee": "9VaDVp1Wb78G4Wm6VuTiMrpESjrUymXefQTHcJGRSTEA",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:21.156Z"
+      },
+      {
+        "host": "app.criptonous.com",
+        "path": "app.criptonous.com/x402/resource/hermes.pulse",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "2gmFrGUUhRpAKETFJ4vF7PAjApfMySrMYWUEeUgCp42j",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:45:20.001Z"
+      },
+      {
+        "host": "app.fortiblox.com",
+        "path": "app.fortiblox.com/api/tokens",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "FdQ2FmAydXBe87Nm7w4MjksRqTUjahPaqjj7mVshKvNa",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:39:22.464Z"
+      },
+      {
+        "host": "astro-agent.dev",
+        "path": "astro-agent.dev/v1/western/positions",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "8tosK4UvkrkhBq1fFquS4ecZKvHpeYtjCoMRMgMvcsQz",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:33.296Z"
+      },
+      {
+        "host": "aviationapis.com",
+        "path": "aviationapis.com/aircraft-position",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "HJfYcc2XtmrLgr4kze6kdp1JNHsqrdfJiHucpKNQaoJe",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:46.701Z"
+      },
+      {
+        "host": "aws-bedrock.grok.me",
+        "path": "aws-bedrock.grok.me/api/v1/chat",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "8s2VtNV5E1C9XJbfk4WGpMTiSJVPLeB8wcuJYQS5MFQa",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:52.717Z"
+      },
+      {
+        "host": "azimuth.day",
+        "path": "azimuth.day/api/x402/nodes",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "A7ZKpNxB7ycP733ygovCxNCz5gX7pXcghWPFkcbqvPx2",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:52.717Z"
+      },
+      {
+        "host": "bentcrypto-x402-production.up.railway.app",
+        "path": "bentcrypto-x402-production.up.railway.app/v1/token/risk",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "5bZdrGYAbHdbVCqw7RVUpxma22kJehaQCHhp4nHuHCyy",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:52.719Z"
+      },
+      {
+        "host": "boomy-poems.peculiarboomy.workers.dev",
+        "path": "boomy-poems.peculiarboomy.workers.dev/poem",
+        "method": "POST",
+        "page_price": 0.25,
+        "status": 402,
+        "payee": "AbnEBQacH776UW6UYw6yAsp5WLEBR8345uuN6ng6mCNn",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:52:25.925Z"
+      },
+      {
+        "host": "canonsheet.kaneky.dev",
+        "path": "canonsheet.kaneky.dev/api/build_character_prompts",
+        "method": "POST",
+        "page_price": 0.02,
+        "status": 402,
+        "payee": "4vGAGRs1XXbiemTmUXhGDsJf7p2HU2gYKK9gFdmt83YD",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:52.723Z"
+      },
+      {
+        "host": "citable.run",
+        "path": "citable.run/v1/keyword-suggest",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "6nWrWRTqrqpqbu5MsMW8mPDpZjKLwPb9Wf8BdMwNMWzK",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:55.717Z"
+      },
+      {
+        "host": "claude-agentcash-solana-v2.contact-globalsell.workers.dev",
+        "path": "claude-agentcash-solana-v2.contact-globalsell.workers.dev/x402/test",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "9ikppKysAJbf4nTKMps7Ui7gZoWrUwVZJWFjcY9KKRHo",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:55.718Z"
+      },
+      {
+        "host": "cohesive-attentive-cuddly.ngrok-free.dev",
+        "path": "cohesive-attentive-cuddly.ngrok-free.dev/snapshot",
+        "method": "GET",
+        "page_price": 0.05,
+        "status": 402,
+        "payee": "BZEstCZgv5f9tfbsHVfB79j8cx2WVxJpttcdLVe5m393",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:25.325Z"
+      },
+      {
+        "host": "contextaiagent.xyz",
+        "path": "contextaiagent.xyz/api/memory/recall",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "3zzUAYvpjqPBmdwqQKUh952LZSqijHHVCFymCtanFP3N",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:55.723Z"
+      },
+      {
+        "host": "coppice-ai.com",
+        "path": "coppice-ai.com/api/check",
+        "method": "POST",
+        "page_price": 0.05,
+        "status": 402,
+        "payee": "HFZsCtVGHTxGzkjoE6cSnixwj5gpGvyiRycNtxrVRrn5",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:55.723Z"
+      },
+      {
+        "host": "cryptopulseapi.com",
+        "path": "cryptopulseapi.com/v1/spots",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "37CP6YemJJQ6sMu4Ue6C7pgC7BXkN6iCcCHVeZunvPod",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:04.253Z"
+      },
+      {
+        "host": "cyre.dev",
+        "path": "cyre.dev/api/gate",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "9iubApKktcxphCVgBg9CPRPhSH8nkzVRSapxhYwxfCVS",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:03.336Z"
+      },
+      {
+        "host": "deal-radar.falcon-sol.workers.dev",
+        "path": "deal-radar.falcon-sol.workers.dev/8k/events",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "HD1ryR3dYSXBVNGfJZydbpmnChiE1wrAQkupWWtHt4pM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:53.361Z"
+      },
+      {
+        "host": "derivatives-pricer-production.up.railway.app",
+        "path": "derivatives-pricer-production.up.railway.app/v1/option/price",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "4ssdzXGZZA1m6wUc49Z5cCydLcJB1UJjwDTZePLNMBD1",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:42:45.497Z"
+      },
+      {
+        "host": "dermi-znuq.onrender.com",
+        "path": "dermi-znuq.onrender.com/check-skincare-ingredients",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY",
+        "chain": "stellar",
+        "checked_at": "2026-12-16T10:49:04.880Z"
+      },
+      {
+        "host": "developer-pricing-facts.xiaog0055.workers.dev",
+        "path": "developer-pricing-facts.xiaog0055.workers.dev/v1/developer-tool-pricing",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "AYAHd1gFkECpryqZtqoGVp5jEHB867zeXbXGiwPsooJy",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:52:22.190Z"
+      },
+      {
+        "host": "falcon-comps.falcon-sol.workers.dev",
+        "path": "falcon-comps.falcon-sol.workers.dev/v1/financials",
+        "method": "POST",
+        "page_price": 0.015,
+        "status": 402,
+        "payee": "HD1ryR3dYSXBVNGfJZydbpmnChiE1wrAQkupWWtHt4pM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:53.362Z"
+      },
+      {
+        "host": "falcon-docs.falcon-sol.workers.dev",
+        "path": "falcon-docs.falcon-sol.workers.dev/v1/pdf-text",
+        "method": "POST",
+        "page_price": 0.0025,
+        "status": 402,
+        "payee": "HD1ryR3dYSXBVNGfJZydbpmnChiE1wrAQkupWWtHt4pM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:53.362Z"
+      },
+      {
+        "host": "falcon-shield.falcon-sol.workers.dev",
+        "path": "falcon-shield.falcon-sol.workers.dev/guard/check",
+        "method": "POST",
+        "page_price": 0.009,
+        "status": 402,
+        "payee": "CvqV53BA8wmy86js7kBQXAFifqtJmMpsvmEoV7Y44aSz",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:01.046Z"
+      },
+      {
+        "host": "falcon-structures.falcon-sol.workers.dev",
+        "path": "falcon-structures.falcon-sol.workers.dev/v1/quote",
+        "method": "POST",
+        "page_price": 0.02,
+        "status": 402,
+        "payee": "HD1ryR3dYSXBVNGfJZydbpmnChiE1wrAQkupWWtHt4pM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:53.362Z"
+      },
+      {
+        "host": "flows.xrpl-utilities.io",
+        "path": "flows.xrpl-utilities.io/stats/correlation",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:05.529Z"
+      },
+      {
+        "host": "fmcsa-mcp-843680657471.us-central1.run.app",
+        "path": "fmcsa-mcp-843680657471.us-central1.run.app/x402/lookup_carrier",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "J2AjnRuaBKWXmAyrnPpU9S1PEm1AtZh61qDJaLE4fsnW",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:45:20.005Z"
+      },
+      {
+        "host": "gdzlcxskuhupymyxywzm.supabase.co",
+        "path": "gdzlcxskuhupymyxywzm.supabase.co/functions/v1/tokenguard/v1/verdict",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "9QJDjm5dBuZFXx43nMKD4u9tozYCZThAHKreNYkNvG3q",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:04.251Z"
+      },
+      {
+        "host": "genesis-x402-oracle.onrender.com",
+        "path": "genesis-x402-oracle.onrender.com/v1/audit/url-boundary",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "A1SkZSKsKTqsBqzVrdECXLmqpVdPCzqZu1kuD3LV7MF6",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:07.308Z"
+      },
+      {
+        "host": "geo-audit-x402.vojtech-digital.workers.dev",
+        "path": "geo-audit-x402.vojtech-digital.workers.dev/v1/trading-metrics",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "FmRZkkBceGmVB8ErBySNDsD1Navfi25eiH5bU2CM6biy",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:10.815Z"
+      },
+      {
+        "host": "gl1tchbased.xyz",
+        "path": "gl1tchbased.xyz/api/x402/quick",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "H5qbtquJzLVrwYj5opedoQCy9edQQZAtiyPMTMFFaFb4",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:45:53.453Z"
+      },
+      {
+        "host": "glim.sh",
+        "path": "glim.sh/api/v1/twitter/trends",
+        "method": "POST",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:36:19.155Z"
+      },
+      {
+        "host": "gw.tolls.fun",
+        "path": "gw.tolls.fun/v1/data/tx/explain",
+        "method": "GET",
+        "page_price": 0.003,
+        "status": 402,
+        "payee": "9PeMBb8kkpRDwRDEQYREgQkqkJKKmbMx1wXzFmoyHNcM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:49:29.322Z"
+      },
+      {
+        "host": "hdkp09cw9d.execute-api.us-east-1.amazonaws.com",
+        "path": "hdkp09cw9d.execute-api.us-east-1.amazonaws.com/v1/reports/jupiter-lend",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "DcHLkNnLLDV4UFwwsDwfybQTMSP4SNPb5B9UUy72fhk4",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:29.793Z"
+      },
+      {
+        "host": "holosol.xyz",
+        "path": "holosol.xyz/rpc",
+        "method": "POST",
+        "page_price": 0.00005,
+        "status": 402,
+        "payee": "331nEBz4i3XjyaUHVyHnpw9xBoW7D6P1qMPnUPd76Mth",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:53:22.260Z"
+      },
+      {
+        "host": "humanshot.dev",
+        "path": "humanshot.dev/v1/chat",
+        "method": "POST",
+        "page_price": 0.06,
+        "status": 402,
+        "payee": "B8wgBM5jkBtWzkZfNnpqsazxfqpEGhxg5K5gXw385pWN",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:10.816Z"
+      },
+      {
+        "host": "imagemeta.kaneky.dev",
+        "path": "imagemeta.kaneky.dev/api/write_metadata",
+        "method": "POST",
+        "page_price": 0.03,
+        "status": 402,
+        "payee": "4vGAGRs1XXbiemTmUXhGDsJf7p2HU2gYKK9gFdmt83YD",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:11.339Z"
+      },
+      {
+        "host": "incomepilot.duckdns.org",
+        "path": "incomepilot.duckdns.org/coinbase/v1/fast-web-extractor",
+        "method": "POST",
+        "page_price": 0.019,
+        "status": 402,
+        "payee": "Dbm8bw1BxtBQRDkWvvKUR5smqQfwQCTdYtP7EpyBxaez",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:10.824Z"
+      },
+      {
+        "host": "insider-radar-agent.insider-radar-agent.workers.dev",
+        "path": "insider-radar-agent.insider-radar-agent.workers.dev/v1/calibration",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "8D5DSpGroX5P9v6oGHLUVLFXujp6En1zYdf5KTTQ5N8V",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:40:07.723Z"
+      },
+      {
+        "host": "job-bus.3dforge-qk.workers.dev",
+        "path": "job-bus.3dforge-qk.workers.dev/v1/feed",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "ATEZTb27mZfSm9kTsB7cESGc33iQbM6XVdAvqWfVcbDs",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:11.343Z"
+      },
+      {
+        "host": "kestrova-api.onrender.com",
+        "path": "kestrova-api.onrender.com/honeypot-check",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "CWJdBXpfaARqqWA6XrDXsVGVcZMM8rMcQbSfLqFwNeqc",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:39:16.083Z"
+      },
+      {
+        "host": "kronos.seshat.markets",
+        "path": "kronos.seshat.markets/api/feeds/kronos/decisions",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "FwZqFPkaE5xiCq5QmTmAkQJpwFzX44DxrGhf6JphRoPr",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:27.347Z"
+      },
+      {
+        "host": "ledger.xrpl-utilities.io",
+        "path": "ledger.xrpl-utilities.io/statement",
+        "method": "POST",
+        "page_price": 0.1,
+        "status": 402,
+        "payee": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:05.535Z"
+      },
+      {
+        "host": "loki.freedomlab.space",
+        "path": "loki.freedomlab.space/x402/rail",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "GjGfjN7uaDuieHMgBA1bxPEF9zSb33LEukrknnAXwdWv",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:27.355Z"
+      },
+      {
+        "host": "loopholetape.com",
+        "path": "loopholetape.com/wallet-report/full",
+        "method": "POST",
+        "page_price": 1,
+        "status": 402,
+        "payee": "9HkwyUhDMyjbpSpnyu5xuZ9vRaFQeajnJsavhie7XcsT",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:04.078Z"
+      },
+      {
+        "host": "madeonsol.com",
+        "path": "madeonsol.com/api/x402/kol/feed",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "GLu63pRCYrp4BJu5P5ciYKxgeZFW9c8TJ8jWzK3TB9AR",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:27.359Z"
+      },
+      {
+        "host": "mcp.blocksize.info",
+        "path": "mcp.blocksize.info/v1/bidask/BTC-USD",
+        "method": "GET",
+        "page_price": 0.002,
+        "status": 402,
+        "payee": "9qCyPu7sLjnwgcbHYY76eqvtjsrdDxis9nn1sjD8CyJo",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:37:51.469Z"
+      },
+      {
+        "host": "mcp.visualcon.net",
+        "path": "mcp.visualcon.net/v1/market/XRP-RLUSD/chart",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "rKaGn6dgTycCR4KcpMNrAMYpDrUPpJb4u9",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:42:31.909Z"
+      },
+      {
+        "host": "merchant.payai.network",
+        "path": "merchant.payai.network/api/v1/keys/vend",
+        "method": "POST",
+        "page_price": 0,
+        "status": 402,
+        "payee": "Fs2zgBUo3jTs3AeZrXyjBQ4FVw1f9HViNudmzxw7rz4B",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:37:57.808Z"
+      },
+      {
+        "host": "mosn-safety-api.onrender.com",
+        "path": "mosn-safety-api.onrender.com/token-check",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "4tGi5dJXt9nbR4aMvb8vFqpcQxqDJUHUo9TKsM9LM3k2",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:34.488Z"
+      },
+      {
+        "host": "mpp.hyreagent.fun",
+        "path": "mpp.hyreagent.fun/agents/point/run/2e550058-1e20-49bc-ae5b-a66e98b1c576",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "Su6cezknh5eLgNGLUiHYYWMx4ZeAEffjzSSTJbGnVS3",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:33.212Z"
+      },
+      {
+        "host": "mystudios.fun",
+        "path": "mystudios.fun/api/v1/images/generations",
+        "method": "POST",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "HuSiSpcUoUEF4hct1MRsGtNGz8EdBiTs7p2WtJGksLSa",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:33.213Z"
+      },
+      {
+        "host": "obsidianridgedefense.com",
+        "path": "obsidianridgedefense.com/edge/x402/v2/cui-sanitize",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "4cLXXfEJtLMCHH879QLV4X6kRyfRGHjtofmkbuXZckZJ",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:52:29.367Z"
+      },
+      {
+        "host": "palmyr.ai",
+        "path": "palmyr.ai/social/twitter/pool/mine",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "GqSs5L9aPWGJwyRQe35YKQaWMDPh3R1dMqfSEPhSgkM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:38:17.879Z"
+      },
+      {
+        "host": "paper-desk-x402.vercel.app",
+        "path": "paper-desk-x402.vercel.app/api/signals/macro",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "7JAuWxcEpZL2wK3gm6eTR2p7d1SAofM4EHxuTgemAAae",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:46:28.064Z"
+      },
+      {
+        "host": "pay-green-alien.vercel.app",
+        "path": "pay-green-alien.vercel.app/api/v1/brief",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "7riVDmqQMF9vtVGALdQxFL4tJbArEsfpspoJZuNPh1Rc",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:06.974Z"
+      },
+      {
+        "host": "preflight-agent.netlify.app",
+        "path": "preflight-agent.netlify.app/api/check",
+        "method": "POST",
+        "page_price": 0.02,
+        "status": 402,
+        "payee": "9LKgdXEzRHFPBt6tTwVWgBBcrhgwt1zAbx7APJm8w2Wo",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:49:17.022Z"
+      },
+      {
+        "host": "pulse.xrpl-utilities.io",
+        "path": "pulse.xrpl-utilities.io/stats/cex-attribution",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:05.530Z"
+      },
+      {
+        "host": "pumpdata.fun",
+        "path": "pumpdata.fun/baserate",
+        "method": "GET",
+        "page_price": 15,
+        "status": 402,
+        "payee": "BrYj2PMe2YLpEYnUkUDm5B5age2zTp3chWJr2hoAmG5S",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:40.162Z"
+      },
+      {
+        "host": "replay.loopholetape.com",
+        "path": "replay.loopholetape.com/v1/replay",
+        "method": "POST",
+        "page_price": 1,
+        "status": 402,
+        "payee": "9HkwyUhDMyjbpSpnyu5xuZ9vRaFQeajnJsavhie7XcsT",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:04.071Z"
+      },
+      {
+        "host": "router.sasona.ai",
+        "path": "router.sasona.ai/x402/ipinfo-ip-lite/payai",
+        "method": "POST",
+        "page_price": 0.00215,
+        "status": 402,
+        "payee": "8HdCdZ1Vao3uDazrVLxatDJawNckdBw5Aa9hTw7Z12V",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:12.464Z"
+      },
+      {
+        "host": "rtlpdf.com",
+        "path": "rtlpdf.com/x402/check",
+        "method": "POST",
+        "page_price": 0.003,
+        "status": 402,
+        "payee": "C4pcsuRrHn8xKsJEcSJzoTZtycwySfthTcv26kDhXEbc",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:19.899Z"
+      },
+      {
+        "host": "rugcheck.testbot-curt.workers.dev",
+        "path": "rugcheck.testbot-curt.workers.dev/token",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "51EvFUoUU7RKxeJBnfoGWygi9HyxsNar3CDxWbN3azqF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:33.700Z"
+      },
+      {
+        "host": "rugradar-bgcm.onrender.com",
+        "path": "rugradar-bgcm.onrender.com/api/x402/scan-link",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "3B9w9iQrCn4LrmdmPqCttjms6DB1psZRPmA1aJre8SZS",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:26.824Z"
+      },
+      {
+        "host": "rugsight.rugsight.workers.dev",
+        "path": "rugsight.rugsight.workers.dev/api/v1/report",
+        "method": "GET",
+        "page_price": 0.03,
+        "status": 402,
+        "payee": "7Z156pFA5mf1k6hfRdwprztz3DjkXnvfMgGrD7beTqNU",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:17.932Z"
+      },
+      {
+        "host": "sanctions.nsgoods.org",
+        "path": "sanctions.nsgoods.org/screen-multi",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "35tCuyL3E7M88jfhTeEaRxhrbuKFyQLWgxJQyf5QcLLe",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:39:51.036Z"
+      },
+      {
+        "host": "scry.solanahub.de",
+        "path": "scry.solanahub.de/x402/network/priority-fees-live",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "CTKigV78yuErumvqm7Qor8j1hMK2oxNxdhwpVrAKV85d",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:22.025Z"
+      },
+      {
+        "host": "sentinel.xrpl-utilities.io",
+        "path": "sentinel.xrpl-utilities.io/scan",
+        "method": "POST",
+        "page_price": 0.1,
+        "status": 402,
+        "payee": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:05.531Z"
+      },
+      {
+        "host": "shieldquant-x402.vercel.app",
+        "path": "shieldquant-x402.vercel.app/api/x402/trap-radar",
+        "method": "GET",
+        "page_price": 0.05,
+        "status": 402,
+        "payee": "AfGxFK1pkk8PUNk2MWQPCyiBL9uqCCNsAZm9XQRwq1mj",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:19.899Z"
+      },
+      {
+        "host": "sol.blockrun.ai",
+        "path": "sol.blockrun.ai/api/v1/chat/completions",
+        "method": "GET",
+        "page_price": 0,
+        "status": 402,
+        "payee": "AQqnMFBwGZEoti85aTVRy8XYpKrho7GaMDx9ZB3CEeKA",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:38:01.865Z"
+      },
+      {
+        "host": "sol.mapleai.shop",
+        "path": "sol.mapleai.shop/v1/chat/completions",
+        "method": "POST",
+        "page_price": 0.001006,
+        "status": 402,
+        "payee": "9DbpH2Mf9D26ak4bASsv6KA4Ra4V571oLpiVdZjAjcU8",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:42.388Z"
+      },
+      {
+        "host": "sol.onhub.ai",
+        "path": "sol.onhub.ai/v1/chat/completions",
+        "method": "POST",
+        "page_price": 0.002,
+        "status": 402,
+        "payee": "2wm4nh1gQ5AyNnGD8n5VSeTjjo9WRZZKbU3TeX4SPs6s",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:13.146Z"
+      },
+      {
+        "host": "solana-security-watchdog-scan.fly.dev",
+        "path": "solana-security-watchdog-scan.fly.dev/agent/check",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "7yMnWMrxzZ3YCtWXRsZEhAFwexHoJzBJy8RgN7Lhvy1P",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:33.708Z"
+      },
+      {
+        "host": "solana-token-check.vercel.app",
+        "path": "solana-token-check.vercel.app/v1/new",
+        "method": "GET",
+        "page_price": 0.002,
+        "status": 402,
+        "payee": "FG9LEt1suUtUv9eipkixS6DEWdSPVJkUjzjoDkL6UFU1",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:06.977Z"
+      },
+      {
+        "host": "solana-wallet-intel.falcon-sol.workers.dev",
+        "path": "solana-wallet-intel.falcon-sol.workers.dev/wallet/quick",
+        "method": "GET",
+        "page_price": 0.003,
+        "status": 402,
+        "payee": "HD1ryR3dYSXBVNGfJZydbpmnChiE1wrAQkupWWtHt4pM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:53.362Z"
+      },
+      {
+        "host": "solana-x402-data.netlify.app",
+        "path": "solana-x402-data.netlify.app/api/price",
+        "method": "GET",
+        "page_price": 0.002,
+        "status": 402,
+        "payee": "3WN7T7VMnRJzjRhKosbaT2oiwuMiBCe6KBfZGiZygv7n",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:13.146Z"
+      },
+      {
+        "host": "solsignal.cyou",
+        "path": "solsignal.cyou/v1/token/prices",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "4cF2fDTmdYo9uCrjgkojNBJMVMN2fYjyeSimvfRnQCiH",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:49:54.120Z"
+      },
+      {
+        "host": "static-page-extractor.mekler.ai",
+        "path": "static-page-extractor.mekler.ai/v1/pages/extract",
+        "method": "POST",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "9mMDrHabSf73MPn1ANdANSmsNw2wKiqE7JZ7eD6EUSRc",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:51:01.881Z"
+      },
+      {
+        "host": "static.169.126.216.95.clients.your-server.de",
+        "path": "static.169.126.216.95.clients.your-server.de/v1/lending-reserve",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:45:58.164Z"
+      },
+      {
+        "host": "surf.cascade.fyi",
+        "path": "surf.cascade.fyi/api/v1/twitter/users/",
+        "method": "POST",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:36:19.155Z"
+      },
+      {
+        "host": "telemetry.xrpl-utilities.io",
+        "path": "telemetry.xrpl-utilities.io/settlement/series",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:05.531Z"
+      },
+      {
+        "host": "three.ws",
+        "path": "three.ws/api/x402/model-check",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:42.392Z"
+      },
+      {
+        "host": "tick.twzrd.xyz",
+        "path": "tick.twzrd.xyz/sku/DIGITAL.ATOM.1",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "F1AbWuXJcBT9arW9wc6Xr2vom5NBtngWsz6Ht16jRBLM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:45.395Z"
+      },
+      {
+        "host": "tiktok.palmyr.ai",
+        "path": "tiktok.palmyr.ai/v1/accounts",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "GqSs5L9aPWGJwyRQe35YKQaWMDPh3R1dMqfSEPhSgkM",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:38:17.880Z"
+      },
+      {
+        "host": "till.davidlightlabs.io",
+        "path": "till.davidlightlabs.io/api/v1/band",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "3CMLDyexn6RM6csd58qiEyid1cc58fCVhTSqLkTTU9mF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:45.396Z"
+      },
+      {
+        "host": "token-safety.50to50k.workers.dev",
+        "path": "token-safety.50to50k.workers.dev/solana/token-safety",
+        "method": "POST",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "Hq5ftN7iPKEckjetbG5tgD6HZNaHebDHwCRsP3Hvgd5e",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:45.397Z"
+      },
+      {
+        "host": "tokensafe-production.up.railway.app",
+        "path": "tokensafe-production.up.railway.app/v1/check",
+        "method": "GET",
+        "page_price": 0.008,
+        "status": 402,
+        "payee": "CwvUdZ2RLK9Ka3aJAgYc6XYWcj33Ay5P7Ee3CyLtvoDJ",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:45.398Z"
+      },
+      {
+        "host": "tomoe-x402.realstreetsmartnyc.workers.dev",
+        "path": "tomoe-x402.realstreetsmartnyc.workers.dev/v1/cron/next",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "DuEnWpUXVsXGQK6Ti1dXJYbF5KnoayokTe74r1pMebWz",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:50:26.832Z"
+      },
+      {
+        "host": "tools.solsignal.cyou",
+        "path": "tools.solsignal.cyou/v1/web/links",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "4cF2fDTmdYo9uCrjgkojNBJMVMN2fYjyeSimvfRnQCiH",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:49:57.938Z"
+      },
+      {
+        "host": "toolvend.dev",
+        "path": "toolvend.dev/vat",
+        "method": "GET",
+        "page_price": 0.002,
+        "status": 402,
+        "payee": "FSnwAPTNNSxqnR8MtuNrtwLkyYusZ4hncp684HxYpdLb",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:53.367Z"
+      },
+      {
+        "host": "trademypage.com",
+        "path": "trademypage.com/check.php",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "DoZpy8g96PZ6zq2pZeFLp5eeAzAwPL9w2W9mW354boaS",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:25.320Z"
+      },
+      {
+        "host": "trust.xrpl-utilities.io",
+        "path": "trust.xrpl-utilities.io/activity",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:05.532Z"
+      },
+      {
+        "host": "twitter.surf.cascade.fyi",
+        "path": "twitter.surf.cascade.fyi/api/v1/twitter/trends",
+        "method": "POST",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:36:19.156Z"
+      },
+      {
+        "host": "txwhy.vercel.app",
+        "path": "txwhy.vercel.app/api/x402/repair",
+        "method": "POST",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "FX3CCBaASXTMahvqoJvGAq8M6Fp4SgwawMP37KYuWhMj",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:45.400Z"
+      },
+      {
+        "host": "vault.xrpl-utilities.io",
+        "path": "vault.xrpl-utilities.io/stats/daily-flow-history",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:43:05.532Z"
+      },
+      {
+        "host": "whaletape.xyz",
+        "path": "whaletape.xyz/coverage/",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "226DYoWb2e6uYxDkFp7vK8jZhzzh2VNvHH6DgbDsNueC",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:41:00.673Z"
+      },
+      {
+        "host": "whodeployed.wtf",
+        "path": "whodeployed.wtf/v1/calibration",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "8D5DSpGroX5P9v6oGHLUVLFXujp6En1zYdf5KTTQ5N8V",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:40:07.723Z"
+      },
+      {
+        "host": "www.wattcoin.org",
+        "path": "www.wattcoin.org/api/v1/token-risk",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "7vvNkG3JF3JpxLEavqZSkc5T3n9hHR98Uw23fbWdXVSF",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:49:38.098Z"
+      },
+      {
+        "host": "x402-endpoint-factory-256825375703.asia-northeast1.run.app",
+        "path": "x402-endpoint-factory-256825375703.asia-northeast1.run.app/api/world-clock",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "GEfoayhoycwEj3VqSUtX3m91J3VeF1bRKWGfvHNUP85h",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:53:26.453Z"
+      },
+      {
+        "host": "x402-service-production-e242.up.railway.app",
+        "path": "x402-service-production-e242.up.railway.app/vin-decode",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "4JVizZAF12UxgMF1Fi1nqcrfBhuuCpHiRM7o9FFfeGdc",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:53.676Z"
+      },
+      {
+        "host": "x402-service.dshx402.workers.dev",
+        "path": "x402-service.dshx402.workers.dev/v1/solana/token-risk",
+        "method": "GET",
+        "page_price": 0.005,
+        "status": 402,
+        "payee": "GZCoCSnehZoHLFPxaui4fawZG7AKuBS3CMbZaT3w9mv6",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:52:33.982Z"
+      },
+      {
+        "host": "x402.monis.dpdns.org",
+        "path": "x402.monis.dpdns.org/x402/token-safety",
+        "method": "GET",
+        "page_price": 100,
+        "status": 402,
+        "payee": "AWLoj1kvKdq5BGWVa4BVhUyyp7RUpwYDBS6sfUdHa8DA",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:52:25.919Z"
+      },
+      {
+        "host": "x402.ochinimus.app",
+        "path": "x402.ochinimus.app/api/btc-price",
+        "method": "GET",
+        "page_price": 0.0005,
+        "status": 402,
+        "payee": "4a8o45skRPcyjAdyR8yES215Swvh8uTpZD6KLarhxCJ7",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:39:04.045Z"
+      },
+      {
+        "host": "x402.sniperx.fun",
+        "path": "x402.sniperx.fun/api/v1/ping",
+        "method": "GET",
+        "page_price": 0.001,
+        "status": 402,
+        "payee": "Bd2xS189uhhnxUeBeVF3JFXrg8zQgrvqZtpqh8hgkCEQ",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:47:57.712Z"
+      },
+      {
+        "host": "x402mailbox.vercel.app",
+        "path": "x402mailbox.vercel.app/mailbox",
+        "method": "GET",
+        "page_price": 0.01,
+        "status": 402,
+        "payee": "7Lewv6aGhh34ScSCJHQgaDwqph1Kxob789ySv71s4NRP",
+        "chain": "solana",
+        "checked_at": "2026-12-16T10:48:13.147Z"
+      }
+    ]
+  },
+  "non_evm_payee_list": [
+    {
+      "address": "13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6",
+      "chain": "solana",
+      "hosts": [
+        "static.169.126.216.95.clients.your-server.de"
+      ]
+    },
+    {
+      "address": "226DYoWb2e6uYxDkFp7vK8jZhzzh2VNvHH6DgbDsNueC",
+      "chain": "solana",
+      "hosts": [
+        "whaletape.xyz"
+      ]
+    },
+    {
+      "address": "2gmFrGUUhRpAKETFJ4vF7PAjApfMySrMYWUEeUgCp42j",
+      "chain": "solana",
+      "hosts": [
+        "app.criptonous.com"
+      ]
+    },
+    {
+      "address": "2wm4nh1gQ5AyNnGD8n5VSeTjjo9WRZZKbU3TeX4SPs6s",
+      "chain": "solana",
+      "hosts": [
+        "sol.onhub.ai"
+      ]
+    },
+    {
+      "address": "331nEBz4i3XjyaUHVyHnpw9xBoW7D6P1qMPnUPd76Mth",
+      "chain": "solana",
+      "hosts": [
+        "holosol.xyz"
+      ]
+    },
+    {
+      "address": "35tCuyL3E7M88jfhTeEaRxhrbuKFyQLWgxJQyf5QcLLe",
+      "chain": "solana",
+      "hosts": [
+        "sanctions.nsgoods.org"
+      ]
+    },
+    {
+      "address": "37CP6YemJJQ6sMu4Ue6C7pgC7BXkN6iCcCHVeZunvPod",
+      "chain": "solana",
+      "hosts": [
+        "cryptopulseapi.com"
+      ]
+    },
+    {
+      "address": "3B9w9iQrCn4LrmdmPqCttjms6DB1psZRPmA1aJre8SZS",
+      "chain": "solana",
+      "hosts": [
+        "rugradar-bgcm.onrender.com"
+      ]
+    },
+    {
+      "address": "3CMLDyexn6RM6csd58qiEyid1cc58fCVhTSqLkTTU9mF",
+      "chain": "solana",
+      "hosts": [
+        "till.davidlightlabs.io"
+      ]
+    },
+    {
+      "address": "3rcdSzTam4h5e6UN2USv5L2t9R4Ah466B4mHgxRVEqCx",
+      "chain": "solana",
+      "hosts": [
+        "api.x402layer.cc"
+      ]
+    },
+    {
+      "address": "3re9JiNpwbf3y4c4ywT1mDRnVVHfHss14Pq2xaTaTGYH",
+      "chain": "solana",
+      "hosts": [
+        "agent402-check402.agent402-ebc.workers.dev"
+      ]
+    },
+    {
+      "address": "3WN7T7VMnRJzjRhKosbaT2oiwuMiBCe6KBfZGiZygv7n",
+      "chain": "solana",
+      "hosts": [
+        "solana-x402-data.netlify.app"
+      ]
+    },
+    {
+      "address": "3zzUAYvpjqPBmdwqQKUh952LZSqijHHVCFymCtanFP3N",
+      "chain": "solana",
+      "hosts": [
+        "contextaiagent.xyz"
+      ]
+    },
+    {
+      "address": "4a8o45skRPcyjAdyR8yES215Swvh8uTpZD6KLarhxCJ7",
+      "chain": "solana",
+      "hosts": [
+        "x402.ochinimus.app"
+      ]
+    },
+    {
+      "address": "4cF2fDTmdYo9uCrjgkojNBJMVMN2fYjyeSimvfRnQCiH",
+      "chain": "solana",
+      "hosts": [
+        "solsignal.cyou",
+        "tools.solsignal.cyou"
+      ]
+    },
+    {
+      "address": "4cLXXfEJtLMCHH879QLV4X6kRyfRGHjtofmkbuXZckZJ",
+      "chain": "solana",
+      "hosts": [
+        "obsidianridgedefense.com"
+      ]
+    },
+    {
+      "address": "4JVizZAF12UxgMF1Fi1nqcrfBhuuCpHiRM7o9FFfeGdc",
+      "chain": "solana",
+      "hosts": [
+        "x402-service-production-e242.up.railway.app"
+      ]
+    },
+    {
+      "address": "4Lwshq3sMH6tK5bsZaF9ynScJFdzvUSYdAJ8mnKQd7oA",
+      "chain": "solana",
+      "hosts": [
+        "agenttollhub.onrender.com"
+      ]
+    },
+    {
+      "address": "4ssdzXGZZA1m6wUc49Z5cCydLcJB1UJjwDTZePLNMBD1",
+      "chain": "solana",
+      "hosts": [
+        "derivatives-pricer-production.up.railway.app"
+      ]
+    },
+    {
+      "address": "4tGi5dJXt9nbR4aMvb8vFqpcQxqDJUHUo9TKsM9LM3k2",
+      "chain": "solana",
+      "hosts": [
+        "mosn-safety-api.onrender.com"
+      ]
+    },
+    {
+      "address": "4vGAGRs1XXbiemTmUXhGDsJf7p2HU2gYKK9gFdmt83YD",
+      "chain": "solana",
+      "hosts": [
+        "canonsheet.kaneky.dev",
+        "imagemeta.kaneky.dev"
+      ]
+    },
+    {
+      "address": "51EvFUoUU7RKxeJBnfoGWygi9HyxsNar3CDxWbN3azqF",
+      "chain": "solana",
+      "hosts": [
+        "rugcheck.testbot-curt.workers.dev"
+      ]
+    },
+    {
+      "address": "5bZdrGYAbHdbVCqw7RVUpxma22kJehaQCHhp4nHuHCyy",
+      "chain": "solana",
+      "hosts": [
+        "api.bentcrypto.com",
+        "bentcrypto-x402-production.up.railway.app"
+      ]
+    },
+    {
+      "address": "66Qvhr1xnwqbCT36KfHfZF1JpoWdmCQ3uFYTN335CGXe",
+      "chain": "solana",
+      "hosts": [
+        "api.solenrich.com"
+      ]
+    },
+    {
+      "address": "6nWrWRTqrqpqbu5MsMW8mPDpZjKLwPb9Wf8BdMwNMWzK",
+      "chain": "solana",
+      "hosts": [
+        "citable.run"
+      ]
+    },
+    {
+      "address": "743MFooQus1GvgKiVDNwALUk8eqNDUYrA4YFXkDtWc7o",
+      "chain": "solana",
+      "hosts": [
+        "api.solodyssey.io"
+      ]
+    },
+    {
+      "address": "7JAuWxcEpZL2wK3gm6eTR2p7d1SAofM4EHxuTgemAAae",
+      "chain": "solana",
+      "hosts": [
+        "paper-desk-x402.vercel.app"
+      ]
+    },
+    {
+      "address": "7Lewv6aGhh34ScSCJHQgaDwqph1Kxob789ySv71s4NRP",
+      "chain": "solana",
+      "hosts": [
+        "x402mailbox.vercel.app"
+      ]
+    },
+    {
+      "address": "7riVDmqQMF9vtVGALdQxFL4tJbArEsfpspoJZuNPh1Rc",
+      "chain": "solana",
+      "hosts": [
+        "pay-green-alien.vercel.app"
+      ]
+    },
+    {
+      "address": "7vvNkG3JF3JpxLEavqZSkc5T3n9hHR98Uw23fbWdXVSF",
+      "chain": "solana",
+      "hosts": [
+        "www.wattcoin.org"
+      ]
+    },
+    {
+      "address": "7yMnWMrxzZ3YCtWXRsZEhAFwexHoJzBJy8RgN7Lhvy1P",
+      "chain": "solana",
+      "hosts": [
+        "solana-security-watchdog-scan.fly.dev"
+      ]
+    },
+    {
+      "address": "7Z156pFA5mf1k6hfRdwprztz3DjkXnvfMgGrD7beTqNU",
+      "chain": "solana",
+      "hosts": [
+        "rugsight.rugsight.workers.dev"
+      ]
+    },
+    {
+      "address": "8c4EfJbJXb14irYvHfMBaXd4vMh6uq7eHq7gbfM9F8UU",
+      "chain": "solana",
+      "hosts": [
+        "api.stillroach.com"
+      ]
+    },
+    {
+      "address": "8D5DSpGroX5P9v6oGHLUVLFXujp6En1zYdf5KTTQ5N8V",
+      "chain": "solana",
+      "hosts": [
+        "insider-radar-agent.insider-radar-agent.workers.dev",
+        "whodeployed.wtf"
+      ]
+    },
+    {
+      "address": "8HdCdZ1Vao3uDazrVLxatDJawNckdBw5Aa9hTw7Z12V",
+      "chain": "solana",
+      "hosts": [
+        "router.sasona.ai"
+      ]
+    },
+    {
+      "address": "8iZbjedTiMYVYGE9PZBHPm7k2KeXRqWAuCpSAxHm7j68",
+      "chain": "solana",
+      "hosts": [
+        "47620.xyz"
+      ]
+    },
+    {
+      "address": "8s2VtNV5E1C9XJbfk4WGpMTiSJVPLeB8wcuJYQS5MFQa",
+      "chain": "solana",
+      "hosts": [
+        "aws-bedrock.grok.me"
+      ]
+    },
+    {
+      "address": "8tosK4UvkrkhBq1fFquS4ecZKvHpeYtjCoMRMgMvcsQz",
+      "chain": "solana",
+      "hosts": [
+        "astro-agent.dev"
+      ]
+    },
+    {
+      "address": "9DbpH2Mf9D26ak4bASsv6KA4Ra4V571oLpiVdZjAjcU8",
+      "chain": "solana",
+      "hosts": [
+        "sol.mapleai.shop"
+      ]
+    },
+    {
+      "address": "9HkwyUhDMyjbpSpnyu5xuZ9vRaFQeajnJsavhie7XcsT",
+      "chain": "solana",
+      "hosts": [
+        "loopholetape.com",
+        "replay.loopholetape.com"
+      ]
+    },
+    {
+      "address": "9ikppKysAJbf4nTKMps7Ui7gZoWrUwVZJWFjcY9KKRHo",
+      "chain": "solana",
+      "hosts": [
+        "claude-agentcash-solana-v2.contact-globalsell.workers.dev"
+      ]
+    },
+    {
+      "address": "9iubApKktcxphCVgBg9CPRPhSH8nkzVRSapxhYwxfCVS",
+      "chain": "solana",
+      "hosts": [
+        "cyre.dev"
+      ]
+    },
+    {
+      "address": "9LKgdXEzRHFPBt6tTwVWgBBcrhgwt1zAbx7APJm8w2Wo",
+      "chain": "solana",
+      "hosts": [
+        "preflight-agent.netlify.app"
+      ]
+    },
+    {
+      "address": "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde",
+      "chain": "solana",
+      "hosts": [
+        "glim.sh",
+        "surf.cascade.fyi",
+        "twitter.surf.cascade.fyi"
+      ]
+    },
+    {
+      "address": "9mMDrHabSf73MPn1ANdANSmsNw2wKiqE7JZ7eD6EUSRc",
+      "chain": "solana",
+      "hosts": [
+        "api.mekler.ai",
+        "static-page-extractor.mekler.ai"
+      ]
+    },
+    {
+      "address": "9PeMBb8kkpRDwRDEQYREgQkqkJKKmbMx1wXzFmoyHNcM",
+      "chain": "solana",
+      "hosts": [
+        "gw.tolls.fun"
+      ]
+    },
+    {
+      "address": "9qCyPu7sLjnwgcbHYY76eqvtjsrdDxis9nn1sjD8CyJo",
+      "chain": "solana",
+      "hosts": [
+        "mcp.blocksize.info"
+      ]
+    },
+    {
+      "address": "9QJDjm5dBuZFXx43nMKD4u9tozYCZThAHKreNYkNvG3q",
+      "chain": "solana",
+      "hosts": [
+        "gdzlcxskuhupymyxywzm.supabase.co"
+      ]
+    },
+    {
+      "address": "9VaDVp1Wb78G4Wm6VuTiMrpESjrUymXefQTHcJGRSTEA",
+      "chain": "solana",
+      "hosts": [
+        "api.xona-agent.com"
+      ]
+    },
+    {
+      "address": "A1SkZSKsKTqsBqzVrdECXLmqpVdPCzqZu1kuD3LV7MF6",
+      "chain": "solana",
+      "hosts": [
+        "genesis-x402-oracle.onrender.com"
+      ]
+    },
+    {
+      "address": "A7ZKpNxB7ycP733ygovCxNCz5gX7pXcghWPFkcbqvPx2",
+      "chain": "solana",
+      "hosts": [
+        "azimuth.day"
+      ]
+    },
+    {
+      "address": "AbnEBQacH776UW6UYw6yAsp5WLEBR8345uuN6ng6mCNn",
+      "chain": "solana",
+      "hosts": [
+        "boomy-poems.peculiarboomy.workers.dev"
+      ]
+    },
+    {
+      "address": "AfGxFK1pkk8PUNk2MWQPCyiBL9uqCCNsAZm9XQRwq1mj",
+      "chain": "solana",
+      "hosts": [
+        "shieldquant-x402.vercel.app"
+      ]
+    },
+    {
+      "address": "AQqnMFBwGZEoti85aTVRy8XYpKrho7GaMDx9ZB3CEeKA",
+      "chain": "solana",
+      "hosts": [
+        "sol.blockrun.ai"
+      ]
+    },
+    {
+      "address": "ATEZTb27mZfSm9kTsB7cESGc33iQbM6XVdAvqWfVcbDs",
+      "chain": "solana",
+      "hosts": [
+        "job-bus.3dforge-qk.workers.dev"
+      ]
+    },
+    {
+      "address": "AWLoj1kvKdq5BGWVa4BVhUyyp7RUpwYDBS6sfUdHa8DA",
+      "chain": "solana",
+      "hosts": [
+        "x402.monis.dpdns.org"
+      ]
+    },
+    {
+      "address": "AYAHd1gFkECpryqZtqoGVp5jEHB867zeXbXGiwPsooJy",
+      "chain": "solana",
+      "hosts": [
+        "developer-pricing-facts.xiaog0055.workers.dev"
+      ]
+    },
+    {
+      "address": "B8wgBM5jkBtWzkZfNnpqsazxfqpEGhxg5K5gXw385pWN",
+      "chain": "solana",
+      "hosts": [
+        "humanshot.dev"
+      ]
+    },
+    {
+      "address": "Bd2xS189uhhnxUeBeVF3JFXrg8zQgrvqZtpqh8hgkCEQ",
+      "chain": "solana",
+      "hosts": [
+        "x402.sniperx.fun"
+      ]
+    },
+    {
+      "address": "Bn7sLNmcL9ru5kt9gNwVn8e8Sx912dBTxiUBNiwjbiY8",
+      "chain": "solana",
+      "hosts": [
+        "api.deepnets.ai"
+      ]
+    },
+    {
+      "address": "BrYj2PMe2YLpEYnUkUDm5B5age2zTp3chWJr2hoAmG5S",
+      "chain": "solana",
+      "hosts": [
+        "pumpdata.fun"
+      ]
+    },
+    {
+      "address": "Bth9CibjQGiLJxm2A6CdN6URKDaefdcQLrnNdkUsd4K",
+      "chain": "solana",
+      "hosts": [
+        "api.deside.io"
+      ]
+    },
+    {
+      "address": "BZEstCZgv5f9tfbsHVfB79j8cx2WVxJpttcdLVe5m393",
+      "chain": "solana",
+      "hosts": [
+        "cohesive-attentive-cuddly.ngrok-free.dev"
+      ]
+    },
+    {
+      "address": "C4pcsuRrHn8xKsJEcSJzoTZtycwySfthTcv26kDhXEbc",
+      "chain": "solana",
+      "hosts": [
+        "rtlpdf.com"
+      ]
+    },
+    {
+      "address": "CBYMYxfMGdA98qkzrYqTzTiQhP3H2scU95EB4ZxoRxuM",
+      "chain": "solana",
+      "hosts": [
+        "api.suverse.io"
+      ]
+    },
+    {
+      "address": "CTKigV78yuErumvqm7Qor8j1hMK2oxNxdhwpVrAKV85d",
+      "chain": "solana",
+      "hosts": [
+        "scry.solanahub.de"
+      ]
+    },
+    {
+      "address": "CvqV53BA8wmy86js7kBQXAFifqtJmMpsvmEoV7Y44aSz",
+      "chain": "solana",
+      "hosts": [
+        "falcon-shield.falcon-sol.workers.dev"
+      ]
+    },
+    {
+      "address": "CWJdBXpfaARqqWA6XrDXsVGVcZMM8rMcQbSfLqFwNeqc",
+      "chain": "solana",
+      "hosts": [
+        "kestrova-api.onrender.com"
+      ]
+    },
+    {
+      "address": "CwvUdZ2RLK9Ka3aJAgYc6XYWcj33Ay5P7Ee3CyLtvoDJ",
+      "chain": "solana",
+      "hosts": [
+        "tokensafe-production.up.railway.app"
+      ]
+    },
+    {
+      "address": "Dbm8bw1BxtBQRDkWvvKUR5smqQfwQCTdYtP7EpyBxaez",
+      "chain": "solana",
+      "hosts": [
+        "incomepilot.duckdns.org"
+      ]
+    },
+    {
+      "address": "DcHLkNnLLDV4UFwwsDwfybQTMSP4SNPb5B9UUy72fhk4",
+      "chain": "solana",
+      "hosts": [
+        "api.traverseengine.com",
+        "hdkp09cw9d.execute-api.us-east-1.amazonaws.com"
+      ]
+    },
+    {
+      "address": "DoZpy8g96PZ6zq2pZeFLp5eeAzAwPL9w2W9mW354boaS",
+      "chain": "solana",
+      "hosts": [
+        "trademypage.com"
+      ]
+    },
+    {
+      "address": "DuEnWpUXVsXGQK6Ti1dXJYbF5KnoayokTe74r1pMebWz",
+      "chain": "solana",
+      "hosts": [
+        "tomoe-x402.realstreetsmartnyc.workers.dev"
+      ]
+    },
+    {
+      "address": "F1AbWuXJcBT9arW9wc6Xr2vom5NBtngWsz6Ht16jRBLM",
+      "chain": "solana",
+      "hosts": [
+        "tick.twzrd.xyz"
+      ]
+    },
+    {
+      "address": "FdQ2FmAydXBe87Nm7w4MjksRqTUjahPaqjj7mVshKvNa",
+      "chain": "solana",
+      "hosts": [
+        "app.fortiblox.com"
+      ]
+    },
+    {
+      "address": "Ff8a8YK9n6rYbcKBxWu818LS2vHUhvFJTtWd6mMcSo5C",
+      "chain": "solana",
+      "hosts": [
+        "api.accessvera.com"
+      ]
+    },
+    {
+      "address": "FG9LEt1suUtUv9eipkixS6DEWdSPVJkUjzjoDkL6UFU1",
+      "chain": "solana",
+      "hosts": [
+        "solana-token-check.vercel.app"
+      ]
+    },
+    {
+      "address": "FmRZkkBceGmVB8ErBySNDsD1Navfi25eiH5bU2CM6biy",
+      "chain": "solana",
+      "hosts": [
+        "geo-audit-x402.vojtech-digital.workers.dev"
+      ]
+    },
+    {
+      "address": "Fs2zgBUo3jTs3AeZrXyjBQ4FVw1f9HViNudmzxw7rz4B",
+      "chain": "solana",
+      "hosts": [
+        "merchant.payai.network"
+      ]
+    },
+    {
+      "address": "FSnwAPTNNSxqnR8MtuNrtwLkyYusZ4hncp684HxYpdLb",
+      "chain": "solana",
+      "hosts": [
+        "toolvend.dev"
+      ]
+    },
+    {
+      "address": "FwZqFPkaE5xiCq5QmTmAkQJpwFzX44DxrGhf6JphRoPr",
+      "chain": "solana",
+      "hosts": [
+        "kronos.seshat.markets"
+      ]
+    },
+    {
+      "address": "FX3CCBaASXTMahvqoJvGAq8M6Fp4SgwawMP37KYuWhMj",
+      "chain": "solana",
+      "hosts": [
+        "txwhy.vercel.app"
+      ]
+    },
+    {
+      "address": "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY",
+      "chain": "stellar",
+      "hosts": [
+        "dermi-znuq.onrender.com"
+      ]
+    },
+    {
+      "address": "GEfoayhoycwEj3VqSUtX3m91J3VeF1bRKWGfvHNUP85h",
+      "chain": "solana",
+      "hosts": [
+        "x402-endpoint-factory-256825375703.asia-northeast1.run.app"
+      ]
+    },
+    {
+      "address": "GjGfjN7uaDuieHMgBA1bxPEF9zSb33LEukrknnAXwdWv",
+      "chain": "solana",
+      "hosts": [
+        "loki.freedomlab.space"
+      ]
+    },
+    {
+      "address": "GLu63pRCYrp4BJu5P5ciYKxgeZFW9c8TJ8jWzK3TB9AR",
+      "chain": "solana",
+      "hosts": [
+        "madeonsol.com"
+      ]
+    },
+    {
+      "address": "GqSs5L9aPWGJwyRQe35YKQaWMDPh3R1dMqfSEPhSgkM",
+      "chain": "solana",
+      "hosts": [
+        "palmyr.ai",
+        "tiktok.palmyr.ai"
+      ]
+    },
+    {
+      "address": "GtARxXoqZbtpoFWBTcQMTNMU2CeHrLRmcxWpUYSytDkz",
+      "chain": "solana",
+      "hosts": [
+        "api.ruckerlabs.org"
+      ]
+    },
+    {
+      "address": "GV8KjQwQmpUZ2ULCygHQn65VvsiPXCNkVKqAuK87pzRq",
+      "chain": "solana",
+      "hosts": [
+        "api.agentfuel.eu"
+      ]
+    },
+    {
+      "address": "GxDijqxEFNQxd9myn9KxVkxPxdcY65D3d17hBn6EvGdJ",
+      "chain": "solana",
+      "hosts": [
+        "api.odilelabs.com"
+      ]
+    },
+    {
+      "address": "GZCoCSnehZoHLFPxaui4fawZG7AKuBS3CMbZaT3w9mv6",
+      "chain": "solana",
+      "hosts": [
+        "x402-service.dshx402.workers.dev"
+      ]
+    },
+    {
+      "address": "H5qbtquJzLVrwYj5opedoQCy9edQQZAtiyPMTMFFaFb4",
+      "chain": "solana",
+      "hosts": [
+        "gl1tchbased.xyz"
+      ]
+    },
+    {
+      "address": "HD1ryR3dYSXBVNGfJZydbpmnChiE1wrAQkupWWtHt4pM",
+      "chain": "solana",
+      "hosts": [
+        "deal-radar.falcon-sol.workers.dev",
+        "falcon-comps.falcon-sol.workers.dev",
+        "falcon-docs.falcon-sol.workers.dev",
+        "falcon-structures.falcon-sol.workers.dev",
+        "solana-wallet-intel.falcon-sol.workers.dev"
+      ]
+    },
+    {
+      "address": "HFZsCtVGHTxGzkjoE6cSnixwj5gpGvyiRycNtxrVRrn5",
+      "chain": "solana",
+      "hosts": [
+        "coppice-ai.com"
+      ]
+    },
+    {
+      "address": "HJfYcc2XtmrLgr4kze6kdp1JNHsqrdfJiHucpKNQaoJe",
+      "chain": "solana",
+      "hosts": [
+        "aviationapis.com"
+      ]
+    },
+    {
+      "address": "HpZ7TcKzX5GQ1jbFFYB3Npq321g8UrmsnaTKVNicu1Dv",
+      "chain": "solana",
+      "hosts": [
+        "api.cookin.fun"
+      ]
+    },
+    {
+      "address": "Hq5ftN7iPKEckjetbG5tgD6HZNaHebDHwCRsP3Hvgd5e",
+      "chain": "solana",
+      "hosts": [
+        "token-safety.50to50k.workers.dev"
+      ]
+    },
+    {
+      "address": "HuSiSpcUoUEF4hct1MRsGtNGz8EdBiTs7p2WtJGksLSa",
+      "chain": "solana",
+      "hosts": [
+        "mystudios.fun"
+      ]
+    },
+    {
+      "address": "J2AjnRuaBKWXmAyrnPpU9S1PEm1AtZh61qDJaLE4fsnW",
+      "chain": "solana",
+      "hosts": [
+        "fmcsa-mcp-843680657471.us-central1.run.app"
+      ]
+    },
+    {
+      "address": "JrpLh8AwjCjr1jybr1EkKi3hTb6m1RSVFMCit8wgD1J",
+      "chain": "solana",
+      "hosts": [
+        "agentnuma.com"
+      ]
+    },
+    {
+      "address": "mi1ytDfgNFYgm54y4f3xzRQbfbyCz6TBmQcAL3brozA",
+      "chain": "solana",
+      "hosts": [
+        "api.milypay.xyz"
+      ]
+    },
+    {
+      "address": "r9KZhKgRwVEVMemHjCXSYemSJs9ourb5NY",
+      "chain": "solana",
+      "hosts": [
+        "api.mankatowebsolutions.com"
+      ]
+    },
+    {
+      "address": "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+      "chain": "solana",
+      "hosts": [
+        "flows.xrpl-utilities.io",
+        "ledger.xrpl-utilities.io",
+        "pulse.xrpl-utilities.io",
+        "sentinel.xrpl-utilities.io",
+        "telemetry.xrpl-utilities.io",
+        "trust.xrpl-utilities.io",
+        "vault.xrpl-utilities.io"
+      ]
+    },
+    {
+      "address": "rKaGn6dgTycCR4KcpMNrAMYpDrUPpJb4u9",
+      "chain": "solana",
+      "hosts": [
+        "mcp.visualcon.net"
+      ]
+    },
+    {
+      "address": "SAT8g2xU7AFy7eUmNJ9SNrM6yYo7LDCi13GXJ8Ez9kC",
+      "chain": "solana",
+      "hosts": [
+        "api.wurk.fun"
+      ]
+    },
+    {
+      "address": "Su6cezknh5eLgNGLUiHYYWMx4ZeAEffjzSSTJbGnVS3",
+      "chain": "solana",
+      "hosts": [
+        "mpp.hyreagent.fun"
+      ]
+    },
+    {
+      "address": "wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU",
+      "chain": "solana",
+      "hosts": [
+        "three.ws"
+      ]
+    }
+  ],
+  "stellar": {
+    "address": "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY",
+    "host": "dermi-znuq.onrender.com",
+    "path": "dermi-znuq.onrender.com/check-skincare-ingredients",
+    "method": "POST",
+    "status": 402,
+    "probe_date": "2026-12-17",
+    "accepts_networks": [
+      "stellar:testnet",
+      "eip155:84532",
+      "eip155:8453",
+      "stellar:pubnet"
+    ],
+    "stellar_networks": [
+      "stellar:testnet",
+      "stellar:pubnet"
+    ],
+    "stellar_assets": {
+      "stellar:testnet": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "stellar:pubnet": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    },
+    "evm_payee": "0x210F77aC72B5b667a6Cf349a2ce9CaadC0A6C0e6",
+    "evm_networks": [
+      "eip155:8453",
+      "eip155:84532"
+    ]
+  },
+  "evm_also_sample": {
+    "sample_date": "2026-12-17",
+    "sampled_hosts": 20,
+    "with_evm_accept": 19,
+    "without_evm_accept": 1,
+    "only_non_evm_hosts": [
+      "sol.blockrun.ai"
+    ],
+    "named_hosts": [
+      "glim.sh",
+      "surf.cascade.fyi",
+      "palmyr.ai",
+      "whaletape.xyz",
+      "merchant.payai.network",
+      "sol.blockrun.ai"
+    ],
+    "source": "R557 live 402 probes of 20 of the 127 hosts on 2026-12-17",
+    "figure": "19 of 20 sampled hosts also accept an eip155: payee (sampled 2026-12-17); 1 (sol.blockrun.ai) answered only Solana in that probe",
+    "caveat": "the remaining 107 hosts were not all probed; a full sweep is queued as R561"
+  },
+  "second_collector": {
+    "needed": false,
+    "reason": "19 of 20 sampled hosts also accept an eip155: payee; the non-EVM address is an additional accepts entry on a host the Base-EVM collector already reaches, not the host's only payment surface"
+  },
+  "copy_guard": {
+    "required_label": "skipped_non_evm",
+    "required_statement": "the gap is labelled, not collected",
+    "must_not_become": [
+      "the collector covers Solana",
+      "107 sellers have no payee"
+    ]
+  },
+  "live_probes": [
+    {
+      "host": "dermi-znuq.onrender.com",
+      "url": "https://dermi-znuq.onrender.com/check-skincare-ingredients",
+      "method": "POST",
+      "status": 402,
+      "read_at": "2026-12-17T17:19:10.305Z",
+      "accepts_networks": [
+        "stellar:testnet",
+        "eip155:84532",
+        "eip155:8453",
+        "stellar:pubnet"
+      ],
+      "non_evm_payees": [
+        "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY"
+      ],
+      "evm_payees": [
+        "0x210F77aC72B5b667a6Cf349a2ce9CaadC0A6C0e6"
+      ],
+      "note": "stellar:testnet + stellar:pubnet with the Stellar address; eip155:8453 + eip155:84532 with the EVM address"
+    },
+    {
+      "host": "glim.sh",
+      "url": "https://glim.sh/api/v1/twitter/trends",
+      "method": "POST",
+      "status": 402,
+      "read_at": "2026-12-17T17:19:10.305Z",
+      "accepts_networks": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "eip155:8453"
+      ],
+      "non_evm_payees": [
+        "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde"
+      ],
+      "evm_payees": [
+        "0xC751344Ee09B5159160173F77D4a1169bCd386A1"
+      ],
+      "evm_accepts": true,
+      "note": "Solana + Base eip155:8453 accepts side by side"
+    },
+    {
+      "host": "sol.blockrun.ai",
+      "url": "https://sol.blockrun.ai/api/v1/chat/completions",
+      "method": "GET",
+      "status": 402,
+      "read_at": "2026-12-17T17:19:10.305Z",
+      "accepts_networks": [
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "non_evm_payees": [
+        "AQqnMFBwGZEoti85aTVRy8XYpKrho7GaMDx9ZB3CEeKA"
+      ],
+      "evm_payees": [],
+      "evm_accepts": false,
+      "note": "Solana-only accepts in this probe; the 1 of 20 sample hosts without an eip155: accept"
+    }
+  ]
+}
