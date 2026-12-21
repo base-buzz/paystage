@@ -1,0 +1,2451 @@
+{
+  "schema": "payer-cadence/v1",
+  "row": 1823,
+  "measuredAt": "2026-12-21T02:16:26.621Z",
+  "window": {
+    "label": "7 days",
+    "days": 7,
+    "fromIso": "2026-12-14T01:16:29.000Z",
+    "toIso": "2026-12-21T01:16:29.000Z",
+    "fromBlock": 70103067,
+    "toBlock": 73127067,
+    "blocks": 3024001,
+    "chain": "base",
+    "asset": "USDC"
+  },
+  "source": {
+    "research": "R756 (2026-12-21) — the uniform multi-seller wallets are an hourly fleet",
+    "logs": "artefacts/r756/logs.json",
+    "summary": "artefacts/r756/summary.json",
+    "senders": 266,
+    "transfers": 53767,
+    "logsSha256": "014d31a37da9a3a0335a535eaf740f7df4cacff5ca229438c2c7689defa5ad14"
+  },
+  "definitions": {
+    "hourlyInterval": "18,000 Base blocks = 1 hour (170 measured block-timestamp pairs 18,000 blocks apart differed by exactly 3,600 s).",
+    "hourlyGrid": "A sender is on the hourly grid when at least 80% of the gaps between its distinct transfer blocks are within 60 blocks of a multiple of 18000 (1 hour).",
+    "scheduled": "scheduled — a payer wallet on the hourly grid: calls repeat on a fixed ~1-hour interval rather than following demand.",
+    "bursty": "bursty — a payer wallet in the same 266-sender read whose gaps between calls do not follow the hourly grid (bursts separated by silence).",
+    "scheduledFleet": "scheduled fleet — a payee whose cadence read shows 2+ scheduled payer wallets, 10+ scheduled calls and more scheduled calls than bursty calls: a machine cadence with a fixed hourly interval, equal per-payee counts and one price per payee.",
+    "call": "A call is one USDC Transfer to the payee (one sender/payee transaction). It is counted as calls, not as independent customers: a wallet is an address, not a buyer or a person, and a timer-driven call is not an independent decision.",
+    "notMeasured": "not-measured — no sender in the 266-sender cadence read paid this payee in the window; this is not zero demand and not zero payers.",
+    "onePricePerPayee": "Where scheduledSinglePriceUsd is set, every scheduled transfer to that payee in the read carried the same USDC amount.",
+    "scope": "The cadence read covers the 266 uniform multi-seller senders fetched by R756 (from R744's 59-payee, 260-organic-seller cohort), not every payer of every seller. Payers outside that read are not classified here."
+  },
+  "summary": {
+    "sendersRead": 266,
+    "scheduledSenders": 197,
+    "scheduledTransfers": 53066,
+    "scheduledUsd": 1140.65,
+    "burstySenders": 69,
+    "burstyTransfers": 701,
+    "burstyUsd": 67.87,
+    "scheduledCallsToCohort": 52754,
+    "burstyCallsToCohort": 194,
+    "payeesInCohort": 59,
+    "payeesScheduledFleet": 2,
+    "payeesScheduled": 7,
+    "payeesBursty": 21,
+    "payeesNotMeasured": 29,
+    "hourlyBlocks": 18000,
+    "gridToleranceBlocks": 60,
+    "gridThreshold": 0.8
+  },
+  "payees": [
+    {
+      "payee": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+      "cadenceClass": "scheduled-fleet",
+      "scheduledPayers": 192,
+      "scheduledCalls": 26352,
+      "burstyPayers": 3,
+      "burstyCalls": 8,
+      "scheduledSinglePriceUsd": 0.01
+    },
+    {
+      "payee": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 3,
+      "burstyCalls": 3,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
+      "cadenceClass": "scheduled-fleet",
+      "scheduledPayers": 192,
+      "scheduledCalls": 26352,
+      "burstyPayers": 6,
+      "burstyCalls": 11,
+      "scheduledSinglePriceUsd": 0.02
+    },
+    {
+      "payee": "0x9fb365e4e9385e2a39febad70368267e6f571d9a",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 5,
+      "burstyCalls": 5,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x29a57013bbf3fdbe2ccd6d3612fd45fd7ef27984",
+      "cadenceClass": "scheduled",
+      "scheduledPayers": 1,
+      "scheduledCalls": 16,
+      "burstyPayers": 4,
+      "burstyCalls": 8,
+      "scheduledSinglePriceUsd": 0.001
+    },
+    {
+      "payee": "0xf732ea490c5766071785a2310523f7fa2cebb829",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 18,
+      "burstyCalls": 18,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xe9030014f5dae217d0a152f02a043567b16c1abf",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 21,
+      "burstyCalls": 21,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x6d6e695b09861467c7d462f5aaf31cf3540b9192",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 2,
+      "scheduledCalls": 3,
+      "burstyPayers": 12,
+      "burstyCalls": 12,
+      "scheduledSinglePriceUsd": 0.007
+    },
+    {
+      "payee": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 2,
+      "scheduledCalls": 3,
+      "burstyPayers": 21,
+      "burstyCalls": 21,
+      "scheduledSinglePriceUsd": 0.02
+    },
+    {
+      "payee": "0x17cd53c04d707ef0dd615ef56c633f02915a7905",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 1,
+      "burstyCalls": 1,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 1,
+      "scheduledCalls": 1,
+      "burstyPayers": 14,
+      "burstyCalls": 14,
+      "scheduledSinglePriceUsd": 0.001
+    },
+    {
+      "payee": "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e",
+      "cadenceClass": "scheduled",
+      "scheduledPayers": 1,
+      "scheduledCalls": 1,
+      "burstyPayers": 1,
+      "burstyCalls": 1,
+      "scheduledSinglePriceUsd": 0.001
+    },
+    {
+      "payee": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 1,
+      "scheduledCalls": 1,
+      "burstyPayers": 12,
+      "burstyCalls": 12,
+      "scheduledSinglePriceUsd": 0.002
+    },
+    {
+      "payee": "0x6c0752c09e7f6fa6526fcdf40e456a159ebb5621",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 2,
+      "burstyCalls": 2,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 2,
+      "scheduledCalls": 2,
+      "burstyPayers": 13,
+      "burstyCalls": 13,
+      "scheduledSinglePriceUsd": 0.001
+    },
+    {
+      "payee": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 1,
+      "scheduledCalls": 1,
+      "burstyPayers": 10,
+      "burstyCalls": 10,
+      "scheduledSinglePriceUsd": 0.002
+    },
+    {
+      "payee": "0x93053f1e7a5efeda532fe69cbbe43cbec3a0f13f",
+      "cadenceClass": "scheduled",
+      "scheduledPayers": 1,
+      "scheduledCalls": 1,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": 0.01
+    },
+    {
+      "payee": "0x96368628b679a459fe69815bacca5cb0232ac397",
+      "cadenceClass": "scheduled",
+      "scheduledPayers": 1,
+      "scheduledCalls": 1,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": 0.01
+    },
+    {
+      "payee": "0x942bd3e3073543c674efc0c378d5bce20f9120c1",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x3c5cbe28eca3b96023c45d3f877da834f1c7d5fa",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x6b7b3cb62a2d7d232bf5e0d030676bfb4f9ba4e5",
+      "cadenceClass": "scheduled",
+      "scheduledPayers": 1,
+      "scheduledCalls": 16,
+      "burstyPayers": 6,
+      "burstyCalls": 10,
+      "scheduledSinglePriceUsd": 0.002
+    },
+    {
+      "payee": "0x75ddd3c42eace13c59ea0cd1141b886a1c70d2a5",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x07f067959297767c887dbfa3c72379c66e82a045",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xd5ba9711a3d052846a3695c70e7fcb8b3168fe7d",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 1,
+      "scheduledCalls": 1,
+      "burstyPayers": 8,
+      "burstyCalls": 8,
+      "scheduledSinglePriceUsd": 0.001
+    },
+    {
+      "payee": "0xade02dff58b0316f04cd59806e3fdb4690fe89ab",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x1f81da453901d15296c1710af83e0bc0371d39f1",
+      "cadenceClass": "scheduled",
+      "scheduledPayers": 2,
+      "scheduledCalls": 2,
+      "burstyPayers": 1,
+      "burstyCalls": 1,
+      "scheduledSinglePriceUsd": 0.05
+    },
+    {
+      "payee": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 2,
+      "burstyCalls": 2,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xdb5c2df47e4a6df74edeb6de3159ae38b8cc10fd",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xd8ba61a0b0974db0ec8e325c7628470526558e9b",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x617da9383fba67e86137bc4924b8b7e400fb7c9e",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 4,
+      "burstyCalls": 4,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x260e18591371a6e7a3da0ac5f9d47ff06508b61f",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xbd62f8dcb52e21ca5bdf20ba173488da101ebcf0",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xa0c780b988c6df213b39346eeb6878970dc0fdf1",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xa123e634f9555bf67d028c7e242a942d50dc8f25",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 2,
+      "burstyCalls": 2,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x788b4ca11950879550353d8ae82d1c0af6018454",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 1,
+      "burstyCalls": 1,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xc141cbe4f4a9cabc3cc78159a9268a4e008922cd",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x97d558417c3d61f1074422ad843e1db1e565b952",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x4aabe17c239ef71c3a26ba7c2b3e0aebbfc1df26",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x3fb1413adb2aadb1c84f34e762d9cacfd8b068c1",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x8180a3cb090815d50de7d786fa98f4a908e70cd0",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 3,
+      "burstyCalls": 3,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x9b3f205e43dc9fcc1cc2fe6d9dcd0357769a6bae",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x24facafeb49b4e3facf0b3e69604a2f4640c9bf2",
+      "cadenceClass": "scheduled",
+      "scheduledPayers": 1,
+      "scheduledCalls": 1,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": 0.001
+    },
+    {
+      "payee": "0xee72b902af7466023595512e3359bb5bf312977c",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x8e525bfce1ef40aa8075ef64e45421b5855c8909",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xce48d4c2914c9e22a920883622cc04b1f6a5856c",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 1,
+      "burstyCalls": 1,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x367f1b3d8ca90d1e087481a9a40d585bf3451a03",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 1,
+      "burstyCalls": 1,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x4842a7d5b2553f4385d5e8d0cf1b94a10b99dba7",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x6c57df777d63df392dd8c5f49441d5085ed940f3",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xf0084235be84ac30a959447105b50dea901888a1",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xf773ea4a371114f12a4b82b6de0b5ed3a6e2504b",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x905b112451bbbe13c8e0c34ea708d3a151d92518",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xe740d5701749d262da5e4fcb9f814c5b6d91cf46",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xaa99e12320a3db0116ef56d2e19f70f6796bad0f",
+      "cadenceClass": "bursty",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 1,
+      "burstyCalls": 1,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x86e00a8f8248fb47d8e95d42d51dca0191dca4ac",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x6c571a6f88cfb3da7d639eba9906d8672959496e",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x6d7be981c103ed360874a7703ad3cd6a98929afb",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0x8d38d6026cf3a9805de9c5f0611cee95b532b120",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    },
+    {
+      "payee": "0xebf1171c8d04971a0afed8e4e8f5babe3a50403d",
+      "cadenceClass": "not-measured",
+      "scheduledPayers": 0,
+      "scheduledCalls": 0,
+      "burstyPayers": 0,
+      "burstyCalls": 0,
+      "scheduledSinglePriceUsd": null
+    }
+  ],
+  "wallets": [
+    {
+      "address": "0x00ba48a527e2984cefe993a6fe8734e62490f569",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x01848c754df5fae6b0b22c9a75b2de19a9c30570",
+      "cadenceClass": "scheduled",
+      "transfers": 78,
+      "payees": 2,
+      "gridFraction": 0.987
+    },
+    {
+      "address": "0x026317d170383fdcb2c26422f3a46d1fc6b4467b",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0x031c50f7dcad1bfbe673425c58e38e5660fef061",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x045792dfd0d418d87a27f262905ab6bce4c0027e",
+      "cadenceClass": "scheduled",
+      "transfers": 82,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x0458938ae054c04b6935c98cf521fbbeb566a896",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 4,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x073f13d08fd48469a3feae69049171950f7b875b",
+      "cadenceClass": "scheduled",
+      "transfers": 244,
+      "payees": 2,
+      "gridFraction": 0.9959
+    },
+    {
+      "address": "0x08c009f92251e96bf5adf5249025f898c19b5585",
+      "cadenceClass": "scheduled",
+      "transfers": 288,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x08ed18f31b7a81abb824a9616c38c76b8dfed5f7",
+      "cadenceClass": "bursty",
+      "transfers": 5,
+      "payees": 5,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x0b5491b60514e031e5fe60b62f4696f2e91471b5",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0x0b63ecd995d578c6bdb4094d6720648da8fb0fc1",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9911
+    },
+    {
+      "address": "0x0d020be475a34da5504658c3e88b2ed794c47fa1",
+      "cadenceClass": "scheduled",
+      "transfers": 320,
+      "payees": 2,
+      "gridFraction": 0.9906
+    },
+    {
+      "address": "0x131e8d4630de7dfd16b947a4b3760cc6e62b4030",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9852
+    },
+    {
+      "address": "0x161dbdd73d025e9aedd4918a67c28e5bf9a87fb9",
+      "cadenceClass": "bursty",
+      "transfers": 5,
+      "payees": 5,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x162dd2d4b7c35f5bd39c06605092caccf0399406",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0x173ec2785e190d31d546d5f2910239d4eb03cdfa",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9821
+    },
+    {
+      "address": "0x177315f0dce922777d1f6550931dc4ca45252d9d",
+      "cadenceClass": "scheduled",
+      "transfers": 228,
+      "payees": 2,
+      "gridFraction": 0.9912
+    },
+    {
+      "address": "0x17d5b4177a66eb11fe7fdce6c12b06bc2c6a34cc",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x1811df8c59c4401ff53b2d3f8b5dd86ef7bf1a1b",
+      "cadenceClass": "scheduled",
+      "transfers": 260,
+      "payees": 2,
+      "gridFraction": 0.9961
+    },
+    {
+      "address": "0x1817ffb4750de204ea1691a872955a4ec85e3662",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x182fbd69a6cff166657da307bfe898ed9c6a4b57",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x1844dd56081d7ffda99efbf3dad2de07c727d7de",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x184bbd6e3ec9280e304bad95b05f3b9989d029b4",
+      "cadenceClass": "scheduled",
+      "transfers": 234,
+      "payees": 2,
+      "gridFraction": 0.9957
+    },
+    {
+      "address": "0x189722c00b83f6e7c3aa09529bf5fee5c82b8b48",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x191a7467bfbaac7b183811c8105a7c990beb5ba8",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 0.9969
+    },
+    {
+      "address": "0x197380c6f16e93b43940ec88a07825b0de0e4adb",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x1a4511a7db71a560c346212f55fa4143de57288b",
+      "cadenceClass": "scheduled",
+      "transfers": 332,
+      "payees": 2,
+      "gridFraction": 0.9909
+    },
+    {
+      "address": "0x1befdd2c3470c570bb1f39539e3530c598b07164",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x1bf61b0e5777aabec0820ceb1e5004b441099caf",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x1dd4645b603f0471268a72ea1efa3a6115f616fd",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x1e21dba6eeb902343e4128a1957eafb8cdf36f39",
+      "cadenceClass": "bursty",
+      "transfers": 4,
+      "payees": 4,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x1e6117946feffa79d5be596975d4033c909d1140",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0x20125b033546d7ac6ce0aebc5ed0044e328b4759",
+      "cadenceClass": "bursty",
+      "transfers": 8,
+      "payees": 8,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x210d8b3813ba8f70dc3009626e548949ed014d40",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x215f59fd85c9c1d0c9e27d3b83fc6a8a909d6a75",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x216e84cd54260905ec04ead873e804744221647a",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 4,
+      "gridFraction": 0.9731
+    },
+    {
+      "address": "0x21e9e38db794281ab6ea155b7e58c1f6647a217b",
+      "cadenceClass": "scheduled",
+      "transfers": 22,
+      "payees": 4,
+      "gridFraction": 0.9048
+    },
+    {
+      "address": "0x23d584ad043dd64c646fc96b36ce7d1df3b0d986",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0x257eb4a93a05cfcf37b3d1dd55995036f2052c10",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x25b832be84d7923fba1fab0393eccec1590c8114",
+      "cadenceClass": "bursty",
+      "transfers": 5,
+      "payees": 5,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x2723e1439f1ffa482375a09b05d44e5fb9657c05",
+      "cadenceClass": "scheduled",
+      "transfers": 190,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x28bbf5ed9102e82fb4e145cb7137b119c8e259c7",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x298472de4cecdbb44d0ec5684efd642c6395eda8",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x2b192c723225a405ff5bec51d46d74f2e55086c9",
+      "cadenceClass": "scheduled",
+      "transfers": 310,
+      "payees": 4,
+      "gridFraction": 0.9806
+    },
+    {
+      "address": "0x2c23756b88d4f749b40c54751db54e73ac064be3",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x2f45971ba4d5230213148393aec846d9e689433d",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x2f96a865d524ae12359036665b6feb6aa1af6a0e",
+      "cadenceClass": "scheduled",
+      "transfers": 328,
+      "payees": 2,
+      "gridFraction": 0.9969
+    },
+    {
+      "address": "0x30104e564ae1d79fb6315493fe7e45fb82bba02b",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x30a6ef05791267f185152901333c3f9877f787c4",
+      "cadenceClass": "scheduled",
+      "transfers": 282,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x3188b31ea7c7dfc1fbf7544922f56115838b0cd5",
+      "cadenceClass": "scheduled",
+      "transfers": 18,
+      "payees": 4,
+      "gridFraction": 0.8824
+    },
+    {
+      "address": "0x319babccc3a944481e74c33ea8effe7bdb39c367",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9763
+    },
+    {
+      "address": "0x34f8878ae60edd48f0d6ce500654c407b7d6dd53",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x36c7d6004c99bc6be44c7e799434ff37edae2219",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x37cfcc8a29e9ff9458902b29e31e42dc7b718674",
+      "cadenceClass": "scheduled",
+      "transfers": 19,
+      "payees": 19,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x39b698da02848018edf01983ab3e5702d32a7366",
+      "cadenceClass": "scheduled",
+      "transfers": 252,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x3a0e5f6e424b0b48ce1039cb7dc4a13adc2b0e34",
+      "cadenceClass": "scheduled",
+      "transfers": 208,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x3b62c00304f2f29ff5e2c3d5f2bc744f5cf74c16",
+      "cadenceClass": "scheduled",
+      "transfers": 324,
+      "payees": 2,
+      "gridFraction": 0.9876
+    },
+    {
+      "address": "0x3b9e8428ff84686d600dc3836270637ab4a1ab22",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9792
+    },
+    {
+      "address": "0x3be7ea1fd978a0f492b1f273e576e2a0cc3adf69",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 4,
+      "gridFraction": 0.9821
+    },
+    {
+      "address": "0x3f0834b0c8240d895c78b95d1971cfa2381708cd",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x4009ed021e980be9c58af75151bd8e7ff0354bc7",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x406ea82765e7b193dc8377c795a0e8744d66ad41",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x4098c11a0dbca5a8f54551e0b6bc4497fa0722f4",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x40a0716fb4f3b686d1c963e46a769e91bd8153f1",
+      "cadenceClass": "scheduled",
+      "transfers": 28,
+      "payees": 4,
+      "gridFraction": 0.9259
+    },
+    {
+      "address": "0x414e93b2557997d3a9be0f99bfe3aa72121eebc5",
+      "cadenceClass": "scheduled",
+      "transfers": 66,
+      "payees": 2,
+      "gridFraction": 0.9692
+    },
+    {
+      "address": "0x423ec05ce52d9dfe0270ca63a9ead1f1c3d547fa",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x45693d2acfbdb321d3807588279a6a3272200a21",
+      "cadenceClass": "scheduled",
+      "transfers": 14,
+      "payees": 4,
+      "gridFraction": 0.8462
+    },
+    {
+      "address": "0x45efa1554e34b1c8d5b3225d3060945d00ef0067",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0x48310919f14390a5f0323d5da491df2868d9b666",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x48720157d947de547d7187656c64c954b2d45133",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x48cd69098ef68db968d8ecee4ae134f16cb37427",
+      "cadenceClass": "scheduled",
+      "transfers": 26,
+      "payees": 26,
+      "gridFraction": 0.96
+    },
+    {
+      "address": "0x4a22b12e966c5993f0b5292b85fdef35df60222b",
+      "cadenceClass": "scheduled",
+      "transfers": 100,
+      "payees": 2,
+      "gridFraction": 0.9899
+    },
+    {
+      "address": "0x4b156ef53a220e66520a83bfec819e53b80c5923",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x4bb46df6bde23e23d977b5cd9158650ca31be25d",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0x4d423eff1e25179499bbb786f349633fff465760",
+      "cadenceClass": "scheduled",
+      "transfers": 258,
+      "payees": 2,
+      "gridFraction": 0.9883
+    },
+    {
+      "address": "0x4d93b14b68d5df0ec4cc0686e33439bf711eccfc",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0x4ddd7b4a6a1cb82852195fe0bc41e9c62d514354",
+      "cadenceClass": "bursty",
+      "transfers": 8,
+      "payees": 8,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x546673d69f5caca9e68f665c7313a427538a7a0c",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x54f3c35adbd2d0b10d96c8ee21e8b3f89f6795b6",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x54f47e1f30690122d84beead713617e2a560fef8",
+      "cadenceClass": "scheduled",
+      "transfers": 82,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x55604c92d2af771cf8f3993227c88299ebd57a51",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x5590f4327ef19bcde2b06b04d30d8431862a3eaa",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9911
+    },
+    {
+      "address": "0x55e99cc66c29aeda5ebeabeb3f5a0a2b40526524",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x56d7a1e79e861701fc89ec6c36d4333311ff10bd",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 0.9875
+    },
+    {
+      "address": "0x59e8877f00e5171d9871f55ba83cf008dfeba801",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x5b15780b8f558b6149a28aaf0004f915bfb437c4",
+      "cadenceClass": "scheduled",
+      "transfers": 340,
+      "payees": 4,
+      "gridFraction": 0.9794
+    },
+    {
+      "address": "0x5bcbe91f2d04dabcb2f2ba029176b1c5cc7af60c",
+      "cadenceClass": "bursty",
+      "transfers": 37,
+      "payees": 7,
+      "gridFraction": 0.3077
+    },
+    {
+      "address": "0x5ff9cd8a61fcd72e6aa6e45d217ebd219060967e",
+      "cadenceClass": "scheduled",
+      "transfers": 288,
+      "payees": 2,
+      "gridFraction": 0.993
+    },
+    {
+      "address": "0x5ffebced0b966f2ed78a89323c887546d0065d8b",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x6017c938d6e2f604251c434a4226a42f3f0fa1d4",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x615d2e9b5f6f35f3ce28b583cbfbea9d1e39e3ad",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 4,
+      "gridFraction": 0.9851
+    },
+    {
+      "address": "0x6363c3ac6840cf8a1e8527686f46975ab304299e",
+      "cadenceClass": "scheduled",
+      "transfers": 314,
+      "payees": 4,
+      "gridFraction": 0.9808
+    },
+    {
+      "address": "0x6416197695032a22fbda969b48ea39f5cb5ab5a2",
+      "cadenceClass": "scheduled",
+      "transfers": 200,
+      "payees": 2,
+      "gridFraction": 0.995
+    },
+    {
+      "address": "0x658292d9d90c3e53656c9c3768b4d553952e89df",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x665ddd2cee42872f8e8474970f8a939abe6a0646",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0x66905e6460b5b51d89b325b7cef007e1349c88c6",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 4,
+      "gridFraction": 0.9851
+    },
+    {
+      "address": "0x66bb20ac9e2cc1f461805fe1cee75c5bdba34c44",
+      "cadenceClass": "scheduled",
+      "transfers": 20,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x66dded0f2ccc1728bd8a027dcf9bea17e796a6be",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x66f53b72defa5388d2b0552f4211bd66dc4b2549",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9792
+    },
+    {
+      "address": "0x67e35108d1602c8040dc771851312fb116b9bdfd",
+      "cadenceClass": "scheduled",
+      "transfers": 332,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0x68029ad2ccecc783ce0c198fdf523240806e7bb7",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0x6845aa820f53a6cfd7bcf3a23915bdbebd4f9df4",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x691a56476ab3265c7356b9ef780e590ab96fafd8",
+      "cadenceClass": "scheduled",
+      "transfers": 22,
+      "payees": 4,
+      "gridFraction": 0.9048
+    },
+    {
+      "address": "0x6ab4629ccb34f4c0b2e99d621e781c2fe65b518d",
+      "cadenceClass": "scheduled",
+      "transfers": 324,
+      "payees": 2,
+      "gridFraction": 0.9969
+    },
+    {
+      "address": "0x6b3ca177cf3f1bf526355d35014d100e977b2283",
+      "cadenceClass": "scheduled",
+      "transfers": 230,
+      "payees": 2,
+      "gridFraction": 0.9956
+    },
+    {
+      "address": "0x6be7a00f36a8e4d734a2f21f79c175b98cf19e1c",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0x6d8843c694b1be24d6728f9ea3b7cd15024a55f4",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0.1667
+    },
+    {
+      "address": "0x6e21816e242690b5501dc5f87a48ea5ec8667057",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x6ee905bf1086918eb735205fdb06d4ae293efefb",
+      "cadenceClass": "bursty",
+      "transfers": 45,
+      "payees": 5,
+      "gridFraction": 0.6905
+    },
+    {
+      "address": "0x723659dacd1d05149a5489b8134b497ea50fa363",
+      "cadenceClass": "scheduled",
+      "transfers": 304,
+      "payees": 2,
+      "gridFraction": 0.9967
+    },
+    {
+      "address": "0x73151aa054ece8d45886c3d9a925856194b5da23",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0x73661a35370251405ad54b47751910bc26d65f61",
+      "cadenceClass": "scheduled",
+      "transfers": 16,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x73f7779941605c9d4c2844776b470c4d311119ed",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x742b7b43ed97efc5ae7589fdf68822dd0955ba62",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0x7455fdce6470c928b419dc4a5c0aa6c1b8a73108",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x74aa97bef62e997ada95d776d4ab455217c85cc3",
+      "cadenceClass": "scheduled",
+      "transfers": 335,
+      "payees": 3,
+      "gridFraction": 0.979
+    },
+    {
+      "address": "0x74c49225285afad53663c157b24ac187147e9ab4",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 6,
+      "gridFraction": 0.9792
+    },
+    {
+      "address": "0x74f87c3640c479cf5d2cb03f58ffb702db6e5a07",
+      "cadenceClass": "scheduled",
+      "transfers": 274,
+      "payees": 2,
+      "gridFraction": 0.9963
+    },
+    {
+      "address": "0x74fe6973f59b425ac7ec68d0daa75d32e4a7f8fc",
+      "cadenceClass": "scheduled",
+      "transfers": 332,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x769a5c7c313606994211f01fab0b038e82fbe3f0",
+      "cadenceClass": "scheduled",
+      "transfers": 314,
+      "payees": 2,
+      "gridFraction": 0.9968
+    },
+    {
+      "address": "0x76a3dd37a0513f76290d4e002d1dd57652bce5ab",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x7722dfae6bbed2fd02dc07455c2f5bf14be25e4a",
+      "cadenceClass": "bursty",
+      "transfers": 106,
+      "payees": 93,
+      "gridFraction": 0.6571
+    },
+    {
+      "address": "0x7864d8acbc7245f1a22e4b7d9c524088f870d92d",
+      "cadenceClass": "scheduled",
+      "transfers": 24,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x78b9468cbc709cf95c63ceea1755efa71498695f",
+      "cadenceClass": "scheduled",
+      "transfers": 44,
+      "payees": 2,
+      "gridFraction": 0.907
+    },
+    {
+      "address": "0x7986bcb926957bf537a15287fa9f9ff892c560af",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 0.9938
+    },
+    {
+      "address": "0x79b270f4c4e682f4f6a3191de43ff268f27a91fb",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x7b2a85044bc100c6f3094dd8b7229b214abd681f",
+      "cadenceClass": "bursty",
+      "transfers": 10,
+      "payees": 4,
+      "gridFraction": 0.7778
+    },
+    {
+      "address": "0x7e6abf81352b2115fd939b5dd2c568993339dc60",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x7ed8ededd8c03baf33551c249b743d63b876cfa2",
+      "cadenceClass": "scheduled",
+      "transfers": 324,
+      "payees": 2,
+      "gridFraction": 0.9876
+    },
+    {
+      "address": "0x7f58c6da7291a521df1b755fa87187533e04d98e",
+      "cadenceClass": "scheduled",
+      "transfers": 24,
+      "payees": 4,
+      "gridFraction": 0.9565
+    },
+    {
+      "address": "0x7f63c0d107565a5902c3d0eba55d715066e359f0",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x814c945c21cdc135319f5a4b4afdab2e6acd1c24",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x815dec01fad931b419ead42ab63cd074365e2d88",
+      "cadenceClass": "scheduled",
+      "transfers": 308,
+      "payees": 4,
+      "gridFraction": 0.9902
+    },
+    {
+      "address": "0x81bbde81da486348fdb71547b05ed5cc42c81717",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x83fb3ba8b4fac9c6e5166a8da29d610708176a54",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x85260aecf28beeb9a3ae6cdc064ade03940c2ddf",
+      "cadenceClass": "scheduled",
+      "transfers": 328,
+      "payees": 4,
+      "gridFraction": 0.9755
+    },
+    {
+      "address": "0x85d9d50c324b651ca36d50f8e368ece5fa2562e3",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x87b2a1b83e1983e6a8cab2e59103bacfbb519039",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x8b19b1b959b1f1c0901bff984aa3dd5d2eb347d4",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x8b977a9ee66577ddc25b050a5fbe1788dbe826a9",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 0.9969
+    },
+    {
+      "address": "0x8ba706a02b3333554b87c89b2b2c97d03d376ead",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x8e388c7194e3a69eb4eabb350fd035f97ceed0be",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x9045e4be2d0f9ed128eaac650bb44a4439377f56",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x908d550e85a107acbd0eba9a1a6b6e7066a1b144",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x90c61f02e81893fdfd872f3e00ff4ae2c31d95b9",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x913af219cd047d737651b739d717aebb17b78e36",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x94c1ec138a8a43d0ccac9e5caabf4082a5f2b4b0",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x965de4e1c8aaff7a24a282d97f777b5408ae3b39",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x96c914806ae0331c8639bf1155b479ed3c6a0cf9",
+      "cadenceClass": "scheduled",
+      "transfers": 34,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x96d3a9a30128c6e78b111aee1e405326562e800a",
+      "cadenceClass": "scheduled",
+      "transfers": 324,
+      "payees": 2,
+      "gridFraction": 0.9969
+    },
+    {
+      "address": "0x9750efee35e1cd416ac0fc2791868e80f6d211e8",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x975d5f151939bd0b0bacba226fc858922f04c06e",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 4,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0x98b40599af48e6169ddfcd52bbf0322b65f27cd2",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x998839a136648a69a54251e20b8e19f45856db59",
+      "cadenceClass": "bursty",
+      "transfers": 10,
+      "payees": 9,
+      "gridFraction": 0.3333
+    },
+    {
+      "address": "0x99901d7a6d7d9b6af171ed7236cf3e6ee99ba460",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9792
+    },
+    {
+      "address": "0x99d030970b404d9e22063a479a91eb8366ae6506",
+      "cadenceClass": "bursty",
+      "transfers": 8,
+      "payees": 8,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x9a3914a3192832d309bec3f7a1466352d0c0036b",
+      "cadenceClass": "scheduled",
+      "transfers": 20,
+      "payees": 4,
+      "gridFraction": 0.8421
+    },
+    {
+      "address": "0x9a8e1d05c1dfe7810f68b5b0206e5868bec8cc8e",
+      "cadenceClass": "bursty",
+      "transfers": 5,
+      "payees": 5,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x9ba2d84ebd8b8555c123c1b409b161fd3e2aea39",
+      "cadenceClass": "scheduled",
+      "transfers": 134,
+      "payees": 4,
+      "gridFraction": 0.9624
+    },
+    {
+      "address": "0x9bf3634886263730875d9984f396e6a4ff886aa0",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0x9d4a53b67b73961a13b7b336fbfa4726cfcb9514",
+      "cadenceClass": "scheduled",
+      "transfers": 16,
+      "payees": 4,
+      "gridFraction": 0.8667
+    },
+    {
+      "address": "0x9d85062c4546f3d97645fc93eb684a24c06edabe",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0x9e3f732044f3cd485dec315176a879ab9f741a47",
+      "cadenceClass": "scheduled",
+      "transfers": 88,
+      "payees": 4,
+      "gridFraction": 0.977
+    },
+    {
+      "address": "0xa12871853f653f76ec303b94ac4fb6c46578a3f1",
+      "cadenceClass": "scheduled",
+      "transfers": 101,
+      "payees": 50,
+      "gridFraction": 0.86
+    },
+    {
+      "address": "0xa1aa8033435ae62e7e4c3e8c4c84a97563ae09ac",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9822
+    },
+    {
+      "address": "0xa246928fc88042a5a1fc882099198a1408db9ece",
+      "cadenceClass": "scheduled",
+      "transfers": 69,
+      "payees": 5,
+      "gridFraction": 0.9412
+    },
+    {
+      "address": "0xa27601567f1ed896e307da4b560eff5238a13095",
+      "cadenceClass": "bursty",
+      "transfers": 9,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xa2e9a15c7b32a429316f8d978c7db7c07438cc79",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0xa44fd40db1c77736b85fde14a46ba7016cf61a4a",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xa491964f70fd8fc01de35f37f16d310066d2f3d4",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0xa51e0afb9ed25e2fd65bc742df648c9335f64c0e",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xa74876c07904d9f62d34faaec43dd489f5a33137",
+      "cadenceClass": "bursty",
+      "transfers": 13,
+      "payees": 11,
+      "gridFraction": 0.6667
+    },
+    {
+      "address": "0xa76745b612995d7b4e4e80e8b71c2956732a4731",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xa796f22400da296d587805cfc2fb1216a3e5e84f",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9822
+    },
+    {
+      "address": "0xa7d0eb508dbbd434545d8bb3574fdb827a615aee",
+      "cadenceClass": "bursty",
+      "transfers": 8,
+      "payees": 8,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xa8614f052c1c02f814bdfe0dbf94a1632dcd467b",
+      "cadenceClass": "scheduled",
+      "transfers": 138,
+      "payees": 4,
+      "gridFraction": 0.9708
+    },
+    {
+      "address": "0xa9329c79fb009e916b87cbdcc4d1f15f547c9c3f",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 6,
+      "gridFraction": 0.9822
+    },
+    {
+      "address": "0xa9f985b22d9f76a89dedce26cf9cc4bf39bf34a8",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xab714bc61f197fe8aae70b77aa900b08d06636ba",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 4,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0xac268281123b6fdbddf1143a3a4bdbde212f10dd",
+      "cadenceClass": "bursty",
+      "transfers": 5,
+      "payees": 5,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xaf159e190de067515c70fc006e4345e232de5c4a",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xb05e4d9dd848e4a755a00d518e4b2b7fa814e84c",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xb0af06ff1d5ea4611ea2e5eb5eaa50d440e89e39",
+      "cadenceClass": "bursty",
+      "transfers": 2,
+      "payees": 2,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xb1e3d6902acc6679e97c17104500b84e8dc6c547",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0xb20dc0e4dac60837ed3907e5c067c6a681e8bd6e",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0xb4066acf95cedad703c9c308e6631165ea979b3d",
+      "cadenceClass": "scheduled",
+      "transfers": 12,
+      "payees": 4,
+      "gridFraction": 0.8182
+    },
+    {
+      "address": "0xb51479b342a4e9ca66e6a5eeb3a1e984d75f50b6",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xb8558a6f4f90119566c5e43cb723d7fd8f401757",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 5,
+      "gridFraction": 0.6
+    },
+    {
+      "address": "0xb8e6653d8da7e1bda25d46a2a8de071d8c9949f9",
+      "cadenceClass": "bursty",
+      "transfers": 9,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xb9148cd4157ad89691f86b762e9e1a166b788d45",
+      "cadenceClass": "bursty",
+      "transfers": 42,
+      "payees": 35,
+      "gridFraction": 0.7073
+    },
+    {
+      "address": "0xb9c4bd500f649679521276f69c5926e03a7e49b9",
+      "cadenceClass": "bursty",
+      "transfers": 2,
+      "payees": 2,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xba99fde36b5b86290b7f072ea65c3e36d51ed19f",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9792
+    },
+    {
+      "address": "0xbc93df3be684047f16cad81be1460160de0f4874",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xbe065438523f2f6c0e24086f6661023b0bb845cb",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xbe25df63b4dfb0857c667b789fdd72d377e51d89",
+      "cadenceClass": "scheduled",
+      "transfers": 198,
+      "payees": 4,
+      "gridFraction": 0.9645
+    },
+    {
+      "address": "0xbea41618d6f7576a4a4c958fc08702f7c3688f1a",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xc1cb5211fea793435d3a83593a0f4dc7124b2375",
+      "cadenceClass": "scheduled",
+      "transfers": 322,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xc1e56dd9eb1c4e152b1027f30fec20a3a2bd014a",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xc294b6861f193164d97daa95a7f55f8bebfb4521",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0xc3027b6f3dcc41188727e85e6dc78a41c13dafb8",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xc372d27788d90f684c19f6961e7640f8c5551eb2",
+      "cadenceClass": "bursty",
+      "transfers": 10,
+      "payees": 2,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xc4e64a4e5617052e6e2a1a8a565915a1875f47b6",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xc67ac1aae5c365c2d01a38d998162d544728a1cd",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9911
+    },
+    {
+      "address": "0xc69cf3a961c7d330fe8970bb51c7b650a26363ec",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0xc7ce958fe3e09d7f6c67e09268cd7f551120e2be",
+      "cadenceClass": "scheduled",
+      "transfers": 332,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0xc7fe4855f0d6312f5d81193b138a2d2f3f21827c",
+      "cadenceClass": "scheduled",
+      "transfers": 290,
+      "payees": 2,
+      "gridFraction": 0.9862
+    },
+    {
+      "address": "0xc8bffaa8c6ae89996394ded7c35b0cba3cd417d3",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xccedbb2138525985c813b326965f4ec7a8c79f1f",
+      "cadenceClass": "scheduled",
+      "transfers": 34,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xce166850cfe29277db88adbc832d621d669edbee",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0xce3ecd36469e4dc4224bceb74ebe62eccc04c63b",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xcfd6162eb05f4ab3c1eac58979c26703a6ea1aa9",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xcfeb425313689d7307a0caec75c089414a739fe6",
+      "cadenceClass": "scheduled",
+      "transfers": 32,
+      "payees": 2,
+      "gridFraction": 0.8387
+    },
+    {
+      "address": "0xd0411f71074bb7728164c1dccb68648e07f8fd0e",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xd22213f40472ee886fcc25eeef8432e326e1e6c3",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xd2e5577884a94177104331af662b084c24ec078b",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xd4832619c7cd35872a240ff1da009cdb429e632a",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0xd4f81a861c8117ba6882275869902abf73350fd3",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0xd58d168849db65d5acb328c3d28839ae5b2e3a3c",
+      "cadenceClass": "scheduled",
+      "transfers": 308,
+      "payees": 2,
+      "gridFraction": 0.9967
+    },
+    {
+      "address": "0xd766f828cf4e8afbebb57baf6194eaf9bdc9caeb",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0xd8462367bb4de51f6b83600b83130a0ed02b1e27",
+      "cadenceClass": "scheduled",
+      "transfers": 46,
+      "payees": 4,
+      "gridFraction": 0.9556
+    },
+    {
+      "address": "0xd8d0346744bd8b4e0585a7cf612eb7bc1f3b98f9",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0xd8d66c35fb697e65457bab1c4b1828f67d516f5d",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0xd95c2d2c7d57a20ae7f72394b3d83195524c3764",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 5,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xd9ad5b8a3b151eac8989089b1cfe6f82db6e6cda",
+      "cadenceClass": "scheduled",
+      "transfers": 80,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xd9db1f3f2ecbdbf0484cf68b098cfc901991fdf0",
+      "cadenceClass": "scheduled",
+      "transfers": 54,
+      "payees": 4,
+      "gridFraction": 0.9623
+    },
+    {
+      "address": "0xda6d2f98daeb40392fa1fa3cf5de1b38e3c1addb",
+      "cadenceClass": "scheduled",
+      "transfers": 338,
+      "payees": 4,
+      "gridFraction": 0.9911
+    },
+    {
+      "address": "0xdaae4d1ba23d6835414e7c6b1ec90fc130ab8886",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xdab169005b2f80e0d7e59f0f56de7714858531d2",
+      "cadenceClass": "scheduled",
+      "transfers": 26,
+      "payees": 4,
+      "gridFraction": 0.92
+    },
+    {
+      "address": "0xdb8d41fa61e5dd9eff82cc2f1c7fe179dcaf5c59",
+      "cadenceClass": "scheduled",
+      "transfers": 14,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xdd060eea0451203e6f9238495b941e42cf7dd9e1",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xdd5c6fc0988d4cf1066dcf2c9b378eeb1fe1bdd2",
+      "cadenceClass": "scheduled",
+      "transfers": 334,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0xddf44350ff7e0f5ea6bbf576158e0db2a0f8021e",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xdfabc1771c66a6d7c387165ac108e82e26ee947e",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xe0668777dd516be80d5b23b4eea2822a76d26954",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xe0c73248d46a8867f4edf4cc360396ee6a9c406c",
+      "cadenceClass": "scheduled",
+      "transfers": 332,
+      "payees": 4,
+      "gridFraction": 0.9879
+    },
+    {
+      "address": "0xe1349c3e8902258ef16589787769a9572c2612d6",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0xe2179af41b42b245a27a68a7eb34c40fff26a6d4",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xe46ede7bb27829b016ddb1611b0c6f03bd16c0f6",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0xe4849d29df6f8754c5f425a15e7f327dfc523e21",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0xe560e233cad2695f26622e83a93241be63550d4f",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 4,
+      "gridFraction": 0.9851
+    },
+    {
+      "address": "0xe6f1d86daf6b6c4b2d42eadde3de18d192f0a7c1",
+      "cadenceClass": "scheduled",
+      "transfers": 318,
+      "payees": 2,
+      "gridFraction": 0.9968
+    },
+    {
+      "address": "0xe7ad188c469b7c8d364174f4e99082d0ef411082",
+      "cadenceClass": "scheduled",
+      "transfers": 108,
+      "payees": 4,
+      "gridFraction": 0.9813
+    },
+    {
+      "address": "0xe99eb9e5402a18e200fd924fb7b8c9bf7a014849",
+      "cadenceClass": "scheduled",
+      "transfers": 28,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xea7b840a875646f7ebc00829eab4518e3f6fa2e1",
+      "cadenceClass": "scheduled",
+      "transfers": 324,
+      "payees": 2,
+      "gridFraction": 0.9907
+    },
+    {
+      "address": "0xeacec7cfaac8ec00bc772bc4aea772a54af72f75",
+      "cadenceClass": "scheduled",
+      "transfers": 312,
+      "payees": 2,
+      "gridFraction": 0.9968
+    },
+    {
+      "address": "0xeb1b1f28fe52402a7f9df5419905adf64ed19a32",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.997
+    },
+    {
+      "address": "0xebd7cce3f2394b40c746e9430f2b90e676ca09df",
+      "cadenceClass": "bursty",
+      "transfers": 8,
+      "payees": 4,
+      "gridFraction": 0.7143
+    },
+    {
+      "address": "0xecbe70d397c633511d92baf677a674acf49f6f93",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xee5a419c25d59ff3eca39dd31a92eccb2882b51d",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.991
+    },
+    {
+      "address": "0xee82608ebbc71a84bf730193de8321e6ccec85da",
+      "cadenceClass": "scheduled",
+      "transfers": 248,
+      "payees": 2,
+      "gridFraction": 0.996
+    },
+    {
+      "address": "0xee9340c8dd1036e04153de0110c117f1770ac531",
+      "cadenceClass": "scheduled",
+      "transfers": 304,
+      "payees": 2,
+      "gridFraction": 0.9901
+    },
+    {
+      "address": "0xefe61d461af824a40f53f659785be8a182f1d02e",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.994
+    },
+    {
+      "address": "0xf0139f66bd631832604def44b58e6032ae01e6fe",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0xf1e7ff9eaafc2b5aea555f2a1c559fc357a7ce50",
+      "cadenceClass": "bursty",
+      "transfers": 3,
+      "payees": 3,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xf20906919725ff4acf02dde01d2a660ac52753eb",
+      "cadenceClass": "scheduled",
+      "transfers": 136,
+      "payees": 4,
+      "gridFraction": 0.9778
+    },
+    {
+      "address": "0xf309ff4486bd102fe8997801f06c5bd9725abc6a",
+      "cadenceClass": "scheduled",
+      "transfers": 138,
+      "payees": 4,
+      "gridFraction": 0.9781
+    },
+    {
+      "address": "0xf3a7170f0e360760b0b300ca07fb96907becf057",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 0.9881
+    },
+    {
+      "address": "0xf42d8e3fcc78ae561f4eee2d6cadba2d0f6997ec",
+      "cadenceClass": "bursty",
+      "transfers": 37,
+      "payees": 7,
+      "gridFraction": 0.7222
+    },
+    {
+      "address": "0xf435efe736be7d8d44f2e6c815b6e5f75f08e7bc",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xf88cc35f6847d438963456d39d902877f5432146",
+      "cadenceClass": "bursty",
+      "transfers": 7,
+      "payees": 7,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xfc8a53ccffb051afcb9c7aa8656894988b5b58b9",
+      "cadenceClass": "bursty",
+      "transfers": 6,
+      "payees": 6,
+      "gridFraction": 0
+    },
+    {
+      "address": "0xfc98fa56ae9cb1932ff4178c043d3bed5d8c7da7",
+      "cadenceClass": "scheduled",
+      "transfers": 48,
+      "payees": 4,
+      "gridFraction": 0.8936
+    },
+    {
+      "address": "0xfd136bed48c45148e2bea54f46c6f92bd1a86058",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xfd7a7809c485bb4e83d10c0e10aea07afa0a5bf2",
+      "cadenceClass": "scheduled",
+      "transfers": 28,
+      "payees": 2,
+      "gridFraction": 1
+    },
+    {
+      "address": "0xfe734dc3856bd06eaccc2c57b1fe03bf64632a2b",
+      "cadenceClass": "scheduled",
+      "transfers": 244,
+      "payees": 2,
+      "gridFraction": 0.9959
+    },
+    {
+      "address": "0xffa8e7b69a810e22ac917218f3d266e7e5f7d371",
+      "cadenceClass": "scheduled",
+      "transfers": 336,
+      "payees": 2,
+      "gridFraction": 1
+    }
+  ]
+}

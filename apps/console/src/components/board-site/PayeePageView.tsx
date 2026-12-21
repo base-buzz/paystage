@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
 import { PayeeLivePanel } from "@/components/board-site/PayeePanels";
+import { PayeeCadencePanel } from "@/components/board-site/PayeeCadencePanel";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
 import {
   assertPayeeFigure,
@@ -62,6 +63,7 @@ export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; liv
           {profile.isEvm ? (
             <a
               className="bs-payee-address"
+              style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
               href={BASESCAN_ADDRESS(profile.address)}
               target="_blank"
               rel="noopener noreferrer"
@@ -79,6 +81,8 @@ export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; liv
           not a reputation score.
         </p>
       </header>
+
+      <PayeeCadencePanel address={profile.address} />
 
       <section
         className="bs-coverage"

@@ -14,6 +14,17 @@ import {
   type PayeeCohortRow,
   type SixHourSample,
 } from "@/lib/payee-cohorts";
+import {
+  CADENCE_ARTEFACT,
+  PAYER_CADENCE,
+  assertPayerCadenceTraceable,
+  cadenceForPayee,
+  cadenceWindowLabel,
+  formatCadenceCount,
+  payeeCadenceCell,
+  payerCadenceDefinitionsSentence,
+  payerCadenceSummarySentence,
+} from "@/lib/payer-cadence";
 
 /**
  * #1501 — the 7-day Base payer cohort, read from `payee-cohorts.generated.json` and shown
@@ -94,8 +105,36 @@ function ReportedCell({ value, label }: { value: number; label: string }) {
   );
 }
 
+/** The cadence class + call count printed beside one payee's wallet count (#1823). */
+function CadenceCell({ payee }: { payee: string }) {
+  const cadence = cadenceForPayee(payee);
+  if (!cadence) {
+    return (
+      <span
+        className="mt-1 block text-[11px] leading-snug text-ink/65"
+        data-payee-cadence-class="not-measured"
+        data-payee-cadence-payee={payee}
+      >
+        cadence: not in cadence read
+      </span>
+    );
+  }
+  return (
+    <span
+      className="mt-1 block text-[11px] leading-snug text-ink/70"
+      data-payee-cadence-class={cadence.cadenceClass}
+      data-payee-cadence-payee={payee}
+      data-payee-cadence-calls={cadence.scheduledCalls}
+      data-payee-cadence-window={cadenceWindowLabel(PAYER_CADENCE)}
+    >
+      cadence: {payeeCadenceCell(cadence)}
+    </span>
+  );
+}
+
 export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: PayeeCohortArtifact }) {
   assertPayeeCohortTraceable(artifact.payees, artifact);
+  assertPayerCadenceTraceable(PAYER_CADENCE, artifact);
   const rows = artifact.payees;
   const summary = payeeCohortSummary(rows, artifact);
   const sixHour = sixHourSampleByPayee();
@@ -127,6 +166,11 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
         repeat wallet to the seller.
       </p>
 
+      <p className="mt-3 max-w-4xl break-words text-sm leading-relaxed text-ink/80" data-payee-cadence-scope
+        data-payee-cadence-window={cadenceWindowLabel(PAYER_CADENCE)}>
+        <strong>Payer cadence class.</strong> {payerCadenceSummarySentence(PAYER_CADENCE)}
+      </p>
+
       <section className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-payee-cohorts-summary>
         <div className="rounded border border-ink/10 bg-ink/[0.02] px-4 pt-4 pb-6">
           <p className="text-xs uppercase tracking-wide text-ink/70">7-day Base wallets</p>
@@ -138,6 +182,11 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
             {formatCohortCount(summary.uniquePayers)}
           </p>
           <p className="mt-1 break-words text-[11px] leading-snug text-ink/65">7 days · Base only · distinct addresses</p>
+          <p className="mt-1 break-words text-[11px] leading-snug text-ink/70" data-payee-cadence-summary>
+            cadence read: {formatCadenceCount(PAYER_CADENCE.summary.scheduledSenders)} scheduled ·{" "}
+            {formatCadenceCount(PAYER_CADENCE.summary.burstySenders)} bursty ·{" "}
+            {formatCadenceCount(PAYER_CADENCE.summary.scheduledTransfers)} scheduled calls
+          </p>
         </div>
         <div className="rounded border border-ink/10 bg-ink/[0.02] px-4 pt-4 pb-6">
           <p className="text-xs uppercase tracking-wide text-ink/70">repeat / one-off · any payee</p>
@@ -196,7 +245,12 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
         {SIX_HOUR_SAMPLE.windowToIso.slice(0, 16).replace("T", " ")}Z) from{" "}
         <span className="font-mono break-words">{SIX_HOUR_SAMPLE.artefact}</span>; {measuredSixHour} of the {artifact.scope.payees}{" "}
         payees appear in it. The reported payers7d is the observatory&apos;s multi-chain 7-day count captured{" "}
-        {artifact.source.reportedPayers7d.captureDate}, shown as reported and never added to the Base count.
+        {artifact.source.reportedPayers7d.captureDate}, shown as reported and never added to the Base count.{" "}
+        <strong>Cadence class</strong> is read beside every payee&apos;s wallet count from{" "}
+        <span className="font-mono break-words">{CADENCE_ARTEFACT}</span>, over the same window:{" "}
+        {payerCadenceDefinitionsSentence(PAYER_CADENCE)} The cadence read covers the{" "}
+        {formatCadenceCount(PAYER_CADENCE.summary.sendersRead)} uniform multi-seller senders R756 fetched, not every
+        payer of every seller; its calls are counted as calls, not as independent customers.
       </p>
 
       <div className="mt-4 hidden overflow-x-auto md:block">
@@ -217,9 +271,9 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
                 </span>
               </th>
               <th className="py-2 pr-4 text-right font-normal">
-                Base wallets (one-off / repeat / high-repeat)
+                Base wallets · cadence class
                 <span className="mt-0.5 block text-[11px] font-normal text-ink/65">
-                  7 days · Base only · wallets, not buyers
+                  one-off / repeat / high-repeat · 7 days · Base only · wallets, not buyers · class with call count
                 </span>
               </th>
               <th className="py-2 pr-4 text-right font-normal">
@@ -288,6 +342,7 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
                       {formatCohortCount(row.oneOff)} one-off · {formatCohortCount(row.repeat)} repeat ·{" "}
                       {formatCohortCount(row.highRepeat)} high-repeat
                     </span>
+                    <CadenceCell payee={row.payee} />
                   </td>
                   <td className="py-2 pr-4 text-right align-top">
                     <SixHourCell sample={sample} />
@@ -323,6 +378,7 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
               <div className="mt-2 border-t border-ink/10 pt-2">
                 <p className="text-[11px] uppercase tracking-wide text-ink/70">7-day Base cohort · Base only</p>
                 <BaseCohortFigures row={row} windowLabel={windowLabel} />
+                <CadenceCell payee={row.payee} />
               </div>
               <div className="mt-2 min-h-[3.5rem] border-t border-ink/10 pt-2">
                 <p className="text-[11px] uppercase tracking-wide text-ink/70">6-hour sample</p>
@@ -348,7 +404,9 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
         {artifact.measuredAt} · window {artifact.window.label} · chain {artifact.window.chain} · asset{" "}
         {artifact.window.asset} · {formatCohortCount(summary.baseTransfers)} Base transfers across{" "}
         {formatCohortCount(summary.payeesWithActivity)} active / {formatCohortCount(summary.payeesZero)} zero payees.
-        Not matched to our own loadgen wallets; wallets are not people.
+        Cadence source <span className="font-mono" style={{ whiteSpace: "nowrap" }}>{CADENCE_ARTEFACT.split("/").pop()}</span>, measured{" "}
+        {PAYER_CADENCE.measuredAt} from R756&apos;s hourly-fleet read over the same window. Not matched to our own
+        loadgen wallets; wallets are not people.
       </p>
     </section>
   );

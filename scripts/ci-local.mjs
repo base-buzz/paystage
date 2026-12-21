@@ -335,6 +335,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
        without one of the four units, or a percentile without its population, is red. Static, no network. */
     "check-market-count-units.mjs",
+    /* #1823: payer-cadence class beside every payer count and in the market definitions. */
+    "check-payer-cadence.mjs",
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",

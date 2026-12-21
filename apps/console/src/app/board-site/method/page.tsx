@@ -15,6 +15,16 @@ import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
+import { shortCohortAddress } from "@/lib/payee-cohorts";
+import {
+  PAYER_CADENCE,
+  assertPayerCadenceTraceable,
+  cadenceWindowLabel,
+  formatCadenceCount,
+  payeeCadenceSentence,
+  payerCadenceDefinitionsSentence,
+  payerCadenceSummarySentence,
+} from "@/lib/payer-cadence";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -37,6 +47,7 @@ export const metadata: Metadata = {
  */
 export default async function MethodPage() {
   const read = await readBoard();
+  assertPayerCadenceTraceable();
 
   return (
     <main className="board board-method-page bs-page">
@@ -173,6 +184,47 @@ export default async function MethodPage() {
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.expansionPaths)} expansion paths gives{" "}
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.concretePaths)} concrete paths.
         </p>
+      </section>
+
+      <section className="bs-section" style={{ paddingBottom: 8 }} aria-labelledby="payer-cadence" data-method-payer-cadence>
+        <h2 id="payer-cadence">Payer cadence class: scheduled fleet vs bursty</h2>
+        <div className="bs-prose">
+          <p data-method-payer-cadence-definitions>
+            {payerCadenceDefinitionsSentence(PAYER_CADENCE)} A scheduled fleet is a machine cadence — a fixed hourly
+            interval, equal per-payee counts and one price per payee — and its transfers are counted as calls, not as
+            independent customers.
+          </p>
+          <p data-method-payer-cadence-summary>{payerCadenceSummarySentence(PAYER_CADENCE)}</p>
+          <p className="board-note" data-method-payer-cadence-window={cadenceWindowLabel(PAYER_CADENCE)}>
+            Source <span className="font-mono break-words">payer-cadence.generated.json</span>, measured{" "}
+            {PAYER_CADENCE.measuredAt}, over {cadenceWindowLabel(PAYER_CADENCE)}. Definitions and per-payee classes are
+            also rendered beside every payer count on the market payee surface and each payee page.
+          </p>
+        </div>
+        <ul className="bs-prose" data-method-payer-cadence-list>
+          {PAYER_CADENCE.payees
+            .filter((row) => row.cadenceClass === "scheduled-fleet")
+            .map((row) => (
+              <li key={row.payee} data-method-cadence-payee={row.payee} data-method-cadence-class={row.cadenceClass}>
+                <code title={row.payee}>{shortCohortAddress(row.payee)}</code> — {payeeCadenceSentence(row)}.
+              </li>
+            ))}
+        </ul>
+        <div className="bs-prose">
+          <p data-method-payer-cadence-classes>
+            {formatCadenceCount(PAYER_CADENCE.summary.payeesScheduledFleet)} scheduled-fleet payee
+            {PAYER_CADENCE.summary.payeesScheduledFleet === 1 ? "" : "s"} of{" "}
+            {formatCadenceCount(PAYER_CADENCE.summary.payeesInCohort)};{" "}
+            {formatCadenceCount(PAYER_CADENCE.summary.payeesScheduled)} more scheduled-only;{" "}
+            {formatCadenceCount(PAYER_CADENCE.summary.payeesBursty)} bursty;{" "}
+            {formatCadenceCount(PAYER_CADENCE.summary.payeesNotMeasured)} not in cadence read.
+          </p>
+          <p className="board-note">
+            {formatCadenceCount(PAYER_CADENCE.summary.payeesNotMeasured)} of{" "}
+            {formatCadenceCount(PAYER_CADENCE.summary.payeesInCohort)} cohort payees have no sender in this cadence read
+            and are printed as <em>not in cadence read</em>, never as zero demand.
+          </p>
+        </div>
       </section>
 
       <section className="bs-section" aria-labelledby="units" data-directory-unit-table>

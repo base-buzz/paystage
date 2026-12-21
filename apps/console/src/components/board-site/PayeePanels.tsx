@@ -14,6 +14,13 @@ import {
   transferCount,
   type BuyerClassRecord,
 } from "@/lib/buyer-class";
+import {
+  cadenceForPayee,
+  cadenceForWallet,
+  cadenceWindowLabel,
+  payeeCadenceSentence,
+  PAYER_CADENCE,
+} from "@/lib/payer-cadence";
 
 const count = new Intl.NumberFormat("en-US");
 const HOST_ROWS_SHOWN = 20;
@@ -31,6 +38,7 @@ function money6(value: number): string {
 export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
   const market = held.market;
   const shownHosts = held.hosts.slice(0, HOST_ROWS_SHOWN);
+  const cadence = cadenceForPayee(held.address);
   return (
     <section className="scan-panel scan-panel-held" data-panel="held" data-held-status={market ? "measured" : "not-measured"}>
       <div className="scan-panel-head">
@@ -68,6 +76,15 @@ export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
                 {held.payerSum === null
                   ? "the volume capture carries no payer row for this payee's hosts"
                   : `summed across ${count.format(held.payerHosts)} host listings; a wallet paying two hosts is counted twice`}
+              </span>
+              <span
+                className="scan-fact-note"
+                data-payer-cadence-class={cadence?.cadenceClass ?? "not-measured"}
+                data-payer-cadence-window={cadenceWindowLabel(PAYER_CADENCE)}
+              >
+                {cadence
+                  ? `Payer cadence class (${cadenceWindowLabel(PAYER_CADENCE)}): ${payeeCadenceSentence(cadence)} — calls, not independent customers`
+                  : "Payer cadence class: not in the cadence read (not zero demand)"}
               </span>
             </dd>
           </div>
@@ -234,7 +251,16 @@ export function PayeeLivePanel({
                   >
                     {shortPayee(transfer.payer)}
                   </a>{" "}
-                  <code data-buyer-class={transfer.buyer_class}>{transfer.buyer_class}</code>
+                  <code data-buyer-class={transfer.buyer_class}>{transfer.buyer_class}</code>{" "}
+                  {(() => {
+                    const cadence = cadenceForWallet(transfer.payer);
+                    if (!cadence) return null;
+                    return (
+                      <code data-payer-cadence={cadence.cadenceClass}>
+                        {cadence.cadenceClass === "scheduled" ? "scheduled cadence" : "bursty cadence"}
+                      </code>
+                    );
+                  })()}
                 </div>
                 <div className="scan-window" style={{ marginTop: 2 }}>
                   <a

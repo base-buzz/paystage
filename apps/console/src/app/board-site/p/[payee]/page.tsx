@@ -5,6 +5,7 @@ import { BASESCAN_ADDRESS } from "@/lib/board-model";
 import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
 import { PayeeProfileView } from "@/components/board-site/PayeePageView";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { PayeeCadencePanel } from "@/components/board-site/PayeeCadencePanel";
 import { sharedPayeeFor, sharedPayeeLabel } from "@/lib/shared-payee-attribution";
 import { boardUrl, payeePath } from "@/lib/board-site";
 import { readPayeeProfile, shortPayeeAddress } from "@/lib/payee-page";
@@ -122,6 +123,8 @@ export default async function PayeePage({ params }: PageProps) {
       </header>
 
       {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
+
+      <PayeeCadencePanel address={clean} />
 
       <div className="scan-split">
         <PayeeHeldPanel held={held} />

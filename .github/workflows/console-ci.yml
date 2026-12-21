@@ -105,6 +105,7 @@ jobs:
           node --test scripts/check-wallet-noun.test.mjs
           node scripts/check-market-count-units.mjs
           node --test scripts/check-market-count-units.test.mjs
+          node scripts/check-payer-cadence.mjs
 
       # #959: the /mcp page renders a manifest generated from packages/mcp. Re-derive it here so a
       # package change that did not re-emit the page fails before the build, not after the deploy.

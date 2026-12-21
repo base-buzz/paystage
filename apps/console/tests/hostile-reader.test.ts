@@ -58,6 +58,7 @@ import { FLEET_SELLERS } from "@/lib/fleet-sellers";
 import { HOST_LIVENESS } from "@/lib/host-liveness";
 import { BUYER_CLASS } from "@/lib/buyer-class";
 import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
+import { PAYER_CADENCE } from "@/lib/payer-cadence";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
 import { OPERATOR_LABELS } from "@/lib/operator-labels";
@@ -1183,13 +1184,26 @@ const FIXTURE: readonly CountFixture[] = [
     surface: "402board /market/payees — payee cohort panel, payees in the 7-day Base window",
     module: "payee-cohorts.ts",
     value: 59,
-    population: "distinct payees in the 7-day Base USDC transfer window, blocks 68091960-71115960",
-    captureDate: "2026-12-16",
+    population: "distinct payees in the 7-day Base USDC transfer window, blocks 70103067-73127067",
+    captureDate: "2026-12-21",
     exclusions:
       "payees with no Base USDC transfer in the window are not counted; other chains are outside this window",
     artefact: "apps/console/src/lib/payee-cohorts.generated.json",
     derivation: "PAYEE_COHORTS.summary.payees",
     derive: () => PAYEE_COHORTS.summary.payees,
+  },
+  {
+    id: "payer-cadence.scheduled-senders",
+    surface: "402board /market/payees, /p/<payee> and /method — payer cadence class beside every payer count",
+    module: "payer-cadence.ts",
+    value: 197,
+    population: "uniform multi-seller senders on the hourly grid in R756's 266-sender cadence read over the 7-day Base window, blocks 70103067-73127067",
+    captureDate: "2026-12-21",
+    exclusions:
+      "not every payer of every seller; only the 266 uniform multi-seller senders R756 fetched; 69 bursty senders and 29 cohort payees outside the read are stated separately; calls are counted as calls, not independent customers",
+    artefact: "apps/console/src/lib/payer-cadence.generated.json",
+    derivation: "PAYER_CADENCE.summary.scheduledSenders",
+    derive: () => PAYER_CADENCE.summary.scheduledSenders,
   },
   {
     id: "buyer-class.wallets",

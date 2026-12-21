@@ -1,3 +1,4 @@
+import { PAYER_CADENCE, payerCadenceDefinitionsSentence } from "@/lib/payer-cadence";
 import {
   DIRECTORY_INCOME,
   directoryIncomeTotals,
@@ -67,6 +68,10 @@ export function DirectoryIncomeTable() {
         <strong>A payer is a wallet, not a person.</strong> It is the <code>from</code> address on a Base USDC{" "}
         <code>Transfer</code> to the host&apos;s payTo; one wallet can be an agent, a person or a script. The counts
         are addresses, not people.
+      </p>
+      <p className="board-note board-directory-income-payer-definition" data-directory-income-payer-cadence-definition>
+        <strong>Payer cadence class.</strong> {payerCadenceDefinitionsSentence(PAYER_CADENCE)} A scheduled fleet is a
+        machine cadence: its transfers are counted as calls, not as independent customers.
       </p>
       <p className="board-caption" data-directory-income-window>
         Seven days: {data.window.start} → {data.window.end} ({formatCount(data.window.blocks)} Base blocks).{" "}

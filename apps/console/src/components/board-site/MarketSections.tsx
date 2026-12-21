@@ -20,6 +20,13 @@ import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
+  CADENCE_ARTEFACT,
+  PAYER_CADENCE,
+  cadenceForPayee,
+  cadenceClassLabel,
+  payerCadenceSummarySentence,
+} from "@/lib/payer-cadence";
+import {
   COMMITTED_OBSERVATORY_COVERAGE,
   OBSERVATORY_INCOME_SOURCE_SENTENCE,
   OBSERVATORY_UNREAD_CHAINS_LABEL,
@@ -36,6 +43,12 @@ function money(value: number | null): string {
 function count(value: number | null): string {
   if (value === null) return "unknown";
   return value.toLocaleString("en-US");
+}
+
+function payeeCadenceTitle(cls: string): string {
+  return cls === "scheduled-fleet"
+    ? "scheduled fleet: a machine cadence on a fixed hourly interval, equal per-payee counts and one price per payee; calls are counted as calls, not independent customers"
+    : `payer cadence class: ${cls}`;
 }
 
 /** A share of a whole, to one decimal. A missing denominator is "not measured", never 0.0%. */
@@ -193,7 +206,10 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         a chain-complete market total. <strong>Wallets 7d</strong> is a count of distinct payer addresses, not buyers:
         R81 traced ax1&apos;s top payers on-chain: every one sent only to ax1, and none of the top four had
         received any USDC in the 24 hours before that read — pre-funded single-purpose wallets, which is why the
-        column says wallets.
+        column says wallets. <strong>Payer cadence class</strong> is published beside every payee wallet count on the
+        market payee surface and on each payee page: a scheduled fleet is a machine cadence — a fixed hourly interval,
+        equal per-payee counts and one price per payee — and its transfers are counted as calls, not as independent
+        customers. {payerCadenceSummarySentence(PAYER_CADENCE)} Source <span className="font-mono break-words">{CADENCE_ARTEFACT}</span>.
       </p>
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
@@ -289,7 +305,23 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         </span>
       </td>
       <td className="board-num">{count(row.settlements7d)}</td>
-      <td className="board-num">{count(row.payers7d)}</td>
+      <td className="board-num">
+        {count(row.payers7d)}
+        {(() => {
+          const cadence = row.payees.map((payee) => cadenceForPayee(payee)).find((entry) => entry !== null) ?? null;
+          return (
+            <span
+              className="board-dim"
+              style={{ display: "block", fontSize: 10.5 }}
+              data-payer-cadence-class={cadence?.cadenceClass ?? "not-measured"}
+              data-payer-cadence-window={cadence ? `${PAYER_CADENCE.window.label} · ${PAYER_CADENCE.window.fromIso} → ${PAYER_CADENCE.window.toIso}` : undefined}
+              title={cadence ? `${payeeCadenceTitle(cadence.cadenceClass)} — cadence read window ${PAYER_CADENCE.window.fromIso} → ${PAYER_CADENCE.window.toIso}, separate from the observatory wallet window` : "No payee in the cadence read for this host listing; cadence class not measured"}
+            >
+              {cadence ? `cadence: ${cadenceClassLabel(cadence.cadenceClass)}` : "cadence: not in read"}
+            </span>
+          );
+        })()}
+      </td>
       <td className="board-num">{money(row.income7dUsd)}</td>
       <td>
         {row.networks.length === 0 ? (
