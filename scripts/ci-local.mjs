@@ -299,6 +299,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-soak-mesh.mjs",
     /* #498: the census page's figures are derived from the raw rows, not trusted from a JSON copy. */
     "derive-census.mjs",
+    /* #1626: every census payTo host's address must be in the committed payee set; the additions list
+       and the 441 uncovered merged hosts carry probe dates. Static, no network. */
+    "check-census-payee-set.mjs",
     /* #312: /lab renders the follow-through snapshot derived from the dated probe JSON — a hand-edited or
        stale snapshot would print a distribution the evidence does not support. */
     "derive-agent-followthrough.mjs --check",
@@ -521,6 +524,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
      licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
   runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
+  /* #1626: the census payTo/payee-set disagreement guard. */
+  runFast("test scripts/check-census-payee-set", "node", ["--test", "scripts/check-census-payee-set.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
   /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both
