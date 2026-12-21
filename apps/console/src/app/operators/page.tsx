@@ -46,6 +46,7 @@ const EXTERNAL_UNAVAILABLE: Record<"not_configured" | "unreadable", string> = {
  */
 export default async function OperatorsPage() {
   const [result, external] = await Promise.all([listHostedEndpoints(), listExternalEndpoints()]);
+  const readAt = new Date().toISOString();
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -92,7 +93,7 @@ export default async function OperatorsPage() {
                 : `${result.rows.length} hosted endpoint${result.rows.length === 1 ? "" : "s"} registered`}
               {result.source === "file" ? " · read from a local registry file, not the production database" : ""}
             </p>
-            <OperatorsView rows={result.rows} />
+            <OperatorsView rows={result.rows} readAt={readAt} />
           </>
         ) : (
           <p className="mt-6 rounded-lg border border-amber-400/40 p-4 text-sm text-ink/80">{UNAVAILABLE[result.reason]}</p>
@@ -118,7 +119,7 @@ export default async function OperatorsPage() {
                 : `${external.rows.length} external endpoint${external.rows.length === 1 ? "" : "s"} registered`}
               {external.source === "file" ? " · read from a local registry file, not the production database" : ""}
             </p>
-            <ExternalEndpointsView rows={external.rows} />
+            <ExternalEndpointsView rows={external.rows} readAt={readAt} />
           </>
         ) : (
           <p className="mt-6 rounded-lg border border-amber-400/40 p-4 text-sm text-ink/80">
