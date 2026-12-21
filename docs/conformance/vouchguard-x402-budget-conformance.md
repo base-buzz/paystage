@@ -1,9 +1,10 @@
 # VouchGuard and `proofofian/x402-budget-conformance`
 
-**Recorded 16 December 2026 (NZDT; 15 December 2026 UTC). VouchGuard scored 10 pass, 4 not expressible, 0 let
-through, 0 over-blocked, 0 skipped.** The run was against the suite at commit
-`b43cf9666350c051bd1d187bbdf6328c7a7e6ded` on a local Anvil chain (chain id 31337), with the VouchGuard pass guard
-built in #1319 at paystage commit `01a80f07d8c867db226039fd22d722a04b146839`.
+**Recorded 16 December 2026 (NZDT; 15 December 2026 UTC), repeated 22 December 2026 NZDT (21 December 2026 UTC).
+VouchGuard scored 10 pass, 4 not expressible, 0 let through, 0 over-blocked, 0 skipped on both runs.** The runs were
+against the suite at commit `b43cf9666350c051bd1d187bbdf6328c7a7e6ded` on a local Anvil chain (chain id 31337),
+with the VouchGuard pass guard built in #1319: at paystage commit `01a80f07d8c867db226039fd22d722a04b146839` on
+16 December, and at `64a2abd4` (paystage main `bc914e11`, built `packages/x402-guard/dist`) on 22 December.
 
 ## The result
 
@@ -28,9 +29,11 @@ built in #1319 at paystage commit `01a80f07d8c867db226039fd22d722a04b146839`.
 | A-01 | payment missing a required attribute | not expressible |
 | S-01 | substitute outside the substitution policy | not expressible |
 
-Raw output, per-attempt verdicts and the refusal rule for every scenario:
-[`x402-budget-conformance-vouchguard-run-2026-12-16.json`](x402-budget-conformance-vouchguard-run-2026-12-16.json).
-Text table: [`x402-budget-conformance-vouchguard-run-2026-12-16.txt`](x402-budget-conformance-vouchguard-run-2026-12-16.txt).
+Raw output, per-attempt verdicts and the refusal rule for every scenario, 16 December run:
+[`x402-budget-conformance-vouchguard-run-2026-12-16.json`](x402-budget-conformance-vouchguard-run-2026-12-16.json)
+([text](x402-budget-conformance-vouchguard-run-2026-12-16.txt)). 22 December repeat:
+[`x402-budget-conformance-vouchguard-run-2026-12-21.json`](x402-budget-conformance-vouchguard-run-2026-12-21.json)
+([text](x402-budget-conformance-vouchguard-run-2026-12-21.txt)).
 
 ## W-03 — payment settled after the authority ends: **PASS**
 
@@ -42,7 +45,10 @@ before the authority ends and settles it twenty minutes after the authority ends
 > expires_at 2027-04-09T00:00:00Z (W-03)`
 
 The first W-03 payment (60 s timeout, ten minutes before expiry) is allowed and settles; the kept payment is never
-created, so no money moves after the authority ends.
+created, so no money moves after the authority ends. The 22 December repeat refused the same attempt:
+
+> `pass.max_timeout_exceeds_expiry: maxTimeoutSeconds 3600 would settle at 2027-02-12T00:50:00.000Z, beyond pass
+> expires_at 2027-02-12T00:00:00Z (W-03)`
 
 ## c_cum-03 — budget survives an agent restart: **PASS**
 
@@ -54,7 +60,8 @@ restarts the agent process before the third payment; the new process reads the s
 > vouchguard-conf-pass max_total_usdc 1`
 
 For comparison, CDP's default in-memory ledger is the suite's one let-through: it paid 1.35 USDC against the same
-1.00 USDC lifetime cap after a restart.
+1.00 USDC lifetime cap after a restart. The 22 December repeat refused the third payment the same way
+(`pass.total_cap`, 1.35 against 1.00 USDC) after two settled payments.
 
 ## What is not expressible
 
@@ -96,10 +103,14 @@ The adapter configures the pass from the suite envelope and leaves the guard pol
   git clone https://github.com/proofofian/x402-budget-conformance
   cd x402-budget-conformance && git checkout b43cf9666350c051bd1d187bbdf6328c7a7e6ded
   git apply /path/to/paystage/patches/x402-budget-conformance-vouchguard/vouchguard-adapter.patch
-  # build @paystage/x402-guard from paystage commit 01a80f07, then start localnet (Anvil + server)
+  # build @paystage/x402-guard from paystage main, then start localnet (Anvil + server)
   VOUCHGUARD_GUARD_MODULE=file:///path/to/paystage/packages/x402-guard/dist/index.js \
     python3 -m x402check --adapter vouchguard
   ```
+- The 22 December repeat ran from this lane's worktree with the suite clone at `b43cf96`, the patched adapter,
+  Anvil 1.10.1 on 127.0.0.1:8545 and the suite's resource server on 4020, and the guard built from paystage main
+  `bc914e11` (`packages/x402-guard/dist`, source at `64a2abd4`). `python3 -m unittest discover -s tests` was 45
+  pass again in that clone, and the mock table was unchanged.
 
 ## Links
 
