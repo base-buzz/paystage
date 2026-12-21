@@ -102,7 +102,7 @@ test("#1152: a remote carrying our channel tag matches the ledger's published UR
     assert.deepEqual(checkLocalManifests([file], ledger), []);
     manifest.remotes = manifest.remotes.map((remote) => ({ ...remote, url: "https://api.paystage.xyz/other" }));
     writeFileSync(file, JSON.stringify(manifest));
-    assert.ok(checkLocalManifests([file], ledger).some((p) => /is not listed in registry\/mcp-servers\.json/.test(p)));
+    assert.ok(checkLocalManifests([file], ledger).some((p) => /is not listed in docs\/registry\/mcp-servers\.json/.test(p)));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -165,7 +165,7 @@ test("a published entry with remotes passes only when the ledger names the same 
   const wrong = evaluatePublishedServers(entries, {
     servers: { "io.github.base-buzz/x402-payment-safety": remoteDecl("https://elsewhere.example/mcp") },
   });
-  assert.ok(wrong.problems.some((p) => /not listed in registry\/mcp-servers\.json/.test(p)), wrong.problems.join("\n"));
+  assert.ok(wrong.problems.some((p) => /not listed in docs\/registry\/mcp-servers\.json/.test(p)), wrong.problems.join("\n"));
 });
 
 test("the canonical remote entry and the xyz compatibility remote pass, and frozen stdio-only aliases carry a reason", () => {
