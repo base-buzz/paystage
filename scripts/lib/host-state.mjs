@@ -25,6 +25,7 @@
  * guard re-derives every row and count from the same functions.
  */
 import { aggregateHostPayee } from "./atlas-402-record.mjs";
+import { summarizeManifestRecord } from "./manifest-sample-paths.mjs";
 
 export const HOST_LIVENESS_SCHEMA = "paystage-host-liveness-probe/v1";
 export const HOST_LIVENESS_VIEW_SCHEMA = "paystage-host-liveness/v1";
@@ -563,8 +564,13 @@ export function summarizeHostStates(rows) {
   };
 }
 
-/** Build the committed view record from a probe snapshot and the recorded handler probe (#1720). Pure. */
-export function buildHostLiveness(snapshot, handlerProbe = null) {
+/**
+ * Build the committed view record from a probe snapshot, the recorded nine-path handler probe (#1720)
+ * and the recorded manifest-first probe (#1766/R679). Both summaries are derived from their committed
+ * rows, never retyped, and sit beside each other so the census reads nine-path and manifest figures
+ * together. Pure.
+ */
+export function buildHostLiveness(snapshot, handlerProbe = null, manifestProbe = null) {
   if (!snapshot || typeof snapshot !== "object") throw new Error("host-state: snapshot is not an object");
   if (snapshot.schema !== HOST_LIVENESS_SCHEMA) {
     throw new Error(`host-state: snapshot schema is ${JSON.stringify(snapshot.schema)}, expected ${HOST_LIVENESS_SCHEMA}`);
@@ -602,6 +608,7 @@ export function buildHostLiveness(snapshot, handlerProbe = null) {
     probedUrlSentence: PROBED_URL_SENTENCE,
     payeeRule: PAYEE_RECORD_DEFINITION,
     handlerProbe: summarizeHandlerProbe(handlerProbe),
+    manifestProbe: summarizeManifestRecord(manifestProbe),
     sources: snapshot.sources ?? null,
     summary,
     rows,

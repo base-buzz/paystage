@@ -34,6 +34,7 @@ import {
   isSamplePath,
   orderProbes,
   summarizeHandlerRows,
+  summarizeManifestRecord,
 } from "./lib/manifest-sample-paths.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,23 +63,9 @@ eq("the segments", record.segments, SAMPLE_SEGMENTS);
 eq("the conventional paths", record.conventionalPaths, CONVENTIONAL_PATHS);
 if (record.maxCandidates !== MAX_CANDIDATES) fail(`maxCandidates is ${record.maxCandidates}, not ${MAX_CANDIDATES}`);
 
-/** The answer class of one host, with the precedence the published split uses. */
-function answerClass(probes) {
-  const statuses = probes.map((probe) => probe.status);
-  const has5xx = statuses.some((status) => status >= 500 || status === 410);
-  if (has5xx) return "5xx410";
-  if (statuses.includes(200)) return "200";
-  if (statuses.includes(402)) return "402";
-  if (statuses.every((status) => status >= 400 && status < 500 && status !== 410)) return "only4xx";
-  return "other";
-}
-
-const probed = rows.filter((row) => Array.isArray(row.probes) && row.probes.length > 0);
-const candidateHosts = rows.filter((row) => Array.isArray(row.candidates) && row.candidates.length > 0);
-const manifestPaths = rows.reduce((n, row) => n + (row.probes ?? []).filter((probe) => probe.source === "manifest").length, 0);
-
-/** #1766's figures, as the row and the findings state them. */
+/** #1766's figures, re-derived from the committed rows by the same function the census summary uses. */
 const FIGURES = {
+  ...summarizeManifestRecord(record),
   hosts: 4671,
   advertisingAHost: 928,
   manifestPathsProbed: 1864,
@@ -94,6 +81,10 @@ const FIGURES = {
   nineOnly: 32,
   neither: 90,
 };
+const derived = summarizeManifestRecord(record);
+const probed = rows.filter((row) => Array.isArray(row.probes) && row.probes.length > 0);
+const candidateHosts = rows.filter((row) => Array.isArray(row.candidates) && row.candidates.length > 0);
+const manifestPaths = derived.manifestPathsProbed;
 
 eq("advertising hosts (probed)", probed.length, FIGURES.advertisingAHost);
 eq("manifest paths probed", manifestPaths, FIGURES.manifestPathsProbed);
@@ -102,48 +93,23 @@ if (candidateHosts.length + 1 !== probed.length) {
   fail(`${candidateHosts.length} hosts with candidates beside ${probed.length} probed hosts`);
 }
 
-const split = { "200": 0, "402": 0, only4xx: 0, "5xx410": 0, other: 0 };
-for (const row of probed) split[answerClass(row.probes)] += 1;
-eq("answered 200", split["200"], FIGURES.answered200);
-eq("answered 402", split["402"], FIGURES.answered402);
-eq("only 4xx/405", split.only4xx, FIGURES.only4xx);
-eq("5xx/410", split["5xx410"], FIGURES.broken5xx410);
-eq("other", split.other, 1);
+eq("answered 200", derived.answered200, FIGURES.answered200);
+eq("answered 402", derived.answered402, FIGURES.answered402);
+eq("only 4xx/405", derived.only4xx, FIGURES.only4xx);
+eq("5xx/410", derived.broken5xx410, FIGURES.broken5xx410);
+eq("other", derived.noAnswer, 1);
 
-// The re-probe of the 7: strict needs paid 402, the sample still 5xx/410 and a 404 control path.
-const reProbed = rows.filter((row) => row.reprobe);
-eq("re-probed hosts", reProbed.length, FIGURES.broken5xx410);
-const strict = reProbed.filter((row) => {
-  const paid = (row.reprobe.paid ?? []).map((p) => p.status);
-  const sample = (row.reprobe.samples ?? []).map((s) => s.status);
-  return paid.includes(402) && sample.some((status) => status >= 500 || status === 410) && row.reprobe.control === 404;
-});
-eq("strict at re-probe", strict.length, FIGURES.strictAtReprobe);
-const r657Strict = new Set(record.r657?.strict ?? []);
-eq("R657 strict hosts", r657Strict.size, FIGURES.nineStrict);
-eq("overlap with the nine's strict set", strict.filter((row) => r657Strict.has(row.host)).length, FIGURES.overlapWithNine);
-
-// The manifest-only split: a host answers when a probe status is real and not 400/404.
-const answers = (statuses) => Object.values(statuses ?? {}).some((status) => status && ![400, 404].includes(status));
-const split9 = { both: 0, manifestOnly: 0, nineOnly: 0, neither: 0 };
-const manifestOnlyByStatus = {};
-for (const row of rows.filter((r) => r.nine)) {
-  const manifest = row.probes.some((probe) => probe.status && ![400, 404].includes(probe.status));
-  const nine = answers(row.nine);
-  if (manifest && nine) split9.both += 1;
-  else if (manifest) {
-    split9.manifestOnly += 1;
-    const statuses = row.probes.map((probe) => probe.status).filter((status) => status && ![400, 404].includes(status));
-    const key = statuses.includes(200) ? "200" : statuses.includes(402) ? "402" : statuses.every((s) => s === 405) ? "405" : "other";
-    manifestOnlyByStatus[key] = (manifestOnlyByStatus[key] ?? 0) + 1;
-  } else if (nine) split9.nineOnly += 1;
-  else split9.neither += 1;
-}
-eq("on both", split9.both, FIGURES.both);
-eq("manifest only", split9.manifestOnly, FIGURES.manifestOnly);
-eq("nine only", split9.nineOnly, FIGURES.nineOnly);
-eq("neither", split9.neither, FIGURES.neither);
-eq("manifest-only answers by status", manifestOnlyByStatus, { "200": 383, "402": 73, "405": 38, other: 12 });
+// The re-probe of the 7 and the manifest-only split, from the same derivation the summary carries.
+eq("re-probed hosts", rows.filter((row) => row.reprobe).length, FIGURES.broken5xx410);
+eq("strict at re-probe", derived.strictAtReprobe, FIGURES.strictAtReprobe);
+eq("no longer challenge-live at re-probe", derived.notChallengeLiveAtReprobe, 1);
+eq("R657 strict hosts", derived.ninePathStrict, FIGURES.nineStrict);
+eq("overlap with the nine's strict set", derived.overlapWithNine, FIGURES.overlapWithNine);
+eq("on both", derived.both, FIGURES.both);
+eq("manifest only", derived.manifestOnly, FIGURES.manifestOnly);
+eq("nine only", derived.nineOnly, FIGURES.nineOnly);
+eq("neither", derived.neither, FIGURES.neither);
+eq("manifest-only answers by status", derived.manifestOnlyByStatus, { "200": 383, "402": 73, "405": 38, other: 12 });
 
 // The reader's fixtures: the manifest is read first, and a broken handler is told apart from a healthy one.
 eq("manifest candidates", candidatesFromManifest("manifest", JSON.stringify({ resources: [{ url: "/api/v1/sandbox/exec" }, { url: "/paid/thing" }] })), [

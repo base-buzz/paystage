@@ -141,6 +141,54 @@
       }
     ]
   },
+  "manifestProbe": {
+    "id": "R679",
+    "at": "2026-12-20T09:33:49.925Z",
+    "readAt": "2026-12-20",
+    "population": 4671,
+    "segments": [
+      "try",
+      "sample",
+      "demo",
+      "sandbox",
+      "free",
+      "playground",
+      "trial"
+    ],
+    "conventionalPaths": [
+      "/try",
+      "/api/try",
+      "/api/try/status",
+      "/sample",
+      "/v1/sample",
+      "/v1/try",
+      "/sandbox",
+      "/v1/sandbox",
+      "/demo"
+    ],
+    "maxCandidates": 4,
+    "hostsAdvertising": 928,
+    "manifestPathsProbed": 1864,
+    "answered200": 645,
+    "answered402": 85,
+    "only4xx": 190,
+    "broken5xx410": 7,
+    "noAnswer": 1,
+    "strictAtReprobe": 6,
+    "notChallengeLiveAtReprobe": 1,
+    "ninePathStrict": 5,
+    "overlapWithNine": 0,
+    "manifestOnly": 506,
+    "both": 300,
+    "nineOnly": 32,
+    "neither": 90,
+    "manifestOnlyByStatus": {
+      "200": 383,
+      "402": 73,
+      "405": 38,
+      "other": 12
+    }
+  },
   "sources": {
     "rootAndDiscovery": {
       "file": "ops/docs/state/root-dead-recovery-2026-12-16.json",

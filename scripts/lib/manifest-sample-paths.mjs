@@ -227,6 +227,83 @@ export function classifyHandler({ host = "", paid = null, probes = [], control =
   };
 }
 
+/** The answer class of one host, with the precedence the published split uses: 5xx/410, then 200, then 402, then only 4xx. */
+export function answerClass(probes) {
+  const statuses = (Array.isArray(probes) ? probes : []).map((probe) => probe.status);
+  if (statuses.some((status) => status >= 500 || status === 410)) return "5xx410";
+  if (statuses.includes(200)) return "200";
+  if (statuses.includes(402)) return "402";
+  if (statuses.every((status) => status >= 400 && status < 500 && status !== 410)) return "only4xx";
+  return "other";
+}
+
+/**
+ * Re-derive the R679 census figures from its committed per-host rows, so the recorded census summary
+ * and the guard both read one derivation instead of retyping a number. `record` is
+ * docs/state/manifest-sample-2026-12-20.json.
+ */
+export function summarizeManifestRecord(record) {
+  const rows = Array.isArray(record?.rows) ? record.rows : [];
+  const probed = rows.filter((row) => Array.isArray(row.probes) && row.probes.length > 0);
+  const manifestPathsProbed = rows.reduce(
+    (n, row) => n + (row.probes ?? []).filter((probe) => probe.source === "manifest").length,
+    0,
+  );
+  const split = { "200": 0, "402": 0, only4xx: 0, "5xx410": 0, other: 0 };
+  for (const row of probed) split[answerClass(row.probes)] += 1;
+
+  const reProbed = rows.filter((row) => row.reprobe);
+  const strict = reProbed.filter((row) => {
+    const paid = (row.reprobe.paid ?? []).map((p) => p.status);
+    const sample = (row.reprobe.samples ?? []).map((s) => s.status);
+    return paid.includes(402) && sample.some((status) => status >= 500 || status === 410) && row.reprobe.control === 404;
+  });
+  const nineStrict = Array.isArray(record?.r657?.strict) ? record.r657.strict : [];
+  const nineStrictSet = new Set(nineStrict);
+
+  const answers = (statuses) => Object.values(statuses ?? {}).some((status) => status && ![400, 404].includes(status));
+  const split9 = { both: 0, manifestOnly: 0, nineOnly: 0, neither: 0 };
+  const manifestOnlyByStatus = {};
+  for (const row of rows.filter((r) => r.nine)) {
+    const manifest = (row.probes ?? []).some((probe) => probe.status && ![400, 404].includes(probe.status));
+    const nine = answers(row.nine);
+    if (manifest && nine) split9.both += 1;
+    else if (manifest) {
+      split9.manifestOnly += 1;
+      const statuses = (row.probes ?? []).map((probe) => probe.status).filter((status) => status && ![400, 404].includes(status));
+      const key = statuses.includes(200) ? "200" : statuses.includes(402) ? "402" : statuses.every((s) => s === 405) ? "405" : "other";
+      manifestOnlyByStatus[key] = (manifestOnlyByStatus[key] ?? 0) + 1;
+    } else if (nine) split9.nineOnly += 1;
+    else split9.neither += 1;
+  }
+
+  return {
+    id: "R679",
+    at: record?.at ?? null,
+    readAt: record?.readAt ?? null,
+    population: Number(record?.population ?? 0),
+    segments: Array.isArray(record?.segments) ? record.segments : [],
+    conventionalPaths: Array.isArray(record?.conventionalPaths) ? record.conventionalPaths : [],
+    maxCandidates: Number(record?.maxCandidates ?? MAX_CANDIDATES),
+    hostsAdvertising: probed.length,
+    manifestPathsProbed,
+    answered200: split["200"],
+    answered402: split["402"],
+    only4xx: split.only4xx,
+    broken5xx410: split["5xx410"],
+    noAnswer: split.other,
+    strictAtReprobe: strict.length,
+    notChallengeLiveAtReprobe: reProbed.length - strict.length,
+    ninePathStrict: nineStrict.length,
+    overlapWithNine: strict.filter((row) => nineStrictSet.has(row.host)).length,
+    manifestOnly: split9.manifestOnly,
+    both: split9.both,
+    nineOnly: split9.nineOnly,
+    neither: split9.neither,
+    manifestOnlyByStatus,
+  };
+}
+
 /** The sentence the board and the report print for a handler state. */
 export const HANDLER_STATE_DEFINITIONS = Object.freeze({
   strict:

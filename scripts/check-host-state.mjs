@@ -37,6 +37,7 @@ import {
   summarizeHandlerProbe,
 } from "./lib/host-state.mjs";
 import { assertHostPayeeRecord } from "./lib/atlas-402-record.mjs";
+import { summarizeManifestRecord } from "./lib/manifest-sample-paths.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -68,6 +69,7 @@ export function loadHostStateSite(root = ROOT) {
     fixture: parse("scripts/fixtures/host-state.json"),
     snapshot: snapshotPath ? parse(snapshotRelative) : null,
     handlerProbe: parse("docs/state/r657-handler-live-2026-12-19.json"),
+    manifestProbe: parse("docs/state/manifest-sample-2026-12-20.json"),
     censusSweep: parse("docs/state/host-sweep-2026-12-19.json"),
     generated: parse("apps/console/src/lib/host-liveness.generated.json"),
     pageSource: read("apps/console/src/app/board-site/liveness/page.tsx"),
@@ -82,7 +84,7 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-  const { fixture, snapshot, handlerProbe, censusSweep, generated, pageSource, libSource, inventory, config } = site;
+  const { fixture, snapshot, handlerProbe, manifestProbe, censusSweep, generated, pageSource, libSource, inventory, config } = site;
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
@@ -255,6 +257,33 @@ export function evaluateHostState(site) {
     }
   }
 
+  // 1c. The manifest-first probe (#1766/R679) is recorded, and its figures sit in the same summary
+  // as R657's nine-path ones: the 12-20 census, re-derived from the committed per-host rows.
+  if (!manifestProbe) {
+    fail("the recorded manifest-first probe docs/state/manifest-sample-2026-12-20.json is missing or unreadable");
+  } else {
+    const manifestSummary = summarizeManifestRecord(manifestProbe);
+    const expected = {
+      hostsAdvertising: 928,
+      manifestPathsProbed: 1864,
+      broken5xx410: 7,
+      strictAtReprobe: 6,
+      ninePathStrict: 5,
+      overlapWithNine: 0,
+      manifestOnly: 506,
+    };
+    for (const [key, value] of Object.entries(expected)) {
+      if (manifestSummary[key] !== value) fail(`the manifest-first probe re-derives ${key}=${manifestSummary[key]}, expected ${value}`);
+    }
+    if (manifestSummary.population !== 4671) fail(`the manifest-first probe covers ${manifestSummary.population} hosts, expected 4,671`);
+    if (generated?.manifestProbe?.strictAtReprobe !== manifestSummary.strictAtReprobe) {
+      fail("the generated view does not carry the manifest-first probe's strict count");
+    }
+    if (generated?.handlerProbe?.counts?.strict !== manifestSummary.ninePathStrict) {
+      fail("the generated view's nine-path strict count disagrees with the manifest record's R657 set");
+    }
+  }
+
   // 2. The committed snapshot re-derives the generated view, and every row obeys the classifier rule.
   if (!snapshot) {
     fail("no host-liveness snapshot in data/host-liveness/");
@@ -267,7 +296,7 @@ export function evaluateHostState(site) {
   } else {
     let derived = null;
     try {
-      derived = buildHostLiveness(snapshot, handlerProbe);
+      derived = buildHostLiveness(snapshot, handlerProbe, manifestProbe);
     } catch (error) {
       fail(`the snapshot does not build a view — ${error instanceof Error ? error.message : String(error)}`);
     }

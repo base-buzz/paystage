@@ -49,6 +49,36 @@ export interface HandlerProbeSummary {
   hostWide: HandlerProbeEntry[];
 }
 
+/**
+ * The recorded manifest-first probe (#1766, R679): the nine conventional paths are a guess, so each
+ * host's own manifest was read first. Its figures sit beside R657's nine-path ones in the same view.
+ */
+export interface ManifestProbeSummary {
+  id: string | null;
+  at: string | null;
+  readAt: string | null;
+  population: number;
+  segments: string[];
+  conventionalPaths: string[];
+  maxCandidates: number;
+  hostsAdvertising: number;
+  manifestPathsProbed: number;
+  answered200: number;
+  answered402: number;
+  only4xx: number;
+  broken5xx410: number;
+  noAnswer: number;
+  strictAtReprobe: number;
+  notChallengeLiveAtReprobe: number;
+  ninePathStrict: number;
+  overlapWithNine: number;
+  manifestOnly: number;
+  both: number;
+  nineOnly: number;
+  neither: number;
+  manifestOnlyByStatus: Record<string, number>;
+}
+
 export interface HostLivenessRow {
   host: string;
   rootStatus: number | null;
@@ -116,6 +146,7 @@ export interface HostLivenessRecord {
   probedUrlSentence: string;
   payeeRule: string;
   handlerProbe: HandlerProbeSummary | null;
+  manifestProbe: ManifestProbeSummary | null;
   sources: Record<string, unknown> | null;
   summary: HostLivenessSummary;
   rows: HostLivenessRow[];
@@ -188,7 +219,29 @@ export function handlerProbeSentence(record: HostLivenessRecord = HOST_LIVENESS)
     `${n(probe.counts.strict)} were strict challenge-live · handler-broken (paid route 402, sample 5xx/410, control 404) and ` +
     `${n(probe.counts.hostWide)} were whole-host broken (root or control also 5xx); ` +
     `${n(probe.counts.notLive)} no longer answered 402 on the paid route and ${n(probe.counts.recovered)} recovered. ` +
-    `Live means the 402 challenge answered, not the handler.`
+    `Live means the 402 challenge answered, not the handler. ` +
+    manifestProbeSentence(record)
+  );
+}
+
+/**
+ * R679's half of the same census (#1766): each host's manifest was read before the nine were guessed,
+ * so the figures sit beside R657's rather than replacing them.
+ */
+export function manifestProbeSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const probe = record.manifestProbe;
+  if (!probe) return "";
+  const n = formatLivenessCount;
+  return (
+    `Manifest-first probe (${probe.id ?? "R679"}, read ${probe.readAt ?? probe.at ?? "undated"}) on the same ` +
+    `${n(probe.population)}-host population: ${n(probe.hostsAdvertising)} hosts advertised a free/sample path in ` +
+    `/.well-known/x402, llms.txt or openapi.json, and ${n(probe.manifestPathsProbed)} such paths were probed ` +
+    `(at most ${probe.maxCandidates} per host). ${n(probe.broken5xx410)} answered 5xx/410; at re-probe ` +
+    `${n(probe.strictAtReprobe)} were strict challenge-live · handler-broken and ${n(probe.notChallengeLiveAtReprobe)} ` +
+    `no longer answered 402, overlapping the nine-path strict set by ${n(probe.overlapWithNine)} of its ` +
+    `${n(probe.ninePathStrict)}. ${n(probe.manifestOnly)} of the ${n(probe.hostsAdvertising)} answered on a manifest ` +
+    `path and on none of the nine (${n(probe.both)} on both, ${n(probe.nineOnly)} only on the nine, ` +
+    `${n(probe.neither)} on neither).`
   );
 }
 

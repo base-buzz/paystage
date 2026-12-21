@@ -11,6 +11,7 @@ import {
   handlerProbeSentence,
   livenessSummarySentence,
   liveResourceSentence,
+  manifestProbeSentence,
   probeDateLine,
   probedUrlSentence,
   rowsInState,
@@ -251,6 +252,30 @@ export default function LivenessPage() {
               </ul>
             </div>
           ))}
+        </section>
+      ) : null}
+
+      {record.manifestProbe ? (
+        <section className="bs-section" id="manifest-probe" aria-labelledby="manifest-probe-heading" data-manifest-probe>
+          <h2 id="manifest-probe-heading">
+            Manifest-first probe · {formatLivenessCount(record.manifestProbe.manifestOnly)} hosts answer only where the
+            manifest pointed
+          </h2>
+          <p className="bs-prose">{manifestProbeSentence(record)}</p>
+          <dl className="bs-liveness-states">
+            {[
+              ["Hosts advertising a free/sample path", record.manifestProbe.hostsAdvertising],
+              ["Manifest paths probed", record.manifestProbe.manifestPathsProbed],
+              ["Answered 5xx/410", record.manifestProbe.broken5xx410],
+              ["Strict at re-probe", record.manifestProbe.strictAtReprobe],
+              ["Answer on the manifest path, none of the nine", record.manifestProbe.manifestOnly],
+            ].map(([label, value]) => (
+              <div key={String(label)}>
+                <dt>{label}</dt>
+                <dd>{formatLivenessCount(Number(value))}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       ) : null}
 

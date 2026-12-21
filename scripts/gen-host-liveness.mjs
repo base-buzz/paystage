@@ -5,8 +5,9 @@
  *   node scripts/gen-host-liveness.mjs            # read the newest data/host-liveness/<date>.json and write the view
  *   node scripts/gen-host-liveness.mjs --check    # offline: fail when the committed view disagrees with the snapshot
  *
- * The classifier lives in scripts/lib/host-state.mjs; this script reads the snapshot, reads the recorded
- * census handler probe (#1720, docs/state/r657-handler-live-2026-12-19.json), classifies every host,
+ * The classifier lives in scripts/lib/host-state.mjs; this script reads the snapshot, the recorded
+ * census handler probe (#1720, docs/state/r657-handler-live-2026-12-19.json) and the recorded
+ * manifest-first probe (#1766/R679, docs/state/manifest-sample-2026-12-20.json), classifies every host,
  * annotates the handler sub-state on live rows, sorts the rows and writes
  * apps/console/src/lib/host-liveness.generated.json.
  * Exit 0 written/in step · 1 drift · 2 an input is unreadable.
@@ -37,6 +38,9 @@ const SNAPSHOT = resolve(flag("--snapshot") ?? newestSnapshot() ?? join(dir, "20
 const HANDLER_PROBE = resolve(
   flag("--handler-probe") ?? join(ROOT, "docs/state/r657-handler-live-2026-12-19.json"),
 );
+const MANIFEST_PROBE = resolve(
+  flag("--manifest-probe") ?? join(ROOT, "docs/state/manifest-sample-2026-12-20.json"),
+);
 const OUT = resolve(flag("--out") ?? join(ROOT, "apps/console/src/lib/host-liveness.generated.json"));
 
 const fail = (code, message) => {
@@ -58,9 +62,16 @@ try {
 } catch (error) {
   fail(2, `cannot parse ${HANDLER_PROBE}: ${error instanceof Error ? error.message : String(error)}`);
 }
+if (!existsSync(MANIFEST_PROBE)) fail(2, `no recorded manifest probe at ${MANIFEST_PROBE}`);
+let manifestProbe;
+try {
+  manifestProbe = JSON.parse(readFileSync(MANIFEST_PROBE, "utf8"));
+} catch (error) {
+  fail(2, `cannot parse ${MANIFEST_PROBE}: ${error instanceof Error ? error.message : String(error)}`);
+}
 let view;
 try {
-  view = buildHostLiveness(snapshot, handlerProbe);
+  view = buildHostLiveness(snapshot, handlerProbe, manifestProbe);
 } catch (error) {
   fail(2, error instanceof Error ? error.message : String(error));
 }
