@@ -82,3 +82,31 @@ sign-in.
 
 added: none — the remaining work (a signed-in Kiro session) is this row's own done-when, and it is blocked on the operator's Kiro sign-in, not on new code.
 not added: a row for the PermissionRequest adapter productisation — #1730/#1702 cover the Kiro hook file and adapter; the second-deny question is recorded here as unproven.
+
+## Re-run 2026-12-21 NZDT: no Kiro credential still, hook runner re-confirmed
+
+Same conclusion after a fresh attempt on the requeued row. No Kiro account exists on this host:
+`~/.kiro` absent, `KIRO_API_KEY` unset, the vault has no Kiro/Builder-ID/Identity-Center key
+(58 names checked), and no browser container is reachable from this session (`browser` does not
+resolve; `curl http://browser:9223` and `http://browser:6090` both fail with exit 6). The CLI's
+device-flow login was started (`kiro-cli login --use-device-flow --license free` printed a
+`https://view.awsapps.com/start/#/device?user_code=…` code) and left at the wall, since completing it
+needs a human with a Kiro account. Mock/test knobs (`KIRO_TEST_MODE`, `KIRO_MOCK_CHAT_RESPONSE`,
+`KIRO_KAS_ENDPOINT`, V2 engine, legacy UI) did not produce a model turn: the CLI refuses with
+`SignInRequiredError`, and a dummy key stops at `ModelRegistryAccessDeniedError` (HTTP 403
+"bearer token … is invalid") before any tool call.
+
+Re-confirmed today with the same 3.13.0 binary:
+- `_kiro/hooks/list` returns `#hook-0` PreToolUse and `#hook-1` PermissionRequest;
+- `_kiro/hooks/triggerHook` on `cast send` and on `mcp_paystage_sign`: runner status `completed`,
+  `result.exitCode: 2`, output = the deny JSON plus `[stderr] PayStage guard: …`, trigger
+  `{"success":false,"code":"execution_error"}`;
+- `PermissionRequest` hook on the mcp-sign event: exit 0 with
+  `{"hookSpecificOutput":{"decision":{"behavior":"deny","message":"PayStage guard (PermissionRequest): …"}}}`,
+  trigger `{"success":true}`.
+Transcripts: `artefacts/kiro/hooktrigger-{cast-send,mcp-sign,permission}-2026-12-21.log`.
+
+**PermissionRequest second deny point: yes on the documented contract, no observed second deny in a
+real approval flow** (a PreToolUse deny means the call never reaches the prompt, so the docs say
+PermissionRequest does not run for it). The live chat block and the Hook card in a chat turn remain
+unproven and need the operator's Kiro sign-in.
