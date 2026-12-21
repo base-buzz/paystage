@@ -328,23 +328,39 @@ describe("the safety findings are re-derived from the committed captures", () =>
     expect(html).toContain("14.6%");
   });
 
-  it("prints the deny-list coverage against both the catalogue and the payee collection", () => {
+  it("prints the deny-list coverage against the catalogue, the historical collection and the current collection", () => {
     const deny = BEFORE_PAYLOAD.safety.denyListCoverage;
     const collection = deny.payeeCollection!;
+    const current = deny.currentCollection!;
     const committed = JSON.parse(
       readFileSync(new URL("../../../docs/state/payee-collection.json", import.meta.url), "utf8"),
-    ) as { computed_at: string; payees: unknown[] };
-    expect(committed.payees).toHaveLength(2570);
-    expect(collection.payees).toBe(committed.payees.length);
-    expect(collection.computedAt).toBe(committed.computed_at);
-    expect(collection.sourceFile).toBe("docs/state/payee-collection.json");
+    ) as { computed_at: string; payees: unknown[]; counts: { total: number; evm: number; non_evm: number } };
+    // The 2026-12-16 collection is historical; the committed file has been re-derived since.
+    expect(collection.payees).toBe(2570);
+    expect(collection.computedAt).toBe("2026-12-16T13:55:25.702Z");
     expect(collection.coveragePercent).toBeCloseTo((deny.uniqueAddresses / collection.payees) * 100, 10);
     expect(collection.coveragePercent.toFixed(2)).toBe("8.95");
+    // The current collection must match the committed bytes, not a remembered number.
+    expect(committed.payees).toHaveLength(2997);
+    expect(current.payees).toBe(committed.payees.length);
+    expect(current.payees).toBe(committed.counts.total);
+    expect(current.evm).toBe(committed.counts.evm);
+    expect(current.nonEvm).toBe(committed.counts.non_evm);
+    expect(current.computedAt).toBe(committed.computed_at);
+    expect(current.sourceFile).toBe("docs/state/payee-collection.json");
+    expect(current.coveragePercent).toBeCloseTo((deny.uniqueAddresses / current.payees) * 100, 10);
+    expect(current.coveragePercent.toFixed(2)).toBe("7.67");
     expect(attribute(html, "data-observatory-rows")).toBe("2026-12-19:2026-12-16");
     expect(html).toContain("2,570 payees");
     expect(html).toContain("8.95%");
+    expect(html).toContain("2,997 payees");
+    expect(html).toContain("7.67%");
     expect(html).toContain("2026-12-05");
     expect(html).toContain("2026-12-16");
+    expect(html).toContain("2026-12-18");
+    expect(html).toContain("not today&#x27;s count");
+    expect(attribute(html, "data-deny-current-payees")).toBe("2997");
+    expect(attribute(html, "data-deny-current-coverage")).toBe("7.67%");
   });
 
   it("matches the checked-sellers probe record on /lists", () => {
@@ -414,6 +430,18 @@ describe("the guard refuses a record that would misreport the position", () => {
     wrong.safety.denyListCoverage.payeeCollection!.coveragePercent = 14.6;
     expect(beforePayloadProblems(wrong).join(" ")).toMatch(
       /payee-collection coverage does not divide the unique addresses/,
+    );
+
+    const missingCurrent = doctored();
+    delete missingCurrent.safety.denyListCoverage.currentCollection;
+    expect(beforePayloadProblems(missingCurrent).join(" ")).toMatch(
+      /carries no current payee-collection denominator/,
+    );
+
+    const wrongCurrent = doctored();
+    wrongCurrent.safety.denyListCoverage.currentCollection!.coveragePercent = 8.95;
+    expect(beforePayloadProblems(wrongCurrent).join(" ")).toMatch(
+      /current payee-collection coverage does not divide the unique addresses/,
     );
   });
 

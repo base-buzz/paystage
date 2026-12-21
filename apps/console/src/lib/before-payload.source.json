@@ -435,7 +435,17 @@
         "sourceFile": "docs/state/payee-collection.json",
         "computedAt": "2026-12-16T13:55:25.702Z",
         "payees": 2570,
-        "coveragePercent": 8.949416342412452
+        "coveragePercent": 8.949416342412452,
+        "note": "Historical 2026-12-16 collection (2,570 clean-pass payees), retained with its date. The committed payee-collection.json has since been re-derived; use currentCollection for today's denominator."
+      },
+      "currentCollection": {
+        "sourceFile": "docs/state/payee-collection.json",
+        "computedAt": "2026-12-18T17:34:28.089Z",
+        "row": 1626,
+        "payees": 2997,
+        "evm": 2844,
+        "nonEvm": 153,
+        "coveragePercent": 7.674341007674341
       }
     },
     "checkedSellers": {

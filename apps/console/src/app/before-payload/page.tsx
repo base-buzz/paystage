@@ -19,7 +19,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "x402 before Payload North America 2027 — a dated measurement",
   description:
-    "A dated market and safety record published 2026-12-19 before x402 {payload} North America 2027 (February 8–9, 2027, San Francisco): x402stats' 30-day raw and organic volume beside our 7-day counted income with its developers.ethos.network caveat, the 2026-12-16/17 operator, map-coverage, parity and facilitator findings, and deny-list coverage against both the catalogue and the payee collection — with sources, methods and no travel spend.",
+    "A dated market and safety record published 2026-12-19 before x402 {payload} North America 2027 (February 8–9, 2027, San Francisco): x402stats' 30-day raw and organic volume beside our 7-day counted income with its developers.ethos.network caveat, the 2026-12-16/17 operator, map-coverage, parity and facilitator findings, and deny-list coverage against the 2026-12-05 catalogue, the historical 2026-12-16 payee collection and the current payee collection — with sources, methods and no travel spend.",
   alternates: { canonical: "/before-payload" },
   robots: { index: true, follow: true },
 };
@@ -41,7 +41,7 @@ const SOURCE_FILE_URL =
  * The page types no figure. Both market readings are derived from `before-payload.source.json`, which carries
  * the 2026-12-19 x402stats snapshot fields and the verbatim 2026-12-19 `market-series.jsonl` row beside the
  * 2026-12-16 row, the `developers.ethos.network` counted-income caveat, the four 2026-12-16/17 findings, and
- * the deny-list coverage against both the 2026-12-05 catalogue and the 2026-12-16 payee collection. The
+ * the deny-list coverage against the 2026-12-05 catalogue, the historical 2026-12-16 payee collection and the current collection. The
  * safety figures come from the same record and are re-derived against `lists.generated.ts`,
  * `checked-sellers.generated.json` and `docs/state/payee-collection.json` in the test. Every number carries
  * its window, population, date and field names so a reader can check it; the travel line is explicit and
@@ -83,6 +83,8 @@ export default function BeforePayloadPage() {
   const denyCoverageLabel = oneDecimalPercent(deny.coveragePercent);
   const collection = deny.payeeCollection;
   const collectionCoverageLabel = collection ? twoDecimalPercent(collection.coveragePercent) : "n/a";
+  const currentCollection = deny.currentCollection;
+  const currentCollectionCoverageLabel = currentCollection ? twoDecimalPercent(currentCollection.coveragePercent) : "n/a";
   const xsSnapshot = BEFORE_PAYLOAD.x402stats.snapshot;
   const row = BEFORE_PAYLOAD.observatory.row;
   const excluded = row.excludedProviders[0];
@@ -661,8 +663,19 @@ export default function BeforePayloadPage() {
             <strong>{collection ? count(collection.payees) : "n/a"} payees</strong> in the payee collection computed{" "}
             <time dateTime={collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}>
               {collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}
+            </time>
+            , and <strong data-deny-current-coverage={currentCollectionCoverageLabel}>
+              {currentCollectionCoverageLabel}
+            </strong>{" "}
+            of the <strong data-deny-current-payees={currentCollection?.payees ?? ""}>
+              {currentCollection ? count(currentCollection.payees) : "n/a"} payees
+            </strong>{" "}
+            in the current payee collection computed{" "}
+            <time dateTime={currentCollection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}>
+              {currentCollection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}
             </time>{" "}
-            — a different, larger denominator lowers the percentage. A zero-flagged result means only that no payee
+            — a different, larger denominator lowers the percentage. The 2,570 figure is the historical 2026-12-16
+            collection, not today&apos;s count. A zero-flagged result means only that no payee
             matched those addresses. See <Link href="/lists">/lists</Link> (catalogue coverage from{" "}
             <code>{deny.sourceFile}</code>, generated <time dateTime={deny.generatedAt}>{deny.generatedAt}</time>;
             payee collection <code>{collection?.sourceFile ?? "docs/state/payee-collection.json"}</code>).
@@ -781,7 +794,7 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Deny-list coverage, both denominators</td>
+              <td>Deny-list coverage, all three denominators</td>
               <td>
                 <Link href="/lists">paystage.xyz/lists</Link> · <code>{deny.sourceFile}</code> ·{" "}
                 <code>{collection?.sourceFile ?? "docs/state/payee-collection.json"}</code>

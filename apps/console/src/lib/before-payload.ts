@@ -5,8 +5,8 @@
  * a reader can check from committed files, and the four 2026-12-16/17 findings that passed the R496 claim
  * audit. After #1680 the observatory carries its 2026-12-19 row beside the 2026-12-16 row, the counted
  * income carries the `developers.ethos.network` caveat (39.9% of the 12-19 total; 39.6% of 12-16), and
- * the deny-list coverage is printed against both the 2026-12-05 catalogue (230/1,573 = 14.6%) and the
- * 2026-12-16 payee collection (230/2,570 = 8.95%). The page derives every displayed figure from
+ * the deny-list coverage is printed against the 2026-12-05 catalogue (230/1,573 = 14.6%), the historical
+ * 2026-12-16 payee collection (230/2,570 = 8.95%) and the current collection (230/2,997 = 7.67%). The page derives every displayed figure from
  * `before-payload.source.json`; nothing is typed into the JSX.
  *
  * x402stats' unfiltered top-10 share (a raw-wallet share that includes facilitator settlement flow, not a
@@ -302,6 +302,16 @@ export interface BeforePayloadSource {
         computedAt: string;
         payees: number;
         coveragePercent: number;
+        note?: string;
+      };
+      currentCollection?: {
+        sourceFile: string;
+        computedAt: string;
+        row?: number;
+        payees: number;
+        evm?: number;
+        nonEvm?: number;
+        coveragePercent: number;
       };
     };
     checkedSellers: {
@@ -489,7 +499,7 @@ function isIsoDateTime(value: unknown): value is string {
  * observation must carry its date beside its previous row, the two windows must be stated, the outlier must
  * still be excluded (counted never equals naive), the counted income must carry the `developers.ethos.network`
  * caveat with its without-it total and average-versus-list-price argument, the deny-list coverage must
- * carry both the catalogue and payee-collection denominators, the 12-16/17 findings must add up to their
+ * carry the catalogue, historical and current payee-collection denominators, the 12-16/17 findings must add up to their
  * own denominators, and the dropped claims must not be presented as seller or trend claims.
  */
 export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLOAD): string[] {
@@ -799,6 +809,30 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
     }
     if (!(collection.coveragePercent < deny.coveragePercent)) {
       problems.push("safety payee-collection coverage is not below the older catalogue coverage");
+    }
+  }
+  // #1680 follow-up — the committed collection has grown since 2026-12-16; the page must state the
+  // coverage against the current denominator too, never present the historical 2,570 as today's count.
+  const current = deny.currentCollection;
+  if (!current) {
+    problems.push("safety deny-list coverage carries no current payee-collection denominator");
+  } else {
+    if (!(current.payees > 0)) problems.push("safety current payee-collection denominator is not positive");
+    if (!isIsoDateTime(current.computedAt)) problems.push("safety current payee collection has no computed timestamp");
+    if (current.payees > 0) {
+      const currentCoverage = percentOf(deny.uniqueAddresses, current.payees);
+      if (Math.abs(currentCoverage - current.coveragePercent) > 1e-9) {
+        problems.push("safety current payee-collection coverage does not divide the unique addresses by that collection");
+      }
+    }
+    if (current.evm !== undefined && current.nonEvm !== undefined && current.evm + current.nonEvm !== current.payees) {
+      problems.push("safety current payee collection EVM and non-EVM counts do not add up");
+    }
+    if (!(current.coveragePercent < deny.coveragePercent)) {
+      problems.push("safety current payee-collection coverage is not below the older catalogue coverage");
+    }
+    if (deny.payeeCollection && Date.parse(current.computedAt) <= Date.parse(deny.payeeCollection.computedAt)) {
+      problems.push("safety current payee collection is not newer than the 2026-12-16 historical collection");
     }
   }
 
