@@ -84,16 +84,16 @@ export default function ZhHome() {
           <div className="lp-badges">
             <a
               className="lp-badge lp-glass"
-              href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz"
+              href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz&channel=mcp-registry"
             >
               <span className="dot" aria-hidden="true" />
               已列入官方 MCP Registry
             </a>
-            <a className="lp-badge lp-glass" href="https://glama.ai/mcp/servers/base-buzz/paystage">
+            <a className="lp-badge lp-glass" href="https://glama.ai/mcp/servers/base-buzz/paystage?channel=glama">
               <span className="dot" aria-hidden="true" />
               Glama 有收录
             </a>
-            <a className="lp-badge lp-glass" href="https://www.npmjs.com/package/@paystage/mcp">
+            <a className="lp-badge lp-glass" href="https://www.npmjs.com/package/@paystage/mcp?channel=npm">
               <span className="dot" aria-hidden="true" />
               npm · 带 provenance 发布
             </a>
@@ -225,7 +225,7 @@ export default function ZhHome() {
                 <h3>每一条拒绝都有出处</h3>
                 <p>每个地址都带公开来源和检索日期。没有来源，就不进清单。</p>
               </a>
-              <a className="lp-card" href="https://www.npmjs.com/package/@paystage/mcp" rel="noopener">
+              <a className="lp-card" href="https://www.npmjs.com/package/@paystage/mcp?channel=npm" rel="noopener">
                 <span className="lp-card-tag">npm provenance</span>
                 <h3>在 CI 中构建，由 OIDC 签名</h3>
                 <p>发布由工作流完成，provenance 面板可以核对是哪个提交、哪次运行产出了这个包。</p>
@@ -315,7 +315,7 @@ export default function ZhHome() {
               <Link className="lp-btn lp-btn-primary" href="/try">
                 跑一次真实评估
               </Link>
-              <a className="lp-btn lp-btn-ghost" href="https://github.com/base-buzz/paystage" rel="noopener">
+              <a className="lp-btn lp-btn-ghost" href="https://github.com/base-buzz/paystage?channel=github" rel="noopener">
                 读源码
               </a>
             </div>

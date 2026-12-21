@@ -329,14 +329,21 @@ const listSources = [
   ["PayStage known-drainers list", "drainer", new Set(KNOWN_DRAINERS.map((a) => a.toLowerCase())), "curated payees"],
   ["PayStage non-receivable list", "non_receivable", new Set(NON_RECEIVABLE.map((a) => a.toLowerCase())), "burn/sink addresses"],
 ];
+// A zero payTo is an unparsed placeholder, not a payee: it never matches a list (#1709). The zero address stays in
+// the shipped non-receivable list as a structural entry (counted in its size), but no observation may say it matched.
+const ZERO_PAYEE = "0x0000000000000000000000000000000000000000";
+const isZeroPayee = ADDRESS === ZERO_PAYEE;
 for (const [source, field, set, description] of listSources) {
   await collect({
     source,
     observed_at: collectedAt,
     fields: [field],
-    read: async () => set.has(ADDRESS),
+    read: async () => !isZeroPayee && set.has(ADDRESS),
     toObservations: (listed) => [{ source, observed_at: collectedAt, field, value: listed }],
-    describe: (listed) => `${listed ? "on" : "not on"} the ${description} (${set.size} entries)`,
+    describe: (listed) =>
+      isZeroPayee
+        ? `unparsed zero payee — matched against no list (${set.size} entries)`
+        : `${listed ? "on" : "not on"} the ${description} (${set.size} entries)`,
   });
 }
 
