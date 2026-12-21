@@ -3,14 +3,19 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import DirectoryPage from "@/app/directory/page";
 import { GET } from "@/app/directory.json/route";
+import { GET as schemaGET } from "@/app/directory.schema.json/route";
+import { DirectoryTable } from "@/components/DirectoryTable";
 import {
   DIRECTORY,
   LISTING_MEANING,
   ORDER_EXPLANATION,
+  UPSTREAM_UNSTATED,
+  type DirectorySnapshot,
   demandLabel,
   directoryPayload,
   directoryView,
 } from "@/lib/directory";
+import upstreamFixture from "./fixtures/directory-upstream.json";
 
 /**
  * `/directory` and `/directory.json` are one list, not two copies that are supposed to match (#497).
@@ -24,7 +29,7 @@ const view = directoryView(DIRECTORY);
 
 describe("/directory and /directory.json", () => {
   it("serves exactly the snapshot the page renders, with the same rows", async () => {
-    const response = GET(new Request("https://paystage.xyz/directory.json"));
+    const response = await GET(new Request("https://402board.com/directory.json"));
     expect(response.headers.get("content-type")).toContain("application/json");
     const payload = await response.json();
     expect(payload).toEqual(JSON.parse(JSON.stringify(directoryPayload())));
@@ -84,13 +89,50 @@ describe("/directory and /directory.json", () => {
     expect(html).toContain(`${DIRECTORY.counts.resources} of the`);
     expect(html).toContain(`${DIRECTORY.counts.notAnswered} endpoints`);
   });
+
+  it("requires upstream in every row, the schema and the published counts (#1253)", async () => {
+    const schemaResponse = schemaGET();
+    expect(schemaResponse.headers.get("content-type")).toContain("application/schema+json");
+    const schema = await schemaResponse.json();
+    const rowSchema = schema.properties.rows.items;
+    expect(rowSchema.required).toContain("upstream");
+    expect(rowSchema.properties.upstream.type).toBe("string");
+    expect(rowSchema.properties.upstream.minLength).toBeGreaterThanOrEqual(1);
+    expect(schema.properties.counts.required).toContain("unstated");
+    expect(schema.properties.counts.required).toContain("withUpstream");
+
+    const unstated = view.rows.filter((row) => row.upstream === UPSTREAM_UNSTATED);
+    expect(unstated.length).toBe(DIRECTORY.counts.unstated);
+    expect(view.rows.length - unstated.length).toBe(DIRECTORY.counts.withUpstream);
+    expect(html).toContain(`${DIRECTORY.counts.withUpstream} of the ${DIRECTORY.counts.resources} rows name an upstream; ${DIRECTORY.counts.unstated} say unstated`);
+    expect(html).toContain("none was guessed from a hostname");
+    expect(html).toContain("<th scope=\"col\">Price</th><th scope=\"col\">Upstream</th>");
+    for (const row of view.rows) {
+      expect(typeof row.upstream).toBe("string");
+      expect(row.upstream.trim()).not.toBe("");
+      expect(html).toContain(row.upstream);
+    }
+    // `unstated` is rendered as a visible cell, not an empty one.
+    expect(html).toContain(`<td data-label="Upstream" class="directory-upstream directory-upstream-unstated">${UPSTREAM_UNSTATED}</td>`);
+  });
+
+  it("renders a named vendor and unstated from the fixture (#1253)", () => {
+    const fixture = upstreamFixture as unknown as DirectorySnapshot;
+    const fixtureHtml = renderToStaticMarkup(createElement(DirectoryTable, { snapshot: fixture }));
+    expect(fixtureHtml).toContain('<th scope="col">Price</th><th scope="col">Upstream</th>');
+    expect(fixtureHtml).toContain('<td data-label="Upstream" class="directory-upstream">Open-Meteo</td>');
+    expect(fixtureHtml).toMatch(/\$0\.0100[\s\S]*?<\/td><td data-label="Upstream" class="directory-upstream">Open-Meteo<\/td>/);
+    expect(fixtureHtml).toContain('unstated</td>');
+    expect(fixtureHtml).toContain('directory-upstream-unstated');
+    expect(fixtureHtml).toContain("1 name an upstream, 1 <code>unstated</code>");
+  });
 });
 
 describe("/directory.json free HTTP search (#1268)", () => {
-  const get = (query = "") => GET(new Request(`https://402board.com/directory.json${query}`));
+  const get = async (query = "") => GET(new Request(`https://402board.com/directory.json${query}`));
 
   it("returns the full snapshot unchanged when no query parameter is given", async () => {
-    const response = get();
+    const response = await get();
     expect(response.status).toBe(200);
     expect(response.headers.get("www-authenticate")).toBeNull();
     const payload = await response.json();
@@ -99,7 +141,7 @@ describe("/directory.json free HTTP search (#1268)", () => {
   });
 
   it("searches over HTTP with ?q= and stays free (200, no 402 challenge)", async () => {
-    const response = get("?q=weather");
+    const response = await get("?q=weather");
     expect(response.status).toBe(200);
     expect(response.status).not.toBe(402);
     expect(response.headers.get("www-authenticate")).toBeNull();

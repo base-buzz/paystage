@@ -12,6 +12,9 @@ import { fileURLToPath } from "node:url";
 import {
   ALLOWLIST_PATH,
   ARTEFACT_PATH,
+  NWT_ENGLISH_STATEMENT,
+  NWT_FRENCH_STATEMENT,
+  OGL_ADMITTED,
   PORTAL_IDS,
   SHAPES,
   admitByField,
@@ -19,6 +22,7 @@ import {
   analyzeSource,
   classifyPii,
   loadCorpusAllowlist,
+  oglInstrumentProblems,
   readLicenceField,
   readZip,
   validateCorpusScan,
@@ -204,4 +208,68 @@ test("the committed wave-one artefact passes the guard and covers the shapes", (
 test("mutations prove the guard refuses page-inferred licences and bad endpoints", () => {
   const artefact = JSON.parse(readFileSync(join(ROOT, ARTEFACT_PATH), "utf8"));
   assert.deepEqual(mutationProblems(artefact, allowlist), []);
+});
+
+test("the eight OGLs are recorded as eight instruments with version, governing law, courts and own statements", () => {
+  assert.deepEqual(oglInstrumentProblems(allowlist), []);
+  const statements = new Set();
+  for (const id of OGL_ADMITTED) {
+    const entry = allowlist.admitted.find((row) => row.id === id);
+    assert.ok(entry, `missing ${id}`);
+    assert.equal(typeof entry.licence_version, "string");
+    assert.equal(typeof entry.licence_version_sentence, "string");
+    assert.equal(typeof entry.governing_law, "string");
+    assert.ok("courts" in entry);
+    assert.equal(typeof entry.licence_language, "string");
+    if (id === "uk-ogl") {
+      assert.equal(entry.licence_version, "3.0");
+      assert.match(entry.standard_attribution, /v3\.0/);
+      assert.equal(entry.courts, null);
+    } else {
+      assert.doesNotMatch(entry.standard_attribution, /v3\.0/i);
+      assert.equal(typeof entry.courts, "string");
+      assert.ok(entry.courts.includes("courts of"));
+    }
+    statements.add(entry.standard_attribution);
+  }
+  assert.equal(statements.size, OGL_ADMITTED.length, "the eight OGLs must not share one attribution statement");
+  assert.equal(allowlist.admitted.find((row) => row.id === "nwt-tno").standard_attribution, NWT_ENGLISH_STATEMENT);
+  assert.equal(NWT_FRENCH_STATEMENT, "Contient des renseignements visés par la licence du gouvernement ouvert des Territoires du Nord-Ouest.");
+});
+
+test("the OGL guard refuses a missing instrument field, one shared OGL v3.0 label, and English NWT on a French-only text", () => {
+  for (const field of ["licence_version", "governing_law", "courts"]) {
+    const missing = structuredClone(allowlist);
+    delete missing.admitted.find((entry) => entry.id === "ab-ogla")[field];
+    assert.ok(
+      oglInstrumentProblems(missing).some((problem) => problem.includes("ab-ogla") && problem.includes(field)),
+      `a missing ${field} must fail`,
+    );
+  }
+
+  const shared = structuredClone(allowlist);
+  for (const id of OGL_ADMITTED) {
+    const entry = shared.admitted.find((row) => row.id === id);
+    entry.label = "OGL v3.0";
+    entry.standard_attribution = "Contains public sector information licensed under the Open Government Licence v3.0.";
+  }
+  const sharedProblems = oglInstrumentProblems(shared);
+  assert.ok(sharedProblems.some((problem) => /share one|v3\.0/i.test(problem)), sharedProblems.join("; "));
+
+  const frenchOnly = structuredClone(allowlist);
+  const nwt = frenchOnly.admitted.find((row) => row.id === "nwt-tno");
+  nwt.licence_url = "https://www.gov.nt.ca/en/open-government-licence-northwest-territories";
+  nwt.licence_language = "fr";
+  nwt.standard_attribution = NWT_ENGLISH_STATEMENT;
+  assert.ok(
+    oglInstrumentProblems(frenchOnly).some((problem) => /nwt-tno.*English.*French|French/i.test(problem)),
+    "an English NWT statement while only the French text is served must fail",
+  );
+
+  const frenchOk = structuredClone(allowlist);
+  const nwtFrench = frenchOk.admitted.find((row) => row.id === "nwt-tno");
+  nwtFrench.licence_url = "https://www.gov.nt.ca/en/licence-de-gouvernement-ouvert-des-territoires-du-nord-ouest";
+  nwtFrench.licence_language = "fr";
+  nwtFrench.standard_attribution = NWT_FRENCH_STATEMENT;
+  assert.deepEqual(oglInstrumentProblems(frenchOk), []);
 });

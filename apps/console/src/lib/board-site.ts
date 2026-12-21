@@ -17,8 +17,8 @@ export interface BoardSitePage {
   navLabel: string | null;
   cta?: boolean;
   /**
-   * `false` means the page is real but must not be offered to a crawler — it answers 401, or it is a private surface. Absent means
-   * indexable. Added 2026-12-14 because `/sellers` (401, the private Sift view) was listed in `sitemap.xml`.
+   * `false` means the page is real but must not be offered to a crawler — it answers 401, or it is a private surface. Absent
+   * means indexable. Used for pages that are genuinely private; `/sellers` is the public seller table on the board host (#1159).
    */
   indexable?: boolean;
 }
@@ -40,6 +40,11 @@ export const BOARD_CTA = BOARD_PAGES.find((page) => page.cta) ?? BOARD_PAGES.fin
 /** The canonical path of a seller card. Lower-case because the payee comparison is lower-case everywhere. */
 export function sellerPath(address: string): string {
   return `/seller/${address.toLowerCase()}`;
+}
+
+/** The canonical path of a payer card (#1352/#1375). */
+export function payerPath(address: string): string {
+  return `/payer/${address.toLowerCase()}`;
 }
 
 /** An absolute URL on the board's own host, never a visitor's host — canonical links must not follow a proxy. */

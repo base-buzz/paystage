@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import walk from "@/lib/mint/first-walk.json";
+import { DERIVED_RATE_NOTE, PREVIEW_TIER, derivedRateSentence } from "@/lib/mint/tier";
 
 /**
  * The first real mint, on paper.
@@ -23,8 +24,8 @@ function wrapBase64(value: string): string {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="text-[11px] uppercase tracking-[0.08em] text-black/60">{label}</dt>
-      <dd className="break-all font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
+      <dt className="text-[11px] uppercase tracking-[0.08em] text-black/70">{label}</dt>
+      <dd className="min-w-0 break-words font-mono text-[13px] leading-relaxed text-black/85">{children}</dd>
     </>
   );
 }
@@ -48,7 +49,7 @@ export function FirstMint() {
       <ol className="mt-6 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-ink/75">
         <li>
           <strong className="text-ink">Described.</strong> The source was a URL we do not own:
-          <a className="mt-1 block break-all font-mono text-[12px] underline" href={walk.source.url}>
+          <a className="mt-1 block break-words font-mono text-[12px] underline" href={walk.source.url}>
             {walk.source.url}
           </a>
         </li>
@@ -56,7 +57,7 @@ export function FirstMint() {
           <strong className="text-ink">Fetched.</strong> The inspector returned HTTP{" "}
           <span className="font-mono">{walk.inspect.status}</span> — {walk.inspect.bytes} bytes of{" "}
           {walk.inspect.contentType}, inspected at {walk.inspect.at}.
-          <code className="mt-1 block break-all font-mono text-[12px]">
+          <code className="mt-1 block break-words font-mono text-[12px]">
             POST {walk.inspect.endpoint}
           </code>
         </li>
@@ -68,8 +69,8 @@ export function FirstMint() {
         <li>
           <strong className="text-ink">Minted.</strong> The mint returned HTTP{" "}
           <span className="font-mono">{walk.mint.status}</span>. Receipt id{" "}
-          <span className="break-all font-mono text-[12px]">{walk.mint.id}</span>, created {walk.mint.createdAt}.
-          <code className="mt-1 block break-all font-mono text-[12px]">
+          <span className="break-words font-mono text-[12px]">{walk.mint.id}</span>, created {walk.mint.createdAt}.
+          <code className="mt-1 block break-words font-mono text-[12px]">
             POST {walk.mint.endpoint}
           </code>
         </li>
@@ -77,21 +78,21 @@ export function FirstMint() {
           <strong className="text-ink">Deployed.</strong> The registered endpoint answers HTTP{" "}
           <span className="font-mono">{walk.challenge.status}</span> with a{" "}
           <code className="font-mono text-[12px]">PAYMENT-REQUIRED</code> header; it names{" "}
-          <span className="break-all font-mono text-[12px]">{walk.challenge.payTo}</span> and amount{" "}
+          <span className="break-words font-mono text-[12px]">{walk.challenge.payTo}</span> and amount{" "}
           <span className="font-mono">{walk.challenge.amountAtomic}</span> atomic USDC on{" "}
           {walk.challenge.network}. The listing is{" "}
           <a className="underline" href={walk.mint.listingUrl}>
             the hosted-endpoint list
           </a>
           .
-          <a className="mt-1 block break-all font-mono text-[12px] underline" href={walk.mint.endpointUrl}>
+          <a className="mt-1 block break-words font-mono text-[12px] underline" href={walk.mint.endpointUrl}>
             {walk.mint.endpointUrl}
           </a>
         </li>
         <li>
           <strong className="text-ink">Receipt.</strong> The receipt page prints the endpoint, payTo, listing, price and
           the challenge, and issues nothing if the challenge is not there:
-          <Link className="mt-1 block break-all font-mono text-[12px] underline" href={receiptPath}>
+          <Link className="mt-1 block break-words font-mono text-[12px] underline" href={receiptPath}>
             {receiptPath}
           </Link>
         </li>
@@ -99,14 +100,14 @@ export function FirstMint() {
 
       <article className={`mt-10 scroll-mt-24 ${PAPER}`} id="first-receipt-card" aria-labelledby="first-receipt">
         <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/15 pb-4">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-black/60">mint402 · receipt</p>
-          <p className="font-mono text-[11px] text-black/60">captured {walk.challenge.capturedAt}</p>
+          <p className="text-[11px] uppercase tracking-[0.14em] text-black/70">mint402 · receipt</p>
+          <p className="font-mono text-[11px] text-black/70">captured {walk.challenge.capturedAt}</p>
         </header>
 
         <h3 className="mt-5 font-serif text-2xl font-semibold leading-snug" id="first-receipt">
           {walk.source.what}
         </h3>
-        <p className="mt-1 text-xs text-black/60">
+        <p className="mt-1 text-xs text-black/70">
           source read {walk.inspect.status} · {walk.inspect.contentType}
         </p>
 
@@ -119,32 +120,37 @@ export function FirstMint() {
             </a>
           </Row>
           <Row label="Price">{price}</Row>
+          <Row label="Source bytes">{walk.inspect.bytes.toLocaleString("en-US")} bytes</Row>
+          <Row label="Derived $/MB">
+            {derivedRateSentence(walk.price.priceMicroUsd, PREVIEW_TIER)}
+            <span className="mt-1 block font-sans text-[12px] leading-relaxed text-black/70">{DERIVED_RATE_NOTE}</span>
+          </Row>
           <Row label="Network">{walk.challenge.network}</Row>
           <Row label="Challenge status">{walk.challenge.status}</Row>
           <Row label="Captured at">{walk.challenge.capturedAt}</Row>
           <Row label="Request">{walk.mint.id}</Row>
         </dl>
 
-        <p className="mt-6 text-[11px] uppercase tracking-[0.06em] text-black/60">PAYMENT-REQUIRED (as received)</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <p className="mt-6 text-[11px] uppercase tracking-[0.06em] text-black/70">PAYMENT-REQUIRED (as received)</p>
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {wrapBase64(walk.challenge.header)}
         </pre>
 
-        <p className="mt-4 text-[11px] uppercase tracking-[0.06em] text-black/60">Decoded payload</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <p className="mt-4 text-[11px] uppercase tracking-[0.06em] text-black/70">Decoded payload</p>
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {JSON.stringify(walk.challenge.payload, null, 2)}
         </pre>
 
-        <p className="mt-6 text-[11px] uppercase tracking-[0.12em] text-black/60">Verify it yourself</p>
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
+        <p className="mt-6 text-[11px] uppercase tracking-[0.12em] text-black/70">Verify it yourself</p>
+        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words bg-black/[0.03] p-3 font-mono text-[11px] leading-relaxed text-black/75">
           {walk.verify.curl}
         </pre>
-        <p className="mt-2 break-words text-xs leading-relaxed text-black/60">
+        <p className="mt-2 break-words text-xs leading-relaxed text-black/70">
           Look for HTTP {walk.verify.expectStatus} and {walk.verify.lookFor}. That curl is the outside-the-Worker check
           the receipt page cannot make for itself.
         </p>
 
-        <footer className="mt-8 border-t border-black/15 pt-4 text-xs leading-relaxed text-black/60">
+        <footer className="mt-8 border-t border-black/15 pt-4 text-xs leading-relaxed text-black/70">
           This receipt records a 402 challenge observed by calling the endpoint above at {walk.challenge.capturedAt}. It
           is evidence of the payment terms, not a payment, not a settlement, and not a listing on a third-party index.
           The price is what the challenge carried; the source remains {walk.source.publisher}&rsquo;s.
@@ -157,7 +163,7 @@ export function FirstMint() {
         </h2>
         <div className="mt-4 grid gap-6 text-sm leading-relaxed text-ink/70 sm:grid-cols-2">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink/50">Proves</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink/65">Proves</h3>
             <ul className="mt-2 list-disc space-y-2 pl-5">
               <li>
                 A source outside this project was described by URL, fetched by the inspector, and returned HTTP{" "}
@@ -175,7 +181,7 @@ export function FirstMint() {
             </ul>
           </div>
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink/50">Does not prove</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink/65">Does not prove</h3>
             <ul className="mt-2 list-disc space-y-2 pl-5">
               <li>
                 <strong className="text-ink">That a stranger did it.</strong> The project team ran this walk on{" "}

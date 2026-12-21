@@ -103,7 +103,7 @@ export const LISTS = {
       "verified_at": "2026-11-18"
     }
   ],
-  "generatedAt": "2026-12-09",
+  "generatedAt": "2026-12-20",
   "coverage": {
     "numerator": 230,
     "rawTotal": 234,
@@ -152,7 +152,11 @@ export const LISTS = {
     "catalogueMeasuredAt": "2026-12-05T23:18:44.027Z",
     "catalogueSource": "https://facilitator.payai.network/discovery/resources",
     "catalogueRows": 29085,
-    "catalogueTotalAdvertised": 20248
+    "catalogueTotalAdvertised": 20248,
+    "nonMatchingPlaceholders": [
+      "0x0000000000000000000000000000000000000000"
+    ],
+    "placeholderNote": "The zero address is a structural placeholder in the non-receivable list: a payTo of 0x000…0000 is unparsed and never matches any list, so no payee is flagged through it."
   },
   "ofac": {
     "name": "OFAC SDN — Digital Currency Address, ETH",

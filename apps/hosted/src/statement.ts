@@ -99,6 +99,15 @@ export interface StatementRounding {
   basis: string;
 }
 
+/** How batch-settlement calls were settled: by cumulative voucher, separate from per-call txs. */
+export interface StatementChannelRow {
+  channel_id: string;
+  calls: number;
+  total_cents: number;
+  settlement: "voucher";
+  statement: string;
+}
+
 export interface StatementBody {
   schema: string;
   period: string;
@@ -121,6 +130,12 @@ export interface StatementBody {
   sellers: StatementPartyRow[];
   /** Settled rows with no usable `amount_usdc`: counted as calls, never priced as zero. */
   unpriced_settlements: number;
+  /** Count of calls settled by cumulative voucher vs per-call transaction. */
+  settlement_methods: { voucher: number; per_call_tx: number };
+  /** Batch-settlement channels named in this period, each with its call count and voucher total. */
+  channels: StatementChannelRow[];
+  /** Human-readable sentence for batch rows; null when the period has no batch settlement. */
+  settlement_note: string | null;
   as_of: string;
 }
 
@@ -150,7 +165,17 @@ export interface StatementEvent {
   payer: string | null;
   tx_hash: string | null;
   network: string | null;
+  /** Batch-settlement channel id; absent on exact settlements and older rows. */
+  channel_id?: string | null;
+  /** `voucher` for batch-settlement rows; absent / other for per-call transactions. */
+  settlement_kind?: string | null;
+  settlement_statement?: string | null;
 }
+
+export const VOUCHER_SETTLEMENT_STATEMENT =
+  "settled by a cumulative voucher against the channel, not a per-call transaction";
+export const PERIOD_SETTLEMENT_NOTE =
+  "batch-settlement calls are settled by a cumulative voucher against their channel, not a per-call transaction";
 
 export type StatementPeriod =
   | { ok: true; period: string; start: string; end: string }
@@ -402,6 +427,9 @@ export function buildStatement(input: {
   let rowsCents = 0n;
   let callCount = 0;
   let unpriced = 0;
+  let voucherCalls = 0;
+  let perCallTx = 0;
+  const channels = new Map<string, { calls: number; cents: bigint }>();
 
   for (const event of input.events) {
     // The store filters; this guards the pure function against a wider store or a hand-built fixture.
@@ -412,6 +440,11 @@ export function buildStatement(input: {
     seen.add(event.id);
 
     callCount += 1;
+    const isVoucher =
+      event.settlement_kind === "voucher" ||
+      (typeof event.channel_id === "string" && event.channel_id.trim() !== "");
+    if (isVoucher) voucherCalls += 1;
+    else perCallTx += 1;
     const micro = decimalToMicro(event.amount_usdc);
     if (micro === null) {
       unpriced += 1;
@@ -420,6 +453,13 @@ export function buildStatement(input: {
     exactMicro += micro;
     const cents = roundHalfUpCents(micro);
     rowsCents += cents;
+    if (typeof event.channel_id === "string" && event.channel_id.trim() !== "") {
+      const key = event.channel_id.trim().toLowerCase();
+      const current = channels.get(key) ?? { calls: 0, cents: 0n };
+      current.calls += 1;
+      current.cents += cents;
+      channels.set(key, current);
+    }
 
     const buyerKey = normaliseAddress(event.payer, PAYER_NOT_RECORDED);
     const sellerKey = normaliseAddress(event.pay_to, PAYEE_NOT_RECORDED);
@@ -477,6 +517,17 @@ export function buildStatement(input: {
     buyers: buyerRows,
     sellers: sellerRows,
     unpriced_settlements: unpriced,
+    settlement_methods: { voucher: voucherCalls, per_call_tx: perCallTx },
+    channels: [...channels.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([channel_id, row]) => ({
+        channel_id,
+        calls: row.calls,
+        total_cents: safelyRepresentable(row.cents),
+        settlement: "voucher" as const,
+        statement: `settled by a cumulative voucher against channel ${channel_id}, not a per-call transaction`,
+      })),
+    settlement_note: channels.size > 0 ? PERIOD_SETTLEMENT_NOTE : null,
     as_of: input.asOf ?? new Date().toISOString(),
   };
 }
@@ -532,6 +583,16 @@ export function buildStatementCsv(body: StatementBody, party: "buyer" | "seller"
   lines.push(`# rows_cents_sum,${body.rounding.rows_cents_sum}`);
   lines.push(`# rounding_residual_cents,${body.rounding.residual_cents}`);
   lines.push(`# rounding_account,${statementCsvCell(body.rounding.account)}`);
+  lines.push(`# voucher_settlements,${body.settlement_methods.voucher}`);
+  lines.push(`# per_call_tx_settlements,${body.settlement_methods.per_call_tx}`);
+  for (const channel of body.channels) {
+    lines.push(
+      `# channel,${channel.channel_id},${channel.calls},${channel.total_cents},${channel.settlement},${statementCsvCell(channel.statement)}`,
+    );
+  }
+  if (body.settlement_note !== null) {
+    lines.push(`# settlement_note,${statementCsvCell(body.settlement_note)}`);
+  }
   return `${lines.join("\n")}\n`;
 }
 

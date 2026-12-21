@@ -7,16 +7,25 @@ import {
   type MarketView,
 } from "@/lib/board-model";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import { OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
+import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
+import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
-import { COMMITTED_OBSERVATORY_COVERAGE, indexPathCoverage, sellerCoverage } from "@/lib/network-coverage";
+import {
+  COMMITTED_OBSERVATORY_COVERAGE,
+  OBSERVATORY_INCOME_SOURCE_SENTENCE,
+  OBSERVATORY_UNREAD_CHAINS_LABEL,
+  indexPathCoverage,
+  sellerCoverage,
+} from "@/lib/network-coverage";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -144,8 +153,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         {market.summary.operatorSummary ? (
           <span className="board-section-sub" style={{ display: "block" }}>
             <strong>{market.summary.operatorSummary.hostnames.toLocaleString("en-US")} hostnames</strong> ·{" "}
-            <strong>{market.summary.operatorSummary.operators.toLocaleString("en-US")} operators</strong> — an operator is the registrable domain, except on
-            multi-tenant suffixes (`*.workers.dev`, `*.vercel.app`) where each subdomain is its own. Largest:{" "}
+            <strong>{market.summary.operatorSummary.operators.toLocaleString("en-US")} operators</strong> — {OPERATOR_RULE_DISCLOSURE}. Largest:{" "}
             {market.summary.operatorSummary.top.map((o, i) => (
               <span key={o.operator}>
                 {i > 0 ? " · " : ""}
@@ -154,7 +162,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             ))}
           </span>
         ) : null}
-        <span className="board-section-sub" data-network-coverage="board.settlements" data-coverage-kind="multi-chain">
+        <span className="board-section-sub" data-network-coverage="board.settlements" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
           {order === "networks" ? (
             <>
               sorted by networks accepted — an association, not advice · {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
@@ -162,7 +170,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           ) : (
             <>
               ranked by settlements in {market.source.windowDays} days · capture {market.source.capturedOn} ·{" "}
-              {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
+              <span data-figure="board.settledListings">{market.summary.marketSellers.toLocaleString("en-US")} settled host listings</span>
               {market.summary.excludedFromRanking ? (
                 <>
                   {" "}
@@ -174,12 +182,15 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           )}
         </span>
       </div>
+      <p className="board-note" data-discovery-index-scale>
+        {discoveryIndexScaleSentence(marketCounts().total)}
+      </p>
       <p className="board-note">
         <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
         <strong>Networks</strong> column is what each host advertises, not the chain the transfers landed on; the{" "}
         <strong>Our index 7d</strong> column is <strong>{indexPathCoverage().label}</strong>. No figure in this table is
-        a Base-only market measure. <strong>Wallets 7d</strong> is a count of distinct payer addresses, not buyers:
+        a chain-complete market total. <strong>Wallets 7d</strong> is a count of distinct payer addresses, not buyers:
         R81 traced ax1&apos;s top payers on-chain: every one sent only to ax1, and none of the top four had
         received any USDC in the 24 hours before that read — pre-funded single-purpose wallets, which is why the
         column says wallets.
@@ -189,19 +200,20 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
+      <X402ShareSeries />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
             <tr>
               <th scope="col">#</th>
               <th scope="col">Host listing</th>
-              <th scope="col" title="The observatory's USDC transfers to payout addresses, all networks — multi-chain, with no per-chain split.">
+              <th scope="col" data-figure="board.settlements7d" title="The observatory's source-reported 7-day transfer field, chain undocumented — no per-chain split.">
                 Settlements 7d
               </th>
-              <th scope="col" title="Distinct payer wallets in the observatory's all-networks 7-day window; a wallet is not a buyer.">
+              <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
                 Wallets 7d
               </th>
-              <th scope="col" title="The observatory's all-networks income count, not a Base-only measure." data-network-coverage="board.income" data-coverage-kind="multi-chain">
+              <th scope="col" data-figure="board.income7d" title="The observatory's source-reported, chain-undocumented 7-day income count, not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
                 Income 7d
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
@@ -210,6 +222,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th
                 scope="col"
                 title="Settlements in our own Base-mainnet events index in the same 7 days, joined by lower-cased payee. unknown means we have no payee for this host."
+                data-figure="board.index7d"
                 data-network-coverage="board.index"
                 data-coverage-kind="base-only"
               >
@@ -232,12 +245,15 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
 
 function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
   return (
-    <tr>
+    <tr data-row-key={row.host}>
       <td className="board-rank">{row.rank}</td>
       <td>
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
+        <Link className="board-seller-card-link" href={`/routes?origin=${encodeURIComponent(row.host)}`}>
+          advertised route prices →
+        </Link>
         {row.name ? <span className="board-route">{row.name}</span> : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
@@ -285,7 +301,7 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
                 {network}
               </span>
             ))}
-            <span className="board-dim" style={{ display: "block", fontSize: 10.5 }} title="Advertised networks only; the income figure is the observatory's all-networks count.">
+            <span className="board-dim" style={{ display: "block", fontSize: 10.5 }} title="Advertised networks only; the income figure is source-reported, chain undocumented.">
               {sellerCoverage(row.networks).label} advertised
             </span>
           </>
@@ -328,7 +344,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   const showTestnet = typeof testnetSettled === "number" && testnetSettled > 0;
   return (
     <>
-      <p className="board-summary" data-market-scope>
+      <p className="board-summary" data-market-scope id="market-scope">
         This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
         {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
         of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}
@@ -338,9 +354,10 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days. That figure and
         its date are read together from the capture (#746/#747), not carried from our older listings snapshot. A host
         listing is not a seller: the seller count is published above as distinct payees, with its sample and date. The
-        count is a USDC transfer to the payee&apos;s payout address, <strong>multi-chain (all networks)</strong> — the
-        observatory&apos;s measurement, not ours, and it publishes no per-chain split. The figures on this tab are{" "}
-        <strong>not</strong> a Base-only market measure.
+        count is a USDC transfer to the payee&apos;s payout address, <strong>source-reported, chain undocumented</strong> — the
+        observatory&apos;s measurement, not ours, and it publishes no per-chain split. The source&apos;s own sentence for
+        its 7-day income figure is &quot;{OBSERVATORY_INCOME_SOURCE_SENTENCE}&quot;; the unread chains are{" "}
+        {OBSERVATORY_UNREAD_CHAINS_LABEL}. The figures on this tab are <strong>not</strong> a chain-complete market total.
       </p>
       <p className="board-summary board-scope">
         Our own index is still <strong>Base mainnet</strong> (<code>eip155:8453</code>) and is joined by payee where we
@@ -385,7 +402,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
           <dt>Payee transfers</dt>
           <dd>
             <strong>{count(SNAPSHOT.income7dUsd.validity.countedTransfers)}</strong> settled transfers to payout
-            addresses in the observatory&apos;s 7-day all-networks window, after its exclusions · capture{" "}
+            addresses in the observatory&apos;s 7-day window (source-reported, chain undocumented), after its exclusions · capture{" "}
             {SNAPSHOT.at}
           </dd>
         </div>

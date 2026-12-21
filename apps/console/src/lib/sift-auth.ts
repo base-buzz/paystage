@@ -51,9 +51,8 @@ export function operatorAddresses(env: NodeJS.ProcessEnv = process.env): string[
     .filter((value) => value !== "");
 }
 
-/** True for the two dashboard routes. `startsWith` would also catch `/siftish`, so the boundary is explicit. */
-/** The dashboard's own pages: every one of them is operator-only. Named without the old `sift` prefix (2026-12-11). */
-export const DASHBOARD_PATHS = ["/prospects", "/properties", "/sellers", "/costs"] as const;
+/** The dashboard's own pages: every one of them is operator-only. `startsWith` would also catch `/siftish`, so the boundary is explicit. */
+export const DASHBOARD_PATHS = ["/prospects", "/products", "/properties", "/sellers", "/costs", "/ops", "/admin/packages", "/documents", "/plan"] as const;
 
 export function isSiftPath(pathname: string): boolean {
   return DASHBOARD_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -142,7 +141,7 @@ export function siftUnauthorized(auth: Extract<SiftAuth, { ok: false }>): {
  * Where a saved score sends the operator back to.
  *
  * The score lives on the market view (it is a judgement about a seller), and the researched targets page does not show scores — so the return
- * path is `/sellers` on every host. It used to be host-dependent when the dashboard was served from `sift402.com` as well.
+ * path is `/sellers` on every host.
  */
 export function siftProspectsReturnPath(_host: string | null): string {
   return "/sellers";

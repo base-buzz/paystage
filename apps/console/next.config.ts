@@ -51,11 +51,6 @@ function boardRewrite(source: string, destination: string) {
 }
 
 /**
- * sift402.com is the private Sift dashboard (#668). The pages live at `/sift/*` so the same Worker serves them on any
- * host for local checks; the host rewrite gives the dashboard its clean URLs (`/prospects`, `/costs`). The middleware
- * gate is what makes them private: the rewrite never bypasses it, because `/sift/*` is checked by path on every host.
- */
-/**
  * mint402.xyz is the seller funnel (#923), served by this Worker because `apps/console` already deploys with custom
  * domains. The funnel lives at `/mint` so it can be checked on localhost and on the paystage host before the domain
  * answers; the host rewrite gives the apex the funnel, and leaves `/mint/<id>` alone so the receipt URL is the same
@@ -69,13 +64,6 @@ const MINT_PREFIX = "/mint";
 /** A rewrite that applies only when the request's Host is mint402.xyz. */
 function mintRewrite(source: string, destination: string) {
   return { source, destination, has: [{ type: "host" as const, value: MINT_HOST }] };
-}
-
-const SIFT_HOST = "sift402.com";
-
-/** A rewrite that applies only when the request's Host is sift402.com. */
-function siftRewrite(source: string, destination: string) {
-  return { source, destination, has: [{ type: "host" as const, value: SIFT_HOST }] };
 }
 
 const appDir = dirname(fileURLToPath(import.meta.url));
@@ -126,6 +114,24 @@ const nextConfig: NextConfig = {
       { source: "/board/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
       { source: "/board-site/:path*", destination: `https://${BOARD_HOST}/:path*`, statusCode: 301 },
 
+      /**
+       * #1157: the deny-list page is PayStage's guard evidence, not the board's index of sellers. It used to answer 200
+       * on 402board.com because the route also lives on PayStage and board hosts fall through the middleware. One domain
+       * has one job: the old board URL permanently redirects to the destination page instead of rendering a second copy.
+       */
+      {
+        source: "/lists",
+        has: [{ type: "host", value: BOARD_HOST }],
+        destination: "https://paystage.xyz/lists",
+        statusCode: 301,
+      },
+      {
+        source: "/lists/:path*",
+        has: [{ type: "host", value: BOARD_HOST }],
+        destination: "https://paystage.xyz/lists",
+        statusCode: 301,
+      },
+
       // `www` and the `.xyz` alias are the same site; the canonical host is 402board.com.
       {
         source: "/:path*",
@@ -157,13 +163,31 @@ const nextConfig: NextConfig = {
         siftRewrite("/", "/sift/prospects"),
         siftRewrite("/prospects", "/sift/prospects"),
         siftRewrite("/costs", "/sift/costs"),
+        mintRewrite("/llms.txt", `${MINT_PREFIX}/llms.txt`),
+        /** #1258: the policy page, report form and accepted terms get clean URLs on the funnel's own host. */
+        mintRewrite("/policy", "/mint/policy"),
+        mintRewrite("/terms", "/mint/policy"),
+        mintRewrite("/report", "/mint/report"),
+        /* #1303: the corpus licence page lives at `/mint/corpus` on any host; mint402.xyz gets the clean `/corpus`. */
+        mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
 
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
+        boardRewrite("/routes", `${BOARD_PREFIX}/routes`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
+        boardRewrite("/payers", `${BOARD_PREFIX}/payers`),
+        boardRewrite("/payer/:address", `${BOARD_PREFIX}/payer/:address`),
+        boardRewrite("/mcp", `${BOARD_PREFIX}/mcp`),
+        boardRewrite("/mcp-x402.json", `${BOARD_PREFIX}/mcp-x402.json`),
+        boardRewrite("/scan", `${BOARD_PREFIX}/scan`),
+        boardRewrite("/p/:payee", `${BOARD_PREFIX}/p/:payee`),
+        boardRewrite("/x402helper", `${BOARD_PREFIX}/x402helper`),
+        boardRewrite("/liveness", `${BOARD_PREFIX}/liveness`),
         boardRewrite("/method", `${BOARD_PREFIX}/method`),
+        boardRewrite("/citations", `${BOARD_PREFIX}/citations`),
         boardRewrite("/about", `${BOARD_PREFIX}/about`),
         boardRewrite("/status", `${BOARD_PREFIX}/status`),
+        boardRewrite("/measurements", `${BOARD_PREFIX}/measurements`),
         boardRewrite("/terms", `${BOARD_PREFIX}/terms`),
         boardRewrite("/privacy", `${BOARD_PREFIX}/privacy`),
         boardRewrite("/list", `${BOARD_PREFIX}/list`),
@@ -185,6 +209,7 @@ const nextConfig: NextConfig = {
         intelRewrite("/cost", `${INTEL_PREFIX}/cost.html`),
         intelRewrite("/category", `${INTEL_PREFIX}/category.html`),
         intelRewrite("/method", `${INTEL_PREFIX}/method.html`),
+        intelRewrite("/missing-api", `${INTEL_PREFIX}/missing-api.html`),
         intelRewrite("/pricing", `${INTEL_PREFIX}/pricing.html`),
         intelRewrite("/quickstart", `${INTEL_PREFIX}/quickstart.html`),
         intelRewrite("/terms", `${INTEL_PREFIX}/terms.html`),
@@ -195,6 +220,11 @@ const nextConfig: NextConfig = {
          * `/intel402-static/cost.html` and then `/intel402-static/intel402-static/cost.html` — every clean intel402 URL
          * 404'd. The pages are listed explicitly; the files under `/intel402-static/` stay directly addressable.
          */
+        /* #1632: the intel402 Create Key button loads one local script from its clean URL, and
+           the intel402 host must serve its two stylesheets from the synced copy. */
+        intelRewrite("/styles.css", `${INTEL_PREFIX}/styles.css`),
+        intelRewrite("/tokens.css", `${INTEL_PREFIX}/tokens.css`),
+        intelRewrite("/key-cta.js", `${INTEL_PREFIX}/key-cta.js`),
         intelRewrite("/favicon.svg", `${INTEL_PREFIX}/favicon.svg`),
         intelRewrite("/favicon.ico", `${INTEL_PREFIX}/favicon.ico`),
         intelRewrite("/apple-touch-icon.png", `${INTEL_PREFIX}/apple-touch-icon.png`),

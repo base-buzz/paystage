@@ -1,0 +1,95 @@
+# #1298 — the daily x402-list.com capture.
+#
+# Why a schedule: the directory moves every day, and a capture that only runs when someone
+# remembers is a snapshot, not a series. Every list page (100 services each) is fetched once a
+# day, paced, with a hard request budget; the dated snapshot (including the five list-exposed
+# assessment families), the generated summary and the series line are committed through a
+# reviewable PR (this workflow never pushes main). Detail records (site/domain) are not fetched:
+# the list API's metered quota is finite and the list pages carry the five families we store.
+#
+# Why there is no `continue-on-error` on the capture: an unreachable source, a short page, a
+# moving total or a changed CC BY 4.0 attribution must turn the run red. The final step records
+# the failure as an issue as well, so a failed run is loud in two places.
+#
+# Attribution required by the source: Data: x402-list.com (CC BY 4.0)
+# Source: https://x402-list.com/api/v1/services
+
+name: x402-list-daily
+
+on:
+  schedule:
+    - cron: "43 5 * * *" # daily, 05:43 UTC / 18:43 NZDT — off the hour so it does not queue behind every other cron
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: x402-list-daily
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: capture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # A failure here (unreachable, partial page, moving total, licence change) exits non-zero and
+      # fails the run. No try/except and no `|| true`: the done-when says it fails loudly.
+      - name: Capture the x402-list.com directory
+        run: node scripts/capture-x402-list.mjs
+
+      - name: Check the committed snapshot offline
+        run: node scripts/check-x402-list.mjs
+
+      - name: Open a PR with the new capture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/x402-list apps/console/src/lib/x402-list.generated.json apps/console/src/lib/x402-list.series.jsonl
+          if git diff --cached --quiet; then
+            echo "no new x402-list capture today" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="x402-list/snapshot-$(date -u +%F)"
+          git checkout -B "$branch"
+          git commit -m "data(1298): daily x402-list.com capture $(date -u +%F)"
+          git push --force-with-lease origin "$branch"
+          {
+            echo "## x402-list.com daily capture $(date -u +%F)"
+            echo
+            echo "Data: x402-list.com (CC BY 4.0) — https://x402-list.com/api/v1/services"
+            echo
+            echo "Merge after \`node scripts/check-x402-list.mjs\` is green."
+          } > /tmp/x402-list-pr-body.md
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo "a PR for $branch is already open"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "data(1298): daily x402-list.com capture $(date -u +%F)" \
+              --body-file /tmp/x402-list-pr-body.md
+          fi
+
+      - name: Fail loudly when the capture failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="x402-list: daily capture failed"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          body="\`node scripts/capture-x402-list.mjs\` failed in run ${{ github.run_id }}: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. The source is fetched daily and must fail loudly when unreachable."
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+          exit 1

@@ -26,7 +26,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { percentile, usdFromMicro, formatUsd, httpsHost } from "./lib/provider-resources.mjs";
+import { percentile, usdFromMicro, formatUsd, httpsHost, percentileSourceProblems } from "./lib/provider-resources.mjs";
+import { PAYEE_FIGURES_SCHEMA, PAYEE_GROUPS_SCHEMA, payeeGroupProblems } from "./lib/provider-payee-groups.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = {
@@ -35,6 +36,8 @@ const FILES = {
   page: join(ROOT, "apps/console/src/app/price-index/page.tsx"),
   route: join(ROOT, "apps/console/src/app/api/provider-resources/route.ts"),
   verify: join(ROOT, "apps/console/src/lib/provider-resources.verify.json"),
+  figures: join(ROOT, "apps/console/src/lib/provider-payee-figures.volume.json"),
+  payeeGroups: join(ROOT, "apps/console/src/lib/provider-payee-groups.generated.json"),
 };
 
 const failures = [];
@@ -50,6 +53,7 @@ const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && 
 
 const raw = read(FILES.generated, "provider record");
 let data = null;
+let payeeSummary = null;
 if (raw) {
   try {
     data = JSON.parse(raw);
@@ -106,6 +110,7 @@ if (data) {
     pricedSellers: prices.length,
     p50Usd: percentile(prices, 0.5),
     p90Usd: percentile(prices, 0.9),
+    p95Usd: percentile(prices, 0.95),
     minUsd: prices.length ? Math.min(...prices) : null,
     maxUsd: prices.length ? Math.max(...prices) : null,
     underCent: prices.filter((p) => p < 0.01).length,
@@ -115,6 +120,54 @@ if (data) {
   }
   if (distribution.underCentShare !== expected.underCent / prices.length) fail("distribution.underCentShare does not re-derive from the rows");
   if (typeof distribution.method !== "string" || !/nearest-rank/.test(distribution.method)) fail("the distribution does not state its percentile method");
+
+  /**
+   * #1116: the payee-de-duplicated distribution must re-derive from the committed capture and provider
+   * rows. Two hosts sharing their three figures are one group in the payee set and two rows in the
+   * host-listing set; a duplicate count, a dropped unmatched host or a stale percentile is red here.
+   */
+  const figuresRaw = read(FILES.figures, "provider-payee figures capture");
+  const payeeGroupsRaw = read(FILES.payeeGroups, "provider-payee-groups record");
+  let figures = null;
+  let payeeGroups = null;
+  try {
+    figures = figuresRaw ? JSON.parse(figuresRaw) : null;
+  } catch (error) {
+    fail(`provider-payee figures capture is not JSON: ${error.message}`);
+  }
+  try {
+    payeeGroups = payeeGroupsRaw ? JSON.parse(payeeGroupsRaw) : null;
+  } catch (error) {
+    fail(`provider-payee-groups record is not JSON: ${error.message}`);
+  }
+  if (figures) {
+    if (figures.schema !== PAYEE_FIGURES_SCHEMA) fail(`figures capture schema is "${figures.schema}", expected ${PAYEE_FIGURES_SCHEMA}`);
+    if (!isDate(figures.capture?.at)) fail("figures capture has no readable capture date");
+    if (!Number.isInteger(figures.capture?.rows) || figures.capture.rows <= 0) fail("figures capture does not state how many snapshot records it read");
+  }
+  if (payeeGroups) {
+    if (payeeGroups.schema !== PAYEE_GROUPS_SCHEMA) fail(`payee-groups schema is "${payeeGroups.schema}", expected ${PAYEE_GROUPS_SCHEMA}`);
+    if (figures) {
+      for (const problem of payeeGroupProblems(data, figures, payeeGroups)) fail(`payee groups: ${problem}`);
+    }
+    const host = payeeGroups.hostListings ?? {};
+    for (const [key, value] of Object.entries({
+      population: distribution.pricedSellers,
+      p50Usd: distribution.p50Usd,
+      p90Usd: distribution.p90Usd,
+      p95Usd: distribution.p95Usd,
+    })) {
+      if (host[key] !== value) fail(`payee-groups hostListings.${key} is ${host[key]}, the provider distribution is ${value}`);
+    }
+    const payee = payeeGroups.payeeGroups ?? {};
+    if (!(payee.population > 0)) fail("payee groups have no positive population");
+    if (payee.proxy !== true) fail("payee groups do not label the identical-figures grouping as a proxy");
+    if (!/proxy/i.test(String(payeeGroups.grouping?.label ?? ""))) fail("payee groups do not name the identical-figures grouping as a proxy");
+    for (const key of ["p50Usd", "p90Usd", "p95Usd"]) {
+      if (typeof payee[key] !== "number") fail(`payee groups do not publish ${key}`);
+    }
+    payeeSummary = { population: payee.population, p50Usd: payee.p50Usd, p90Usd: payee.p90Usd, p95Usd: payee.p95Usd };
+  }
 }
 
 /** The page and the route must read the one artefact through the typed module, not a second copy. */
@@ -124,7 +177,16 @@ const route = read(FILES.route, "provider-resources route");
 if (page && !/provider-resources/.test(page)) fail("the price-index page does not read the provider-resource record");
 if (page && /cheapestUsd\s*[:=]\s*["']?0\./.test(page)) fail("the page types a price instead of reading the record");
 if (lib && !/provider-resources\.generated\.json/.test(lib)) fail("the typed module does not import the committed record");
+if (lib && !/provider-payee-groups\.generated\.json/.test(lib)) fail("the typed module does not import the payee-groups record");
 if (route && !/provider-resources/.test(route)) fail("the JSON route does not serve the provider-resource record");
+if (route && !/PROVIDER_PAYEE_GROUPS|payeeDistribution/.test(route)) fail("the JSON route does not serve the payee-de-duplicated distribution beside the host-listing one");
+
+/** #1116: no percentile renders on the price index without the population it describes. */
+if (page) {
+  if (!/payee groups/i.test(page)) fail("the price-index page does not publish the payee-group distribution beside the host-listing one");
+  if (!/identical-figures proxy/i.test(page)) fail("the price-index page does not label the identical-figures grouping as a proxy");
+  for (const problem of percentileSourceProblems(page)) fail(`price-index percentile without a population — ${problem}`);
+}
 
 /** A committed verification block, when present, must be about these records. */
 if (existsSync(FILES.verify)) {
@@ -153,5 +215,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `provider-resources: ${data.providers.length} providers, every one with a priced https path, median $${data.distribution.p50Usd}, p90 $${data.distribution.p90Usd}, ${(data.distribution.underCentShare * 100).toFixed(0)}% under a cent`,
+  `provider-resources: ${data.providers.length} host listings, every one with a priced https path, p50 $${data.distribution.p50Usd}, p90 $${data.distribution.p90Usd}, p95 $${data.distribution.p95Usd}, ${(data.distribution.underCentShare * 100).toFixed(0)}% under a cent; payee groups ${payeeSummary.population} (proxy) p50 $${payeeSummary.p50Usd}, p90 $${payeeSummary.p90Usd}, p95 $${payeeSummary.p95Usd}`,
 );

@@ -16,10 +16,11 @@ import {
  *
  * Three things, in the operator's order: the three pillars, the seven-property table, and the plan's prose below the table. The first two
  * are rendered from the typed constant in `lib/master-plan.ts` (verbatim from `docs/plan/MASTER-PLAN.md`), so the admin cannot paraphrase
- * the plan; the prose is fetched from the document store through the loop API and rendered as `<pre>`, the same honest choice as
- * `/documents` — the stored text is the artefact, not a markdown pass over it.
+ * the plan; the prose is fetched from the document store through the Supabase `admin_documents` view and rendered as `<pre>`, the same
+ * honest choice as `/documents` — the stored text is the artefact, not a markdown pass over it.
  *
- * **When `LOOP_API_URL` is unset the page still renders both tables.** It shows a caption saying the prose is not loaded and why. It never
+ * **When the document store is not configured the page still renders both tables.** It shows a caption saying the prose is not loaded and
+ * why. It never
  * throws, never renders an empty page, and never substitutes invented text for the prose.
  *
  * The banner at the top is the #737 guard: the plan says seven properties, `/properties` renders its own seven rows, and this page compares
@@ -44,7 +45,7 @@ function proseState(plan: DocumentResult): { loaded: boolean; caption: string } 
     return {
       loaded: false,
       caption:
-        "The prose is not loaded: LOOP_API_URL and LOOP_API_TOKEN are not set on this deployment. The two tables above come from the typed constant in lib/master-plan.ts, not from an empty read.",
+        "The prose is not loaded: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set on this deployment (and the admin_documents view applied) for the document store to be read. The two tables above come from the typed constant in lib/master-plan.ts, not from an empty read.",
     };
   }
   if (plan.state === "not_found") {
@@ -87,7 +88,7 @@ export default async function PlanPage() {
 
       <h2 className="admin-section">The three pillars</h2>
       <section className="admin-card" style={{ overflowX: "auto" }}>
-        <table className="admin-table">
+        <table className="admin-table" data-mobile-card>
           <caption className="visually-hidden">
             The master plan&apos;s three pillars: what each one is, its one number, and the plan file that owns it
           </caption>
@@ -102,12 +103,12 @@ export default async function PlanPage() {
           <tbody>
             {PILLARS.map((pillar) => (
               <tr key={pillar.name} data-pillar={pillar.name}>
-                <td>
+                <td data-label="Pillar">
                   <strong>{pillar.name}</strong>
                 </td>
-                <td style={{ maxWidth: "48ch" }}>{pillar.whatItIs}</td>
-                <td>{pillar.oneNumber}</td>
-                <td>
+                <td data-label="What it is" style={{ maxWidth: "48ch" }}>{pillar.whatItIs}</td>
+                <td data-label="The one number">{pillar.oneNumber}</td>
+                <td data-label="The plan file">
                   <code>{pillar.planFile}</code>
                 </td>
               </tr>
@@ -118,7 +119,7 @@ export default async function PlanPage() {
 
       <h2 className="admin-section">The properties</h2>
       <section className="admin-card" style={{ overflowX: "auto" }}>
-        <table className="admin-table">
+        <table className="admin-table" data-mobile-card>
           <caption className="visually-hidden">
             The master plan&apos;s seven properties, their state, audience and one job
           </caption>
@@ -133,15 +134,15 @@ export default async function PlanPage() {
           <tbody>
             {PLAN_PROPERTIES.map((property) => (
               <tr key={property.domain} data-property={property.domain}>
-                <td>
+                <td data-label="Property">
                   {/* The row anchor is real: `/properties` gives each <tr> its domain as its id. */}
                   <Link href={`/properties#${property.domain}`}>
                     <strong>{property.domain}</strong>
                   </Link>
                 </td>
-                <td>{property.state}</td>
-                <td>{property.audience}</td>
-                <td style={{ maxWidth: "42ch" }}>{property.oneJob}</td>
+                <td data-label="State">{property.state}</td>
+                <td data-label="Audience">{property.audience}</td>
+                <td data-label="Its one job" style={{ maxWidth: "42ch" }}>{property.oneJob}</td>
               </tr>
             ))}
           </tbody>

@@ -63,7 +63,7 @@ function stubTableMissing(field: string) {
   return { fetchMock, posts, rows };
 }
 
-async function run(event: typeof EVENT = EVENT): Promise<void> {
+async function run(event: Parameters<typeof recordEvent>[1] = EVENT): Promise<void> {
   const waits: Promise<unknown>[] = [];
   recordEvent(
     { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-role" },
@@ -133,5 +133,46 @@ describe("#360 telemetry PGRST204 retry", () => {
     expect(rejected).toBeDefined();
     expect(String(rejected?.body ?? "")).toContain("tool_v2");
     expect(String(rejected?.body ?? "")).toContain("PGRST204");
+  });
+});
+
+
+describe("#1736 telemetry retries past several missing columns", () => {
+  it("drops every allowlisted column the table names, one per retry, until the row lands", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const missing = ["channel_id", "settlement_kind", "settlement_statement"];
+    const posts: Record<string, unknown>[] = [];
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+      posts.push(body);
+      const stillMissing = missing.find((field) => field in body);
+      if (stillMissing) {
+        return new Response(postgrestMissingColumn(stillMissing), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(null, { status: 201 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await run({
+      ...EVENT,
+      channel_id: "0x" + "ab".repeat(32),
+      settlement_kind: "voucher",
+      settlement_statement: "settled by a cumulative voucher",
+    });
+
+    // Initial insert + one retry per missing column, then the row lands.
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(posts).toHaveLength(4);
+    const final = posts[3]!;
+    for (const field of missing) expect(final).not.toHaveProperty(field);
+    expect(final.tool).toBe("evaluate_mcp_payment");
+    // Every dropped column is named in the log, so the migration gap is visible.
+    const dropped = loggedLines(log)
+      .filter((line) => line.msg === "telemetry_field_dropped")
+      .map((line) => line.field);
+    expect(dropped).toEqual(missing);
   });
 });

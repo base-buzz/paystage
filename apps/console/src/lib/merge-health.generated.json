@@ -1,0 +1,1601 @@
+{
+  "schema": "paystage-admin-merge-health/v1",
+  "base": {
+    "ref": "origin/main",
+    "sha": "54cec5834cdbad811858500e39cf7e9f4588d998",
+    "committed": "2026-12-19T22:01:38Z"
+  },
+  "measuredAt": "2026-12-19T22:02:05.568Z",
+  "abandonedAbove": 10,
+  "laneCount": 156,
+  "buckets": {
+    "clean": 8,
+    "one": 2,
+    "few": 13,
+    "abandoned": 1,
+    "empty": 132,
+    "error": 0,
+    "populated": 24,
+    "conflicted": 16,
+    "mergeWork": 23
+  },
+  "lanes": [
+    {
+      "lane": "lane/1075-make-state-of-x402-issue-1-read-a-census-sli",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1096-publish-board-json-with-value-metric-source",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1098-give-the402pump-the-pump-fun-loop-a-figure-t",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1124-store-a-per-payee-last-seen-so-entry-exit-is",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1136-publish-the-three-market-denominators-probed",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1148-recover-dead-path-rows-only-by-reading-the-h",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1169-expose-the-scheduler-s-last-tick-in-the-tele",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1187-require-a-sets-block-in-every-findings-file",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1216-stop-one-dead-lane-holding-the-backlog-lock",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1235-admit-lanes-by-what-the-merge-queue-can-drai",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1252-submit-the-remote-endpoint-to-smithery-and-m",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1290-a-scheduled-route-level-watcher-refresh-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1501-repeat-one-off-high-repeat-and-the-chain-vs",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1508-throttle-the-discovery-probes-per-host-and-r",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1516-rebuild-the-facilitator-address-map-from-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1519-put-the-402-is-not-a-challenge-rule-in-the-b",
+      "ahead": 1,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1520-define-and-publish-the-paystage-provenance-e",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1521-ship-the-vouchguard-vault-pass-face-from-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1523-count-shared-payout-addresses-once-in-the-to",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1526-publish-the-seller-replay-rule-eip-3009-make",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1530-402board-show-orthogonal-as-the-foundation-m",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1531-read-well-known-x402-for-a-doc-with-no-x-mar",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1532-read-the-manifest-s-per-resource-price-for-n",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1533-read-the-manifest-s-pricing-field-7-of-342-m",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1534-read-the-free-list-from-both-the-manifest-an",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1535-keep-the-free-list-separate-from-the-paid-re",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1536-read-the-route-list-from-endpoints-items-and",
+      "ahead": 1,
+      "conflictCount": 2,
+      "conflictFiles": [
+        "bin/lib/census-atlas.mjs",
+        "bin/render-route-keys-preview.mjs"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1537-read-the-route-list-from-services-tools-baza",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1538-emit-the-discovery-reads-by-ua-class-from-ht",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1539-align-the-cloudflare-ua-class-adapter-with-t",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1540-re-probe-the-68-archived-fetch-failed-outsid",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1541-set-live-true-on-a-census-host-when-an-outsi",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1543-label-4-367-as-a-tenant-count-not-a-team-cou",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1544-move-the-share-map-s-coverage-line-from-805",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1545-label-clash-of-coins-as-an-ax1-console-partn",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1546-publish-the-x402stats-parity-table-beside-ou",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1547-say-that-x402scan-s-all-header-is-a-1-day-to",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1548-put-the-facilitator-share-series-on-the-mark",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1549-publish-the-top-10-caveat-and-our-own-wallet",
+      "ahead": 2,
+      "conflictCount": 5,
+      "conflictFiles": [
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/rows/_layout.md",
+        "docs/state/backlog-writes.jsonl",
+        "docs/state/research-cycle.log"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1551-put-the-xstocks-transfer-policy-beside-the-t",
+      "ahead": 2,
+      "conflictCount": 5,
+      "conflictFiles": [
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/rows/_layout.md",
+        "docs/state/backlog-writes.jsonl",
+        "docs/state/research-cycle.log"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1553-publish-one-real-day-of-the-payee-store-16-0",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1554-mark-orthogonal-s-23-dynamic-price-prefixes",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1555-put-x402-list-beside-our-seller-fields-as-a",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1556-record-verifiedbotcategory-beside-the-pagevi",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1559-merge-the-9-newly-402-outside-census-hosts-i",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1560-publish-the-per-state-unclaimed-property-que",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1561-build-the-one-browser-free-unclaimed-lookup",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1562-publish-the-monad-rail-beside-the-base-rail",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1563-mark-the-zero-address-as-no-payee-not-a-sell",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1564-show-paystage-s-own-x402-list-compliance-bes",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1565-submit-api-paystage-xyz-to-x402-list-for-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1566-merge-the-12-transiently-non-402-hosts-recov",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1567-retry-a-non-402-host-once-at-a-5-s-per-addre",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1568-publish-the-census-funnel-6-516-hosts-5-704",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1569-scope-the-ax1-console-partner-app-label-only",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1571-show-both-settlement-denominators-side-by-si",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1572-remove-the-zero-address-burn-pool-from-the-m",
+      "ahead": 1,
+      "conflictCount": 4,
+      "conflictFiles": [
+        "bin/lib/zero-payee.mjs",
+        "docs/state/market-definitions.json",
+        "docs/state/market-series.jsonl",
+        "docs/state/zero-payee-2026-12-17.json"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1573-record-an-example-402-as-an-example-not-a-ze",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1574-keep-a-daily-sha-256-of-the-seven-paid-402-e",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1575-merge-the-2-hosts-recovered-by-r555-s-low-co",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1576-add-a-low-concurrency-second-pass-for-0-5xx",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1577-put-sport-fun-and-upshot-in-the-ax1-partner",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1578-label-the-107-non-evm-payees-as-skipped-non",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1580-record-api-recta-build-as-an-example-402-not",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1581-fix-the-sweep-payee-parser-101-of-the-135-nu",
+      "ahead": 1,
+      "conflictCount": 2,
+      "conflictFiles": [
+        "bin/resweep-hosts.mjs",
+        "bin/sweep-hosts.mjs"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1582-say-that-aws-agentcore-payments-reaches-sell",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1583-test-whether-paystage-s-x402-endpoint-can-se",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1584-record-x402-list-s-monitor-capture-date-when",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1585-402board-catalog-probe-a-404-with-a-json-err",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1586-merge-the-59-r561-recovered-outside-census-x",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1587-teach-the-route-probe-to-read-x-payment-info",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1588-resolve-the-134-relative-method-prefixed-res",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1589-replace-the-base-app-mini-app-placement-with",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1590-derive-the-census-funnel-on-every-census-mer",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1591-402board-show-the-non-evm-cohort-in-the-cens",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1592-record-the-coinbase-mcp-curated-catalog-s-7",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1593-ask-coinbase-for-agents-how-a-provider-joins",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1594-show-the-full-multi-chain-accept-set-per-hos",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1595-merge-api-recoupable-dev-into-the-6-530-cens",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1596-re-parse-the-12-14-sweep-with-the-fixed-paye",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1597-correct-the-x402-list-14-check-list-in-the-s",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1598-record-envelope-captured-at-and-pay-to-chang",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1599-402board-distribution-state-that-agentcore-s",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1600-add-check-mpp-directory-overlap-re-read-mpp",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1601-list-paystage-s-x402-product-as-an-aws-marke",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1602-publish-the-post-three-ways-aws-reaches-a-se",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1604-publish-the-census-funnel-s-price-without-40",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1605",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1606-402board-label-the-fleet-s-1-513-endpoints-a",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1607-census-the-live-false-flag-marks-1-178-hosts",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1608-put-the-curation-channel-base-rate-on-the-di",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1609-record-the-discovery-sweep-s-own-cost-in-its",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1610-402board-market-add-a-dated-stellar-receipts",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1611-the-stellar-reader-must-read-invoke-host-fun",
+      "ahead": 1,
+      "conflictCount": 3,
+      "conflictFiles": [
+        "bin/check-stellar-receipts.mjs",
+        "bin/lib/stellar-receipts.mjs",
+        "test/stellar-receipts.test.mjs"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1612-record-the-3-remaining-12-14-null-payee-reco",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1613-the-x402-list-terms-unchanged-reader-resets",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1616-402board-seller-row-add-an-envelope-class-pe",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1618-correct-nwt-tno-to-the-english-gnwt-licence",
+      "ahead": 2,
+      "conflictCount": 8,
+      "conflictFiles": [
+        "bin/check-licence-allowlist.mjs",
+        "bin/check-licence-allowlist.test.mjs",
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/state/licence-allowlist.json",
+        "docs/state/licence-url-status.json",
+        "docs/state/research-cycle.log",
+        "docs/state/research-picked.json"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1619-add-a-guard-that-each-ogl-standard-attributi",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1620-add-check-agentic-commerce-quote-guard-the-a",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1621-correct-the-non-evm-cohort-s-evm-coverage-in",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1622-record-the-52-recovered-402-hosts-39-of-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1623-402board-census-add-an-mpp-offer-class-per-s",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1624-add-the-directory-quota-table-to-the-ingesti",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1625-402board-for-the-fleet-s-617-per-model-route",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1627-census-402board-add-an-outage-class-for-a-ho",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1628-correct-the-stellar-receipts-demand-reading",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1629-add-a-monitor-test-buyer-class-to-the-payee",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1630-read-the-two-residual-no-route-list-manifest",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1631-api-keys-are-the-account-generate-a-key-with",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1632-add-create-key-top-right-in-the-top-nav-on-e",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1633-give-every-property-a-shadcn-dashboard-usage",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1634-capture-what-the-key-holder-gives-in-return",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1635-pitch-offers-in-each-property-s-dashboard-a",
+      "ahead": 1,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1636-wire-the-key-into-the-per-property-surfaces",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1637-402board-a-keyed-data-feed-directory-json-an",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1638-the-tiny-free-x402-data-ai-model-a-small-fre",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1640",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1641-update-the-envelope-class-compatibility-line",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1642-add-the-two-missing-licence-url-fallback-way",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1643-add-the-50-new-evm-payees-behind-the-126-sol",
+      "ahead": 1,
+      "conflictCount": 3,
+      "conflictFiles": [
+        "patches/1361-payee-collection.patch",
+        "patches/1568-census-funnel.patch",
+        "patches/1578-other-chain-payees.patch"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1644",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1645-update-the-mpp-directory-split-in-402board-w",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1646-correct-the-directory-quota-table-with-the-r",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1647-expose-the-telemetry-manager-snapshot-vitals",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1649-loop-api-expose-the-research-queue-r-status",
+      "ahead": 3,
+      "conflictCount": 6,
+      "conflictFiles": [
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/research/r608-the-baseline-s-check-dates-5-060-are-older-than-7-days-and-635-have-never-been-checked-all-pending-in-the-observatory-the-1-178-live-false-is-now-574-and-a-one-request-re-probe-of-all-5-711-is-affordable.md",
+        "docs/rows/1651.md",
+        "docs/rows/1652.md",
+        "docs/state/research-cycle.log"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1651-re-probe-the-baseline-s-stale-and-never-chec",
+      "ahead": 1,
+      "conflictCount": 9,
+      "conflictFiles": [
+        "bin/check-census-funnel.mjs",
+        "bin/render-census-funnel-preview.mjs",
+        "docs/state/host-census-2026-12-15.json",
+        "docs/state/mpp-offer-2026-12-18.json",
+        "patches/1568-census-funnel.patch",
+        "patches/1568-census-funnel.preview.html",
+        "patches/1591-non-evm-cohort.preview.html",
+        "patches/1623-mpp-offer.patch",
+        "patches/1627-census-outage.preview.html"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1652",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1653-add-a-per-endpoint-quote-identity-check-to-4",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1654",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1655",
+      "ahead": 2,
+      "conflictCount": 6,
+      "conflictFiles": [
+        "bin/check-census-outage.mjs",
+        "bin/lib/census-outage.mjs",
+        "bin/merge-census-outage.mjs",
+        "docs/state/census-outage-2026-12-18.json",
+        "test/census-outage.test.mjs",
+        "test/fixtures/census-funnel/funnel.json"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1655-extend-the-census-outage-class-beyond-the-si",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1656-recovery-sweep-dispose-of-every-pending-ops",
+      "ahead": 2,
+      "conflictCount": 1,
+      "conflictFiles": [
+        "docs/state/ops-chat-queue.md"
+      ],
+      "soleBlocker": "docs/state/ops-chat-queue.md",
+      "classification": "one"
+    },
+    {
+      "lane": "lane/1657-relabel-the-stellar-residual-of-81-transfers",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1658-label-the-x402-v2-mint-fleet-as-grokzilla-gr",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1659",
+      "ahead": 3,
+      "conflictCount": 4,
+      "conflictFiles": [
+        "bin/check-mpp-offer.mjs",
+        "bin/lib/mpp-offer.mjs",
+        "docs/state/mpp-offer-2026-12-18.json",
+        "patches/1623-mpp-offer.patch"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1659-add-the-3-sweep-only-live-mint-hosts-to-the",
+      "ahead": 2,
+      "conflictCount": 11,
+      "conflictFiles": [
+        "bin/lib/mpp-offer.mjs",
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/rows/_layout.md",
+        "docs/state/backlog-writes.jsonl",
+        "docs/state/host-census-2026-12-15.json",
+        "docs/state/mpp-offer-2026-12-18.json",
+        "docs/state/research-cycle.log",
+        "patches/1623-mpp-offer.note.md",
+        "patches/1623-mpp-offer.patch",
+        "patches/1623-mpp-offer.preview.html"
+      ],
+      "soleBlocker": null,
+      "classification": "abandoned"
+    },
+    {
+      "lane": "lane/1662-distribution-presence-fix-the-mcp-registry-r",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1663-admin-a-distribution-tab-on-admin-paystage-x",
+      "ahead": 1,
+      "conflictCount": 1,
+      "conflictFiles": [
+        "docs/decisions.md"
+      ],
+      "soleBlocker": "docs/decisions.md",
+      "classification": "one"
+    },
+    {
+      "lane": "lane/1664-update-ns-oglns-to-its-canonical-licence-pag",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1665-update-the-directory-quota-table-s-x402pulse",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1666",
+      "ahead": 2,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1667-402board-mpp-class-correct-the-directory-spl",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1668-add-check-mpp-directory-access-re-read-mpp-d",
+      "ahead": 3,
+      "conflictCount": 6,
+      "conflictFiles": [
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/rows/_layout.md",
+        "docs/state/backlog-writes.jsonl",
+        "docs/state/research-cycle.log",
+        "docs/state/research-picked.json"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1669-extend-the-ua-discovery-report-to-all-7-clou",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1670-record-the-shared-payee-transfer-by-transfer",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1671-record-the-shared-payee-transfer-by-transfer",
+      "ahead": 5,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1672",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1673",
+      "ahead": 5,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1674",
+      "ahead": 1,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1675",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1676",
+      "ahead": 3,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1679",
+      "ahead": 4,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/33-listing-vercel-ai-sdk-examples-reopened-2026",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/923-ship-mint402-xyz-as-the-funnel-one-real-sour",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/996-the-xyz-zones-resolve-to-nothing",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    }
+  ],
+  "files": [
+    {
+      "file": "docs/decisions.md",
+      "soleBlockers": 1,
+      "incidence": 1
+    },
+    {
+      "file": "docs/state/ops-chat-queue.md",
+      "soleBlockers": 1,
+      "incidence": 1
+    },
+    {
+      "file": "docs/backlog.md",
+      "soleBlockers": 0,
+      "incidence": 6
+    },
+    {
+      "file": "docs/research-backlog.md",
+      "soleBlockers": 0,
+      "incidence": 6
+    },
+    {
+      "file": "docs/state/research-cycle.log",
+      "soleBlockers": 0,
+      "incidence": 6
+    },
+    {
+      "file": "docs/rows/_layout.md",
+      "soleBlockers": 0,
+      "incidence": 4
+    },
+    {
+      "file": "docs/state/backlog-writes.jsonl",
+      "soleBlockers": 0,
+      "incidence": 4
+    },
+    {
+      "file": "docs/state/mpp-offer-2026-12-18.json",
+      "soleBlockers": 0,
+      "incidence": 3
+    },
+    {
+      "file": "patches/1623-mpp-offer.patch",
+      "soleBlockers": 0,
+      "incidence": 3
+    },
+    {
+      "file": "bin/lib/mpp-offer.mjs",
+      "soleBlockers": 0,
+      "incidence": 2
+    },
+    {
+      "file": "docs/state/host-census-2026-12-15.json",
+      "soleBlockers": 0,
+      "incidence": 2
+    },
+    {
+      "file": "docs/state/research-picked.json",
+      "soleBlockers": 0,
+      "incidence": 2
+    },
+    {
+      "file": "patches/1568-census-funnel.patch",
+      "soleBlockers": 0,
+      "incidence": 2
+    },
+    {
+      "file": "bin/check-census-funnel.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/check-census-outage.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/check-licence-allowlist.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/check-licence-allowlist.test.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/check-mpp-offer.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/check-stellar-receipts.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/lib/census-atlas.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/lib/census-outage.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/lib/stellar-receipts.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/lib/zero-payee.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/merge-census-outage.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/render-census-funnel-preview.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/render-route-keys-preview.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/resweep-hosts.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "bin/sweep-hosts.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/research/r608-the-baseline-s-check-dates-5-060-are-older-than-7-days-and-635-have-never-been-checked-all-pending-in-the-observatory-the-1-178-live-false-is-now-574-and-a-one-request-re-probe-of-all-5-711-is-affordable.md",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/rows/1651.md",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/rows/1652.md",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/state/census-outage-2026-12-18.json",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/state/licence-allowlist.json",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/state/licence-url-status.json",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/state/market-definitions.json",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/state/market-series.jsonl",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "docs/state/zero-payee-2026-12-17.json",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "patches/1361-payee-collection.patch",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "patches/1568-census-funnel.preview.html",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "patches/1578-other-chain-payees.patch",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "patches/1591-non-evm-cohort.preview.html",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "patches/1623-mpp-offer.note.md",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "patches/1623-mpp-offer.preview.html",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "patches/1627-census-outage.preview.html",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "test/census-outage.test.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "test/fixtures/census-funnel/funnel.json",
+      "soleBlockers": 0,
+      "incidence": 1
+    },
+    {
+      "file": "test/stellar-receipts.test.mjs",
+      "soleBlockers": 0,
+      "incidence": 1
+    }
+  ]
+}

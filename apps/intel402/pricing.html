@@ -8,10 +8,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing — intel402</title>
-<meta name="description" content="intel402 prices: seller $0.02, category $0.03, cost $0.01 per call. Flat per call, no account, no API key, paid in USDC on Base only (eip155:8453).">
+<meta name="description" content="intel402 pricing: no free tier on the three certificate routes — $0.02 seller, $0.03 category, $0.01 cost per call in USDC on Base only (eip155:8453). The free door is the keyed POST /v1/intel402/ask.">
 <link rel="canonical" href="https://intel402.xyz/pricing">
 <meta property="og:title" content="Pricing — intel402">
-<meta property="og:description" content="intel402 prices: seller $0.02, category $0.03, cost $0.01 per call. Flat per call, no account, no API key, paid in USDC on Base only (eip155:8453).">
+<meta property="og:description" content="intel402 pricing: no free tier on the certificate routes; $0.02 seller, $0.03 category, $0.01 cost per call on Base only (eip155:8453). Keyed free ask at /v1/intel402/ask.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel402.xyz/pricing">
 <link rel="stylesheet" href="/tokens.css">
@@ -31,6 +31,7 @@
       <a href="/method">Method</a>
       <a href="/status">Status</a>
     </nav>
+    <button type="button" class="key-cta" data-create-key data-property="intel402.xyz">+ Create Key</button>
   </div>
 </header>
 <div class="not-live" role="status">
@@ -39,57 +40,93 @@
 <main id="main" class="wrap">
 <section class="page-head">
   <p class="eyebrow">Pricing</p>
-  <h1>Three prices, paid per call.</h1>
-  <p class="lead">No account, no API key, no invoice. When live, each paid call is a separate x402 payment in USDC on Base; the launch pack specifies the first 100 calls free.</p>
+  <h1>Three routes, three prices.</h1>
+  <p class="lead">No account and no invoice for the certificate routes. The three certificate routes are paid x402 calls in USDC on Base only: seller $0.02, category $0.03, cost $0.01. A separate keyed natural-language ask, <code>POST /v1/intel402/ask</code>, is free with a <code>psk_</code> API key.</p>
 </section>
 
 <div class="warn-note">
-  <p><strong>Live.</strong> The three routes are served at <code>https://api.paystage.xyz/v1/intel402</code> and each answers an x402 challenge when unpaid. The prices below are the prices the challenge carries.</p>
+  <p><strong>No free tier on these routes.</strong> The three certificate routes (<code>/seller</code>, <code>/category</code>, <code>/cost</code>) have no free tier: every certificate call is paid, and an unpaid request gets the <code>402</code> challenge, never a free answer. They are served at <code>https://api.paystage.xyz/v1/intel402</code>. The separate free door is the keyed <code>POST /v1/intel402/ask</code> (free <code>psk_</code> API key, 1,000 calls per day per key account per Worker instance, labelled <code>x-intel402-mode: free</code>).</p>
 </div>
 
-<div class="table-wrap">
+<div class="table-wrap" data-stack>
 <table>
   <thead><tr><th>Route</th><th>The question</th><th class="num">Price per call</th></tr></thead>
   <tbody>
-    <tr><td><a href="/seller"><code>POST /v1/intel402/seller</code></a></td><td>What is this seller?</td><td class="num"><strong>$0.02</strong> · 2¢</td></tr>
-    <tr><td><a href="/category"><code>POST /v1/intel402/category</code></a></td><td>What does this category cost, and is it alive?</td><td class="num"><strong>$0.03</strong> · 3¢</td></tr>
-    <tr><td><a href="/cost"><code>POST /v1/intel402/cost</code></a></td><td>What will N calls cost here versus the category median?</td><td class="num"><strong>$0.01</strong> · 1¢</td></tr>
+    <tr><td data-label="Route"><a href="/seller"><code>POST /v1/intel402/seller</code></a></td><td data-label="The question">What is this seller?</td><td data-label="Price per call" class="num"><strong>$0.02</strong> · 2¢</td></tr>
+    <tr><td data-label="Route"><a href="/category"><code>POST /v1/intel402/category</code></a></td><td data-label="The question">What does this category cost, and is it alive?</td><td data-label="Price per call" class="num"><strong>$0.03</strong> · 3¢</td></tr>
+    <tr><td data-label="Route"><a href="/cost"><code>POST /v1/intel402/cost</code></a></td><td data-label="The question">What will N calls cost here versus the category median?</td><td data-label="Price per call" class="num"><strong>$0.01</strong> · 1¢</td></tr>
   </tbody>
 </table>
 </div>
 
 <h2>What a call costs at volume</h2>
 <p>The price is flat per call, with no volume tiers. These totals are arithmetic on that price, not a discount.</p>
-<div class="table-wrap">
+<div class="table-wrap" data-stack>
 <table>
   <thead><tr><th>Calls</th><th class="num">Seller at $0.02</th><th class="num">Category at $0.03</th><th class="num">Cost at $0.01</th></tr></thead>
   <tbody>
-    <tr><td>100</td><td class="num">$2.00</td><td class="num">$3.00</td><td class="num">$1.00</td></tr>
-    <tr><td>1,000</td><td class="num">$20.00</td><td class="num">$30.00</td><td class="num">$10.00</td></tr>
-    <tr><td>10,000</td><td class="num">$200.00</td><td class="num">$300.00</td><td class="num">$100.00</td></tr>
+    <tr><td data-label="Calls">100</td><td data-label="Seller at $0.02" class="num">$2.00</td><td data-label="Category at $0.03" class="num">$3.00</td><td data-label="Cost at $0.01" class="num">$1.00</td></tr>
+    <tr><td data-label="Calls">1,000</td><td data-label="Seller at $0.02" class="num">$20.00</td><td data-label="Category at $0.03" class="num">$30.00</td><td data-label="Cost at $0.01" class="num">$10.00</td></tr>
+    <tr><td data-label="Calls">10,000</td><td data-label="Seller at $0.02" class="num">$200.00</td><td data-label="Category at $0.03" class="num">$300.00</td><td data-label="Cost at $0.01" class="num">$100.00</td></tr>
   </tbody>
 </table>
 </div>
 
-<h2>There is no free tier on these routes</h2>
-<p>Every call is paid: an unpaid request gets the <code>402</code> challenge, never a free answer. Call the route yourself before paying anything — the challenge is free to read.</p>
-<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/seller?host=api.arkm.com"   # $0.02
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"           # $0.03
-curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp;calls=100"   # $0.01</code></div>
+<h2>Three tiers, with their limits</h2>
+<p>The three certificate routes are paid per call. The free door is the keyed ask; a planned separate free key data tier (300 calls per month) is still not open.</p>
+<div class="table-wrap">
+<table class="tier-table">
+  <thead><tr><th>Tier</th><th>Key</th><th>Limit</th><th>Price</th><th>Status today</th></tr></thead>
+  <tbody>
+    <tr>
+      <td data-label="Tier"><strong>Keyed ask</strong></td>
+      <td data-label="Key">Free API key <code>psk_…</code></td>
+      <td data-label="Limit"><strong>1,000 calls per day</strong> per key account per Worker instance</td>
+      <td data-label="Price">$0</td>
+      <td data-label="Status today"><strong>Live.</strong> A natural-language question at <code>POST /v1/intel402/ask</code>, labelled <code>x-intel402-mode: free</code>. It is not the certificate routes.</td>
+    </tr>
+    <tr>
+      <td data-label="Tier"><strong>Free key data tier</strong><span class="tier-note">planned</span></td>
+      <td data-label="Key">One free API key</td>
+      <td data-label="Limit"><strong>300 calls per month</strong>, no payment method</td>
+      <td data-label="Price">$0</td>
+      <td data-label="Status today"><strong>Not yet open</strong> — no key can be issued for this tier yet.</td>
+    </tr>
+    <tr>
+      <td data-label="Tier"><strong>Paid</strong></td>
+      <td data-label="Key">No key — x402&nbsp;per&nbsp;call</td>
+      <td data-label="Limit">No daily or monthly cap; flat per call: seller $0.02, category $0.03, cost $0.01</td>
+      <td data-label="Price">USDC on Base only<br>(eip155:8453)</td>
+      <td data-label="Status today"><strong>Live.</strong> A paid call returns the certificate with <code>price_paid</code> and a settlement receipt.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="muted">The three certificate routes have no free tier. The keyed ask is a separate route: it returns a natural-language answer about the snapshot with its sources and dates, and records usage per key account. Call a paid route yourself before paying anything; the 402 challenge carries the price.</p>
+<div class="code"><code># keyed free ask — needs a free psk_ key from paystage.xyz/developers
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/ask" \
+  -H "Authorization: Bearer psk_…" -H "content-type: application/json" \
+  -d '{"question":"What does api.exa.ai charge?"}'
 
+# paid x402 per call — seller $0.02
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>seller?host=api.arkm.com"
+# category $0.03
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>category?c=search"
+# cost $0.01
+curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>cost?host=api.arkm.com&amp;calls=100"</code></div>
 <h2>How you pay</h2>
 <ol>
   <li>Call the route. It returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header.</li>
-  <li>Sign an EIP-3009 <code>TransferWithAuthorization</code> with a wallet holding USDC on Base only (eip155:8453).</li>
-  <li>Retry with <code>PAYMENT-SIGNATURE</code>.</li>
+  <li>Sign the EIP-3009 authorization <code>TransferWithAuthorization</code> with a wallet holding USDC on Base only (eip155:8453).</li>
+  <li>Retry with the <code>PAYMENT-SIGNATURE</code> header.</li>
   <li>The answer arrives with a <code>PAYMENT-RESPONSE</code> carrying the settlement.</li>
 </ol>
-<p>A paid call is an on-chain transfer, so it is public and irreversible. We do not take custody and cannot refund one. <a href="/terms">Terms</a>.</p>
+<p>The <a href="/terms">terms</a> cover this: a paid call is a public, irreversible on-chain transfer, we take no custody and cannot refund it.</p>
 
 <h2>What is not included</h2>
 <ul>
-  <li>No subscription, minimum spend or monthly plan.</li>
-  <li>No volume discount — the per-call price is the same at 1 call and at 10,000.</li>
+  <li>No paid subscription, minimum spend or monthly plan; the separate free key data tier (300 calls/month, no payment method) is planned and not yet open.</li>
+  <li>No volume discount on paid calls — the per-call price is the same at 1 call and at 10,000.</li>
   <li>No advice and no safety verdict. A price band is a measurement, not a recommendation.</li>
 </ul>
 
@@ -131,9 +168,10 @@ curl -i -X POST "https://api.paystage.xyz/v1/intel402/cost?host=api.arkm.com&amp
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>
+<script src="/key-cta.js" defer></script>
 </body>
 </html>

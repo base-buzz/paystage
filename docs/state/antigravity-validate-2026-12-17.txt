@@ -1,0 +1,132 @@
+Antigravity live deny proof — read 2026-12-17
+=============================================
+
+Tool: Google Antigravity CLI 1.5.32 (linux-x64). The tarball binary is named `antigravity`; the
+installer installs it as `agy` (the docs' `agy plugin validate`).
+Commands run from /work/.wt/paystage-1552 at commit 04e40c4c (main) on 2026-12-17.
+
+Client docs read 2026-12-17
+---------------------------
+- https://antigravity.google/docs/plugins/ — names the 1.1.0 portable `hooks.json`.
+- https://antigravity.google/docs/build-plugins/ — PreToolUse handlers get a snake_case JSON event on
+  stdin, run with cwd = `<plugin-root>` and a 30 s timeout, and must exit 0 with a JSON response on
+  stdout; `./` paths resolve inside the plugin root. "allow" defers to remaining hooks and permission
+  checks; "any \"deny\" blocks the tool call and returns every deny reason to the agent."
+  It also says: "Safety gates must exit 0 with {\"decision\": \"deny\"}." — execution failures fail open.
+- https://antigravity.google/docs/hooks/ — Lifecycle hooks reference (same deny/fail-open behaviour).
+- https://agent-plugins.org/schemas/1.1.0/plugin.schema.json and hooks.schema.json — the 1.1.0 schemas
+  the validator enforces.
+
+1. The shipped package cannot be validated as-is: no plugin.json
+---------------------------------------------------------------
+`packages/skill` has hooks.json, hooks/payment-guard.mjs, skills/ and SKILL.md, but no `plugin.json`
+(row #1360 owns packaging the manifest).
+
+$ antigravity plugin validate packages/skill --json
+exit 1
+{
+  "dir": "/work/.wt/paystage-1552/packages/skill",
+  "agentPluginsSpec": false,
+  "components": {
+    "agents": 0,
+    "hooks": 0,
+    "mcpServers": 0,
+    "rules": 0,
+    "sidecars": 0,
+    "skills": 0,
+    "themes": 0
+  },
+  "findings": [
+    {
+      "severity": "error",
+      "file": "plugin.json",
+      "message": "no plugin.json found at the plugin root or in .antigravity-plugin or .gemini-plugin"
+    }
+  ]
+}
+Error: validation failed: 1 error, 0 warnings
+
+2. With a minimal 1.1.0 plugin.json beside the shipped hooks, the loader accepts hooks.json
+---------------------------------------------------------------------------------------------
+Temporary plugin root contained the shipped `hooks.json` and `hooks/payment-guard.mjs` (sha256
+98544a5b0136c74da3d2484e310882f88254456144af4aace6211265b2c579c3, mode 0755) plus this minimal
+manifest (NOT shipped — #1360 owns packages/skill/plugin.json):
+
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "paystage-guard",
+  "version": "0.1.0",
+  "description": "PayStage payment guard — PreToolUse hook that denies direct signing/payment calls."
+}
+
+$ antigravity plugin validate <temp-plugin-root> --json
+exit 0
+{
+  "dir": "<temp-plugin-root>",
+  "manifest": "plugin.json",
+  "name": "paystage-guard",
+  "agentPluginsSpec": true,
+  "components": {
+    "agents": 0,
+    "hooks": 1,
+    "mcpServers": 0,
+    "rules": 0,
+    "sidecars": 0,
+    "skills": 0,
+    "themes": 0
+  },
+  "findings": [
+    {
+      "severity": "note",
+      "file": "plugin.json",
+      "message": "declares the Agent Plugins 1.1.0 $schema: it loads as an Agent Plugins plugin while the enable-agent-plugins-spec and enable-agent-plugins-spec-1-1 flags are on"
+    },
+    {
+      "severity": "note",
+      "file": "plugin.json",
+      "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
+    }
+  ]
+}
+
+A copy of the full `packages/skill` tree plus the same minimal manifest also exits 0 with
+`agentPluginsSpec: true`, `components.hooks: 1`, `components.skills: 4`, the same two notes, no errors,
+and four warnings (skill packaging, owned by #1360 — its commit renames the folders to match the
+SKILL.md names):
+
+  skills/author-policy/SKILL.md   name "paystage-author-policy" doesn't match its folder "author-policy"
+  skills/decode-challenge/SKILL.md name "paystage-decode-challenge" doesn't match its folder "decode-challenge"
+  skills/evaluate-payment/SKILL.md name "paystage-evaluate-payment" doesn't match its folder "evaluate-payment"
+  skills/verify-receipt/SKILL.md  name "paystage-verify-receipt" doesn't match its folder "verify-receipt"
+
+3. The guard returns the 1.1.0 deny on a spec-shaped PreToolUse event
+--------------------------------------------------------------------
+$ printf '%s' '{"hook_event_name":"PreToolUse","session_id":"session-proof","cwd":"/workspace","tool_use_id":"tool-proof","tool_name":"RunCommand","tool_input":{"command":"cast send 0xabc --value 1ether"}}' | ./packages/skill/hooks/payment-guard.mjs
+exit 0
+{"decision":"deny","reason":"PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay."}
+
+4. No live PreToolUse event could be run: Google sign-in required
+-----------------------------------------------------------------
+The client was not signed in, so the CLI stopped at OAuth before an agent turn / tool call:
+
+$ antigravity -p "hello"
+Authentication required. Please visit the URL to log in:
+  https://accounts.google.com/o/oauth2/auth?...   (Google OAuth URL; query omitted here)
+Waiting for authentication (timeout 60s)...
+...
+Error: authentication interrupted.
+error: authentication failed or timed out
+
+No Google account or browser session is available on this host (browser launch also failed:
+`exec: "xdg-open": executable file not found in $PATH`). No sign-in or authorization code was supplied.
+
+Conclusion
+----------
+- PROVEN: Antigravity CLI 1.5.32's plugin loader accepts the shipped `hooks.json` as a 1.1.0 portable
+  hook (`agentPluginsSpec: true`, `components.hooks: 1`, no errors) once a `plugin.json` exists; the
+  shipped hook emits the spec deny JSON on a `cast send` PreToolUse event.
+- UNVERIFIED IN CLIENT: that `{"decision":"deny"}` stops a `cast send` inside a signed-in Antigravity
+  CLI/App. That needs a signed-in account with the plugin installed and a live PreToolUse event whose
+  block is recorded. Until then the claim is "loader validated; live deny unproven".
+- The shipped package still lacks `plugin.json` (#1360), so it is not loadable as an Antigravity
+  plugin as-is.

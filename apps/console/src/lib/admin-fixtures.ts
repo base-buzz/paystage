@@ -1,11 +1,14 @@
 import "server-only";
 
-import type { OverviewPayload } from "@/lib/admin-overview";
+import { seriesBuckets, type OverviewPayload, type OverviewWindow } from "@/lib/admin-overview";
 import { buildMarket } from "@/lib/admin-market";
 import { emptyPaidCallsRead, summariseMoney, type Settlement } from "@/lib/admin-money";
 import { buildResearch } from "@/lib/admin-research";
-import type { MachineData } from "@/lib/admin-machine";
+import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
+import type { TelemetryManagerRead } from "@/lib/admin-telemetry-manager";
+import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
 import type { QueueData } from "@/lib/admin-queue";
+import { emptyAdminDaily, summariseAdminDaily, type AdminDailyData, type AdminDailyRow } from "@/lib/admin-daily";
 import type { ProspectStats } from "@/lib/prospects-query";
 import {
   REFERRAL_ABSENCE_MESSAGE,
@@ -19,9 +22,11 @@ import {
   NPM_PACKAGES,
   summariseDownloads,
   summariseTraffic,
+  type DailyDownloadPoint,
   type TrafficEventRow,
   type TrafficEver,
   type TrafficRead,
+  type VersionClassCounts,
 } from "@/lib/admin-traffic";
 import {
   assemblePropertyPerformance,
@@ -231,12 +236,12 @@ export function fixtureReferralMatrix(): ReferralMatrixState {
   };
 }
 
-export function fixtureQueue(): QueueData {
+export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
   const backlogMissing = missing.has("supabase") || missing.has("backlog");
   return {
-    window: "24h",
+    window,
     readAt: ANSWERED,
     telemetry: loopMissing
       ? {
@@ -340,13 +345,305 @@ export function fixtureQueue(): QueueData {
             },
           ],
           claimableN: 61,
+          oldestClaim: {
+            id: 1187,
+            title: "Hold the oldest active lane claim until its lease is renewed",
+            claimedBy: "lane/1222-admin-tabs-fix",
+            filedAt: "2026-12-12T09:00:00.000Z",
+            ageDays: 2,
+          },
         },
+  };
+}
+
+const MERGE_BASE = {
+  ref: "origin/main",
+  sha: "ea4fd2710677669a084bf0916535ea80e20a235b",
+  committed: "2026-12-13T22:50:02Z",
+};
+
+/** The 2026-12-13 measured shapes: 4 clean · 12 one · 21 few · 22 abandoned · 33 empty. */
+export function fixtureMergeHealth(): MergeHealthRecord {
+  const lanes: MergeLane[] = [];
+  for (let i = 1; i <= 33; i++) {
+    lanes.push({
+      lane: `lane/empty-${String(i).padStart(2, "0")}`,
+      ahead: 0,
+      conflictCount: 0,
+      conflictFiles: [],
+      soleBlocker: null,
+      classification: "empty",
+    });
+  }
+  for (let i = 1; i <= 4; i++) {
+    lanes.push({
+      lane: `lane/clean-${String(i).padStart(2, "0")}`,
+      ahead: 2,
+      conflictCount: 0,
+      conflictFiles: [],
+      soleBlocker: null,
+      classification: "clean",
+    });
+  }
+  const oneFiles = [
+    ...Array.from({ length: 9 }, () => "docs/research-backlog.md"),
+    ...Array.from({ length: 2 }, () => "docs/state/host-queue.md"),
+    "docs/backlog.md",
+  ];
+  oneFiles.forEach((file, index) => {
+    lanes.push({
+      lane: `lane/one-${String(index + 1).padStart(2, "0")}`,
+      ahead: 3,
+      conflictCount: 1,
+      conflictFiles: [file],
+      soleBlocker: file,
+      classification: "one",
+    });
+  });
+  const leadFiles = ["docs/research-backlog.md", "docs/state/host-queue.md", "docs/backlog.md"];
+  const tailFiles = [
+    "bin/research-pick.mjs",
+    "docs/status/2026-12-12.md",
+    "bin/lib/findings-rows.mjs",
+    "bin/research-coverage.mjs",
+    "bin/loop-accept.mjs",
+    "docs/research/r1001-coinbase-wallet-x402.md",
+    "bin/pipeline-status.mjs",
+    "bin/loop-api.mjs",
+    "docs/state/board.md",
+    "docs/state/human-queue.md",
+    "docs/state/loop-snapshot.json",
+    "docs/state/properties.md",
+  ];
+  for (let i = 0; i < 21; i++) {
+    const conflictFiles = [leadFiles[i % leadFiles.length], tailFiles[i % tailFiles.length], tailFiles[(i + 4) % tailFiles.length]].sort();
+    lanes.push({
+      lane: `lane/few-${String(i + 1).padStart(2, "0")}`,
+      ahead: 4,
+      conflictCount: conflictFiles.length,
+      conflictFiles,
+      soleBlocker: null,
+      classification: "few",
+    });
+  }
+  for (let i = 0; i < 22; i++) {
+    const conflictFiles = [...leadFiles, ...tailFiles.slice(0, 9)].sort();
+    lanes.push({
+      lane: `lane/abandoned-${String(i + 1).padStart(2, "0")}`,
+      ahead: 12,
+      conflictCount: conflictFiles.length,
+      conflictFiles,
+      soleBlocker: null,
+      classification: "abandoned",
+    });
+  }
+  return buildMergeHealthRecord({
+    base: MERGE_BASE,
+    lanes,
+    abandonedAbove: 10,
+    measuredAt: "2026-12-13T22:50:02.000Z",
+  });
+}
+
+export function fixtureOldestClaim(): OldestClaimRead {
+  return {
+    state: "ok",
+    asOf: ANSWERED,
+    claimed: 10,
+    live: 10,
+    stale: 0,
+    cap: null,
+    oldestMinutes: 1648,
+  };
+}
+
+/**
+ * Telemetry Manager snapshot fixture (#1614): the measured 2026-12-18 shape scaled to the fixture clock, with a
+ * failed zone, a measured zero (OOM kills and stalled approvals), and unhealthy schedule targets so every
+ * "not recorded" vs measured-zero path is renderable. `ADMIN_FIXTURES_MISSING=telemetry` turns the live path off.
+ */
+export function fixtureTelemetryManager(): TelemetryManagerRead {
+  const missing = missingSources();
+  if (missing.has("telemetry") || missing.has("tm")) return { state: "not_configured", snapshot: null };
+  return {
+    state: "ok",
+    source: "supabase",
+    readAt: ANSWERED,
+    snapshot: {
+      generated_at: ANSWERED,
+      at: ANSWERED,
+      vitals: {
+        at: ANSWERED,
+        memTotalMb: 62147,
+        memAvailMb: 43114,
+        memUsedMb: 19033,
+        load1: 2.41,
+        oomKills: 0,
+        diskFreeGb: 398.6,
+      },
+      zones: [
+        { name: "402board.com", tag: "0bf56a689b472d68debb5be91de5d38c", ok: true, status: 200, requests: 3339, bytes: 111391997 },
+        { name: "402board.xyz", tag: "3ba11a2f31deda3149a980fba93dfe09", ok: true, status: 200, requests: 72, bytes: 48365 },
+        { name: "intel402.xyz", tag: "d4d7d0e31a2e532b325d698e3651b055", ok: true, status: 200, requests: 411, bytes: 1566316 },
+        { name: "mint402.xyz", tag: "635e040ca08daaf652ed4a2008b85750", ok: true, status: 200, requests: 695, bytes: 7529616 },
+        { name: "paystage.xyz", tag: "48f1adcc5a3aac110c30180e13a977f1", ok: true, status: 200, requests: 12422, bytes: 266605241 },
+        { name: "the402pump.fun", tag: "54f7f968a1774f950ba835115e86820d", ok: true, status: 200, requests: 14922, bytes: 38292166 },
+        { name: "vouchguard.app", tag: "df0d1560510d923afd0e13470087b3b0", ok: false, status: 403, requests: null, bytes: null },
+      ],
+      alerts: [
+        { key: "main-broken", message: "main is failure" },
+        { key: "dave-queue", message: "30 rows are waiting on Dave (threshold 15)" },
+      ],
+      waitingOnDave: 30,
+      sessions_waiting_approval: 0,
+      scheduleHealth: {
+        at: ANSWERED,
+        targets: 14,
+        unhealthy: 9,
+        sources: [
+          {
+            sessionId: "session-45bb3f8b-7b64-42fe-9f1f-65e4db29298c",
+            title: "Escalation triage",
+            schedules: 9,
+            healthy: false,
+            kind: "provider-billing",
+            detail: "402: insufficient_balance — no other Open Design account answers 200; held",
+            provider: "open-design-ai2",
+            lastDelivery: ANSWERED,
+            awaiting: null,
+          },
+          {
+            sessionId: "session-27459897-c12c-4cf8-83c3-452fc6a182ea",
+            title: "Acceptance output every six hours",
+            schedules: 8,
+            healthy: true,
+            kind: null,
+            detail: null,
+            provider: null,
+            lastDelivery: ANSWERED,
+            awaiting: null,
+          },
+          {
+            sessionId: "session-7be123fc-9c53-4bb0-aeb9-33f76d1d2e6a",
+            title: "Monthly x402 insights report",
+            schedules: 11,
+            healthy: false,
+            kind: "provider-billing",
+            detail: "402: insufficient_balance — held",
+            provider: "open-design-ai2",
+            lastDelivery: ANSWERED,
+            awaiting: null,
+          },
+          {
+            sessionId: "session-394139a0-cd53-4c11-aa6b-9282a8cbc53e",
+            title: "Outreach daily scan and at most one contact",
+            schedules: 1,
+            healthy: null,
+            kind: null,
+            detail: null,
+            provider: "open-design-ai2",
+            lastDelivery: ANSWERED,
+            awaiting: true,
+          },
+        ],
+      },
+      traffic: { ok: false, at: ANSWERED, error: "one zone fetch was refused" },
+      sources: null,
+      loop: {
+        at: ANSWERED,
+        source: "loop.items",
+        rows: 1359,
+        states: { closed: 1047, blocked: 227, failed: 28, proposed: 5, queued: 26, pushed: 4, taken: 1, cancelled: 21 },
+      },
+      routerModel: {
+        at: ANSWERED,
+        error: null,
+        chosen: [
+          { role: "lane", hold: false, reason: null, account: "free", free: true, provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", modelRoute: "runcomputer/deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1" },
+          { role: "rm", hold: false, reason: null, account: "free", free: true, provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", modelRoute: "runcomputer/deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1" },
+          { role: "cos", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+          { role: "research", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+          { role: "review", hold: true, reason: "account-1 is in cooldown", account: null, free: null, provider: null, model: null, modelRoute: null, keyEnv: null },
+        ],
+        accounts: [
+          { name: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY", state: null, cooling: true, cooldownUntil: ANSWERED, usable: null, lastProbeAt: null, latencyMs: null, lastError: "insufficient_balance", laneOnly: null },
+          { name: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY", state: null, cooling: false, cooldownUntil: null, usable: null, lastProbeAt: null, latencyMs: null, lastError: null, laneOnly: true },
+        ],
+        freePool: [
+          { name: "runcomputer-free", provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1", state: "enabled", cooling: false, cooldownUntil: null, usable: true, lastProbeAt: ANSWERED, latencyMs: 5813, lastError: null, laneOnly: null },
+        ],
+      },
+      modelRouting: {
+        syncedAt: ANSWERED,
+        roles: [
+          { role: "cos", models: [{ provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY" }] },
+          { role: "lane", models: [
+            { provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY" },
+            { provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN2_API_KEY" },
+          ] },
+          { role: "review", models: [{ provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY" }] },
+        ],
+      },
+      modelScorecard: {
+        at: ANSWERED,
+        windowHours: 24,
+        lanes: [
+          {
+            role: "lane",
+            provider: "opengateway",
+            model: "deepseek/deepseek-v4.1-flash-eco",
+            started: 118,
+            merged: 68,
+            firstPassMerged: 34,
+            ciBounced: 0,
+            parked: 30,
+            avgSteps: 290.7,
+            avgWallMin: 59.15,
+            failuresInfra: 0,
+            failuresCapability: 0,
+            failuresUnknown: 30,
+            stepLatencyMsMedian: null,
+            stallRate: 0.025,
+          },
+          {
+            role: "lane",
+            provider: "open-design-ai",
+            model: "deepseek-v4.1-flash-1214",
+            started: 32,
+            merged: 20,
+            firstPassMerged: 2,
+            ciBounced: 0,
+            parked: 12,
+            avgSteps: null,
+            avgWallMin: 61.57,
+            failuresInfra: 12,
+            failuresCapability: 0,
+            failuresUnknown: 0,
+            stepLatencyMsMedian: null,
+            stallRate: 0.188,
+          },
+        ],
+        keys: [
+          { keyEnv: "OPEN_DESIGN_AI_API_KEY", account: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", probes: 1, healthy: 0, healthyPct24h: 0, cooldowns24h: 1, mergedRowsPerKey24h: null },
+          { keyEnv: "OPENGATEWAY_KEY", account: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", probes: 1, healthy: 1, healthyPct24h: 100, cooldowns24h: 0, mergedRowsPerKey24h: 68 },
+        ],
+      },
+      modelEndpoints: {
+        at: ANSWERED,
+        targets: 2,
+        results: [
+          { at: ANSWERED, account: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", status: 402, ms: 418, billingReason: "insufficient_balance" },
+          { at: ANSWERED, account: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", status: 200, ms: 1281, billingReason: null },
+        ],
+      },
+    },
   };
 }
 
 export function fixtureMachine(): MachineData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
+  const telemetryManager = fixtureTelemetryManager();
   return {
     readAt: ANSWERED,
     ci: {
@@ -388,6 +685,11 @@ export function fixtureMachine(): MachineData {
     scheduler: loopMissing
       ? { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null }
       : { state: "ok", newestHour: "2026-12-14T08:00:00.000Z", generatedAt: "2026-12-14T08:52:00.000Z", sessionCount: 3 },
+    mergeHealth: fixtureMergeHealth(),
+    oldestClaim: loopMissing
+      ? { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null }
+      : fixtureOldestClaim(),
+    telemetryManager,
   };
 }
 
@@ -468,10 +770,10 @@ export function fixtureResearchSeeds(): Seed[] {
   return SEEDS;
 }
 
-export function fixtureResearch() {
+export function fixtureResearch(window: OverviewWindow = "24h") {
   const missing = missingSources();
-  if (missing.has("supabase")) return buildResearch({ state: "no_service_key" }, "24h", NOW);
-  return buildResearch({ state: "ok", seeds: SEEDS }, "24h", NOW);
+  if (missing.has("supabase")) return buildResearch({ state: "no_service_key" }, window, NOW);
+  return buildResearch({ state: "ok", seeds: SEEDS }, window, NOW);
 }
 
 export function fixtureMarket() {
@@ -490,45 +792,75 @@ function settlement(overrides: Partial<Settlement>): Settlement {
   };
 }
 
-export function fixtureMoney() {
+export function fixtureMoney(window: OverviewWindow = "24h") {
   const missing = missingSources();
   if (missing.has("supabase")) {
-    return summariseMoney({ state: "no_service_key", n: null, asOf: null, settlements: [], truncated: false, payersMissing: null }, "24h", NOW);
+    return summariseMoney({ state: "no_service_key", n: null, asOf: null, settlements: [], truncated: false, payersMissing: null }, window, NOW);
   }
   const rows = [
-    settlement({}),
+    settlement({ ts: "2026-12-14T06:12:00.000Z" }),
     settlement({
-      ts: "2026-12-14T05:44:00.000Z",
+      ts: "2026-12-13T05:44:00.000Z",
       amountUsdc: 0.018,
       payer: "0x1111111111111111111111111111111111111111",
       txHash: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       source: "dev-loadgen",
     }),
-    settlement({ ts: "2026-12-14T05:02:00.000Z", amountUsdc: 0.0005, payer: null, txHash: null, source: "unknown-agent" }),
+    settlement({ ts: "2026-12-11T05:02:00.000Z", amountUsdc: 0.0005, payer: null, txHash: null, source: "unknown-agent" }),
     settlement({
-      ts: "2026-12-14T04:31:00.000Z",
+      ts: "2026-12-10T04:31:00.000Z",
       amountUsdc: 0.4,
       network: "eip155:84532",
       txHash: "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
       source: "operator-agent",
     }),
     settlement({
-      ts: "2026-12-14T03:58:00.000Z",
+      ts: "2026-12-09T03:58:00.000Z",
       amountUsdc: 1.25,
       network: "eip155:8453",
       txHash: "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
       source: "test",
     }),
   ];
+  const paidCounts = { "dev-loadgen": 40, "our-probe": 250, "operator-agent": 6, "unknown-agent": 16 } as const;
+  const paidUsdc = { "dev-loadgen": 0.012, "our-probe": 4.25, "operator-agent": 0.4, "unknown-agent": 0.018 } as const;
+  const buckets = seriesBuckets(window, NOW);
+  // Spread the fixture's paid-call counts over the window so the chart shows a trend rather than one spike.
+  const paidDaily = buckets.map((bucket, index) => {
+    const weights = [0.12, 0.14, 0.12, 0.15, 0.13, 0.16, 0.18];
+    const w = weights[Math.round((index / Math.max(1, buckets.length - 1)) * (weights.length - 1))]!;
+    const counts = {
+      "dev-loadgen": index === buckets.length - 1 ? 10 : Math.round(40 * w / (1 - 0.18) * 0.18),
+      "our-probe": Math.round((250 * w) / 1.15),
+      "operator-agent": index === buckets.length - 1 ? 1 : 1,
+      "unknown-agent": Math.round((16 * w) / 0.9),
+    };
+    return {
+      key: bucket.key,
+      counts,
+      usdc: {
+        "dev-loadgen": Math.round((0.012 * w) * 1_000_000) / 1_000_000,
+        "our-probe": Math.round((4.25 * w) * 1_000_000) / 1_000_000,
+        "operator-agent": Math.round((0.4 * w) * 1_000_000) / 1_000_000,
+        "unknown-agent": Math.round((0.018 * w) * 1_000_000) / 1_000_000,
+      },
+    };
+  });
+  // Keep the window totals exact after the spread: the last bucket carries the rounding remainder per label.
+  for (const label of ["dev-loadgen", "our-probe", "operator-agent", "unknown-agent"] as const) {
+    const assigned = paidDaily.reduce((sum, day) => sum + day.counts[label], 0);
+    paidDaily[paidDaily.length - 1]!.counts[label] += paidCounts[label] - assigned;
+  }
   const paid = {
     ...emptyPaidCallsRead("ok", 312),
     asOf: ANSWERED,
-    counts: { "dev-loadgen": 40, "our-probe": 250, "operator-agent": 6, "unknown-agent": 16 },
-    usdc: { "dev-loadgen": 0.012, "our-probe": 4.25, "operator-agent": 0.4, "unknown-agent": 0.018 },
+    counts: { ...paidCounts },
+    usdc: { ...paidUsdc },
+    daily: paidDaily,
   };
   return summariseMoney(
     { state: "ok", n: rows.length, asOf: ANSWERED, settlements: rows, truncated: false, payersMissing: 1 },
-    "24h",
+    window,
     NOW,
     { paid, ever: { settled: true, payingAddress: true, paidCalls: true } },
   );
@@ -541,6 +873,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/mcp",
     payer: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     channel: "x402scan",
+    tool: "mcp",
   },
   {
     ts: "2026-12-14T08:10:00.000Z",
@@ -548,6 +881,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/mcp",
     payer: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     channel: null,
+    tool: "intel402.seller",
   },
   {
     ts: "2026-12-14T07:30:00.000Z",
@@ -555,6 +889,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: null,
     payer: "0xcccccccccccccccccccccccccccccccccccccccc",
     channel: "registry",
+    tool: "x402_guard",
   },
   {
     ts: "2026-12-14T07:00:00.000Z",
@@ -562,6 +897,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: null,
     payer: "0x1111111111111111111111111111111111111111",
     channel: "landing",
+    tool: "board.leaderboard",
   },
   {
     ts: "2026-12-14T06:40:00.000Z",
@@ -569,6 +905,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/x402-guard",
     payer: null,
     channel: null,
+    tool: "vouchguard.pass",
   },
   {
     ts: "2026-12-14T06:20:00.000Z",
@@ -576,6 +913,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/mcp",
     payer: null,
     channel: null,
+    tool: "mcp",
   },
   {
     ts: "2026-12-14T06:05:00.000Z",
@@ -583,6 +921,7 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: null,
     payer: null,
     channel: null,
+    tool: "mint.register",
   },
   {
     ts: "2026-12-14T05:50:00.000Z",
@@ -590,13 +929,46 @@ const TRAFFIC_FIXTURE_ROWS: TrafficEventRow[] = [
     client_package: "@paystage/mcp",
     payer: "0xdddddddddddddddddddddddddddddddddddddddd",
     channel: null,
+    tool: "mcp",
   },
 ];
 
-export function fixtureTraffic() {
+/** A fixture package's last-week downloads split across stable / canary / stage with a fixed ratio. */
+function fixtureVersionCounts(rawWeek: number): VersionClassCounts {
+  const stable = Math.round(rawWeek * 0.32);
+  const stage = Math.round(rawWeek * 0.08);
+  const canary = Math.max(0, rawWeek - stable - stage);
+  return { stable, canary, stage, other: 0 };
+}
+
+/** Seven daily points ending 2026-12-14 that sum exactly to the package's raw week. */
+function fixtureDailySeries(rawWeek: number): DailyDownloadPoint[] {
+  const weights = [0.12, 0.13, 0.15, 0.14, 0.16, 0.15, 0.15];
+  const end = Date.parse("2026-12-14T00:00:00.000Z");
+  const points: DailyDownloadPoint[] = [];
+  let previous = 0;
+  let cumulative = 0;
+  weights.forEach((weight, index) => {
+    cumulative += weight;
+    const target = index === weights.length - 1 ? rawWeek : Math.round(rawWeek * cumulative);
+    const day = new Date(end - (weights.length - 1 - index) * 86_400_000).toISOString().slice(0, 10);
+    points.push({ day, downloads: Math.max(0, target - previous) });
+    previous = target;
+  });
+  return points;
+}
+
+export function fixtureTraffic(window: OverviewWindow = "7d") {
   const missing = missingSources();
   const eventsMissing = missing.has("supabase");
   const npmMissing = missing.has("npm");
+  const weeklyAboveFloor = [320, 360, 340, 390, 410, 380, 430, 450, 420, 480, 520, 620];
+  const weekly = npmMissing
+    ? []
+    : weeklyAboveFloor.map((aboveFloor, index) => {
+        const week = new Date(NOW - (11 - index) * 7 * 86_400_000).toISOString().slice(0, 10);
+        return { week, raw: index === 11 ? 6_280 : aboveFloor + 5_950, aboveFloor };
+      });
   const downloads = npmMissing
     ? summariseDownloads(
         NPM_PACKAGES.map((name) => ({ name, state: "unreachable" as const, rawWeek: null })),
@@ -604,13 +976,21 @@ export function fixtureTraffic() {
       )
     : summariseDownloads(
         [
-          { name: "@paystage/mcp", state: "ok", rawWeek: 1_650 },
-          { name: "@paystage/x402-guard", state: "ok", rawWeek: 1_190 },
-          { name: "@paystage/ai-sdk", state: "ok", rawWeek: 1_240 },
-          { name: "@paystage/eliza-plugin", state: "ok", rawWeek: 1_300 },
-          { name: "@paystage/n8n", state: "ok", rawWeek: 900 },
-        ],
+          { name: "@paystage/mcp", rawWeek: 1_650 },
+          { name: "@paystage/x402-guard", rawWeek: 1_190 },
+          { name: "@paystage/ai-sdk", rawWeek: 1_240 },
+          { name: "@paystage/eliza-plugin", rawWeek: 1_300 },
+          { name: "@paystage/n8n", rawWeek: 900 },
+        ].map(({ name, rawWeek }) => ({
+          name,
+          state: "ok" as const,
+          rawWeek,
+          versions: fixtureVersionCounts(rawWeek),
+          daily: fixtureDailySeries(rawWeek),
+        })),
         ANSWERED,
+        undefined,
+        weekly,
       );
   const read: TrafficRead = eventsMissing
     ? { state: "no_service_key", n: null, asOf: null, truncated: false }
@@ -618,7 +998,7 @@ export function fixtureTraffic() {
   const ever: TrafficEver = eventsMissing
     ? { events: null, externalCalls: null, externalPayers: null }
     : { events: true, externalCalls: true, externalPayers: true };
-  return summariseTraffic(eventsMissing ? [] : TRAFFIC_FIXTURE_ROWS, "7d", NOW, read, ever, downloads);
+  return summariseTraffic(eventsMissing ? [] : TRAFFIC_FIXTURE_ROWS, window, NOW, read, ever, downloads);
 }
 
 
@@ -628,8 +1008,8 @@ function spendRow(overrides: Partial<SpendRow>): SpendRow {
     at: "2026-12-14T08:12:00.000Z",
     provider: "openai",
     model: "o4-mini",
-    tokens_in: 1000,
-    tokens_out: 20,
+    tokens_in: "1000",
+    tokens_out: "20",
     usd: "0.000081",
     source: "lane",
     session_id: "lane/admin-spend-panel",
@@ -652,17 +1032,17 @@ export function fixtureSpend() {
     return summariseSpend({ state: "no_service_key", n: null, asOf: null, rows: [], truncated: false }, NOW);
   }
   const rows: SpendRow[] = [
-    spendRow({ id: 1, at: "2026-12-09T06:02:00.000Z", provider: "google", model: "gemini-3-flash-preview", tokens_in: 900, tokens_out: 60, usd: "0.00042", source: "research" }),
-    spendRow({ id: 2, at: "2026-12-10T02:15:00.000Z", provider: "z-ai", model: "glm-5.3-flash-ultrafast", tokens_in: 1200, tokens_out: 120, usd: "0.000072", source: "probe" }),
-    spendRow({ id: 3, at: "2026-12-11T07:41:00.000Z", provider: "google", model: "gemini-3-pro-image", tokens_in: 640, tokens_out: 0, usd: null, source: "backfill", note: "quote window expired" }),
-    spendRow({ id: 4, at: "2026-12-11T07:42:00.000Z", provider: "google", model: "gemini-3-pro-image", tokens_in: 640, tokens_out: 0, usd: null, source: "backfill", note: "quote window expired" }),
-    spendRow({ id: 5, at: "2026-12-12T04:30:00.000Z", provider: "openai", model: "o4-mini", tokens_in: 700, tokens_out: 30, usd: "0.000063", source: "cos" }),
-    spendRow({ id: 6, at: "2026-12-13T22:10:00.000Z", provider: "deepseek", model: "deepseek-v4.1-flash-ultrafast", tokens_in: 480, tokens_out: 40, usd: "0.000015", source: "lane" }),
-    spendRow({ id: 7, at: "2026-12-14T02:09:00.000Z", provider: "openai", model: "o4-mini", tokens_in: 1000, tokens_out: 20, usd: "0.000081", source: "lane" }),
-    spendRow({ id: 8, at: "2026-12-14T03:21:00.000Z", provider: "google", model: "gemini-3-flash-preview", tokens_in: 500, tokens_out: 8, usd: "0.000027", source: "lane" }),
-    spendRow({ id: 9, at: "2026-12-14T04:44:00.000Z", provider: "z-ai", model: "glm-5.3-flash-ultrafast", tokens_in: 300, tokens_out: 30, usd: "0.000018", source: "cos" }),
-    spendRow({ id: 10, at: "2026-12-14T06:12:00.000Z", provider: "deepseek", model: "deepseek-v4.1-flash-ultrafast", tokens_in: 480, tokens_out: 40, usd: "0.000015", source: "probe" }),
-    spendRow({ id: 11, at: "2026-12-14T08:12:00.000Z", provider: "openai", model: "o4-mini", tokens_in: 1000, tokens_out: 20, usd: "0.000012", source: "lane" }),
+    spendRow({ id: 1, at: "2026-12-09T06:02:00.000Z", provider: "google", model: "gemini-3-flash-preview", tokens_in: "900", tokens_out: "60", usd: "0.00042", source: "research" }),
+    spendRow({ id: 2, at: "2026-12-10T02:15:00.000Z", provider: "z-ai", model: "glm-5.3-flash-ultrafast", tokens_in: "1200", tokens_out: "120", usd: "0.000072", source: "probe" }),
+    spendRow({ id: 3, at: "2026-12-11T07:41:00.000Z", provider: "google", model: "gemini-3-pro-image", tokens_in: "640", tokens_out: "0", usd: null, source: "backfill", note: "quote window expired" }),
+    spendRow({ id: 4, at: "2026-12-11T07:42:00.000Z", provider: "google", model: "gemini-3-pro-image", tokens_in: "640", tokens_out: "0", usd: null, source: "backfill", note: "quote window expired" }),
+    spendRow({ id: 5, at: "2026-12-12T04:30:00.000Z", provider: "openai", model: "o4-mini", tokens_in: "700", tokens_out: "30", usd: "0.000063", source: "cos" }),
+    spendRow({ id: 6, at: "2026-12-13T22:10:00.000Z", provider: "deepseek", model: "deepseek-v4.1-flash-ultrafast", tokens_in: "480", tokens_out: "40", usd: "0.000015", source: "lane" }),
+    spendRow({ id: 7, at: "2026-12-14T02:09:00.000Z", provider: "openai", model: "o4-mini", tokens_in: "1000", tokens_out: "20", usd: "0.000081", source: "lane" }),
+    spendRow({ id: 8, at: "2026-12-14T03:21:00.000Z", provider: "google", model: "gemini-3-flash-preview", tokens_in: "500", tokens_out: "8", usd: "0.000027", source: "lane" }),
+    spendRow({ id: 9, at: "2026-12-14T04:44:00.000Z", provider: "z-ai", model: "glm-5.3-flash-ultrafast", tokens_in: "300", tokens_out: "30", usd: "0.000018", source: "cos" }),
+    spendRow({ id: 10, at: "2026-12-14T06:12:00.000Z", provider: "deepseek", model: "deepseek-v4.1-flash-ultrafast", tokens_in: "480", tokens_out: "40", usd: "0.000015", source: "probe" }),
+    spendRow({ id: 11, at: "2026-12-14T08:12:00.000Z", provider: "openai", model: "o4-mini", tokens_in: "1000", tokens_out: "20", usd: "0.000012", source: "lane" }),
   ];
   return summariseSpend(
     { state: "ok", n: rows.length, asOf: rows.at(-1)?.at ?? null, rows, truncated: false },
@@ -706,16 +1086,16 @@ export function fixturePropertyPerformance(): PropertyPerformanceData {
     ts?: string | null;
     tool?: string | null;
     decision?: string | null;
-    amount_usdc?: string | number | null;
+    amount_usdc?: string | null;
   }> = supabaseMissing
     ? { ok: false, reason: "no_service_key" }
     : {
         ok: true,
         rows: [
-          { ts: "2026-12-14T08:40:00.000Z", tool: "intel402/seller", decision: "settled", amount_usdc: 0.2 },
-          { ts: "2026-12-14T07:15:00.000Z", tool: "intel402/category", decision: "settled", amount_usdc: 0.1 },
-          { ts: "2026-12-14T06:10:00.000Z", tool: "intel402/cost", decision: "settled", amount_usdc: 0.05 },
-          { ts: "2026-12-13T23:20:00.000Z", tool: "intel402/seller", decision: "settled", amount_usdc: 0.2 },
+          { ts: "2026-12-14T08:40:00.000Z", tool: "intel402/seller", decision: "settled", amount_usdc: "0.2" },
+          { ts: "2026-12-14T07:15:00.000Z", tool: "intel402/category", decision: "settled", amount_usdc: "0.1" },
+          { ts: "2026-12-14T06:10:00.000Z", tool: "intel402/cost", decision: "settled", amount_usdc: "0.05" },
+          { ts: "2026-12-13T23:20:00.000Z", tool: "intel402/seller", decision: "settled", amount_usdc: "0.2" },
           { ts: "2026-12-14T08:41:00.000Z", tool: "intel402.seller", decision: "answered", amount_usdc: null },
         ],
       };
@@ -736,4 +1116,48 @@ export function fixturePropertyPerformance(): PropertyPerformanceData {
     mint402Row(readAt, mintCount, mintLatest),
   ];
   return assemblePropertyPerformance(rows, readAt);
+}
+
+
+/**
+ * The `admin_daily` fixture (#1328): seven UTC days of queue states, oldest-claim age and
+ * per-property traffic, so the three wave-2 panels can be screenshotted and tested drawing a line
+ * before the production rollup has accumulated its own week. Missing sources return a named read
+ * failure, never an empty ok series.
+ */
+export function fixtureAdminDaily(window: OverviewWindow = "7d"): AdminDailyData {
+  const missing = missingSources();
+  if (missing.has("supabase") || missing.has("loop")) return emptyAdminDaily(window, NOW, "no_service_key");
+  const days = ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"];
+  const states: Array<[string, number, number]> = [
+    ["queued", 9, 1],
+    ["proposed", 1, 0],
+    ["taken", 12, 1],
+    ["blocked", 8, 1],
+    ["failed", 3, 0],
+    ["closed", 21, 2],
+    ["cancelled", 1, 0],
+  ];
+  const traffic: Array<[string, number, number]> = [
+    ["402board.com", 2, 1],
+    ["paystage.xyz", 120, 8],
+    ["vouchguard.app", 1, 1],
+    ["intel402.xyz", 3, 1],
+    ["the402pump.fun", 0, 0],
+    ["mint402.xyz", 1, 1],
+  ];
+  const oldestClaimMinutes = [130, 275, 410, 620, 890, 1440, 2880];
+  const rows: AdminDailyRow[] = [];
+  days.forEach((day, index) => {
+    const capturedAt = `${day}T23:55:00.000Z`;
+    for (const [state, base, step] of states) {
+      rows.push({ day, metric: `queue.state.${state}`, value: base + step * index, captured_at: capturedAt });
+    }
+    // Ends at 2,880 min so the latest point matches the fixture scorecard's 2d oldest claim.
+    rows.push({ day, metric: "queue.oldest_claim_minutes", value: oldestClaimMinutes[index]!, captured_at: capturedAt });
+    for (const [domain, base, step] of traffic) {
+      rows.push({ day, metric: `property.traffic.${domain}`, value: base + step * index, captured_at: capturedAt });
+    }
+  });
+  return summariseAdminDaily(rows, { window, now: NOW, recordingSince: days[0] });
 }
