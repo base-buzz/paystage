@@ -6,15 +6,19 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
+  derivePayeesFromCensus,
   derivePayeesFromCleanPass,
   evaluateInputFreshness,
   findNewestCleanPass,
+  findNewestCensusPayTo,
   findNewestDailySweep,
+  isValidPayee,
   readAddressSet,
   readBuyerClassLabels,
   resolveAddressSet,
   runSweep,
   sha256Hex,
+  unionPayees,
 } from './payee-collect-sweep.mjs';
 
 const SWEEP = fileURLToPath(new URL('./payee-collect-sweep.mjs', import.meta.url));
@@ -291,7 +295,7 @@ test('the sweep consumes the newest daily sweep target rows with the same deriva
   assert.ok(lines.some((line) => line.includes('2 EVM collected / 1 non-EVM skipped')));
 });
 
-test('the committed clean pass reports its date, sha and the 2,463 EVM / 107 non-EVM split', () => {
+test('the committed sources derive the 2,997-payee set: clean pass 2,570 + census payTo 427 (381 EVM / 46 non-EVM)', () => {
   const repoRoot = fileURLToPath(new URL('..', import.meta.url));
   const resolved = resolveAddressSet({
     repoRoot,
@@ -308,8 +312,87 @@ test('the committed clean pass reports its date, sha and the 2,463 EVM / 107 non
   assert.equal(resolved.input.evm_payees, 2463);
   assert.equal(resolved.input.non_evm_payees, 107);
   assert.equal(resolved.input.rows, 5680);
-  assert.equal(resolved.payees.length, 2570);
+  assert.equal(resolved.census.file, 'docs/state/census-payto-2026-12-18.json');
+  assert.equal(resolved.census.hosts_with_payTo, 1118);
+  assert.equal(resolved.census.distinct_payees, 733);
+  assert.equal(resolved.census.additions_beyond_clean_pass, 427);
+  assert.equal(resolved.census.evm_additions_beyond_clean_pass, 381);
+  assert.equal(resolved.census.non_evm_additions_beyond_clean_pass, 46);
+  assert.equal(resolved.payees.length, 2997);
+  assert.equal(resolved.derived.evm, 2844);
+  assert.equal(resolved.derived.nonEvm, 153);
+  assert.equal(resolved.stateAgrees, true);
   assert.equal(resolved.freshness.ok, true);
+});
+
+test('census payTo derivation validates and unions rows, accepting Nano non-EVM payees', () => {
+  const nano = 'nano_19zs7s5cwnccx7nqyhukxhuxnjqk14xzicbhue1o9kn6n3bescfc8rbpwmdg';
+  assert.equal(isValidPayee(nano), true);
+  assert.equal(isValidPayee(A), true);
+  assert.equal(isValidPayee('not-an-address'), false);
+  const derived = derivePayeesFromCensus({
+    rows: [
+      { host: 'a.example', payTo: A },
+      { host: 'a2.example', payTo: A.toLowerCase() },
+      { host: 'sol.example', payTo: SOL },
+      { host: 'nano.example', payTo: nano },
+      { host: 'none.example' },
+    ],
+  });
+  assert.equal(derived.rows, 4);
+  assert.equal(derived.hosts, 4);
+  assert.equal(derived.evm, 1);
+  assert.equal(derived.nonEvm, 2);
+  assert.deepEqual(derived.payees, [A.toLowerCase(), SOL, nano].sort());
+  assert.deepEqual(unionPayees([A], [B, A]), [A.toLowerCase(), B.toLowerCase()].sort());
+  assert.throws(() => derivePayeesFromCensus({ rows: [{ host: 'bad.example', payTo: 'not-an-address' }] }), /invalid payTo/);
+});
+
+test('resolveAddressSet unions the census snapshot with the clean pass and reports state disagreement', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'census-payto-union-'));
+  mkdirSync(join(dir, 'docs/research'), { recursive: true });
+  mkdirSync(join(dir, 'docs/state'), { recursive: true });
+  writeFileSync(join(dir, 'docs/research/r1-fresh-host-sweep-2026-12-16.json'), JSON.stringify(sweepFixture('2026-12-16T10:00:00.000Z', [
+    { host: 'a.example', status: 402, payTo: A },
+  ])));
+  const censusText = JSON.stringify({
+    schema: 'paystage-census-payto/v1',
+    at: '2026-12-18T00:00:00.000Z',
+    computed_at: '2026-12-18T00:00:00.000Z',
+    rows: [
+      { host: 'a.example', payTo: A },
+      { host: 'b.example', payTo: B },
+      { host: 'sol.example', payTo: SOL },
+    ],
+  });
+  writeFileSync(join(dir, 'docs/state/census-payto-2026-12-18.json'), censusText);
+  const addresses = join(dir, 'docs/state/payee-collection.json');
+  writeFileSync(addresses, JSON.stringify({ payees: [A.toLowerCase(), B.toLowerCase(), SOL].sort() }));
+  const resolved = resolveAddressSet({
+    repoRoot: dir,
+    addressesPath: addresses,
+    cleanPassDir: 'docs/research',
+    dailySweepDir: 'docs/state',
+    requireCleanPass: true,
+    useCleanPass: true,
+  });
+  assert.equal(resolved.payees.length, 3);
+  assert.equal(resolved.census.file, 'docs/state/census-payto-2026-12-18.json');
+  assert.equal(resolved.census.sha256, sha256Hex(censusText));
+  assert.equal(resolved.census.additions_beyond_clean_pass, 2);
+  assert.equal(resolved.census.evm_additions_beyond_clean_pass, 1);
+  assert.equal(resolved.census.non_evm_additions_beyond_clean_pass, 1);
+  assert.equal(resolved.stateAgrees, true);
+  writeFileSync(addresses, JSON.stringify({ payees: [A.toLowerCase()] }));
+  const stale = resolveAddressSet({
+    repoRoot: dir,
+    addressesPath: addresses,
+    cleanPassDir: 'docs/research',
+    dailySweepDir: 'docs/state',
+    requireCleanPass: true,
+    useCleanPass: true,
+  });
+  assert.equal(stale.stateAgrees, false);
 });
 
 test('--check-input exits 0 on the committed clean pass and reports its date/sha', () => {
