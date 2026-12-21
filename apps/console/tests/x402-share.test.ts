@@ -161,6 +161,34 @@ describe("classification", () => {
   });
 });
 
+describe("the transfer-size split (#1837)", () => {
+  it("partitions the same transfers into the four bands and sums back to the window", () => {
+    const measurement = measure([
+      log(1, { to: KNOWN_A, amountAtomic: 10_000n }), // 0.01 USDC, penny band
+      log(2, { to: OUTSIDE, amountAtomic: 40_000n }), // 0.04 USDC, penny band
+      log(3, { to: KNOWN_B, amountAtomic: 500_000n }), // 0.50 USDC, small band
+      log(4, { to: OUTSIDE, amountAtomic: 50_000_000n }), // 50 USDC, dollar band
+      log(5, { to: KNOWN_A, amountAtomic: 200_000_000n }), // 200 USDC, large band
+    ]);
+    expect(measurement.sizeBands.map((band) => band.id)).toEqual(["penny", "small", "dollar", "large"]);
+    const sum = measurement.sizeBands.reduce((total, band) => total + band.transfers, 0);
+    expect(sum).toBe(measurement.transfers);
+    expect(measurement.sizeBands.reduce((total, band) => total + band.knownCount, 0)).toBe(measurement.known.count);
+    const penny = measurement.sizeBands[0]!;
+    expect(penny).toMatchObject({ transfers: 2, knownCount: 1 });
+    expect(penny.knownShareOfBand).toBeCloseTo(0.5, 12);
+    expect(penny.knownUsd).toBeCloseTo(0.01, 9);
+    expect(penny.usd).toBeCloseTo(0.05, 9);
+    expect(measurement.sizeBands[3]!.knownShareOfBand).toBe(1);
+  });
+
+  it("puts a transfer exactly on a boundary in the higher band", () => {
+    const measurement = measure([log(1, { to: KNOWN_A, amountAtomic: 50_000n })]); // exactly $0.05
+    expect(measurement.sizeBands[0]!.transfers).toBe(0);
+    expect(measurement.sizeBands[1]!.transfers).toBe(1);
+  });
+});
+
 describe("intervals", () => {
   it("puts the Wilson interval around the observed count share", () => {
     const [low, high] = wilsonInterval(50, 100);
@@ -269,6 +297,12 @@ describe("committed JSON reader", () => {
           excludingTopSellerShareByCount: 1 / 3,
           excludingTopSellerShareByValue: 0.1 / 5.15,
         },
+        sizeBands: [
+          { id: "penny", label: "<= $0.05", minUsd: 0, maxUsd: 0.05, transfers: 2, knownCount: 2, knownShareOfBand: 1, usd: 0.15, knownUsd: 0.15 },
+          { id: "small", label: "$0.05–$1", minUsd: 0.05, maxUsd: 1, transfers: 0, knownCount: 0, knownShareOfBand: 0, usd: 0, knownUsd: 0 },
+          { id: "dollar", label: "$1–$100", minUsd: 1, maxUsd: 100, transfers: 1, knownCount: 0, knownShareOfBand: 0, usd: 5, knownUsd: 0 },
+          { id: "large", label: "> $100", minUsd: 100, maxUsd: null, transfers: 0, knownCount: 0, knownShareOfBand: 0, usd: 0, knownUsd: 0 },
+        ],
         countInterval: [0.2, 0.9],
         valueInterval: [0.02, 0.04],
         partial: false,
@@ -310,6 +344,12 @@ describe("committed JSON reader", () => {
           excludingTopSellerShareByCount: 1 / 3,
           excludingTopSellerShareByValue: 0.1 / 5.15,
         },
+        sizeBands: [
+          { id: "penny", label: "<= $0.05", minUsd: 0, maxUsd: 0.05, transfers: 2, knownCount: 2, knownShareOfBand: 1, usd: 0.15, knownUsd: 0.15 },
+          { id: "small", label: "$0.05–$1", minUsd: 0.05, maxUsd: 1, transfers: 0, knownCount: 0, knownShareOfBand: 0, usd: 0, knownUsd: 0 },
+          { id: "dollar", label: "$1–$100", minUsd: 1, maxUsd: 100, transfers: 1, knownCount: 0, knownShareOfBand: 0, usd: 5, knownUsd: 0 },
+          { id: "large", label: "> $100", minUsd: 100, maxUsd: null, transfers: 0, knownCount: 0, knownShareOfBand: 0, usd: 0, knownUsd: 0 },
+        ],
         countInterval: [0.2, 0.9],
         valueInterval: [0.02, 0.04],
         partial: false,

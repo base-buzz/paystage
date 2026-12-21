@@ -35,6 +35,7 @@ import {
   wilsonInterval,
 } from "../apps/console/src/lib/x402-share.ts";
 import { TRANSFER_TOPIC, USDC_ADDRESS, USDC_DECIMALS, decodeTransferLogs } from "../apps/console/src/lib/settlements-feed.ts";
+import { findNewestDailySweep, shareMapProblems } from "../scripts/lib/share-map.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -42,12 +43,14 @@ const value = (name) => {
   const index = argv.indexOf(name);
   return index >= 0 ? argv[index + 1] : undefined;
 };
-const KNOWN = new Set(["--at", "--out", "--watchlist", "--directory", "--check", "--help", "-h"]);
-const HELP = `usage: x402-share.mjs [--at ISO] [--out FILE] [--watchlist FILE] [--directory FILE] [--check]
+const KNOWN = new Set(["--at", "--out", "--watchlist", "--directory", "--share-map", "--check", "--help", "-h"]);
+const HELP = `usage: x402-share.mjs [--at ISO] [--out FILE] [--watchlist FILE] [--directory FILE] [--share-map FILE] [--check]
   --at ISO        end of window A, on the hour (default: the last complete clock hour)
   --out FILE      JSON output (default apps/console/src/lib/x402-share.generated.json)
   --watchlist     watched-payTo fixture (default apps/console/src/lib/payto-watchlist.generated.json)
   --directory     verified seller directory (default apps/console/src/lib/directory.generated.json)
+  --share-map     sweep-derived share map (default apps/console/src/lib/share-map.generated.json);
+                  when present it must be current against the newest host sweep
   --check         validate the committed JSON offline; no network
 exit: 0 written/valid · 1 JSON invalid · 2 RPC unreadable · 10 empty window · 64 usage`;
 
@@ -66,6 +69,10 @@ const WATCHLIST_PATH = resolve(process.cwd(), value("--watchlist") ?? join(ROOT,
 const DIRECTORY_PATH = resolve(
   process.cwd(),
   value("--directory") ?? join(ROOT, "apps/console/src/lib/directory.generated.json"),
+);
+const SHARE_MAP_PATH = resolve(
+  process.cwd(),
+  value("--share-map") ?? join(ROOT, "apps/console/src/lib/share-map.generated.json"),
 );
 
 if (!existsSync(WATCHLIST_PATH)) {
@@ -86,10 +93,34 @@ if (!Array.isArray(directory.rows) || directory.rows.length === 0) {
   console.error("x402-share: the directory holds no rows");
   process.exit(2);
 }
+/**
+ * The map the share is measured under (#1837): when the sweep-derived map is committed it is the
+ * base set, and it must be current against the newest host sweep. The watched-payTo fixture is
+ * still read for the host labels, and the verified directory is still unioned in.
+ */
+let shareMap = null;
+/**
+ * An explicitly passed `--watchlist` is a caller-chosen fixed map (the weekly series pins 826 for
+ * comparability), so the sweep-derived map is the default only when no watchlist was chosen.
+ */
+const useShareMap = value("--share-map") !== undefined || value("--watchlist") === undefined;
+if (useShareMap && existsSync(SHARE_MAP_PATH)) {
+  shareMap = JSON.parse(readFileSync(SHARE_MAP_PATH, "utf8"));
+  const newest = findNewestDailySweep(ROOT, "docs/state");
+  const problems = shareMapProblems(shareMap, { newestSweep: newest });
+  if (problems.length > 0) {
+    console.error("x402-share: the share map is not publishable:");
+    for (const problem of problems) console.error(`  - ${problem}`);
+    console.error("x402-share: run `node bin/share-map.mjs` first");
+    process.exit(2);
+  }
+}
+
 /** The join covers the watched-payTo fixture and every payTo the verified 402board directory names. */
 const known = knownAddressSet(watchlist);
+if (shareMap) for (const entry of shareMap.addresses) known.add(String(entry.payTo).toLowerCase());
 const watched = new Set(known);
-const watchlistCount = known.size;
+const watchlistCount = watchlist.addresses.length;
 const directoryPayees = new Set();
 const sellerHosts = new Map();
 function labelSeller(payTo, host) {
@@ -169,6 +200,12 @@ function validate(share) {
   }
   if (share.coverage?.watchlistPayees !== watchlistCount) {
     problems.push(`coverage names ${share.coverage?.watchlistPayees} watchlist payees but the watchlist holds ${watchlistCount}`);
+  }
+  if (share.coverage?.shareMapPayees !== (shareMap?.addresses?.length ?? 0)) {
+    problems.push(`coverage names ${share.coverage?.shareMapPayees} share-map payees but the map holds ${shareMap?.addresses?.length ?? 0}`);
+  }
+  if (shareMap && share.coverage?.shareMapSweepAt !== shareMap.sources?.sweep?.at) {
+    problems.push("coverage does not name the sweep the share map was derived from");
   }
   if (share.coverage?.directoryPayees !== directoryPayees.size) {
     problems.push(`coverage names ${share.coverage?.directoryPayees} directory payees but the directory holds ${directoryPayees.size}`);
@@ -391,6 +428,7 @@ async function measureWindow(id, fromSeconds, toSeconds) {
     shareByCount: measurement.shareByCount,
     shareByValue: measurement.shareByValue,
     concentration,
+    sizeBands: measurement.sizeBands,
     countInterval,
     valueInterval,
     partial: failedChunks > 0,
@@ -435,8 +473,11 @@ const summary = countCheck.reproduced && valueCheck.reproduced
   ? `the adjacent hour reproduces both shares inside window A's ${Math.round(INTERVAL_CONFIDENCE * 100)}% intervals`
   : `the adjacent hour does not reproduce ${[!countCheck.reproduced ? "the count share" : null, !valueCheck.reproduced ? "the value share" : null].filter(Boolean).join(" or ")} inside window A's ${Math.round(INTERVAL_CONFIDENCE * 100)}% intervals; both windows are published with the discrepancy`;
 
+const shareMapPayees = shareMap?.addresses?.length ?? 0;
 const coverageStatement =
-  `${known.size} known x402 payees (${watchlist.addresses.length} watched-payTo addresses plus ${directoryPayees.size} verified 402board directory payees, ${overlapPayees} shared; ` +
+  `${known.size} known x402 payees (${watchlist.addresses.length} watched-payTo addresses` +
+  (shareMap ? `, ${shareMapPayees} Base-EVM payees from the ${String(shareMap.sources?.sweep?.at ?? "").slice(0, 10)} host sweep (share map, zero address excluded)` : "") +
+  ` plus ${directoryPayees.size} verified 402board directory payees, ${overlapPayees} shared; ` +
   `${coverage.providersInObservatory ?? "unknown"} providers in the observatory, ` +
   `${(coverage.transfers7dCovered ?? 0).toLocaleString("en-US")} of ${(coverage.transfers7dListed ?? 0).toLocaleString("en-US")} listed weekly transfers covered) — a partial map. ` +
   `A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: ` +
@@ -447,8 +488,9 @@ const output = {
   generatedAt: new Date().toISOString(),
   method:
     `eth_getLogs over USDC on Base (${USDC_ADDRESS}), one filter per ${CHUNK_BLOCKS}-block chunk, decoded locally and ` +
-    `joined by lower-cased 'to' against the committed ${watchlist.addresses.length}-address watched-payTo fixture plus the ` +
-    `${directoryPayees.size} payees in the verified 402board directory (${known.size} distinct addresses). ` +
+    `joined by lower-cased 'to' against the committed ${watchlist.addresses.length}-address watched-payTo fixture` +
+    (shareMap ? `, the ${shareMapPayees}-payee share map derived from ${shareMap.sources.sweep.file}` : "") +
+    ` plus the ${directoryPayees.size} payees in the verified 402board directory (${known.size} distinct addresses). ` +
     `Top-seller concentration is accumulated per known payTo in the same pass, never retyped. ` +
     `Windows located by timestamp (not block count) from the measured ${currentBlockSeconds.toFixed(3)} s block time. ` +
     `Count interval: Wilson ${Math.round(INTERVAL_CONFIDENCE * 100)}%. Value interval: deterministic bootstrap over the ` +
@@ -463,6 +505,9 @@ const output = {
   coverage: {
     knownPayees: known.size,
     watchlistPayees: watchlistCount,
+    shareMapPayees,
+    shareMapSweepAt: shareMap?.sources?.sweep?.at ?? null,
+    shareMapFile: shareMap ? SHARE_MAP_PATH.startsWith(ROOT) ? SHARE_MAP_PATH.slice(ROOT.length + 1) : SHARE_MAP_PATH : null,
     directoryPayees: directoryPayees.size,
     overlapPayees,
     directoryGeneratedAt: directory.generatedAt ?? null,

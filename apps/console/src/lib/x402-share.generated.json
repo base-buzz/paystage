@@ -1,7 +1,7 @@
 {
   "schema": "paystage-x402-share/v1",
-  "generatedAt": "2026-12-15T08:25:52.003Z",
-  "method": "eth_getLogs over USDC on Base (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913), one filter per 1000-block chunk, decoded locally and joined by lower-cased 'to' against the committed 805-address watched-payTo fixture plus the 30 payees in the verified 402board directory (826 distinct addresses). Top-seller concentration is accumulated per known payTo in the same pass, never retyped. Windows located by timestamp (not block count) from the measured 0.200 s block time. Count interval: Wilson 95%. Value interval: deterministic bootstrap over the observed transfers (2000 resamples, seed 683) because value is heavy-tailed. No paid indexer, no key.",
+  "generatedAt": "2026-12-21T08:10:19.903Z",
+  "method": "eth_getLogs over USDC on Base (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913), one filter per 1000-block chunk, decoded locally and joined by lower-cased 'to' against the committed 805-address watched-payTo fixture, the 2889-payee share map derived from docs/state/host-sweep-2026-12-19.json plus the 30 payees in the verified 402board directory (2893 distinct addresses). Top-seller concentration is accumulated per known payTo in the same pass, never retyped. Windows located by timestamp (not block count) from the measured 0.200 s block time. Count interval: Wilson 95%. Value interval: deterministic bootstrap over the observed transfers (2000 resamples, seed 683) because value is heavy-tailed. No paid indexer, no key.",
   "asset": {
     "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     "symbol": "USDC",
@@ -10,78 +10,127 @@
     "usdPeg": "1 USDC = $1"
   },
   "coverage": {
-    "knownPayees": 826,
+    "knownPayees": 2893,
     "watchlistPayees": 805,
+    "shareMapPayees": 2889,
+    "shareMapSweepAt": "2026-12-19T01:36:24.818Z",
+    "shareMapFile": "apps/console/src/lib/share-map.generated.json",
     "directoryPayees": 30,
+    "overlapPayees": 26,
     "directoryGeneratedAt": "2026-11-27T17:58:53.633Z",
     "providersListed": 5073,
     "watchlistGeneratedAt": "2026-12-02T21:52:49.784Z",
     "floor": true,
     "label": "known-address coverage: a floor",
-    "statement": "826 known x402 payees (805 watched-payTo addresses plus 30 verified 402board directory payees, 9 shared; 5073 providers in the observatory, 484,655 of 5,011,498 listed weekly transfers covered) \u2014 a partial map. A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: a floor on the true share, not a count of verified x402 calls. Once one top seller is removed, the measured share falls to the excluding-top-seller figure published beside it.",
-    "distinctRecipients": 22392,
-    "overlapPayees": 9
+    "statement": "2893 known x402 payees (805 watched-payTo addresses, 2889 Base-EVM payees from the 2026-12-19 host sweep (share map, zero address excluded) plus 30 verified 402board directory payees, 26 shared; 5073 providers in the observatory, 484,655 of 5,011,498 listed weekly transfers covered) — a partial map. A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: a floor on the true share, not a count of verified x402 calls. Once one top seller is removed, the measured share falls to the excluding-top-seller figure published beside it.",
+    "distinctRecipients": 12198
   },
   "windows": [
     {
       "id": "A",
-      "from": "2026-12-15T07:00:00.000Z",
-      "to": "2026-12-15T08:00:00.000Z",
-      "fromBlock": 70638122,
-      "toBlock": 70656121,
-      "fromBlockTime": "2026-12-15T07:00:00.000Z",
-      "toBlockTime": "2026-12-15T07:59:59.000Z",
+      "from": "2026-12-21T07:00:00.000Z",
+      "to": "2026-12-21T08:00:00.000Z",
+      "fromBlock": 73230122,
+      "toBlock": 73248121,
+      "fromBlockTime": "2026-12-21T07:00:00.000Z",
+      "toBlockTime": "2026-12-21T07:59:59.000Z",
       "blockSeconds": 0.2,
-      "transfers1h": 153237,
-      "distinctRecipients": 22392,
+      "transfers1h": 127085,
+      "distinctRecipients": 12198,
       "known": {
-        "count": 15918,
-        "usd": 302.011041,
-        "atomic": "302011041",
-        "distinctRecipients": 48
+        "count": 18178,
+        "usd": 1304.050649,
+        "atomic": "1304050649",
+        "distinctRecipients": 180
       },
       "other": {
-        "count": 137319,
-        "usd": 995732620.020444,
-        "atomic": "995732620020444",
-        "distinctRecipients": 22344
+        "count": 108907,
+        "usd": 509356681.439536,
+        "atomic": "509356681439536",
+        "distinctRecipients": 12018
       },
       "total": {
-        "count": 153237,
-        "usd": 995732922.031485,
-        "atomic": "995732922031485",
-        "distinctRecipients": 22392
+        "count": 127085,
+        "usd": 509357985.490185,
+        "atomic": "509357985490185",
+        "distinctRecipients": 12198
       },
-      "shareByCount": 0.10387830615321365,
-      "shareByValue": 3.033052682277893e-07,
+      "shareByCount": 0.14303812409017586,
+      "shareByValue": 0.0000025601849507572474,
       "concentration": {
-        "distinctKnownPayees": 48,
+        "distinctKnownPayees": 180,
         "topSeller": {
           "payTo": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
           "hosts": [
             "ax1-new.vercel.app",
             "console.ax1.vc"
           ],
-          "count": 13298,
-          "usd": 245.477,
-          "atomic": "245477000",
-          "shareOfKnownByCount": 0.8354064580977509,
-          "shareOfKnownByValue": 0.8128080324056762
+          "count": 10886,
+          "usd": 200.3645,
+          "atomic": "200364500",
+          "shareOfKnownByCount": 0.598855759709539,
+          "shareOfKnownByValue": 0.15364778979531798
         },
-        "topSellerShareByCount": 0.8354064580977509,
-        "topSellerShareByValue": 0.8128080324056762,
-        "excludingTopSellerCount": 2620,
-        "excludingTopSellerUsd": 56.534041,
-        "excludingTopSellerShareByCount": 0.017097698336563622,
-        "excludingTopSellerShareByValue": 5.677630994128403e-08
+        "topSellerShareByCount": 0.598855759709539,
+        "topSellerShareByValue": 0.15364778979531798,
+        "excludingTopSellerCount": 7292,
+        "excludingTopSellerUsd": 1103.686149,
+        "excludingTopSellerShareByCount": 0.05737891962072628,
+        "excludingTopSellerShareByValue": 0.000002166818191606161
       },
+      "sizeBands": [
+        {
+          "id": "penny",
+          "label": "<= $0.05",
+          "minUsd": 0,
+          "maxUsd": 0.05,
+          "transfers": 29682,
+          "knownCount": 17801,
+          "knownShareOfBand": 0.5997237382925679,
+          "usd": 331.58159,
+          "knownUsd": 229.852389
+        },
+        {
+          "id": "small",
+          "label": "$0.05–$1",
+          "minUsd": 0.05,
+          "maxUsd": 1,
+          "transfers": 8322,
+          "knownCount": 364,
+          "knownShareOfBand": 0.04373948570055275,
+          "usd": 2940.099023,
+          "knownUsd": 33.593417
+        },
+        {
+          "id": "dollar",
+          "label": "$1–$100",
+          "minUsd": 1,
+          "maxUsd": 100,
+          "transfers": 46935,
+          "knownCount": 10,
+          "knownShareOfBand": 0.0002130606157451795,
+          "usd": 1333202.893086,
+          "knownUsd": 73.414843
+        },
+        {
+          "id": "large",
+          "label": "> $100",
+          "minUsd": 100,
+          "maxUsd": null,
+          "transfers": 42146,
+          "knownCount": 3,
+          "knownShareOfBand": 0.00007118113225454372,
+          "usd": 508021510.916486,
+          "knownUsd": 967.19
+        }
+      ],
       "countInterval": [
-        0.10236058638748455,
-        0.10541588669604621
+        0.14112398024315492,
+        0.144973848191218
       ],
       "valueInterval": [
-        1.9702549041349897e-07,
-        4.824588077543977e-07
+        6.47228557353875e-7,
+        0.000005709475410974975
       ],
       "partial": false,
       "chunks": 18,
@@ -92,63 +141,109 @@
     },
     {
       "id": "B",
-      "from": "2026-12-15T06:00:00.000Z",
-      "to": "2026-12-15T07:00:00.000Z",
-      "fromBlock": 70620122,
-      "toBlock": 70638121,
-      "fromBlockTime": "2026-12-15T06:00:00.000Z",
-      "toBlockTime": "2026-12-15T06:59:59.000Z",
+      "from": "2026-12-21T06:00:00.000Z",
+      "to": "2026-12-21T07:00:00.000Z",
+      "fromBlock": 73212122,
+      "toBlock": 73230121,
+      "fromBlockTime": "2026-12-21T06:00:00.000Z",
+      "toBlockTime": "2026-12-21T06:59:59.000Z",
       "blockSeconds": 0.2,
-      "transfers1h": 170984,
-      "distinctRecipients": 23353,
+      "transfers1h": 139308,
+      "distinctRecipients": 13623,
       "known": {
-        "count": 16034,
-        "usd": 297.550236,
-        "atomic": "297550236",
-        "distinctRecipients": 51
+        "count": 10132,
+        "usd": 389.008019,
+        "atomic": "389008019",
+        "distinctRecipients": 97
       },
       "other": {
-        "count": 154950,
-        "usd": 625606107.307367,
-        "atomic": "625606107307367",
-        "distinctRecipients": 23302
+        "count": 129176,
+        "usd": 471872657.465794,
+        "atomic": "471872657465794",
+        "distinctRecipients": 13526
       },
       "total": {
-        "count": 170984,
-        "usd": 625606404.857603,
-        "atomic": "625606404857603",
-        "distinctRecipients": 23353
+        "count": 139308,
+        "usd": 471873046.473813,
+        "atomic": "471873046473813",
+        "distinctRecipients": 13623
       },
-      "shareByCount": 0.09377485612688907,
-      "shareByValue": 4.7561890941274283e-07,
+      "shareByCount": 0.07273092715421943,
+      "shareByValue": 8.243912677508448e-7,
       "concentration": {
-        "distinctKnownPayees": 51,
+        "distinctKnownPayees": 97,
         "topSeller": {
           "payTo": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
           "hosts": [
             "ax1-new.vercel.app",
             "console.ax1.vc"
           ],
-          "count": 13577,
-          "usd": 250.6135,
-          "atomic": "250613500",
-          "shareOfKnownByCount": 0.8467631283522514,
-          "shareOfKnownByValue": 0.8422560955387715
+          "count": 5250,
+          "usd": 95.458,
+          "atomic": "95458000",
+          "shareOfKnownByCount": 0.5181602842479274,
+          "shareOfKnownByValue": 0.24538825766468325
         },
-        "topSellerShareByCount": 0.8467631283522514,
-        "topSellerShareByValue": 0.8422560955387715,
-        "excludingTopSellerCount": 2457,
-        "excludingTopSellerUsd": 46.936736,
-        "excludingTopSellerShareByCount": 0.014369765592102185,
-        "excludingTopSellerShareByValue": 7.502598380635741e-08
+        "topSellerShareByCount": 0.5181602842479274,
+        "topSellerShareByValue": 0.24538825766468325,
+        "excludingTopSellerCount": 4882,
+        "excludingTopSellerUsd": 293.550019,
+        "excludingTopSellerShareByCount": 0.03504464926637379,
+        "excludingTopSellerShareByValue": 6.220953309234857e-7
       },
+      "sizeBands": [
+        {
+          "id": "penny",
+          "label": "<= $0.05",
+          "minUsd": 0,
+          "maxUsd": 0.05,
+          "transfers": 23483,
+          "knownCount": 9452,
+          "knownShareOfBand": 0.4025039390197164,
+          "usd": 247.40543,
+          "knownUsd": 118.893004
+        },
+        {
+          "id": "small",
+          "label": "$0.05–$1",
+          "minUsd": 0.05,
+          "maxUsd": 1,
+          "transfers": 11081,
+          "knownCount": 669,
+          "knownShareOfBand": 0.06037361248984749,
+          "usd": 3557.737703,
+          "knownUsd": 52.716435
+        },
+        {
+          "id": "dollar",
+          "label": "$1–$100",
+          "minUsd": 1,
+          "maxUsd": 100,
+          "transfers": 53833,
+          "knownCount": 10,
+          "knownShareOfBand": 0.0001857596641465272,
+          "usd": 1572076.577716,
+          "knownUsd": 85.36858
+        },
+        {
+          "id": "large",
+          "label": "> $100",
+          "minUsd": 100,
+          "maxUsd": null,
+          "transfers": 50911,
+          "knownCount": 1,
+          "knownShareOfBand": 0.000019642120563336017,
+          "usd": 470297164.752964,
+          "knownUsd": 132.03
+        }
+      ],
       "countInterval": [
-        0.09240218601235155,
-        0.09516577963883897
+        0.07137894065115247,
+        0.07410647801264042
       ],
       "valueInterval": [
-        4.2192398740131025e-07,
-        5.436225241095695e-07
+        4.173228637957e-7,
+        0.0000015507747921430625
       ],
       "partial": false,
       "chunks": 18,
@@ -162,22 +257,22 @@
     "intervalConfidence": 0.95,
     "count": {
       "side": "count",
-      "firstShare": 0.10387830615321365,
+      "firstShare": 0.14303812409017586,
       "firstInterval": [
-        0.10236058638748455,
-        0.10541588669604621
+        0.14112398024315492,
+        0.144973848191218
       ],
-      "secondShare": 0.09377485612688907,
+      "secondShare": 0.07273092715421943,
       "reproduced": false
     },
     "value": {
       "side": "value",
-      "firstShare": 3.033052682277893e-07,
+      "firstShare": 0.0000025601849507572474,
       "firstInterval": [
-        1.9702549041349897e-07,
-        4.824588077543977e-07
+        6.47228557353875e-7,
+        0.000005709475410974975
       ],
-      "secondShare": 4.7561890941274283e-07,
+      "secondShare": 8.243912677508448e-7,
       "reproduced": true
     },
     "summary": "the adjacent hour does not reproduce the count share inside window A's 95% intervals; both windows are published with the discrepancy"

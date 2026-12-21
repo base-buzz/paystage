@@ -338,6 +338,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
+    /* #1837: the share map is derived from the newest host sweep and the transfer-size split sums back
+       to the share; a stale map is refused before a share is published. Static, no network. */
+    "check-share-map.mjs",
     /* #1367: the x402 share series is captured weekly at the fixed Wed 02:00–03:00 UTC slot under the
        826-payee map; every point re-derives from its own x402/all-USDC counts and value, the page prints
        the numerator and denominator beside each share, and growth wording is gated on the x402 count
@@ -602,6 +605,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
+  /* #1837: the share map is the newest sweep, not a fixture — non-EVM strings and the zero address are
+     excluded, the fixture is unioned, and a stale map is refused. Offline, committed bytes only. */
+  runFast("test scripts/share-map", "node", ["--test", "scripts/share-map.test.mjs"], ROOT);
   /* #1557/R452: the split guard's negative cases — a missing date, chain scope or unread chain fails,
      and a surface printing the split without them fails. Offline. */
   runFast("test scripts/check-market-payee-split", "node", ["--test", "scripts/check-market-payee-split.test.mjs"], ROOT);

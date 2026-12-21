@@ -37,6 +37,7 @@ const FILES = {
   generator: join(ROOT, "bin/x402-share.mjs"),
   watchlist: join(ROOT, "apps/console/src/lib/payto-watchlist.generated.json"),
   directory: join(ROOT, "apps/console/src/lib/directory.generated.json"),
+  shareMap: join(ROOT, "apps/console/src/lib/share-map.generated.json"),
 };
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -66,6 +67,7 @@ const test = read(FILES.test, "the offline classification test");
 const generator = read(FILES.generator, "the measurement generator");
 const watchlist = readJson(FILES.watchlist, "the watched-payTo fixture");
 const directory = readJson(FILES.directory, "the verified seller directory");
+const shareMap = readJson(FILES.shareMap, "the sweep-derived share map");
 
 const tolerance = 1e-9;
 const close = (a, b, scale = 1) => Math.abs(a - b) <= Math.max(0.01, Math.abs(scale) * tolerance);
@@ -75,6 +77,10 @@ if (json && watchlist) {
   if (!Array.isArray(json.windows) || json.windows.length < 2) fail("fewer than two windows — the second measurement is part of the done-when");
   if (!json.coverage || json.coverage.floor !== true) fail("coverage does not state that the share is a floor");
   const knownJoin = new Set((watchlist.addresses ?? []).map((entry) => String(entry?.payTo ?? "").toLowerCase()).filter(Boolean));
+  for (const entry of shareMap?.addresses ?? []) {
+    const key = String(entry?.payTo ?? "").toLowerCase();
+    if (key) knownJoin.add(key);
+  }
   const directoryPayees = new Set();
   for (const row of directory?.rows ?? []) {
     const payTo = typeof row?.payTo === "string" ? row.payTo.trim().toLowerCase() : "";
@@ -87,6 +93,12 @@ if (json && watchlist) {
   }
   if (json.coverage?.watchlistPayees !== watchlist.addresses?.length) {
     fail(`coverage names ${json.coverage?.watchlistPayees} watchlist payees but the watchlist holds ${watchlist.addresses?.length}`);
+  }
+  if (json.coverage?.shareMapPayees !== (shareMap?.addresses?.length ?? 0)) {
+    fail(`coverage names ${json.coverage?.shareMapPayees} share-map payees but the map holds ${shareMap?.addresses?.length ?? 0}`);
+  }
+  if (shareMap && json.coverage?.shareMapSweepAt !== shareMap.sources?.sweep?.at) {
+    fail("coverage does not name the sweep the share map was derived from");
   }
   if (json.coverage?.directoryPayees !== directoryPayees.size) {
     fail("coverage does not name the verified directory payee count");
@@ -113,6 +125,19 @@ if (json && watchlist) {
     if (window.partial === false && window.failedChunks > 0) fail(`${at}: ${window.failedChunks} chunks failed but the window is not labeled partial`);
     if (!(window.transfers1h > 0)) fail(`${at}: no transfer — a share over nothing is not a measurement`);
     if (!Array.isArray(window.endpoints) || window.endpoints.length === 0) fail(`${at}: no endpoint named`);
+    /** #1837: the size split sums back to the window and each band re-derives its own share. */
+    const bands = Array.isArray(window.sizeBands) ? window.sizeBands : [];
+    if (bands.length !== 4) fail(`${at}: ${bands.length} transfer-size bands, expected 4`);
+    const bandTransfers = bands.reduce((sum, band) => sum + band.transfers, 0);
+    const bandKnown = bands.reduce((sum, band) => sum + band.knownCount, 0);
+    if (bandTransfers !== window.transfers1h) fail(`${at}: size bands hold ${bandTransfers} transfers, window has ${window.transfers1h}`);
+    if (bandKnown !== window.known.count) fail(`${at}: size bands hold ${bandKnown} known transfers, window has ${window.known.count}`);
+    for (const band of bands) {
+      if (band.transfers > 0 && Math.abs(band.knownShareOfBand - band.knownCount / band.transfers) > tolerance) {
+        fail(`${at}: band ${band.id} share does not re-derive`);
+      }
+      if (band.knownUsd > band.usd) fail(`${at}: band ${band.id} known value exceeds its value`);
+    }
     /** The block span must describe the clock window, not a 2 s assumption: 1 h at 0.2 s is ~18,000 blocks. */
     const spanSeconds = (window.toBlock - window.fromBlock + 1) * window.blockSeconds;
     const clockSeconds = (Date.parse(window.to) - Date.parse(window.from)) / 1000;
@@ -192,6 +217,10 @@ if (lib) {
 }
 if (component) {
   if (!/data-x402-share/.test(component)) fail("the component does not carry a data-x402-share marker");
+  /* #1837: the count share renders with its transfer-size split, not alone. */
+  if (!/data-x402-share-size-bands/.test(component)) fail("the component does not render the transfer-size split");
+  if (!/sizeBandSentence\(windowA\)/.test(component)) fail("the component does not state the size split from the bands");
+  if (!/windowA\.sizeBands\.map/.test(component)) fail("the component does not render one row per size band");
   if (!/provenance\.floor/.test(component)) fail("the component does not render the floor label");
   if (!/readX402Share/.test(component)) fail("the component does not read the committed JSON through the typed reader");
   /* #975: the figure is a labelled fraction first; the percentage may only render beside it. */

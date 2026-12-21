@@ -12,6 +12,8 @@ import {
   shareProvenance,
   shareStatement,
   topSellerLabel,
+  sizeBandPercent,
+  sizeBandSentence,
   type ShareFraction,
   type X402ShareMeasurement,
   type X402ShareWindow,
@@ -37,6 +39,9 @@ import {
  * is retyped or recomputed at request time.
  */
 const COMMITTED_SHARE: X402ShareMeasurement = readX402Share(SHARE_JSON);
+
+/** The size table's four columns, in order: the band label, then three right-aligned numbers. */
+const SIZE_BAND_COLUMNS = ["transfer size", "all transfers", "to a known payee", "known share"] as const;
 
 const LABEL_STYLE: CSSProperties = {
   fontSize: 11,
@@ -202,6 +207,35 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
           ? `Both point estimates fall inside the first window's ${confidence}% intervals, so the share reproduces.`
           : `The value share${reproduction.value.reproduced ? " falls" : " does not fall"} inside the first window's ${confidence}% interval; the count share${reproduction.count.reproduced ? " falls" : " does not"} (${countFractionB.text} against ${countFraction.text}${countRatio ? `, about ${countRatio.toFixed(1)}x lower in the second hour` : ""}). Both windows are published rather than choosing the steadier-looking one.`}
       </p>
+
+      {/* (#1837) The size split: the count share is a penny-band phenomenon, so it is published beside it. */}
+      <div style={{ marginTop: 16 }} data-x402-share-size-bands="true">
+        <div style={LABEL_STYLE}>The share by transfer size</div>
+        <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff" }}>
+          {sizeBandSentence(windowA)}
+        </p>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, marginTop: 6, tableLayout: "fixed" }}>
+          <thead>
+            <tr style={{ textAlign: "left", opacity: 0.65 }}>
+              {SIZE_BAND_COLUMNS.map((column) => (
+                <th key={column} style={{ padding: "4px 8px", width: column === "transfer size" ? "28%" : "24%", textAlign: column === "transfer size" ? "left" : "right" }}>
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {windowA.sizeBands.map((band) => (
+              <tr key={band.id} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }} data-x402-share-band={band.id}>
+                <td style={{ padding: "4px 8px" }}>{band.label}</td>
+                <td style={{ padding: "4px 8px", fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{formatCount(band.transfers)}</td>
+                <td style={{ padding: "4px 8px", fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{formatCount(band.knownCount)}</td>
+                <td style={{ padding: "4px 8px", fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{sizeBandPercent(band)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <p style={{ margin: "16px 0 0", fontSize: 12, lineHeight: 1.85, color: "#f2f3f6" }}>
         Method detail: {share.method}

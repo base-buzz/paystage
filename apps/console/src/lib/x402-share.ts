@@ -99,6 +99,52 @@ export interface ShareMeasurement {
   shareByValue: number;
   /** The single-seller concentration of the x402 side (#1261). */
   concentration: WindowConcentration;
+  /** The same join split by transfer size (#1837) — the penny band is the machine-API band. */
+  sizeBands: SizeBandRow[];
+}
+
+/**
+ * **The transfer-size split R796 added (#1837):** the count share in one number hides that the x402
+ * side is almost entirely small transfers. A band row is the same join, partitioned by amount:
+ * `<= $0.05` is the machine-API band, and the dollar bands are ordinary USDC to a seller's wallet.
+ * The bands are half-open `[min, max)` on the USD amount, in the order below; the last is open-ended.
+ */
+export const SIZE_BANDS = [
+  { id: "penny", label: "<= $0.05", minUsd: 0, maxUsd: 0.05 },
+  { id: "small", label: "$0.05–$1", minUsd: 0.05, maxUsd: 1 },
+  { id: "dollar", label: "$1–$100", minUsd: 1, maxUsd: 100 },
+  { id: "large", label: "> $100", minUsd: 100, maxUsd: null },
+] as const;
+
+export type SizeBandId = (typeof SIZE_BANDS)[number]["id"];
+
+/** One size band: the whole population and the x402-known side inside it. */
+export interface SizeBandRow {
+  id: SizeBandId;
+  /** The band as printed, e.g. `<= $0.05`. */
+  label: string;
+  /** Inclusive lower bound in USD; 0 for the first band. */
+  minUsd: number;
+  /** Exclusive upper bound in USD; null for the open-ended last band. */
+  maxUsd: number | null;
+  /** Every USDC transfer in the band. */
+  transfers: number;
+  /** Transfers in the band whose recipient is a known x402 payTo. */
+  knownCount: number;
+  /** `knownCount / transfers`; zero when the band holds none. */
+  knownShareOfBand: number;
+  /** USDC value moved in the band, all recipients. */
+  usd: number;
+  /** USDC value in the band that went to a known x402 payTo. */
+  knownUsd: number;
+}
+
+/** The band a USD amount falls in; the last band is open-ended. */
+export function sizeBandFor(amountUsd: number): (typeof SIZE_BANDS)[number] {
+  for (const band of SIZE_BANDS) {
+    if (band.maxUsd === null || amountUsd < band.maxUsd) return band;
+  }
+  return SIZE_BANDS[SIZE_BANDS.length - 1]!;
 }
 
 /** Per-transfer observations kept for the value bootstrap. Parallel arrays, not one object per transfer. */
@@ -142,6 +188,8 @@ export function createShareAccumulator(known: ReadonlySet<string>): {
   const knownByAddress = new Map<string, { count: number; atomic: bigint }>();
   const flags: number[] = [];
   const amounts: number[] = [];
+  /** One bucket per size band, accumulated in the same pass as the share (#1837). */
+  const bands = SIZE_BANDS.map((band) => ({ band, transfers: 0, knownCount: 0, atomic: 0n, knownAtomic: 0n }));
 
   return {
     add(batch) {
@@ -153,6 +201,13 @@ export function createShareAccumulator(known: ReadonlySet<string>): {
         recipients.add(transfer.to);
         flags.push(isKnown ? 1 : 0);
         amounts.push(transfer.amountUsdc);
+        const slot = bands.find((entry) => entry.band.maxUsd === null || transfer.amountUsdc < entry.band.maxUsd) ?? bands[bands.length - 1]!;
+        slot.transfers += 1;
+        slot.atomic += atomic;
+        if (isKnown) {
+          slot.knownCount += 1;
+          slot.knownAtomic += atomic;
+        }
         if (isKnown) {
           knownCount += 1;
           knownAtomic += atomic;
@@ -234,6 +289,17 @@ export function createShareAccumulator(known: ReadonlySet<string>): {
           shareByCount: transfers > 0 ? knownCount / transfers : 0,
           shareByValue: totalAtomic > 0n ? Number(knownAtomic) / Number(totalAtomic) : 0,
           concentration,
+          sizeBands: bands.map((entry) => ({
+            id: entry.band.id,
+            label: entry.band.label,
+            minUsd: entry.band.minUsd,
+            maxUsd: entry.band.maxUsd,
+            transfers: entry.transfers,
+            knownCount: entry.knownCount,
+            knownShareOfBand: entry.transfers > 0 ? entry.knownCount / entry.transfers : 0,
+            usd: Number(entry.atomic) / 10 ** 6,
+            knownUsd: Number(entry.knownAtomic) / 10 ** 6,
+          })),
         },
         samples: { known: Uint8Array.from(flags), usd: Float64Array.from(amounts) },
       };
@@ -527,6 +593,32 @@ export function shareFraction(window: X402ShareWindow, kind: ShareFractionKind):
   };
 }
 
+/** One band's known share as printed text; the component never formats a percentage itself. */
+export function sizeBandPercent(band: Pick<SizeBandRow, "knownShareOfBand">): string {
+  return formatSharePercent(band.knownShareOfBand);
+}
+
+/**
+ * The size split as one sentence (#1837): the smallest band's share of the known count, and the
+ * known share inside each larger band. R796 found 98.7% of the known transfers in the penny band;
+ * the sentence is derived from the bands so it cannot keep saying that after the bytes change.
+ */
+export function sizeBandSentence(window: Pick<X402ShareWindow, "sizeBands" | "known">): string {
+  const bands = Array.isArray(window.sizeBands) ? window.sizeBands : [];
+  const penny = bands.find((band) => band.id === "penny");
+  const rest = bands.filter((band) => band.id !== "penny");
+  if (!penny || rest.length === 0) throw new Error("x402 share: the window does not carry the size bands");
+  const known = window.known?.count ?? 0;
+  const pennyPiece = known > 0 ? penny.knownCount / known : 0;
+  const restText = rest.map((band) => `${band.label}: ${formatSharePercent(band.knownShareOfBand)}`).join(" · ");
+  return (
+    `${formatCount(penny.knownCount)} of ${formatCount(known)} known transfers (${formatSharePercent(pennyPiece)}) are ${penny.label} ` +
+    `in size, where ${formatSharePercent(penny.knownShareOfBand)} of all transfers in that band go to a known payee. ` +
+    `The larger bands are mostly ordinary USDC, not x402 calls: ${restText} of each band's transfers go to a known payee. ` +
+    `A payee is an address, so a dollar-scale transfer to one is not evidence of an x402 call.`
+  );
+}
+
 export interface X402ShareWindow {
   id: string;
   /** Inclusive wall-clock boundary, ISO-8601 UTC. */
@@ -548,6 +640,8 @@ export interface X402ShareWindow {
   shareByValue: number;
   /** The concentration of the x402 side (#1261): top-seller share and the share without it. */
   concentration: WindowConcentration;
+  /** The same join split by transfer size (#1837); the bands partition `transfers1h`. */
+  sizeBands: SizeBandRow[];
   countInterval: [number, number];
   valueInterval: [number, number];
   partial: boolean;
@@ -686,6 +780,30 @@ export function readX402Share(input: unknown): X402ShareMeasurement {
     } else if (window.known.count === 0 && concentration.topSellerShareByCount !== 0) {
       throw new Error(`x402 share: window ${window.id} has no top seller but a non-zero concentration`);
     }
+    const bands = Array.isArray(window.sizeBands) ? window.sizeBands : null;
+    if (!bands || bands.length !== SIZE_BANDS.length) {
+      throw new Error(`x402 share: window ${window.id} does not carry the ${SIZE_BANDS.length} transfer-size bands`);
+    }
+    let bandTransfers = 0;
+    let bandKnown = 0;
+    for (const [index, band] of bands.entries()) {
+      const expected = SIZE_BANDS[index]!;
+      if (band.id !== expected.id) throw new Error(`x402 share: window ${window.id} band ${index + 1} is ${band.id}, expected ${expected.id}`);
+      if (!Number.isInteger(band.transfers) || band.transfers < 0 || !Number.isInteger(band.knownCount) || band.knownCount < 0) {
+        throw new Error(`x402 share: window ${window.id} band ${band.id} has no whole transfer counts`);
+      }
+      if (band.knownCount > band.transfers) throw new Error(`x402 share: window ${window.id} band ${band.id} has more known transfers than transfers`);
+      if (band.transfers > 0 && Math.abs(band.knownShareOfBand - band.knownCount / band.transfers) > 1e-12) {
+        throw new Error(`x402 share: window ${window.id} band ${band.id} share does not re-derive`);
+      }
+      if (!Number.isFinite(band.usd) || !Number.isFinite(band.knownUsd) || band.knownUsd > band.usd) {
+        throw new Error(`x402 share: window ${window.id} band ${band.id} has an invalid value`);
+      }
+      bandTransfers += band.transfers;
+      bandKnown += band.knownCount;
+    }
+    if (bandTransfers !== window.transfers1h) throw new Error(`x402 share: window ${window.id} size bands do not add up to its transfers`);
+    if (bandKnown !== window.known.count) throw new Error(`x402 share: window ${window.id} size bands do not add up to its known side`);
   }
   if (!(share.coverage.knownPayees > 0)) throw new Error("x402 share: no known payees named");
   return share;
