@@ -114,6 +114,15 @@
       "navLabel": "Measurements"
     },
     {
+      "path": "/shared-payees",
+      "file": "shared-payees/page.tsx",
+      "title": "Shared payees: credited income vs the host's own challenge payee",
+      "description": "Every observatory provider flagged payoutAddressShared true carries its payee set; the per-seller figure splits its credited shared-set total from the Base inflow to its own 402 challenge payee and the report-only shared set.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Shared payees"
+    },
+    {
       "path": "/about",
       "file": "about/page.tsx",
       "title": "About",

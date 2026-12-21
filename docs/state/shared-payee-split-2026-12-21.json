@@ -1,0 +1,15 @@
+{
+  "schema": "paystage-shared-payee-ledger/v1",
+  "capturedOn": "2026-12-21",
+  "method": "Reproduces `scripts/gen-shared-payee-split.mjs` from committed bytes and live reads on 2026-12-21: the observatory provider list (?limit=100&offset=…, 6077 providers, 2499 flagged payoutAddressShared:true); the 2026-12-20 host sweep (docs/state/host-sweep-2026-12-20.json, 6081 rows) for challenge accepts[].payTo; 20 top shared providers' provider reports (POST /v1/tools/x402_provider_report, free quota 25/day) for payoutAddresses and report-only addresses; Base USDC Transfer logs (eth_getLogs from base-rpc.publicnode.com, topics[2] = 156 EVM payees) over the R793 verified window blocks 70162727..73186731 (604800 s, 2026-12-14T04:35:21Z–2026-12-21T04:35:21Z).",
+  "sources": [
+    "https://logicnodes.io/v1/observatory/providers",
+    "docs/state/host-sweep-2026-12-20.json",
+    "POST https://logicnodes.io/v1/tools/x402_provider_report",
+    "https://base-rpc.publicnode.com eth_getLogs USDC 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+  ],
+  "limits": {
+    "providerReports": "20 of 2499 shared providers have a provider-report payee set (free API quota 25/day exhausted); the rest carry the 2026-12-20 challenge sweep payees, labelled challenge-probe, and 826 have no observed payee set.",
+    "inflow": "Base only, 156 EVM payees; non-EVM payees (solana/lnbtc/icp/starknet) were not scanned."
+  }
+}

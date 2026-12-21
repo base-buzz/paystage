@@ -35,7 +35,7 @@ const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
 const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
-const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/mcp-x402.json"];
+const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/mcp-x402.json", "/shared-payees.json"];
 /**
  * The free APIs the row names (#1173): the directory JSON (linked on the board and named in llms.txt) and /lists
  * (named in llms.txt and served as JSON on Accept; the board redirects /lists to paystage.xyz since #1157).

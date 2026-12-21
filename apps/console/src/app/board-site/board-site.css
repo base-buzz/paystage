@@ -4947,3 +4947,121 @@ a.scan-result-title:hover {
   overflow-wrap: normal;
 }
 
+
+/* ---------- shared-payee split (#1831) ---------- */
+
+.bs-shared-table {
+  min-width: 1040px;
+  table-layout: fixed;
+}
+
+.bs-shared-table th:nth-child(1) {
+  width: 19%;
+}
+
+.bs-shared-table th:nth-child(2) {
+  width: 17%;
+}
+
+.bs-shared-table th:nth-child(3),
+.bs-shared-table th:nth-child(4),
+.bs-shared-table th:nth-child(5),
+.bs-shared-table th:nth-child(6),
+.bs-shared-table th:nth-child(7) {
+  width: 12.8%;
+}
+
+.bs-shared-table td {
+  overflow-wrap: anywhere;
+}
+
+.bs-shared-table td code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .bs-shared-table {
+    min-width: 0;
+  }
+
+  .bs-shared-table thead {
+    display: none;
+  }
+
+  .bs-shared-table,
+  .bs-shared-table tbody,
+  .bs-shared-table tr,
+  .bs-shared-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-shared-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+
+  .bs-shared-table td {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .bs-shared-table td::before {
+    content: attr(data-label);
+    color: var(--lp-faint);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+}
+
+.bs-shared-table td {
+  color: var(--lp-text);
+}
+
+.bs-shared-table .bs-unit-date {
+  color: var(--lp-dim);
+}
+
+.bs-shared-table th:nth-child(3),
+.bs-shared-table th:nth-child(5),
+.bs-shared-table th:nth-child(6),
+.bs-shared-table th:nth-child(7),
+.bs-shared-table td.bs-num {
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .bs-shared-table th:nth-child(3),
+  .bs-shared-table th:nth-child(5),
+  .bs-shared-table th:nth-child(6),
+  .bs-shared-table th:nth-child(7),
+  .bs-shared-table td.bs-num {
+    text-align: left;
+  }
+}
+
+.bs-address-chip {
+  display: inline-block;
+  margin: 2px 4px 0 0;
+  padding: 1px 6px;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.bs-shared-muted {
+  color: var(--lp-dim);
+  font-size: 12px;
+}
+
+.bs-shared-table td .bs-unit-date {
+  margin-top: 6px;
+}

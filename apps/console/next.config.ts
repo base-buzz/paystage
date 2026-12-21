@@ -170,6 +170,8 @@ const nextConfig: NextConfig = {
 
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
+        boardRewrite("/shared-payees", `${BOARD_PREFIX}/shared-payees`),
+        boardRewrite("/shared-payees.json", `${BOARD_PREFIX}/shared-payees.json`),
         boardRewrite("/routes", `${BOARD_PREFIX}/routes`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
         boardRewrite("/payers", `${BOARD_PREFIX}/payers`),
