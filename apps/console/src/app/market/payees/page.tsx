@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
+import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 
@@ -570,6 +571,14 @@ export default function PayeeMarketPage() {
       </section>
 
       <SharedPayeeAttributionSection />
+
+      {/*
+        #1830 / R788: the payee set from both sources. The challenge names a payTo per network
+        on one path; the observatory report's payoutAddresses is the union of per-route payees
+        and any shared set, so it can be wider. The payee is a treasury (R57/R262) and x402 is
+        9.0% by count / 0.02% by value of Base USDC (R777).
+      */}
+      <PayeeSourceSetPanel />
 
       {/*
         #1501: the 7-day Base payer cohort for the 260 organic sellers' 59 payees, beside the

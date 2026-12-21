@@ -297,6 +297,12 @@ const runFast = (label, command, commandArgs, cwd) => {
        Static, no network. */
     "gen-market-payee-split.mjs --check",
     "check-market-payee-split.mjs",
+    /* #1830/R788: the payee set is shown from both sources (the 402 challenge's payTo per network
+       and the observatory report's payoutAddresses) with the difference flagged (moonbeam 6 report-only
+       at R792 sizes, vapinetwork 2, surplusintelligence 1 unconfirmed), the payee labelled a treasury
+       (R57/R262) and the x402-share caveat (R777). Static, no network. */
+    "gen-market-payee-source-sets.mjs --check",
+    "check-market-payee-source-sets.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -623,6 +629,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1557/R452: the split guard's negative cases — a missing date, chain scope or unread chain fails,
      and a surface printing the split without them fails. Offline. */
   runFast("test scripts/check-market-payee-split", "node", ["--test", "scripts/check-market-payee-split.test.mjs"], ROOT);
+  /* #1830/R788: the payee-source guard's negative cases — a missing treasury label, x402-share caveat
+     or measured difference fails, and a surface printing a set without the difference or a caveat fails. Offline. */
+  runFast("test scripts/check-market-payee-source-sets", "node", ["--test", "scripts/check-market-payee-source-sets.test.mjs"], ROOT);
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
@@ -1102,6 +1111,12 @@ try {
        Static, no network. */
     "gen-market-payee-split.mjs --check",
     "check-market-payee-split.mjs",
+    /* #1830/R788: the payee set is shown from both sources (the 402 challenge's payTo per network
+       and the observatory report's payoutAddresses) with the difference flagged (moonbeam 6 report-only
+       at R792 sizes, vapinetwork 2, surplusintelligence 1 unconfirmed), the payee labelled a treasury
+       (R57/R262) and the x402-share caveat (R777). Static, no network. */
+    "gen-market-payee-source-sets.mjs --check",
+    "check-market-payee-source-sets.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
