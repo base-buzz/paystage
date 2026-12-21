@@ -7,7 +7,9 @@ import { ADVERTISED_PRICES, advertisedSummary, coverageSentence } from "@/lib/ad
 import {
   PAYEE_LIMITS,
   PAYEE_SWEEP,
+  SELLER_CLUSTER_RULE,
   largestPayeeSentence,
+  shortPayee,
   noAddressSentence,
   noAnswerReprobeSentence,
   payeeCountDiscrepancySentence,
@@ -127,6 +129,7 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
         hostsSwept: 2,
         hostsWithPayTo: 1,
         distinctPayees: 1,
+        sellers: 1,
         noAddress: 1,
         closes: true,
         noAddressCause: { no_answer: 1 },
@@ -181,6 +184,81 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
         PAYEE_SWEEP.summary.zeroAddressStrings +
         PAYEE_SWEEP.summary.programOrMintStrings,
     ).toBe(PAYEE_SWEEP.summary.distinctPayeeStrings);
+  });
+
+  it("#1786 prints both counts and names the top shared payee with its host count", () => {
+    const sentence = payeeCoverageSentence();
+    expect(sentence).toContain(
+      `${format.format(PAYEE_SWEEP.summary.distinctPayees)} distinct payees · ${format.format(PAYEE_SWEEP.summary.sellers)} sellers`,
+    );
+    expect(PAYEE_SWEEP.summary.distinctPayees).toBe(2936);
+    expect(PAYEE_SWEEP.summary.sellers).toBe(2374);
+    expect(PAYEE_SWEEP.sellerClusterRule).toBe(SELLER_CLUSTER_RULE);
+    expect(sentence).toContain("co-occurrence cluster");
+
+    const largest = PAYEE_SWEEP.summary.largestPayee!;
+    const named = largestPayeeSentence();
+    expect(named).toContain("top shared payee");
+    expect(named).toContain(shortPayee(largest.address));
+    expect(named).toContain(String(largest.hosts));
+    expect(shortPayee(largest.address)).toBe("0xceb6cf…");
+
+    const markup = renderToStaticMarkup(createElement(AdvertisedPricesPage));
+    expect(markup).toContain(
+      `${format.format(PAYEE_SWEEP.summary.distinctPayees)} distinct payees · ${format.format(PAYEE_SWEEP.summary.sellers)} sellers`,
+    );
+    expect(markup).toContain("0xceb6cf");
+    expect(markup).toContain(String(largest.hosts));
+  });
+
+  it("#1786 counts a two-payee EVM+Solana host as one seller and a payee on 132 hosts as one seller", () => {
+    const evm = "0xb531320000000000000000000000000000000001";
+    const solana = "DUPiupX000000000000000000000000000000000002";
+    const fleet = "0xceb6cf000000000000000000000000000000000003";
+    const rows: PayeeSweepRow[] = [
+      {
+        ...PAYEE_SWEEP.rows[0],
+        host: "operator.example",
+        payees: [evm, solana],
+        payeeCount: 2,
+        payTo: evm,
+        noAddressCause: null,
+      },
+      ...Array.from({ length: 132 }, (_, index) => ({
+        ...PAYEE_SWEEP.rows[0],
+        host: `fleet-${index}.example`,
+        payees: [fleet],
+        payeeCount: 1,
+        payTo: fleet,
+        noAddressCause: null,
+      })),
+    ];
+    const fixture: PayeeSweepRecord = {
+      ...PAYEE_SWEEP,
+      population: { withListedPath: 133, swept: 133, sampled: false, sampleSize: 133, remaining: 0, note: "fixture" },
+      summary: {
+        ...PAYEE_SWEEP.summary,
+        hostsSwept: 133,
+        hostsWithPayTo: 133,
+        distinctPayees: 3,
+        sellers: 2,
+        noAddress: 0,
+        closes: true,
+        noAddressCause: {},
+        largestPayee: { address: fleet, hosts: 132 },
+        hostsPerPayee: 44.3,
+        payees: [
+          { address: fleet, hosts: 132 },
+          { address: evm, hosts: 1 },
+          { address: solana, hosts: 1 },
+        ],
+      },
+      rows,
+    };
+    const sentence = payeeCoverageSentence(fixture);
+    expect(sentence).toContain("3 distinct payees · 2 sellers");
+    expect(sentence).toContain("on 133 of the 133 hosts swept");
+    expect(largestPayeeSentence(fixture)).toContain("holds 132 of the 133 payee-bearing hosts");
   });
 
   it("retires the host-level seller figure from the advertised capture and the page", () => {

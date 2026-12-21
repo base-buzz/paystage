@@ -61,6 +61,8 @@ export interface PayeeSweepSummary {
   hostsSwept: number;
   hostsWithPayTo: number;
   distinctPayees: number;
+  /** #1786: co-occurrence clusters of payees — payees that share a host are one seller. */
+  sellers: number;
   /** #943: raw payee strings exactly as published, before EVM case normalisation. */
   distinctPayeeStrings: number;
   /** The raw strings that were one address in a different EVM checksum casing. */
@@ -88,6 +90,8 @@ export interface PayeeSweepRecord {
   method: string;
   /** #943: one statement of the counting method, emitted by the generator. */
   payeeCountMethod: string;
+  /** #1786: the co-occurrence clustering rule behind `summary.sellers`, emitted by the generator. */
+  sellerClusterRule: string;
   population: {
     withListedPath: number;
     swept: number;
@@ -110,6 +114,13 @@ export interface PayeeSweepRecord {
 }
 
 export const PAYEE_SWEEP = generated as unknown as PayeeSweepRecord;
+
+/** #1786: the seller cluster rule the artefact carries and the page states. */
+export const SELLER_CLUSTER_RULE =
+  "A seller is a co-occurrence cluster of payees: payees named on the same host are one seller, " +
+  "transitively (connected components of the host-payee graph), so an operator's EVM and Solana addresses " +
+  "on one host count as one seller, and one payee appearing on many hosts is still one seller. " +
+  "Payees whose hosts never share an address stay separate sellers.";
 
 const count = new Intl.NumberFormat("en-US");
 
@@ -161,6 +172,7 @@ export function noAnswerReprobeSentence(record: PayeeSweepRecord = PAYEE_SWEEP):
 export function payeeCoverageSentence(record: PayeeSweepRecord = PAYEE_SWEEP): string {
   const { summary, population, sweepDate } = record;
   const payees = count.format(summary.distinctPayees);
+  const sellers = count.format(summary.sellers);
   const withAddress = count.format(summary.hostsWithPayTo);
   const swept = count.format(summary.hostsSwept);
   const sample =
@@ -172,7 +184,8 @@ export function payeeCoverageSentence(record: PayeeSweepRecord = PAYEE_SWEEP): s
       ? ""
       : `, ${summary.hostsPerPayee} host${summary.hostsPerPayee === 1 ? "" : "s"} per payee`;
   return (
-    `${payees} distinct payees were measured on ${withAddress} of the ${swept} hosts swept${perPayee}. ` +
+    `${payees} distinct payees · ${sellers} sellers were measured on ${withAddress} of the ${swept} hosts swept${perPayee}. ` +
+    `A seller is a co-occurrence cluster: payees that share a host — an operator's EVM and Solana addresses, for example — count as one seller, and a payee on many hosts is still one seller. ` +
     `A host is not a seller: this count is distinct payTo addresses from the challenge, never a count of hosts. ` +
     sample
   );
@@ -216,15 +229,21 @@ export function noAddressSentence(record: PayeeSweepRecord = PAYEE_SWEEP): strin
   );
 }
 
-/** The largest payee's host concentration, derived — R144's 29 subdomains on one address. */
+/** Short address for copy: `0xceb6cf…` (EVM) or the first six characters (Solana). */
+export function shortPayee(address: string): string {
+  return address.startsWith("0x") ? `0x${address.slice(2, 8)}\u2026` : `${address.slice(0, 6)}\u2026`;
+}
+
+/** The top shared payee's host concentration, derived — the fleet address on the most hosts. */
 export function largestPayeeSentence(record: PayeeSweepRecord = PAYEE_SWEEP): string {
   const largest = record.summary.largestPayee;
   if (largest === null) return "No payee was recorded, so no concentration is stated.";
-  return `The largest single payee holds ${largest.hosts} of the ${count.format(record.summary.hostsWithPayTo)} payee-bearing hosts, so one operator is visible as one seller rather than as ${largest.hosts} hosts.`;
+  return `The top shared payee, ${shortPayee(largest.address)}, holds ${largest.hosts} of the ${count.format(record.summary.hostsWithPayTo)} payee-bearing hosts, so one operator is visible as one seller rather than as ${largest.hosts} hosts.`;
 }
 
 export const PAYEE_LIMITS = [
   "A payee is an address, not a host. Distinct payees are counted from the payTo the challenge advertises; the host count is a diagnostic and is never published as a seller count.",
+  "A seller is a co-occurrence cluster of payees: payees on the same host count once, transitively (for example one operator with both an EVM and a Solana address), while a single payee on many hosts is still one seller.",
   "A host with no readable payTo — no answer on the dated probe, not a 402, unparseable, or publishing only the zero address or a Solana program/mint ID — is counted in the no address line and never in the payee count.",
   "The sample size is printed with the count. A labelled sample is a measurement of the hosts swept, not a statement about the unswept remainder.",
 ] as const;

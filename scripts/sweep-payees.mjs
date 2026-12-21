@@ -41,6 +41,7 @@ import {
   noAddressCauseOf,
   normalisePayee,
   PAYEE_COUNT_METHOD,
+  SELLER_CLUSTER_RULE,
   payeeCountOf,
 } from "./lib/payee-sweep.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
@@ -225,6 +226,8 @@ function buildArtefact(rows, startedAt, finishedAt, sampleSize) {
       PAYEE_COUNT_METHOD,
     /** #943: one statement of the counting method, so the page never re-describes it differently. */
     payeeCountMethod: PAYEE_COUNT_METHOD,
+    /** #1786: the rule that clusters co-occurring payees into one seller. */
+    sellerClusterRule: SELLER_CLUSTER_RULE,
     source: {
       providers: {
         capturedOn: providers?.source?.capturedOn ?? null,
@@ -270,7 +273,7 @@ if (CHECK) {
     );
   }
   console.log(
-    `payee-sweep: in step — ${derived.distinctPayees} distinct payees from ${derived.distinctPayeeStrings} raw payee strings ` +
+    `payee-sweep: in step — ${derived.distinctPayees} distinct payees · ${derived.sellers} sellers from ${derived.distinctPayeeStrings} raw payee strings ` +
       `(${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero address, ${derived.programOrMintStrings} Solana program/mint) across ${derived.hostsWithPayTo} hosts with a payTo, ` +
       `from a ${derived.hostsSwept}-host ${artefact.population.sampled ? "sample" : "sweep"}; ${derived.noAddress} no address; ` +
       `sweep date ${artefact.sweepDate}` + (artefact.reprobe ? `; re-probed ${artefact.reprobe.rowsProbed} no-status rows on ${artefact.reprobe.on} (${artefact.reprobe.answered} answered)` : ""),
@@ -306,6 +309,7 @@ if (RECOUNT) {
     ...artefact,
     method: method.includes(PAYEE_COUNT_METHOD) ? method : `${method} ${PAYEE_COUNT_METHOD}`.trim(),
     payeeCountMethod: PAYEE_COUNT_METHOD,
+    sellerClusterRule: SELLER_CLUSTER_RULE,
     rows,
     summary,
   };
@@ -322,7 +326,7 @@ if (RECOUNT) {
   });
   console.log(
     `payee-sweep: recounted offline from the committed rows — ${summary.distinctPayeeStrings} raw payee strings → ` +
-      `${summary.distinctPayees} distinct payees (${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address, ${summary.programOrMintStrings} Solana program/mint); ` +
+      `${summary.distinctPayees} distinct payees · ${summary.sellers} sellers (${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address, ${summary.programOrMintStrings} Solana program/mint); ` +
       `the network probe was not re-run`,
   );
   process.exit(0);
@@ -427,7 +431,7 @@ const derived = derivePayeeSummary(rows);
 if (derived.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
 
 const headline =
-  `payee-sweep: ${derived.hostsSwept} hosts swept · ${derived.distinctPayees} distinct payees (${derived.distinctPayeeStrings} raw strings, ` +
+  `payee-sweep: ${derived.hostsSwept} hosts swept · ${derived.distinctPayees} distinct payees · ${derived.sellers} sellers (${derived.distinctPayeeStrings} raw strings, ` +
   `${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero, ${derived.programOrMintStrings} program/mint) · ` +
   `${derived.hostsWithPayTo} hosts with a payTo (${derived.hostsPerPayee} hosts/payee) · ` +
   `${derived.noAddress} no address (${Object.entries(derived.noAddressCause).map(([cause, count]) => `${count} ${cause === "no_answer" ? `no answer on ${payload.summary.noAnswerOn}` : cause}`).join(" · ") || "none"}) · ` +

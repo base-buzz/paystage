@@ -54,7 +54,7 @@ export default function AdvertisedPricesPage() {
       </p>
 
       <section className="mt-8 rounded border border-ink/15 bg-ink/[0.03] p-5" data-payee-sweep>
-        <h2 className="text-sm font-bold text-ink">The seller count: distinct payees</h2>
+        <h2 className="text-sm font-bold text-ink">The seller count: distinct payees, clustered into sellers</h2>
         <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-payee-count>
           {payeeCoverageSentence()}
         </p>
@@ -110,7 +110,7 @@ export default function AdvertisedPricesPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-3 text-left text-xs text-ink/50">
-              {payees.distinctPayees.toLocaleString("en-US")} distinct payees · {payees.hostsSwept.toLocaleString("en-US")} hosts swept{PAYEE_SWEEP.population.sampled ? " (stated sample)" : ""} ·{" "}
+              {payees.distinctPayees.toLocaleString("en-US")} distinct payees · {payees.sellers.toLocaleString("en-US")} sellers · {payees.hostsSwept.toLocaleString("en-US")} hosts swept{PAYEE_SWEEP.population.sampled ? " (stated sample)" : ""} ·{" "}
               {summary.hostsProbed.toLocaleString("en-US")} hosts probed in this capture · {summary.readableChallenges} readable challenges ({summary.v2} v2,{" "}
               {summary.v1} v1) · {summary.entries} advertised options · {summary.unreadable} unreadable, each with its own cause.
             </caption>

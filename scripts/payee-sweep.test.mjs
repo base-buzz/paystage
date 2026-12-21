@@ -23,6 +23,7 @@ import {
   derivePayeeSummary,
   noAddressCauseOf,
   nonPayeeCauseOf,
+  SELLER_CLUSTER_RULE,
   normalisePayee,
   payeeCountOf,
   payeesOfAccepts,
@@ -172,6 +173,7 @@ test("an artefact that merges a no-address host into the payee count is refused"
     rows,
     population: { withListedPath: 2, swept: 2, sampled: false },
     complete: true,
+    sellerClusterRule: SELLER_CLUSTER_RULE,
     summary: derivePayeeSummary(rows),
   };
   assert.equal(assertPayeeArtefact(good).distinctPayees, 1);
@@ -193,6 +195,7 @@ test("an artefact that merges a no-address host into the payee count is refused"
     rows,
     population: { withListedPath: 10, swept: 2, sampled: true },
     complete: false,
+    sellerClusterRule: SELLER_CLUSTER_RULE,
     summary: derivePayeeSummary(rows),
   };
   assert.throws(() => assertPayeeArtefact({ ...partial, reason: "" }), /partial sweep must be labelled/);
@@ -221,6 +224,7 @@ test("the distinct-payee count is case-normalised, and the raw-string gap is mea
     rows,
     population: { withListedPath: 3, swept: 3, sampled: false },
     complete: true,
+    sellerClusterRule: SELLER_CLUSTER_RULE,
     summary,
   };
   assert.equal(assertPayeeArtefact(artefact).distinctPayees, 2);
@@ -240,10 +244,54 @@ test("the distinct-payee count is case-normalised, and the raw-string gap is mea
   assert.throws(() => assertPayeeArtefact(tamperedRow), /payeeCount 2, 1 re-derived from the row/);
 });
 
+test("#1786 a two-payee host (EVM+Solana) is one seller, and a payee on 132 hosts is one seller", () => {
+  const evm = "0xb531320000000000000000000000000000000001";
+  const solana = "DUPiupX000000000000000000000000000000000002";
+  const fleet = "0xceb6cf000000000000000000000000000000000003";
+  const rows = [
+    row({ host: "operator.example", payees: [evm, solana] }),
+    ...Array.from({ length: 132 }, (_, index) => row({ host: `fleet-${index}.example`, payees: [fleet] })),
+  ];
+  const summary = derivePayeeSummary(rows);
+  assert.equal(summary.hostsSwept, 133);
+  assert.equal(summary.distinctPayees, 3, "three addresses are three distinct payees");
+  assert.equal(summary.sellers, 2, "the EVM+Solana host is one operator and the 132-host payee is one seller");
+  assert.deepEqual(summary.largestPayee, { address: fleet, hosts: 132 });
+  assert.equal(summary.closes, true);
+
+  // Co-occurrence is transitive: A shares a host with B, B shares another host with C → one seller.
+  const transitive = derivePayeeSummary([
+    row({ host: "one.example", payees: ["0xaaa0000000000000000000000000000000000001", "0xbbb0000000000000000000000000000000000002"] }),
+    row({ host: "two.example", payees: ["0xbbb0000000000000000000000000000000000002", "0xccc0000000000000000000000000000000000003"] }),
+  ]);
+  assert.equal(transitive.distinctPayees, 3);
+  assert.equal(transitive.sellers, 1);
+
+  // An artefact that retypes the seller count, or drops the cluster rule, is refused.
+  const artefact = {
+    rows,
+    population: { withListedPath: rows.length, swept: rows.length, sampled: false },
+    complete: true,
+    sellerClusterRule: SELLER_CLUSTER_RULE,
+    summary,
+  };
+  assert.equal(assertPayeeArtefact(artefact).sellers, 2);
+  const wrongSellers = structuredClone(artefact);
+  wrongSellers.summary.sellers = 3;
+  assert.throws(() => assertPayeeArtefact(wrongSellers), /published sellers/);
+  const noRule = structuredClone(artefact);
+  delete noRule.sellerClusterRule;
+  assert.throws(() => assertPayeeArtefact(noRule), /seller cluster rule/);
+});
+
 test("the committed sweep's published payee count is derived from its own rows", () => {
   const committed = JSON.parse(readFileSync(new URL("../apps/console/src/lib/payee-sweep.generated.json", import.meta.url), "utf8"));
   const derived = assertPayeeArtefact(committed);
   assert.equal(committed.summary.distinctPayees, derived.distinctPayees);
+  assert.equal(committed.summary.sellers, derived.sellers);
+  assert.equal(committed.summary.sellers, 2374);
+  assert.equal(committed.summary.distinctPayees, 2936);
+  assert.equal(committed.sellerClusterRule, SELLER_CLUSTER_RULE);
   assert.equal(committed.summary.distinctPayeeStrings, derived.distinctPayeeStrings);
   assert.equal(committed.summary.caseOnlyDuplicates, derived.caseOnlyDuplicates);
   assert.equal(committed.summary.zeroAddressStrings, derived.zeroAddressStrings);

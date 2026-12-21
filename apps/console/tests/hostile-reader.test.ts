@@ -153,6 +153,33 @@ function derivePayeeSweep(rows: readonly PayeeSweepRow[]): { distinctPayees: num
   return { distinctPayees: payees.size, noAddress: rows.length - hostsWithPayTo };
 }
 
+/** #1786: connected components of payees that share a host — one seller per component. */
+function deriveSellerClusters(rows: readonly PayeeSweepRow[]): number {
+  const parent = new Map<string, string>();
+  const find = (address: string): string => {
+    let root = address;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    let current = address;
+    while (parent.get(current) !== root) {
+      const next = parent.get(current)!;
+      parent.set(current, root);
+      current = next;
+    }
+    return root;
+  };
+  const union = (a: string, b: string): void => {
+    const rootA = find(a);
+    const rootB = find(b);
+    if (rootA !== rootB) parent.set(rootA, rootB);
+  };
+  for (const row of rows) {
+    const addresses = [...new Set((row.payees ?? []).map(normaliseAddress).filter((value): value is string => value !== null))];
+    for (const address of addresses) if (!parent.has(address)) parent.set(address, address);
+    for (const address of addresses.slice(1)) union(addresses[0], address);
+  }
+  return new Set([...parent.keys()].map(find)).size;
+}
+
 /** Distinct payer addresses across the measured apps; the artefact stores one payer map per app. */
 function deriveDistinctPayers(): number {
   const payers = new Set<string>();
@@ -445,6 +472,18 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/payee-sweep.generated.json",
     derivation: "one pass over rows[], lower-cased non-zero payees",
     derive: () => derivePayeeSweep(PAYEE_SWEEP.rows).distinctPayees,
+  },
+  {
+    id: "payee-sweep.sellers",
+    surface: "price-index seller count (co-occurrence clusters of payees)",
+    module: "payee-sweep.ts",
+    value: 2374,
+    population: "seller clusters of non-zero payTo addresses across the 4,723 priced hosts swept",
+    captureDate: "2026-12-06",
+    exclusions: "hosts with no readable payTo are in the no-address line, never in a cluster; one payee on many hosts is one seller",
+    artefact: "apps/console/src/lib/payee-sweep.generated.json",
+    derivation: "connected components of payees sharing a host across rows[]",
+    derive: () => deriveSellerClusters(PAYEE_SWEEP.rows),
   },
   {
     id: "payee-sweep.no-address",

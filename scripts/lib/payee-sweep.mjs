@@ -88,6 +88,18 @@ export const PAYEE_COUNT_METHOD =
   "is case-only duplicates plus the non-payees: the zero address (EVM 0x000…0000 or Solana 111…111) and the " +
   "known Solana program/mint IDs, neither of which is a wallet that can receive a payment.";
 
+/**
+ * The seller cluster rule (#1786): a seller is a connected component of payees that co-occur on a host.
+ * One operator can publish several addresses (an EVM address and a Solana address on the same host);
+ * counting addresses would count that operator twice. Conversely one address on many hosts is still
+ * one seller. The rule travels into the artefact so the seller count is never read without it.
+ */
+export const SELLER_CLUSTER_RULE =
+  "A seller is a co-occurrence cluster of payees: payees named on the same host are one seller, " +
+  "transitively (connected components of the host-payee graph), so an operator's EVM and Solana addresses " +
+  "on one host count as one seller, and one payee appearing on many hosts is still one seller. " +
+  "Payees whose hosts never share an address stay separate sellers.";
+
 /** The causes a host can land in `no address`. Named, because they need different fixes. */
 export const NO_ADDRESS_CAUSES = Object.freeze({
   ZERO_ADDRESS: "zero_address",
@@ -208,6 +220,24 @@ const increment = (counts, key) => {
 export function derivePayeeSummary(rows) {
   const swept = Array.isArray(rows) ? rows : [];
   const addressHosts = new Map();
+  /** #1786: union-find over payees that co-occur on the same host. */
+  const clusterParent = new Map();
+  const clusterFind = (address) => {
+    let root = address;
+    while (clusterParent.get(root) !== root) root = clusterParent.get(root);
+    let current = address;
+    while (clusterParent.get(current) !== root) {
+      const next = clusterParent.get(current);
+      clusterParent.set(current, root);
+      current = next;
+    }
+    return root;
+  };
+  const clusterUnion = (a, b) => {
+    const rootA = clusterFind(a);
+    const rootB = clusterFind(b);
+    if (rootA !== rootB) clusterParent.set(rootA, rootB);
+  };
   const rawPayeeStrings = new Set();
   const lowerPayeeStrings = new Set();
   const noAddressCause = Object.create(null);
@@ -233,10 +263,16 @@ export function derivePayeeSummary(rows) {
     for (const payee of payees) {
       if (!addressHosts.has(payee)) addressHosts.set(payee, new Set());
       addressHosts.get(payee).add(row.host);
+      if (!clusterParent.has(payee)) clusterParent.set(payee, payee);
+    }
+    if (payees.length > 1) {
+      for (const payee of payees.slice(1)) clusterUnion(payees[0], payee);
     }
   }
 
   const distinctPayees = addressHosts.size;
+  /** #1786: one seller per connected component of co-occurring payees. */
+  const sellers = new Set([...clusterParent.keys()].map((address) => clusterFind(address))).size;
   const noAddress = hostsSwept - hostsWithPayTo;
   const largest = [...addressHosts.entries()]
     .map(([address, hosts]) => ({ address, hosts: hosts.size }))
@@ -257,6 +293,8 @@ export function derivePayeeSummary(rows) {
     hostsSwept,
     hostsWithPayTo,
     distinctPayees,
+    /** #1786: co-occurrence clusters of payees — one seller, even when it publishes several addresses. */
+    sellers,
     /** Raw payee strings exactly as published, before case normalisation. */
     distinctPayeeStrings,
     /** Addresses that appeared more than once only because EVM checksum casing differs. */
@@ -314,11 +352,23 @@ export function assertPayeeArtefact(record) {
     throw new Error("payee-sweep: a full sweep must carry complete:true");
   }
 
+  if (typeof record.sellerClusterRule !== "string" || record.sellerClusterRule.trim() !== SELLER_CLUSTER_RULE) {
+    throw new Error("payee-sweep: the artefact must carry the seller cluster rule (sellerClusterRule)");
+  }
+
   const derived = derivePayeeSummary(rows);
   if (derived.distinctPayees !== summary.distinctPayees) {
     throw new Error(
       `payee-sweep: ${summary.distinctPayees} published payees, ${derived.distinctPayees} re-derived from the rows — a host is not a seller`,
     );
+  }
+  if (!Number.isInteger(summary.sellers) || summary.sellers !== derived.sellers) {
+    throw new Error(
+      `payee-sweep: ${summary.sellers} published sellers, ${derived.sellers} re-derived from co-occurrence clusters of the rows`,
+    );
+  }
+  if (summary.sellers > summary.distinctPayees) {
+    throw new Error("payee-sweep: more sellers than distinct payees — clustering cannot increase the count");
   }
   if (derived.noAddress !== summary.noAddress) {
     throw new Error(`payee-sweep: ${summary.noAddress} no-address hosts published, ${derived.noAddress} re-derived`);

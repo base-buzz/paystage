@@ -26,6 +26,7 @@
     "hostsSwept": 4723,
     "hostsWithPayTo": 4147,
     "distinctPayees": 2936,
+    "sellers": 2374,
     "distinctPayeeStrings": 2945,
     "caseOnlyDuplicates": 8,
     "zeroAddressStrings": 1,
@@ -145610,5 +145611,6 @@
     "noAnswer": 33,
     "answerRate": 0.5875,
     "note": "Re-probed with scripts/lib/fetch-recording.mjs at the shared 2 s per-address happy-eyeballs budget; err.cause.address is kept on every attempt. An answer here is an HTTP status on this date, not a verdict before it."
-  }
+  },
+  "sellerClusterRule": "A seller is a co-occurrence cluster of payees: payees named on the same host are one seller, transitively (connected components of the host-payee graph), so an operator's EVM and Solana addresses on one host count as one seller, and one payee appearing on many hosts is still one seller. Payees whose hosts never share an address stay separate sellers."
 }
