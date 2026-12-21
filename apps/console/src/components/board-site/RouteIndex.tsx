@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RouteAcceptsLine } from "@/components/RouteAcceptsLine";
 import {
   ROUTE_INDEX_NOTE,
   routeIndexFailureSentence,
@@ -109,7 +110,14 @@ export function RouteIndex({ read, filters }: { read: RouteIndexRead; filters: R
                       <td>{row.price === null ? "no price advertised" : row.price}</td>
                       <td>{row.sources.length === 0 ? "unknown" : row.sources.join(", ")}</td>
                       <td>{row.snapshotDate ?? "undated"}</td>
-                      <td>{row.description}</td>
+                      <td>
+                        {row.description}
+                        <RouteAcceptsLine
+                          networks={row.network ? [row.network] : []}
+                          readAt={row.snapshotDate}
+                          className="bs-eyebrow"
+                        />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
