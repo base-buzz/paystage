@@ -210,3 +210,25 @@ describe("the global header is the only site header", () => {
     expect(source).toContain('navHref("/wallet")');
   });
 });
+
+describe("/mcp on the PayStage hosts is the endpoint, not an HTML page (#1857)", () => {
+  it("permanently redirects paystage.xyz/mcp to the API endpoint", async () => {
+    for (const host of ["paystage.xyz", "www.paystage.xyz"]) {
+      const res = await middleware(request("/mcp", host));
+      expect(res.status, host).toBe(308);
+      expect(res.headers.get("location"), host).toBe("https://api.paystage.xyz/mcp");
+    }
+  });
+
+  it("keeps the board's own /mcp page on 402board.com", async () => {
+    const res = await middleware(request("/mcp", "402board.com"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("serves the manifest page at its own address", async () => {
+    const res = await middleware(request("/mcp-manifest", "paystage.xyz"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+});

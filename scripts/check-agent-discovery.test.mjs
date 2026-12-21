@@ -98,7 +98,7 @@ test("a dropped worker mount is red rather than silently unserved", () => {
     const { problems } = evaluateDiscoverySources(reader(root));
     assert.equal(problems.length, 1);
     assert.match(problems[0], /api\.paystage\.xyz \/\.well-known\/paystage\.json/);
-    assert.match(problems[0], /not mounted/);
+    assert.match(problems[0], /none of wellKnownManifestRoutes is mounted/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -150,4 +150,39 @@ test("an apex route that goes back to a hand-typed copy is red", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+/**
+ * #1857: a followed redirect is one card read, not zero.
+ *
+ * The fixture is a request log from the api host: canonical 308 -> pinned 200, a direct pinned fetch, a redirect
+ * a client did not follow, and two non-card paths. Counting only 200s at the canonical path scores the first
+ * client zero; counting every request scores it two. One is the number that describes a card read.
+ */
+test("a followed 308 counts one card read, and the pinned path is counted too", async () => {
+  const { countCardReads, isMcpCardPath, MCP_CARD_PATHS } = await import("./check-agent-discovery.mjs");
+  const fixture = JSON.parse(readFileSync(join(ROOT, "scripts/fixtures/discovery/card-read-redirect.json"), "utf8"));
+  const reads = countCardReads(fixture.requests);
+
+  // Four card requests that carried a card: the followed pair (one), a direct pinned fetch (one), the unfollowed
+  // redirect (not a read), and the server-card URL is not the card these counters cover.
+  assert.equal(reads.length, 3);
+  assert.deepEqual(reads.map((read) => [read.path, read.status, read.followed, read.counted]), [
+    ["/.well-known/mcp/v0.8.19.json", 200, true, true],
+    ["/.well-known/mcp/v0.8.19.json", 200, false, true],
+    ["/.well-known/mcp.json", 308, false, false],
+  ]);
+  // One read per client session, never two for one fetch.
+  assert.equal(reads.filter((read) => read.counted).length, 2);
+  assert.equal(reads.filter((read) => read.path === "/.well-known/mcp.json" && read.counted).length, 0);
+  assert.equal(reads.find((read) => read.followed)?.path, "/.well-known/mcp/v0.8.19.json");
+
+  // The pinned path is a card path, so a counter that lists the card cannot silently drop it.
+  for (const path of MCP_CARD_PATHS.filter((entry) => !entry.includes("<version>"))) {
+    assert.equal(isMcpCardPath(path), true, path);
+  }
+  assert.equal(isMcpCardPath("/.well-known/mcp/v1.2.3-canary.4.json"), true);
+  assert.equal(isMcpCardPath("/.well-known/x402"), false);
+  assert.equal(isMcpCardPath("/.well-known/mcp/server-card.json"), false);
+  assert.equal(isMcpCardPath(null), false);
 });
