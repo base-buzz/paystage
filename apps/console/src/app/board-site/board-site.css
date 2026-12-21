@@ -2338,8 +2338,8 @@ html {
 }
 
 .bs-host-facts {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px 22px;
   margin: 9px 0 0;
 }
@@ -2428,7 +2428,7 @@ html {
   }
 
   .bs-host-facts {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 
