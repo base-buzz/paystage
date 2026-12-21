@@ -480,6 +480,31 @@ const STATEMENT_SCHEMA = {
     buyers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
     sellers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
     unpriced_settlements: { type: "integer", description: "Settled rows with no usable amount: counted as calls, never priced as zero." },
+    settlement_methods: {
+      type: "object",
+      required: ["voucher", "per_call_tx"],
+      description: "Calls settled by batch-settlement cumulative voucher vs exact per-call transaction.",
+      properties: {
+        voucher: { type: "integer" },
+        per_call_tx: { type: "integer" },
+      },
+    },
+    channels: {
+      type: "array",
+      description: "Batch-settlement channels named in the period: each channel is settled by a cumulative voucher, not a per-call transaction.",
+      items: {
+        type: "object",
+        required: ["channel_id", "calls", "total_cents", "settlement", "statement"],
+        properties: {
+          channel_id: { type: "string" },
+          calls: { type: "integer" },
+          total_cents: { type: "integer" },
+          settlement: { type: "string", enum: ["voucher"] },
+          statement: { type: "string" },
+        },
+      },
+    },
+    settlement_note: { type: ["string", "null"], description: "Set when the period has batch-settlement rows; says voucher, not per-call tx." },
     as_of: { type: "string", format: "date-time" },
   },
 } as const;
@@ -810,6 +835,72 @@ const INTEL402_COST_BODY = {
   },
 } as const;
 
+const INTEL402_ASK_BODY = {
+  type: "object",
+  required: ["question", "found", "answer", "model", "facts", "citations", "dates", "key", "snapshot"],
+  properties: {
+    question: { type: "string", description: "The natural-language question, echoed." },
+    found: { type: "boolean", description: "True when the named host is in the committed measured snapshot." },
+    host: { type: "string", description: "The normalised seller host the question named." },
+    intents: { type: "array", items: { type: "string" }, description: "Which measured facets were answered (price, liveness, payee, networks, endpoints, demand, category, challenge, overview)." },
+    answer: { type: "string", description: "Plain-language answer built only from the snapshot fields named in facts and citations. Never invents a seller or price." },
+    model: {
+      type: "object",
+      required: ["id", "kind", "runtime_llm", "note"],
+      properties: {
+        id: { type: "string" },
+        kind: { type: "string", enum: ["deterministic-grounded-retrieval"] },
+        runtime_llm: { type: "boolean", description: "False: no third-party model is called at request time." },
+        note: { type: "string" },
+      },
+    },
+    facts: {
+      type: "array",
+      description: "Measured values only, each with the field, value, date and source it came from.",
+      items: {
+        type: "object",
+        required: ["field", "value", "date", "source"],
+        properties: {
+          field: { type: "string" },
+          value: {},
+          unit: { type: "string" },
+          date: { type: "string" },
+          source: { type: "string" },
+        },
+      },
+    },
+    citations: {
+      type: "array",
+      description: "The snapshot and row citations behind the answer; always starts with the snapshot citation.",
+      items: {
+        type: "object",
+        required: ["type", "ref", "date"],
+        properties: {
+          type: { type: "string", enum: ["snapshot", "host_row", "census_row", "probe_row", "atlas_row", "resource_row"] },
+          ref: { type: "string", description: "e.g. intel402-seller-snapshot/v2, hosts[\"api.exa.ai\"], rows[0]." },
+          date: { type: "string" },
+          source: { type: "string" },
+          fields: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+    dates: { type: "object", description: "The snapshot, census, atlas and probe dates behind every figure." },
+    key: {
+      type: "object",
+      required: ["required", "free", "usage_scope"],
+      properties: {
+        required: { type: "boolean" },
+        free: { type: "boolean" },
+        key_prefix: { type: "string" },
+        usage_scope: { type: "string", enum: ["per_key"] },
+        note: { type: "string" },
+      },
+    },
+    snapshot: { type: "object", description: "Snapshot metadata, identical in shape to the paid intel402 routes." },
+    notes: { type: "array", items: { type: "string" } },
+  },
+} as const;
+
 const GLEIF_ENTITY_BODY = {
   type: "object",
   required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
@@ -1074,6 +1165,43 @@ export const OPENAPI_DOCUMENT = {
           ok: { description: "The cost comparison, with price_paid and the settlement receipt.", schema: INTEL402_COST_BODY },
         },
       ),
+    },
+
+    "/v1/intel402/ask": {
+      post: {
+        summary: "Ask about an x402 seller or endpoint",
+        description:
+          "A free, keyed natural-language answer about one x402 seller or endpoint from the committed measured snapshot: " +
+          "advertised price, resource rows, 402 challenge metadata, payee, probe/liveness dates, networks (including Stellar) " +
+          "and MPP-labelled routes. Send `Authorization: Bearer psk_…` — the free key is the gateway and usage is recorded per key; " +
+          "there is no x402 charge and no runtime model call. The answer states the snapshot/row citations and their dates, " +
+          "refuses an unknown host (404 seller_not_in_snapshot), and never invents a seller or price. POST a JSON body with a question string field, e.g. What does api.exa.ai charge?.",
+        operationId: "ask_intel402",
+        security: [{ developerKey: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["question"],
+                properties: {
+                  question: { type: "string", maxLength: 1000, description: "Natural-language question naming one seller host (and optionally a resource path)." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "A grounded answer with facts, citations, dates, and the key/usage block.",
+            content: { "application/json": { schema: INTEL402_ASK_BODY } },
+          },
+          "400": problem("The body is not JSON, the question is missing/too long, no seller host was named, or more than one host was named. Nothing is invented."),
+          "401": problem("A free API key is required: send `Authorization: Bearer psk_…`. Malformed, unknown or revoked keys also answer 401."),
+          "404": problem("The named host is not in the measured snapshot (seller_not_in_snapshot); no price or seller is invented."),
+        },
+      },
     },
 
     /* ------------------------------------------------------------------------------------------------------------
@@ -1680,6 +1808,75 @@ export const OPENAPI_DOCUMENT = {
       },
     },
     "/v1/passes": {
+      post: {
+        summary: "Mint a pass from a signed mandate and email it to the holder",
+        description:
+          "An issuer business authenticates with `Authorization: Bearer <issuer key>`, sends a signed mandate envelope " +
+          "and `holder.email`, and receives the signed `.pkpass` (base64) with the serial. The mandate's ES256 signature, " +
+          "expiry and any revocation statements are verified before anything is stored; a bad envelope is a 400 and " +
+          "stores nothing. Delivery is by email through the deployment's mail relay; a delivery failure deletes the " +
+          "artifact and answers 502. A revoked issuer key answers 401 on the next mint, with no deploy. The issuer key " +
+          "is identity, not payment: it names the business allowed to mint, and it holds no balance and moves no money.",
+        operationId: "post_pass_create",
+        security: [{ issuerKey: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["envelope", "holder"],
+                properties: {
+                  envelope: { type: "object", description: "The signed mandate (the same envelope POST /v1/mandate verifies)." },
+                  holder: {
+                    type: "object",
+                    required: ["email"],
+                    properties: {
+                      email: { type: "string", format: "email" },
+                      name: { type: "string", description: "Optional greeting only; the pass face reads the mandate." },
+                    },
+                  },
+                  revocations: { type: "array", items: { type: "object" }, description: "Signed revocation statements the caller has seen." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": json("The serial, the signed `.pkpass` as base64, and the delivery status.", {
+            type: "object",
+            required: ["serial", "pass_type_identifier", "pass", "delivery"],
+            properties: {
+              serial: { type: "string" },
+              pass_type_identifier: { type: "string" },
+              pass: {
+                type: "object",
+                properties: {
+                  filename: { type: "string" },
+                  content_type: { type: "string" },
+                  bytes_base64: { type: "string" },
+                },
+              },
+              delivery: { type: "object", properties: { channel: { type: "string" }, status: { type: "string" } } },
+              key: {
+                type: "object",
+                properties: {
+                  issuer_key_id: { type: "string" },
+                  identity: { type: "boolean" },
+                  payment: { type: "boolean" },
+                  identity_not_payment: { type: "string" },
+                },
+              },
+            },
+          }),
+          "400": problem("The JSON, holder address or signed envelope was refused. Nothing was stored and no mail was sent."),
+          "401": problem("The issuer key is missing, unknown or revoked. Checked before the body."),
+          "403": problem("The issuer key is bound to a different principal than the mandate names."),
+          "409": problem("A pass already exists for this serial. A serial is minted once."),
+          "502": problem("The pass was signed but could not be emailed, so it was deleted and is not served."),
+          "503": problem("This deployment cannot mint (no issuer/artifact store, certificate, mail relay or verification keys)."),
+        },
+      },
       get: {
         summary: "List the pass serials that changed for a device",
         description:
@@ -1880,6 +2077,16 @@ export const OPENAPI_DOCUMENT = {
         type: "http",
         scheme: "bearer",
         description: "The deployment's mandate service token. Not an x402 payment and not a user account.",
+      },
+      issuerKey: {
+        type: "http",
+        scheme: "bearer",
+        description: "A business issuer key (`vg_issuer_…`) for POST /v1/passes. Only its SHA-256 is stored; bin/pass-issuer-key.mjs issues and revokes it. Identity, not payment.",
+      },
+      developerKey: {
+        type: "http",
+        scheme: "bearer",
+        description: "A free PayStage API key (`psk_…`) for POST /v1/intel402/ask. Required; the key is the gateway and usage is recorded per key. Not an x402 payment.",
       },
     },
   },

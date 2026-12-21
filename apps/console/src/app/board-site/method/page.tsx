@@ -13,6 +13,8 @@ import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
+import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
+import { formatFleetCount } from "@/lib/fleet-sellers";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -131,6 +133,46 @@ export default async function MethodPage() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="bs-section" aria-labelledby="fleet-endpoint-lines" data-method-fleet-expansion>
+        <h2 id="fleet-endpoint-lines">The fleet&apos;s endpoint count is documented endpoint lines</h2>
+        <p className="bs-prose">
+          The Kopachelli x402 fleet publishes{" "}
+          <strong>
+            <span data-method-endpoint-lines>{formatFleetCount(FLEET_ENDPOINT_EXPANSION.catalog.endpointLines)}</span>{" "}
+            documented endpoint lines
+          </strong>{" "}
+          across {formatFleetCount(FLEET_ENDPOINT_EXPANSION.catalog.products)} products (catalogue generated{" "}
+          <time dateTime={FLEET_ENDPOINT_EXPANSION.catalog.generatedAt}>{FLEET_ENDPOINT_EXPANSION.catalog.generatedAt}</time>
+          ). A template line is one endpoint line, the way every other seller&apos;s parameterised path is one endpoint:{" "}
+          <strong>
+            <span data-method-concrete-paths>{formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.concretePaths)}</span>{" "}
+            concrete paths
+          </strong>{" "}
+          at <time data-method-expansion-date dateTime={FLEET_ENDPOINT_EXPANSION.measuredOn}>{FLEET_ENDPOINT_EXPANSION.measuredOn}</time>{" "}
+          is a dated derived figure, not a static market count, using the{" "}
+          <span data-method-model-count>{FLEET_ENDPOINT_EXPANSION.modelCounts.llmmodels}</span>-model input from llmmodels{" "}
+          <code>/v1/models</code> read <time dateTime={FLEET_ENDPOINT_EXPANSION.readAt}>{FLEET_ENDPOINT_EXPANSION.readAt}</time>{" "}
+          (the list syncs every 6h).
+        </p>
+        <p className="bs-prose">
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.catalog.templateLines)} lines carry a template:{" "}
+          {FLEET_ENDPOINT_EXPANSION.catalog.enumerableTemplateLines} are enumerable (mentor 1 → 18, llmmodels 1 →{" "}
+          {FLEET_ENDPOINT_EXPANSION.modelCounts.llmmodels}, llmmedia 1 →{" "}
+          {FLEET_ENDPOINT_EXPANSION.modelCounts.llmmedia}, venicechat 1 →{" "}
+          {FLEET_ENDPOINT_EXPANSION.modelCounts.venicechat}; 18 +{" "}
+          {FLEET_ENDPOINT_EXPANSION.modelCounts.llmmodels} + {FLEET_ENDPOINT_EXPANSION.modelCounts.llmmedia} +{" "}
+          {FLEET_ENDPOINT_EXPANSION.modelCounts.venicechat} ={" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.expansionPaths)} paths), and the other{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.catalog.parameterisedTemplateLines)} are parameterised — for example{" "}
+          <code>{"GET /v1/session/{sid}"}</code> and <code>{"GET /v1/job/{id}"}</code> are instance ids and are counted once,
+          not expanded. {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.linesCountedOnce)} lines are counted once
+          each (1,158 non-template +{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.catalog.parameterisedTemplateLines)} parameterised); adding the{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.expansionPaths)} expansion paths gives{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.concretePaths)} concrete paths.
+        </p>
       </section>
 
       <section className="bs-section" aria-labelledby="units" data-directory-unit-table>

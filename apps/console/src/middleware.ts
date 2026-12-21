@@ -62,12 +62,6 @@ const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOST
 const ARENA_PREFIX = "/arena";
 
 /**
- * sift402.com serves the private dashboard (#668) through the host rewrites in `next.config.ts`. Middleware runs
- * before those rewrites, so the gate has to recognise both spellings: the clean host URLs and the app paths.
- */
-const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
-
-/**
  * The admin host is the operator dashboard (Sift pages, the sign-in surface and the ops flight deck), nothing else.
  *
  * `admin.paystage.xyz` is a custom domain on the same Worker, so without a rule it would mirror the whole public site on a second
@@ -84,9 +78,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/admin/packages", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
-const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
-
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/distribution", "/admin/packages", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);
@@ -170,10 +162,7 @@ export async function middleware(request: NextRequest) {
    */
   const boardPublicSellers =
     BOARD_HOSTS.has(host) && (request.nextUrl.pathname === "/sellers" || request.nextUrl.pathname === "/sellers/");
-  if (
-    (isSiftPath(request.nextUrl.pathname) && !boardPublicSellers) ||
-    (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))
-  ) {
+  if (isSiftPath(request.nextUrl.pathname) && !boardPublicSellers) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {
       const unauthorized = siftUnauthorized(auth);
@@ -261,6 +250,23 @@ export async function middleware(request: NextRequest) {
    * the host-scoped redirects/rewrites in `next.config.ts` decide the page.
    */
   if (BOARD_HOSTS.has(host)) return NextResponse.next();
+
+  /**
+   * mint402.xyz publishes its own `/.well-known/x402` (#1242). The generic rewrite below sends that path to the
+   * PayStage discovery document, which would describe the wrong property; on mint402 it must answer with the 402
+   * contract, schema ids and per-endpoint uptime.
+   */
+  if (MINT_HOSTS.has(host) && request.nextUrl.pathname === WELL_KNOWN_X402) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/api/mint/contract";
+    return NextResponse.rewrite(url);
+  }
+
+  if (request.nextUrl.pathname === "/.well-known/mint402.json") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/api/mint/contract";
+    return NextResponse.rewrite(url);
+  }
 
   if (
     request.nextUrl.pathname === "/" &&

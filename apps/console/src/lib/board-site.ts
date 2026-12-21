@@ -52,6 +52,11 @@ export function payeePath(address: string): string {
   return `/p/${encodeURIComponent(canonical)}`;
 }
 
+/** The canonical path of a payer card (#1352/#1375). */
+export function payerPath(address: string): string {
+  return `/payer/${address.toLowerCase()}`;
+}
+
 /** An absolute URL on the board's own host, never a visitor's host — canonical links must not follow a proxy. */
 export function boardUrl(path: string): string {
   return `${BOARD_SITE.host}${path === "/" ? "/" : path}`;

@@ -51,6 +51,13 @@ import { clientFromHeaders, provenanceFromHeaders, provenanceKeyFrom, recordEven
 import { payerFromPaymentHeader } from "./paid-quota.js";
 import { channelMiddleware } from "./channel.js";
 import { consumeFreeTierCall, freeTierMiddleware, NZ_ENTITY_FREE_DAILY_LIMIT, secondsUntilFreeTierReset } from "./free-tier.js";
+import {
+  API_KEY_ACCOUNT_VAR,
+  apiKeyMiddleware,
+  supabaseApiKeyStore,
+  type ApiKeyAccount,
+  type ApiKeyStore,
+} from "./api-keys.js";
 import { paidQuotaMiddleware, paidQuotaState } from "./paid-quota.js";
 import { settlementCaptureMiddleware } from "./settlement.js";
 import { curatedOverCapBody, mcpHandler } from "./mcp.js";
@@ -62,6 +69,7 @@ import {
   type FacilitatorClient,
   type X402Config,
 } from "./x402.js";
+import type { ChannelStorage } from "@x402/evm/batch-settlement/server";
 import { legacyPaymentHeaderMiddleware } from "./legacy-headers.js";
 import {
   paymentReplayMiddleware,
@@ -92,7 +100,13 @@ import {
   type GleifVariables,
 } from "./routes/gleif.js";
 import { createPassWebServiceRoutes, type PassArtifactSource } from "./routes/pass-web-service.js";
+import { createIntel402AskRoutes } from "./routes/intel402-ask.js";
 import { supabasePassRegistrationStore, type PassRegistrationStore } from "./pass-registration-store.js";
+import { createPassCreateRoutes } from "./routes/pass-create.js";
+import { supabaseIssuerKeyStore, type IssuerKeyStore } from "./pass-issuers.js";
+import { supabasePassArtifactStore, type PassArtifactStore } from "./pass-artifact-store.js";
+import { base64ToPassBytes, createDefaultPassSigner, type PassSigner } from "./pass-signer.js";
+import { createHttpPassMailer, type PassMailer } from "./pass-mailer.js";
 
 export interface AppEnv {
   PAYSTAGE_PAYTO: string;
@@ -103,8 +117,14 @@ export interface AppEnv {
   FACILITATOR_MODE?: string;
   /** Gas-wallet private key for `FACILITATOR_MODE=self`. Worker secret; never logged. */
   FACILITATOR_GAS_PRIVATE_KEY?: string;
+  /** Optional RPC endpoint for the self-facilitator signer; defaults to Worker-reachable public Base RPCs. */
+  BASE_RPC_URL?: string;
   PAID_QUOTA_ENABLED?: string;
   PAID_QUOTA_DAILY_LIMIT?: string;
+  /** `false` disables the batch-settlement accept; default on. */
+  PAYSTAGE_BATCH_SETTLEMENT?: string;
+  /** Receiver-authorizer address embedded in batch-settlement channel configs; defaults to PAYSTAGE_PAYTO. */
+  PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER?: string;
   CDP_API_KEY_ID?: string;
   CDP_API_KEY_SECRET?: string;
   SUPABASE_URL?: string;
@@ -137,6 +157,14 @@ export interface AppEnv {
   MANDATE_TENANT_ID?: string;
   /** #719: HMAC key for the per-pass Wallet web-service token. Unset = the pass web service answers 503. */
   PASS_AUTH_SECRET?: string;
+  /** #1069: the Pass Type ID certificate and password, base64 and plain text. */
+  APPLE_PASS_CERT_B64?: string;
+  APPLE_PASS_CERT_PASSWORD?: string;
+  /** #1069: the URL Wallet calls and the mail relay that delivers a minted pass. */
+  PASS_WEB_SERVICE_URL?: string;
+  PASS_MAIL_URL?: string;
+  PASS_MAIL_TOKEN?: string;
+  PASS_HOLDER_SALT?: string;
   /** Free tier for callers with no payment and no account. Default on. */
   FREE_TIER_ENABLED?: string;
   /** `1`/`true` makes the intel402 routes free and metered (#intel402-free); default off. */
@@ -235,6 +263,15 @@ export interface CreateAppOptions {
   passAuthSecret?: string;
   passArtifacts?: PassArtifactSource;
   /**
+   * #1069 test/deployment seams for pass creation. The stores default to Supabase; the signer to the
+   * `APPLE_PASS_CERT_*` secrets; the mailer to the ops relay named by `PASS_MAIL_URL`. `null` forces
+   * the "not configured" 503 a deployment with no certificate or relay must answer.
+   */
+  passIssuerStore?: IssuerKeyStore;
+  passArtifactStore?: PassArtifactStore;
+  passSigner?: PassSigner | null;
+  passMailer?: PassMailer | null;
+  /**
    * Test seam for the GLEIF name resolver. Tests pass a fixture fetch (and clock) so the suite
    * never calls api.gleif.org; production uses the platform fetch.
    */
@@ -256,6 +293,14 @@ export interface CreateAppOptions {
    * "no store", and every pass call is refused by name rather than treated as valid.
    */
   passSource?: PassSource | null;
+  /** Test/deployment seam for the batch-settlement channel store. Defaults to per-app in-memory. */
+  channelStorage?: ChannelStorage;
+  /**
+   * Test/deployment seam for API-key accounts (#1631). `undefined` reads the same Supabase
+   * bindings the other hosted stores use; `null` means no key store, so any `Bearer psk_…`
+   * request answers 503 instead of being treated as anonymous.
+   */
+  apiKeyStore?: ApiKeyStore | null;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -267,6 +312,7 @@ function nonEmpty(v: string | undefined): v is string {
 const CORS_ALLOW_HEADERS = [
   "Content-Type",
   "Accept",
+  "Authorization",
   "Payment-Signature",
   "PAYMENT-SIGNATURE",
   "payment-signature",
@@ -278,6 +324,8 @@ const CORS_ALLOW_HEADERS = [
   "x-paystage-request-id",
   "X-Paystage-Source",
   "x-paystage-source",
+  "X-Paystage-Key-Prefix",
+  "x-paystage-key-prefix",
   // #430: a browser-based caller must be able to send its signed provenance without a failed preflight.
   "X-Paystage-Provenance",
   "x-paystage-provenance",
@@ -385,6 +433,32 @@ export function facilitatorMode(env: AppEnv): "self" | "cdp" {
   return env.FACILITATOR_MODE === "self" ? "self" : "cdp";
 }
 
+/**
+ * A stable, unpredictable HMAC key for MPP challenge IDs (#1617).
+ *
+ * MPP binds each credential to the challenge the server issued, so the key must be identical
+ * across isolates and requests. A dedicated MPP secret is not configured yet, so derive it from
+ * a secret the deployment already has (receipt signing key on mainnet). With no secret at all
+ * — local tests — fall back to a random per-app key.
+ */
+function mppSecretKeyFor(env: AppEnv): string {
+  const stable = [
+    env.RECEIPT_SIGNING_KEY_PKCS8,
+    env.CDP_API_KEY_SECRET,
+    env.FACILITATOR_GAS_PRIVATE_KEY,
+    env.PASS_AUTH_SECRET,
+    env.SUPABASE_SERVICE_ROLE_KEY,
+  ].find((value): value is string => typeof value === "string" && value.length > 0);
+  if (stable !== undefined) {
+    let key = `paystage:mpp:v1:${stable}`;
+    while (new TextEncoder().encode(key).byteLength < 32) key += key;
+    return key;
+  }
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Variables: Variables }> {
   const mode = facilitatorMode(env);
   const facilitatorAuth: FacilitatorAuth | undefined =
@@ -400,6 +474,13 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // Only used when no CDP credentials are present (testnet).
     facilitatorUrl: env.FACILITATOR_URL ?? "https://x402.org/facilitator",
     facilitatorAuth,
+    /** Accept batch-settlement alongside exact by default; PAYSTAGE_BATCH_SETTLEMENT=false opts out. */
+    batchSettlement: env.PAYSTAGE_BATCH_SETTLEMENT !== "false",
+    ...(env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER
+      ? { channelReceiverAuthorizer: env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER }
+      : {}),
+    ...(opts.channelStorage ? { channelStorage: opts.channelStorage } : {}),
+    mppSecretKey: mppSecretKeyFor(env),
   };
 
   /**
@@ -414,7 +495,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     const signer =
       opts.facilitatorSigner ??
       (nonEmpty(env.FACILITATOR_GAS_PRIVATE_KEY)
-        ? signerFromPrivateKey(env.FACILITATOR_GAS_PRIVATE_KEY, cfg.network)
+        ? signerFromPrivateKey(env.FACILITATOR_GAS_PRIVATE_KEY, cfg.network, env.BASE_RPC_URL)
         : null);
     if (signer) {
       selfFacilitator = createSelfFacilitator({
@@ -530,6 +611,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // explicit no-store value that refuses every pass call rather than letting one through.
   const passSource =
     opts.passSource !== undefined ? opts.passSource : supabasePassSource(env);
+  // #1631: the key account store. `undefined` uses Supabase from env; `null` refuses keyed calls.
+  const apiKeyStore = opts.apiKeyStore !== undefined ? opts.apiKeyStore : supabaseApiKeyStore(env);
   app.use("*", async (c, next) => {
     c.set(BUNDLE_STORE_VAR, bundleStore);
     await next();
@@ -548,7 +631,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   );
 
   // Channel attribution must run before the request logger/telemetry: the event row records the channel
-  // resolved from this request's `?from=`, and the first touch is remembered in a session cookie.
+  // resolved from this request's `?channel=` (legacy `?from=`), and the first touch is remembered in a session cookie.
   app.use("*", channelMiddleware());
 
   // Echo correlating request id on every response (incl. 4xx/5xx).
@@ -711,6 +794,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // Short-circuit OPTIONS in case payment middleware would otherwise run.
   app.options("*", (c) => c.body(null, 204));
 
+  /**
+   * API-key authentication (#1631). `Authorization: Bearer psk_…` identifies the account and
+   * records one usage row per keyed call. A request without a psk_ key passes through unchanged,
+   * so the per-IP free tier and x402 keep working exactly as before. Mounted before the routes so
+   * a malformed, unknown or revoked key answers 401 everywhere rather than falling back to an
+   * anonymous call.
+   */
+  app.use("*", apiKeyMiddleware({ store: apiKeyStore }));
+
   app.route("/", healthRoutes);
 
   // The public facilitator surface. Mounted before the payment gate and the free tier: these
@@ -748,6 +840,13 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
    * an unreadable index into `no-match`.
    */
   app.route("/", createScreenRoutes({ ...(opts.screenSource ? { source: opts.screenSource } : {}) }));
+  /**
+   * #1638: the free, keyed x402 data ask route. Mounted before the payment gate: it never asks for
+   * x402 and never settles, and its own handler requires `Authorization: Bearer psk_…` (401
+   * `api_key_required` without one). The shared api-key middleware above authenticates the key and
+   * records one usage row per keyed call; the handler marks the call free so that row says `free`.
+   */
+  app.route("/", createIntel402AskRoutes());
   // Public and read-only: checking a past decision is not a new payment.
   const runsRoutes = createRunsRoutes(bundleStore);
   app.route("/", runsRoutes);
@@ -797,12 +896,45 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
    * `pass.json`. Mounted before the payment middleware like the mandate reads.
    */
   const passRegistrationStore = opts.passRegistrationStore ?? supabasePassRegistrationStore(env);
+  /**
+   * #1069: the artifact store is the write half the web service was waiting for. A minted pass is
+   * stored once and served by the same `GET /v1/passes/:passTypeId/:serial` Apple Wallet calls, so
+   * "minted" and "retrievable" cannot drift apart. An injected `passArtifacts` still wins, which is
+   * how the #719 tests keep their fake source.
+   */
+  const passArtifactStore = opts.passArtifactStore ?? supabasePassArtifactStore(env);
+  const passArtifactSource: PassArtifactSource | undefined =
+    opts.passArtifacts ??
+    (passArtifactStore === undefined
+      ? undefined
+      : {
+          async get(passTypeIdentifier: string, serialNumber: string) {
+            const row = await passArtifactStore.get(passTypeIdentifier, serialNumber);
+            if (row === null) return null;
+            return {
+              bytes: base64ToPassBytes(row.bytesBase64),
+              lastModified: row.lastModified,
+              contentType: row.contentType,
+            };
+          },
+        });
   app.route(
     "/",
     createPassWebServiceRoutes({
       store: passRegistrationStore,
       secret: opts.passAuthSecret ?? env.PASS_AUTH_SECRET,
-      ...(opts.passArtifacts === undefined ? {} : { artifacts: opts.passArtifacts }),
+      ...(passArtifactSource === undefined ? {} : { artifacts: passArtifactSource }),
+    }),
+  );
+  app.route(
+    "/",
+    createPassCreateRoutes({
+      issuerStore: opts.passIssuerStore ?? supabaseIssuerKeyStore(env),
+      artifactStore: passArtifactStore,
+      signer: opts.passSigner === null ? undefined : (opts.passSigner ?? createDefaultPassSigner(env)),
+      mailer: opts.passMailer === null ? undefined : (opts.passMailer ?? createHttpPassMailer(env)),
+      verificationKeys: mandateVerificationKeys,
+      ...(env.PASS_HOLDER_SALT === undefined ? {} : { holderSalt: env.PASS_HOLDER_SALT }),
     }),
   );
 
@@ -1031,10 +1163,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // cannot pay in-chat and a bare 402 reads as an outage to its user.
   const curatedMcp = mcpHandler(env, { bundleStore, surface: "curated" });
   app.all("/mcp/chatgpt", async (c) => {
+    const account = (c.get(API_KEY_ACCOUNT_VAR as never) ?? null) as Pick<ApiKeyAccount, "id" | "owner_address"> | null;
     const gate = consumeFreeTierCall(c.req.raw, {
       enabled: env.FREE_TIER_ENABLED !== "false",
       dailyLimit: Number(env.FREE_TIER_DAILY_LIMIT ?? 1000),
-    });
+    }, account);
     if (!gate.allowed) {
       const retryAfter = secondsUntilFreeTierReset();
       c.header("retry-after", String(retryAfter));

@@ -1,0 +1,28 @@
+{
+  "schema": "paystage-distribution/1",
+  "updatedAt": "2026-12-20T10:30:00+13:00",
+  "note": "Hand-maintained presence ledger for the operator's distribution view: the properties' sitemaps and the directory/backlink submissions. Every row is a checked fact; 'submitted' means a PR or form is open, never that it was accepted. Edited by the Master when a submission is opened or answered.",
+  "properties": [
+    { "host": "paystage.xyz", "sitemap": "https://paystage.xyz/sitemap.xml", "urls": 18, "robotsSitemap": "https://paystage.xyz/sitemap.xml", "searchConsole": "added 2026-12-20", "checkedOn": "2026-12-20" },
+    { "host": "402board.com", "sitemap": "https://402board.com/sitemap.xml", "urls": 1444, "robotsSitemap": "https://402board.com/sitemap.xml", "searchConsole": "added 2026-12-20", "checkedOn": "2026-12-20" },
+    { "host": "vouchguard.app", "sitemap": "https://vouchguard.app/sitemap.xml", "urls": 13, "robotsSitemap": "https://vouchguard.app/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" },
+    { "host": "intel402.xyz", "sitemap": "https://intel402.xyz/sitemap.xml", "urls": 10, "robotsSitemap": "https://intel402.xyz/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" },
+    { "host": "the402pump.fun", "sitemap": "https://the402pump.fun/sitemap.xml", "urls": 2, "robotsSitemap": "https://the402pump.fun/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" },
+    { "host": "mint402.xyz", "sitemap": "https://mint402.xyz/sitemap.xml", "urls": 5, "robotsSitemap": "https://mint402.xyz/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" },
+    { "host": "awatere.pages.dev", "sitemap": "https://awatere.pages.dev/sitemap.xml", "urls": 7, "robotsSitemap": "https://awatere.pages.dev/sitemap.xml", "searchConsole": "not added yet", "checkedOn": "2026-12-20" }
+  ],
+  "directories": [
+    { "name": "xpaysh/awesome-x402", "url": "https://github.com/xpaysh/awesome-x402/pull/2744", "kind": "GitHub list PR", "submittedOn": "2026-12-20", "status": "submitted", "detail": "Analytics Dashboards section, beside x402scan" },
+    { "name": "michielpost/x402-dev", "url": "https://github.com/michielpost/x402-dev/pull/426", "kind": "GitHub list PR", "submittedOn": "2026-12-20", "status": "submitted", "detail": "Projects.md, Developer Tools & SDKs, beside x402scan" },
+    { "name": "Daehan-Base/awesome-x402-on-base", "url": "https://github.com/Daehan-Base/awesome-x402-on-base/pull/56", "kind": "GitHub list PR", "submittedOn": "2026-12-20", "status": "submitted", "detail": "Base Chain Resources in README.md and README.en.md" },
+    { "name": "x402-foundation/x402", "url": "https://github.com/x402-foundation/x402/pull/4826", "kind": "GitHub README PR", "submittedOn": "2026-12-20", "status": "submitted", "detail": "README community-maintained directories list" },
+    { "name": "brij-digital/x402-directory", "url": "https://github.com/brij-digital/x402-directory", "kind": "GitHub directory", "submittedOn": null, "status": "not applicable", "detail": "lists paid x402 providers with embedded OpenAPI specs; 402board is a free directory, not a 402 API" },
+    { "name": "x402scan resources", "url": "https://www.x402scan.com/resources/register", "kind": "web form", "submittedOn": null, "status": "not applicable", "detail": "registers x402-compatible APIs (402 endpoints); 402board's pages are free JSON/HTML" },
+    { "name": "x402-list.com", "url": "https://x402-list.com/submit", "kind": "web form", "submittedOn": null, "status": "not applicable", "detail": "the form probes declared endpoints for HTTP 402; 402board answers 200" },
+    { "name": "x402search.xyz", "url": "https://x402search.xyz/", "kind": "directory", "submittedOn": null, "status": "unreachable", "detail": "no answer at check 2026-12-20 (HTTP 000)" },
+    { "name": "Agentic.Market", "url": "https://agentic.market/", "kind": "directory", "submittedOn": null, "status": "no submission route", "detail": "no public submit form or listing procedure found on the home page" },
+    { "name": "Pay.sh", "url": "https://pay.sh/", "kind": "directory", "submittedOn": null, "status": "no submission route", "detail": "Solana Foundation product; no public submission found" },
+    { "name": "Ampersend Discover", "url": "https://app.ampersend.ai/discover", "kind": "directory", "submittedOn": null, "status": "no submission route", "detail": "no public submit form found; discovery is crawler/automatic" },
+    { "name": "Apify x402 API Directory", "url": "https://apify.com/yadroo/x402-endpoints", "kind": "dataset", "submittedOn": null, "status": "not a submission surface", "detail": "third-party scraper dataset of CDP Bazaar listings" }
+  ]
+}

@@ -44,6 +44,19 @@ export interface LoopQueueCount {
   n: number;
 }
 
+export interface LoopMergeHealthSummary {
+  /** `not_reported` when the API answered without the `merge_health` block (#1221). */
+  state: "ok" | "not_reported";
+  asOf: string | null;
+  /** All taken rows, including stale leases; null when the API did not report it. */
+  claimed: number | null;
+  live: number | null;
+  stale: number | null;
+  cap: number | null;
+  /** Age of the oldest taken claim in minutes, or null when no claim was reported. */
+  oldestMinutes: number | null;
+}
+
 export type LoopTelemetryRead =
   | {
       ok: true;
@@ -52,6 +65,7 @@ export type LoopTelemetryRead =
       hours: LoopHourRow[];
       sessions: LoopSession[];
       queue: LoopQueueCount[];
+      mergeHealth: LoopMergeHealthSummary;
     }
   | { ok: false; reason: "not_configured" | "forbidden" | "unreachable" };
 
@@ -126,6 +140,37 @@ function parseQueue(value: unknown): LoopQueueCount[] {
   return rows.sort((a, b) => b.n - a.n || a.state.localeCompare(b.state));
 }
 
+function parseMergeHealth(value: unknown, generatedAt: string | null): LoopMergeHealthSummary {
+  const absent: LoopMergeHealthSummary = {
+    state: "not_reported",
+    asOf: generatedAt,
+    claimed: null,
+    live: null,
+    stale: null,
+    cap: null,
+    oldestMinutes: null,
+  };
+  if (!value || typeof value !== "object") return absent;
+  const record = value as Record<string, unknown>;
+  const claimAge = record.claim_age && typeof record.claim_age === "object" ? (record.claim_age as Record<string, unknown>) : null;
+  const lanes =
+    record.lanes_in_flight && typeof record.lanes_in_flight === "object"
+      ? (record.lanes_in_flight as Record<string, unknown>)
+      : null;
+  if (!claimAge && !lanes) return absent;
+  const asOfRaw = textOrNull(claimAge?.as_of) ?? textOrNull(lanes?.as_of) ?? textOrNull(record.as_of) ?? generatedAt;
+  const asOf = asOfRaw && Number.isFinite(Date.parse(asOfRaw)) ? new Date(Date.parse(asOfRaw)).toISOString() : null;
+  return {
+    state: "ok",
+    asOf,
+    claimed: numberOrNull(claimAge?.n) ?? numberOrNull(lanes?.taken_claims),
+    live: numberOrNull(lanes?.in_flight),
+    stale: numberOrNull(lanes?.stale_claims),
+    cap: numberOrNull(lanes?.cap),
+    oldestMinutes: numberOrNull(claimAge?.oldest_minutes) ?? numberOrNull(lanes?.oldest_claim_minutes),
+  };
+}
+
 /** The one telemetry read. A failure is a named state, never an empty payload. */
 export async function readLoopTelemetry(): Promise<LoopTelemetryRead> {
   const base = process.env.LOOP_API_URL?.trim();
@@ -144,12 +189,14 @@ export async function readLoopTelemetry(): Promise<LoopTelemetryRead> {
     if (!payload || typeof payload !== "object") return { ok: false, reason: "unreachable" };
     const record = payload as Record<string, unknown>;
     const generatedAt = textOrNull(record.generated_at);
+    const answeredAt = generatedAt && Number.isFinite(Date.parse(generatedAt)) ? new Date(Date.parse(generatedAt)).toISOString() : null;
     return {
       ok: true,
-      generatedAt: generatedAt && Number.isFinite(Date.parse(generatedAt)) ? new Date(Date.parse(generatedAt)).toISOString() : null,
+      generatedAt: answeredAt,
       hours: parseHours(record.hours),
       sessions: parseSessions(record.sessions),
       queue: parseQueue(record.queue),
+      mergeHealth: parseMergeHealth(record.merge_health, answeredAt),
     };
   } catch {
     return { ok: false, reason: "unreachable" };

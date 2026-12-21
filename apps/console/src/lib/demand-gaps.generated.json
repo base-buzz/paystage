@@ -1,13 +1,13 @@
 {
   "schema": "paystage.demand-gaps.generated/1",
-  "generatedAt": "2026-12-10T12:34:11.712Z",
+  "generatedAt": "2026-12-19T19:23:27.934Z",
   "method": {
     "scan": "case-insensitive substring over host, advertised name and path only; a name scan, not a read of what each endpoint does",
     "limitation": "A zero means no listed endpoint advertises the capability by name. It is not proof that none implements it under another name."
   },
   "capture": {
     "headline": "We have no committed per-request demand capture.",
-    "statement": "Nothing in this repo counts what agents ask us for. The one demand-side read we have is an events-table query from 2026-12-06: 22,754 rows, 22,749 with demand_host null, 5 with a host, and 2 distinct hosts — four api.exa.ai calls by unknown-agent and one dev-loadgen call to win.oneshotagent.com. The paid intel402 route wrote that field; #921 added the free-path writer on 2026-12-09, but no capture from it has been committed. So every demand figure on this page is a quoted public request, not a measured count from our own traffic.",
+    "statement": "Nothing in this repo counts what agents ask us for. The one demand-side read we have is an events-table query from 2026-12-06: 22,754 rows, 22,749 without a recorded demand_host, 5 with a host, and 2 distinct hosts — four api.exa.ai calls by unknown-agent and one dev-loadgen call to win.oneshotagent.com. The paid intel402 route wrote that field; #921 added the free-path writer on 2026-12-09, but no capture from it has been committed. So every demand figure on this page is a quoted public request, not a measured count from our own traffic.",
     "measured": {
       "events": 22754,
       "demandHostNull": 22749,

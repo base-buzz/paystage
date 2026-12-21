@@ -14,7 +14,9 @@ import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
+import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
+import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
@@ -180,6 +182,9 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           )}
         </span>
       </div>
+      <p className="board-note" data-discovery-index-scale>
+        {discoveryIndexScaleSentence(marketCounts().total)}
+      </p>
       <p className="board-note">
         <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
@@ -195,6 +200,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
+      <X402ShareSeries />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
@@ -245,6 +251,9 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
+        <Link className="board-seller-card-link" href={`/routes?origin=${encodeURIComponent(row.host)}`}>
+          advertised route prices →
+        </Link>
         {row.name ? <span className="board-route">{row.name}</span> : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two

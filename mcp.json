@@ -3,7 +3,7 @@
   "mcpServers": {
     "paystage": {
       "type": "streamable-http",
-      "url": "https://api.paystage.xyz/mcp"
+      "url": "https://api.paystage.xyz/mcp?channel=github"
     }
   }
 }

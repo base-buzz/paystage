@@ -48,6 +48,7 @@ export const PUBLISHED_PACKAGES = [
   "@paystage/payment-policy",
   "@paystage/session-key",
   "@paystage/agentkit-provider",
+  "@paystage/ask",
 ] as const;
 
 /** The labels that mean this project caused the call. Any one of them keeps a row out of the external count. */

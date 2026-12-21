@@ -9,6 +9,7 @@
     "directory": "packages/skill"
   },
   "files": [
+    "AGENTS.md",
     "SKILL.md",
     "README.md",
     "skills",

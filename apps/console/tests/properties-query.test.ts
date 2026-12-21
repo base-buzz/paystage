@@ -94,7 +94,7 @@ describe("the basis label", () => {
     stubFetch({
       body: telemetry([
         { property: "paystage.xyz", closed_30d: 3, closed_total: 7, basis: "mixed" },
-        { property: "sift402.com", closed_30d: 0, closed_total: 0, basis: "exact" },
+        { property: "the402pump.fun", closed_30d: 0, closed_total: 0, basis: "exact" },
       ]),
     });
 
@@ -102,7 +102,7 @@ describe("the basis label", () => {
     expect(loop.state).toBe("measured");
     if (loop.state !== "measured") return;
     expect(loop.closed["paystage.xyz"].basis).toBe("mixed");
-    expect(loop.closed["sift402.com"]).toEqual({ count: 0, basis: "exact" });
+    expect(loop.closed["the402pump.fun"]).toEqual({ count: 0, basis: "exact" });
     expect(loop.basis).toBe("mixed");
     expect(loop.caption).toContain("title matches");
     expect(loop.caption).toContain("property matches");
@@ -126,8 +126,8 @@ describe("a property the API did not report", () => {
     expect(loop.state).toBe("measured");
     if (loop.state !== "measured") return;
     expect(loop.closed["paystage.xyz"].count).toBe(4);
-    expect(loop.closed["sift402.com"]).toBeUndefined();
-    expect(loop.closed["sift402.com"]).not.toEqual({ count: 0, basis: "exact" });
+    expect(loop.closed["the402pump.fun"]).toBeUndefined();
+    expect(loop.closed["the402pump.fun"]).not.toEqual({ count: 0, basis: "exact" });
   });
 
   it("skips a row whose property is null or empty rather than attributing it to a domain", async () => {
@@ -185,7 +185,7 @@ describe("the legacy payload", () => {
     if (loop.state !== "measured") return;
     expect(loop.closed["paystage.xyz"]).toEqual({ count: 1, basis: "proxy" });
     // A property with no title match is a proxy zero here, not an exact zero: no row can prove the absence.
-    expect(loop.closed["sift402.com"]).toEqual({ count: 0, basis: "proxy" });
+    expect(loop.closed["the402pump.fun"]).toEqual({ count: 0, basis: "proxy" });
     expect(loop.basis).toBe("proxy");
   });
 
@@ -248,10 +248,10 @@ describe("the page", () => {
     expect(html).toContain('data-property-closed="paystage.xyz" data-property-basis="exact"');
     expect(html).toContain(countBasisNote("exact"));
     expect(html).not.toContain("a title match — a proxy");
-    // sift402.com was not reported: a dash and the reason, not 0.
-    expect(html).toContain('data-property-closed="sift402.com" data-property-basis="absent"');
+    // the402pump.fun was not reported: a dash and the reason, not 0.
+    expect(html).toContain('data-property-closed="the402pump.fun" data-property-basis="absent"');
     expect(html).toContain(PROPERTY_NOT_REPORTED);
-    expect(html).not.toContain('data-property-closed="sift402.com" data-property-basis="absent">0');
+    expect(html).not.toContain('data-property-closed="the402pump.fun" data-property-basis="absent">0');
   });
 
   it("still says a proxy is a proxy when the loop has not backfilled the property field", async () => {

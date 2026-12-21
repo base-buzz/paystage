@@ -291,25 +291,48 @@
   line-height: 16px;
 }
 
+/* #1632: `+ Create Key` is the one filled action in the top bar; Sign in is the secondary
+   pill beside it so there are not two competing primaries. */
+.deck-topbar .create-key-cta {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--deck-accent);
+  background: var(--deck-accent);
+  color: var(--deck-page);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.deck-topbar .create-key-cta:hover:not(:disabled),
+.deck-topbar .create-key-cta:focus-visible {
+  background: #54e891;
+  border-color: #54e891;
+}
+
 .deck-signin {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
   height: 36px;
-  padding: 0 16px;
+  padding: 0 14px;
   border-radius: 8px;
-  background: var(--deck-accent);
-  color: var(--deck-page);
+  border: 1px solid var(--deck-border);
+  background: transparent;
+  color: var(--deck-text);
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color var(--deck-hover) ease;
+  transition: background-color var(--deck-hover) ease, border-color var(--deck-hover) ease;
 }
 
-.deck-signin:hover {
-  background: #54e891;
+.deck-signin:hover,
+.deck-signin:focus-visible {
+  background: var(--deck-panel-raised);
+  border-color: var(--deck-border-strong);
 }
 
 .deck-mint {
@@ -1490,7 +1513,7 @@
     height: auto;
     min-height: var(--deck-topbar-height);
     gap: 8px 12px;
-    padding: 8px 12px;
+    padding: 10px 16px;
     white-space: normal;
   }
 
@@ -1517,10 +1540,39 @@
     margin-left: auto;
   }
 
+  /* Put the key CTA at the top-right of the phone header and let the nav and search follow
+     below it, rather than burying the CTA under the search row. */
+  .deck-topbar .create-key-cta {
+    order: 1;
+    margin-left: auto;
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .deck-nav {
+    order: 2;
+  }
+
+  .deck-search {
+    order: 3;
+  }
+
+  .deck-mint {
+    order: 4;
+    margin-left: auto;
+  }
+
   .deck-signin {
+    order: 5;
     height: 32px;
     padding: 0 12px;
     font-size: 13px;
+  }
+
+  .deck-logo,
+  .deck-season {
+    order: 0;
   }
 
   .deck-ticker {

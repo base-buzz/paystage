@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 
+import { API_KEY_ACCOUNT_VAR, type ApiKeyAccount } from "../api-keys.js";
 import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier.js";
 import { decodeSettlement } from "../settlement.js";
 import type { PassAuthorisation } from "../pass-authorisation.js";
@@ -404,6 +405,12 @@ function hasPaymentSignature(c: Context): boolean {
  * with `demand_host`. That made the free path — the one most callers use — the one path whose demand was invisible. The row is written here only when
  * the route produced a preview: a 429 cap refusal, a 400 or a 404 is not demand and never reaches the writer.
  */
+/**
+ * The key is identity, not payment (#1636). Every keyed preview and keyed over-limit answer says it.
+ */
+export const INTEL402_KEY_IDENTITY_NOTE =
+  "The API key is identity and allowance, not payment: it names the account the 20/day allowance is counted against, and x402 stays the payment above the allowance.";
+
 export function intel402FreeMiddleware(options: { enabled: boolean; network?: string }): MiddlewareHandler {
   const network = options.network ?? "eip155:8453";
   return async (c, next) => {
@@ -411,9 +418,55 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
     if (hasPaymentSignature(c)) return next();
     if (!isWellFormedPreviewRequest(c)) return next();
 
-    const call = consumeIntel402FreeCall(c.req.raw);
+    const account = (c.get(API_KEY_ACCOUNT_VAR as never) ?? null) as
+      | Pick<ApiKeyAccount, "id" | "owner_address" | "key_prefix">
+      | null;
+    const call = consumeIntel402FreeCall(c.req.raw, {}, account);
     if (!call.allowed) {
       const resetsInSeconds = secondsUntilFreeTierReset();
+      if (account) {
+        /**
+         * A keyed call over its per-key allowance goes to x402, never to a keyed bypass (#1631, #1636):
+         * the key is identity + allowance; above the allowance the paid route is the answer. The 402
+         * answer says whose allowance was spent so an agent can tell a key limit from a missing payment.
+         */
+        await next();
+        const res = c.res;
+        const headers = new Headers(res.headers);
+        headers.set("x-intel402-mode", "keyed");
+        headers.set("x-intel402-cap", String(call.limit));
+        headers.set("x-intel402-remaining", "0");
+        headers.set("x-intel402-limit-scope", "key");
+        headers.set("x-intel402-key-prefix", account.key_prefix);
+        headers.set("x-paystage-free-tier", "exhausted");
+        if (headers.get("content-type")?.includes("application/json")) {
+          try {
+            const body = await res.clone().json();
+            if (body && typeof body === "object" && !Array.isArray(body) && !("free_preview" in body)) {
+              const patched = {
+                ...body,
+                free_preview: {
+                  mode: "free",
+                  limited: true,
+                  scope: "key_account",
+                  key_prefix: account.key_prefix,
+                  limit_per_day: call.limit,
+                  remaining_today: 0,
+                  resets_in_seconds: resetsInSeconds,
+                  note: "the key's daily preview allowance is spent; the paid route has no daily cap and is the next step",
+                  identity_not_payment: INTEL402_KEY_IDENTITY_NOTE,
+                },
+              };
+              c.res = new Response(JSON.stringify(patched), { status: res.status, headers });
+              return;
+            }
+          } catch {
+            /* a non-JSON challenge still carries the headers above */
+          }
+        }
+        c.res = new Response(res.body, { status: res.status, headers });
+        return;
+      }
       c.header("x-intel402-mode", "free");
       c.header("x-intel402-cap", String(call.limit));
       c.header("retry-after", String(resetsInSeconds));
@@ -442,9 +495,12 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
 
     await next();
 
-    c.header("x-intel402-mode", "free");
-    c.header("x-intel402-cap", String(call.limit));
-    c.header("x-intel402-remaining", String(call.remaining));
+    const res = c.res;
+    const headers = new Headers(res.headers);
+    headers.set("x-intel402-mode", "free");
+    headers.set("x-intel402-cap", String(call.limit));
+    headers.set("x-intel402-remaining", String(call.remaining));
+    if (account) headers.set("x-intel402-limit-scope", "key");
 
     /** Before the body is patched, because a non-JSON answer still came from a request that named a host. */
     recordFreePreviewDemand(c, network);
@@ -453,8 +509,10 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
      * The body says it too. A free answer that is byte-identical to a paid one makes the paid one unsellable the day the flag flips back, and a header
      * is easy for a client to drop. Only JSON is touched, and only by adding a field — nothing the paid shape promises is removed.
      */
-    const res = c.res;
-    if (!res.headers.get("content-type")?.includes("application/json")) return;
+    if (!headers.get("content-type")?.includes("application/json")) {
+      c.res = new Response(res.body, { status: res.status, headers });
+      return;
+    }
     try {
       const body = await res.clone().json();
       if (body && typeof body === "object" && !Array.isArray(body)) {
@@ -462,16 +520,21 @@ export function intel402FreeMiddleware(options: { enabled: boolean; network?: st
           ...body,
           free_preview: {
             mode: "free",
+            scope: account ? "key_account" : "ip",
+            ...(account ? { key_prefix: account.key_prefix } : {}),
             note: "free preview; the paid route returns the same answer with a receipt",
             limit_per_day: call.limit,
             remaining_today: call.remaining,
+            identity_not_payment: INTEL402_KEY_IDENTITY_NOTE,
           },
         };
-        c.res = new Response(JSON.stringify(patched), { status: res.status, headers: res.headers });
+        c.res = new Response(JSON.stringify(patched), { status: res.status, headers });
+        return;
       }
     } catch {
       /* a body that is not JSON is left exactly as the handler wrote it */
     }
+    c.res = new Response(res.body, { status: res.status, headers });
   };
 
 }

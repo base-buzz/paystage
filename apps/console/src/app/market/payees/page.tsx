@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
+import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 
 import {
@@ -22,6 +24,7 @@ import {
   zeroAddressSentence,
 } from "@/lib/market-payees";
 import { MARKET_PAYEES } from "@/lib/payee-figures";
+import { sharedPayeeFor } from "@/lib/shared-payee-attribution";
 import {
   PAYEE_SPLIT,
   formatSplitCount,
@@ -364,6 +367,15 @@ export default function PayeeMarketPage() {
                   <td className="py-2 pr-4 text-ink/40">{row.rank}.</td>
                   <td className="py-2 pr-4 font-mono text-xs" title={row.address}>
                     {shortAddress(row.address)}
+                    {sharedPayeeFor(row.address) ? (
+                      <span
+                        className="ml-2 rounded-full border border-amber-600/40 bg-amber-500/10 px-2 py-0.5 font-sans text-[10px] font-semibold text-ink/75"
+                        data-shared-payee-badge={row.address}
+                        title={`shared payee — ${sharedPayeeFor(row.address)?.candidate_hosts.length ?? 0} candidate hosts; see the shared-payee attribution below`}
+                      >
+                        shared payee
+                      </span>
+                    ) : null}
                   </td>
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
                   <td className="py-2 pr-4">{formatCount(row.transfers7d)}</td>
@@ -410,6 +422,15 @@ export default function PayeeMarketPage() {
                   <td className="py-2 pr-4 font-mono text-xs" title={row.address}>
                     <span className="mr-2 text-ink/40">{index + 1}.</span>
                     {shortAddress(row.address)}
+                    {sharedPayeeFor(row.address) ? (
+                      <span
+                        className="ml-2 rounded-full border border-amber-600/40 bg-amber-500/10 px-2 py-0.5 font-sans text-[10px] font-semibold text-ink/75"
+                        data-shared-payee-badge={row.address}
+                        title={`shared payee — ${sharedPayeeFor(row.address)?.candidate_hosts.length ?? 0} candidate hosts; see the shared-payee attribution below`}
+                      >
+                        shared payee
+                      </span>
+                    ) : null}
                   </td>
                   <td className="py-2 pr-4">{formatCount(row.hosts)}</td>
                   <td className="py-2 pr-4">{formatCount(row.transfers7d)}</td>
@@ -423,6 +444,16 @@ export default function PayeeMarketPage() {
           </table>
         </div>
       </section>
+
+      <SharedPayeeAttributionSection />
+
+      {/*
+        #1501: the 7-day Base payer cohort for the 260 organic sellers' 59 payees, beside the
+        6-hour sample and the reported multi-chain payers7d. Every figure carries its window and
+        chain scope; wallets are addresses, not buyers, and a repeat wallet is never attributed
+        to the seller.
+      */}
+      <PayeeCohortPanel />
 
       {/*
         #970: repeat vs one-off per seller, from the only committed rows that carry payer identity.

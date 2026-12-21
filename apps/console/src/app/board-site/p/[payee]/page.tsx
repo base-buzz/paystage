@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
-import { PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
+import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
 import { PayeeProfileView } from "@/components/board-site/PayeePageView";
+import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { sharedPayeeFor, sharedPayeeLabel } from "@/lib/shared-payee-attribution";
 import { boardUrl, payeePath } from "@/lib/board-site";
 import { readPayeeProfile, shortPayeeAddress } from "@/lib/payee-page";
 import { readPayeeLiveLookup } from "@/lib/payee-live";
 import { heldPayee } from "@/lib/scan";
+import { OperatorClusterCard } from "@/components/board-site/OperatorClusterCard";
+import { operatorClusterForPayee } from "@/lib/operator-labels";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -85,6 +89,9 @@ export default async function PayeePage({ params }: PageProps) {
   if (profile) return <PayeeProfileView profile={profile} live={live} />;
 
   const held = heldPayee(clean);
+  const operatorCluster = operatorClusterForPayee(clean);
+  const shared = sharedPayeeFor(clean);
+
   return (
     <main className="board bs-page">
       <header className="bs-page-head">
@@ -92,6 +99,11 @@ export default async function PayeePage({ params }: PageProps) {
           <Link href="/scan">← scan</Link>
         </p>
         <h1>{payeePageTitle(clean)}</h1>
+        {shared ? (
+          <p className="bs-eyebrow" data-shared-payee-header={shared.payee}>
+            {sharedPayeeLabel(shared)} — the transfer total is never one host&apos;s volume
+          </p>
+        ) : null}
         <p className="scan-address">
           {EVM ? (
             <a href={BASESCAN_ADDRESS(clean)} target="_blank" rel="noopener noreferrer">
@@ -109,16 +121,26 @@ export default async function PayeePage({ params }: PageProps) {
         </p>
       </header>
 
+      {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
+
       <div className="scan-split">
         <PayeeHeldPanel held={held} />
         <PayeeLivePanel lookup={live} />
       </div>
 
+      <SharedPayeeAttributionCard address={clean} />
+
       <p className="bs-callout">
         <strong>The two panels are never added together.</strong> The held figure is the observatory&apos;s 7-day
         window joined to the payee sweep; the live block is a direct USDC transfer read over a much shorter block
         range. They answer different questions, so a transfer can appear live and still not change the held number.
+        <br />
+        <strong>Monitor/test spend is shown beside demand and never summed into it.</strong> The live lookup labels
+        each Base payer with a buyer_class from the public monitor/test wallet list; unlabelled payers are the demand
+        side. The two buckets are printed separately and never combined.
       </p>
+
+      <PayeeBuyerClassPanel />
     </main>
   );
 }

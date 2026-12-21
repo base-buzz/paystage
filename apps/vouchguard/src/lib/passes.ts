@@ -34,6 +34,13 @@ import { runtimeEnv } from "./runtime-env.ts";
 
 export const PASSES_TABLE = "vouchguard_passes";
 
+/**
+ * The explicit "no mandate" marker kept for source compatibility with lanes that wrote it before
+ * #937 made `null` the recorded form. Main's migration keeps `null` for a dashboard-issued row;
+ * readers treat either spelling as no mandate.
+ */
+export const NO_MANDATE_SERIAL = "no-mandate";
+
 /** What one row is, as the deployed PostgREST table returns it. The deployed table has no `pass_bytes` column. */
 export interface PassRow {
   id: string;
@@ -125,6 +132,7 @@ export const PASS_STORE_ERRORS: Record<string, string> = {
   "invalid-expiry": "Choose an expiry in the future.",
   "invalid-payees": "Add at least one allowed payee.",
   "invalid-networks": "A network must be a CAIP-2 id such as eip155:8453.",
+  "invalid-mandate-serial": "The mandate serial must be a full vch_ serial (22–64 URL-safe characters) or the explicit no-mandate marker.",
   "invalid-cap": "Enter a positive lifetime cap in dollars, or leave it blank for a pass with only a daily limit.",
   "email-hash-unavailable": "This deployment has no email-hash salt, so a pass cannot be recorded without storing an address in the clear. Set VOUCHGUARD_EMAIL_SALT (or SURVEY_IP_SALT) first.",
   "sign-in-required": "Sign in to issue a pass.",
@@ -252,6 +260,13 @@ function passStatus(row: Pick<PassRow, "revoked_at" | "expires_at">, now: Date):
   return "active";
 }
 
+/** Read the mandate link; `null` and the legacy `no-mandate` marker both mean no mandate (#937/#1319). */
+export function mandateSerialOf(row: Pick<PassRow, "mandate_serial">): string | null {
+  const value = typeof row.mandate_serial === "string" ? row.mandate_serial.trim() : "";
+  if (!value || value === NO_MANDATE_SERIAL) return null;
+  return value;
+}
+
 export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
   return {
     id: row.id,
@@ -261,7 +276,7 @@ export function toOwnedPass(row: PassRow, now = new Date()): OwnedPass {
     expiresAt: row.expires_at,
     payees: Array.isArray(row.payees) ? row.payees : [],
     allowedNetworks: Array.isArray(row.allowed_networks) ? row.allowed_networks : [],
-    mandateSerial: typeof row.mandate_serial === "string" && row.mandate_serial !== "" ? row.mandate_serial : null,
+    mandateSerial: mandateSerialOf(row),
     createdAt: row.created_at,
     revokedAt: row.revoked_at,
     status: passStatus(row, now),
@@ -415,6 +430,29 @@ export function normaliseNetworks(value: unknown): string[] | null {
   return [...seen];
 }
 
+/** Optional lifetime ceiling. Empty/absent means no lifetime cap beyond the daily one. */
+export function normaliseOptionalAmount(value: unknown): { ok: true; value: string | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value === "string" && value.trim() === "") return { ok: true, value: null };
+  const amount = normaliseAmount(value);
+  if (!amount) return { ok: false };
+  return { ok: true, value: amount };
+}
+
+/**
+ * The mandate a pass is issued against, or `NO_MANDATE_SERIAL` when the form names none. A short
+ * code is a display handle, not a capability, so it is refused here as it is at the hosted mint.
+ */
+export function normaliseMandateSerial(value: unknown): string | null {
+  if (value === undefined || value === null) return NO_MANDATE_SERIAL;
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text) return NO_MANDATE_SERIAL;
+  if (text === NO_MANDATE_SERIAL) return NO_MANDATE_SERIAL;
+  if (!/^vch_[A-Za-z0-9_-]{22,64}$/.test(text)) return null;
+  return text;
+}
+
 function normaliseExpiry(value: unknown, now: Date): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const text = value.trim();
@@ -434,6 +472,8 @@ export interface IssuePassInput {
   payees: unknown;
   /** #1079: CAIP-2 ids. Optional; the operator envelope sends `["eip155:8453"]`. */
   allowedNetworks?: unknown;
+  /** The signed mandate this pass is issued against (#1111/#1319), or omitted for no mandate. */
+  mandateSerial?: unknown;
   /** Optional: the wallet that will hold the pass and may later sign in with it (#1256). */
   holderAddress?: unknown;
 }
@@ -486,6 +526,8 @@ export async function issuePass(session: Session, input: IssuePassInput, options
   if (!expiresAt) return storeFailure("invalid-expiry");
   const payees = normalisePayees(input?.payees);
   if (!payees) return storeFailure("invalid-payees");
+  const mandateSerial = normaliseMandateSerial(input?.mandateSerial);
+  if (!mandateSerial) return storeFailure("invalid-mandate-serial");
   const formHolder = normaliseHolderAddress(input?.holderAddress);
   if (formHolder === false && !walletAddress) return storeFailure("invalid-holder-address");
   /** A wallet session cannot choose another holder: the signing address is the holder. */
@@ -508,8 +550,8 @@ export async function issuePass(session: Session, input: IssuePassInput, options
     expires_at: expiresAt,
     payees,
     allowed_networks: allowedNetworks,
-    // The dashboard's own form does not have a signed mandate to name (#937).
-    mandate_serial: null,
+    // The dashboard's own form names no signed mandate: `null`, which main's migration records (#937).
+    mandate_serial: mandateSerial === NO_MANDATE_SERIAL ? null : mandateSerial,
     created_at: now.toISOString(),
     revoked_at: null,
     // Omitted, not nulled, when the deployment has not applied the #1256 migration: a pass issued with no holder address

@@ -115,6 +115,10 @@ jobs:
             echo "::error::doc/link checks failed (check-copy=$copy_code check-doc-links=$doc_code check-published-links=$published_code)"
             exit 1
           fi
+      # #1152: every outbound link we publish to PayStage or a listing carries ?channel=<name>, so the
+      # channel can actually be ranked; the negative fixture proves a link without one fails.
+      - run: node scripts/check-channel-links.mjs
+      - run: node --test scripts/check-channel-links.test.mjs
       # #558: intel402.xyz is static files in apps/intel402 with no build step. This asserts the
       # required pages, every internal link, the three prices, the not-yet-live sentence on every
       # priced page, and sitemap/robots/llms/security.txt agreement. No network.
@@ -135,9 +139,16 @@ jobs:
       # percentile without a population are red. Static, with fixtures.
       - run: node scripts/check-market-count-units.mjs
       - run: node --test scripts/check-market-count-units.test.mjs
-      # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256; stale
-      # numbers are worse than none, so a content change without regeneration fails here.
-      - run: node scripts/check-provenance-table.mjs
+      # #1321: the daily x402helper discovery log — one dated line per day.
+      - run: node scripts/check-x402helper-discovery.mjs --check
+      - run: node --test scripts/check-x402helper-discovery.test.mjs
+      # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256. The table is
+      # regenerated in the working copy before the check so a lane that edits either file no longer has to
+      # touch PROVENANCE.md — that shared-file edit made every pair of lanes conflict and bounced ~10 rows
+      # in one pass (2026-12-21). The committed table on main is refreshed by the auto-merge step.
+      - run: |
+          node scripts/gen-provenance-table.mjs
+          node scripts/check-provenance-table.mjs
       # Every shipped policy example must parse with the product's own validator (#406 A6).
       - run: node scripts/check-examples.mjs
       - run: node scripts/check-claims.mjs
@@ -147,6 +158,10 @@ jobs:
       - run: node --test scripts/check-settlement-cost.test.mjs
       # #699: /unclaimed's per-query band, its statute quote and its read date, the two labelled assumptions, and the
       # wiring that makes the page reachable. Static: no network.
+      # #1201: the six-surface external-arrival tripwire — green only when every instrument answered,
+      # own provenance excluded by construction, missing instrument is not measured, and a hit opens one incident row.
+      - run: node scripts/check-external-signal.mjs --fixture scripts/fixtures/external-signal-today.json
+      - run: node --test scripts/check-external-signal.test.mjs
       - run: node scripts/check-unclaimed-pricing.mjs
       # #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive, the
       # 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits, and a zero denominator
@@ -185,6 +200,11 @@ jobs:
       # Publish lists are hand-written in three places; a package missing from one is never released and
       # never asserted. Compare all three against packages/ so the failure lands on the commit that adds it.
       - run: node scripts/check-publish-list.mjs
+      # #1183: a manifest that says `private: true` while its name is already on npm is a claim that we do
+      # not publish it, and `npm publish -w` refuses it forever. The check fails when the flag returns on a
+      # published name, and treats an unreadable registry as unverified rather than a pass.
+      - run: node scripts/check-private-published.mjs
+      - run: node --test scripts/check-private-published.test.mjs
       # One registry namespace: io.github.base-buzz is canonical, xyz.paystage is retired
       # and frozen. --accept-retired prints the known-frozen drift instead of failing on
       # published state we cannot change; any other drift still fails.
@@ -230,6 +250,10 @@ jobs:
       # filter. Static, no network; the four fixtures prove each rule trips and the dated allowlist stays visible.
       - run: node scripts/check-admin-tables.mjs
       - run: node --test scripts/check-admin-tables.test.mjs
+      # #1211: the Machine surface's merge-health snapshot names its origin/main base ref, re-derives the
+      # abandoned split and sole-blocker table, and refuses a merge figure rendered without its base ref.
+      - run: node scripts/check-admin-merge-health.mjs
+      - run: node --test scripts/check-admin-merge-health.test.mjs
       # #1328: the admin_daily writer refuses a historical queue snapshot, and its RPC payloads carry the day.
       - run: node --test scripts/admin-daily.test.mjs
       # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
@@ -249,6 +273,10 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #1298: the daily x402-list.com capture — attribution, host source tag, outside-census diff
+      # and third-party status re-derive from committed bytes; a licence change fails the guard.
+      - run: node scripts/check-x402-list.mjs
+      - run: node --test scripts/x402-list.test.mjs
       # #312: the /lab follow-through snapshot is derived from the dated probe JSON; a hand edit or a stale
       # copy fails here rather than publishing a distribution the transcript does not support.
       - run: node scripts/derive-agent-followthrough.mjs --check
@@ -278,6 +306,9 @@ jobs:
       # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
       # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
       - run: node scripts/check-board-site.mjs
+      # #1293: the MCP x402 superset — all four sources readable, deduped counts/overlap and the /mcp page.
+      - run: node scripts/check-mcp-x402-superset.mjs
+      - run: node --test scripts/check-mcp-x402-superset.test.mjs
       # #1379: host state from the root-404 + discovery + resource probe; live needs a 402 resource, not just a discovery file.
       - run: node scripts/check-host-state.mjs
       - run: node --test scripts/host-state.test.mjs
@@ -290,6 +321,8 @@ jobs:
       - run: node --test scripts/check-fleet-sellers.test.mjs
       # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
       - run: node scripts/check-board-hosts.mjs
+      # #1294: the route leaderboard's sanity rule, advertised-price copy, sortable price column and host-row link.
+      - run: node scripts/check-route-leaderboard.mjs
       - run: node --test scripts/check-board-site.test.mjs
       # #1159: a sitemap URL that answers 401/404 fails the live check (negative tests, offline).
       - run: node --test scripts/check-board-sitemap.test.mjs
@@ -316,6 +349,10 @@ jobs:
       - run: node scripts/check-openapi-parity.mjs
       - run: node scripts/check-openapi-contract.mjs
       - run: node scripts/check-agent-discovery.mjs
+      # #1275: the drop-in AGENTS.md block is one block in docs/, @paystage/skill and /agents.md, names the
+      # evaluator and the rule, and says it is a routing instruction, not a guarantee. Static, no network.
+      - run: node scripts/check-agents-md.mjs
+      - run: node --test scripts/check-agents-md.test.mjs
       - run: node scripts/check-security.mjs
       - run: node scripts/check-hosted-deps.mjs
       - run: node scripts/check-staged-secrets.mjs --all
@@ -370,3 +407,34 @@ jobs:
       - name: Typecheck hosted app (scoped)
         working-directory: apps/hosted
         run: npm run typecheck
+
+  # #1661 (2026-12-19): two apps/console tests passed CI on main but failed the deploy-console Test step after the four recovery
+  # patches merged. After #987 console-ci.yml runs only on branches/PRs, not main, and ci.yml never ran apps/console at all — so a red
+  # console test was invisible until a deploy. Run the same workspace install, package build, console install, typecheck and test
+  # sequence as deploy-console here on the heavy path, so a deliberately failing console test makes CI red instead.
+  console:
+    needs: changes
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.scope != 'fast')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/console/package-lock.json
+      - name: Install workspace dependencies
+        working-directory: .
+        run: npm ci
+      - name: Build workspace packages
+        working-directory: .
+        run: npm run build
+      - name: Install console dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Test
+        run: npm test

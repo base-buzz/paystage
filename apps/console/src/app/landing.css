@@ -2497,6 +2497,13 @@ html[data-theme="light"] .lp-aurora span,
   .site-nav {
     display: none; /* the ⋯ menu carries the same destinations on a phone */
   }
+
+  /* #1632: the top-right slot belongs to `+ Create Key` on a phone. The wallet chip is a
+     secondary action and would push the key CTA out of the bar; the ⋯ menu keeps the same
+     destinations, and the key dialog explains SIWE if a wallet is needed. */
+  .site-actions .site-wallet {
+    display: none;
+  }
 }
 
 /* The bar hides its nav on a phone; the menu carries the same destinations, so nothing is lost. */
@@ -3436,7 +3443,7 @@ html[data-theme="light"] .lp-aurora span,
 /* Nine columns do not fit the 780px prose measure, so this page gets its own width while keeping `.lp-prose`'s
    typography. The table scrolls inside its own box on a phone via the rule above; it never pushes the page sideways. */
 .lp-prose.directory-page {
-  max-width: 1180px;
+  max-width: 1440px;
 }
 
 .directory-page table {
@@ -3448,8 +3455,15 @@ html[data-theme="light"] .lp-aurora span,
   padding-right: 14px;
 }
 
+/* Ten columns fit the wide page when headers wrap and long host paths can break; before this the min-content
+   width pushed the table past its own container on desktop. */
+.directory-page th {
+  white-space: normal;
+}
+
 .directory-page td {
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .directory-page td .lp-note {
@@ -3459,6 +3473,95 @@ html[data-theme="light"] .lp-aurora span,
 .directory-page td a {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* The upstream cell carries a vendor or dataset name, or the visible literal `unstated`; long multi-vendor lists wrap
+   inside the cell rather than widening the table past its column. */
+.directory-page td.directory-upstream {
+  max-width: 26ch;
+  overflow-wrap: anywhere;
+}
+
+/* A route that wraps many vendors (e.g. a multi-provider LLM gateway) gets a wider, slightly smaller cell so the list
+   does not stretch one desktop row to twice its neighbours' height. */
+.directory-page td.directory-upstream-long {
+  max-width: 34ch;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.directory-page td.directory-upstream-unstated {
+  font-style: italic;
+  opacity: 0.78;
+}
+
+.directory-page code {
+  white-space: nowrap;
+}
+
+/* On phones the ten-column table becomes one card per row (see the #1253 mobile fix): the Upstream cell sits
+   beside the Price cell, so `unstated` stays visible without a sideways scroll. */
+@media (max-width: 900px) {
+  .directory-page table {
+    display: block;
+    overflow-x: visible;
+    width: 100%;
+  }
+
+  .directory-page table thead {
+    display: none;
+  }
+
+  .directory-page table tbody {
+    display: block;
+  }
+
+  .directory-page table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 18px;
+    padding: 12px 0;
+    border-bottom: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+  }
+
+  .directory-page table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .directory-page table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.62;
+  }
+
+  .directory-page table td:first-child,
+  .directory-page table td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .directory-page table td:nth-child(3) {
+    grid-column: 1;
+  }
+
+  .directory-page table td:nth-child(4) {
+    grid-column: 2;
+  }
+
+  .directory-page table td:first-child::before {
+    content: none;
+  }
+
+  .directory-page td.directory-upstream {
+    max-width: none;
+  }
 }
 
 .directory-page caption {
@@ -3856,5 +3959,373 @@ html[data-theme="light"] .lp-aurora span,
   }
   .lp-barrier-table th {
     white-space: nowrap;
+  }
+}
+
+/* ---------- /notes (writing surface: measurements and buyer checklists) ---------- */
+
+.notes-page {
+  /* Follows the theme tokens rather than a fixed hex: a scoped literal here stays light-grey on the light canvas. */
+  --notes-dim: var(--lp-dim);
+  min-height: 100vh;
+  padding: 56px 0 88px;
+  color: var(--lp-text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.notes-inner {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* The shared eyebrow rule indents its label 26px; on this page align the label with the H1 and cards. */
+.notes-page .lp-eyebrow::before {
+  display: none;
+}
+
+.notes-page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.notes-page a:hover {
+  color: var(--lp-mint);
+}
+
+.notes-back {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  color: var(--notes-dim);
+}
+
+.notes-header {
+  margin-bottom: 32px;
+}
+
+.notes-header h1 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 5.5vw, 52px);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.notes-header .lp-lead {
+  max-width: 720px;
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--notes-dim);
+  opacity: 1;
+}
+
+.notes-subscribe,
+.notes-feed-footer {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--notes-dim);
+}
+
+.notes-subscribe a,
+.notes-feed-footer a,
+.notes-back a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 0;
+  color: var(--lp-mint);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notes-subscribe a,
+.notes-feed-footer a {
+  white-space: nowrap;
+}
+
+.notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.notes-card {
+  border: 1px solid var(--lp-line);
+  border-radius: 14px;
+  background: var(--lp-panel);
+  padding: 22px 24px;
+}
+
+.notes-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--notes-dim);
+}
+
+.notes-format {
+  display: inline-block;
+  border: 1px solid color-mix(in oklab, var(--lp-mint) 40%, transparent);
+  border-radius: 9999px;
+  padding: 3px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lp-mint);
+  background: color-mix(in oklab, var(--lp-mint) 10%, transparent);
+}
+
+.notes-format-measurement {
+  border-color: color-mix(in oklab, var(--lp-amber) 40%, transparent);
+  color: var(--lp-amber);
+  background: color-mix(in oklab, var(--lp-amber) 10%, transparent);
+}
+
+.notes-card h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.notes-summary {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--notes-dim);
+  text-wrap: pretty;
+}
+
+.notes-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 13px;
+  color: var(--notes-dim);
+}
+
+.notes-read {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--lp-mint);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notes-page .notes-read {
+  color: var(--lp-mint);
+}
+
+.notes-page .notes-read:hover {
+  color: var(--lp-text);
+}
+
+.notes-section {
+  margin-top: 32px;
+}
+
+.notes-section h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.notes-section p {
+  margin: 0 0 14px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--notes-dim);
+  text-wrap: pretty;
+}
+
+.notes-claims {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.notes-claim-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: var(--lp-panel);
+  padding: 16px 18px 18px;
+}
+
+.notes-check,
+.notes-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding-top: 1px;
+  border-radius: 7px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-panel-2);
+  color: var(--lp-mint);
+  font-size: 13px;
+  line-height: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.notes-claim-body {
+  min-width: 0;
+}
+
+.notes-claim-statement {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--lp-text);
+}
+
+.notes-binding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--notes-dim);
+  overflow-wrap: anywhere;
+}
+
+.notes-binding-kind {
+  display: inline-block;
+  margin-right: 2px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--notes-dim);
+}
+
+.notes-binding a {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.notes-binding code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.notes-page .notes-binding a {
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--lp-mint) 40%, transparent);
+  padding-bottom: 1px;
+}
+
+.notes-page .notes-binding a:hover {
+  border-bottom-color: var(--lp-mint);
+}
+
+.notes-more {
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid var(--lp-line);
+}
+
+.notes-more h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lp-dim);
+}
+
+.notes-more ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notes-more a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 30%, transparent);
+  text-underline-offset: 2px;
+}
+
+.notes-more time {
+  color: var(--notes-dim);
+}
+
+.notes-feed-footer {
+  margin-top: 34px;
+}
+
+@media (max-width: 640px) {
+  .notes-page {
+    padding: 32px 0 56px;
+  }
+  .notes-inner {
+    padding: 0 24px;
+  }
+  .notes-back {
+    margin-bottom: 44px;
+  }
+  .notes-header {
+    margin-bottom: 28px;
+  }
+  .notes-header h1 {
+    line-height: 1.28;
+  }
+  .notes-card {
+    padding: 20px;
+  }
+  .notes-card h2 {
+    font-size: 19px;
+  }
+  .notes-claim-item {
+    padding: 14px 14px 16px;
+  }
+  .notes-card-foot {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .notes-binding {
+    display: block;
+  }
+  .notes-binding-kind {
+    display: block;
+    margin: 0 0 2px;
+  }
+  .notes-read {
+    margin-left: auto;
   }
 }

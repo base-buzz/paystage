@@ -4,8 +4,9 @@
 # workspace. Results are read back by the landing page from the Actions API, so the
 # site shows the real run history rather than a badge we assert.
 #
-# Deliberately read-only: no `contents: write`, no deploys, no publishing. A check
-# that can change what it checks is not a check.
+# Deliberately read-only on the repo: no `contents: write`, no deploys, no publishing.
+# A check that can change what it checks is not a check. The `external-signal` job writes
+# only an incident row (public.incidents or a GitHub issue) when a stranger reaches a surface.
 #
 # #304 asks for the run's JSON as evidence, not just its exit code. This workflow
 # uploads it as an artefact (`conformance-<run_id>`) and stops there. The one-line
@@ -116,7 +117,7 @@ jobs:
         # when anything failed; only the reporting is complete now.
         run: |
           set -uo pipefail
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider"
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider ask"
           failed=""
           for pkg in $PKGS; do
             echo "--- @paystage/$pkg"
@@ -146,6 +147,68 @@ jobs:
         # kit becomes a red job.
         if: steps.conformance.outputs.exit != '0'
         run: exit 1
+
+  external-signal:
+    name: external-signal
+    permissions:
+      contents: read
+      issues: write
+    # #1201: the daily check over the six owned surfaces. Exit 0 is green; exit 2 is `not measured`
+    # (a missing instrument is never read as zero and is reported in the summary); exit 10 is a hit,
+    # which opens or updates one incident issue naming the next lane and turns the job red. The script
+    # itself opens a public.incidents row when SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY are configured.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Daily external-arrival tripwire
+        id: signal
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set +e
+          node scripts/check-external-signal.mjs > external-signal.log 2>&1
+          rc=$?
+          echo "exit=$rc" >> "$GITHUB_OUTPUT"
+          cat external-signal.log
+          {
+            echo "### External-arrival tripwire (#1201)"
+            echo '```'
+            cat external-signal.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Open one incident issue on a signal
+        # exit 11 is a signal whose own incident row failed to open — the issue is then the fallback row,
+        # and "Fail on an external signal or an unexpected error" below still turns the job red.
+        if: steps.signal.outputs.exit == '10' || steps.signal.outputs.exit == '11'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          body_file="$(mktemp)"
+          {
+            echo "The daily external-arrival tripwire found a signal. The report below names the surface, the evidence row, the time and the lane to aim next."
+            echo
+            echo '```'
+            cat external-signal.log
+            echo '```'
+          } > "$body_file"
+          gh label create external-signal --color D93F0B --description "a stranger reached one of the six surfaces" 2>/dev/null || true
+          existing=$(gh issue list --label external-signal --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$body_file"
+          else
+            gh issue create --title "external signal: a stranger reached one of the six surfaces" --label external-signal --body-file "$body_file"
+          fi
+      - name: Fail on an external signal or an unexpected error
+        if: steps.signal.outputs.exit != '0' && steps.signal.outputs.exit != '2'
+        run: |
+          echo "external-signal exit: ${{ steps.signal.outputs.exit }}"
+          exit 1
 
   listings:
     name: listings

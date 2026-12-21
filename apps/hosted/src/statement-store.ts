@@ -54,9 +54,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export const STATEMENT_PAGE_SIZE = 1000;
 
 /** The query the route sends. Exported so a test can pin the contract without a database. */
-export function statementEventsQuery(start: string, end: string, offset: number): string {
+export function statementEventsQuery(
+  start: string,
+  end: string,
+  offset: number,
+  includeBatchFields = true,
+): string {
   return (
     "select=id,ts,decision,amount_usdc::text,pay_to,payer,tx_hash,network" +
+    (includeBatchFields ? ",channel_id,settlement_kind,settlement_statement" : "") +
     "&decision=eq.settled" +
     `&network=eq.${PRODUCTION_NETWORK}` +
     "&order=ts.asc,id.asc" +
@@ -93,6 +99,13 @@ function parseRow(raw: unknown): StatementEvent {
     payer: stringOrNull(raw.payer),
     tx_hash: stringOrNull(raw.tx_hash),
     network: stringOrNull(raw.network),
+    ...(raw.channel_id === undefined ? {} : { channel_id: stringOrNull(raw.channel_id) }),
+    ...(raw.settlement_kind === undefined
+      ? {}
+      : { settlement_kind: stringOrNull(raw.settlement_kind) }),
+    ...(raw.settlement_statement === undefined
+      ? {}
+      : { settlement_statement: stringOrNull(raw.settlement_statement) }),
   };
 }
 
@@ -106,10 +119,21 @@ export function supabaseStatementStore(env: StatementStorageEnv): StatementStore
   return {
     async read(start: string, end: string): Promise<StatementEvent[]> {
       const rows: StatementEvent[] = [];
+      // The batch columns ship with a migration; if it has not been applied yet, PostgREST
+      // answers 400 for the unknown column. Fall back to the original select so an operator who
+      // has not run the migration still gets a statement (without batch channel rows).
+      let includeBatchFields = true;
       for (let offset = 0; ; offset += STATEMENT_PAGE_SIZE) {
-        const res = await fetch(`${endpoint}?${statementEventsQuery(start, end, offset)}`, {
-          headers: headers(key),
-        });
+        let res = await fetch(
+          `${endpoint}?${statementEventsQuery(start, end, offset, includeBatchFields)}`,
+          { headers: headers(key) },
+        );
+        if (res.status === 400 && includeBatchFields) {
+          includeBatchFields = false;
+          res = await fetch(`${endpoint}?${statementEventsQuery(start, end, offset, false)}`, {
+            headers: headers(key),
+          });
+        }
         if (!res.ok) {
           // Status only: a PostgREST body can echo row values, and this route is public.
           throw new Error(`statement event read failed (HTTP ${res.status})`);

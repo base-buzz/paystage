@@ -13,6 +13,10 @@ export interface Bindings {
   /** Per-payer daily cap on the paid path. Generous by design: it stops a runaway agent, not a customer. */
   PAID_QUOTA_DAILY_LIMIT?: string;
   PAID_QUOTA_ENABLED?: string;
+  /** `false` disables the batch-settlement accept; default on (one deposit, cumulative vouchers). */
+  PAYSTAGE_BATCH_SETTLEMENT?: string;
+  /** Optional receiver-authorizer address for batch-settlement channels; defaults to PAYSTAGE_PAYTO. */
+  PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER?: string;
   FACILITATOR_URL?: string;
   CDP_API_KEY_ID?: string;
   CDP_API_KEY_SECRET?: string;
@@ -34,6 +38,19 @@ export interface Bindings {
    * Unset means the pass web service answers 503 rather than accepting an unverifiable token.
    */
   PASS_AUTH_SECRET?: string;
+  /**
+   * #1069: the Pass Type ID certificate and its password, base64 and plain text. Unset = pass
+   * creation answers 503 `pass_creation_not_configured`; the rest of the Worker is unaffected.
+   */
+  APPLE_PASS_CERT_B64?: string;
+  APPLE_PASS_CERT_PASSWORD?: string;
+  /** Where Wallet registers an installed pass; written into `pass.json` beside the per-pass token. */
+  PASS_WEB_SERVICE_URL?: string;
+  /** The ops mail relay that accepts a `.pkpass` attachment. Unset = minting fails closed. */
+  PASS_MAIL_URL?: string;
+  PASS_MAIL_TOKEN?: string;
+  /** Salt for the stored holder-address hash. Unset hashes without a salt, still never storing the address. */
+  PASS_HOLDER_SALT?: string;
   /** MBIE Developer Portal subscription key. Unset = the data route fails closed. */
   MBIE_API_KEY?: string;
   /** The data product's release gate: only the exact string "true" opens the paid surface. */
