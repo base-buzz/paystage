@@ -1503,6 +1503,8 @@ const EXCLUDED: Record<string, string> = {
   "market-demand.ts": "per-day demand rows and coverage percentages; no aggregate population count",
   "market-organic.ts": "formats income values in an organic-traffic note, not a count",
   "market-series.ts": "per-day series metrics and concentration shares; the transaction count it feeds is registered under market-chain-split.ts",
+  "market-income-scope.ts":
+    "formats the provider report's own 7-day income count and the per-chain split beside it (Base 138 / $16,988 of 1,644 / $146,430, R730); the population is one host's payee set, not a market-wide count, and the Base-chain transfers are already registered under market-chain-split.ts",
   "network-coverage.ts": "formats USD value per chain, not a count of a population",
   "observatory-freshness.ts": "formats day counts in freshness labels, not a market population count",
   "sift-costs.ts": "formats storage/byte limits and percentages for the sift dashboard, not a published market count",

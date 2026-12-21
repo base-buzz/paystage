@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+import { IncomeScopePanel } from "@/components/IncomeScopePanel";
 
 import {
   INCOME_REPEAT_WARNING,
@@ -134,6 +135,13 @@ export default function PayeeMarketPage() {
         reproduced from the USDC transfers it describes (R169, 2026-12-06). The ranking below is still a fair comparison —
         one measure applied to every payee — but a dollar figure here is not money that settled.
       </p>
+
+      {/*
+        #1801 / R730: the income field is one count per payout address, summed over every chain the
+        address is published on. A multi-chain host's figure is across the shared payee set, not Base,
+        and the per-chain split is printed where it was measured.
+      */}
+      <IncomeScopePanel />
 
       {/*
         * #1557 / R452: the outside-cohort split from the later captures (sweep 2026-12-14, volume
