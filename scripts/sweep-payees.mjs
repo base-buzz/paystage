@@ -271,7 +271,7 @@ if (CHECK) {
   }
   console.log(
     `payee-sweep: in step — ${derived.distinctPayees} distinct payees from ${derived.distinctPayeeStrings} raw payee strings ` +
-      `(${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero address) across ${derived.hostsWithPayTo} hosts with a payTo, ` +
+      `(${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero address, ${derived.programOrMintStrings} Solana program/mint) across ${derived.hostsWithPayTo} hosts with a payTo, ` +
       `from a ${derived.hostsSwept}-host ${artefact.population.sampled ? "sample" : "sweep"}; ${derived.noAddress} no address; ` +
       `sweep date ${artefact.sweepDate}` + (artefact.reprobe ? `; re-probed ${artefact.reprobe.rowsProbed} no-status rows on ${artefact.reprobe.on} (${artefact.reprobe.answered} answered)` : ""),
   );
@@ -292,7 +292,16 @@ if (RECOUNT) {
   const noAnswerOn = artefact.reprobe?.on ?? artefact.sweepDate;
   const summary = { ...derivePayeeSummary(rows), noAnswerOn, noAnswerLabel: `no answer on ${noAnswerOn}` };
   if (summary.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
-  const method = String(artefact.method ?? "");
+  /**
+   * The count method is one statement, so a recount replaces an older copy of it rather than
+   * appending a second one: the artefact's own `payeeCountMethod` is the copy to drop.
+   */
+  const previousMethod = String(artefact.payeeCountMethod ?? "");
+  const method = String(artefact.method ?? "")
+    .split(previousMethod)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
   const payload = {
     ...artefact,
     method: method.includes(PAYEE_COUNT_METHOD) ? method : `${method} ${PAYEE_COUNT_METHOD}`.trim(),
@@ -313,7 +322,7 @@ if (RECOUNT) {
   });
   console.log(
     `payee-sweep: recounted offline from the committed rows — ${summary.distinctPayeeStrings} raw payee strings → ` +
-      `${summary.distinctPayees} distinct payees (${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address); ` +
+      `${summary.distinctPayees} distinct payees (${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address, ${summary.programOrMintStrings} Solana program/mint); ` +
       `the network probe was not re-run`,
   );
   process.exit(0);
@@ -419,7 +428,7 @@ if (derived.closes !== true) fail(1, "payee-sweep: payee hosts + no-address host
 
 const headline =
   `payee-sweep: ${derived.hostsSwept} hosts swept · ${derived.distinctPayees} distinct payees (${derived.distinctPayeeStrings} raw strings, ` +
-  `${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero) · ` +
+  `${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero, ${derived.programOrMintStrings} program/mint) · ` +
   `${derived.hostsWithPayTo} hosts with a payTo (${derived.hostsPerPayee} hosts/payee) · ` +
   `${derived.noAddress} no address (${Object.entries(derived.noAddressCause).map(([cause, count]) => `${count} ${cause === "no_answer" ? `no answer on ${payload.summary.noAnswerOn}` : cause}`).join(" · ") || "none"}) · ` +
   `${payload.population.sampled ? `SAMPLE ${rows.length}/${targets.length}` : "full sweep"} · ${payload.sweepDate}`;

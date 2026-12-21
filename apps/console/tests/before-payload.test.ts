@@ -215,25 +215,31 @@ describe("the four 2026-12-17 findings are added with their caveats", () => {
     expect(html.toLowerCase()).not.toContain("1/60");
   });
 
-  it("states the facilitator share swings as dated snapshots and our attribution as 100% unattributed", () => {
+  it("states the facilitator share swings as dated snapshots and our tx-sender join split", () => {
     expect(facilitators.reports.nov2026.fluxaPct).toBe(54);
     expect(facilitators.reports.nov2026.coinbasePct).toBe(37);
     expect(facilitators.reports.dec2026.coinbasePct).toBe(78);
     expect(facilitators.reports.dec2026.fluxaPct).toBe(16);
     expect(facilitators.live.coinbase.sharePct).toBe(70.6);
     expect(facilitators.live.fluxa.sharePct).toBe(24.6);
-    expect(facilitators.ourAttribution.unattributedPct).toBe(100);
-    expect(facilitators.ourAttribution.attributedTransfers7d).toBe(0);
+    expect(facilitators.ourAttribution.attributedPct).toBe(98.5);
+    expect(facilitators.ourAttribution.attributedTransfers7d).toBe(214589);
+    expect(facilitators.ourAttribution.selfSettledTransfers7d).toBe(868);
+    expect(facilitators.ourAttribution.unattributedTransfers7d).toBe(2348);
+    expect(facilitators.ourAttribution.operators[0]).toMatchObject({ operator: "Coinbase", transfers7d: 205935 });
+    expect(facilitators.ourAttribution.operators.find((row) => row.operator === "FluxA")).toMatchObject({ transfers7d: 0 });
     expect(attribute(html, "data-facilitators-nov")).toBe("54:37");
     expect(attribute(html, "data-facilitators-dec")).toBe("78:16");
     expect(attribute(html, "data-facilitators-live")).toBe("70.6:24.6");
-    expect(attribute(html, "data-facilitators-ours")).toBe("100");
+    expect(attribute(html, "data-facilitators-ours")).toBe("98.5");
     expect(html).toContain("54% / 37%");
     expect(html).toContain("78% / 16%");
     expect(html).toContain("70.6% / 24.6%");
-    expect(html).toContain("100% unattributed");
-    expect(html).toContain("348,895");
-    expect(html).toContain("$22,400.61");
+    expect(html).toContain("98.5%");
+    expect(html).toContain("217,805");
+    expect(html).toContain("$15,292.26");
+    expect(html).toContain("does not reproduce x402stats");
+    expect(html).toContain("single-source citation");
     expect(html).toContain("not a direction");
     expect(html).toContain("not a trend");
     expect(html.toLowerCase()).not.toContain("fluxa took over");
@@ -337,13 +343,15 @@ describe("the guard refuses a record that would misreport the position", () => {
     expect(problems).toMatch(/not on the same day/);
   });
 
-  it("refuses a facilitator attribution that claims to confirm the split or omits no-trend", () => {
+  it("refuses a facilitator attribution whose buckets do not add up or omits no-trend and single-source", () => {
     const record = doctored();
     record.facilitators.ourAttribution.attributedTransfers7d = 0;
     record.facilitators.ourAttribution.unattributedPct = 99;
     record.facilitators.note = "Facilitator shares only.";
     const problems = beforePayloadProblems(record).join(" ");
-    expect(problems).toMatch(/not 100% unattributed/);
-    expect(problems).toMatch(/no-trend and 100% unattributed/);
+    expect(problems).toMatch(/claims no attributed transfers/);
+    expect(problems).toMatch(/buckets do not add up/);
+    expect(problems).toMatch(/shares add to/);
+    expect(problems).toMatch(/no-trend and single-source/);
   });
 });
