@@ -83,6 +83,26 @@ export function discoveryUnitsSentence(summary: DiscoveryIndexSummary = DISCOVER
   return summary.units;
 }
 
+/**
+ * The index scale beside a host count (#1284). The host count is one unit, not the population of x402:
+ * the two indexes report resources (endpoints), and a resource count is not a host count. Both totals,
+ * their fetch date and their URLs stay in this sentence so the comparison is readable where the host
+ * count is, not only in the discovery panel.
+ */
+export function discoveryIndexScaleSentence(
+  hostnames: number,
+  summary: DiscoveryIndexSummary = DISCOVERY_INDEX,
+): string {
+  const [cdp, circle] = discoveryIndexRows(summary);
+  return (
+    `Our count is ${formatDiscoveryCount(hostnames)} hostnames — one unit of three, not the population of x402: ` +
+    `the ${cdp.name} discovery index reported ${formatDiscoveryCount(cdp.reportedTotal)} resources and the ` +
+    `${circle.name} discovery index reported ${formatDiscoveryCount(circle.reportedTotal)} resources, both fetched ` +
+    `${summary.at} (${cdp.url}; ${circle.url}). Resources (endpoints), hostnames (providers) and payees (addresses) ` +
+    `are three units, not a contradiction, and they are never summed into one market-size number.`
+  );
+}
+
 /** A short overlap sentence for one index: the two census joins, never a combined percentage. */
 export function discoveryOverlapSentence(row: DiscoveryIndexRow): string {
   return (

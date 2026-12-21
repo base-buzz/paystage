@@ -35,8 +35,18 @@ describe("normaliseChannel", () => {
 });
 
 describe("channelFromUrl", () => {
-  it("reads ?from=", () => {
+  it("reads ?channel=, the canonical parameter (#1152)", () => {
+    expect(channelFromUrl("https://api.paystage.xyz/v1/evaluate_mcp_payment?channel=Glama")).toBe("glama");
+    expect(channelFromUrl("https://api.paystage.xyz/mcp?channel=glama")).toBe("glama");
+  });
+
+  it("still reads the legacy ?from= spelling so published links keep attributing", () => {
     expect(channelFromUrl("https://api.paystage.xyz/v1/evaluate_mcp_payment?from=Glama")).toBe("glama");
+  });
+
+  it("prefers ?channel= over ?from= and falls back when the first is invalid", () => {
+    expect(channelFromUrl("https://api.paystage.xyz/?from=mcp.so&channel=glama")).toBe("glama");
+    expect(channelFromUrl("https://api.paystage.xyz/?channel=bad%21&from=glama")).toBe("glama");
   });
 
   it("returns null when the parameter is absent", () => {
@@ -48,8 +58,9 @@ describe("channelFromUrl", () => {
     expect(channelFromUrl(`https://api.paystage.xyz/?from=${"a".repeat(33)}`)).toBeNull();
   });
 
-  it("uses the first from when the parameter repeats", () => {
+  it("uses the first value when the parameter repeats", () => {
     expect(channelFromUrl("https://api.paystage.xyz/?from=glama&from=mcp.so")).toBe("glama");
+    expect(channelFromUrl("https://api.paystage.xyz/?channel=glama&channel=mcp.so")).toBe("glama");
   });
 
   it("returns null instead of throwing on an unparseable URL", () => {
@@ -99,7 +110,7 @@ function channelApp() {
 describe("channelMiddleware", () => {
   it("stores the first touch and returns it on later requests from the same session", async () => {
     const app = channelApp();
-    const first = await app.request("http://localhost/?from=Glama");
+    const first = await app.request("http://localhost/?channel=Glama");
     expect(await first.json()).toEqual({ channel: "glama" });
     const setCookie = first.headers.get("set-cookie") ?? "";
     expect(setCookie).toContain(`${CHANNEL_COOKIE}=glama`);
@@ -121,7 +132,7 @@ describe("channelMiddleware", () => {
 
   it("stores null for an absent or invalid parameter and sets no cookie", async () => {
     const app = channelApp();
-    for (const url of ["http://localhost/", "http://localhost/?from=glama%21"]) {
+    for (const url of ["http://localhost/", "http://localhost/?from=glama%21", "http://localhost/?channel=glama%21"]) {
       const res = await app.request(url);
       expect(await res.json()).toEqual({ channel: null });
       expect(res.headers.get("set-cookie")).toBeNull();
