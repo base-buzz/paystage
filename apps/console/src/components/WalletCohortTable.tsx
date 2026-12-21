@@ -53,15 +53,15 @@ function CohortCount({
 function ProvenanceCells({ population, source }: { population: number; source: RepeatSource }) {
   return (
     <>
-      <td className="py-2 pr-4 align-top" data-wallet-cohort-measured>
+      <td className="py-2 pr-4 align-top tabular-nums leading-snug" data-wallet-cohort-measured>
         {formatCount(population)}
       </td>
-      <td className="py-2 pr-4 align-top text-xs text-ink/60" data-wallet-cohort-population-text>
+      <td className="py-2 pr-4 align-top text-xs leading-snug text-ink/60" data-wallet-cohort-population-text>
         {formatCount(population)} paying wallets
       </td>
-      <td className="py-2 align-top text-xs text-ink/60" data-wallet-cohort-capture-date-text>
+      <td className="py-2 align-top text-xs leading-snug text-ink/60" data-wallet-cohort-capture-date-text>
         {source.captureDate}
-        <span className="mt-0.5 block text-[11px] text-ink/45">{source.windowLabel} sample</span>
+        <span className="mt-0.5 block text-[11px] leading-snug text-ink/45">{source.windowLabel} sample</span>
       </td>
     </>
   );
@@ -71,7 +71,9 @@ export function WalletCohortTable({ rows, scope }: { rows: readonly RepeatSeller
   assertWalletCohortTraceable(rows);
   const totals = walletCohortTotals(rows);
   if (totals === null) return null;
-  const measured = rows.filter((row) => row.status === "measured" && row.source !== null);
+  // A measured seller with no paying wallet has no cohort to show: its row stays in the repeat
+  // panel above (as a measured zero), and the totals row divides only wallets that exist.
+  const measured = rows.filter((row) => row.status === "measured" && row.source !== null && (row.distinctPayers ?? 0) > 0);
 
   return (
     <section
@@ -133,7 +135,7 @@ export function WalletCohortTable({ rows, scope }: { rows: readonly RepeatSeller
                   data-wallet-cohort-capture-date={source.captureDate}
                 >
                   <td className="py-2 pr-4 align-top">
-                    <strong>{row.seller}</strong>
+                    <strong>{row.seller}</strong>{" "}
                     <span className="mt-0.5 block text-[11px] text-ink/45">
                       {formatCount(row.transfers as number)} transfers in the sample
                       {row.highRepeatWallets !== null && row.highRepeatWallets > 0

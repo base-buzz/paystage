@@ -9,10 +9,13 @@ import {
   assertRepeatTraceable,
   formatRepeatShare,
   repeatSummary,
+  payerMixReading,
   type RepeatSellerRow,
 } from "@/lib/market-repeat-payers";
 import { formatCount, shortAddress } from "@/lib/market-payees";
+import { formatPerPayer } from "@/lib/market-repeat-payers";
 import { WalletCohortTable } from "@/components/WalletCohortTable";
+import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 
 /**
  * #970 — per-seller repeat vs one-off paying wallets.
@@ -61,8 +64,16 @@ export function RepeatPayerPanel({
         <strong data-repeat-capture-date>{REPEAT_SOURCE.captureDate}</strong>, window{" "}
         <strong>{REPEAT_SOURCE.windowLabel}</strong> ({REPEAT_SOURCE.windowFromIso.slice(0, 16).replace("T", " ")}Z to{" "}
         {REPEAT_SOURCE.windowToIso.slice(0, 16).replace("T", " ")}Z), sha256{" "}
-        <span className="font-mono">{REPEAT_SOURCE.captureSha256}</span>. A wallet with two or more transfers to the
+        <span className="font-mono">{REPEAT_SOURCE.captureSha256}</span> (the ranking snapshot&apos;s sha, the input the app list was taken from). A wallet with two or more transfers to the
         seller is repeat; exactly one is one-off. Wallets are not buyers.
+      </p>
+
+      <p className="mt-2 max-w-4xl text-xs leading-relaxed text-ink/55" data-repeat-chain-gaps>
+        Chains this sample did not measure:{" "}
+        <strong>{PAYER_CONCENTRATION.sample.notMeasuredChains.length === 0 ? "none" : PAYER_CONCENTRATION.sample.notMeasuredChains.length}</strong>
+        {PAYER_CONCENTRATION.sample.notMeasuredChains.length === 0
+          ? "."
+          : ` (${PAYER_CONCENTRATION.sample.notMeasuredChains.join(", ")}) — a seller that settles there is counted on the chains measured above only, so its wallet count is a floor, not a total.`}
       </p>
 
       {measured.length === 0 ? (
@@ -71,13 +82,14 @@ export function RepeatPayerPanel({
           {NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}.
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <>
+        <p className="mt-4 max-w-4xl text-xs leading-relaxed text-ink/50">
+          Every measured seller in {scope}, one row per payout address. A wallet that paid the seller twice or more
+          inside the capture window is repeat, exactly once is one-off. The wallet counts are the sample&apos;s, not
+          the seller&apos;s 7-day count. On a narrow screen the table scrolls sideways; no figure is hidden.
+        </p>
+        <div className="mt-2 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
-            <caption className="pb-3 text-left text-xs text-ink/50">
-              Every measured seller in {scope}, one row per payout address. A wallet that paid the seller twice or more
-              inside the capture window is repeat, exactly once is one-off. The wallet counts are the
-              sample&apos;s, not the seller&apos;s 7-day count.
-            </caption>
             <thead>
               <tr className="text-left text-ink/50">
                 <th className="py-2 pr-4 font-normal">seller</th>
@@ -85,7 +97,10 @@ export function RepeatPayerPanel({
                 <th className="py-2 pr-4 font-normal">paying wallets</th>
                 <th className="py-2 pr-4 font-normal">repeat wallets</th>
                 <th className="py-2 pr-4 font-normal">one-off wallets</th>
-                <th className="py-2 pr-4 font-normal">repeat wallet share</th>
+                <th className="py-2 pr-4 font-normal">one-off share</th>
+                <th className="py-2 pr-4 font-normal">transfers per payer</th>
+                <th className="py-2 pr-4 font-normal">top-payer share</th>
+                <th className="hidden py-2 pr-4 font-normal sm:table-cell">top-10 share</th>
                 <th className="py-2 font-normal">source · capture</th>
               </tr>
             </thead>
@@ -106,9 +121,21 @@ export function RepeatPayerPanel({
                       {row.hosts.length > 1 ? (
                         <span className="ml-1 text-xs text-ink/50">({row.hosts.length} hostnames, one address)</span>
                       ) : null}
+                      {isMeasured ? (
+                        <span className="mt-0.5 block max-w-xs text-[11px] leading-snug text-ink/50" data-repeat-reading>
+                          {payerMixReading(row)}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="py-2 pr-4 font-mono text-xs" title={row.payoutAddress ?? undefined}>
-                      {row.payoutAddress ? shortAddress(row.payoutAddress) : <span className="text-ink/50">no address</span>}
+                      {row.payoutAddress ? (
+                        <>
+                          <span className="hidden break-all xl:inline">{row.payoutAddress}</span>
+                          <span className="xl:hidden">{shortAddress(row.payoutAddress)}</span>
+                        </>
+                      ) : (
+                        <span className="text-ink/50">no address</span>
+                      )}
                     </td>
                     {isMeasured ? (
                       <>
@@ -121,15 +148,24 @@ export function RepeatPayerPanel({
                         <td className="py-2 pr-4" data-repeat-figure="one-off-wallets">
                           {formatCount(row.oneOffWallets as number)}
                         </td>
-                        <td className="py-2 pr-4" data-repeat-figure="repeat-share">
-                          {formatRepeatShare(row.repeatWalletShare)}
+                        <td className="py-2 pr-4" data-repeat-figure="one-off-share">
+                          {formatRepeatShare(row.distinctPayers ? (row.oneOffWallets as number) / (row.distinctPayers as number) : null)}
+                        </td>
+                        <td className="py-2 pr-4" data-repeat-figure="transfers-per-payer">
+                          {formatPerPayer(row.transfersPerPayer)}
+                        </td>
+                        <td className="py-2 pr-4" data-repeat-figure="top-payer-share">
+                          {formatRepeatShare(row.topPayerShare)}
+                        </td>
+                        <td className="hidden py-2 pr-4 sm:table-cell" data-repeat-figure="top-ten-share">
+                          {formatRepeatShare(row.topTenShare)}
                         </td>
                         <td className="py-2 text-xs text-ink/55" data-repeat-source-cell>
                           {row.source?.captureDate} · {row.source?.windowLabel} sample
                         </td>
                       </>
                     ) : (
-                      <td className="py-2 pr-4 text-xs text-ink/60" colSpan={5} data-repeat-not-measurable-cell>
+                      <td className="py-2 pr-4 text-xs text-ink/60" colSpan={9} data-repeat-not-measurable-cell>
                         <strong>{NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}</strong> — {row.reason ?? NOT_MEASURABLE_REASON}{" "}
                         Missing field: <code className="font-mono">{row.missingFields.join(", ") || MISSING_PAYER_FIELD}</code>.
                       </td>
@@ -140,6 +176,7 @@ export function RepeatPayerPanel({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* #971: the same measured rows as a one-off / repeat / high-repeat cohort table with a totals row. */}

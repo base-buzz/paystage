@@ -60,7 +60,10 @@ function fabricatedRow(overrides: Partial<RepeatSellerRow> = {}): RepeatSellerRo
     oneOffWallets: 3,
     highRepeatWallets: 4,
     repeatWalletShare: 0.7,
+    topPayerShare: 0.5,
+    topTenShare: 0.9,
     transfers: 42,
+    transfersPerPayer: 4.2,
     source: repeatSource(),
     missingFields: [],
     reason: null,
@@ -128,7 +131,9 @@ describe("#970 the market page classifies repeat vs one-off only where payer ide
       expect(row.repeatWallets).toBe(counts.filter((count) => count >= 2).length);
       expect(row.oneOffWallets).toBe(counts.filter((count) => count === 1).length);
       expect(row.transfers).toBe(counts.reduce((sum, count) => sum + count, 0));
-      expect(formatRepeatShare(row.repeatWalletShare)).toBe(`${(((row.repeatWallets as number) / counts.length) * 100).toFixed(1)}%`);
+      expect(formatRepeatShare(row.repeatWalletShare)).toBe(
+        counts.length === 0 ? NOT_MEASURABLE_FROM_COMMITTED_CAPTURES : `${(((row.repeatWallets as number) / counts.length) * 100).toFixed(1)}%`,
+      );
     }
     expect(repeatSummary(rows)).toContain("paying wallets are repeat");
   });
@@ -195,7 +200,10 @@ describe("#970 the guard is red when a figure has no source", () => {
       oneOffWallets: null,
       highRepeatWallets: null,
       repeatWalletShare: null,
+      topPayerShare: null,
+      topTenShare: null,
       transfers: null,
+      transfersPerPayer: null,
       source: null,
       missingFields: [],
     });

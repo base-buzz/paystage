@@ -361,7 +361,7 @@ for (const seller of candidates) {
       status: "not measured",
       reason: "not measured — no payout address in committed source",
       perChain: [],
-      payers: null,
+      payers6h: null,
       ...concentrationOf(null),
     });
     continue;

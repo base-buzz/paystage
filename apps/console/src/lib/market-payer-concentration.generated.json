@@ -1,6 +1,6 @@
 {
   "schema": "paystage-market-payer-concentration/v1",
-  "generatedAt": "2026-12-05T10:03:30.363Z",
+  "generatedAt": "2026-12-21T09:11:47.556Z",
   "capture": {
     "at": "2026-12-05",
     "file": "docs/state/market-snapshots/2026-12-05-041c1ec16198a169.json.gz",
@@ -10,8 +10,8 @@
   "window": {
     "label": "6 hours",
     "seconds": 21600,
-    "fromIso": "2026-12-05T04:03:30.363Z",
-    "toIso": "2026-12-05T10:03:30.363Z",
+    "fromIso": "2026-12-21T03:11:47.556Z",
+    "toIso": "2026-12-21T09:11:47.556Z",
     "note": "A standalone eth_getLogs sample over the top apps by income; it is not a week and it is not x402 revenue."
   },
   "method": {
@@ -19,10 +19,6 @@
     "unit": "transfers per payer address; a payer is a wallet, not a buyer",
     "addressSource": "apps/console/src/lib/market-chain-split-addresses.json (402 probes dated 2026-12-01 and 2026-12-02)",
     "chains": {
-      "eip155:137": {
-        "name": "Polygon PoS",
-        "rpc": "https://polygon-bor-rpc.publicnode.com"
-      },
       "eip155:42161": {
         "name": "Arbitrum One",
         "rpc": "https://arb1.arbitrum.io/rpc"
@@ -30,6 +26,10 @@
       "eip155:8453": {
         "name": "Base",
         "rpc": "https://base-rpc.publicnode.com"
+      },
+      "eip155:137": {
+        "name": "Polygon PoS",
+        "rpc": "https://polygon-bor-rpc.publicnode.com"
       }
     }
   },
@@ -39,27 +39,15 @@
   },
   "sizing": [
     {
-      "chain": "eip155:137",
-      "chainName": "Polygon PoS",
-      "rpc": "https://polygon-bor-rpc.publicnode.com",
-      "blockSeconds": 1.5,
-      "blocksRequested": 14400,
-      "maxRangeBlocks": 10000,
-      "chosenBlocks": 14400,
-      "chosenWindowSeconds": 21600,
-      "chunks": 2,
-      "reason": null
-    },
-    {
       "chain": "eip155:42161",
       "chainName": "Arbitrum One",
       "rpc": "https://arb1.arbitrum.io/rpc",
-      "blockSeconds": 0.252,
-      "blocksRequested": 85715,
+      "blockSeconds": 0.278,
+      "blocksRequested": 77698,
       "maxRangeBlocks": 10000,
-      "chosenBlocks": 85715,
+      "chosenBlocks": 77698,
       "chosenWindowSeconds": 21600,
-      "chunks": 9,
+      "chunks": 8,
       "reason": null
     },
     {
@@ -73,20 +61,33 @@
       "chosenWindowSeconds": 21600,
       "chunks": 11,
       "reason": null
+    },
+    {
+      "chain": "eip155:137",
+      "chainName": "Polygon PoS",
+      "rpc": "https://polygon-bor-rpc.publicnode.com",
+      "blockSeconds": 1.5,
+      "blocksRequested": 14400,
+      "maxRangeBlocks": 10000,
+      "chosenBlocks": 14400,
+      "chosenWindowSeconds": 21600,
+      "chunks": 2,
+      "reason": null
     }
   ],
   "sample": {
     "requestedApps": 10,
-    "measuredApps": 6,
-    "notMeasuredApps": 4,
-    "distinctPayers": 681,
-    "transfers6h": 65689,
+    "measuredApps": 10,
+    "notMeasuredApps": 0,
+    "distinctPayers": 407,
+    "transfers6h": 51950,
     "measuredChains": [
       "eip155:137",
       "eip155:42161",
       "eip155:8453"
     ],
     "notMeasuredChains": [
+      "eip155:137",
       "lnbtc:000000000019d6689c085ae165831e93",
       "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
     ]
@@ -100,15 +101,76 @@
         "next.moonbeam.network"
       ],
       "income7dUsd": 153260.175052,
-      "payoutAddress": null,
-      "status": "not measured",
-      "reason": "not measured — no payout address in committed source",
-      "perChain": [],
-      "payers6h": null,
-      "distinctPayers": null,
-      "topPayerShare": null,
-      "topTenShare": null,
-      "transfers6h": null,
+      "payoutAddress": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b",
+      "status": "measured",
+      "reason": null,
+      "perChain": [
+        {
+          "chain": "eip155:137",
+          "chainName": "Polygon PoS",
+          "address": null,
+          "asset": null,
+          "status": "not measured",
+          "transfers6h": null,
+          "valueAtomic": null,
+          "valueUsd": null,
+          "reason": "not measured — no payout address in committed source"
+        },
+        {
+          "chain": "eip155:42161",
+          "chainName": "Arbitrum One",
+          "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "status": "measured",
+          "transfers6h": 0,
+          "valueAtomic": "0",
+          "valueUsd": 0,
+          "reason": null
+        },
+        {
+          "chain": "eip155:8453",
+          "chainName": "Base",
+          "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "status": "measured",
+          "transfers6h": 1,
+          "valueAtomic": "1000",
+          "valueUsd": 0.001,
+          "reason": null
+        },
+        {
+          "chain": "lnbtc:000000000019d6689c085ae165831e93",
+          "chainName": "lnbtc:000000000019d6689c085ae165831e93",
+          "address": null,
+          "asset": null,
+          "status": "not measured",
+          "transfers6h": null,
+          "valueAtomic": null,
+          "valueUsd": null,
+          "reason": "not measured — no public counter for Lightning payments to a node"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "chainName": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "status": "not measured",
+          "transfers6h": null,
+          "valueAtomic": null,
+          "valueUsd": null,
+          "reason": "not measured — non-EVM chain, no eth_getLogs endpoint"
+        }
+      ],
+      "payers6h": {
+        "0xc507d39678309b2389744526a7cd86e236c6c750": {
+          "transfers6h": 1,
+          "valueAtomic": "1000"
+        }
+      },
+      "distinctPayers": 1,
+      "topPayerShare": 1,
+      "topTenShare": 1,
+      "transfers6h": 1,
       "valueUsd": null
     },
     {
@@ -130,8 +192,8 @@
           "asset": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
           "status": "measured",
           "transfers6h": 18,
-          "valueAtomic": "1942492818",
-          "valueUsd": 1942.492818,
+          "valueAtomic": "1465360284",
+          "valueUsd": 1465.360284,
           "reason": null
         },
         {
@@ -140,9 +202,9 @@
           "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
           "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
           "status": "measured",
-          "transfers6h": 33,
-          "valueAtomic": "8386537417",
-          "valueUsd": 8386.537417,
+          "transfers6h": 11,
+          "valueAtomic": "1811050000",
+          "valueUsd": 1811.05,
           "reason": null
         },
         {
@@ -151,9 +213,9 @@
           "address": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "status": "measured",
-          "transfers6h": 60,
-          "valueAtomic": "3532362973",
-          "valueUsd": 3532.362973,
+          "transfers6h": 29,
+          "valueAtomic": "1578515298",
+          "valueUsd": 1578.515298,
           "reason": null
         },
         {
@@ -181,390 +243,222 @@
       ],
       "payers6h": {
         "0x99aa5026dd550460818680a4851b0b9917d92c72": {
-          "transfers6h": 9,
-          "valueAtomic": "271599000"
-        },
-        "0x3dc5f81c30187d920d37b7e26e3cd96fade0d23b": {
-          "transfers6h": 3,
-          "valueAtomic": "12610000"
-        },
-        "0x4ff3aea8a88fab11b07903c485136617bc370b97": {
-          "transfers6h": 3,
-          "valueAtomic": "6170000"
+          "transfers6h": 4,
+          "valueAtomic": "106894000"
         },
         "0x3cb5b250e81af6a47983c39d7df8834bb810daec": {
           "transfers6h": 2,
           "valueAtomic": "60"
         },
-        "0x5f64022f18778fda1e85ede1ddd313258d535a73": {
+        "0x9d42eba8868cfd38a50ba615ee0cf903f1bbece9": {
           "transfers6h": 2,
           "valueAtomic": "4000"
         },
-        "0x65bcfaaf88d7e666c873379bf8049707cf80e234": {
-          "transfers6h": 2,
-          "valueAtomic": "4210000"
-        },
-        "0xc5e45a39bb2b1bf205a9b190c521f821bd6c1ddd": {
-          "transfers6h": 2,
-          "valueAtomic": "1360000"
-        },
-        "0x01f162d0cae2c810916eca0c683d8ec4c91ca7fa": {
+        "0x04dabe6d0b94e95ce03616cf143f6650988bb9b8": {
           "transfers6h": 1,
-          "valueAtomic": "25530000"
+          "valueAtomic": "24963997"
         },
-        "0x0934e171ca1fb535f3b9f2ee2966eb14f8135015": {
+        "0x07e2137043da76bfc067fdd8886c16e0dfd369e1": {
           "transfers6h": 1,
-          "valueAtomic": "5710000"
+          "valueAtomic": "106750000"
         },
-        "0x093e8f374e3d9c6abafa2ceab9a3635f2fd3ab99": {
+        "0x0823edd712e71cb44af956794c806a544cc1f78f": {
           "transfers6h": 1,
-          "valueAtomic": "169540000"
+          "valueAtomic": "11260000"
         },
-        "0x0a2e644ed09127f03caa8258decb749af231c8ad": {
+        "0x093dc687f423947f41ae01f8e22108353d02ae52": {
           "transfers6h": 1,
-          "valueAtomic": "67820000"
+          "valueAtomic": "3000000"
         },
-        "0x0abd2071b1014685aa73d7390751525cf0ce34f7": {
+        "0x14fb5aae659303559df3a0c19643595e18fa4e09": {
           "transfers6h": 1,
-          "valueAtomic": "2480000"
+          "valueAtomic": "102000000"
         },
-        "0x0e10187ebd76458910af8e1d3ae8aa773a2ebf17": {
+        "0x153ad1a7edef8cd683cf07579d8d8cfd63887387": {
           "transfers6h": 1,
-          "valueAtomic": "5075"
+          "valueAtomic": "42740000"
         },
-        "0x11e8d09f87adacc7748f7a2d3fc6358e142ffd0d": {
+        "0x154c87bb94e59be650dc687825107e5825454961": {
           "transfers6h": 1,
-          "valueAtomic": "360000"
+          "valueAtomic": "132030000"
         },
-        "0x131ef0ab0b96e4216743ed38cabf1adaf4fc75f9": {
+        "0x19d46b2e74485eeb1616cc698b3a062125af469c": {
           "transfers6h": 1,
-          "valueAtomic": "27080000"
+          "valueAtomic": "48200000"
         },
-        "0x1464013463a9021e4fdec4b66dddd280f63bfcfb": {
+        "0x1ee90bc3d5e69412d2bd7752bfc1f545f3ac20cf": {
           "transfers6h": 1,
-          "valueAtomic": "55920000"
+          "valueAtomic": "28800000"
         },
-        "0x18634538ca789c20a1c853fa9560710adc603fe3": {
+        "0x1f549804262d11c84e387297bdf0088d170166d2": {
           "transfers6h": 1,
-          "valueAtomic": "56840000"
+          "valueAtomic": "4364960"
         },
-        "0x1b72856fa74ff94fc624b7299097ef7669b93103": {
+        "0x2587ff668c82876e387bfae0176d602ce28ba29b": {
           "transfers6h": 1,
-          "valueAtomic": "51100000"
+          "valueAtomic": "327530000"
         },
-        "0x23c001dcd06aa29d5de2e8ea95407c42364e94b5": {
+        "0x297ffd780b6a7483e3c847fd4436f2f8a379f4f2": {
           "transfers6h": 1,
-          "valueAtomic": "10120000"
+          "valueAtomic": "25000000"
         },
-        "0x25019d706ee8e715edb6eb7265f6f02101de110e": {
-          "transfers6h": 1,
-          "valueAtomic": "108310000"
-        },
-        "0x35a0a8473053c0411937f6c38f23f219961af5e8": {
-          "transfers6h": 1,
-          "valueAtomic": "22740000"
-        },
-        "0x371be7f5b0597751c86e85eb42f9cd058b309480": {
-          "transfers6h": 1,
-          "valueAtomic": "318950000"
-        },
-        "0x3abfd4072e1757878a3bcbdd7aab9262a0661ee6": {
-          "transfers6h": 1,
-          "valueAtomic": "500000000"
-        },
-        "0x3d0385c385d829907fa8ddde4eb6d960d9a9f3db": {
-          "transfers6h": 1,
-          "valueAtomic": "61510000"
-        },
-        "0x3e08222a2ddaa813e0e17b2af6b48fffc7b61a7e": {
-          "transfers6h": 1,
-          "valueAtomic": "111580000"
-        },
-        "0x416523995a4608037e16ba31e1942dfefda2f878": {
-          "transfers6h": 1,
-          "valueAtomic": "5028"
-        },
-        "0x4205834cc8403d1787b8b72b4612d854efe25118": {
-          "transfers6h": 1,
-          "valueAtomic": "1010000000"
-        },
-        "0x43eaa72d59a35609d2aa82e38bf0fd330aabe86d": {
-          "transfers6h": 1,
-          "valueAtomic": "100000000"
-        },
-        "0x44a1a1eee48718a995b1634b8dc8bcd0b2c6ea2e": {
-          "transfers6h": 1,
-          "valueAtomic": "5810000"
-        },
-        "0x4619c818c31ef65ebbbaffeeb11310a1730bc537": {
-          "transfers6h": 1,
-          "valueAtomic": "5690000"
-        },
-        "0x4bedfeb1c9f68c3f31fa0e23e14a06a8b1582e85": {
-          "transfers6h": 1,
-          "valueAtomic": "110470000"
-        },
-        "0x4f9ed5b4c3aa53594f7dab83fde2fe4f95c3b700": {
-          "transfers6h": 1,
-          "valueAtomic": "6230000"
-        },
-        "0x54d9d78f5f6317dfd0740819b17a6f242a294f1a": {
-          "transfers6h": 1,
-          "valueAtomic": "520000"
-        },
-        "0x586fe82479b0d01234e3fee97b6cd10ecba2449a": {
-          "transfers6h": 1,
-          "valueAtomic": "5051"
-        },
-        "0x5b30fab744e889f3ead5d314a27b761c3a1dcf54": {
-          "transfers6h": 1,
-          "valueAtomic": "11330000"
-        },
-        "0x5d50eb14c3047dfb970072096856d2c864bbce60": {
-          "transfers6h": 1,
-          "valueAtomic": "235000000"
-        },
-        "0x635b8ed0392d84d76838f2f6ac6feec413554048": {
-          "transfers6h": 1,
-          "valueAtomic": "218780000"
-        },
-        "0x63e2ce42584f259a222d561c3fab668d8a41ba80": {
-          "transfers6h": 1,
-          "valueAtomic": "132510000"
-        },
-        "0x69d9b43a0f549ba55cc5dd3f7c1e5ef5b372371c": {
-          "transfers6h": 1,
-          "valueAtomic": "280000000"
-        },
-        "0x6af257c56d61a24512a3b9a55cef85feaa31b33d": {
-          "transfers6h": 1,
-          "valueAtomic": "312630000"
-        },
-        "0x6bfe441318a53d64f610f13f1637e42374f548b6": {
-          "transfers6h": 1,
-          "valueAtomic": "220940000"
-        },
-        "0x6ef7879d9aec4f188fa517dcc6919004df8bde47": {
-          "transfers6h": 1,
-          "valueAtomic": "1710000"
-        },
-        "0x757f07d01d6264533a0d794cc932f2f0c98d7773": {
-          "transfers6h": 1,
-          "valueAtomic": "500000000"
-        },
-        "0x7c0cc437889062c61656845ed1a6305af9664e42": {
-          "transfers6h": 1,
-          "valueAtomic": "14860000"
-        },
-        "0x7f53993ac8fad31d762e4483f9b097d1128589e8": {
-          "transfers6h": 1,
-          "valueAtomic": "11380000"
-        },
-        "0x832619a62433160268846bd8f6536d5e33dece1c": {
-          "transfers6h": 1,
-          "valueAtomic": "43320000"
-        },
-        "0x8a477836fee2ec845b95b9d1b7a0da5422284499": {
-          "transfers6h": 1,
-          "valueAtomic": "512500000"
-        },
-        "0x8cb786fe2478707cc854ef79c017c983ff234bcd": {
-          "transfers6h": 1,
-          "valueAtomic": "343520000"
-        },
-        "0x92a8c3d971e8e5cf7554609555f124a221ca732d": {
-          "transfers6h": 1,
-          "valueAtomic": "265000000"
-        },
-        "0x93801c54e932aa7eeba85d6ce807c6ce8f0d9da7": {
-          "transfers6h": 1,
-          "valueAtomic": "70258500"
-        },
-        "0x992f8f4a692753b01662b10aaa5c2a6a1607ee5a": {
-          "transfers6h": 1,
-          "valueAtomic": "6820000"
-        },
-        "0x9ad2041f948cd2538ea47266a08b797770a12ba7": {
-          "transfers6h": 1,
-          "valueAtomic": "162460000"
-        },
-        "0x9b6cc95f2e6f152b0cb313f6c990f047e29516fd": {
-          "transfers6h": 1,
-          "valueAtomic": "143950000"
-        },
-        "0x9d94d3091ca4f86d8869207fd3629eacfd3cf7ad": {
-          "transfers6h": 1,
-          "valueAtomic": "2436840000"
-        },
-        "0x9d980538bf917217e1ee3398bbfe78d1ced7279e": {
-          "transfers6h": 1,
-          "valueAtomic": "45400000"
-        },
-        "0x9ec8db1a9599aec6177aa5147243560ee91476f6": {
-          "transfers6h": 1,
-          "valueAtomic": "68200000"
-        },
-        "0x9f734a91a4aa177c9e029e5fcf98957843c0b166": {
-          "transfers6h": 1,
-          "valueAtomic": "277800000"
-        },
-        "0xa14a204f34eee4701fc7ce415efcc5ed86f097d0": {
-          "transfers6h": 1,
-          "valueAtomic": "552360000"
-        },
-        "0xa292c455f30b783c5c343285500adcde63735d38": {
-          "transfers6h": 1,
-          "valueAtomic": "13960000"
-        },
-        "0xa30d88d837e1271dd58d157236bf90dd34c101e2": {
-          "transfers6h": 1,
-          "valueAtomic": "350000000"
-        },
-        "0xa5f77de23b9df735760fe74c110194ef2bfc809c": {
+        "0x3842a17f50b0444c699e54cef9a051ae327f4553": {
           "transfers6h": 1,
           "valueAtomic": "50000000"
         },
-        "0xa7d3d146fb8d4abaae913757f6f756ada13b608f": {
+        "0x3dc5f81c30187d920d37b7e26e3cd96fade0d23b": {
           "transfers6h": 1,
-          "valueAtomic": "113802818"
+          "valueAtomic": "5760000"
         },
-        "0xa81e308eae1c99ac54d40435bb31adfa2a6fc8db": {
+        "0x3ec2a6a2eb9804a171900f25d5b230056b9e3499": {
           "transfers6h": 1,
-          "valueAtomic": "98760000"
+          "valueAtomic": "19170000"
         },
-        "0xa8960a08929404bb89f6399a2e56aea43b48d6e6": {
+        "0x55add3e04678b50513d88fecb13d02674f16236c": {
           "transfers6h": 1,
-          "valueAtomic": "10710000"
+          "valueAtomic": "56290000"
         },
-        "0xaa34bd941511cc82a19878e2efbe0bd7077e1db3": {
+        "0x580f6dbcd16bff8e084e6baf784c605c61c84a39": {
+          "transfers6h": 1,
+          "valueAtomic": "10590000"
+        },
+        "0x5bc9a1d924f87b855618ea194d3df1be6fcd5e58": {
+          "transfers6h": 1,
+          "valueAtomic": "32520000"
+        },
+        "0x5eef762934845b7e092c148eeb835f5482d0c653": {
+          "transfers6h": 1,
+          "valueAtomic": "45000000"
+        },
+        "0x5f64022f18778fda1e85ede1ddd313258d535a73": {
           "transfers6h": 1,
           "valueAtomic": "2000"
         },
-        "0xb1807ae1962eeaa6471553f611eea1571efe0037": {
+        "0x66f236c04432440189497fb1ffd598680aa87512": {
           "transfers6h": 1,
-          "valueAtomic": "5000"
+          "valueAtomic": "45310000"
         },
-        "0xb2e9697709a0937a3494332bbef755939e41656e": {
+        "0x7030e1ef05738aa18408d017652a942ffe2f122b": {
           "transfers6h": 1,
-          "valueAtomic": "5000"
+          "valueAtomic": "112360000"
         },
-        "0xb59ae695aa5a71df86d85cf319484beab7b54dfc": {
+        "0x75c73d4afad5975fb89bd9cc4876b260cfd02d77": {
           "transfers6h": 1,
-          "valueAtomic": "1870000"
+          "valueAtomic": "3480000"
         },
-        "0xb7c2ea31c185e02be1088b24fa64961384660103": {
+        "0x7b1d6f02b3d944d9dacf1c3adc29a44abc9dd5dd": {
           "transfers6h": 1,
-          "valueAtomic": "113680000"
+          "valueAtomic": "63820000"
         },
-        "0xb9f74e111331bbdf8cae349bd32c64c5ae978078": {
+        "0x8396b7708b2ddd8580a8d6d4e877d0bb145d8f5e": {
           "transfers6h": 1,
-          "valueAtomic": "12170000"
+          "valueAtomic": "226600000"
         },
-        "0xbddfe562ff91f0cdfd6ffdd76f3d029b7a541bf6": {
+        "0x86043509aa71a1cb5ae77c549a61ffd189da3ebc": {
           "transfers6h": 1,
-          "valueAtomic": "296280000"
+          "valueAtomic": "65510000"
         },
-        "0xbfc0b6a1e7f37efece756004134d533305d55906": {
+        "0x874b960995a4c64ae60cf38535130ab902413ac9": {
           "transfers6h": 1,
-          "valueAtomic": "5077"
+          "valueAtomic": "20400000"
         },
-        "0xc39fe7c27cba3c22df396a85ac456c31e04e403b": {
+        "0x8a1cd68fda226ba301c1f3c87a13d836d16cfd5f": {
           "transfers6h": 1,
-          "valueAtomic": "65840000"
+          "valueAtomic": "3930000"
         },
-        "0xc481d91814f62b061af689845aa5bc6fe25eb865": {
+        "0x8d0cff0a1abe3618e61b2c8c36b26773158211ae": {
           "transfers6h": 1,
-          "valueAtomic": "497186"
+          "valueAtomic": "49610000"
         },
-        "0xccbb535236ffff3fb14c8c63fd90d60d71444d12": {
+        "0x8ec901f7e2710163387d70950f680f1ea2269d15": {
           "transfers6h": 1,
-          "valueAtomic": "200000000"
+          "valueAtomic": "2000"
         },
-        "0xcd20d4dc7208edf1cef51a6bb292aba1713e1f49": {
+        "0x8f49b1c715eb879901757b736a95a8c51a91049d": {
           "transfers6h": 1,
-          "valueAtomic": "23000000"
+          "valueAtomic": "405292069"
         },
-        "0xcd8b992b9877ba4956fe307370c562116d147a55": {
+        "0x90709f65409258a45f4138a6a03e4e7b28ba9a58": {
           "transfers6h": 1,
-          "valueAtomic": "2240000"
+          "valueAtomic": "5610000"
         },
-        "0xd0e2c2cd94da231dc1bd5f39a3802bbea4bd485c": {
+        "0x9d9b20015cc189f72f6a2f311aad9120634972d6": {
           "transfers6h": 1,
-          "valueAtomic": "22740000"
+          "valueAtomic": "33309208"
         },
-        "0xd12c30472fa2ea0705b279fb2609bf376f429065": {
+        "0xa698c83c82d0f850eb4063c0322cbce927009aee": {
           "transfers6h": 1,
-          "valueAtomic": "15350000"
+          "valueAtomic": "627280000"
         },
-        "0xd19234f7af6a9c0801eaf07ac4c3d254dd0be6c6": {
+        "0xa9b5ef7d2b8b9ef12cb89f6c1e97e350c545cd7d": {
           "transfers6h": 1,
-          "valueAtomic": "3900000"
+          "valueAtomic": "3860000"
         },
-        "0xd71cd7e32b771dbd631f14e5c549b548fa573e5a": {
+        "0xaadcf6e02ed48d455657bc3def469b019c342d33": {
           "transfers6h": 1,
-          "valueAtomic": "10120000"
+          "valueAtomic": "160300000"
         },
-        "0xdaaf2c67c9e909e11065a13547b377781af85c2b": {
+        "0xac2cc0e9cccb9aab75bc535124ba0fef3a2d39f8": {
           "transfers6h": 1,
-          "valueAtomic": "400000000"
+          "valueAtomic": "56290000"
         },
-        "0xe01975e0de39ca775c42d0b889306334b0565421": {
+        "0xaede09931101fbd75481a573ab248ff977def68c": {
           "transfers6h": 1,
-          "valueAtomic": "8000000"
+          "valueAtomic": "23870000"
         },
-        "0xe06642245da581fe09bfced721e68c47f1d92c94": {
+        "0xb0527b5239f8887ad919bc1d4d40848708a4b5e9": {
           "transfers6h": 1,
-          "valueAtomic": "10000000"
+          "valueAtomic": "545000000"
         },
-        "0xe09435cfd80d5803baaf75d8b1108ef7970ad7c0": {
+        "0xb614a98a5e22a17df765da74f97fd25daf6c1410": {
           "transfers6h": 1,
-          "valueAtomic": "11940000"
+          "valueAtomic": "1000"
         },
-        "0xe3032bac582a734ec83ec927dfd00744abefc07b": {
+        "0xc10688e1d5dab37543af48d995d87ace88c30a69": {
           "transfers6h": 1,
-          "valueAtomic": "218760000"
+          "valueAtomic": "53380000"
         },
-        "0xe3669676a2c6bb144a6dc5f740150f66ce23797e": {
+        "0xd98eaae455620089be606ed2d76d2fdedf27abda": {
           "transfers6h": 1,
-          "valueAtomic": "54150000"
+          "valueAtomic": "122960000"
         },
-        "0xe37811182cee6f9121a6d7837da9074b76dbffb3": {
+        "0xded69497d78bcf1ab6472355c90ed2efc1ad1e07": {
           "transfers6h": 1,
-          "valueAtomic": "56860000"
+          "valueAtomic": "700000000"
         },
-        "0xe6a52350ee2fcfc551e65f3a41f8d59dd06f91e7": {
+        "0xe0e3d33b001fdeb2f2678fabccbe2b86a1d1135c": {
           "transfers6h": 1,
-          "valueAtomic": "974760000"
+          "valueAtomic": "22484047"
         },
-        "0xe94fc09dfea336f2c77031bfb2db350a32dff783": {
+        "0xe339c2cf142a7800cbf3264dbcd6d860a254defc": {
           "transfers6h": 1,
-          "valueAtomic": "500000000"
+          "valueAtomic": "100000000"
         },
-        "0xee0680cca3004939781cdff3320714d7bd19bbf4": {
+        "0xe65459b53f916189cc7da7fa5e6345df04eae023": {
           "transfers6h": 1,
-          "valueAtomic": "12756337"
+          "valueAtomic": "13420000"
         },
-        "0xf4e228e0c3a3c01494729e68388b8929bf40aa72": {
+        "0xe85661735b3ae3665f595bee56045c418625bd2f": {
           "transfers6h": 1,
-          "valueAtomic": "5860000"
+          "valueAtomic": "20828241"
         },
-        "0xf5a2b9d8580dadbc93d5dcb7ac9f5463534a3900": {
+        "0xec60c3ba73c7df617b84f09079ffc389e457a2ee": {
           "transfers6h": 1,
-          "valueAtomic": "423076"
+          "valueAtomic": "30000000"
         },
-        "0xfa1d4deb07c4900e4a5248c26ea6fd5b29b01483": {
+        "0xedf6b7220f9e40d889896a6d8e1588d14ce2cb47": {
           "transfers6h": 1,
-          "valueAtomic": "164600000"
+          "valueAtomic": "18330000"
         },
-        "0xfc54b4d5bec398ae4d01f0b1786803bf969b49f5": {
+        "0xeefe63efd726b5ffff813b0f2a7053a4b712b4b9": {
           "transfers6h": 1,
-          "valueAtomic": "40500000"
+          "valueAtomic": "138820000"
         }
       },
-      "distinctPayers": 95,
-      "topPayerShare": 0.08108108108108109,
-      "topTenShare": 0.23423423423423423,
-      "transfers6h": 111,
+      "distinctPayers": 53,
+      "topPayerShare": 0.06896551724137931,
+      "topTenShare": 0.25862068965517243,
+      "transfers6h": 58,
       "valueUsd": null
     },
     {
@@ -585,30 +479,34 @@
           "address": "0x0F99fc0CBD7A114b2DA171FDa5A0167858f7afC2",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "status": "measured",
-          "transfers6h": 9,
-          "valueAtomic": "3542",
-          "valueUsd": 0.003542,
+          "transfers6h": 16,
+          "valueAtomic": "48208",
+          "valueUsd": 0.048208,
           "reason": null
         }
       ],
       "payers6h": {
-        "0x4201c454a6674b46fde88722d3630ad2b28f24e0": {
+        "0x31318ba8f8530f62842e4e92909e0b4c029f2d56": {
           "transfers6h": 2,
           "valueAtomic": "60"
+        },
+        "0x55c103bad2e8ee615cba34866335e83ac42c54aa": {
+          "transfers6h": 2,
+          "valueAtomic": "37972"
+        },
+        "0x627068f0dd1f254919bc25242bba9a90f0ceec1b": {
+          "transfers6h": 2,
+          "valueAtomic": "60"
+        },
+        "0x9d42eba8868cfd38a50ba615ee0cf903f1bbece9": {
+          "transfers6h": 2,
+          "valueAtomic": "6604"
         },
         "0x1e94edc58c9b6d6259b353330ddce59da7cbde9e": {
           "transfers6h": 1,
           "valueAtomic": "30"
         },
-        "0x31318ba8f8530f62842e4e92909e0b4c029f2d56": {
-          "transfers6h": 1,
-          "valueAtomic": "30"
-        },
-        "0x35fe83e85f949b7235595a76782296c6c9c3c030": {
-          "transfers6h": 1,
-          "valueAtomic": "3302"
-        },
-        "0x627068f0dd1f254919bc25242bba9a90f0ceec1b": {
+        "0x4201c454a6674b46fde88722d3630ad2b28f24e0": {
           "transfers6h": 1,
           "valueAtomic": "30"
         },
@@ -616,19 +514,31 @@
           "transfers6h": 1,
           "valueAtomic": "30"
         },
-        "0xb7a49a5b579628d135fd0117dda535cf681336e0": {
+        "0xaa34bd941511cc82a19878e2efbe0bd7077e1db3": {
+          "transfers6h": 1,
+          "valueAtomic": "3302"
+        },
+        "0xadbf5b4503b254c36e91b9d3a94f50802d6cf262": {
           "transfers6h": 1,
           "valueAtomic": "30"
         },
-        "0xf261948a47a7899bdb78f69eaaf375fa420096b4": {
+        "0xbe809526d9500cbd2e31d7f0bba850f58d6366ee": {
+          "transfers6h": 1,
+          "valueAtomic": "30"
+        },
+        "0xcab12823af355f1c7abed93847272cd89432df96": {
+          "transfers6h": 1,
+          "valueAtomic": "30"
+        },
+        "0xfd532dd3029afa35521642fd1b128afcfb7dfaa3": {
           "transfers6h": 1,
           "valueAtomic": "30"
         }
       },
-      "distinctPayers": 8,
-      "topPayerShare": 0.2222222222222222,
-      "topTenShare": 1,
-      "transfers6h": 9,
+      "distinctPayers": 12,
+      "topPayerShare": 0.125,
+      "topTenShare": 0.875,
+      "transfers6h": 16,
       "valueUsd": null
     },
     {
@@ -639,15 +549,36 @@
         "api.gondola-ai.com"
       ],
       "income7dUsd": 19868.584945,
-      "payoutAddress": null,
-      "status": "not measured",
-      "reason": "not measured — no payout address in committed source",
-      "perChain": [],
-      "payers6h": null,
-      "distinctPayers": null,
-      "topPayerShare": null,
-      "topTenShare": null,
-      "transfers6h": null,
+      "payoutAddress": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0",
+      "status": "measured",
+      "reason": null,
+      "perChain": [
+        {
+          "chain": "eip155:8453",
+          "chainName": "Base",
+          "address": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "status": "measured",
+          "transfers6h": 2,
+          "valueAtomic": "10140489",
+          "valueUsd": 10.140489,
+          "reason": null
+        }
+      ],
+      "payers6h": {
+        "0x0eee47e42d3e214c4dfa7c1dbe222e16d87a86c8": {
+          "transfers6h": 1,
+          "valueAtomic": "10489"
+        },
+        "0x5025361207f1e586a9f33c58993847400171ae0e": {
+          "transfers6h": 1,
+          "valueAtomic": "10130000"
+        }
+      },
+      "distinctPayers": 2,
+      "topPayerShare": 0.5,
+      "topTenShare": 1,
+      "transfers6h": 2,
       "valueUsd": null
     },
     {
@@ -669,484 +600,176 @@
           "address": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "status": "measured",
-          "transfers6h": 51966,
-          "valueAtomic": "942626000",
-          "valueUsd": 942.626,
+          "transfers6h": 44703,
+          "valueAtomic": "819818000",
+          "valueUsd": 819.818,
           "reason": null
         }
       ],
       "payers6h": {
-        "0x2d6bc27090d69be879779a9422433f0e0453f06d": {
-          "transfers6h": 10857,
-          "valueAtomic": "200854500"
+        "0xf69d751b2510550baddabcbc085070ac8fdf49ce": {
+          "transfers6h": 10182,
+          "valueAtomic": "188367000"
         },
-        "0x0c073e8266a02d734274fc51b3952c6ed63eb964": {
-          "transfers6h": 8772,
-          "valueAtomic": "162256500"
+        "0xc0ddbe0e06ca3fff0d2ceb9835331fa268c4ea27": {
+          "transfers6h": 4200,
+          "valueAtomic": "77700000"
         },
-        "0xa0208cb600eee0faac8b20a05942664fa6e05fd6": {
-          "transfers6h": 4994,
-          "valueAtomic": "92393000"
+        "0xec0d9620a355ccfb2b756898097cb04f430dfd87": {
+          "transfers6h": 3746,
+          "valueAtomic": "69301000"
         },
-        "0x90686ca63ed8660d86c958b6ff4b8d24ff0a1562": {
-          "transfers6h": 4560,
-          "valueAtomic": "84360000"
+        "0x1ff0a906315a026f665ee2064d717a6496d38289": {
+          "transfers6h": 3697,
+          "valueAtomic": "68394500"
         },
-        "0x213660b76c97a2d45d6c6409cdf4c67e3aacdcad": {
-          "transfers6h": 4558,
-          "valueAtomic": "84323000"
+        "0xc6befd5e3ffc2906d8d87f079159c94ad6d53b80": {
+          "transfers6h": 3662,
+          "valueAtomic": "67747000"
         },
-        "0xe0570e113cdd11ae1b682d8c346431fd4a89c070": {
-          "transfers6h": 2846,
-          "valueAtomic": "52608500"
+        "0x95aec1db220aa7dd44ec8f362c52e82c10e33c78": {
+          "transfers6h": 3444,
+          "valueAtomic": "63714000"
         },
-        "0xbe25df63b4dfb0857c667b789fdd72d377e51d89": {
-          "transfers6h": 1771,
-          "valueAtomic": "32721000"
+        "0x82a0426a02d3c99f010b2d9701c1e10ad22adaba": {
+          "transfers6h": 2690,
+          "valueAtomic": "49765000"
         },
         "0x924de597776123a55300ec54466d64ff609a9c80": {
-          "transfers6h": 1527,
-          "valueAtomic": "28207000"
+          "transfers6h": 1619,
+          "valueAtomic": "29900500"
         },
-        "0x1fd045513b560a5f0fdadfa5a9b7fc5fee49dd92": {
-          "transfers6h": 1071,
-          "valueAtomic": "19813500"
+        "0x22bf1011008fc43076728b44132338c08e2ca470": {
+          "transfers6h": 1030,
+          "valueAtomic": "19570000"
         },
-        "0x7323999e964645d0ed2af39b647272ab9582038f": {
-          "transfers6h": 598,
-          "valueAtomic": "11063000"
+        "0x50e7b80a82dc77d8c1867f9899f134d2685e3c8b": {
+          "transfers6h": 967,
+          "valueAtomic": "18373000"
+        },
+        "0xb8669cf1c982bca2ad48fd764f8e0b24da6e641d": {
+          "transfers6h": 850,
+          "valueAtomic": "16150000"
+        },
+        "0x64a3267c5dc7300807ec1442c13d8ca86f963553": {
+          "transfers6h": 787,
+          "valueAtomic": "14953000"
+        },
+        "0x877914bac28b4d4326a372b051c2b964c08bddcd": {
+          "transfers6h": 758,
+          "valueAtomic": "14402000"
+        },
+        "0xad57e9faf69a7d866d63b81fd14bec8a50062025": {
+          "transfers6h": 751,
+          "valueAtomic": "14269000"
+        },
+        "0x56ef35816c5becea20537d2a6cab5bba619891ef": {
+          "transfers6h": 745,
+          "valueAtomic": "14155000"
+        },
+        "0x382ea5a5b69d1f0106662a9dcb35748863a3bb30": {
+          "transfers6h": 736,
+          "valueAtomic": "13984000"
+        },
+        "0xa4c7e5ffc91d4267c871f6a86b1601b9ef25682d": {
+          "transfers6h": 710,
+          "valueAtomic": "13490000"
+        },
+        "0xc7e2657a5aebcb75c5075c09fb74160bd26174bb": {
+          "transfers6h": 519,
+          "valueAtomic": "9861000"
+        },
+        "0x9b24c554c2c2be5d348c59ca20ca29431cfb65b2": {
+          "transfers6h": 421,
+          "valueAtomic": "7788500"
         },
         "0x8ca837b7b8c246cf0de992b0f535263e6a1addc3": {
-          "transfers6h": 510,
-          "valueAtomic": "9418000"
+          "transfers6h": 376,
+          "valueAtomic": "6905000"
         },
-        "0x2b5a5b191ff9097ff81944105a3ec24078e34e15": {
-          "transfers6h": 294,
-          "valueAtomic": "5532000"
+        "0xb37799f2ef1277fdd298f45002856a25bd81a3f1": {
+          "transfers6h": 289,
+          "valueAtomic": "5491000"
         },
-        "0xeb79f3d11a0b3d9bd0402624deb60ec1ebeb1f65": {
-          "transfers6h": 292,
-          "valueAtomic": "5351000"
+        "0xf3fe0e14435809d6585330925fdae78491b8665a": {
+          "transfers6h": 287,
+          "valueAtomic": "5453000"
         },
-        "0x87c39fe84d8f6ff2e8dc253c5ed80ccb09516b5e": {
-          "transfers6h": 283,
-          "valueAtomic": "5332000"
+        "0x43ccd4fcd022da0b55235f088cd3e9b85060e572": {
+          "transfers6h": 183,
+          "valueAtomic": "3477000"
         },
-        "0xd8d29a4f043c6cd43e76472a68dbfb993350e040": {
-          "transfers6h": 224,
-          "valueAtomic": "4211000"
+        "0xbf958288e4d97262ea99a7fdc52d239d81b8c8e9": {
+          "transfers6h": 157,
+          "valueAtomic": "2929000"
         },
-        "0x25f0e2a862cc70d5b4475aa613e8f6c21612484e": {
-          "transfers6h": 217,
-          "valueAtomic": "3963500"
+        "0x319bd8e5f99ed3328cca132f463c87db94ea9f43": {
+          "transfers6h": 123,
+          "valueAtomic": "2283000"
         },
-        "0x4b4e7f5b0e14b2b096f489bb433b587aa85225d5": {
-          "transfers6h": 212,
-          "valueAtomic": "3974000"
-        },
-        "0x5e1c8d29c45c7c8ecd55f9e72b61ce0c361dff61": {
-          "transfers6h": 174,
-          "valueAtomic": "3219000"
-        },
-        "0x01d020c42ce231854aa7dd87181b7ff00987c916": {
-          "transfers6h": 165,
-          "valueAtomic": "3081000"
-        },
-        "0x4cde06689891dd87a58f0dd13eac263f4cbfd63d": {
-          "transfers6h": 164,
-          "valueAtomic": "3116000"
-        },
-        "0x524355fb9933ca16c4eb62ef5a594cce289e7143": {
-          "transfers6h": 149,
-          "valueAtomic": "2777000"
-        },
-        "0x7d111164a99f35beb6431ee231f85a7209ac7fe2": {
-          "transfers6h": 135,
-          "valueAtomic": "2547000"
-        },
-        "0xd85d90336d0e2e277b49ec5dab373fa8f951a6b6": {
-          "transfers6h": 125,
-          "valueAtomic": "2321000"
-        },
-        "0xedb8e578c8b91d3f095736280a069f38b0166285": {
-          "transfers6h": 109,
-          "valueAtomic": "2017000"
-        },
-        "0x80ebe870905518e617d852696e9bf20c61864896": {
+        "0xeeaa9f014caa7c3ada5cc2c1665b49e8927a62ee": {
           "transfers6h": 106,
           "valueAtomic": "1960000"
         },
-        "0xd9db1f3f2ecbdbf0484cf68b098cfc901991fdf0": {
-          "transfers6h": 101,
-          "valueAtomic": "1817500"
+        "0xc732b538236a14cce01c5b90fba6b0f7c704ecda": {
+          "transfers6h": 65,
+          "valueAtomic": "1235000"
         },
-        "0x649bd2a4e87097b9310e281d7d43399d24b8b2c6": {
-          "transfers6h": 97,
-          "valueAtomic": "1789000"
-        },
-        "0x433a0996cbdaf0ecb65d8561a049acef341dec83": {
-          "transfers6h": 96,
-          "valueAtomic": "1725000"
-        },
-        "0x92768bfbda68a892c75e290727cf27664d9eda8c": {
-          "transfers6h": 96,
-          "valueAtomic": "1824000"
-        },
-        "0x2cf696c73d165c219d99174afd4cba8b57b80757": {
-          "transfers6h": 95,
-          "valueAtomic": "1751000"
-        },
-        "0x25b622cce91fa29dccc50e80842455a3febfcfb3": {
-          "transfers6h": 93,
-          "valueAtomic": "1800000"
-        },
-        "0xfbba5d67eac42867ac052da6137eeae7f42f107c": {
-          "transfers6h": 90,
-          "valueAtomic": "1755000"
-        },
-        "0x5deb609e6b562a28ad5b8ea9e2d503a90004ed6f": {
-          "transfers6h": 89,
-          "valueAtomic": "1637000"
-        },
-        "0xce42853f0f475257d3dc69399fa7369c8a35cc48": {
-          "transfers6h": 87,
-          "valueAtomic": "1558500"
-        },
-        "0x25d96053955e1340cb99a6e0ee4ec26ad3b746f3": {
-          "transfers6h": 86,
-          "valueAtomic": "1620000"
-        },
-        "0xef1b51afb15a8b5957edfdcef91dfdc89918544b": {
-          "transfers6h": 86,
-          "valueAtomic": "1540000"
-        },
-        "0x3a3c4e7bec4c8619c42a82218cb9230a993162dc": {
-          "transfers6h": 85,
-          "valueAtomic": "1600500"
-        },
-        "0xbf958288e4d97262ea99a7fdc52d239d81b8c8e9": {
-          "transfers6h": 70,
-          "valueAtomic": "1276000"
-        },
-        "0x0e5dbd179382214a2b3e224e8cf316e9bd9296ea": {
+        "0x1d01c37b2ff9de9bcee4e4bbababa44401af9bab": {
           "transfers6h": 64,
-          "valueAtomic": "1220000"
+          "valueAtomic": "1216000"
         },
-        "0x16ac05fe4506ca915d284c44531325d7f61e1799": {
-          "transfers6h": 64,
-          "valueAtomic": "1220000"
-        },
-        "0x38215ee86650fa5be6989395a5f446b8a6c7e863": {
-          "transfers6h": 64,
-          "valueAtomic": "1220000"
-        },
-        "0xe168721317a6bb97fd30c0ab35aaa9f0098d74e6": {
-          "transfers6h": 64,
-          "valueAtomic": "1220000"
-        },
-        "0xf70e7f7971abda4a2faae19ae20df80dd0d80016": {
-          "transfers6h": 64,
-          "valueAtomic": "1220000"
-        },
-        "0x08f1b6c6743a8dc892dc626e557052bf917f8168": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x0a6af0d0b1fdbc3a028573372d9edd47e31f24dc": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x1ab89b2550202f9ff745c63baac0eac23808607d": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x1afa8440da8024629ab38a1f3bec4ecde5571702": {
-          "transfers6h": 63,
-          "valueAtomic": "1114500"
-        },
-        "0x319f787207a20f1828d205c4b21a2485862e4a0d": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x325e75558d0470b026327661b48115841b80db61": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x398daae0c3f389fd2b0acb0557fe169004d10787": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x40241f9aa3e7465912c47420c1ca4843d786df3b": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x5329171a94c67d06f5479a0dd2df6b2bdde2c256": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x69678a47fa0680d6e10fdae244dcb908cd551f4c": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x6e4e66b0a9aa64da1790133f6c7cd393591df13c": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x7742c611fc2c19f74f0abfcb3a445830c13424c5": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x81f955be063c663b2bd3b95e6136bb0d3f977646": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x86432dfedabcc1bb4f7298f6d1bd0e7c5dcd6412": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x898135c2fc7b447fb4f85d1afab9cffd81bce407": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x9db16b833b48d776327235a68b6aab67048b27a8": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0xa103ee6381152d1a5f8f2405391a6c232acb2702": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0xae7b3109efa3dc80bdc7619215293ccfee282c75": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0xbe7586c0d465767a697fc6c429d45d20922e97a8": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0xd03a8eb75d1cdd4a8d391b624980aa9c8b6e9995": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0xd6ebaa8987ac52901cb75638502371b7bd8cadb1": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0xfcde93c54aa7a62af500cf1ab17e8d31764dade0": {
-          "transfers6h": 63,
-          "valueAtomic": "1200000"
-        },
-        "0x131fc7465ed3fef1aad8cdd6b708192e29cf654e": {
-          "transfers6h": 62,
-          "valueAtomic": "1180000"
-        },
-        "0x194520e685b47bddf86e7b767a04b3d2f96b5c9f": {
-          "transfers6h": 62,
-          "valueAtomic": "1180000"
-        },
-        "0x4afb6ba7a1951408b6ec88fb8cfcf2812b314248": {
-          "transfers6h": 62,
-          "valueAtomic": "1180000"
-        },
-        "0x4b8e1f1924f28cf73ee0130ff2afd857373ec9d5": {
-          "transfers6h": 62,
-          "valueAtomic": "1180000"
-        },
-        "0x68535017dd2b34392186e31428b1649717fbab48": {
-          "transfers6h": 62,
-          "valueAtomic": "1180000"
-        },
-        "0xa0d77ef10c55b027a0ff599961ed86ba563ad22c": {
-          "transfers6h": 62,
-          "valueAtomic": "1180000"
-        },
-        "0xb0189bff89e0aa73ff1bd8350d13688bd34fa61a": {
-          "transfers6h": 62,
-          "valueAtomic": "1190000"
-        },
-        "0xb2cbd043ed9b236b521468eebdaf441eb3246f07": {
-          "transfers6h": 62,
-          "valueAtomic": "1180000"
-        },
-        "0xe937c728b694fa32e6f031a3dc695503e85ff78d": {
-          "transfers6h": 62,
-          "valueAtomic": "1180000"
-        },
-        "0xd75f6d0d0bac0bd178eee71ac8dd4693d66b2cdc": {
-          "transfers6h": 61,
-          "valueAtomic": "1160000"
-        },
-        "0xd06a3b060a1cc734f5f60f5ab40cbce49732688b": {
-          "transfers6h": 60,
-          "valueAtomic": "1140000"
-        },
-        "0x1fa01a8354fe4f0e56a6d88191516926f44c3a31": {
-          "transfers6h": 58,
-          "valueAtomic": "1074000"
-        },
-        "0x67e35108d1602c8040dc771851312fb116b9bdfd": {
-          "transfers6h": 58,
-          "valueAtomic": "1074000"
-        },
-        "0xd69494e6380bc97f48fe7c9cd61d6e8787114c02": {
-          "transfers6h": 58,
-          "valueAtomic": "1100000"
-        },
-        "0x4a019e0d1347fd7bfd181c862be70f710d971f7d": {
-          "transfers6h": 57,
-          "valueAtomic": "1038000"
-        },
-        "0x6e3114c16ae3122478856305dd89b988f7e5c4c3": {
-          "transfers6h": 57,
-          "valueAtomic": "1080000"
-        },
-        "0x601c0b9724ec4de74e3b22156f3f0e734501c63d": {
-          "transfers6h": 55,
-          "valueAtomic": "1040000"
-        },
-        "0xd160325a3e83c8d7e1a35738ed5829884ef9dd88": {
-          "transfers6h": 55,
-          "valueAtomic": "1040000"
-        },
-        "0x9b64260b12ad2ff9ba64ea51ccf11e174012f3b6": {
-          "transfers6h": 53,
-          "valueAtomic": "976500"
-        },
-        "0xd2b9641381cc04b42c71f64c7a726996360aaa2a": {
-          "transfers6h": 51,
-          "valueAtomic": "994500"
-        },
-        "0xe5610c3b8752c28b1553e66f8f036c2a98f5d653": {
-          "transfers6h": 51,
-          "valueAtomic": "994500"
-        },
-        "0x582ae9d1af117a2271a02cad3952b041bba35bb3": {
-          "transfers6h": 50,
-          "valueAtomic": "1000000"
-        },
-        "0x17a8218b0b2a971975ba2c057425f25687e62370": {
+        "0x0681eff31f4231316499593bba6ac84be72c9510": {
           "transfers6h": 45,
-          "valueAtomic": "837000"
+          "valueAtomic": "820500"
         },
-        "0x59b0ad1adaf80a2f0e1cbe49c8cb299c29ff8af6": {
-          "transfers6h": 45,
-          "valueAtomic": "840000"
+        "0xa902940015e295d5c84a3110ee7109ac0f865c43": {
+          "transfers6h": 37,
+          "valueAtomic": "721500"
         },
-        "0x7f8cadf99ea9530fa836a81399f906c3700bb818": {
-          "transfers6h": 43,
-          "valueAtomic": "800000"
-        },
-        "0x8bec2e45a49a9a36c2bdeb12a0f6c710894ddec8": {
-          "transfers6h": 43,
-          "valueAtomic": "800000"
-        },
-        "0xcf99696abfb865c6756e4151f16e84af8eaacac8": {
-          "transfers6h": 43,
-          "valueAtomic": "800000"
-        },
-        "0xd02ae32b3b70d88bfe982fe72f0ddd4b399bc919": {
-          "transfers6h": 43,
-          "valueAtomic": "800000"
-        },
-        "0xf376a69a747ce1f0b4b957427b594fbf0021f484": {
-          "transfers6h": 43,
-          "valueAtomic": "800000"
-        },
-        "0x319bd8e5f99ed3328cca132f463c87db94ea9f43": {
-          "transfers6h": 38,
-          "valueAtomic": "677000"
-        },
-        "0x7a9a5bf7d4a78aadb416aac10e7839d3c92e6201": {
-          "transfers6h": 35,
-          "valueAtomic": "682500"
-        },
-        "0x9b7749a4c30ed5a5cf79fb09933a098074a4f7a2": {
+        "0xa543cfb9e9654a349a5ed6e1c32728375e725704": {
           "transfers6h": 34,
           "valueAtomic": "625000"
         },
-        "0x0681eff31f4231316499593bba6ac84be72c9510": {
-          "transfers6h": 33,
-          "valueAtomic": "586500"
+        "0x4a019e0d1347fd7bfd181c862be70f710d971f7d": {
+          "transfers6h": 9,
+          "valueAtomic": "117000"
         },
-        "0x37bc4f2a241165f4150895333833f42d9fde2907": {
-          "transfers6h": 31,
-          "valueAtomic": "604500"
+        "0x9b7749a4c30ed5a5cf79fb09933a098074a4f7a2": {
+          "transfers6h": 9,
+          "valueAtomic": "117000"
         },
-        "0xff619786203df069709c3152f1429319687474b0": {
-          "transfers6h": 25,
-          "valueAtomic": "487500"
-        },
-        "0xbe67a027cee93bba660156432912ee495498762b": {
-          "transfers6h": 23,
-          "valueAtomic": "383000"
-        },
-        "0x83fedb913139f5cad1216b85d0207ac1a57a6a91": {
-          "transfers6h": 22,
-          "valueAtomic": "380000"
-        },
-        "0x1b836870a45d67e8cc3d8c9bea853f5c36b4ee76": {
-          "transfers6h": 21,
-          "valueAtomic": "360000"
-        },
-        "0x8aefdaac140807d95425599b41fa1ea7853bbae4": {
-          "transfers6h": 21,
-          "valueAtomic": "399000"
-        },
-        "0xa8f6db1558925cab6a5439a8793758bc8be9584b": {
-          "transfers6h": 20,
-          "valueAtomic": "380000"
-        },
-        "0x70cedef104afb6860d4eda8cdd8be1f122ec86e3": {
+        "0x01d020c42ce231854aa7dd87181b7ff00987c916": {
           "transfers6h": 8,
-          "valueAtomic": "160000"
+          "valueAtomic": "98000"
         },
-        "0x017b35de5f4eedc80129c963ce678650f090294c": {
+        "0x0218f33b3f171ca4123b480b0ad86bad615aaec9": {
+          "transfers6h": 8,
+          "valueAtomic": "99000"
+        },
+        "0x705b01797295a94009f3d6c2ebc28551ec000cbe": {
+          "transfers6h": 8,
+          "valueAtomic": "97000"
+        },
+        "0x80e020c432ed00e3d7843ba5a35d6587ef05d707": {
+          "transfers6h": 8,
+          "valueAtomic": "98000"
+        },
+        "0xae053dba0bffdab401f216f74686dc5ce7000e39": {
+          "transfers6h": 8,
+          "valueAtomic": "100000"
+        },
+        "0x1fa01a8354fe4f0e56a6d88191516926f44c3a31": {
           "transfers6h": 7,
           "valueAtomic": "79500"
         },
-        "0x0690a1669f51f17869d5982efbf1464a0a0252a3": {
-          "transfers6h": 7,
-          "valueAtomic": "78500"
-        },
-        "0x09cf3dc7a2090ceff902b8bceb824c7c59569de0": {
-          "transfers6h": 7,
-          "valueAtomic": "80000"
-        },
-        "0x0ad924add83bdaf9cde3d63c59d4fe91d5d97cf6": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
-        "0x14e3139f435203bce484c8b8c6ca602a86139272": {
-          "transfers6h": 7,
-          "valueAtomic": "78500"
-        },
-        "0x16721966eb67890ba7644e27ea33c28174b4cbdd": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
-        "0x179c94e8cb6e30f2f74e1dd467502aa92d21298e": {
-          "transfers6h": 7,
-          "valueAtomic": "78500"
-        },
-        "0x2c9d0e649e37db3e69862f2160e8fbfca9c30830": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
-        "0x2cc8802449e063d63f5b99b27ad6d07f10c8c8c0": {
-          "transfers6h": 7,
-          "valueAtomic": "80000"
-        },
-        "0x44c01b87feb60430377ab8bd17fb8af9ce651e8e": {
-          "transfers6h": 7,
-          "valueAtomic": "80000"
-        },
-        "0x53f8f18992994b8b938492dc4a7362b8fdc61a77": {
+        "0x38dcf5dd8ef2b107a20ce69026091ff1f675420e": {
           "transfers6h": 7,
           "valueAtomic": "80000"
         },
         "0x545cb6b6c1d2fbf15a6fe778107dc777bc9fcb16": {
           "transfers6h": 7,
-          "valueAtomic": "79000"
+          "valueAtomic": "78500"
         },
         "0x5ec2b5a6236669d3f3241dc09efac0bba1f1ce15": {
           "transfers6h": 7,
@@ -1156,99 +779,55 @@
           "transfers6h": 7,
           "valueAtomic": "79000"
         },
-        "0x705b01797295a94009f3d6c2ebc28551ec000cbe": {
-          "transfers6h": 7,
-          "valueAtomic": "78500"
-        },
-        "0x75bcd64dde2da7c0d50ede4f4d6005cd0e79388a": {
+        "0x6f632471e869643c5609cbb40f876725f572ca43": {
           "transfers6h": 7,
           "valueAtomic": "80000"
         },
-        "0x7bc3547efd37f4b907032216a11d39b8d050bf5d": {
+        "0x7e1354932692cd2b5c86ffaab7f2313b32496d29": {
           "transfers6h": 7,
-          "valueAtomic": "79500"
+          "valueAtomic": "80000"
+        },
+        "0x9b64260b12ad2ff9ba64ea51ccf11e174012f3b6": {
+          "transfers6h": 7,
+          "valueAtomic": "80000"
+        },
+        "0x9d8288deea50f312d5bd632a1ab0dedbdbad9b1f": {
+          "transfers6h": 7,
+          "valueAtomic": "80000"
         },
         "0xab25529e8ee7eb05aab3ebb441e19a8f5cfec89c": {
           "transfers6h": 7,
           "valueAtomic": "80000"
         },
-        "0xacf4709a85689af0b9d6553a034025425b1a99d3": {
-          "transfers6h": 7,
-          "valueAtomic": "80000"
-        },
-        "0xb1fb2380d3d857a9d44fee9e334fdb59f1f44415": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
         "0xb44be3276aceffa8e73f4d152d4c6fb6877c7a65": {
           "transfers6h": 7,
           "valueAtomic": "79500"
         },
-        "0xb51479b342a4e9ca66e6a5eeb3a1e984d75f50b6": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
-        "0xbb7c4eb046cc5cce338faf3e5d6628c1c9ba61fc": {
-          "transfers6h": 7,
-          "valueAtomic": "80000"
-        },
-        "0xbd1f5f7c5da793e90ae886fd24ab463143bacf7c": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
-        "0xc057c23d7114c630618b00ef2cc4d502afa85d7e": {
-          "transfers6h": 7,
-          "valueAtomic": "80000"
-        },
-        "0xd2acfe43ff8802237898e425416ecd7f7968bdcd": {
-          "transfers6h": 7,
-          "valueAtomic": "78500"
-        },
-        "0xda50d91a9b9746a4afef26c7902fdc761e15e1db": {
+        "0xd85d90336d0e2e277b49ec5dab373fa8f951a6b6": {
           "transfers6h": 7,
           "valueAtomic": "79000"
-        },
-        "0xe1349c3e8902258ef16589787769a9572c2612d6": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
-        "0xe16f2f5cdbfa68b5dd43cf8d76c381672254d4ad": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
-        "0xe926523a00f409f79e5a26ef36bc13111067da71": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
         },
         "0xe9bfe3eca633fc7a2edd9c0afe4485eda655cf6e": {
           "transfers6h": 7,
-          "valueAtomic": "79000"
+          "valueAtomic": "80000"
         },
-        "0xebbfbcbb98cc35a2ac87af38d401d66103efe111": {
+        "0xea51b001d21fb32c41d6e0f66a29e26fa41d700e": {
           "transfers6h": 7,
-          "valueAtomic": "79500"
+          "valueAtomic": "80000"
         },
-        "0xefe61d461af824a40f53f659785be8a182f1d02e": {
+        "0xec7ea2dee8a947515351aa27331ea2e3f6594392": {
           "transfers6h": 7,
-          "valueAtomic": "79500"
+          "valueAtomic": "80000"
         },
         "0xf565a4e66fc9d76d4ab42ef447b3176d1fd1488b": {
           "transfers6h": 7,
           "valueAtomic": "78500"
         },
-        "0xfec26a60027710d587e11da2c45b42db3fd2dea7": {
-          "transfers6h": 7,
-          "valueAtomic": "79500"
-        },
         "0x00ba48a527e2984cefe993a6fe8734e62490f569": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x00d665b31dabff0fa685aca1631f6b5277375720": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x0218f33b3f171ca4123b480b0ad86bad615aaec9": {
+        "0x017b35de5f4eedc80129c963ce678650f090294c": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1256,7 +835,23 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x03e4769145630875a421d649e40e1c0fb918d203": {
+        "0x02ef665e5068366e0bc240b7d15c21f4b6749f70": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x031c50f7dcad1bfbe673425c58e38e5660fef061": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x0458938ae054c04b6935c98cf521fbbeb566a896": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x046f5da9eab20f7ed3eef26b02883805e5c2df90": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x0690a1669f51f17869d5982efbf1464a0a0252a3": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1264,11 +859,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x07f3523fcbb9768cc0ed393b7874c3932c4b90f8": {
+        "0x08c009f92251e96bf5adf5249025f898c19b5585": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x0b318434c8a46b7f542802a7b16a902adadee021": {
+        "0x0ad924add83bdaf9cde3d63c59d4fe91d5d97cf6": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1280,27 +875,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x0b8a8372997f77e0987014a0aee225027f884276": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x0b9056cc59b8e7ab684d0b9e721d83363def1a10": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x0c1cf49e2acc5716fb8d5d34e17db1f654c17b05": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x0cf9b79d153da73fbfa93e030b1737365f2bbd05": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x0dc903eb7df82307209d11bfaf8774fb0cfabefd": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x0dd21510bcaa1d209f479406a5b912c268759c2e": {
+        "0x0df8adc58f8c7e9c483ceaec175ed783fbb88fb1": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1308,23 +883,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x0fea6ae1a8432ebbae4d7f5b3b3d01d542bb365b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x101324cbde8745ca62dcc595b17f95e582c36bd2": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x11c2456bd4ec7aa83d448551a0d12ad6f52a2076": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x11d92bfed16c3c9d05ea20271da135071916a5bd": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x128c63692915cb3a2aa49427e5054e71fda6c49c": {
+        "0x11bdb5dd63e50092c50a7f7965c23947f6f4e054": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1332,23 +895,15 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x1312675f51920e6178f8bfe0a212c97001c44208": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x131e8d4630de7dfd16b947a4b3760cc6e62b4030": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x13dc0b4d700c567a5e335fe9c1b3c1ea192ed480": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x13e8db49bb90dea8e5977eafc4bf00d4beb6e509": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x1448c0a785ad1dd855e8eec97b1c005c4d09fd26": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x14e3139f435203bce484c8b8c6ca602a86139272": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1364,11 +919,15 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
+        "0x179c94e8cb6e30f2f74e1dd467502aa92d21298e": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
         "0x1811df8c59c4401ff53b2d3f8b5dd86ef7bf1a1b": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x1824257ed2d228c9911123014cd755bab8ef4a94": {
+        "0x1817ffb4750de204ea1691a872955a4ec85e3662": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1380,27 +939,15 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x189722c00b83f6e7c3aa09529bf5fee5c82b8b48": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x191a7467bfbaac7b183811c8105a7c990beb5ba8": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x1963043af49a0afbca052458155b3ac9e2465eef": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x1988e9fe3ed944dfe7cfb88fa8f8484a4e108e8f": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x19cb25af279dbac06db24c5e3db63d6536b7ad24": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x1a4511a7db71a560c346212f55fa4143de57288b": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x1afa8440da8024629ab38a1f3bec4ecde5571702": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x1b836870a45d67e8cc3d8c9bea853f5c36b4ee76": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1412,19 +959,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x1d3bf8cf4c20e57f626abafd7ffbbcedfba49f61": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x1dd4645b603f0471268a72ea1efa3a6115f616fd": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x1f66707752976d5e429178c2b4808172884fd32b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x2080f019d74f014ec61e234cffba7181cc68156e": {
+        "0x1e6117946feffa79d5be596975d4033c909d1140": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1440,43 +979,19 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x21e9e38db794281ab6ea155b7e58c1f6647a217b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x228be78380ec11d5605dd9237098f63700bb89bf": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x23d584ad043dd64c646fc96b36ce7d1df3b0d986": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x25452f7ef3f1d14aff15e244af97a7240eb066a7": {
+        "0x24492796f778f9be19fd68ce66aff19ac32ee1b9": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x258a3a4b886d574556a9036b6e9589d1eed843f1": {
+        "0x257eb4a93a05cfcf37b3d1dd55995036f2052c10": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x26140d1fe3ea2ec90f40df4ce3f33aca0394cc77": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x2723e1439f1ffa482375a09b05d44e5fb9657c05": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x2734b367413c8f97ce344a3a573d7f42b82d3851": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x296078292aa9326719fdf6ae6bbdbe4f93611598": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x2960a687c277d40afba24be579e9f3f31500a32a": {
+        "0x25d96053955e1340cb99a6e0ee4ec26ad3b746f3": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1484,19 +999,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x2aa004928d07a69028b952c02328491c402fe22c": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x2b192c723225a405ff5bec51d46d74f2e55086c9": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x2c23756b88d4f749b40c54751db54e73ac064be3": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x2d9ed6a87e2f4476b554e7bf0ea1459187ca31fa": {
+        "0x2cc8802449e063d63f5b99b27ad6d07f10c8c8c0": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1508,35 +1015,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x30a6ef05791267f185152901333c3f9877f787c4": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x318651ee395487771de79fe4deefda32f0297b1a": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x3188b31ea7c7dfc1fbf7544922f56115838b0cd5": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x319babccc3a944481e74c33ea8effe7bdb39c367": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x32918190dd79b43b4000886f2d0320678bdb24fa": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x33ac585a4591d0ee59d0d25201216be85de79b1e": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x3407cce43682fdcf0d83143dd1d257f01a49d9b0": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x35081fcb3738fb1fffe3d804289d6f75d63a1949": {
+        "0x352576ef41dfc5ee4cd72f417dce3c3b1b6c48af": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1544,19 +1027,19 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x38dcf5dd8ef2b107a20ce69026091ff1f675420e": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x390d937c2b2a2a711f4696b262728e584249b243": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x3a0e5f6e424b0b48ce1039cb7dc4a13adc2b0e34": {
+        "0x39b698da02848018edf01983ab3e5702d32a7366": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x3b62c00304f2f29ff5e2c3d5f2bc744f5cf74c16": {
+        "0x3a3c4e7bec4c8619c42a82218cb9230a993162dc": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x3b074247bd879a468244f31f3214fdb0feabb99d": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1569,10 +1052,6 @@
           "valueAtomic": "60000"
         },
         "0x3d2e2fa2a02b9cae79a492f0f4c01ffefbf12c0a": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x3e9fff700c28d82049edfcaba1d140b28a95b3a4": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1592,31 +1071,15 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x4098c11a0dbca5a8f54551e0b6bc4497fa0722f4": {
+        "0x423ec05ce52d9dfe0270ca63a9ead1f1c3d547fa": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x40a0716fb4f3b686d1c963e46a769e91bd8153f1": {
+        "0x433a0996cbdaf0ecb65d8561a049acef341dec83": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x448565f131378ffc6872eb1077fd782ba5c9918c": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x4514d2b4a4412211cbd8299001802fcc13f607f0": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x45693d2acfbdb321d3807588279a6a3272200a21": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x46d2d66a0d9f75f9f79013007f625667470a4325": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x471925c379ad5418fecddcaeeefce559754268e1": {
+        "0x45efa1554e34b1c8d5b3225d3060945d00ef0067": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1628,15 +1091,15 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x4bed11a9368695d33a2db27011bc161571911b31": {
+        "0x4b4e7f5b0e14b2b096f489bb433b587aa85225d5": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x4c5b622c17020a7121513110e308e4871ad7a5c7": {
+        "0x4ba966046777e8b1a95392e0d33bf4cdc0a88fcf": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x4d3fa70623e3fe09f3aaa4746d4e3e8502e4f36e": {
+        "0x4bb46df6bde23e23d977b5cd9158650ca31be25d": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1644,31 +1107,27 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x4d76b96c4814bf1478841a29ac4021a8c646c7d1": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x4d93b14b68d5df0ec4cc0686e33439bf711eccfc": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x4e06a3ae79a72276e7feec64b334554b7fe4e5bc": {
+        "0x4dcbc43d48449c7aa30e56bd4718ee3e35b9a6dc": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x523433f0ebfd3370d52f63738b7b9b2e4f41ce79": {
+        "0x51504bc788cb64d68f0cc2b22abd10ea97b7dc39": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x51fb417460c6f3a6f4d1862fbd77fa44274d5e15": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
         "0x52b8609bfefc3372dea0da4a8442a4bcd3ef1032": {
           "transfers6h": 6,
-          "valueAtomic": "68500"
-        },
-        "0x533854b7a9845aaa09e58b012aea65bf83d49534": {
-          "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x541e92874e49c3627ab331a4bf42c20caae25102": {
+        "0x54f3c35adbd2d0b10d96c8ee21e8b3f89f6795b6": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1684,39 +1143,15 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x56392d553b52fee2095f86c772957edb6e69fab1": {
+        "0x57ba52e2116141b5b4bb6743bb28db9ef963ea15": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x56d7a1e79e861701fc89ec6c36d4333311ff10bd": {
+        "0x582e20a89b8d80871f43eec918a69a35c235767b": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x5827de70ca35ea3616422e6a1e5a68b90e56b669": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x5865ab60e31a60a24310755abbcb736c52c8f7c3": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x587c9d1e60f0c68f9d92cf300850ba7305d3f621": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x5a11fb150a67a0c3eafdcca298220a95509776d4": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x5af51eda715a4a8d391e14f33b8111b5ff3251be": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x5afd6758289077ef1889c9b1a98bd0968b9076aa": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x5b0062a57b9ae2917ee1b4a0d66accfa7c2fcb0b": {
+        "0x5916417f85ef986d8944e94a81dffb7684e16d5f": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1724,27 +1159,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x5baaa7e5957f83beab2f609016c05ef65ef42d9e": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x5e87dd214f43123ded5f0631e57d3f262f5a1422": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x5f58152ca9abf89b9480d411ff302c6a297c466f": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x5fe959fcf285a3fe87736d6d660782061f913d4d": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x5ff9cd8a61fcd72e6aa6e45d217ebd219060967e": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x60a503a3a0818c566482da9b8fd3f4b3e0b50a18": {
+        "0x5ffebced0b966f2ed78a89323c887546d0065d8b": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1752,23 +1171,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x6363c3ac6840cf8a1e8527686f46975ab304299e": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x639a1e4010a29b03993807d8bcd1e34efb07239e": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x6416197695032a22fbda969b48ea39f5cb5ab5a2": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x658292d9d90c3e53656c9c3768b4d553952e89df": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x659f72b78f8b2b05f75488eb3d02444e2322dd6f": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1780,15 +1183,19 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x66bb20ac9e2cc1f461805fe1cee75c5bdba34c44": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x66dded0f2ccc1728bd8a027dcf9bea17e796a6be": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
+        "0x66f53b72defa5388d2b0552f4211bd66dc4b2549": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
         "0x67cc2c86a6d706f85fcd8376bbf4f27020e35122": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x67e35108d1602c8040dc771851312fb116b9bdfd": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1800,31 +1207,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x686cca8d7f67f595dc756325ecaf0a690f32ab3e": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x691a56476ab3265c7356b9ef780e590ab96fafd8": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x698d05fbad5a0bd016c1fff6f12b27b5bde4da00": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x6ab4629ccb34f4c0b2e99d621e781c2fe65b518d": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x6b3ca177cf3f1bf526355d35014d100e977b2283": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x6be7a00f36a8e4d734a2f21f79c175b98cf19e1c": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x6d97c1d482629da3e3a6a0800a55d4739bea200b": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1836,18 +1219,6 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x707dbfe0eb67f979d541c5e52b14ba7fc914f47d": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x70d1325b5b9bd8c078d76f1c3f84f02c0e31c9b1": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x70ea3c5c831db4c70a92f7b2a04f8f06b97e1c96": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x723659dacd1d05149a5489b8134b497ea50fa363": {
           "transfers6h": 6,
           "valueAtomic": "60000"
@@ -1856,15 +1227,15 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x73661a35370251405ad54b47751910bc26d65f61": {
+        "0x73ad2cdf47a85cc666333e43ce0d93065a20a256": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x742b7b43ed97efc5ae7589fdf68822dd0955ba62": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
         "0x7455fdce6470c928b419dc4a5c0aa6c1b8a73108": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7461b7b23de4f8218af093f11533799fe7d2029e": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1873,6 +1244,14 @@
           "valueAtomic": "60000"
         },
         "0x74c49225285afad53663c157b24ac187147e9ab4": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x74f87c3640c479cf5d2cb03f58ffb702db6e5a07": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x74fe6973f59b425ac7ec68d0daa75d32e4a7f8fc": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1888,47 +1267,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x78b9468cbc709cf95c63ceea1755efa71498695f": {
+        "0x7864d8acbc7245f1a22e4b7d9c524088f870d92d": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x7b2a85044bc100c6f3094dd8b7229b214abd681f": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7b6777d6921f88708be623665949eed78094dcef": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7b9c760fdfe86cc9d0d56f4c46f863a30817112b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7ba7cf2f6c7b4cdea678d697ee6cd0ecc7754c1b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7c096546e63ac569efa9aad55b0fd62c630fb724": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7c12c73240a224a9e310238dfe17fdbf80717dc8": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7d1e642f94e54ac628b0f7d69b00c615643d7601": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7d8022af7101a330d54b5020df66576d38c2a2d9": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7ed8ededd8c03baf33551c249b743d63b876cfa2": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x7f58c6da7291a521df1b755fa87187533e04d98e": {
+        "0x79b270f4c4e682f4f6a3191de43ff268f27a91fb": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1936,19 +1279,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x80712796d8de07c35c921f5a1836de5c751db92b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x814c945c21cdc135319f5a4b4afdab2e6acd1c24": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x815dec01fad931b419ead42ab63cd074365e2d88": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x81d878873aa83dcab02a5ed571815826268a566e": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1956,31 +1287,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x84a3591bce69c0df1521153ab1ea02eb284b38ba": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x85260aecf28beeb9a3ae6cdc064ade03940c2ddf": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x85d9d50c324b651ca36d50f8e368ece5fa2562e3": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x861560c9bf10c548f98e15c822d52f35d7367711": {
-          "transfers6h": 6,
-          "valueAtomic": "69000"
-        },
-        "0x86ba6187ee43a260ed1bf872e527dc1fb0c0dcff": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x876aabda72e80c38651df2e15cfeed4f1cb6e3c3": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x879405e9d077e3da47a35afa4289a3dfd300b06b": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1988,7 +1295,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x8b07fcfb64a6aeb38a6b221504ce2061b8067b03": {
+        "0x87c39fe84d8f6ff2e8dc253c5ed80ccb09516b5e": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -1996,23 +1303,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x8b2b484a6abcaeb80351633589e9918f2e27f77e": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x8ba706a02b3333554b87c89b2b2c97d03d376ead": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x8d15587670241317ed748f84289e57503f45d8a2": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x8e9cbc1a032270868050272cb2516f99f03e7788": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x8f4cc6fe215e220be13bdda7a424c15598bf1100": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2020,15 +1311,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x9049ed796d7673df99765c045fbd8de4577f7f15": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x9072cb4703fbd80c27c78a3d9b51e1edb4dc6e75": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x908d550e85a107acbd0eba9a1a6b6e7066a1b144": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0x90c61f02e81893fdfd872f3e00ff4ae2c31d95b9": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2036,31 +1323,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x935b950f5688c71b7bd7c67e69bd786f387ac7e7": {
+        "0x957a93fe44dbf40923ec7eb5bd1a22551562bcc1": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x939ec9cb493fd6a2380d22b47b6073583199aa91": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x93d8f0f85fae075255cd895256ac38fbe5762314": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x94d9c0c283bcd17c1d4b49823f0035e8ed2ba0f6": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x9544b1b9e2ff85a07a6d59f18842e7c12cac579d": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x95e9bc1e1ec3a652eb47f8c3c5640226ea075cd7": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x96d3a9a30128c6e78b111aee1e405326562e800a": {
+        "0x96c914806ae0331c8639bf1155b479ed3c6a0cf9": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2068,15 +1335,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x97eb343398c296c5c77b1605cbe7328239486e14": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0x98b40599af48e6169ddfcd52bbf0322b65f27cd2": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x99817ddb9c8a9639cebf69e98f8ff0a498d2ba10": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2084,31 +1343,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x99dd6c866315a5c4b514e594d28e16e9e94b1f45": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x9a01b92d82be055f917ff21d96f63ccc4fdecec6": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x9a3914a3192832d309bec3f7a1466352d0c0036b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x9ba2d84ebd8b8555c123c1b409b161fd3e2aea39": {
+        "0x9bf3634886263730875d9984f396e6a4ff886aa0": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
         "0x9c307b825ed99a6a8782fe49b8991aed054edab6": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x9c7bbf73b5b7de9bf2c0d1167b4ad63192a8e2f9": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x9d4a53b67b73961a13b7b336fbfa4726cfcb9514": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2120,15 +1359,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x9e3f732044f3cd485dec315176a879ab9f741a47": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0x9e47ae0ad47d04f0229980afcb57c98b6520575b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xa17fc222d4f81f7fc58995d12984cbe3f61e5137": {
+        "0xa17c160258b1e92924d107d981cfeda4543263cd": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2136,23 +1367,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xa1ba11ca0d69f4d591efba1eeb44f65cb2ed3c3e": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xa2e9a15c7b32a429316f8d978c7db7c07438cc79": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xa303c12bda86cd113c6bfa8c4a2938f21283087b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xa3ae3fdb9033385bf8f77f668747199f7450d99f": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xa45eba3d1fc78d378b1120f3389fd1f4dd86a035": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2160,19 +1375,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xa67cde542c4235c5d3825cdd6881177bef2f72e6": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xa6bef39950ed99d2a47dcf02be0e9e9a1a998473": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xa796f22400da296d587805cfc2fb1216a3e5e84f": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xa7c90fd5b1bfadf051c70452779f98db0a04f37a": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2180,11 +1383,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xa8614f052c1c02f814bdfe0dbf94a1632dcd467b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xa8b082590d6dd8b51b8e6e8921ae99a60e958f9e": {
+        "0xa8dbe5b399e8d2781d7d89ca90486365416a7dac": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2192,27 +1391,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xaa62d195cac3f56150cfd0a56a06b33f03cc8773": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xab714bc61f197fe8aae70b77aa900b08d06636ba": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xabb1c5088527fc69b7777ce8f900931c6780c9a1": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xac86525835cf457687ecda5b998427e9d986c0e8": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xb14239a2c0261c8f43f4915dbc80c615eace23f6": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xb1514e7f5299ff77b26bf8c07048d33b750166f0": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2224,15 +1407,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xb5cccbde29484e6fb1b82c939dd8f1ee3fdae932": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xb738c6c400a0d7317e056fa57d386380648e1ed3": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xb984f6f63394aed192e8dbc8072e0a78e271885a": {
+        "0xb51479b342a4e9ca66e6a5eeb3a1e984d75f50b6": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2240,31 +1415,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xbac6f5dce2c125f3d250795685ce862ba97a6f33": {
+        "0xbb7c4eb046cc5cce338faf3e5d6628c1c9ba61fc": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xbac88e16cb3aa1eb98692661e920098fd8850525": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xbb857d6d2d2772e43907cb08b514c47b591de226": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xbbb4df937f36bd10bd264f33c8910cac22ab5b22": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xbcb50fa0361c7666b938839052daf551b3efe78b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xbdc8b092ebb1828020f90b2c269c83afbfdfa138": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xbdc9fd7490e69f52c99ce42304febc84168fccfe": {
+        "0xbc769669ceb106d4e46fdd9cdc0f3783c4eb28ff": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2272,23 +1427,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xbe85ef41af037d2f140f46688a4d01ef305b9b75": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xbea41618d6f7576a4a4c958fc08702f7c3688f1a": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xc032237d5614eeec907dd448535c4031d67a4dc4": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xc033001d5d235c47182ff8a0b10cf925dd2eac5c": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xc1cb5211fea793435d3a83593a0f4dc7124b2375": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2296,11 +1435,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xc208f951d11ab35bd722f83261a4631fb1b045c8": {
+        "0xc294b6861f193164d97daa95a7f55f8bebfb4521": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xc294b6861f193164d97daa95a7f55f8bebfb4521": {
+        "0xc41df47b35d6d62971283e7c4c5ec9bf09c57d06": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2308,15 +1447,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xc680297a6fbfbcd1737b6a3c277f4b7af89659ec": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xc69cf3a961c7d330fe8970bb51c7b650a26363ec": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xc69f9e8478b43241a4220890aee4a09b6c70c6c8": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2324,19 +1455,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xc7e2657a5aebcb75c5075c09fb74160bd26174bb": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xc7fe4855f0d6312f5d81193b138a2d2f3f21827c": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xcbb32a49032ddb2d4f62f6bd01234af304b7b1eb": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xcc7b52a017a0166df731d0be17b8f1d439432d00": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2344,11 +1463,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xce58d63edc2afc2928fc28b3a9dcec32dfd7b9a4": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xcf6830a78b3a8f2599d9fba761205661c84b3b06": {
+        "0xce42853f0f475257d3dc69399fa7369c8a35cc48": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2356,19 +1471,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xcfe9614ab29055946d5e948f20cd3d816bba7593": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xd0132f48a466453cc0f265b550efd3e9f4c03d25": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xd371116866f70f355da32e9482b3f60ddf9bde53": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xd45c11262b2e75e15c39e59459407df68a36a498": {
+        "0xd0411f71074bb7728164c1dccb68648e07f8fd0e": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2377,10 +1480,6 @@
           "valueAtomic": "60000"
         },
         "0xd4f81a861c8117ba6882275869902abf73350fd3": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xd518cb495b02dbcbfec33c45ad5bb078cc2a505c": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2396,11 +1495,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xd8462367bb4de51f6b83600b83130a0ed02b1e27": {
+        "0xd8d0346744bd8b4e0585a7cf612eb7bc1f3b98f9": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xd8d0346744bd8b4e0585a7cf612eb7bc1f3b98f9": {
+        "0xd8d29a4f043c6cd43e76472a68dbfb993350e040": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2408,15 +1507,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xd8da50bcd0d263147b287e05f81338ca4233900b": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xd9ad5b8a3b151eac8989089b1cfe6f82db6e6cda": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xd9d1cf55ae3bbfaae06e136a7d9a64d911471f44": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2428,10 +1519,6 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xdab169005b2f80e0d7e59f0f56de7714858531d2": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xdbd73aedf7a4fc7174a689dc0ea7d079b3612c71": {
           "transfers6h": 6,
           "valueAtomic": "60000"
@@ -2440,23 +1527,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xde446b8d6ac9a984e2848253bf26afb0c0072924": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xdf57fb5ccfc97c9277b2511b7c310c81794609dd": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xdfa60ab5d0f5c17c4d12089a0adb8df23d92fbde": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xe02811463ca7d7c08e936fa9597ea2bbf49190a3": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xe0c73248d46a8867f4edf4cc360396ee6a9c406c": {
+        "0xe1349c3e8902258ef16589787769a9572c2612d6": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2466,7 +1537,7 @@
         },
         "0xe46ede7bb27829b016ddb1611b0c6f03bd16c0f6": {
           "transfers6h": 6,
-          "valueAtomic": "69500"
+          "valueAtomic": "60000"
         },
         "0xe4849d29df6f8754c5f425a15e7f327dfc523e21": {
           "transfers6h": 6,
@@ -2476,13 +1547,17 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xe6f1d86daf6b6c4b2d42eadde3de18d192f0a7c1": {
+        "0xe74d0c053ee4e674e65418677f70274ca50b4e5f": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
         "0xe98348e201b7d16283d39a47b8d7adce4df70382": {
           "transfers6h": 6,
-          "valueAtomic": "70000"
+          "valueAtomic": "60000"
+        },
+        "0xe99eb9e5402a18e200fd924fb7b8c9bf7a014849": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
         },
         "0xeacec7cfaac8ec00bc772bc4aea772a54af72f75": {
           "transfers6h": 6,
@@ -2492,15 +1567,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xebd7cce3f2394b40c746e9430f2b90e676ca09df": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xec1827570767cf8b6383ce64aef919705b0cc07c": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xeca906b8949b5d85b616639d95639cb617d45fc5": {
+        "0xebbfbcbb98cc35a2ac87af38d401d66103efe111": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2516,7 +1583,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xefabd45564d767fe737b279c8edb540ab1264659": {
+        "0xef1b51afb15a8b5957edfdcef91dfdc89918544b": {
+          "transfers6h": 6,
+          "valueAtomic": "60000"
+        },
+        "0xefe61d461af824a40f53f659785be8a182f1d02e": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2528,47 +1599,11 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xf2200bf14121c65ff1c01fe135c6a5f51abb5f55": {
+        "0xf0e0e5e5e7ad058b1ea2331049bca6f70d85c671": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xf264fc2f31f9274a5d42d072505a41e3338ff0ab": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf2e98562ca441554e8fd6faed6f625874130fbc6": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf309ff4486bd102fe8997801f06c5bd9725abc6a": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf47c12599fbdcb941085a5dc5950a6a8838cc6d9": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf5011ca8b5ea55cd2dba3139337a6fac0ca73b0d": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf5677cba2d595da7c6d7ebcf51d3243a721fad63": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf61be81de49d19bf455680a52cca86f870dcdfc0": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf72452fabc1f5e1d195186ab75a400b2aa1d1f57": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf801ddf6ea7e586f7b3d40e5386d0537b94e2f6f": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xf90374fb4c9bb5eedb6d0f7a36bdcb508b9c08d1": {
+        "0xf3a7170f0e360760b0b300ca07fb96907becf057": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2576,35 +1611,7 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0xf99650a7fe3935bd55a498ad0176f52d1ecb432a": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xfaba175ab26843f01a9eb3695668188b14dbf817": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xfb0f8482d6f89e921f15aa0bc227214b19d43f54": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xfb342e60b26fd22c52d929862e8c8bf69ce7c7bd": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xfc98fa56ae9cb1932ff4178c043d3bed5d8c7da7": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
         "0xfd136bed48c45148e2bea54f46c6f92bd1a86058": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xfd7a7809c485bb4e83d10c0e10aea07afa0a5bf2": {
-          "transfers6h": 6,
-          "valueAtomic": "60000"
-        },
-        "0xfdf59b70ffc21b8f3030e50364b15ac55bc66d1b": {
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
@@ -2616,215 +1623,107 @@
           "transfers6h": 6,
           "valueAtomic": "60000"
         },
-        "0x0458938ae054c04b6935c98cf521fbbeb566a896": {
+        "0x6b3ca177cf3f1bf526355d35014d100e977b2283": {
           "transfers6h": 5,
           "valueAtomic": "50000"
         },
-        "0x09aa64c5d34b3426221826cd7bb0f65e3d293668": {
+        "0xf360b65d096b5b9df059d84a845b8ef16381e926": {
           "transfers6h": 5,
-          "valueAtomic": "50000"
+          "valueAtomic": "60000"
         },
-        "0x0df8adc58f8c7e9c483ceaec175ed783fbb88fb1": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x12939945455dcdd55ed24473e5b26fa5538c62b7": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x14358e06f770fe5ce918b9dda3dfb3d73fd479ff": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x184bbd6e3ec9280e304bad95b05f3b9989d029b4": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x423ec05ce52d9dfe0270ca63a9ead1f1c3d547fa": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x43ccd4fcd022da0b55235f088cd3e9b85060e572": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x4ba966046777e8b1a95392e0d33bf4cdc0a88fcf": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x4bb46df6bde23e23d977b5cd9158650ca31be25d": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x54f3c35adbd2d0b10d96c8ee21e8b3f89f6795b6": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x577916d8951d8852b70250b7f350021267dee45c": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x5916417f85ef986d8944e94a81dffb7684e16d5f": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x5ffebced0b966f2ed78a89323c887546d0065d8b": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x66f53b72defa5388d2b0552f4211bd66dc4b2549": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x742b7b43ed97efc5ae7589fdf68822dd0955ba62": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x74f87c3640c479cf5d2cb03f58ffb702db6e5a07": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x79b270f4c4e682f4f6a3191de43ff268f27a91fb": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x88c30e71af4038bf794eddd72b6a8e55bddb4781": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x8b977a9ee66577ddc25b050a5fbe1788dbe826a9": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0xae0a412a60c1c69f53cdd92e22045a558a038dc7": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0xb4066acf95cedad703c9c308e6631165ea979b3d": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0xbceca54c76e26e1a6b0be66fe1fce070a35b39c3": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0xd1e252b7ae280f98d752977798b7be8f52e2c1ca": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0xe53e929553ee17e27de25f77f1fced188f468f26": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0xeeaa9f014caa7c3ada5cc2c1665b49e8927a62ee": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0xf3a7170f0e360760b0b300ca07fb96907becf057": {
-          "transfers6h": 5,
-          "valueAtomic": "50000"
-        },
-        "0x9985b7c00db18019f67d11fd817cd3efadaaad6d": {
+        "0x50a457de2e348dd059eb94491bab6a79d09e7b7f": {
           "transfers6h": 4,
           "valueAtomic": "40000"
         },
-        "0xd0411f71074bb7728164c1dccb68648e07f8fd0e": {
+        "0x860a6f79c28d6b4df1b0469b57c84365ab67efa0": {
+          "transfers6h": 4,
+          "valueAtomic": "50000"
+        },
+        "0xff619786203df069709c3152f1429319687474b0": {
+          "transfers6h": 4,
+          "valueAtomic": "78000"
+        },
+        "0x46ec4a78c1ee0600f76d44a790d4a12d9a579b0f": {
+          "transfers6h": 3,
+          "valueAtomic": "55500"
+        },
+        "0x779b36c9f2ae401d1b40b762d6b9bfb2a04d704e": {
           "transfers6h": 3,
           "valueAtomic": "30000"
         },
-        "0x0d020be475a34da5504658c3e88b2ed794c47fa1": {
-          "transfers6h": 2,
+        "0xebaa46b031722513e57f31c7a496f591e5469d1e": {
+          "transfers6h": 3,
           "valueAtomic": "30000"
         },
-        "0xe1d02ad3cf4422254ada9fd9cf78f0cdffab7538": {
+        "0xa14123316e677685d425d2ea1a45d40dd02e306f": {
           "transfers6h": 2,
+          "valueAtomic": "38000"
+        },
+        "0xb614a98a5e22a17df765da74f97fd25daf6c1410": {
+          "transfers6h": 2,
+          "valueAtomic": "40000"
+        },
+        "0xbd1f5f7c5da793e90ae886fd24ab463143bacf7c": {
+          "transfers6h": 2,
+          "valueAtomic": "39000"
+        },
+        "0x1d5dc5d1a3816b373cb4c88d263a21b6da5db015": {
+          "transfers6h": 1,
           "valueAtomic": "20000"
         },
-        "0x087f86e3aee22816f21f4a65582568e97a2e1036": {
+        "0x2cc9a7ce8422a2e35b0cfa4ae87eb21b53981c3b": {
           "transfers6h": 1,
-          "valueAtomic": "19500"
+          "valueAtomic": "20000"
         },
-        "0x10074a80e5b84aa5929f227dcb329b63ae13fc95": {
-          "transfers6h": 1,
-          "valueAtomic": "19500"
-        },
-        "0x1182a0ed9a80cea020cfb796af74610c7fef56fb": {
-          "transfers6h": 1,
-          "valueAtomic": "19500"
-        },
-        "0x1e6117946feffa79d5be596975d4033c909d1140": {
+        "0x30a6ef05791267f185152901333c3f9877f787c4": {
           "transfers6h": 1,
           "valueAtomic": "10000"
         },
-        "0x46ec4a78c1ee0600f76d44a790d4a12d9a579b0f": {
-          "transfers6h": 1,
-          "valueAtomic": "18500"
-        },
-        "0x56092bc7a29df332e3e518dcfbabf3f8a87ae19a": {
+        "0x44c01b87feb60430377ab8bd17fb8af9ce651e8e": {
           "transfers6h": 1,
           "valueAtomic": "20000"
         },
-        "0x5886ced4a598ae4e479ea6cd7f09102f6eb59c7a": {
-          "transfers6h": 1,
-          "valueAtomic": "18500"
-        },
-        "0x67a42b91e92413ccf74978ab11753bb297ccc957": {
+        "0x48c3ddb6141be6929ec670c3dc41353ed6c7c368": {
           "transfers6h": 1,
           "valueAtomic": "20000"
         },
-        "0x6a7e3b4d6410c21c49d61a8ae34cc4cdada1dbe7": {
-          "transfers6h": 1,
-          "valueAtomic": "19500"
-        },
-        "0x77a45368e7cbddfcf439e37a68382914093e177e": {
+        "0x4ca332eb630b93b0519a627a07b1cd957bc715c7": {
           "transfers6h": 1,
           "valueAtomic": "20000"
         },
-        "0x7ed841175b631132b2cdfd613e651f00c317aa52": {
-          "transfers6h": 1,
-          "valueAtomic": "19500"
-        },
-        "0x8055b69ef27b0bd2cdfb3797a2b843df251c8364": {
+        "0x6117de76625b284703e7f2d2d2b4e2c25b1ea754": {
           "transfers6h": 1,
           "valueAtomic": "20000"
         },
-        "0x81dfc685262ca4a4ec6a8b963469052a283c08f7": {
+        "0x89b16d4667e24816ecb699b3d4610970f096962a": {
           "transfers6h": 1,
-          "valueAtomic": "10000"
+          "valueAtomic": "20000"
         },
-        "0x873dec961f3b9efb19d3e08962a228deb1ff7489": {
+        "0x8bafa220a2ce526af07a03fd3bf47e8954efa3c7": {
           "transfers6h": 1,
-          "valueAtomic": "19500"
-        },
-        "0x8f9829cfc5de717b61833b23f0a42c5c23bb75a5": {
-          "transfers6h": 1,
-          "valueAtomic": "19500"
+          "valueAtomic": "20000"
         },
         "0x907dc59ff302e5891e6701eab099ffec8e41222f": {
           "transfers6h": 1,
-          "valueAtomic": "20000"
+          "valueAtomic": "19500"
         },
-        "0x9543c0dbdd26911d6811d4df18180f2e32502647": {
-          "transfers6h": 1,
-          "valueAtomic": "18500"
-        },
-        "0xbcdd05bbc9bb8ec8e4bf5a8e4f1c08a0acd598d5": {
-          "transfers6h": 1,
-          "valueAtomic": "18500"
-        },
-        "0xcb870d03f011dcd862a1e1580c227d1827141b8b": {
-          "transfers6h": 1,
-          "valueAtomic": "20000"
-        },
-        "0xe01334d99896c34c33ee50f40667cc4880a12351": {
-          "transfers6h": 1,
-          "valueAtomic": "20000"
-        },
-        "0xe345b069a011e149ed3cf443551f7902fa63b31e": {
+        "0x9167eac54f4f926d4dcfafeb4b54a827ce2fab38": {
           "transfers6h": 1,
           "valueAtomic": "19500"
         },
-        "0xf0d4cd7674e540e338f270cb453e0489fc16ae11": {
+        "0x99f991f639fa68fa89f15d4d51dde7aa8f9245b6": {
+          "transfers6h": 1,
+          "valueAtomic": "20000"
+        },
+        "0xb1fb2380d3d857a9d44fee9e334fdb59f1f44415": {
+          "transfers6h": 1,
+          "valueAtomic": "19500"
+        },
+        "0xd2182fdbff8960fbb844169fe69bf74a70142b5d": {
+          "transfers6h": 1,
+          "valueAtomic": "20000"
+        },
+        "0xe52594b16d4b2e535eaf631f250e63737dee0cd9": {
           "transfers6h": 1,
           "valueAtomic": "19500"
         },
@@ -2833,10 +1732,10 @@
           "valueAtomic": "19500"
         }
       },
-      "distinctPayers": 539,
-      "topPayerShare": 0.2089250663895624,
-      "topTenShare": 0.7996382249932649,
-      "transfers6h": 51966,
+      "distinctPayers": 281,
+      "topPayerShare": 0.22776994832561573,
+      "topTenShare": 0.788246873811601,
+      "transfers6h": 44703,
       "valueUsd": null
     },
     {
@@ -2848,15 +1747,27 @@
         "slamlink-ai-main-50fbb45.d2.zuplo.dev"
       ],
       "income7dUsd": 16111.347647,
-      "payoutAddress": null,
-      "status": "not measured",
-      "reason": "not measured — no payout address in committed source",
-      "perChain": [],
-      "payers6h": null,
-      "distinctPayers": null,
+      "payoutAddress": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+      "status": "measured",
+      "reason": null,
+      "perChain": [
+        {
+          "chain": "eip155:8453",
+          "chainName": "Base",
+          "address": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "status": "measured",
+          "transfers6h": 0,
+          "valueAtomic": "0",
+          "valueUsd": 0,
+          "reason": null
+        }
+      ],
+      "payers6h": {},
+      "distinctPayers": 0,
       "topPayerShare": null,
       "topTenShare": null,
-      "transfers6h": null,
+      "transfers6h": 0,
       "valueUsd": null
     },
     {
@@ -2867,15 +1778,111 @@
         "x402.dtelecom.org"
       ],
       "income7dUsd": 8515.20135,
-      "payoutAddress": null,
-      "status": "not measured",
-      "reason": "not measured — no payout address in committed source",
-      "perChain": [],
-      "payers6h": null,
-      "distinctPayers": null,
-      "topPayerShare": null,
-      "topTenShare": null,
-      "transfers6h": null,
+      "payoutAddress": "0x47d3394c7234714E4B9e9b74827c12bE847F9DDA",
+      "status": "measured",
+      "reason": null,
+      "perChain": [
+        {
+          "chain": "eip155:8453",
+          "chainName": "Base",
+          "address": "0x47d3394c7234714E4B9e9b74827c12bE847F9DDA",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "status": "measured",
+          "transfers6h": 100,
+          "valueAtomic": "253500000",
+          "valueUsd": 253.5,
+          "reason": null
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "chainName": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "8MPzJeXx1RipFmRADE4xptc3UK4EV3nhEFN6NRSx7ojm",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "status": "not measured",
+          "transfers6h": null,
+          "valueAtomic": null,
+          "valueUsd": null,
+          "reason": "not measured — non-EVM chain, no eth_getLogs endpoint"
+        }
+      ],
+      "payers6h": {
+        "0xec7ad0baad17c88f5daae99e6a7731b2145f05e8": {
+          "transfers6h": 24,
+          "valueAtomic": "24000000"
+        },
+        "0xcf53b2fbbf4ef8bef16de5d2ea0beb508201454f": {
+          "transfers6h": 13,
+          "valueAtomic": "32500000"
+        },
+        "0xea574a8d3e6513f09acacdcaf843a0538892c02b": {
+          "transfers6h": 12,
+          "valueAtomic": "6000000"
+        },
+        "0xdab75f820228b90f26be2bcc3eace1bb5577a528": {
+          "transfers6h": 8,
+          "valueAtomic": "12000000"
+        },
+        "0xa7b7646045cbac71da28803d94c72f282a28ac11": {
+          "transfers6h": 6,
+          "valueAtomic": "27000000"
+        },
+        "0xb62173c3a953b9021bef51a18db8dc4296dbd6a5": {
+          "transfers6h": 6,
+          "valueAtomic": "6000000"
+        },
+        "0xe6a45078f3d5d94616552528373bb3361910ad00": {
+          "transfers6h": 6,
+          "valueAtomic": "6000000"
+        },
+        "0xe862ef8c60e925653cc8a2e82eebd92fc456eda4": {
+          "transfers6h": 6,
+          "valueAtomic": "3000000"
+        },
+        "0x2483b0036c1cc00fa11bc837cbef846869025c04": {
+          "transfers6h": 4,
+          "valueAtomic": "28000000"
+        },
+        "0x5840aff089b9d38907ebb01fc1b21cd05844aa15": {
+          "transfers6h": 3,
+          "valueAtomic": "24000000"
+        },
+        "0x60797741cc3bf6899a68cb66dd8157199b8260d3": {
+          "transfers6h": 2,
+          "valueAtomic": "8000000"
+        },
+        "0x957fdc7c7e6aba1623e0901459d3fd57999820a0": {
+          "transfers6h": 2,
+          "valueAtomic": "20000000"
+        },
+        "0xf2f20f346a61c31d7744105accef0a3cee668528": {
+          "transfers6h": 2,
+          "valueAtomic": "24000000"
+        },
+        "0xf59503009be4d6b6ccb4febd0b7ca7fb6515356d": {
+          "transfers6h": 2,
+          "valueAtomic": "5000000"
+        },
+        "0x072014b79c22b067e9fceeb0e4fb189e2552106a": {
+          "transfers6h": 1,
+          "valueAtomic": "15000000"
+        },
+        "0x12c9a08652ee6545510e92d70586e2499b7b091e": {
+          "transfers6h": 1,
+          "valueAtomic": "6000000"
+        },
+        "0x5fa3c7c02213c3ee962de14b112022a643c6afbd": {
+          "transfers6h": 1,
+          "valueAtomic": "2000000"
+        },
+        "0x6a1637683f11e0bcb14fbad60c651c7e96fc3b5e": {
+          "transfers6h": 1,
+          "valueAtomic": "5000000"
+        }
+      },
+      "distinctPayers": 18,
+      "topPayerShare": 0.24,
+      "topTenShare": 0.88,
+      "transfers6h": 100,
       "valueUsd": null
     },
     {
@@ -2896,30 +1903,34 @@
           "address": "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "status": "measured",
-          "transfers6h": 1488,
-          "valueAtomic": "1488000",
-          "valueUsd": 1.488,
+          "transfers6h": 769,
+          "valueAtomic": "769000",
+          "valueUsd": 0.769,
           "reason": null
         }
       ],
       "payers6h": {
-        "0x02628db0944af341137083a57aec7ad9277c3f6c": {
-          "transfers6h": 879,
-          "valueAtomic": "879000"
+        "0x8d2b260d4ddc0a515512a3adf11c119138933065": {
+          "transfers6h": 61,
+          "valueAtomic": "61000"
         },
-        "0x862dfe0f7d33430687e9e5061011fe0dbb4bff71": {
-          "transfers6h": 120,
-          "valueAtomic": "120000"
+        "0x66fac64dd850bc5e4fad4a3c4208706417278346": {
+          "transfers6h": 51,
+          "valueAtomic": "51000"
         },
-        "0x18caa2a67256fc029743e062db723e3d9045b801": {
-          "transfers6h": 101,
-          "valueAtomic": "101000"
+        "0xfa76fd1f608c9960d203c1895698f9ee9b42f065": {
+          "transfers6h": 51,
+          "valueAtomic": "51000"
         },
-        "0x1ceda0614376851270afa89e7ca28d09250c3b4a": {
+        "0x0a3e49a403d1dcbe47a90496df72ce38e808c516": {
           "transfers6h": 50,
           "valueAtomic": "50000"
         },
-        "0x818617b4c78ee9fbc25d062510c0914b0fea049d": {
+        "0x18caa2a67256fc029743e062db723e3d9045b801": {
+          "transfers6h": 50,
+          "valueAtomic": "50000"
+        },
+        "0x3e4c037c0cb21585d7cf25e058a03bd6ccb0471f": {
           "transfers6h": 50,
           "valueAtomic": "50000"
         },
@@ -2927,47 +1938,67 @@
           "transfers6h": 50,
           "valueAtomic": "50000"
         },
-        "0xb8f20dfd241ea5c1048400fedc14fb3f036bd8a2": {
+        "0xbc195b90fc7dfed8865f16a96e6e9f8501dbbf68": {
           "transfers6h": 50,
           "valueAtomic": "50000"
         },
-        "0xca4508f65cadc97729beb4795b473a67d2e4b88b": {
+        "0xc795f466e289a74883ff113a56cc465a8c30a243": {
           "transfers6h": 50,
           "valueAtomic": "50000"
         },
-        "0xf1897046d4c2dc2cdb43a0fcea8e2d14a9ab85fb": {
-          "transfers6h": 44,
-          "valueAtomic": "44000"
+        "0xe98eb180a3d6d320e678ba285e2c4ea9dbf98274": {
+          "transfers6h": 50,
+          "valueAtomic": "50000"
         },
-        "0xf0d7efeb0b1fb68e4e3b7cb807234af375f609e4": {
-          "transfers6h": 39,
-          "valueAtomic": "39000"
+        "0xa79727b77952be9fbddb478c15cfb40ae13895ad": {
+          "transfers6h": 49,
+          "valueAtomic": "49000"
         },
-        "0x0836438fb8e854b4958d892476d717a74fecff07": {
-          "transfers6h": 20,
-          "valueAtomic": "20000"
+        "0xc3047185abe1b8fe3ef19f00106326a1d1dffe79": {
+          "transfers6h": 49,
+          "valueAtomic": "49000"
         },
-        "0xecc16a659ca638b2b967748f1afc7301f8b37fec": {
-          "transfers6h": 16,
-          "valueAtomic": "16000"
+        "0xd12130be2bc9f8061320ccb2e52ba58725d13cf3": {
+          "transfers6h": 49,
+          "valueAtomic": "49000"
         },
-        "0x9c1edfd17087e62d31da1ce6246cc003897ba9f8": {
+        "0xbc98013c8535dc3ca3b325a0473a2fc425056c85": {
+          "transfers6h": 46,
+          "valueAtomic": "46000"
+        },
+        "0x819fd969e28c32fdfcbfbb9c20610653f2d3edd7": {
+          "transfers6h": 12,
+          "valueAtomic": "12000"
+        },
+        "0x1e135c7f29549371f8353fbc76865d7f97092be4": {
+          "transfers6h": 8,
+          "valueAtomic": "8000"
+        },
+        "0x2396a41b8c3970f219c00c885674c69c7b893fc9": {
+          "transfers6h": 8,
+          "valueAtomic": "8000"
+        },
+        "0xf4b292f244d7831528c7ccac8c478f9bfbe6cf82": {
+          "transfers6h": 7,
+          "valueAtomic": "7000"
+        },
+        "0x0e90f7eb066505be999b23a9c4b3b2122ed7706a": {
+          "transfers6h": 5,
+          "valueAtomic": "5000"
+        },
+        "0x53306fddcfb031d143491cb5f14c271060c35baa": {
+          "transfers6h": 5,
+          "valueAtomic": "5000"
+        },
+        "0x0003e94ffa6c18980da844f35f6d851ab05bcaa0": {
           "transfers6h": 3,
           "valueAtomic": "3000"
-        },
-        "0x1123654c819ca4deb971f1a4f68bbd74281c735b": {
-          "transfers6h": 2,
-          "valueAtomic": "2000"
         },
         "0x0c3d200ff7e6629b2e27f14b87b5a944980a4225": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
-        "0x26624b2e681461f426399ce09a8d68d00cfa7fa1": {
-          "transfers6h": 1,
-          "valueAtomic": "1000"
-        },
-        "0x2e4989cc91b829fd4ae2cb2b3817a0d7fab3809c": {
+        "0x134b25044bccc4750a7044c703378197643ed295": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
@@ -2975,11 +2006,11 @@
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
-        "0x54509f37b6596307e2ddcdd4393403aa84f5dbb3": {
+        "0x39a34525fa913d711c07cf2b1b93aeb290c95926": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
-        "0x68cab6d2853a7741d281a69d5df4750a560a4c60": {
+        "0x524c08009d30c19d96132387e9d63bfd85130bb6": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
@@ -2987,39 +2018,47 @@
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
-        "0x8e037d7bade06a24a2432117c35c31101efa3081": {
-          "transfers6h": 1,
-          "valueAtomic": "1000"
-        },
-        "0x97dd74ab954cb03f317eb216130c33d90f9dcfd0": {
-          "transfers6h": 1,
-          "valueAtomic": "1000"
-        },
         "0x984d28d8d6453a8b2ad83ec23ee1dca7d8850136": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
-        "0x9abfde7094b3c6072ccd0d4489a77d7011c8950f": {
+        "0x9dfda9fba9b934b276474a51b417d39a4adea070": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
-        "0xbc195b90fc7dfed8865f16a96e6e9f8501dbbf68": {
+        "0xa15700ed2fa0986ba379de21324367ea067a1089": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
-        "0xcf064e6843b0d47600ee75c0339e98e0f4f8e715": {
+        "0xacc4db08b653c0150b54b0f01025b6f13e2d5ec2": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         },
-        "0xe3e744621e0a33387efff984b3efe02d3413c20e": {
+        "0xb2a39aa766f230a4b6767c04ad5a232be28f6c00": {
+          "transfers6h": 1,
+          "valueAtomic": "1000"
+        },
+        "0xce71f3f1cfa79c02cead348a0d074c56f0752efa": {
+          "transfers6h": 1,
+          "valueAtomic": "1000"
+        },
+        "0xceb010368b0f779821ed2897c40b18ca404c4850": {
+          "transfers6h": 1,
+          "valueAtomic": "1000"
+        },
+        "0xf770f15384055496c51a892f40b89517827e28da": {
+          "transfers6h": 1,
+          "valueAtomic": "1000"
+        },
+        "0xff2b411226794aeac0d929f503a47695b51e4022": {
           "transfers6h": 1,
           "valueAtomic": "1000"
         }
       },
-      "distinctPayers": 28,
-      "topPayerShare": 0.5907258064516129,
-      "topTenShare": 0.9630376344086021,
-      "transfers6h": 1488,
+      "distinctPayers": 36,
+      "topPayerShare": 0.07932379713914174,
+      "topTenShare": 0.6671001300390117,
+      "transfers6h": 769,
       "valueUsd": null
     },
     {
@@ -3040,38 +2079,38 @@
           "address": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "status": "measured",
-          "transfers6h": 12109,
-          "valueAtomic": "170184779",
-          "valueUsd": 170.184779,
+          "transfers6h": 6298,
+          "valueAtomic": "141368798",
+          "valueUsd": 141.368798,
           "reason": null
         }
       ],
       "payers6h": {
-        "0x2d7b982fa74cb79e2a09ef1f303546ec62d4d94d": {
-          "transfers6h": 12044,
-          "valueAtomic": "170123774"
+        "0xd9a7df2598460aa5c79560f56ff4a4c518e4fdce": {
+          "transfers6h": 6273,
+          "valueAtomic": "141298468"
         },
-        "0x2d7b39e8b13813282757de49bb024bc3b583d94d": {
-          "transfers6h": 39,
-          "valueAtomic": "585"
-        },
-        "0x2d7590d11d11a25e7b16ea63924f3795a6e4d94d": {
-          "transfers6h": 14,
-          "valueAtomic": "420"
-        },
-        "0xe2bf3165e68238d1f5631c6865efca17c9814cf8": {
+        "0x5d65b8138d4a733fc14948377f554593db8eb43b": {
           "transfers6h": 11,
           "valueAtomic": "55000"
         },
-        "0xefa9f8a2e77418da4ad2e0536f95a8afa3a279af": {
+        "0xd9a91880677b534990a52b05e2d3fa991344fdce": {
+          "transfers6h": 11,
+          "valueAtomic": "330"
+        },
+        "0x9d42eba8868cfd38a50ba615ee0cf903f1bbece9": {
+          "transfers6h": 2,
+          "valueAtomic": "10000"
+        },
+        "0xb614a98a5e22a17df765da74f97fd25daf6c1410": {
           "transfers6h": 1,
           "valueAtomic": "5000"
         }
       },
       "distinctPayers": 5,
-      "topPayerShare": 0.9946320918325212,
+      "topPayerShare": 0.9960304858685297,
       "topTenShare": 1,
-      "transfers6h": 12109,
+      "transfers6h": 6298,
       "valueUsd": null
     },
     {
@@ -3092,9 +2131,9 @@
           "address": "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "status": "measured",
-          "transfers6h": 6,
-          "valueAtomic": "169",
-          "valueUsd": 0.000169,
+          "transfers6h": 3,
+          "valueAtomic": "5942000",
+          "valueUsd": 5.942,
           "reason": null
         },
         {
@@ -3110,35 +2149,23 @@
         }
       ],
       "payers6h": {
-        "0x05f8219da38f971d1e34b153543f4806fdc6ed41": {
+        "0x37747fc7a4a53b70b554ef0388f6220f212ee92c": {
           "transfers6h": 1,
-          "valueAtomic": "17"
+          "valueAtomic": "1000"
         },
-        "0x05fb4dc5d44b5a1b776180ed975bf76fa7d1ed41": {
+        "0x6f64bbf244526c32b31bd32b219791665015573c": {
           "transfers6h": 1,
-          "valueAtomic": "30"
+          "valueAtomic": "5940000"
         },
-        "0x3a21714e05c8b0ffd7fb441f64432c3c5be0b18c": {
+        "0x73cc9400bd9f086d7427d3421d79195a68bb1ea4": {
           "transfers6h": 1,
-          "valueAtomic": "50"
-        },
-        "0x3a28ef4a2d9a24da21f3ae28c7ade6694898b18c": {
-          "transfers6h": 1,
-          "valueAtomic": "30"
-        },
-        "0x80f007f162f81287c5c6ff6a17484bed289f3e77": {
-          "transfers6h": 1,
-          "valueAtomic": "30"
-        },
-        "0x80f2ce340d1445892280ceb6a6c4eac15d6e3e77": {
-          "transfers6h": 1,
-          "valueAtomic": "12"
+          "valueAtomic": "1000"
         }
       },
-      "distinctPayers": 6,
-      "topPayerShare": 0.16666666666666666,
+      "distinctPayers": 3,
+      "topPayerShare": 0.3333333333333333,
       "topTenShare": 1,
-      "transfers6h": 6,
+      "transfers6h": 3,
       "valueUsd": null
     }
   ]
