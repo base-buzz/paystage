@@ -103,6 +103,16 @@ export function buildTicketSizes(raw, research) {
     ...histogram(payee.amountsAtomic, { advertisedPriceUsd: payee.advertisedPriceUsd }),
   }));
   for (const payee of payees) assertHistogram(payee);
+  // R729's own sample transfers must be in this scan: if they are not, the two reads are different
+  // populations and the page cannot cite R729 at all.
+  const sharedRaw = raw.payees.find((payee) => payee.address === "0x480cd46e6fade651a0437deadda53d5c8e7d846a");
+  for (const sample of research.bitrefill_0x480cd46e.first_samples ?? []) {
+    const at = sharedRaw.blocks.indexOf(sample.block);
+    const amount = at >= 0 ? Number(BigInt(sharedRaw.amountsAtomic[at])) / ATOMIC : null;
+    if (amount === null || Math.abs(amount - sample.amount) > 1e-9) {
+      throw new Error(`income-ticket-sizes: R729 sample ${sample.amount} at block ${sample.block} is not in this scan`);
+    }
+  }
   const shared = payees.find((payee) => payee.address === "0x480cd46e6fade651a0437deadda53d5c8e7d846a");
   const moonbeamOwn = payees.find((payee) => payee.address === "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b");
   if (!shared || !moonbeamOwn) throw new Error("income-ticket-sizes: the shared and moonbeam payees must both be in the scan");
@@ -128,6 +138,7 @@ export function buildTicketSizes(raw, research) {
         ticket5To500: research.bitrefill_0x480cd46e.ticket_5_to_500,
       },
       moonbeamOwnBase: research.moonbeam_0x3574999d_base,
+      sampleTransfersReproduced: (research.bitrefill_0x480cd46e.first_samples ?? []).length,
     },
   };
 }

@@ -325,12 +325,13 @@
   "moonbeamOwnBase": {
    "transfers": 0,
    "usdc": 0
-  }
+  },
+  "sampleTransfersReproduced": 6
  },
  "sources": {
   "raw": {
    "file": "data/income-ticket-sizes/base-usdc-2026-12-20.json",
-   "sha256": "713bca4814037865ffc138b7d6e73e78df0e3146b62e5f03434ef530dda272c8"
+   "sha256": "5a3c3e91c9a6035e64aab5d65178d438d8c6bf29f6691759fa06384e8ccfccb9"
   },
   "research": {
    "file": "data/income-ticket-sizes/r729-2026-12-21.json",
