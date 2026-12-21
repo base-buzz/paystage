@@ -64,6 +64,15 @@ export function formatClusterUsd(value: number): string {
   return usd.format(value);
 }
 
+/**
+ * A market total, printed rounded to the dollar: the exact 2026-12-20 figure is $705,049.51 and the
+ * row that asks for it states $705,050. Row incomes keep their cents through `formatClusterUsd`; the
+ * code always reads the exact figure from the artefact.
+ */
+export function formatClusterTotalUsd(value: number): string {
+  return `$${count.format(Math.round(value))}`;
+}
+
 /** A near-zero share is stated as such: "0.00%" would read as zero, and $2.70 is not zero. */
 export function formatClusterShare(value: number): string {
   const percent = value * 100;
@@ -77,7 +86,7 @@ export function clusterHeadlineSentence(record: PayeeClustersRecord = PAYEE_CLUS
   const fleet = record.hostFleets[0];
   return (
     `The top ${record.topClusters.length} payee clusters hold ${formatClusterShare(record.income.topTenShare)} of the ` +
-    `${formatClusterUsd(record.income.totalUsd)} de-duplicated 7-day income, and the largest is ` +
+    `${formatClusterTotalUsd(record.income.totalUsd)} de-duplicated 7-day income, and the largest is ` +
     `${top.label}: ${formatClusterUsd(top.incomeUsd)} on ${top.hosts} host${top.hosts === 1 ? "" : "s"}. ` +
     `The cluster with the most hosts, ${fleet.label}, has ${formatClusterCount(fleet.hosts)} hosts and earns ` +
     `${formatClusterUsd(fleet.incomeUsd)}.`

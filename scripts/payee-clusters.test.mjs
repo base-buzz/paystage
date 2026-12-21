@@ -84,6 +84,21 @@ test("one payee on many hosts is one cluster, and its repeated income counts onc
   assert.equal(record.income.totalUsd, 502);
 });
 
+test("two hosts sharing one payee's income fail the host sum and pass the de-duplicated sum", () => {
+  // The row's smallest fixture: two hostnames, one payee, the same income on both. The naive host
+  // sum is $40; the payee's income is $20, counted once.
+  const sweep = [sweepRow("one.shared.example", [EVM]), sweepRow("two.shared.example", [EVM])];
+  const volume = [volumeRow("one.shared.example", 20), volumeRow("two.shared.example", 20)];
+  const record = derivePayeeClusters(sweep, volume);
+  const hostSum = volume.reduce((sum, row) => sum + Number(row.income7dUsd), 0);
+  assert.equal(hostSum, 40);
+  assert.equal(record.income.totalUsd, 20);
+  assert.notEqual(record.income.totalUsd, hostSum);
+  assert.equal(record.topClusters[0].hosts, 2);
+  assert.equal(record.topClusters[0].incomeUsd, 20);
+  assert.equal(record.population.clusters, 1);
+});
+
 test("a 1-host seller ranks above the 124-host fleet, and both lists are ordered by their own column", () => {
   const { sweep, volume } = fixture();
   const record = derivePayeeClusters(sweep, volume);

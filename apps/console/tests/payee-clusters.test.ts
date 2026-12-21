@@ -51,6 +51,10 @@ describe("#1789 income by payee cluster", () => {
     expect(share).toBe("98.55%");
     expect(html).toContain(share);
     expect(clusterHeadlineSentence()).toContain(share);
+    // The copy prints the row's rounded market total; the code reads the exact cents from the artefact.
+    const rounded = `$${Math.round(PAYEE_CLUSTERS.income.totalUsd).toLocaleString("en-US")}`;
+    expect(clusterHeadlineSentence()).toContain(rounded);
+    expect(clusterHeadlineSentence()).not.toContain(PAYEE_CLUSTERS.income.totalUsd.toLocaleString("en-US"));
     expect(PAYEE_CLUSTERS.income.topTenShare).toBeLessThan(1);
   });
 
