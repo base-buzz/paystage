@@ -443,7 +443,7 @@ export function ProspectsTable({
                 <th scope="col" style={{ minWidth: "8rem" }}>Time to monetise</th>
                 <th scope="col" style={{ minWidth: "5rem" }}>Ease</th>
                 <th scope="col" style={{ minWidth: "8rem" }}>Demand (proxy)</th>
-                <th scope="col" style={{ minWidth: "8rem" }}>
+                <th scope="col" style={{ minWidth: "9rem" }}>
                   <button
                     type="button"
                     className="admin-sort"
@@ -451,7 +451,7 @@ export function ProspectsTable({
                     aria-pressed={sort === "requests"}
                     title="Unserved requests in the last 14 days, excluding our probes, loadgen and operator-agent"
                   >
-                    Requests, not callers {sort === "requests" ? "↓" : "↕"}
+                    Unserved req. {sort === "requests" ? "↓" : "↕"}
                   </button>
                 </th>
                 <th scope="col" style={{ minWidth: "9rem" }}>Last seen (UTC)</th>
@@ -499,9 +499,9 @@ export function ProspectsTable({
                     {r.domain_payers_7d ?? "—"}
                     {r.hits_are_proxy && <div className="admin-cell-sub">domain proxy</div>}
                   </td>
-                  <td data-label="Requests, not callers">
+                  <td data-label="Unserved req.">
                     {r.requests == null ? "—" : r.requests}
-                    {r.chase_condition === "chased" && <div className="admin-cell-sub">chase threshold met</div>}
+                    {r.chase_condition === "chased" && <div className="admin-cell-sub">threshold met</div>}
                     {r.chase_condition === "single_utc_day" && <div className="admin-cell-sub">one UTC day</div>}
                   </td>
                   <td data-label="Last seen (UTC)">{r.last_seen == null ? "—" : utcTimestamp(r.last_seen)}</td>
