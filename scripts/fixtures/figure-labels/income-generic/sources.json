@@ -1,0 +1,5 @@
+{
+  "lab.tsx": "<span data-figure=\"income.observatory\">$586,811</span>\n<FigurePopulation id=\"income.observatory\" />",
+  "payees.tsx": "<span data-figure=\"income.payees\">$246,456</span>\n<FigurePopulation id=\"income.payees\" />",
+  "split.tsx": "<span data-figure=\"income.split\">$198,436</span>\n<FigurePopulation id=\"income.split\" />"
+}

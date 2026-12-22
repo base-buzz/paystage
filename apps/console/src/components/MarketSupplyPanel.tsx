@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+
+import { FigurePopulation } from "@/components/FigurePopulation";
 import {
   PAYEE_OBSERVATION_DAYS,
   buildPayeeDelta,
@@ -114,6 +116,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
             {concentrationOf(row) === null ? "—" : `${(concentrationOf(row)! * 100).toFixed(2)}%`}
           </div>
+          <FigurePopulation id="lab.supply.concentration" compact />
         </div>
         <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.55, maxWidth: 560, opacity: 0.75 }}>
           {concentrationNotice(row)}
@@ -265,7 +268,8 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
       </div>
 
       <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.7, lineHeight: 1.5 }}>
-        Read {runDate}; <span data-figure="lab.supply.accepts">{accepts === null ? UNREADABLE : accepts.toLocaleString("en-US")}</span> accepts in the catalogue
+        Read {runDate}; <span data-figure="lab.supply.accepts">{accepts === null ? UNREADABLE : accepts.toLocaleString("en-US")}</span>
+        <FigurePopulation id="lab.supply.accepts" compact /> accepts in the catalogue
         that day. A payee is an address the catalogue lists, not an identified seller. A listing is a seller&apos;s
         claim; we have not paid these endpoints.
       </p>

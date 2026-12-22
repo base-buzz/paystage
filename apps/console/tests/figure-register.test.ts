@@ -7,10 +7,21 @@ import { describe, expect, it } from "vitest";
 /* The register rules run under Node in `scripts/`; the guards there are plain `.mjs` on purpose. */
 // @ts-ignore -- untyped Node module shared with scripts/check-figure-labels.mjs
 import { SURFACES } from "../../../scripts/lib/figure-definitions.mjs";
-// @ts-ignore -- untyped Node module shared with scripts/check-figure-labels.mjs
-import { auditFigureRegister, collectDynamicFigures, collectPlacements, collectTables } from "../../../scripts/lib/figure-labels.mjs";
+import {
+  // @ts-ignore -- untyped Node modules shared with scripts/check-figure-labels.mjs
+  auditFigureRegister,
+  auditPopulationRendered,
+  auditPopulationSpecificLabels,
+  collectDynamicFigures,
+  collectPlacements,
+  collectPopulations,
+  collectTables,
+  // @ts-ignore -- untyped Node modules shared with scripts/check-figure-labels.mjs
+} from "../../../scripts/lib/figure-labels.mjs";
 // @ts-ignore -- the generator is also the idempotence oracle for the committed register
 import { buildRegister } from "../../../scripts/gen-figure-register.mjs";
+// @ts-ignore -- the CLI's own audit, so the fixture arm is the one CI runs
+import { auditSources } from "../../../scripts/check-figure-labels.mjs";
 // @ts-ignore -- the #690 guard now reads the register for its item 3b
 import { auditNetworkCoverage } from "../../../scripts/lib/network-coverage.mjs";
 
@@ -231,6 +242,90 @@ function coverageFixture() {
     figureRegister: JSON.stringify({ figures: figureIds.map((id) => ({ id })) }),
   };
 }
+
+describe("a figure renders its population and a generic label names which one (#1871)", () => {
+  const figures = (entries: unknown[]) => entries as ReturnType<typeof entry>[];
+
+  it("passes three income figures whose labels name their populations and which render their tuples", () => {
+    const entries = figures([
+      entry({ id: "income.observatory", label: "Income 7d · observatory payout-address transfers", population: "USDC transfers to payout addresses, all networks", page: "/lab" }),
+      entry({ id: "income.payees", label: "Payee income 7d · 7-day market join", population: "payee income in the 7-day market join", page: "/market/payees" }),
+      entry({ id: "income.split", label: "Counted income 7d · top-50 by chain split", population: "counted income for the top-50 sellers", page: "/market/chain-split" }),
+    ]);
+    const sources = {
+      "lab.tsx": '<span data-figure="income.observatory">$586,811</span>\n<FigurePopulation id="income.observatory" />',
+      "payees.tsx": '<span data-figure="income.payees">$246,456</span>\n<FigurePopulation id="income.payees" />',
+      "split.tsx": '<span data-figure="income.split">$198,436</span>\n<FigurePopulation id="income.split" />',
+    };
+    expect(auditPopulationSpecificLabels(entries)).toEqual([]);
+    expect(
+      auditPopulationRendered({
+        entries,
+        placements: Object.entries(sources).flatMap(([file, text]) => collectPlacements(file, text)),
+        populations: Object.entries(sources).flatMap(([file, text]) => collectPopulations(file, text)),
+      }),
+    ).toEqual([]);
+  });
+
+  it("fails three 'Income 7d' labels on different pages", () => {
+    const problems = auditPopulationSpecificLabels(
+      figures([
+        entry({ id: "income.observatory", label: "Income 7d", page: "/lab" }),
+        entry({ id: "income.payees", label: "Income 7d", page: "/market/payees" }),
+        entry({ id: "income.split", label: "Income 7d", page: "/market/chain-split" }),
+      ]),
+    );
+    expect(problems.filter((problem: string) => problem.includes('label "Income 7d"'))).toHaveLength(3);
+    expect(problems[0]).toContain("must name its population");
+  });
+
+  it("fails a rendered figure with no population string beside it", () => {
+    const entries = figures([entry({ id: "income.observatory", label: "Income 7d · observatory payout-address transfers" })]);
+    const sources = { "lab.tsx": '<span data-figure="income.observatory">$586,811</span>' };
+    const problems = auditPopulationRendered({
+      entries,
+      placements: Object.entries(sources).flatMap(([file, text]) => collectPlacements(file, text)),
+      populations: Object.entries(sources).flatMap(([file, text]) => collectPopulations(file, text)),
+    });
+    expect(problems).toEqual([expect.stringContaining("without its population string")]);
+  });
+
+  it("fails a population rendered for an id that is not in the register", () => {
+    const entries = figures([entry({ id: "income.observatory" })]);
+    const sources = {
+      "lab.tsx": '<span data-figure="income.observatory">{n}</span>\n<FigurePopulation id="income.observatory" />\n<FigurePopulation id="income.ghost" />',
+    };
+    const problems = auditPopulationRendered({
+      entries,
+      placements: Object.entries(sources).flatMap(([file, text]) => collectPlacements(file, text)),
+      populations: Object.entries(sources).flatMap(([file, text]) => collectPopulations(file, text)),
+    });
+    expect(problems).toEqual([expect.stringContaining('"income.ghost", which is not in the register')]);
+  });
+
+  it("the two-income fixture renders distinct labels and the generic fixture fails (exit 0 vs 10)", () => {
+    const fixture = (name: string) => {
+      const register = JSON.parse(readFileSync(join(ROOT, "scripts/fixtures/figure-labels", name, "register.json"), "utf8"));
+      const sources = JSON.parse(readFileSync(join(ROOT, "scripts/fixtures/figure-labels", name, "sources.json"), "utf8"));
+      return auditSources({ register, sources });
+    };
+    expect(fixture("income-specific")).toEqual([]);
+    expect(fixture("income-generic").filter((problem: string) => problem.includes("must name its population"))).toHaveLength(3);
+    expect(fixture("missing-population")).toEqual([expect.stringContaining("without its population string")]);
+  });
+
+  it("every figure in the committed register renders its population on its surface", () => {
+    const register = JSON.parse(readFileSync(REGISTER_FILE, "utf8"));
+    const sources: Record<string, string> = {};
+    for (const file of register.scanned) sources[file] = readFileSync(join(ROOT, file), "utf8");
+    const problems = auditPopulationRendered({
+      entries: register.figures,
+      placements: Object.entries(sources).flatMap(([file, text]) => collectPlacements(file, text)),
+      populations: Object.entries(sources).flatMap(([file, text]) => collectPopulations(file, text)),
+    });
+    expect(problems).toEqual([]);
+  });
+});
 
 describe("the network-coverage guard's item 3b reads the register (#1101)", () => {
   it("passes when every coverage figure has a data-figure and the register holds it", () => {

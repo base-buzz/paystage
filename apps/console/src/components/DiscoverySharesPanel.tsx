@@ -1,4 +1,5 @@
 import SHARES from "@/lib/discovery-shares.generated.json";
+import { FigurePopulation } from "@/components/FigurePopulation";
 
 /**
  * What agents actually read, derived from the atlas (#586).
@@ -9,6 +10,7 @@ import SHARES from "@/lib/discovery-shares.generated.json";
 export function DiscoverySharesPanel() {
   return (
     <section style={{ marginTop: 26 }} data-figure="lab.discovery.origins">
+      <FigurePopulation id="lab.discovery.origins" />
       <h2 style={{ fontSize: 17, margin: "0 0 4px" }}>What an agent can find on a seller&apos;s own host</h2>
       <p style={{ margin: "0 0 12px", fontSize: 13.5, lineHeight: 1.6, opacity: 0.85 }}>
         Across <strong>{SHARES.denominator.toLocaleString("en-US")}</strong> origins in the crawl ({SHARES.measuredAt}). An origin counts as publishing a

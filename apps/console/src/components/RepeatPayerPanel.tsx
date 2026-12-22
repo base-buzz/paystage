@@ -13,6 +13,7 @@ import {
 } from "@/lib/market-repeat-payers";
 import { formatCount, shortAddress } from "@/lib/market-payees";
 import { WalletCohortTable } from "@/components/WalletCohortTable";
+import { FigurePopulation } from "@/components/FigurePopulation";
 
 /**
  * #970 — per-seller repeat vs one-off paying wallets.
@@ -39,6 +40,7 @@ export function RepeatPayerPanel({
 
   return (
     <section id="repeat-payers" data-repeat-payers data-figure="lab.repeat.payers" className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5">
+      <FigurePopulation id="lab.repeat.payers" />
       <h2 className="text-xl font-bold tracking-tight text-ink">Repeat vs one-off paying wallets, per seller</h2>
       <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-repeat-summary>
         {repeatSummary(rows)}

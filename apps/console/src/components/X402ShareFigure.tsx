@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import SHARE_JSON from "@/lib/x402-share.generated.json";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { COMMITTED_X402_COVERAGE } from "@/lib/network-coverage";
+import { FigurePopulation } from "@/components/FigurePopulation";
 import {
   concentrationClause,
   excludingStatement,
@@ -84,17 +85,21 @@ function FractionFigure({
   confidence,
   concentration,
   figureId,
+  children,
 }: {
   fraction: ShareFraction;
   window: string;
   confidence: number;
   concentration: string;
   figureId: string;
+  /** The register's population string for this id, passed literally so the placement scan can read it. */
+  children: ReactNode;
 }) {
   return (
     <div data-x402-share-fraction={fraction.kind} data-figure={figureId}>
       <div style={LABEL_STYLE}>{fraction.kind === "count" ? "By count" : "By value"}</div>
       <div style={FRACTION_STYLE}>{fraction.text}</div>
+      {children}
       <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff", overflowWrap: "break-word" }}>
         <strong>{fraction.percent}</strong> ({confidence}% CI {fraction.interval}) — {concentration};{" "}
         <strong>{fraction.numeratorLabel}</strong> out of <strong>{fraction.denominatorLabel}</strong>, over{" "}
@@ -174,14 +179,18 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
           confidence={confidence}
           concentration={concentrationClause(windowA, "count")}
           figureId="x402share.count"
-        />
+        >
+          <FigurePopulation id="x402share.count" compact />
+        </FractionFigure>
         <FractionFigure
           fraction={valueFraction}
           window={provenance.window}
           confidence={confidence}
           concentration={concentrationClause(windowA, "value")}
           figureId="x402share.value"
-        />
+        >
+          <FigurePopulation id="x402share.value" compact />
+        </FractionFigure>
         <div>
           <div style={LABEL_STYLE}>Population seen</div>
           <div style={FRACTION_STYLE}>{formatCount(windowA.distinctRecipients)}</div>

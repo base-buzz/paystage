@@ -61,8 +61,8 @@
   "figures": [
     {
       "id": "board.income7d",
-      "label": "Income 7d",
-      "population": "the observatory's all-networks income count for the host listing",
+      "label": "Host-listing income · 7 days observatory",
+      "population": "the observatory's source-reported income count for the host listing",
       "unit": "USD",
       "unitId": "usd",
       "rows": [
@@ -78,7 +78,7 @@
     },
     {
       "id": "board.index7d",
-      "label": "Our index 7d · Base only",
+      "label": "Our index · Base only, 7 days",
       "population": "settlements in our own Base-mainnet events index, joined by lower-cased payee",
       "unit": "count",
       "unitId": "count",
@@ -95,7 +95,7 @@
     },
     {
       "id": "board.settledListings",
-      "label": "Settled host listings",
+      "label": "Settled host listings · listings snapshot",
       "population": "merged host listings with a settlement in the observatory's 7-day window",
       "unit": "count",
       "unitId": "count",
@@ -112,8 +112,8 @@
     },
     {
       "id": "board.settlements7d",
-      "label": "Settlements 7d",
-      "population": "host listings in the observatory's all-networks 7-day window",
+      "label": "Host-listing settlements · 7 days",
+      "population": "host listings in the observatory's source-reported 7-day window",
       "unit": "count",
       "unitId": "count",
       "rows": [
@@ -129,7 +129,7 @@
     },
     {
       "id": "board.wallets7d",
-      "label": "Wallets 7d",
+      "label": "Payer wallets · 7 days observatory",
       "population": "distinct payer wallet addresses in the same 7-day window; a wallet is not a buyer",
       "unit": "count",
       "unitId": "count",
@@ -146,7 +146,7 @@
     },
     {
       "id": "lab.channel.attribution",
-      "label": "Channel-attributed events · 7 days",
+      "label": "Channel-attributed events · 7 days, our probes excluded",
       "population": "events attributed to a listing channel, excluding our own probe and unknown-agent traffic",
       "unit": "count",
       "unitId": "count",
@@ -163,7 +163,7 @@
     },
     {
       "id": "lab.demand.sources",
-      "label": "Demand sources · latest row",
+      "label": "Demand sources · latest market_demand row",
       "population": "sources in the latest market_demand row",
       "unit": "count",
       "unitId": "count",
@@ -180,7 +180,7 @@
     },
     {
       "id": "lab.discovery.origins",
-      "label": "Origins crawled for discovery surfaces",
+      "label": "Origins crawled · discovery surfaces",
       "population": "origins in the tools atlas crawl",
       "unit": "count",
       "unitId": "count",
@@ -197,7 +197,7 @@
     },
     {
       "id": "lab.header.bytes",
-      "label": "Payment-Required header size",
+      "label": "Payment-Required header size · five clients",
       "population": "the generated Payment-Required header measured through five HTTP clients",
       "unit": "bytes",
       "unitId": "bytes",
@@ -214,7 +214,7 @@
     },
     {
       "id": "lab.movement.concentration",
-      "label": "Top-10 concentration, movement series",
+      "label": "Top-10 concentration · movement series, accepts",
       "population": "top-10 payees' share of accepts, one point per series day",
       "unit": "share",
       "unitId": "share",
@@ -231,7 +231,7 @@
     },
     {
       "id": "lab.repeat.payers",
-      "label": "Repeat vs one-off paying wallets (6 h on-chain)",
+      "label": "Repeat vs one-off wallets · 6 h eth_getLogs sample",
       "population": "payer wallets per seller in the 6-hour eth_getLogs sample",
       "unit": "count",
       "unitId": "count",
@@ -248,7 +248,7 @@
     },
     {
       "id": "lab.supply.accepts",
-      "label": "Advertised accepts · catalogue",
+      "label": "Advertised accepts · facilitator catalogue",
       "population": "accepts in the advertised payee catalogue",
       "unit": "count",
       "unitId": "count",
@@ -265,7 +265,7 @@
     },
     {
       "id": "lab.supply.concentration",
-      "label": "Top-10 share of advertised accepts",
+      "label": "Top-10 share · census advertised accepts",
       "population": "the ten largest payees' share of the catalogue's advertised accepts",
       "unit": "share",
       "unitId": "share",
@@ -282,7 +282,7 @@
     },
     {
       "id": "market.chainSplit.countedIncome",
-      "label": "Counted income in the weekly per-chain split",
+      "label": "Income counted · top-50 sellers, per-chain",
       "population": "the top-50 sellers whose only advertised chain lets the split count their income",
       "unit": "USD",
       "unitId": "usd",
@@ -299,7 +299,7 @@
     },
     {
       "id": "market.chainSplit.countedShare",
-      "label": "Share of income the split counts",
+      "label": "Share of income · counted share of the split",
       "population": "the counted sellers' income as a share of the top-50 sellers' income",
       "unit": "share",
       "unitId": "share",
@@ -316,7 +316,7 @@
     },
     {
       "id": "market.chainSplit.distinctPayers",
-      "label": "Distinct payer wallets · 6-hour on-chain sample",
+      "label": "Distinct payer wallets · 6 h eth_getLogs sample",
       "population": "payer wallet addresses in the 6-hour eth_getLogs sample",
       "unit": "count",
       "unitId": "count",
@@ -333,7 +333,7 @@
     },
     {
       "id": "market.chainSplit.payerConcentration",
-      "label": "Payer concentration, top payer share (6 h on-chain)",
+      "label": "Top payer share · 6 h eth_getLogs, all apps",
       "population": "distinct payer wallets per app over an eth_getLogs sample",
       "unit": "share",
       "unitId": "share",
@@ -350,7 +350,7 @@
     },
     {
       "id": "market.payees.catalogue.concentration",
-      "label": "Top-10 share of advertised accepts (catalogue)",
+      "label": "Top-10 share · advertised accepts, payee sweep catalogue",
       "population": "the ten largest payees' share of the advertised catalogue's accepts",
       "unit": "share",
       "unitId": "share",
@@ -367,7 +367,7 @@
     },
     {
       "id": "market.payees.concentration.topTwo",
-      "label": "Top-two concentration (share of transfers)",
+      "label": "Top-two share · de-duplicated market-join transfers",
       "population": "the two largest payees' share of the 7-day market join's de-duplicated transfers",
       "unit": "share",
       "unitId": "share",
@@ -384,7 +384,7 @@
     },
     {
       "id": "market.payees.count",
-      "label": "Distinct payees with volume",
+      "label": "Distinct payees with volume · 7-day market join",
       "population": "payees with a joined 7-day volume, excluding the zero address",
       "unit": "count",
       "unitId": "count",
@@ -401,7 +401,7 @@
     },
     {
       "id": "market.payees.income",
-      "label": "Reported income, relative index · 7 days",
+      "label": "Payee income · relative index, 7-day market join",
       "population": "payee income after the no-address block leaves the total; a relative index, not settled value",
       "unit": "USD",
       "unitId": "usd",
@@ -435,8 +435,8 @@
     },
     {
       "id": "observatory.income",
-      "label": "Income counted · 7 days",
-      "population": "USDC transfers to payout addresses, all networks, after the exclusion rules",
+      "label": "Counted income 7d · observatory payout-address transfers",
+      "population": "USDC transfers to payout addresses in the capture, networks as the source reports them, after the exclusion rules",
       "unit": "USD",
       "unitId": "usd",
       "rows": [
@@ -452,7 +452,7 @@
     },
     {
       "id": "observatory.organic",
-      "label": "Organic settlements · 7 days",
+      "label": "Organic settlements · 7 days, excluded facilitators removed",
       "population": "reported settlements minus settlements to excluded facilitator addresses",
       "unit": "USD",
       "unitId": "usd",
@@ -469,8 +469,8 @@
     },
     {
       "id": "observatory.providers",
-      "label": "Providers listed",
-      "population": "providers in the observatory capture",
+      "label": "Providers listed · directory capture",
+      "population": "providers the observatory lists in its capture (the directory), not the number with a priced path",
       "unit": "count",
       "unitId": "count",
       "rows": [
@@ -486,7 +486,7 @@
     },
     {
       "id": "observatory.reported",
-      "label": "Reported settlements · 7 days",
+      "label": "Facilitator-reported settlements · 7 days",
       "population": "settlements to seller payees in the capture, before the organic subtraction",
       "unit": "USD",
       "unitId": "usd",
@@ -503,8 +503,8 @@
     },
     {
       "id": "observatory.top10Share",
-      "label": "Top-10 share of transfers",
-      "population": "the ten largest payees' share of the capture's USDC transfers",
+      "label": "Top-10 share · observatory USDC transfers",
+      "population": "the ten largest payees' share of the observatory capture's reported USDC transfers",
       "unit": "share",
       "unitId": "share",
       "rows": [
@@ -520,7 +520,7 @@
     },
     {
       "id": "observatory.withTransfer",
-      "label": "With a transfer · 7 days",
+      "label": "Providers with a transfer · 7 days observatory",
       "population": "providers with at least one USDC transfer to their payout address",
       "unit": "count",
       "unitId": "count",
@@ -537,7 +537,7 @@
     },
     {
       "id": "x402share.count",
-      "label": "x402 share of Base USDC, by count",
+      "label": "x402 share · Base USDC by count, 1 hour",
       "population": "USDC transfers to known x402 payTo addresses, of all USDC transfers in the hour",
       "unit": "count",
       "unitId": "count",
@@ -554,7 +554,7 @@
     },
     {
       "id": "x402share.value",
-      "label": "x402 share of Base USDC, by value",
+      "label": "x402 share · Base USDC by value, 1 hour",
       "population": "USDC value to known x402 payTo addresses, of all USDC value in the hour",
       "unit": "USD",
       "unitId": "usd",

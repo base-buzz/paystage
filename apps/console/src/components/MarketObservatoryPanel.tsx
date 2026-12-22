@@ -4,6 +4,7 @@ import { population, populationSentence, rankingUnitSentence } from "@/lib/popul
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
+import { FigurePopulation } from "@/components/FigurePopulation";
 import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
 import { MARKET_CONCENTRATION, formatCount } from "@/lib/market-concentration";
 import {
@@ -141,12 +142,14 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
         <div>
           <div style={LABEL_STYLE}>Reported · {figures.windowDays} days</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }} data-figure="observatory.reported">{usd(figures.reportedUsd)}</div>
+          <FigurePopulation id="observatory.reported" />
           <CoverageLabel id="observatory.reported" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
         </div>
         <div>
           <div style={LABEL_STYLE}>Organic · {figures.windowDays} days</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }} data-figure="observatory.organic">{usd(figures.organicUsd)}</div>
+          <FigurePopulation id="observatory.organic" />
           <CoverageLabel id="observatory.organic" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
           <p style={{ margin: "2px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>
@@ -226,6 +229,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         <div data-figure="observatory.providers">
           <div style={LABEL_STYLE}>Providers listed</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{snapshot.providers.toLocaleString("en-US")}</div>
+          <FigurePopulation id="observatory.providers" />
           <CoverageLabel id="observatory.providers" coverage={directoryCoverage()} />
         </div>
         <div data-figure="observatory.withTransfer">
@@ -234,6 +238,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             {snapshot.withTransfer.toLocaleString("en-US")}{" "}
             <span style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}>({share(snapshot.withTransferShare)})</span>
           </div>
+          <FigurePopulation id="observatory.withTransfer" />
           <CoverageLabel id="observatory.withTransfer" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
         <div data-figure="observatory.top10Share">
@@ -244,6 +249,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.45, marginTop: 2 }}>
             {formatCount(MARKET_CONCENTRATION.providers)} providers · {MARKET_CONCENTRATION.at}
           </div>
+          <FigurePopulation id="observatory.top10Share" />
           <CoverageLabel id="observatory.top10Share" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
         <div>
@@ -333,7 +339,8 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
 
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
         <strong>Income, {windowDays} days to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
-        <strong data-figure="observatory.income">{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
+        <strong data-figure="observatory.income">{usd(income.countedUsd)}</strong>
+        <FigurePopulation id="observatory.income" /> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
         {income.excluded.map((provider) => (
           <span key={provider.host}>
             <code style={{ fontSize: 12 }}>{provider.host}</code> at <strong>{usd(provider.income7dUsd)}</strong>

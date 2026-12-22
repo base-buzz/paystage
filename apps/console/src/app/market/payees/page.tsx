@@ -40,6 +40,7 @@ import {
 } from "@/lib/market-payee-split";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, payeeMarketCoverage, payeeMarketRepeatRows } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_RANGE, TRANSFERS_INDEX_UNIT } from "@/lib/transfers-index";
+import { FigurePopulation } from "@/components/FigurePopulation";
 import {
   PAYEE_VIEW,
   payeeViewCutSentence,
@@ -99,6 +100,7 @@ export default function PayeeMarketPage() {
             data-figure="market.payees.count"
           >
             {formatCount(MARKET_PAYEES.count)}
+            <FigurePopulation id="market.payees.count" compact />
           </p>
           <p className="mt-1 text-xs text-ink/55">
             on {formatCount(market.join.joinedHosts)} of {formatCount(market.join.sweptHosts)} swept hosts
@@ -109,14 +111,20 @@ export default function PayeeMarketPage() {
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">{TRANSFERS_INDEX_LABEL}</p>
-          <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.transfers7d">{formatCount(market.totals.transfers7d)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.transfers7d">
+            {formatCount(market.totals.transfers7d)}
+            <FigurePopulation id="market.payees.transfers7d" compact />
+          </p>
           <p className="mt-1 text-xs text-ink/55">
             de-duplicated per payee, 7-day observatory window · {TRANSFERS_INDEX_RANGE}; {TRANSFERS_INDEX_UNIT}
           </p>
         </div>
         <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
           <p className="text-xs uppercase tracking-wide text-ink/40">reported income · relative index</p>
-          <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.income">{formatUsd(market.totals.incomeUsd)}</p>
+          <p className="mt-1 text-3xl font-bold text-ink" data-figure="market.payees.income">
+            {formatUsd(market.totals.incomeUsd)}
+            <FigurePopulation id="market.payees.income" compact />
+          </p>
           <p className="mt-1 text-xs text-ink/55">after the no-address block leaves the total</p>
         </div>
       </section>
@@ -253,6 +261,7 @@ export default function PayeeMarketPage() {
         <h2 className="text-sm font-bold text-ink">The concentration, stated explicitly</h2>
         <p className="mt-3 max-w-4xl text-sm leading-relaxed text-ink/70" data-top-two data-figure="market.payees.concentration.topTwo">
           {topTwoSentence()}
+          <FigurePopulation id="market.payees.concentration.topTwo" compact />
         </p>
         <p className="mt-3 max-w-4xl border-l-2 border-ink/20 pl-4 text-base font-semibold leading-relaxed text-ink" data-largest-payee>
           {largestPayeeSentence()}
@@ -291,7 +300,10 @@ export default function PayeeMarketPage() {
                 <th className="py-2 pr-4 font-normal">payee cut</th>
                 <th className="py-2 pr-4 font-normal">payees</th>
                 <th className="py-2 pr-4 font-normal">accepts</th>
-                <th className="py-2 font-normal" data-figure="market.payees.catalogue.concentration">share of accepts</th>
+                <th className="py-2 font-normal" data-figure="market.payees.catalogue.concentration">
+                  share of accepts
+                  <FigurePopulation id="market.payees.catalogue.concentration" compact />
+                </th>
               </tr>
             </thead>
             <tbody>

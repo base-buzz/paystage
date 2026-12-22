@@ -1,0 +1,13 @@
+{
+  "figures": [
+    {
+      "id": "income.observatory",
+      "label": "Income 7d \u00b7 observatory payout-address transfers",
+      "population": "USDC transfers to payout addresses, all networks",
+      "unit": "USD",
+      "window": "7 days",
+      "source": "a committed capture",
+      "page": "/lab"
+    }
+  ]
+}

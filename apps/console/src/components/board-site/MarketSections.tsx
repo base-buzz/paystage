@@ -19,6 +19,7 @@ import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { FigurePopulation } from "@/components/FigurePopulation";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   OBSERVATORY_INCOME_SOURCE_SENTENCE,
@@ -170,7 +171,10 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           ) : (
             <>
               ranked by settlements in {market.source.windowDays} days · capture {market.source.capturedOn} ·{" "}
-              <span data-figure="board.settledListings">{market.summary.marketSellers.toLocaleString("en-US")} settled host listings</span>
+              <span data-figure="board.settledListings">
+                {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
+                <FigurePopulation id="board.settledListings" compact />
+              </span>
               {market.summary.excludedFromRanking ? (
                 <>
                   {" "}
@@ -209,12 +213,15 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th scope="col">Host listing</th>
               <th scope="col" data-figure="board.settlements7d" title="The observatory's source-reported 7-day transfer field, chain undocumented — no per-chain split.">
                 Settlements 7d
+                <FigurePopulation id="board.settlements7d" compact />
               </th>
               <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
                 Wallets 7d
+                <FigurePopulation id="board.wallets7d" compact />
               </th>
               <th scope="col" data-figure="board.income7d" title="The observatory's source-reported, chain-undocumented 7-day income count, not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
                 Income 7d
+                <FigurePopulation id="board.income7d" compact />
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks
@@ -227,6 +234,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
                 data-coverage-kind="base-only"
               >
                 Our index 7d · Base only
+                <FigurePopulation id="board.index7d" compact />
               </th>
               <th scope="col">Checked</th>
             </tr>

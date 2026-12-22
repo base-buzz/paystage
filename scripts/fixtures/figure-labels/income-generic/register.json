@@ -1,0 +1,31 @@
+{
+  "figures": [
+    {
+      "id": "income.observatory",
+      "label": "Income 7d",
+      "population": "USDC transfers to payout addresses, all networks",
+      "unit": "USD",
+      "window": "7 days",
+      "source": "a committed capture",
+      "page": "/lab"
+    },
+    {
+      "id": "income.payees",
+      "label": "Income 7d",
+      "population": "payee income in the 7-day market join",
+      "unit": "USD",
+      "window": "7 days",
+      "source": "a committed capture",
+      "page": "/market/payees"
+    },
+    {
+      "id": "income.split",
+      "label": "Income 7d",
+      "population": "counted income for the top-50 sellers",
+      "unit": "USD",
+      "window": "7 days",
+      "source": "a committed capture",
+      "page": "/market/chain-split"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import {
   type BazaarDemandSnapshot,
 } from "@/lib/bazaar-demand";
 import type { DemandView } from "@/lib/market-demand";
+import { FigurePopulation } from "@/components/FigurePopulation";
 
 /**
  * The two demand sources, side by side (#375).
@@ -58,6 +59,7 @@ export function DemandSourcesPanel({ view, bazaar }: { view: DemandView; bazaar:
 
   return (
     <section style={{ marginTop: 18 }} aria-label="Two demand measurements, side by side" data-figure="lab.demand.sources">
+      <FigurePopulation id="lab.demand.sources" />
       <div
         style={{
           display: "grid",

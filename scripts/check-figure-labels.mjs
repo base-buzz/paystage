@@ -23,7 +23,15 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { SURFACES } from "./lib/figure-definitions.mjs";
-import { auditFigureRegister, collectDynamicFigures, collectPlacements, collectTables } from "./lib/figure-labels.mjs";
+import {
+  auditFigureRegister,
+  auditPopulationRendered,
+  auditPopulationSpecificLabels,
+  collectDynamicFigures,
+  collectPlacements,
+  collectPopulations,
+  collectTables,
+} from "./lib/figure-labels.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REGISTER_FILE = join(ROOT, "apps/console/src/lib/figure-register.generated.json");
@@ -36,12 +44,18 @@ export function auditSources({ register, sources }) {
   const placements = [];
   const tables = [];
   const dynamic = [];
+  const populations = [];
   for (const [file, text] of Object.entries(sources)) {
     placements.push(...collectPlacements(file, text));
     tables.push(...collectTables(file, text));
     dynamic.push(...collectDynamicFigures(file, text));
+    populations.push(...collectPopulations(file, text));
   }
-  return auditFigureRegister({ entries: register.figures, placements, tables, dynamic });
+  return [
+    ...auditFigureRegister({ entries: register.figures, placements, tables, dynamic }),
+    ...auditPopulationSpecificLabels(register.figures),
+    ...auditPopulationRendered({ entries: register.figures, placements, populations }),
+  ];
 }
 
 /** `--fixture <dir>` holds `register.json` and `sources.json`; the CLI path proves the exit code, not just the rules. */
