@@ -22,9 +22,10 @@ import { buildResearch, type ResearchData } from "@/lib/admin-research";
 import { summariseSpend } from "@/lib/admin-spend";
 import { NPM_PACKAGES, summariseDownloads } from "@/lib/admin-traffic";
 import type { MachineData } from "@/lib/admin-machine";
+import { assembleEffortConversion } from "@/lib/property-value";
 import type { QueueData } from "@/lib/admin-queue";
 import type { OverviewPayload } from "@/lib/admin-overview";
-import { fixtureMachine, fixtureOverview, fixtureProspects, fixturePropertyPerformance, fixtureQueue, fixtureResearchSeeds, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
+import { fixtureEffortConversion, fixtureMachine, fixtureOverview, fixtureProspects, fixturePropertyPerformance, fixtureQueue, fixtureResearchSeeds, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
 import type { ProspectStats } from "@/lib/prospects-query";
 import type { PropertyPerformanceData } from "@/lib/property-performance";
 
@@ -112,7 +113,7 @@ const prospectsMissing: ProspectStats = {
 };
 
 const FULL_VIEWS = [
-  ["now", () => render(createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }))],
+  ["now", () => render(createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects(), effort: fixtureEffortConversion() }))],
   ["machine", () => render(createElement(MachineView, { data: fixtureMachine() }))],
   ["queue", () => render(createElement(QueueView, { data: fixtureQueue() }))],
   ["research", () => render(createElement(ResearchView, { data: buildResearch({ state: "ok", seeds: fixtureResearchSeeds() }, "7d", NOW) }))],
@@ -165,9 +166,18 @@ function fixtureMoneyForTest(): MoneyData {
 
 describe("one absence, one banner — per tab", () => {
   it("now: unread KPIs collapse by source, and the prospects table is its own banner", () => {
-    const markup = render(createElement(NowView, { overview: overviewMissing, stats: prospectsMissing }));
-    // Three sources: the event KPIs, the loop KPI, and the prospects table.
-    expect(count(markup, /data-absence-banner=/g)).toBe(3);
+    // The scatter reads both missing sources, so it is unavailable here too: one banner of its own,
+    // and no panel drawn from a read that did not happen.
+    const effortMissing = assembleEffortConversion({
+      properties: [{ domain: "paystage.xyz" }],
+      rows: { state: "not_configured" },
+      conversions: { ok: false, reason: "not_configured" },
+      readAt: new Date(NOW).toISOString(),
+    });
+    const markup = render(createElement(NowView, { overview: overviewMissing, stats: prospectsMissing, effort: effortMissing }));
+    // Four sources: the event KPIs, the loop KPI, the prospects table, and the scatter (#1000),
+    // which is the sixth `now` panel and cannot draw when either of its two reads is absent.
+    expect(count(markup, /data-absence-banner=/g)).toBe(4);
     expect(count(markup, /data-panel=/g)).toBe(0);
     expect(count(markup, /data-kpi=/g)).toBe(0);
     // The loop KPI's own note names the missing configuration once; the fire banner does not repeat it.
@@ -405,7 +415,7 @@ describe("panels are two-up at ≥1200px and one-up below", () => {
     expect(render(createElement(MarketView, { data: buildMarket(NOW) }))).toContain('class="admin-panel-grid"');
     expect(render(createElement(MoneyView, { data: fixtureMoneyForTest() }))).toContain('class="admin-panel-grid"');
     expect(render(createElement(TrafficView, { data: fixtureTraffic() }))).toContain('class="admin-panel-grid"');
-    expect(render(createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }))).toContain(
+    expect(render(createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects(), effort: fixtureEffortConversion() }))).toContain(
       'class="admin-panel-grid"',
     );
     expect(render(createElement(PropertiesView, { data: fixturePropertyPerformance() }))).toContain('class="admin-panel-grid"');

@@ -1,4 +1,5 @@
 import { BarChart } from "@/components/admin/BarChart";
+import { EffortConversionScatter } from "@/components/admin/EffortConversionScatter";
 import { ReferralMatrix } from "@/components/admin/ReferralMatrix";
 import { SignInModal } from "@/components/admin/SignInModal";
 import { AbsenceBanner, EmptyTab, Panel, PanelGrid, ProvenanceSplit, provenanceSplitRows } from "@/components/admin/tabs/parts";
@@ -11,7 +12,8 @@ import {
   type OverviewWindow,
   type ZeroState,
 } from "@/lib/admin-overview";
-import { adminFixtureMode, fixtureOverview, fixtureProspects, fixtureReferralMatrix } from "@/lib/admin-fixtures";
+import { adminFixtureMode, fixtureEffortConversion, fixtureOverview, fixtureProspects, fixtureReferralMatrix } from "@/lib/admin-fixtures";
+import { readEffortConversion, type EffortConversionData } from "@/lib/property-value";
 import { EMPTY_REFERRAL_STATE, loadReferralMatrix, type ReferralMatrixState } from "@/lib/referral-matrix";
 import { prospectStats, type ProspectStats } from "@/lib/prospects-query";
 import { formatInteger, formatUsdc } from "@/lib/admin-format";
@@ -272,6 +274,44 @@ export function NowSignedOut() {
 }
 
 /** The signed-in `now` tab, rendered from one overview read and one target read. */
+/**
+ * The effort-vs-conversion scatter as the sixth panel on the `now` tab (#1000).
+ *
+ * It is added beside the five target distributions, not in place of any of them: those answer
+ * "what have we researched", this answers "is the work going to the properties that convert".
+ * The card's meta is the joined read's own as-of and window, and an unavailable read says which
+ * source is missing instead of drawing an empty plot.
+ */
+function EffortConversionPanel({ data }: { data: EffortConversionData }) {
+  // An absent source is one banner naming the panel it replaces, never an empty plot with axes.
+  // The two reads are grouped into one banner: the tab already names each source once, and a second
+  // copy of the loop API sentence is exactly the repetition the absence rule exists to stop.
+  if (data.state === "unavailable") {
+    return (
+      <AbsenceBanner
+        source="Effort vs conversion"
+        what={`Not drawn, because ${data.missing.map((entry) => entry.reason).join("; ")}. No point is invented for a property whose value was not read.`}
+      />
+    );
+  }
+  return (
+    <Panel
+      id="now-effort-conversion"
+      title="Effort vs conversion"
+      meaning="Each property as one point: rows closed in the last 30 days against its recorded conversions. Up and to the right is a property that is both worked on and converting."
+      source="loop API closed_30d + Supabase events (conversion)"
+      meta={{
+        asOf: data.rowsAsOf,
+        window: `30d effort · ${data.conversionsWindow} conversions`,
+        n: data.points.length,
+        nLabel: "properties",
+      }}
+    >
+      <EffortConversionScatter data={data} />
+    </Panel>
+  );
+}
+
 /** Which source an unread KPI belongs to, so its card can be replaced by that source's banner. */
 function kpiSourceGroup(source: string): string {
   return source.startsWith("loop") ? "Loop API · /telemetry" : "Events overview · events";
@@ -281,10 +321,13 @@ export function NowView({
   overview,
   stats,
   referrals,
+  effort,
 }: {
   overview: OverviewPayload;
   stats: ProspectStats;
   referrals?: ReferralMatrixState;
+  /** The scatter's joined read; it is the sixth panel, so every caller supplies it. */
+  effort: EffortConversionData;
 }) {
   // A KPI whose source did not answer is not an empty card: its source gets one banner naming the cards
   // it replaces, and those cards are not drawn. Grouped by source, so three event KPIs are one banner.
@@ -371,6 +414,10 @@ export function NowView({
         </PanelGrid>
       )}
 
+      <div style={{ marginTop: "var(--admin-gap-4)" }}>
+        <EffortConversionPanel data={effort} />
+      </div>
+
       <ReferralMatrix state={referrals ?? EMPTY_REFERRAL_STATE} />
     </>
   );
@@ -379,8 +426,16 @@ export function NowView({
 /** The signed-in `now` tab. One overview read and the existing target chart read, together. */
 export async function NowTab({ window }: { window: OverviewWindow }) {
   if (adminFixtureMode()) {
-    return <NowView overview={fixtureOverview()} stats={fixtureProspects()} referrals={fixtureReferralMatrix()} />;
+    return (
+      <NowView
+        overview={fixtureOverview()}
+        stats={fixtureProspects()}
+        referrals={fixtureReferralMatrix()}
+        effort={fixtureEffortConversion()}
+      />
+    );
   }
   const [overview, stats, referrals] = await Promise.all([readOverview(window), prospectStats(), loadReferralMatrix()]);
-  return <NowView overview={overview} stats={stats} referrals={referrals} />;
+  const effort = await readEffortConversion();
+  return <NowView overview={overview} stats={stats} referrals={referrals} effort={effort} />;
 }

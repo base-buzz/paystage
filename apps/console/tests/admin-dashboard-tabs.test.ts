@@ -15,7 +15,7 @@ import { TrafficView } from "@/components/admin/tabs/TrafficTab";
 import { SpendView } from "@/components/admin/tabs/SpendTab";
 import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOutTab";
 import { NowTab, NowView } from "@/components/admin/NowTab";
-import { fixtureMergeHealth, fixtureOldestClaim, fixtureOverview, fixtureProspects, fixtureSpend, fixtureTelemetryManager, fixtureTraffic } from "@/lib/admin-fixtures";
+import { fixtureEffortConversion, fixtureMergeHealth, fixtureOldestClaim, fixtureOverview, fixtureProspects, fixtureSpend, fixtureTelemetryManager, fixtureTraffic } from "@/lib/admin-fixtures";
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData, type Settlement } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
@@ -296,7 +296,7 @@ describe("the placeholder is gone", () => {
 describe("the Now tab collapses an unread overview and keeps the KPI contract when it is read", () => {
   it("every KPI figure sits on an article carrying all three fields", () => {
     const markup = renderToStaticMarkup(
-      createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }),
+      createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects(), effort: fixtureEffortConversion() }),
     );
     const chunks = markup.split(/<article\b/).slice(1);
     const withFigures = chunks.filter((chunk) => chunk.includes("data-figure"));
@@ -314,8 +314,9 @@ describe("the Now tab collapses an unread overview and keeps the KPI contract wh
     // No Supabase or loop API is configured in the test environment, so readOverview returns the
     // explicit-failure states: every KPI value is null.
     const markup = renderToStaticMarkup(await NowTab({ window: "7d" }));
-    // The event KPIs and the loop KPI are separate sources; the prospects table is a third.
-    expect(markup.match(/data-absence-banner=/g)).toHaveLength(3);
+    // The event KPIs and the loop KPI are separate sources; the prospects table is a third, and
+    // the effort-vs-conversion scatter (#1000) is a fourth because it reads both of the first two.
+    expect(markup.match(/data-absence-banner=/g)).toHaveLength(4);
     expect(markup).not.toContain("data-kpi=");
     expect(markup).not.toContain('data-value="0"');
   });

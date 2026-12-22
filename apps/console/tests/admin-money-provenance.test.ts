@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}));
 
 import { MoneyView } from "@/components/admin/tabs/MoneyTab";
 import { NowView } from "@/components/admin/NowTab";
-import { fixtureMoney, fixtureOverview, fixtureProspects } from "@/lib/admin-fixtures";
+import { fixtureEffortConversion, fixtureMoney, fixtureOverview, fixtureProspects } from "@/lib/admin-fixtures";
 import { summariseMoney, type MoneyData } from "@/lib/admin-money";
 import { PROVENANCE_LABELS } from "@/lib/provenance";
 
@@ -66,7 +66,7 @@ describe("every money figure prints its four-label provenance split", () => {
 
   it("the Now tab's money KPI cards carry the same four-label split", () => {
     const markup = renderToStaticMarkup(
-      createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects() }),
+      createElement(NowView, { overview: fixtureOverview(), stats: fixtureProspects(), effort: fixtureEffortConversion() }),
     );
     for (const key of ["paid_calls", "usdc_settled"]) {
       const article = markup.split(/<article\b/).slice(1).find((chunk) => chunk.includes(`data-kpi="${key}"`));

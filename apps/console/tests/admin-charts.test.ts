@@ -42,7 +42,7 @@ import { MarketView } from "@/components/admin/tabs/MarketTab";
 import { MachineView } from "@/components/admin/tabs/MachineTab";
 import { PropertiesView } from "@/components/admin/tabs/PropertiesTab";
 import { NowView } from "@/components/admin/NowTab";
-import { fixtureProspects } from "@/lib/admin-fixtures";
+import { fixtureEffortConversion, fixtureProspects } from "@/lib/admin-fixtures";
 import { formatInteger, formatSpendUsd, formatUsdc } from "@/lib/admin-format";
 import type { OverviewWindow } from "@/lib/admin-overview";
 import { TABS, type TabId } from "@/lib/tabs";
@@ -179,7 +179,7 @@ describe("a chart's latest value equals the number on the matching dashboard tab
     const overview = fixtureOverview();
     const charts = nowCharts(overview);
     const dashboard = renderToStaticMarkup(
-      createElement(NowView, { overview, stats: fixtureProspects() }),
+      createElement(NowView, { overview, stats: fixtureProspects(), effort: fixtureEffortConversion() }),
     );
     for (const kpi of overview.kpis) {
       const card = charts.scorecards.find((entry) => entry.id === `now-${kpi.key}`)!;

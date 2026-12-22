@@ -29,6 +29,7 @@ import {
   type VersionClassCounts,
 } from "@/lib/admin-traffic";
 import {
+  PROPERTY_PERFORMANCE_IDS,
   assemblePropertyPerformance,
   boardRow,
   intel402Row,
@@ -39,6 +40,8 @@ import {
   type PropertyPerformanceData,
   type RowsRead,
 } from "@/lib/property-performance";
+import { assembleEffortConversion, type EffortConversionData } from "@/lib/property-value";
+import type { ConversionCountsResult } from "@/lib/property-conversions";
 
 /**
  * Fixture mode: render the seven tabs against fixed data so they can be screenshotted without a wallet.
@@ -1160,4 +1163,50 @@ export function fixtureAdminDaily(window: OverviewWindow = "7d"): AdminDailyData
     }
   });
   return summariseAdminDaily(rows, { window, now: NOW, recordingSince: days[0] });
+}
+
+/**
+ * The effort-vs-conversion scatter's fixture (#1000).
+ *
+ * It goes through `assembleEffortConversion`, the same join the live page uses, so the measured /
+ * unknown distinction is the real code path and not a hand-written point. Effort is an exact
+ * closed_30d per property, conversions are the #1008 windowed counts, and two properties are
+ * deliberately unknown in different ways: one the loop did not report (no effort) and one with no
+ * conversion row (no conversion). A `supabase` absence makes the conversion read fail instead,
+ * which is the unavailable state.
+ */
+export function fixtureEffortConversion(): EffortConversionData {
+  const missing = missingSources();
+  const rows = {
+    state: "measured" as const,
+    generatedAt: ANSWERED,
+    closed: {
+      "paystage.xyz": { count: 7, basis: "exact" as const },
+      "402board.com": { count: 3, basis: "exact" as const },
+      "vouchguard.app": { count: 2, basis: "exact" as const },
+      "intel402.xyz": { count: 4, basis: "mixed" as const },
+      "the402pump.fun": { count: 1, basis: "exact" as const },
+    },
+    caption: "counted from loop.items.property — exact",
+    basis: "mixed" as const,
+  };
+  const conversions: ConversionCountsResult = missing.has("supabase")
+    ? { ok: false, reason: "unreachable" }
+    : ({
+        ok: true,
+        window: "week" as const,
+        since: "2026-12-07T08:55:00.000Z",
+        until: ANSWERED,
+        counts: [
+          { property: "paystage.xyz", count: 3, value: 3 },
+          { property: "vouchguard.app", count: 0, value: 0 },
+          { property: "intel402.xyz", count: 1, value: 0.05 },
+        ],
+      });
+  return assembleEffortConversion({
+    properties: PROPERTY_PERFORMANCE_IDS.map((domain) => ({ domain })),
+    rows,
+    conversions,
+    readAt: ANSWERED,
+  });
 }
