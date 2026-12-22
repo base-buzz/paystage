@@ -10,6 +10,7 @@ import {
   oneDecimalPercent,
   percentOf,
   twoDecimalPercent,
+  wholeDollars,
   wholePercent,
 } from "@/lib/before-payload";
 
@@ -18,7 +19,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "x402 before Payload North America 2027 — a dated measurement",
   description:
-    "A dated market and safety record published before x402 {payload} North America 2027 (February 8–9, 2027, San Francisco): x402stats' 30-day raw and organic volume beside our 7-day counted income, the 2026-12-17 operator, map-coverage, parity and facilitator findings, with sources, methods and no travel spend.",
+    "A dated market and safety record published 2026-12-19 before x402 {payload} North America 2027 (February 8–9, 2027, San Francisco): x402stats' 30-day raw and organic volume beside our 7-day counted income with its developers.ethos.network caveat, the 2026-12-16/17 operator, map-coverage, parity and facilitator findings, and deny-list coverage against the 2026-12-05 catalogue, the historical 2026-12-16 payee collection and the current payee collection — with sources, methods and no travel spend.",
   alternates: { canonical: "/before-payload" },
   robots: { index: true, follow: true },
 };
@@ -28,19 +29,23 @@ const usdWhole = (value: number) => `$${NUMBER.format(value)}`;
 const count = (value: number) => NUMBER.format(value);
 const cents = (value: number) => `$${value.toFixed(2)}`;
 const usdTwo = (value: number) => `$${NUMBER.format(Math.round(value * 100) / 100)}`;
+const usdExact = (value: number, digits = 2) =>
+  `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 
 const SOURCE_FILE_URL =
   "https://github.com/base-buzz/paystage/blob/main/apps/console/src/lib/before-payload.source.json";
 
 /**
- * `/before-payload` (#1512, refreshed #1550) — the pre-event record for x402 {payload} North America 2027.
+ * `/before-payload` (#1512, refreshed #1550, #1680) — the pre-event record for x402 {payload} North America 2027.
  *
  * The page types no figure. Both market readings are derived from `before-payload.source.json`, which carries
- * the 2026-12-16 x402stats snapshot fields and the verbatim 2026-12-16 `market-series.jsonl` row; the four
- * 2026-12-17 findings are carried in the same committed record with their own dates and sources. The safety
- * figures come from the same record and are re-derived against `lists.generated.ts` and
- * `checked-sellers.generated.json` in the test. Every number carries its window, population, date and field
- * names so a reader can check it; the travel line is explicit and there is no countdown.
+ * the 2026-12-19 x402stats snapshot fields and the verbatim 2026-12-19 `market-series.jsonl` row beside the
+ * 2026-12-16 row, the `developers.ethos.network` counted-income caveat, the four 2026-12-16/17 findings, and
+ * the deny-list coverage against the 2026-12-05 catalogue, the historical 2026-12-16 payee collection and the current collection. The
+ * safety figures come from the same record and are re-derived against `lists.generated.ts`,
+ * `checked-sellers.generated.json` and `docs/state/payee-collection.json` in the test. Every number carries
+ * its window, population, date and field names so a reader can check it; the travel line is explicit and
+ * there is no countdown.
  */
 export default function BeforePayloadPage() {
   const problems = beforePayloadProblems();
@@ -76,9 +81,15 @@ export default function BeforePayloadPage() {
     percentOf(BEFORE_PAYLOAD.x402stats.snapshot.organicVolumeUsd, BEFORE_PAYLOAD.x402stats.snapshot.volumeUsd),
   );
   const denyCoverageLabel = oneDecimalPercent(deny.coveragePercent);
+  const collection = deny.payeeCollection;
+  const collectionCoverageLabel = collection ? twoDecimalPercent(collection.coveragePercent) : "n/a";
+  const currentCollection = deny.currentCollection;
+  const currentCollectionCoverageLabel = currentCollection ? twoDecimalPercent(currentCollection.coveragePercent) : "n/a";
   const xsSnapshot = BEFORE_PAYLOAD.x402stats.snapshot;
   const row = BEFORE_PAYLOAD.observatory.row;
   const excluded = row.excludedProviders[0];
+  const previous = observatory.previous;
+  const caveat = observatory.incomeCaveat;
   const opSplit = operators.split;
   const map = mapCoverage.coverage;
   const mapHour = mapCoverage.hour;
@@ -96,8 +107,8 @@ export default function BeforePayloadPage() {
         </a>{" "}
         ({event.dates}, {event.location}, hosted by the {event.host}). It quotes two independent market figures measured{" "}
         <time dateTime={figures.marketMeasuredOn}>{figures.marketMeasuredOn}</time> with their windows and methods, the
-        four findings added on <time dateTime={figures.measuredOn}>{figures.measuredOn}</time>, the safety findings that
-        matter, and the sources a reader can check.
+        four findings from 2026-12-16 and 2026-12-17, the safety findings that matter, and the sources a reader can
+        check.
       </p>
 
       <aside className="before-payload-callout" data-no-travel-spend="true" aria-label="Attendance and travel">
@@ -118,7 +129,7 @@ export default function BeforePayloadPage() {
           <div className="before-payload-card-head">
             <h3>x402stats · 30-day window</h3>
             <p className="before-payload-card-date">
-              Snapshot computed <time dateTime={xs.computedAt}>{xs.computedAt.replace("T", " ").replace(".070Z", "Z")}</time> ·
+              Snapshot computed <time dateTime={xs.computedAt}>{xs.computedAt.replace("T", " ").replace(/\.\d+Z$/, "Z")}</time> ·
               read {BEFORE_PAYLOAD.x402stats.readAt.replace("T", " ").replace("Z", " UTC")}
             </p>
           </div>
@@ -142,7 +153,7 @@ export default function BeforePayloadPage() {
               </dd>
             </div>
             <div>
-              <dt>Median seller revenue · 30d</dt>
+              <dt>Median seller revenue · 30d · {count(xs.sellers)}-wallet population</dt>
               <dd data-x402stats-median={xs.medianSellerRevenueUsd}>{cents(xs.medianSellerRevenueUsd)}</dd>
             </div>
           </dl>
@@ -156,7 +167,8 @@ export default function BeforePayloadPage() {
               <code> snapshot.organicVolumeUsd</code> ={" "}
               {xsSnapshot.organicVolumeUsd.toLocaleString("en-US", { maximumFractionDigits: 2 })},
               <code> snapshot.sellers</code>, <code>snapshot.organicSellers</code>,{" "}
-              <code>snapshot.medianSellerRevenueUsd</code>). Whole dollars are the API&apos;s cents rounded; organic
+              <code>snapshot.medianSellerRevenueUsd</code> — the median over the {count(xs.sellers)}-wallet
+              population). Whole dollars are the API&apos;s cents rounded; organic
               share is {usdWhole(xs.organicUsd)} ÷ {usdWhole(xs.rawUsd)} = {organicShareExact} ({organicShareLabel}{" "}
               rounded to a whole percent).
             </p>
@@ -176,6 +188,12 @@ export default function BeforePayloadPage() {
               </a>
               .
             </p>
+            {BEFORE_PAYLOAD.x402stats.audit ? (
+              <p data-x402stats-audit={BEFORE_PAYLOAD.x402stats.audit.measuredOn}>
+                <strong>Re-read:</strong> {BEFORE_PAYLOAD.x402stats.audit.research} (2026-12-19):{" "}
+                {BEFORE_PAYLOAD.x402stats.audit.note}
+              </p>
+            ) : null}
           </div>
         </article>
 
@@ -204,6 +222,105 @@ export default function BeforePayloadPage() {
               <dd data-observatory-payers={observatory.payerAddresses7d}>{count(observatory.payerAddresses7d)}</dd>
             </div>
           </dl>
+          <table
+            className="before-payload-rows"
+            data-observatory-rows={`${observatory.at}:${previous?.at ?? ""}`}
+            aria-label="Observatory 7-day rows, 2026-12-19 beside 2026-12-16"
+          >
+            <caption>Observatory 7-day rows</caption>
+            <thead>
+              <tr>
+                <th scope="col">Capture</th>
+                <th scope="col">Providers</th>
+                <th scope="col">Transfers · 7d</th>
+                <th scope="col">Counted income · 7d</th>
+                <th scope="col">Top-10 host share of 7d transfers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-observatory-row={observatory.at}>
+                <th scope="row">
+                  <time dateTime={observatory.at}>{observatory.at}</time>
+                </th>
+                <td data-label="Providers">{count(observatory.providers)}</td>
+                <td data-label="Transfers · 7d">{count(observatory.transfers7d)}</td>
+                <td data-label="Counted income · 7d">{usdWhole(observatory.incomeCountedUsd)}</td>
+                <td
+                  data-label="Top-10 host share of 7d transfers"
+                  data-observatory-top10={observatory.top10Share !== null ? (observatory.top10Share * 100).toFixed(2) : ""}
+                >
+                  {observatory.top10Share !== null ? twoDecimalPercent(observatory.top10Share * 100) : "not reported"}
+                </td>
+              </tr>
+              {previous ? (
+                <tr data-observatory-row={previous.at}>
+                  <th scope="row">
+                    <time dateTime={previous.at}>{previous.at}</time>
+                  </th>
+                  <td data-label="Providers">{count(previous.providers)}</td>
+                  <td data-label="Transfers · 7d">{count(previous.transfers7d)}</td>
+                  <td data-label="Counted income · 7d">{usdWhole(previous.incomeCountedUsd)}</td>
+                  <td
+                    data-label="Top-10 host share of 7d transfers"
+                    data-observatory-top10={previous.top10Share !== null ? (previous.top10Share * 100).toFixed(2) : ""}
+                  >
+                    {previous.top10Share !== null ? twoDecimalPercent(previous.top10Share * 100) : "not reported"}
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+          <p className="before-payload-rows-note" data-observatory-top10-note="true">
+            <strong>Top-10 is a host transfer share, not a seller concentration.</strong> The observatory&apos;s{" "}
+            <code>concentration.top10Share</code> is the top ten provider hostnames&apos; share of the 7-day transfer
+            count; R494 found the ten include the excluded <code>api.cleave.fi</code> outlier and duplicate payees and
+            that this measure is not a share of income, wallets or x402 calls. The 2026-12-19 row reads{" "}
+            {observatory.top10Share !== null ? twoDecimalPercent(observatory.top10Share * 100) : "not reported"}; the
+            2026-12-16 row reads{" "}
+            {previous?.top10Share != null ? twoDecimalPercent(previous.top10Share * 100) : "not reported"}.
+          </p>
+          {caveat ? (
+            <aside
+              className="before-payload-warning"
+              data-income-caveat={caveat.host}
+              aria-label="Counted income caveat"
+            >
+              <p>
+                <strong>
+                  Caveat: one large-value address is {oneDecimalPercent(caveat.shareOfCountedPct)} of the counted
+                  income.
+                </strong>{" "}
+                The {usdWhole(observatory.incomeCountedUsd)} counted income includes <code>{caveat.host}</code> at{" "}
+                {usdExact(caveat.income7dUsd)} (rounds to {usdWhole(wholeDollars(caveat.income7dUsd))}) —{" "}
+                {oneDecimalPercent(caveat.shareOfCountedPct)} of the total — from{" "}
+                {count(caveat.transfers7d)} transfers and {count(caveat.payerAddresses7d)} payers: an average of{" "}
+                {usdWhole(caveat.avgPerTransferUsd)} per transfer against a{" "}
+                <strong>${caveat.listPriceUsd.toFixed(3)}</strong> listed call price. Without it the counted total is{" "}
+                <strong>{usdWhole(caveat.withoutHostUsd)}</strong>. The source flags the address{" "}
+                <code>largeValueAddress: {String(caveat.largeValueAddress)}</code>
+                {caveat.onChain ? (
+                  <>
+                    ; {caveat.onChain.research}&apos;s {caveat.onChain.measuredOn} on-chain read found{" "}
+                    {usdExact(caveat.onChain.safeToSafeUsd)} was one Safe-to-Safe treasury transfer, while the
+                    x402-scale transfers in the window total {usdExact(caveat.onChain.smallTransfersUsd, 6)} — not API
+                    sales.
+                  </>
+                ) : (
+                  "."
+                )}
+                {caveat.previous ? (
+                  <>
+                    {" "}On the 2026-12-16 row the same address was {usdExact(caveat.previous.income7dUsd)} (
+                    {oneDecimalPercent(caveat.previous.shareOfCountedPct)} of{" "}
+                    {previous ? usdWhole(previous.incomeCountedUsd) : "the counted total"}) from{" "}
+                    {count(caveat.previous.transfers7d)} transfers and {count(caveat.previous.payerAddresses7d)} payers (
+                    {usdWhole(caveat.previous.avgPerTransferUsd)} each); without it that row is{" "}
+                    {usdWhole(caveat.previous.withoutHostUsd)}.
+                  </>
+                ) : null}
+              </p>
+            </aside>
+          ) : null}
           <div className="before-payload-provenance">
             <p>
               <strong>Source:</strong>{" "}
@@ -217,7 +334,8 @@ export default function BeforePayloadPage() {
               </a>{" "}
               (fields <code>providers</code> = {count(row.providers)}, <code>transfers7d</code> ={" "}
               {count(row.transfers7d)}, <code>payerAddresses7d</code> = {count(row.payerAddresses7d)},{" "}
-              <code>income7dCounted</code> = {usdWhole(row.income7dCounted)}).
+              <code>income7dCounted</code> = {usdWhole(row.income7dCounted)}). The 2026-12-16 row is printed beside
+              it.
               {typeof row.coverage?.totalUsd === "number" ? (
                 <>
                   {" "}The row&apos;s coverage total is $
@@ -237,11 +355,16 @@ export default function BeforePayloadPage() {
               ) : (
                 "its named outlier excluded from the counted total"
               )}
-              . The naive total is {usdWhole(observatory.naiveUsd)}; the counted figure is {usdWhole(row.income7dCounted)}.
-              Income is per payout address with shared addresses excluded, and the row&apos;s own definitions label its
+              . The naive total is {usdWhole(observatory.naiveUsd)}; the counted figure is {usdWhole(row.income7dCounted)},
+              which includes the large-value provider caveated above. Income is per payout address with shared addresses
+              excluded, and the row&apos;s own definitions label its
               transfer count <code>{observatory.transferReproductionLabel ?? "source-reported"}</code> and{" "}
               <em>not an x402 call count</em>. Our population counts provider hostnames, not the seller wallets x402stats
               counts.
+            </p>
+            <p data-income-repeat-warning="r148">
+              <strong>Payee repeat (R148):</strong> the source&apos;s <code>income7dUsd</code> is a payee's total
+              repeated on each of its hostnames; it is not one figure per host. Summing a payee's hosts would count the same income again, so hostnames are not summed as if they were separate sellers here.
             </p>
             <p>
               <strong>Label:</strong> {TRANSFERS_INDEX_NOTE}
@@ -258,7 +381,7 @@ export default function BeforePayloadPage() {
       </section>
 
       <section className="before-payload-section" aria-labelledby="refresh-findings">
-        <h2 id="refresh-findings">What we found on 2026-12-17</h2>
+        <h2 id="refresh-findings">The four findings from 2026-12-16 and 2026-12-17</h2>
         <p>
           Four findings measured on 2026-12-16 and 2026-12-17, each with its population, window, source and date. They
           carry the caveat that makes them honest: tenants are not teams, the map&apos;s value jump is the zero address,
@@ -532,13 +655,30 @@ export default function BeforePayloadPage() {
         <h2 id="safety-findings">What we found about safety</h2>
         <ul className="before-payload-findings">
           <li>
-            <strong>Deny lists are a floor, not a clean bill of health.</strong> On the{" "}
-            <time dateTime={deny.catalogueSnapshot}>{deny.catalogueSnapshot}</time> supply catalogue snapshot, the shipped
-            lists held <strong>{count(deny.uniqueAddresses)} unique addresses</strong> across {deny.lists} lists against{" "}
-            <strong>{count(deny.cataloguePayees)} distinct payees</strong> — <strong>{denyCoverageLabel}</strong> coverage. A
-            zero-flagged result means only that no payee matched those addresses. See{" "}
-            <Link href="/lists">/lists</Link> (coverage from <code>{deny.sourceFile}</code>, generated{" "}
-            <time dateTime={deny.generatedAt}>{deny.generatedAt}</time>).
+            <strong>Deny lists are a floor, not a clean bill of health.</strong> The shipped lists hold{" "}
+            <strong>{count(deny.uniqueAddresses)} unique addresses</strong> across {deny.lists} lists. That is{" "}
+            <strong>{denyCoverageLabel}</strong> of the <strong>{count(deny.cataloguePayees)} distinct payees</strong> in
+            the <time dateTime={deny.catalogueSnapshot}>{deny.catalogueSnapshot}</time> supply catalogue snapshot, and{" "}
+            <strong>{collectionCoverageLabel}</strong> of the{" "}
+            <strong>{collection ? count(collection.payees) : "n/a"} payees</strong> in the payee collection computed{" "}
+            <time dateTime={collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}>
+              {collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}
+            </time>
+            , and <strong data-deny-current-coverage={currentCollectionCoverageLabel}>
+              {currentCollectionCoverageLabel}
+            </strong>{" "}
+            of the <strong data-deny-current-payees={currentCollection?.payees ?? ""}>
+              {currentCollection ? count(currentCollection.payees) : "n/a"} payees
+            </strong>{" "}
+            in the current payee collection computed{" "}
+            <time dateTime={currentCollection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}>
+              {currentCollection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}
+            </time>{" "}
+            — a different, larger denominator lowers the percentage. The 2,570 figure is the historical 2026-12-16
+            collection, not today&apos;s count. A zero-flagged result means only that no payee
+            matched those addresses. See <Link href="/lists">/lists</Link> (catalogue coverage from{" "}
+            <code>{deny.sourceFile}</code>, generated <time dateTime={deny.generatedAt}>{deny.generatedAt}</time>;
+            payee collection <code>{collection?.sourceFile ?? "docs/state/payee-collection.json"}</code>).
           </li>
           <li>
             <strong>A 402 is a quote, not a promise.</strong> On <time dateTime={probe.verifiedOn}>{probe.verifiedOn}</time>,
@@ -565,7 +705,7 @@ export default function BeforePayloadPage() {
           </thead>
           <tbody>
             <tr>
-              <td>x402stats raw and organic volume, sellers and median</td>
+              <td>x402stats raw and organic volume, seller-wallet population and median</td>
               <td>
                 <a href={BEFORE_PAYLOAD.x402stats.sourceUrl} target="_blank" rel="noreferrer">
                   x402stats.io/api/stats
@@ -585,10 +725,21 @@ export default function BeforePayloadPage() {
                 <a href={observatory.sourceUrl} target="_blank" rel="noreferrer">
                   logicnodes.io/v1/observatory/providers
                 </a>{" "}
-                · row <code>{observatory.at}</code> in <code>{BEFORE_PAYLOAD.observatory.sourceFile}</code>
+                · rows <code>{observatory.at}</code> and <code>{previous?.at ?? "—"}</code> in{" "}
+                <code>{BEFORE_PAYLOAD.observatory.sourceFile}</code>
               </td>
               <td>
                 <time dateTime={observatory.at}>{observatory.at}</time>
+              </td>
+            </tr>
+            <tr>
+              <td>Counted-income caveat (developers.ethos.network)</td>
+              <td>
+                <code>docs/state/market-series.jsonl</code> · <code>docs/state/r638-ethos-income-2026-12-19.json</code> ·{" "}
+                R489/R638
+              </td>
+              <td>
+                <time dateTime="2026-12-19">2026-12-19</time>
               </td>
             </tr>
             <tr>
@@ -643,12 +794,16 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Deny-list coverage</td>
+              <td>Deny-list coverage, all three denominators</td>
               <td>
-                <Link href="/lists">paystage.xyz/lists</Link> · <code>{deny.sourceFile}</code>
+                <Link href="/lists">paystage.xyz/lists</Link> · <code>{deny.sourceFile}</code> ·{" "}
+                <code>{collection?.sourceFile ?? "docs/state/payee-collection.json"}</code>
               </td>
               <td>
-                <time dateTime={deny.catalogueSnapshot}>{deny.catalogueSnapshot}</time>
+                catalogue <time dateTime={deny.catalogueSnapshot}>{deny.catalogueSnapshot}</time>; payee collection{" "}
+                <time dateTime={collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}>
+                  {collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}
+                </time>
               </td>
             </tr>
             <tr>
@@ -677,7 +832,8 @@ export default function BeforePayloadPage() {
         <p className="before-payload-note">
           x402 is early: a level on a date is a fact about that date, not a verdict. This page is not an attendance
           announcement and not a prediction; it is the dated record we would point a speaker or attendee to, published
-          before the event, with the 2026-12-17 findings added and each figure keeping its own date. The exact bytes
+          before the event, with the 2026-12-16/17 findings and the 2026-12-19 market refresh added and each figure
+          keeping its own date. The exact bytes
           behind every figure are in{" "}
           <a href={SOURCE_FILE_URL} target="_blank" rel="noreferrer">
             before-payload.source.json

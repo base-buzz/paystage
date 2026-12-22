@@ -14,6 +14,11 @@
 # and is returned by GET /wallets/:address. The census-payee-set check fails when a census `payTo`
 # disagrees with the committed set on a host. The trailing freshness check fails when that timestamp
 # is older than 48h or a sampled payee has zero rows, so a silent scheduler failure turns red.
+# The non-EVM half: since #1734 the 107 Solana/Stellar payees are collected by a serialised paced run over the
+# keyless Solana RPC and Stellar Horizon (the public Solana RPC 429s under concurrency, so it is one process, one
+# request at a time, 1s apart). `payee_observations.address` must accept Solana base58 and Stellar G… keys as well
+# as 0x… EVM ones; the DDL for that is `apps/hosted/sql/payee_observations_non_evm.sql`. Without it the non-EVM
+# ingest is rejected and the run exits non-zero rather than writing a partial sweep.
 #
 # Requires repository secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (server-only). GOPLUS_API_KEY
 # is optional; without it the collector reads GoPlus's public endpoint and records that in warnings.

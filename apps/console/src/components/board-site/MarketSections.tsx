@@ -213,8 +213,8 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
                 Wallets 7d
               </th>
-              <th scope="col" data-figure="board.income7d" title="The observatory's source-reported, chain-undocumented 7-day income count, not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
-                Income 7d
+              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+                Payee&apos;s income 7d
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks

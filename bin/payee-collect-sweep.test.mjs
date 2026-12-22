@@ -93,17 +93,24 @@ test('the sweep re-derives from the newest clean pass and labels non-EVM payees 
     limit: null,
     timeoutMs: 5_000,
     ingest: false,
+    nonEvmCollector: fake,
+    nonEvmIntervalMs: 0,
     out,
   }, { repoRoot: dir, log: () => {} });
   assert.equal(report.address_set.derived_from, 'docs/research/r1-fresh-host-sweep-2026-12-16.json');
   assert.equal(report.address_set.total, 2);
   assert.equal(report.address_set.selected_evm, 1);
-  assert.equal(report.address_set.selected_non_evm_skipped, 1);
+  assert.equal(report.address_set.selected_non_evm, 1);
+  assert.equal(report.address_set.selected_non_evm_skipped, 0);
   assert.equal(report.address_set.state_agrees_with_clean_pass, false);
   assert.equal(report.attempted, 1);
   assert.equal(report.failed, 0);
-  assert.deepEqual(report.skipped_non_evm, [{ address: SOL, reason: 'unsupported_non_evm' }]);
-  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [A.toLowerCase()]);
+  // #1734: the Solana payee is no longer skipped; the paced non-EVM collector ran over it too.
+  assert.deepEqual(report.skipped_non_evm, []);
+  assert.equal(report.non_evm_collection.ran, true);
+  assert.equal(report.non_evm_collection.addresses, 1);
+  assert.equal(report.scope, 'full-universe');
+  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [A.toLowerCase(), SOL]);
   const written = JSON.parse(readFileSync(out, 'utf8'));
   assert.equal(written.universe.zero_address_excluded, true);
 });
@@ -269,6 +276,8 @@ test('the sweep consumes the newest daily sweep target rows with the same deriva
     limit: null,
     timeoutMs: 5_000,
     ingest: false,
+    nonEvmCollector: fake,
+    nonEvmIntervalMs: 0,
     out,
   }, { repoRoot: dir, log: (line) => lines.push(String(line)) });
   assert.equal(report.input.kind, 'daily-sweep');
@@ -282,17 +291,22 @@ test('the sweep consumes the newest daily sweep target rows with the same deriva
   assert.equal(report.address_set.input_behind_daily_sweep, false);
   assert.equal(report.address_set.total, 3);
   assert.equal(report.address_set.selected_evm, 2);
-  assert.equal(report.address_set.selected_non_evm_skipped, 1);
+  assert.equal(report.address_set.selected_non_evm, 1);
+  assert.equal(report.address_set.selected_non_evm_skipped, 0);
   assert.equal(report.universe.evm_collected, 2);
-  assert.equal(report.universe.non_evm_skipped, 1);
-  assert.deepEqual(report.skipped_non_evm, [{ address: SOL, reason: 'unsupported_non_evm' }]);
-  assert.deepEqual(readFileSync(logPath, 'utf8').trim().split('\n').sort(), [A.toLowerCase(), C.toLowerCase()].sort());
+  assert.equal(report.universe.non_evm_skipped, 0);
+  assert.deepEqual(report.skipped_non_evm, []);
+  assert.equal(report.non_evm_collection.ran, true);
+  assert.deepEqual(
+    readFileSync(logPath, 'utf8').trim().split('\n').sort(),
+    [A.toLowerCase(), C.toLowerCase(), SOL].sort(),
+  );
   const written = JSON.parse(readFileSync(out, 'utf8'));
   assert.equal(written.input.kind, 'daily-sweep');
   assert.equal(written.input.evm_collected, 2);
   assert.equal(written.input.non_evm_skipped, 1);
   assert.ok(lines.some((line) => line.includes('2026-12-17') && line.includes(sha256Hex(dailyText))));
-  assert.ok(lines.some((line) => line.includes('2 EVM collected / 1 non-EVM skipped')));
+  assert.ok(lines.some((line) => line.includes('2 EVM to collect / 1 non-EVM collected by the paced non-EVM collector')));
 });
 
 test('the committed sources derive the 2,997-payee set: clean pass 2,570 + census payTo 427 (381 EVM / 46 non-EVM)', () => {

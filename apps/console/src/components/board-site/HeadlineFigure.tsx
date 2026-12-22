@@ -1,38 +1,49 @@
-import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 import type { MarketView } from "@/lib/board-model";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { COMMITTED_OBSERVATORY_COVERAGE } from "@/lib/network-coverage";
+import { PAYEE_CLUSTERS, type PayeeClustersRecord } from "@/lib/payee-clusters";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 /**
- * **The one quotable figure, at the top of the board (#1156).**
+ * **The one quotable figure, at the top of the board (#1156), de-duplicated per payee (#1791).**
  *
  * The page used to open with four populations and no single number a stranger could quote. This
- * block puts one market figure first — the observatory's counted 7-day income — and carries the
- * four things a number needs to be quoted honestly: its **as-of** capture date, its **window**,
- * its **n** (the host listings with a transfer and the provider population they came from), and
- * its **coverage** (how much of the provider population had a transfer, plus how much of the
- * ranked set our Base-mainnet payee map can join). The full caveats and the method remain below,
- * where they explain the number instead of replacing it.
+ * block puts one market figure first — the de-duplicated 7-day income, $705,049.51 on the
+ * 2026-12-20 capture, printed rounded as $705,050 — and carries the four things a number needs to
+ * be quoted honestly: its **as-of** capture date, its **window**, its **n** (the host listings
+ * with a receivable payee and the provider population they came from), and its **coverage** (how
+ * much of the provider population has a receivable payee, plus how much of the ranked set our
+ * Base-mainnet payee map can join). The full caveats and the method remain below.
  *
- * Every value is read from a committed artefact (`market-observatory.generated.json`) or from the
- * live market join already rendered further down; nothing here is typed into the sentence.
+ * Why the deduplicated figure and not the observatory's `income7dCounted` (#1791 / R726):
+ * `income7dUsd` is the payee's own 7-day USDC inflow repeated on every host that shares the
+ * payee, so summing hosts (the observatory's own aggregate) counts a seller once per hostname.
+ * The payee-cluster artefact collapses each payee's identical value to one figure. Every value
+ * here is read from that committed artefact or the live market join; nothing is typed.
  */
-export interface HeadlineSnapshot {
+export interface HeadlineIncomeSnapshot {
   at: string;
   window: string;
   providers: number;
-  withTransfer: number;
-  income7dUsd: {
-    countedUsd: number;
-    validity?: {
-      countedTransfers?: number;
-      excludedCount?: number;
-      flaggedCount?: number;
-    } | null;
+  withPayee: number;
+  incomeUsd: number;
+}
+
+/** The headline's inputs, derived from the committed payee-cluster artefact. */
+export function headlineIncomeSnapshot(
+  record: PayeeClustersRecord = PAYEE_CLUSTERS,
+  window = "7 days",
+): HeadlineIncomeSnapshot {
+  return {
+    at: record.source.volume.at,
+    window,
+    providers: record.population.volumeRows,
+    withPayee: record.population.hostsWithReceivablePayee,
+    incomeUsd: record.income.totalUsd,
   };
 }
 
-const SNAPSHOT = SNAPSHOT_JSON as unknown as HeadlineSnapshot;
+const SNAPSHOT = headlineIncomeSnapshot();
 
 function count(value: number): string {
   return value.toLocaleString("en-US");
@@ -58,10 +69,10 @@ export function HeadlineFigure({
   snapshot = SNAPSHOT,
 }: {
   market: MarketView;
-  snapshot?: HeadlineSnapshot;
+  snapshot?: HeadlineIncomeSnapshot;
 }) {
-  const income = snapshot.income7dUsd.countedUsd;
-  const providerCoverage = share(snapshot.withTransfer, snapshot.providers);
+  const income = snapshot.incomeUsd;
+  const providerCoverage = share(snapshot.withPayee, snapshot.providers);
   const joinCoverage = share(market.summary.withKnownPayee, market.summary.ranked);
 
   return (
@@ -71,7 +82,7 @@ export function HeadlineFigure({
       data-headline-figure
       data-capture={snapshot.at}
       data-window={snapshot.window}
-      data-n={snapshot.withTransfer}
+      data-n={snapshot.withPayee}
       data-coverage={joinCoverage}
     >
       <p className="board-headline-kicker" id="headline-heading">
@@ -81,7 +92,7 @@ export function HeadlineFigure({
         {usd(income)}
       </p>
       <p className="board-headline-label">
-        counted income across the x402 market in the observatory&apos;s {windowPhrase(snapshot.window)} window
+        de-duplicated income across payees in the observatory&apos;s {windowPhrase(snapshot.window)} window
       </p>
       <dl className="board-headline-facts">
         <div>
@@ -95,14 +106,14 @@ export function HeadlineFigure({
         <div>
           <dt>n</dt>
           <dd data-headline-n>
-            <strong>{count(snapshot.withTransfer)}</strong> host listings with a transfer
+            <strong>{count(snapshot.withPayee)}</strong> host listings with a receivable payee
             <span className="board-headline-sub">across {count(snapshot.providers)} providers</span>
           </dd>
         </div>
         <div>
           <dt>Coverage</dt>
           <dd data-headline-coverage>
-            <strong>{providerCoverage}</strong> of providers had a transfer
+            <strong>{providerCoverage}</strong> of providers had a receivable payee
             <span className="board-headline-sub">
               Our Base-mainnet index joins <strong>{joinCoverage}</strong> of ranked host listings (
               {count(market.summary.withKnownPayee)} of {count(market.summary.ranked)})
@@ -118,9 +129,10 @@ export function HeadlineFigure({
           style={{ opacity: 1 }}
         />
       </p>
-      <p className="board-headline-caveat">
-        Observatory-reported income after its exclusions; the window is the observatory&apos;s, not our
-        Base-mainnet index. <a href="#market-scope">Caveats below</a> · <a href="/method">method note</a>.
+      <p className="board-headline-caveat" data-income-repeat-sentence>
+        <strong>Each payee&apos;s income is counted once.</strong> {INCOME_REPEAT_WARNING} This figure de-duplicates
+        at the payee cluster; a host sum would count one seller per hostname. The window is the observatory&apos;s,
+        not our Base-mainnet index. <a href="#market-scope">Caveats below</a> · <a href="/method">method note</a>.
       </p>
     </section>
   );
