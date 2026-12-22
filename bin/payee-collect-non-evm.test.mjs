@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   SOLANA_SOURCE,
   STELLAR_SOURCE,
@@ -13,7 +16,7 @@ import {
   solanaObservations,
   stellarObservations,
 } from "./payee-collect-non-evm.mjs";
-import { SOLANA_USDC_MINT } from "@paystage/policy";
+import { SOLANA_USDC_MINT, nonEvmChainOf } from "@paystage/policy";
 
 const SOLANA = "13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6";
 const STELLAR = "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY";
@@ -79,11 +82,23 @@ test("splits the committed set into Solana and Stellar and skips EVM", () => {
   const set = readNonEvmPayees(
     JSON.stringify({ payees: [SOLANA, STELLAR, "0x209693Bc6afc0C5328bA36FaF03C514EF312287C"] }),
   );
-  assert.deepEqual(set, { solana: [SOLANA], stellar: [STELLAR] });
+  assert.deepEqual(set, { solana: [SOLANA], stellar: [STELLAR], unreadable: [] });
 });
 
-test("refuses a string that is neither EVM nor a non-EVM address shape", () => {
-  assert.throws(() => readNonEvmPayees(JSON.stringify({ payees: ["not-an-address"] })), /matching neither shape/);
+test("a payee of another chain is returned as unreadable, not a reason to refuse the set", () => {
+  const nano = "nano_19zs7s5cwnccx7nqyhukxhuxnjqk14xzicbhue1o9kn6n3bescfc8rbpwmdg";
+  const set = readNonEvmPayees(JSON.stringify({ payees: [SOLANA, STELLAR, nano, "0x209693Bc6afc0C5328bA36FaF03C514EF312287C"] }));
+  assert.deepEqual(set, { solana: [SOLANA], stellar: [STELLAR], unreadable: [nano] });
+  assert.deepEqual(readNonEvmPayees(JSON.stringify({ payees: ["not-an-address"] })).unreadable, ["not-an-address"]);
+});
+
+test("the committed payee set is readable: every non-EVM payee is either collected or reported unknown", () => {
+  const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+  const set = readNonEvmPayees(readFileSync(join(repoRoot, "docs/state/payee-collection.json"), "utf8"));
+  assert.ok(set.solana.length >= 100, `solana ${set.solana.length}`);
+  assert.ok(set.stellar.length >= 1, `stellar ${set.stellar.length}`);
+  for (const address of [...set.solana, ...set.stellar]) assert.notEqual(nonEvmChainOf(address), null);
+  for (const address of set.unreadable) assert.equal(nonEvmChainOf(address), null);
 });
 
 test("the row's fixture: an address with no account but a USDC ATA reads holds_asset true and code false", async () => {

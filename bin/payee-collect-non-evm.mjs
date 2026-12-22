@@ -378,7 +378,15 @@ export async function collectPayee({ address, rpc, http, chain, signaturePages, 
   });
 }
 
-/** Read the committed payee set and split it into the two non-EVM chains. */
+/**
+ * Read the committed payee set and split it into the two non-EVM chains.
+ *
+ * A payee that matches neither shape (Nano, or a key from some other chain) is **not** an error:
+ * the committed set legitimately carries other chains' payees, and refusing the whole file because
+ * one of them is not ours would mean the collector never runs over the real set. They are returned
+ * as `unreadable` and reported per address as `unknown` with no observations — no answer is not a
+ * negative answer, and nothing is silently dropped.
+ */
 export function readNonEvmPayees(text, source = "address set") {
   let data;
   try {
@@ -390,17 +398,20 @@ export function readNonEvmPayees(text, source = "address set") {
   if (!Array.isArray(list)) throw new Error(`${source} must carry a payees[] array`);
   const solana = [];
   const stellar = [];
-  const invalid = [];
+  const unreadable = [];
   for (const raw of list) {
     const address = String(raw ?? "").trim();
     if (!address) continue;
     const chain = nonEvmChainOf(address);
     if (chain === "stellar") stellar.push(address);
     else if (chain === "solana") solana.push(address);
-    else if (!/^0x[0-9a-fA-F]{40}$/.test(address)) invalid.push(address);
+    else if (!/^0x[0-9a-fA-F]{40}$/.test(address)) unreadable.push(address);
   }
-  if (invalid.length > 0) throw new Error(`${source} contains ${invalid.length} non-EVM address(es) matching neither shape, first: ${invalid[0]}`);
-  return { solana: [...new Set(solana)], stellar: [...new Set(stellar)] };
+  return {
+    solana: [...new Set(solana)],
+    stellar: [...new Set(stellar)],
+    unreadable: [...new Set(unreadable)],
+  };
 }
 
 async function ingest(rows, { url, key }) {
@@ -455,12 +466,12 @@ export async function run(options, deps = {}) {
     const path = isAbsolute(options.addressesFile) ? options.addressesFile : resolve(REPO_ROOT, options.addressesFile);
     if (!existsSync(path)) throw new Error(`address set not found: ${path}`);
     const set = readNonEvmPayees(readFileSync(path, "utf8"), path);
-    universe = { solana: set.solana.length, stellar: set.stellar.length };
-    addresses = [...set.solana, ...set.stellar];
+    universe = { solana: set.solana.length, stellar: set.stellar.length, unreadable: set.unreadable.length };
+    addresses = [...set.solana, ...set.stellar, ...set.unreadable];
   }
   if (addresses.length === 0) throw new Error("no non-EVM address selected");
   addresses = addresses.slice(options.offset, options.limit == null ? undefined : options.offset + options.limit);
-  if (addresses.length === 0) throw new Error(`offset/limit selects no address (set has ${universe ? universe.solana + universe.stellar : "?"})`);
+  if (addresses.length === 0) throw new Error(`offset/limit selects no address (set has ${universe ? universe.solana + universe.stellar + universe.unreadable : "?"})`);
 
   const startedAt = new Date().toISOString();
   const results = [];
