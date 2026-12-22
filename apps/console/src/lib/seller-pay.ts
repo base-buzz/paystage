@@ -93,12 +93,16 @@ export function fetchSnippet(challenge: PayChallenge): string {
     `import { ExactEvmScheme } from "@x402/evm";`,
     `import { privateKeyToAccount } from "viem/accounts";`,
     ``,
-    `const account = privateKeyToAccount(process.env.PAYER_PRIVATE_KEY);`,
+    `const account = privateKeyToAccount(`,
+    `  process.env.PAYER_PRIVATE_KEY,`,
+    `);`,
     `const client = x402Client.fromConfig({`,
     `  schemes: [{ network: "${challenge.network}", client: new ExactEvmScheme(account) }],`,
     `});`,
     `const paidFetch = wrapFetchWithPayment(fetch, client);`,
-    `const res = await paidFetch(${JSON.stringify(challenge.endpoint)}${init});`,
+    `const res = await paidFetch(`,
+    `  ${JSON.stringify(challenge.endpoint)},${init}`,
+    `);`,
     `console.log(res.status, await res.text());`,
   ].join("\n");
 }
