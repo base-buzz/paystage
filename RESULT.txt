@@ -1,5 +1,5 @@
 ROW: #1661
-SHA: c9fbfd59ccb716907f5b820012703345c39014d7
+SHA: b2ab8780c89b35a5cc7aea26701b6366f30f27a3 (the re-verification commit; this RESULT-only follow-up is its child)
 CHANGED: 0 file(s) in this lane worktree — the fix a1c6c66a (a `console` job in ci.yml running the deploy-console install/build/typecheck/test sequence) is already on origin/main; this lane re-verified it against origin/main at 4a37e779 and changed nothing
 TESTS: 2866 pass, 1 skipped, 0 fail (apps/console: npx tsc --noEmit exit 0, then npm test with TMPDIR inside the worktree, 277 files); root npm run typecheck exit 0; root npm test exit 0; node scripts/check-workflows.mjs exit 0 (34 jobs, 136 script invocations)
 FAILED: none
