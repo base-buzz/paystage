@@ -399,6 +399,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    "check-payee-quiet.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
@@ -1210,6 +1211,7 @@ try {
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    "check-payee-quiet.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
