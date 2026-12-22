@@ -1,8 +1,8 @@
 ROW: #1721
-SHA: fb7803d8
+SHA: fb7803d8 (the fix; merged with origin/main in 9626e0d2; this commit adds only RESULT.txt)
 CHANGED: 6 file(s) — packages/preflight/src/evaluate.ts, packages/preflight/tests/address-shape.test.ts, packages/preflight/tests/known-drainers.test.ts, packages/preflight/tests/fixtures/evm-verdict-baseline.json, packages/preflight/KNOWN_DRAINERS.md, docs/reason-codes.md
-TESTS: 831 vitest + 32 node:test pass, 0 fail (npm test; 1 node:test skip is the unshipped plugin.json case, TMPDIR set inside the worktree)
+TESTS: 850 pass, 0 fail (npm run typecheck; npm test → 831 vitest + 19 node:test, 1 node:test skip; TMPDIR set inside the worktree)
 FAILED: none
-UNVERIFIED: none
-DONE_WHEN: the row has no stated done-when (it predates the requirement); the row's own tests show it now: `npx vitest run tests/address-shape.test.ts tests/known-drainers.test.ts` in packages/preflight → 19 passed (payee_placeholder for 0x000…0000, non_receivable for 0x…dEaD, payee_missing for empty/absent payTo, payee_shape reports the value's own length, no "got -2"), and `node scripts/gen-reason-codes.mjs --check` → 23 rule code(s) and 11 message(s), all documented and all still raised.
-ANOMALY: with the session TMPDIR=/work/tmp, vitest suites fail with EACCES mkdir '/work/tmp/.../ssr' (that dir is not writable by this user); rerun with TMPDIR inside the worktree is green. The fix itself was already committed as fb7803d8 (merged with origin/main in 9626e0d2) before this session; no new code change was needed. lane-propose reports 9626e0d2 is not on origin yet, so the row stays taken for the push identity.
+UNVERIFIED: the branch is not on origin yet, so lane-propose cannot resolve the sha there; push is the push identity's sweep
+DONE_WHEN: the row has no stated done-when (it predates the requirement); the row's own checks show it NOW: packages/preflight `npx vitest run tests/address-shape.test.ts tests/known-drainers.test.ts` → 19 passed, and `node scripts/gen-reason-codes.mjs --check` → 23 rule code(s) and 11 message(s), all documented and all still raised
+ANOMALY: with the session TMPDIR=/work/tmp, vitest suites fail with EACCES mkdir '/work/tmp/.../ssr' (not writable by this user); rerunning with TMPDIR inside the worktree is green. The fix was already committed on this branch before this session; I re-verified it rather than trusting the earlier report.
