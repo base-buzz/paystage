@@ -58,6 +58,8 @@ const REQUIRED = new Map([
   ["/status", "status.html"],
   ["/terms", "terms.html"],
   ["/privacy", "privacy.html"],
+  ["/routes", "routes.html"],
+  ["/x402helper.xyz", "x402helper.xyz.html"],
 ]);
 
 /** The primary nav every page must carry; `/` is the brand link in the header. */
@@ -387,20 +389,27 @@ if (existsSync(join(SITE, "method.html"))) {
 }
 
 // 8. No external asset dependency and no third-party script. The Create Key CTA (#1632) added one
-//    first-party script, /key-cta.js, on every page; every other script tag (inline or remote) and
-//    every external font/CDN reference still fails.
+//    first-party script, /key-cta.js, on every page. First-party .js files served from the same site
+//    (routes.js, x402helper.js, etc.) are also allowed; inline scripts and third-party/CDN scripts are
+//    still rejected. Every page must carry the first-party Create Key script.
 const KEY_CTA_SCRIPT = '<script src="/key-cta.js" defer></script>';
+const FIRST_PARTY_SCRIPT_RE = /^<script\s+src="\/[^"]+\.js"[^>]*><\/script>$/i;
+const INLINE_SCRIPT_RE = /^<script\b[^>]*>[\s\S]*?<\/script>$/i;
 for (const file of htmlFiles) {
   const source = html.get(file);
   const scripts = source.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
   for (const tag of scripts) {
-    if (tag !== KEY_CTA_SCRIPT) {
-      fail(`${file}: contains an unexpected script tag — only the first-party /key-cta.js (defer) is allowed`);
+    const trimmed = tag.trim();
+    if (trimmed === KEY_CTA_SCRIPT) continue;
+    if (FIRST_PARTY_SCRIPT_RE.test(trimmed)) continue;
+    if (INLINE_SCRIPT_RE.test(trimmed)) {
+      fail(`${file}: contains an inline <script> — only first-party external .js files and /key-cta.js are allowed`);
+      continue;
     }
+    fail(`${file}: contains an unexpected script tag — ${trimmed.slice(0, 60)}`);
   }
-  if (!scripts.includes(KEY_CTA_SCRIPT)) fail(`${file}: missing the first-party Create Key script`);
+  if (!scripts.some((t) => t.trim() === KEY_CTA_SCRIPT)) fail(`${file}: missing the first-party Create Key script`);
   if (!/data-create-key/.test(source)) fail(`${file}: header is missing the Create Key button`);
-  if (/<script\b/i.test(source.replaceAll(KEY_CTA_SCRIPT, ""))) fail(`${file}: contains an inline or external <script>`);
   for (const tag of source.match(/<link\b[^>]*>/gi) ?? []) {
     if (/rel="stylesheet"/i.test(tag) && /href="(?:https?:)?\/\//i.test(tag)) {
       fail(`${file}: loads a stylesheet from another host`);
