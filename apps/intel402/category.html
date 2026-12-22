@@ -31,6 +31,7 @@
       <a href="/method">Method</a>
       <a href="/status">Status</a>
     </nav>
+    <button type="button" class="key-cta" data-create-key data-property="intel402.xyz">+ Create Key</button>
   </div>
 </header>
 <div class="not-live" role="status">
@@ -44,13 +45,12 @@
 </section>
 
 <p class="answer"><strong>What it answers:</strong> What does this category cost, and is it alive?</p>
-<p>Seller count, price p50 and p90, and the top sellers by x402scan attribution. <code>share_answering</code> is absent with a note: the snapshot lists only sellers that answered a challenge, so a share would describe the filter, not the category.</p>
+<p>Seller count, price p50 and p90, and the top sellers by x402scan attribution. <code>share_answering</code> is absent with a note: the snapshot is the 5,705-host census and only 30 hosts were called by the checked-sellers probe, so a share would mix probed and unprobed hosts.</p>
 
 <h2>Price</h2>
-<p><strong>$0.03</strong> (3¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/category</code> — no account, no API key, no volume tiers.</p>
-
+<p><strong>$0.03</strong> (3¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/<wbr>category</code> — no account or API key for the paid call, no volume tiers, and no free tier on this route. <a href="/pricing">Pricing and limits</a>.</p>
 <h2>Request</h2>
-<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/category?c=search"</code></div>
+<div class="code"><code>curl -i -X POST "https://api.paystage.xyz/v1/intel402/<wbr>category?c=search"</code></div>
 <p>An unpaid call returns <code>402</code> with a <code>PAYMENT-REQUIRED</code> header. The paid response is JSON.</p>
 
 <h2>Response shape</h2>
@@ -58,16 +58,17 @@
   "category": "search",
   "question": "what does this category cost",
   "answer": {
-    "sellers": 5,
+    "sellers": 135,
     "price_p50_usd": 0.005,
-    "price_p90_usd": 0.04,
+    "price_p90_usd": 0.05,
     "top_sellers": [
-      { "host": "win.oneshotagent.com", "price_usd": 0.001, "routes": 12,
-        "attributed_payments": 105, "attributed_value_usd": 0.686, "captured_on": "2026-11-27" }
+      { "host": "agent.pocket.network", "price_usd": 0.005, "routes": 121,
+        "attributed_payments": 4126, "attributed_value_usd": 20.63, "captured_on": "2026-11-27" }
     ],
-    "notes": ["prices are each seller's lowest advertised price in the 2026-11-27 snapshot"]
+    "notes": ["prices are each seller's lowest advertised price in the 2026-12-01 snapshot (census 2026-12-01, tools atlas 2026-11-29)"]
   },
   "price_paid": { "amount_atomic": "30000", "network": "eip155:8453", "asset": "USDC" },
+  "snapshot": { "date": "2026-12-01", "census": { "date": "2026-12-01", "hosts": 5705 }, "atlas": { "date": "2026-11-29", "origins": 2350, "routes": 399638 }, "probe": { "date": "2026-11-27", "hosts": 30 } },
   "receipt": { "tx": "0x…", "settled_at": "2026-12-01T04:21:07Z", "network": "eip155:8453" }
 }</code></div>
 <p class="muted">The exact body comes from <code>docs/specs/intel402-response-body.md</code>; the numbers above are a specimen from the <code>?c=search</code> snapshot, not a quote for today.</p>
@@ -82,7 +83,7 @@
   <li>when a category's liveness matters more than any single seller.</li>
 </ul>
 
-<div class="note"><p><strong>Honesty strip:</strong> 0 external callers as of 2026-11-29. The 1,239-origin sweep behind this route is dated in <a href="/status">/status</a>.</p></div>
+<div class="note"><p><strong>Honesty strip:</strong> The route is live and paid; an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. The 5,705-host census and 2,350-origin tools atlas behind this route are dated in <a href="/status">/status</a>.</p></div>
 
 <div class="cta-row">
   <a class="btn" href="/quickstart">How to call it</a>
@@ -125,9 +126,10 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>
+<script src="/key-cta.js" defer></script>
 </body>
 </html>

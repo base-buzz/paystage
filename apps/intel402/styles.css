@@ -254,7 +254,7 @@ td code {
 
 .code {
   margin: 16px 0 20px;
-  padding: 16px 18px;
+  padding: 16px 22px;
   overflow-x: auto;
   background: var(--code-bg);
   color: var(--code-ink);
@@ -268,7 +268,9 @@ td code {
   border: 0;
   padding: 0;
   color: inherit;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* Cards */
@@ -555,6 +557,96 @@ th.num {
 
   .footer-brand {
     grid-column: 1 / -1;
+  }
+}
+
+/* The three-tier table gets explicit column widths on desktop so a row does not collapse a
+   column into one-word lines; the widths are scoped to min-width so the mobile stacked rule
+   below owns the table at 390px (#1173). */
+@media (min-width: 769px) {
+  .tier-table {
+    table-layout: fixed;
+  }
+
+  .tier-table th:nth-child(1),
+  .tier-table td:nth-child(1) { width: 12%; }
+
+  .tier-table th:nth-child(2),
+  .tier-table td:nth-child(2) { width: 18%; }
+
+  .tier-table th:nth-child(3),
+  .tier-table td:nth-child(3) { width: 22%; }
+
+  .tier-table th:nth-child(4),
+  .tier-table td:nth-child(4) { width: 20%; }
+
+  .tier-table th:nth-child(5),
+  .tier-table td:nth-child(5) { width: 28%; }
+}
+
+.tier-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.tier-table td {
+  line-height: 1.5;
+}
+
+/* The three-tier table stacks into labelled rows on a phone (#1173): five columns clipped the PRICE
+   column at 390px, and a horizontal scroll hid exactly the limit the tier page exists to state. */
+@media (max-width: 768px) {
+  .tier-table thead {
+    display: none;
+  }
+
+  .tier-table,
+  .tier-table tbody,
+  .tier-table tr,
+  .tier-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .tier-table tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tier-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tier-table td {
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .tier-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .tier-table td:first-child::before {
+    display: none;
+  }
+
+  .tier-table td:first-child {
+    padding-top: 0;
+    font-size: 1.05rem;
+  }
+
+  .tier-table code {
+    white-space: nowrap;
   }
 }
 
@@ -944,10 +1036,13 @@ body {
 
 .cert-data dd {
   margin: 0;
+  min-width: 0;
+  padding-right: 4px;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .cert-stamp {
@@ -1024,7 +1119,8 @@ body {
 }
 
 .product {
-  display: block;
+  display: flex;
+  flex-direction: column;
   padding: 28px;
   border-right: 1px solid var(--stone);
   color: inherit;
@@ -1060,7 +1156,8 @@ body {
 }
 
 .product .p-meta {
-  margin: 18px 0 0;
+  margin-top: auto;
+  padding-top: 18px;
   font-family: var(--mono);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
@@ -1105,12 +1202,13 @@ body {
 .machine-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 22px;
+  gap: 12px 26px;
   margin: 0;
   padding: 0;
   list-style: none;
   font-family: var(--mono);
-  font-size: 0.74rem;
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
 .machine-list a {
@@ -1301,7 +1399,20 @@ body {
   }
 }
 
+@media (max-width: 600px) {
+  h1 {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
+
 @media (max-width: 430px) {
+  .site-nav {
+    gap: 2px 6px;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+  }
+
   .figures {
     grid-template-columns: 1fr;
   }
@@ -1335,5 +1446,553 @@ body {
 @media (max-width: 430px) {
   .footer-grid {
     grid-template-columns: 1fr;
+  }
+
+  .machine-list {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* The curl example and the populations table must fit the viewport rather than be clipped. */
+  .code {
+    padding: 12px 14px;
+  }
+
+  .code code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrap table {
+    table-layout: fixed;
+    width: 100%;
+    font-size: 0.76rem;
+  }
+
+  .table-wrap th,
+  .table-wrap td {
+    padding: 8px 6px;
+  }
+
+  .table-wrap th {
+    white-space: normal;
+    overflow-wrap: normal;
+    font-size: 0.6rem;
+    letter-spacing: 0.02em;
+  }
+
+  .table-wrap td {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* On a phone a three-column table either overflows or breaks code paths mid-word; stack the
+   labelled rows instead (status and method tables carry data-stack + data-label). */
+@media (max-width: 600px) {
+  .table-wrap[data-stack] {
+    border: 0;
+    overflow-x: visible;
+  }
+
+  .table-wrap[data-stack] table {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .table-wrap[data-stack] thead {
+    display: none;
+  }
+
+  .table-wrap[data-stack] tbody,
+  .table-wrap[data-stack] tr,
+  .table-wrap[data-stack] td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-wrap[data-stack] tr {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 0;
+  }
+
+  .table-wrap[data-stack] tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table-wrap[data-stack] td {
+    border: 0;
+    padding: 4px 12px;
+  }
+
+  .table-wrap[data-stack] td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+
+@media (max-width: 430px) {
+  .site-nav {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 6px 12px;
+    justify-content: start;
+    font-size: 0.62rem;
+  }
+
+  .not-live code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
+
+
+/* The missing-API table (#1018): fits the desktop wrap without a horizontal scrollbar and
+   keeps the four paths, date and answer columns readable at every width. */
+.missing-api-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1055px;
+  font-size: 0.86rem;
+}
+
+.missing-api-table th {
+  white-space: normal;
+}
+
+.missing-api-table .col-rank { width: 44px; }
+.missing-api-table .col-host { width: 218px; }
+.missing-api-table .col-dataset { width: 192px; }
+.missing-api-table .col-paths { width: 180px; }
+.missing-api-table .col-date { width: 112px; }
+.missing-api-table .col-answer { width: 180px; }
+.missing-api-table .col-demand { width: 132px; }
+
+.missing-api-table td:nth-child(2) a {
+  overflow-wrap: anywhere;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Keep the date column and the answer date on one line, and compact the header so it does not
+   stretch the row above the table. */
+.missing-api-table thead th {
+  font-size: 0.7rem;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+
+.missing-api-table td:nth-child(5),
+.missing-api-table td:nth-child(5) time {
+  white-space: nowrap;
+}
+
+/* On a phone, a seven-column table scrolls sideways and clips the columns after Host. Stack
+   each row as a labelled card instead so every field is readable without horizontal scroll. */
+@media (max-width: 980px) {
+  .missing-api-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    font-size: 0.9rem;
+  }
+
+  .missing-api-table colgroup {
+    display: none;
+  }
+
+  .missing-api-table thead {
+    display: none;
+  }
+
+  .missing-api-table tbody,
+  .missing-api-table tr,
+  .missing-api-table td {
+    display: block;
+    width: auto;
+  }
+
+  .missing-api-table tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .missing-api-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .missing-api-table td {
+    border: 0;
+    padding: 4px 0;
+    line-height: 1.55;
+  }
+
+  .missing-api-table td code {
+    display: inline-block;
+    margin: 1px 3px 1px 0;
+  }
+
+  .missing-api-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .missing-api-table td.num {
+    text-align: left;
+  }
+}
+/* The missing-API prose carries several inline code answers; keep a split pill rounded on both
+   fragments and close the visual gap before the punctuation that follows it. */
+.missing-api-page p code,
+.missing-api-page li code {
+  padding: 0.06em 0.22em;
+  margin-right: -0.1em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (min-width: 360px) and (max-width: 600px) {
+  .missing-api-page .lead code {
+    white-space: nowrap;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * `+ Create Key` — the key CTA in the intel402 top nav (#1632)
+ *
+ * The button is rendered in every page header; key-cta.js binds the one-click create flow, the
+ * one-time key dialog and the optional SIWE claim. Palette is the intel402 tokens: accent fill
+ * on paper, ink text in the dialog.
+ * ------------------------------------------------------------------------- */
+
+.site-header .header-inner {
+  justify-content: flex-start;
+}
+
+.key-cta {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.key-cta:hover:not(:disabled),
+.key-cta:focus-visible {
+  background: #2f4a60;
+  border-color: #2f4a60;
+  outline: none;
+}
+
+.key-cta:focus-visible {
+  box-shadow: 0 0 0 2px rgba(62, 92, 118, 0.4);
+}
+
+.key-cta:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.create-key-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 19, 15, 0.62);
+  overflow-y: auto;
+}
+
+.create-key-dialog {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 22px 22px 26px;
+  border: 1px solid var(--stone);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(20, 19, 15, 0.35);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.create-key-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.create-key-close:hover,
+.create-key-close:focus-visible {
+  color: var(--ink);
+  border-color: var(--stone);
+  outline: none;
+}
+
+.create-key-eyebrow {
+  margin: 0 36px 6px 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.create-key-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.create-key-lede {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.create-key-keyrow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.create-key-value {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  display: block;
+  padding: 12px;
+  border: 1px solid var(--stone);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  user-select: all;
+}
+
+.create-key-copy {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 1px solid var(--stone-deep);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-key-copy:hover,
+.create-key-copy:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.create-key-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.create-key-hint code,
+.create-key-ok code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--paper-deep);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.create-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.create-key-claim {
+  min-height: 46px;
+  padding: 12px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-key-claim:hover:not(:disabled),
+.create-key-claim:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.create-key-claim:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.create-key-done {
+  min-height: 46px;
+  padding: 12px 16px;
+  border: 1px solid var(--stone-deep);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-key-done:hover,
+.create-key-done:focus-visible {
+  color: var(--ink);
+  border-color: var(--ink);
+  outline: none;
+}
+
+.create-key-ok {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.create-key-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--warn-line);
+  border-radius: 8px;
+  background: var(--warn-soft);
+  color: #7a1a1f;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .site-header .header-inner {
+    flex-wrap: wrap;
+  }
+
+  .site-header .brand {
+    order: 0;
+  }
+
+  .site-header .key-cta {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .site-header .site-nav {
+    order: 2;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 430px) {
+  .create-key-overlay {
+    padding: 8px;
+  }
+
+  .create-key-dialog {
+    padding: 18px 14px 22px;
+  }
+
+  /* Fit the 52-character key on one line at 390px with room to spare instead of breaking the hex. */
+  .create-key-value {
+    padding: 10px;
+    font-size: 9.5px;
+  }
+
+  .create-key-copy {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .create-key-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .create-key-claim,
+  .create-key-done {
+    width: 100%;
   }
 }

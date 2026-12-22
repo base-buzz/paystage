@@ -15,8 +15,39 @@
  * this lane does not pretend to have one.
  */
 
+import type { MintKind } from "./mint/kind";
+import { networkLabel as labelNetwork } from "./x402-networks";
+
 /** The sentence every hosted listing must show. Not optional; see the file header. */
 export const HOSTED_BY_LABEL = "hosted by 402board";
+
+/**
+ * The buyer-visible provenance label (#1258). `seller-declared` is a fact about where the URL came from, not a
+ * judgement about whether the data is good or lawful to resell. Every listing with a source URL prints it.
+ */
+export const SOURCE_PROVENANCE_LABEL = "seller-declared";
+export const NO_SOURCE_PROVENANCE = "not declared";
+
+/**
+ * The paid-data handoff returns the seller's answer after settlement. It also links the
+ * portable receipt artifact schema beside `@paystage/receipt-verify` (#1276), so a buyer
+ * agent that wants a self-contained record can read and verify it without this codebase.
+ */
+export const RECEIPT_ARTIFACT_DOC_URL =
+  "https://github.com/base-buzz/paystage/blob/main/packages/receipt-verify/RECEIPT-V1.md";
+export const RECEIPT_ARTIFACT_SCHEMA_URL =
+  "https://github.com/base-buzz/paystage/blob/main/packages/receipt-verify/receipt.v1.schema.json";
+
+/**
+ * Headers on a paid-data response: RFC 8288 `describedby` plus a machine-readable schema link.
+ * Headers only, so the paid-data envelope body keeps its exact contract shape.
+ */
+export function paidDataHandoffLinks(): Record<string, string> {
+  return {
+    link: `<${RECEIPT_ARTIFACT_DOC_URL}>; rel="describedby"`,
+    "x-paystage-receipt-schema": RECEIPT_ARTIFACT_SCHEMA_URL,
+  };
+}
 
 /** Base mainnet. The only network this lane registers; the challenge test asserts the row and header agree. */
 export const HOSTED_NETWORK = "eip155:8453";
@@ -29,7 +60,7 @@ export const HOSTED_PRICE_MIN_MICROS = 1;
 /** $10,000. A typo with an extra zero should be refused, not listed. */
 export const HOSTED_PRICE_MAX_MICROS = 10_000 * 1_000_000;
 
-export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}`;
+export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}` | `snapshot:${string}`;
 
 export interface HostedEndpoint {
   slug: string;
@@ -39,6 +70,14 @@ export interface HostedEndpoint {
   pay_to: string;
   network: string;
   created_at?: string | null;
+  /** The URL the seller gave us at mint (#1258). Null on rows minted before the field existed or registered without one. */
+  source_url?: string | null;
+  /** Always `seller-declared` when source_url is present; never a quality or legality verdict. */
+  source_provenance?: string | null;
+  /** The seller's mark: a current value, or a history series priced at 2.5× the comparable current price. */
+  data_kind?: MintKind | null;
+  /** The sentence printed on the listing so the price's basis travels with the number. */
+  price_basis?: string | null;
 }
 
 export interface HostedEndpointInput {
@@ -100,7 +139,7 @@ export function shortAddress(address: string): string {
 
 /** The network as a person reads it, or the raw CAIP-2 id when we have no name for it. */
 export function networkLabel(network: string): string {
-  return network === HOSTED_NETWORK ? "Base (eip155:8453)" : network;
+  return network === HOSTED_NETWORK ? "Base (eip155:8453)" : labelNetwork(network);
 }
 
 /** A one-line description of what the paid handler returns, copied from the implementation's contract. */
@@ -109,7 +148,41 @@ export function describeHandler(handler: string): string {
   if (handler === "json") return "returns a fixed JSON document";
   if (handler === "sha256") return "returns the SHA-256 of the request body, or of the URL when there is no body";
   if (handler.startsWith("fetch:")) return `fetches ${handler.slice("fetch:".length)} (https only, no redirects followed)`;
+  if (handler.startsWith("snapshot:")) {
+    return "serves the snapshot stored at mint; pass ?offset=<byte> or ?range=<start>-<end> to read through it (64 KB per paid call)";
+  }
   return handler;
+}
+
+/**
+ * What the listing can honestly say about an endpoint's source.
+ *
+ * A mint writes `source_url` + `source_provenance = seller-declared`. Older rows and hand-registered `fetch:` rows
+ * have no explicit column, so the handler's own URL is the declared source; static handlers have none and say so
+ * instead of inventing one. Only http(s) URLs are ever returned for a link.
+ */
+export type DeclaredSource =
+  | { kind: "declared"; label: typeof SOURCE_PROVENANCE_LABEL; url: string }
+  | { kind: "none"; label: typeof NO_SOURCE_PROVENANCE; url: null };
+
+function httpUrlOrNull(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function declaredSource(endpoint: Pick<HostedEndpoint, "source_url" | "source_provenance" | "handler">): DeclaredSource {
+  const explicit = httpUrlOrNull(endpoint.source_url);
+  if (explicit) return { kind: "declared", label: SOURCE_PROVENANCE_LABEL, url: explicit };
+  if (endpoint.handler.startsWith("fetch:")) {
+    const fromHandler = httpUrlOrNull(endpoint.handler.slice("fetch:".length).trim());
+    if (fromHandler) return { kind: "declared", label: SOURCE_PROVENANCE_LABEL, url: fromHandler };
+  }
+  return { kind: "none", label: NO_SOURCE_PROVENANCE, url: null };
 }
 
 /**

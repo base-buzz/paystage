@@ -15,7 +15,22 @@ export type {
   PaymentHistory,
   MandateEvaluationInput,
   RepeatCheck,
+  CategoryAttestation,
+  CategorySource,
 } from "./evaluate.js";
+export {
+  SELLER_MANIFEST_SCHEMA,
+  SELLER_DECLARED,
+  CategoryManifestError,
+  normalizeResourceUrl,
+  validateCategoryAttestation,
+  parseSellerManifest,
+  categoryFromDirectoryRecord,
+  resolveCategoryAttestation,
+  categoryProvenanceText,
+  categoryLabel,
+} from "./category.js";
+export type { SellerManifest, SellerManifestRoute } from "./category.js";
 export { DEFAULT_STEP_UP_ANSWERS } from "./evaluate.js";
 // Challenge idempotency (#444): the canonical challenge digest, the salted repeat key, the
 // injected bounded store, and the async entry point that uses them. `evaluatePayment` stays
@@ -89,6 +104,8 @@ export type {
 } from "./types.js";
 export {
   isKnownDrainer,
+  isZeroPayee,
+  ZERO_PAYEE,
   isNonReceivable,
   DRAINER_ENTRIES,
   KNOWN_DRAINERS,

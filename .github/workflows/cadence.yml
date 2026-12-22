@@ -4,8 +4,9 @@
 # workspace. Results are read back by the landing page from the Actions API, so the
 # site shows the real run history rather than a badge we assert.
 #
-# Deliberately read-only: no `contents: write`, no deploys, no publishing. A check
-# that can change what it checks is not a check.
+# Deliberately read-only on the repo: no `contents: write`, no deploys, no publishing.
+# A check that can change what it checks is not a check. The `external-signal` job writes
+# only an incident row (public.incidents or a GitHub issue) when a stranger reaches a surface.
 #
 # #304 asks for the run's JSON as evidence, not just its exit code. This workflow
 # uploads it as an artefact (`conformance-<run_id>`) and stops there. The one-line
@@ -107,13 +108,28 @@ jobs:
         # --pending-ok belongs here and nowhere else. A package merged before its first release is a normal state; the
         # cadence's job is to check what IS on npm, not to make every merge red until someone publishes. release.yml
         # deliberately does not pass it — there, "never published" is the thing being fixed.
+        #
+        # Check every package even after one is red. `set -e` used to stop the loop at the first failure, and on
+        # 2026-12-13 the @paystage/x402-guard drift (#1084) hid a second real drift behind it: @paystage/pass@0.1.0
+        # was already out of step with its source (the #1036 wwdr module was built but never published) and could
+        # not be named until the first one was fixed. A monitor that reports one failure and exits is a monitor whose
+        # red means "the first package failed", not "the published set matches the repo". The exit code is still 1
+        # when anything failed; only the reporting is complete now.
         run: |
-          set -euo pipefail
-          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel"
+          set -uo pipefail
+          PKGS="policy receipt-verify preflight x402-guard x402-guarded-client x-evm auth-watch velocity trade-preflight skill mcp ai-sdk channel n8n eliza-plugin mandate pass payment-policy session-key agentkit-provider ask"
+          failed=""
           for pkg in $PKGS; do
             echo "--- @paystage/$pkg"
-            node scripts/assert-artifact.mjs "@paystage/$pkg" --latest --pending-ok
+            if ! node scripts/assert-artifact.mjs "@paystage/$pkg" --latest --pending-ok; then
+              failed="$failed $pkg"
+            fi
           done
+          if [ -n "$failed" ]; then
+            echo "::error::published artifacts differ from this build:$failed"
+            echo "FAILED_PACKAGES:$failed" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: The canary itself is alive
         # Dead-man switch: the canary is what notices a broken payment path, and its own silence has to be noticed
         # by something. Fails when the newest line in the ops log is older than 36 hours.
@@ -131,6 +147,68 @@ jobs:
         # kit becomes a red job.
         if: steps.conformance.outputs.exit != '0'
         run: exit 1
+
+  external-signal:
+    name: external-signal
+    permissions:
+      contents: read
+      issues: write
+    # #1201: the daily check over the six owned surfaces. Exit 0 is green; exit 2 is `not measured`
+    # (a missing instrument is never read as zero and is reported in the summary); exit 10 is a hit,
+    # which opens or updates one incident issue naming the next lane and turns the job red. The script
+    # itself opens a public.incidents row when SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY are configured.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Daily external-arrival tripwire
+        id: signal
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set +e
+          node scripts/check-external-signal.mjs > external-signal.log 2>&1
+          rc=$?
+          echo "exit=$rc" >> "$GITHUB_OUTPUT"
+          cat external-signal.log
+          {
+            echo "### External-arrival tripwire (#1201)"
+            echo '```'
+            cat external-signal.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Open one incident issue on a signal
+        # exit 11 is a signal whose own incident row failed to open — the issue is then the fallback row,
+        # and "Fail on an external signal or an unexpected error" below still turns the job red.
+        if: steps.signal.outputs.exit == '10' || steps.signal.outputs.exit == '11'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          body_file="$(mktemp)"
+          {
+            echo "The daily external-arrival tripwire found a signal. The report below names the surface, the evidence row, the time and the lane to aim next."
+            echo
+            echo '```'
+            cat external-signal.log
+            echo '```'
+          } > "$body_file"
+          gh label create external-signal --color D93F0B --description "a stranger reached one of the six surfaces" 2>/dev/null || true
+          existing=$(gh issue list --label external-signal --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$body_file"
+          else
+            gh issue create --title "external signal: a stranger reached one of the six surfaces" --label external-signal --body-file "$body_file"
+          fi
+      - name: Fail on an external signal or an unexpected error
+        if: steps.signal.outputs.exit != '0' && steps.signal.outputs.exit != '2'
+        run: |
+          echo "external-signal exit: ${{ steps.signal.outputs.exit }}"
+          exit 1
 
   listings:
     name: listings
@@ -189,6 +267,51 @@ jobs:
           else
             gh issue create --title "$title" --label listings --body "$body"
           fi
+
+  external_calls:
+    name: first external call
+    # #1113: the page shows the event; this makes it visible without opening the page. One issue per
+    # package, searched by title and marker, so a second call is not a second alert. It needs the same
+    # telemetry credentials the Worker has; when they are absent this says so rather than failing green.
+    # Serialize runs: two overlapping runs could both list before either opens the issue and alert twice.
+    concurrency:
+      group: first-external-call
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Alert on a package's first external call
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set +e
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::notice::SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set on this repository; the first-external-call alert cannot read telemetry here."
+            exit 0
+          fi
+          node scripts/package-first-call-alert.mjs | tee /tmp/first-external-call.log
+          rc=${PIPESTATUS[0]}
+          {
+            echo "### First external call per package"
+            echo '```'
+            cat /tmp/first-external-call.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # 10 means an alert was created and recorded; that is the job working, not the job failing.
+          if [ "$rc" = "2" ]; then
+            echo "::error::the first-external-call alert could not read or record"
+            exit 1
+          fi
+          exit 0
 
   deps:
     name: dependencies

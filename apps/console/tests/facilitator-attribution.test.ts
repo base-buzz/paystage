@@ -1,31 +1,36 @@
 import { describe, expect, it } from "vitest";
 import fixtureMap from "./fixtures/facilitator-attribution-map.json";
+import fixtureTransfers from "./fixtures/facilitator-attribution-transfers.json";
 import realMap from "../../../data/exclusions/facilitator-addresses.json";
 import generated from "@/lib/facilitator-attribution.generated.json";
 import {
   ATTRIBUTION_REMAINDER_LABEL,
   ATTRIBUTION_SCHEMA,
+  SELF_SETTLED_LABEL,
   USDC_ADDRESS,
-  USDC_DECIMALS,
   attributionProblems,
   attributionStatement,
   decodeAttributionLog,
   decodeAttributionLogs,
   facilitatorFor,
+  labelTransfer,
   summariseAttribution,
+  withTransactionSenders,
   type DecodedTransfer,
   type FacilitatorMap,
   type RawLog,
+  type SubmittedTransfer,
 } from "@/lib/facilitator-attribution";
 
 const MAP = fixtureMap as unknown as FacilitatorMap;
 const MERIDIAN_1 = "0x1111111111111111111111111111111111111111";
 const MERIDIAN_2 = "0x2222222222222222222222222222222222222222";
 const FLUXA = "0x3333333333333333333333333333333333333333";
+const RELAYER = "0x4444444444444444444444444444444444444444";
 const UNKNOWN = "0x9999999999999999999999999999999999999999";
 const SELLER = "0xabcabcabcabcabcabcabcabcabcabcabcabcabca";
 
-function transfer(overrides: Partial<DecodedTransfer> = {}): DecodedTransfer {
+function transfer(overrides: Partial<SubmittedTransfer> = {}): SubmittedTransfer {
   return {
     tx: `0x${"a".repeat(64)}`,
     logIndex: 0,
@@ -34,6 +39,8 @@ function transfer(overrides: Partial<DecodedTransfer> = {}): DecodedTransfer {
     to: SELLER,
     amountAtomic: "1000000",
     amountUsdc: 1,
+    /** Default: the buyer submitted the transfer directly (self-settled). */
+    txFrom: UNKNOWN,
     ...overrides,
   };
 }
@@ -56,7 +63,7 @@ function rawLog(overrides: Partial<RawLog> = {}): RawLog {
 }
 
 describe("decodeAttributionLog", () => {
-  it("decodes a live USDC Transfer and keeps the payer and payTo apart", () => {
+  it("decodes a live USDC Transfer and keeps the buyer and payTo apart", () => {
     const decoded = decodeAttributionLog(rawLog());
     expect(decoded).not.toBeNull();
     expect(decoded!.from).toBe(UNKNOWN);
@@ -84,6 +91,45 @@ describe("decodeAttributionLog", () => {
   });
 });
 
+describe("withTransactionSenders", () => {
+  it("joins tx.from onto each transfer by transaction hash and leaves an unresolved one null", () => {
+    const decoded: DecodedTransfer[] = [
+      { tx: `0x${"1".repeat(64)}`, logIndex: 0, block: 1, from: UNKNOWN, to: SELLER, amountAtomic: "1", amountUsdc: 0.000001 },
+      { tx: `0x${"2".repeat(64)}`, logIndex: 0, block: 1, from: UNKNOWN, to: SELLER, amountAtomic: "1", amountUsdc: 0.000001 },
+    ];
+    const joined = withTransactionSenders(decoded, new Map([[decoded[0].tx, MERIDIAN_1.toUpperCase().replace("0X", "0x")]]));
+    expect(joined[0].txFrom).toBe(MERIDIAN_1);
+    expect(joined[1].txFrom).toBeNull();
+  });
+});
+
+describe("labelTransfer", () => {
+  it("labels a facilitator-submitted transfer and a direct buyer transfer differently", () => {
+    const joined = fixtureTransfers.transfers as SubmittedTransfer[];
+    expect(labelTransfer(joined[0], MAP)).toMatchObject({
+      buyer: UNKNOWN,
+      txFrom: MERIDIAN_1,
+      kind: "facilitator",
+      operator: "Meridian",
+    });
+    expect(labelTransfer(joined[1], MAP)).toMatchObject({
+      buyer: UNKNOWN,
+      txFrom: UNKNOWN,
+      kind: "self-settled",
+      operator: null,
+    });
+  });
+
+  it("labels a relayer that is neither on the map nor the buyer as unattributed", () => {
+    expect(labelTransfer(transfer({ txFrom: RELAYER }), MAP)).toMatchObject({
+      buyer: UNKNOWN,
+      txFrom: RELAYER,
+      kind: "unattributed",
+      operator: null,
+    });
+  });
+});
+
 describe("facilitatorFor", () => {
   it("returns the operator only for a sourced settler address, case-insensitively", () => {
     expect(facilitatorFor(MERIDIAN_1, MAP)).toBe("Meridian");
@@ -97,93 +143,147 @@ describe("facilitatorFor", () => {
     expect(facilitatorFor(SELLER, MAP)).toBeNull();
   });
 
-  it("consumes the committed map: 9 addresses across 3 operators", () => {
+  it("consumes the committed map: 81 addresses across 11 operators with Coinbase 40 and FluxA 6", () => {
     const committed = realMap as unknown as FacilitatorMap;
-    expect(committed.entries).toHaveLength(9);
-    expect(new Set(committed.entries.map((entry) => entry.operator))).toEqual(new Set(["Meridian", "RelAI", "FluxA"]));
+    expect(committed.entries).toHaveLength(81);
+    expect(new Set(committed.entries.map((entry) => entry.operator))).toEqual(
+      new Set([
+        "Coinbase",
+        "Daydreams",
+        "FluxA",
+        "Meridian",
+        "OpenFacilitator",
+        "OpenX402",
+        "PayAI",
+        "Polymer",
+        "RelAI",
+        "Thirdweb",
+        "UltravioletaDAO",
+      ]),
+    );
+    const counts = new Map<string, number>();
+    for (const entry of committed.entries) counts.set(entry.operator, (counts.get(entry.operator) ?? 0) + 1);
+    expect(counts.get("Coinbase")).toBe(40);
+    expect(counts.get("FluxA")).toBe(6);
+    expect(counts.get("PayAI")).toBe(15);
+    expect(counts.get("Thirdweb")).toBe(10);
     for (const entry of committed.entries) expect(facilitatorFor(entry.address, committed)).toBe(entry.operator);
   });
 });
 
 describe("summariseAttribution", () => {
-  it("attributes each settler's transfer to its operator and leaves the rest in the remainder", () => {
+  it("attributes by tx.from, labels self-settled and leaves the rest in the remainder", () => {
     const summary = summariseAttribution(
       [
-        transfer({ from: MERIDIAN_1, amountAtomic: "2000000", amountUsdc: 2 }),
-        transfer({ from: MERIDIAN_2, amountAtomic: "3000000", amountUsdc: 3 }),
-        transfer({ from: FLUXA, amountAtomic: "500000", amountUsdc: 0.5 }),
-        transfer({ from: UNKNOWN, amountAtomic: "4000000", amountUsdc: 4 }),
+        transfer({ txFrom: MERIDIAN_1, amountAtomic: "2000000", amountUsdc: 2 }),
+        transfer({ txFrom: MERIDIAN_2, amountAtomic: "3000000", amountUsdc: 3 }),
+        transfer({ txFrom: FLUXA, amountAtomic: "500000", amountUsdc: 0.5 }),
+        transfer({ txFrom: UNKNOWN, amountAtomic: "1000000", amountUsdc: 1 }),
+        transfer({ txFrom: RELAYER, amountAtomic: "4000000", amountUsdc: 4 }),
       ],
       MAP,
     );
 
-    expect(summary.totals).toMatchObject({ transfers: 4, usdc: 9.5, atomic: "9500000" });
+    expect(summary.totals).toMatchObject({ transfers7d: 5, usdc: 10.5, atomic: "10500000" });
     expect(summary.split).toEqual([
-      { operator: "Meridian", addresses: 2, transfers: 2, usdc: 5, atomic: "5000000" },
-      { operator: "FluxA", addresses: 1, transfers: 1, usdc: 0.5, atomic: "500000" },
+      { operator: "Meridian", addresses: 2, transfers7d: 2, usdc: 5, atomic: "5000000" },
+      { operator: "FluxA", addresses: 1, transfers7d: 1, usdc: 0.5, atomic: "500000" },
     ]);
+    expect(summary.selfSettled).toMatchObject({
+      label: SELF_SETTLED_LABEL,
+      transfers7d: 1,
+      usdc: 1,
+      atomic: "1000000",
+      shareOfTransfers: 0.2,
+      shareOfUsdc: 1 / 10.5,
+    });
     expect(summary.unattributed).toMatchObject({
       label: ATTRIBUTION_REMAINDER_LABEL,
-      transfers: 1,
+      transfers7d: 1,
       usdc: 4,
       atomic: "4000000",
-      shareOfTransfers: 0.25,
-      shareOfUsdc: 4 / 9.5,
+      shareOfTransfers: 0.2,
+      shareOfUsdc: 4 / 10.5,
     });
     expect(summary.coverage).toMatchObject({
       facilitatorAddresses: 3,
       facilitatorOperators: 2,
-      attributedShareOfTransfers: 0.75,
+      transactionSendersResolved: 5,
+      transactionSendersMissing: 0,
+      attributedShareOfTransfers: 0.6,
+      attributedShareOfUsdc: 5.5 / 10.5,
+      selfSettledShareOfTransfers: 0.2,
       floorNotCensus: true,
     });
   });
 
-  it("publishes the remainder even when it is almost everything", () => {
+  it("does not attribute the buyer's address when it is not on the map, and keeps a missing sender unresolved", () => {
     const summary = summariseAttribution(
-      [transfer({ from: MERIDIAN_1, amountAtomic: "1000000", amountUsdc: 1 }), ...Array.from({ length: 9 }, () => transfer())],
+      [transfer({ txFrom: UNKNOWN }), transfer({ txFrom: null })],
       MAP,
     );
-    expect(summary.split[0]).toMatchObject({ operator: "Meridian", transfers: 1, usdc: 1 });
-    expect(summary.split[1]).toMatchObject({ operator: "FluxA", transfers: 0, usdc: 0 });
-    expect(summary.unattributed.transfers).toBe(9);
-    expect(summary.unattributed.usdc).toBe(9);
+    expect(summary.split.every((row) => row.transfers7d === 0)).toBe(true);
+    expect(summary.selfSettled.transfers7d).toBe(1);
+    expect(summary.unattributed.transfers7d).toBe(1);
+    expect(summary.coverage.transactionSendersMissing).toBe(1);
+  });
+
+  it("publishes both remainders even when they are almost everything", () => {
+    const summary = summariseAttribution(
+      [transfer({ txFrom: MERIDIAN_1, amountAtomic: "1000000", amountUsdc: 1 }), ...Array.from({ length: 9 }, () => transfer())],
+      MAP,
+    );
+    expect(summary.split[0]).toMatchObject({ operator: "Meridian", transfers7d: 1, usdc: 1 });
+    expect(summary.split[1]).toMatchObject({ operator: "FluxA", transfers7d: 0, usdc: 0 });
+    expect(summary.selfSettled.transfers7d).toBe(9);
+    expect(summary.selfSettled.usdc).toBe(9);
+    expect(summary.unattributed.transfers7d).toBe(0);
     expect(summary.coverage.attributedShareOfTransfers).toBeCloseTo(0.1, 8);
   });
 
-  it("keeps the arithmetic identity: split + remainder = totals", () => {
+  it("keeps the arithmetic identity: split + selfSettled + remainder = totals", () => {
     const transfers = [
-      transfer({ from: MERIDIAN_1, amountAtomic: "7" }),
-      transfer({ from: FLUXA, amountAtomic: "11" }),
-      transfer({ from: UNKNOWN, amountAtomic: "13" }),
+      transfer({ txFrom: MERIDIAN_1, amountAtomic: "7" }),
+      transfer({ txFrom: FLUXA, amountAtomic: "11" }),
+      transfer({ txFrom: UNKNOWN, amountAtomic: "13" }),
+      transfer({ txFrom: RELAYER, amountAtomic: "17" }),
     ];
     const summary = summariseAttribution(transfers, MAP);
     const splitAtomic = summary.split.reduce((total, row) => total + BigInt(row.atomic), 0n);
-    expect(splitAtomic + BigInt(summary.unattributed.atomic)).toBe(BigInt(summary.totals.atomic));
-    expect(summary.split.reduce((total, row) => total + row.transfers, 0) + summary.unattributed.transfers).toBe(
-      summary.totals.transfers,
+    expect(splitAtomic + BigInt(summary.selfSettled.atomic) + BigInt(summary.unattributed.atomic)).toBe(
+      BigInt(summary.totals.atomic),
     );
-    expect(summary.totals.transfers).toBe(3);
+    expect(
+      summary.split.reduce((total, row) => total + row.transfers7d, 0) +
+        summary.selfSettled.transfers7d +
+        summary.unattributed.transfers7d,
+    ).toBe(summary.totals.transfers7d);
+    expect(summary.totals.transfers7d).toBe(4);
   });
 
-  it("reports a zero remainder explicitly when every transfer is attributed", () => {
-    const summary = summariseAttribution([transfer({ from: FLUXA })], MAP);
-    expect(summary.unattributed.transfers).toBe(0);
+  it("reports zero remainders explicitly when every transfer is attributed", () => {
+    const summary = summariseAttribution([transfer({ txFrom: FLUXA })], MAP);
+    expect(summary.selfSettled.transfers7d).toBe(0);
+    expect(summary.selfSettled.usdc).toBe(0);
+    expect(summary.unattributed.transfers7d).toBe(0);
     expect(summary.unattributed.usdc).toBe(0);
     expect(summary.unattributed.label).toBe(ATTRIBUTION_REMAINDER_LABEL);
+    expect(summary.selfSettled.label).toBe(SELF_SETTLED_LABEL);
   });
 
   it("reports null shares rather than NaN when the window held nothing", () => {
     const summary = summariseAttribution([], MAP);
-    expect(summary.totals.transfers).toBe(0);
+    expect(summary.totals.transfers7d).toBe(0);
     expect(summary.unattributed.shareOfTransfers).toBeNull();
+    expect(summary.selfSettled.shareOfTransfers).toBeNull();
     expect(summary.coverage.attributedShareOfTransfers).toBeNull();
   });
 });
 
 describe("attributionStatement", () => {
-  it("prints the volume, each operator, the named remainder and the floor caveat", () => {
+  it("prints the volume, each operator, both remainders and the floor caveat", () => {
     const summary = summariseAttribution(
-      [transfer({ from: MERIDIAN_1, amountAtomic: "2000000", amountUsdc: 2 }), transfer({ from: UNKNOWN })],
+      [transfer({ txFrom: MERIDIAN_1, amountAtomic: "2000000", amountUsdc: 2 }), transfer({ txFrom: UNKNOWN }), transfer({ txFrom: RELAYER })],
       MAP,
     );
     const lines = attributionStatement(summary, {
@@ -195,9 +295,10 @@ describe("attributionStatement", () => {
       mapReadOn: "2026-12-03",
     }).join("\n");
 
-    expect(lines).toContain("Volume scanned: 2 USDC transfers ($3.00)");
+    expect(lines).toContain("Volume scanned: 3 USDC transfers ($4.00)");
     expect(lines).toContain("Meridian: 1 transfers, $2.00");
     expect(lines).toContain("FluxA: 0 transfers, $0.00");
+    expect(lines).toContain(`Self-settled — ${SELF_SETTLED_LABEL}: 1 transfers, $1.00`);
     expect(lines).toContain(`Remainder — ${ATTRIBUTION_REMAINDER_LABEL}: 1 transfers, $1.00`);
     expect(lines).toContain("named, not dropped");
     expect(lines).toContain("floor on facilitator attribution, not a census");
@@ -205,7 +306,7 @@ describe("attributionStatement", () => {
   });
 
   it("marks a partial window instead of presenting it as the full seven days", () => {
-    const summary = summariseAttribution([transfer({ from: FLUXA })], MAP);
+    const summary = summariseAttribution([transfer({ txFrom: FLUXA })], MAP);
     const lines = attributionStatement(summary, {
       fromBlock: 1,
       toBlock: 2,
@@ -215,13 +316,13 @@ describe("attributionStatement", () => {
       mapReadOn: "2026-12-03",
       partial: true,
     }).join("\n");
-    expect(lines).toContain("partial — uncovered ranges are listed in the JSON");
+    expect(lines).toContain("partial — uncovered ranges and unresolved transaction senders are listed in the JSON");
   });
 });
 
 describe("attributionProblems", () => {
   const valid = () => {
-    const summary = summariseAttribution([transfer({ from: MERIDIAN_1 }), transfer()], MAP);
+    const summary = summariseAttribution([transfer({ txFrom: MERIDIAN_1 }), transfer({ txFrom: UNKNOWN })], MAP);
     return {
       schema: ATTRIBUTION_SCHEMA,
       generatedAt: "2026-12-03T14:00:00.000Z",
@@ -230,6 +331,7 @@ describe("attributionProblems", () => {
       rpc: { endpoint: "https://base-rpc.publicnode.com", primaryEndpoint: "https://base-rpc.publicnode.com", chunks: 7, failedChunks: 0, partial: false, uncovered: [] },
       totals: summary.totals,
       split: summary.split,
+      selfSettled: summary.selfSettled,
       unattributed: summary.unattributed,
       coverage: { ...summary.coverage },
     };
@@ -239,7 +341,13 @@ describe("attributionProblems", () => {
     expect(attributionProblems(valid())).toEqual([]);
   });
 
-  it("rejects a missing remainder — the defect this row exists to prevent", () => {
+  it("rejects a missing self-settled remainder — the new defect this row exists to prevent", () => {
+    const file = valid();
+    delete (file as Record<string, unknown>).selfSettled;
+    expect(attributionProblems(file).join("\n")).toContain("`selfSettled` is missing");
+  });
+
+  it("rejects a missing unattributed remainder", () => {
     const file = valid();
     delete (file as Record<string, unknown>).unattributed;
     expect(attributionProblems(file).join("\n")).toContain("`unattributed` is missing");
@@ -247,8 +355,8 @@ describe("attributionProblems", () => {
 
   it("rejects a split that does not add up to the volume", () => {
     const file = valid();
-    file.split[0] = { ...file.split[0], transfers: 99 };
-    expect(attributionProblems(file).join("\n")).toMatch(/split \+ remainder/);
+    file.split[0] = { ...file.split[0], transfers7d: 99 };
+    expect(attributionProblems(file).join("\n")).toMatch(/split \+ selfSettled \+ remainder/);
   });
 
   it("rejects a file with no recorded endpoint or read date", () => {
@@ -268,23 +376,12 @@ describe("attributionProblems", () => {
 
   it("accepts the committed generated file — the output the page would publish", () => {
     expect(attributionProblems(generated)).toEqual([]);
-    expect(generated.split).toHaveLength(3);
-    expect(generated.unattributed.transfers).toBe(generated.totals.transfers - generated.split.reduce((total, row) => total + row.transfers, 0));
-  });
-
-  it("rejects a settler-activity diagnostic whose counts do not add up", () => {
-    const file = valid() as ReturnType<typeof valid> & { facilitatorActivity?: unknown };
-    file.facilitatorActivity = {
-      totals: { transfers: 3, atomic: "3" },
-      toKnownSellers: { transfers: 1, atomic: "1" },
-      outsideSellerSet: { transfers: 2, atomic: "2" },
-      perOperator: [
-        { operator: "Meridian", transfers: 2, atomic: "2", toKnownSellerTransfers: 1, toKnownSellerAtomic: "1" },
-        { operator: "FluxA", transfers: 1, atomic: "1", toKnownSellerTransfers: 0, toKnownSellerAtomic: "0" },
-      ],
-    };
-    expect(attributionProblems(file)).toEqual([]);
-    file.facilitatorActivity = { ...(file.facilitatorActivity as object), toKnownSellers: { transfers: 2, atomic: "2" } };
-    expect(attributionProblems(file).join("\n")).toContain("toKnownSellerTransfers do not add up");
+    expect(generated.split).toHaveLength(11);
+    expect(generated.selfSettled.transfers7d).toBeGreaterThanOrEqual(0);
+    expect(
+      generated.split.reduce((total, row) => total + row.transfers7d, 0) +
+        generated.selfSettled.transfers7d +
+        generated.unattributed.transfers7d,
+    ).toBe(generated.totals.transfers7d);
   });
 });

@@ -5,7 +5,7 @@ PayStage umbrella MCP server: payment preflight, auth watch, HIP-3 trade preflig
 > Not financial advice. The trade preflight tool is a local policy gate only — it does not
 > place orders or recommend trades.
 
-Published on npm as **`@paystage/mcp`** — see the [npm page](https://www.npmjs.com/package/@paystage/mcp) for the current version rather than a number here that can go stale.
+Published on npm as **`@paystage/mcp`** — see the [npm page](https://www.npmjs.com/package/@paystage/mcp?channel=npm) for the current version rather than a number here that can go stale.
 
 ## Hosted endpoints
 
@@ -15,6 +15,16 @@ Published on npm as **`@paystage/mcp`** — see the [npm page](https://www.npmjs
   tools only (gate, decode, verify), served through the same handlers with the writer and the trade
   tool filtered out. It sits behind the free tier (1,000 calls/day per Worker instance); past the cap
   it returns a 429 body naming the cap and the paid path instead of a bare payment challenge.
+
+## Tool pricing in the manifest
+
+Every tool's `_meta["paystage.pricing"]` in `tools/list` classifies it: `free: true`, or a per-call
+**USDC on Base** price with the pass cap and the hosted HTTP route the price belongs to. The local
+stdio call never makes a payment. The record is generated from committed artefacts by
+`scripts/gen-mcp-pricing.mjs` — the OpenAPI document's `x-payment-info` for the price, and the
+committed demo Vouch pass archive for the cap (a demo value, dated, not a live store record).
+`tests/manifest-pricing.test.ts` fails when a tool is unclassified, a price lacks its unit or cap, a
+free tool carries a price, or a figure drifts from those artefacts.
 
 ## What a valid receipt means
 
@@ -115,7 +125,7 @@ Flags outstanding authorizations that need attention (e.g. authorized but never 
 Evaluates a proposed HIP-3 / trade.xyz order against a local `TradePolicy` and returns a
 decision: `allow` | `review` | `do_not_trade`.
 
-Backed by [`@paystage/trade-preflight`](https://www.npmjs.com/package/@paystage/trade-preflight)
+Backed by [`@paystage/trade-preflight`](https://www.npmjs.com/package/@paystage/trade-preflight?channel=npm)
 (published separately), which can also be run standalone:
 
 ```sh
@@ -164,19 +174,27 @@ frameworks, a policy schema and a skill — hence ten packages and ten tools in 
 <!-- packages:table:start -->
 | Package | Role | Links |
 | --- | --- | --- |
-| `@paystage/mcp` | umbrella MCP server — start here | [npm](https://www.npmjs.com/package/@paystage/mcp) |
-| `@paystage/x402-guard` | policy gate for x402 clients, before the wallet signs | [npm](https://www.npmjs.com/package/@paystage/x402-guard) |
-| `@paystage/x402-guarded-client` | the gate installed in @x402/fetch and @x402/axios, fail-closed before signing | in this repo — first publish pending |
-| `@paystage/ai-sdk` | the same gate as Vercel AI SDK tools | [npm](https://www.npmjs.com/package/@paystage/ai-sdk) |
-| `@paystage/auth-watch` | outstanding ERC-20 / Permit2 / EIP-3009 authorisations | [npm](https://www.npmjs.com/package/@paystage/auth-watch) |
-| `@paystage/channel` | read-only x402 deposit-channel state | [npm](https://www.npmjs.com/package/@paystage/channel) |
-| `@paystage/policy` | policy schema and loader | [npm](https://www.npmjs.com/package/@paystage/policy) |
-| `@paystage/preflight` | x402 payment preflight (the evaluator) | [npm](https://www.npmjs.com/package/@paystage/preflight) |
-| `@paystage/receipt-verify` | verify a signed receipt without the server | [npm](https://www.npmjs.com/package/@paystage/receipt-verify) |
-| `@paystage/skill` | agent skill manifest | [npm](https://www.npmjs.com/package/@paystage/skill) |
-| `@paystage/trade-preflight` | HIP-3 / trade.xyz order preflight | [npm](https://www.npmjs.com/package/@paystage/trade-preflight) |
-| `@paystage/velocity` | rate and spend-pattern checks | [npm](https://www.npmjs.com/package/@paystage/velocity) |
-| `@paystage/x-evm` | chain-agnostic EVM helpers | [npm](https://www.npmjs.com/package/@paystage/x-evm) |
+| `@paystage/mcp` | umbrella MCP server — start here | [npm](https://www.npmjs.com/package/@paystage/mcp?channel=npm) |
+| `@paystage/x402-guard` | policy gate for x402 clients, before the wallet signs | [npm](https://www.npmjs.com/package/@paystage/x402-guard?channel=npm) |
+| `@paystage/x402-guarded-client` | the gate installed in @x402/fetch and @x402/axios, fail-closed before signing | [npm](https://www.npmjs.com/package/@paystage/x402-guarded-client?channel=npm) |
+| `@paystage/agentkit-provider` | guarded x402 action provider for @coinbase/agentkit | [npm](https://www.npmjs.com/package/@paystage/agentkit-provider?channel=npm) |
+| `@paystage/ai-sdk` | the same gate as Vercel AI SDK tools | [npm](https://www.npmjs.com/package/@paystage/ai-sdk?channel=npm) |
+| `@paystage/ask` | one importable approval card — web component, no framework, no custody | in this repo — first publish pending |
+| `@paystage/auth-watch` | outstanding ERC-20 / Permit2 / EIP-3009 authorisations | [npm](https://www.npmjs.com/package/@paystage/auth-watch?channel=npm) |
+| `@paystage/channel` | read-only x402 deposit-channel state | [npm](https://www.npmjs.com/package/@paystage/channel?channel=npm) |
+| `@paystage/eliza-plugin` | the gate as an elizaOS action | [npm](https://www.npmjs.com/package/@paystage/eliza-plugin?channel=npm) |
+| `@paystage/mandate` | a signed, scoped, revocable authority a seller can verify before serving | [npm](https://www.npmjs.com/package/@paystage/mandate?channel=npm) |
+| `@paystage/n8n` | the gate as an n8n community node | [npm](https://www.npmjs.com/package/@paystage/n8n?channel=npm) |
+| `@paystage/pass` | a Vouch spending pass generated from a signed mandate | [npm](https://www.npmjs.com/package/@paystage/pass?channel=npm) |
+| `@paystage/payment-policy` | reference implementation of the draft x402 payment-policy extension | [npm](https://www.npmjs.com/package/@paystage/payment-policy?channel=npm) |
+| `@paystage/policy` | policy schema and loader | [npm](https://www.npmjs.com/package/@paystage/policy?channel=npm) |
+| `@paystage/preflight` | x402 payment preflight (the evaluator) | [npm](https://www.npmjs.com/package/@paystage/preflight?channel=npm) |
+| `@paystage/receipt-verify` | verify a signed receipt without the server | [npm](https://www.npmjs.com/package/@paystage/receipt-verify?channel=npm) |
+| `@paystage/session-key` | the policy an ERC-4337 session key carries, and its refusal rules | [npm](https://www.npmjs.com/package/@paystage/session-key?channel=npm) |
+| `@paystage/skill` | agent skill manifest | [npm](https://www.npmjs.com/package/@paystage/skill?channel=npm) |
+| `@paystage/trade-preflight` | HIP-3 / trade.xyz order preflight | [npm](https://www.npmjs.com/package/@paystage/trade-preflight?channel=npm) |
+| `@paystage/velocity` | rate and spend-pattern checks | [npm](https://www.npmjs.com/package/@paystage/velocity?channel=npm) |
+| `@paystage/x-evm` | chain-agnostic EVM helpers | [npm](https://www.npmjs.com/package/@paystage/x-evm?channel=npm) |
 <!-- packages:table:end -->
 
 ## Verify a receipt
@@ -233,9 +251,9 @@ Full table: [SECURITY.md](../../SECURITY.md).
 
 - Verify receipts: `npx -y -p @paystage/mcp paystage-verify <receipt.json>`
 
-- Website: [paystage.xyz](https://paystage.xyz)
+- Website: [paystage.xyz](https://paystage.xyz?channel=npm)
 - HIP-3 context: [docs.trade.xyz](https://docs.trade.xyz)
-- Source: [github.com/base-buzz/paystage](https://github.com/base-buzz/paystage)
+- Source: [github.com/base-buzz/paystage](https://github.com/base-buzz/paystage?channel=github)
 - X: [x.com/paystage_xyz](https://x.com/paystage_xyz)
 
 ## License

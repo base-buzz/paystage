@@ -48,8 +48,9 @@ import type {
   VerifyResponse,
 } from "@x402/core/types";
 import { ExactEvmScheme } from "@x402/evm/exact/facilitator";
+import { BatchSettlementEvmScheme } from "@x402/evm/batch-settlement/facilitator";
 import type { FacilitatorEvmSigner } from "@x402/evm";
-import { createPublicClient, createWalletClient, http } from "viem";
+import { createPublicClient, createWalletClient, fallback, http } from "viem";
 import { base, baseSepolia } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Chain } from "viem";
@@ -263,6 +264,14 @@ function paymentSignature(payload: PaymentPayload): string | null {
   return typeof sig === "string" && sig.length > 0 ? sig : null;
 }
 
+/** The payer named by a batch-settlement channel config, when the payload carries one. */
+function batchPayer(payload: PaymentPayload): string | undefined {
+  if (!isObject(payload.payload)) return undefined;
+  const config = payload.payload.channelConfig;
+  if (!isObject(config)) return undefined;
+  return typeof config.payer === "string" && isAddressLike(config.payer) ? config.payer : undefined;
+}
+
 /** The in-process facilitator client, plus the state that makes settlement idempotent. */
 export class SelfFacilitatorClient implements FacilitatorClient {
   readonly facilitator: x402Facilitator;
@@ -276,10 +285,15 @@ export class SelfFacilitatorClient implements FacilitatorClient {
     this.options = options;
     this.ttlMs = options.idempotencyTtlMs ?? 24 * 60 * 60 * 1000;
     this.now = options.now ?? (() => Date.now());
-    this.facilitator = new x402Facilitator().register(
-      options.policy.network as `${string}:${string}`,
-      new ExactEvmScheme(options.signer),
-    );
+    this.facilitator = new x402Facilitator()
+      .register(
+        options.policy.network as `${string}:${string}`,
+        new ExactEvmScheme(options.signer),
+      )
+      .register(
+        options.policy.network as `${string}:${string}`,
+        new BatchSettlementEvmScheme(options.signer),
+      );
   }
 
   getSupported(): Promise<SupportedResponse> {
@@ -290,6 +304,20 @@ export class SelfFacilitatorClient implements FacilitatorClient {
     paymentPayload: PaymentPayload,
     paymentRequirements: PaymentRequirements,
   ): Promise<VerifyResponse> {
+    // Batch-settlement payloads (deposit / voucher / refund) belong to the package scheme, not
+    // the exact-scheme precheck below: its vocabulary and payload shape are different. Delegate
+    // untouched so channel state in `extra` reaches the resource server.
+    if (paymentRequirements.scheme === "batch-settlement") {
+      try {
+        return (await this.facilitator.verify(paymentPayload, paymentRequirements)) as VerifyResponse;
+      } catch (error) {
+        return {
+          isValid: false,
+          invalidReason: "invalid_payload",
+          payer: batchPayer(paymentPayload),
+        };
+      }
+    }
     const rejection = this.precheck(paymentPayload, paymentRequirements);
     if (rejection) return rejection;
 
@@ -324,6 +352,19 @@ export class SelfFacilitatorClient implements FacilitatorClient {
     paymentPayload: PaymentPayload,
     paymentRequirements: PaymentRequirements,
   ): Promise<SettleResponse> {
+    if (paymentRequirements.scheme === "batch-settlement") {
+      try {
+        return (await this.facilitator.settle(paymentPayload, paymentRequirements)) as SettleResponse;
+      } catch (error) {
+        return {
+          success: false,
+          errorReason: "settlement_failed",
+          transaction: "",
+          network: paymentRequirements.network,
+          payer: batchPayer(paymentPayload),
+        };
+      }
+    }
     const rejection = this.precheck(paymentPayload, paymentRequirements);
     if (rejection) {
       return {
@@ -502,14 +543,47 @@ function normaliseReason(reason: string): FacilitatorReason {
 }
 
 /**
+ * Worker-reachable RPCs per network, in the order the public chain route already proved.
+ *
+ * Coinbase's public Base RPC (`mainnet.base.org`) refuses the Worker's egress while answering
+ * from a laptop (`routes/public-chain.ts`, 2026-12-15). The facilitator signer used viem's
+ * default `http()`, which is that host: every `eth_getCode` during signature verification
+ * failed, the exact scheme reported `failed_to_verify_signature`, and this adapter published it
+ * as `invalid_signature` — a payment that looked forged when the RPC was the fault.
+ */
+export const DEFAULT_RPC_URLS: Readonly<Record<string, readonly string[]>> = {
+  "eip155:8453": [
+    "https://base-rpc.publicnode.com",
+    "https://1rpc.io/base",
+    "https://mainnet.base.org",
+  ],
+  "eip155:84532": ["https://sepolia.base.org"],
+};
+
+/** The RPC URLs the signer will try: an explicit override verbatim, else the network's list. */
+export function rpcUrlsFor(network: string, override?: string): string[] {
+  const configured = override?.trim();
+  if (configured) return [configured];
+  const defaults = DEFAULT_RPC_URLS[network];
+  if (!defaults) throw new Error(`self-facilitator: no RPC configured for network ${network}`);
+  return [...defaults];
+}
+
+/**
  * Builds the gas-wallet signer from a private key. The key never leaves this function and is
  * never attached to the returned signer object.
  */
-export function signerFromPrivateKey(privateKey: string, network: string): FacilitatorEvmSigner {
+export function signerFromPrivateKey(
+  privateKey: string,
+  network: string,
+  rpcUrl?: string,
+): FacilitatorEvmSigner {
   const key = privateKey.trim().startsWith("0x") ? privateKey.trim() : `0x${privateKey.trim()}`;
   const account = privateKeyToAccount(key as `0x${string}`);
   const chain = chainForNetwork(network);
-  const transport = http();
+  const urls = rpcUrlsFor(network, rpcUrl);
+  const transport =
+    urls.length === 1 ? http(urls[0]) : fallback(urls.map((url) => http(url)));
   const publicClient = createPublicClient({ chain, transport });
   const walletClient = createWalletClient({ account, chain, transport });
 

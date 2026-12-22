@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WalletChip } from "@/components/WalletChip";
+import { CreateKeyButton } from "@/components/CreateKeyButton";
 
 /**
  * One header for every route.
@@ -30,7 +31,7 @@ function applyTheme(theme: Theme) {
   }
 }
 
-export function SiteHeader() {
+export function SiteHeader({ property = "paystage" }: { property?: "paystage" | "mint402" }) {
   // Language comes from the route, not a prop: the header renders once, in the root layout, and a nested layout that
   // rendered a second one would put two headers on /zh.
   const pathname = usePathname();
@@ -91,26 +92,47 @@ export function SiteHeader() {
    */
   if (pathname?.startsWith("/arena")) return null;
 
+  /**
+   * `/mobile` is the deck promo bar's landing page: it carries the deck's own colours and type, not the marketing
+   * header. The game host hides this header in the root layout already; this rule covers the same page on localhost
+   * and on any host that is not the game's.
+   */
+  if (pathname === "/mobile") return null;
+
   if (isArena) return null;
+
+  /**
+   * On mint402.xyz the marketing header stays, but its links belong to the marketing site. A relative `/#how` on the
+   * funnel host would point at the funnel's own root, where the section does not exist — the header would look fine
+   * and navigate nowhere. The brand links home to the funnel; every other link is absolute.
+   */
+  const mint = property === "mint402";
+  const navHref = (path: string) => (mint ? `https://paystage.xyz${path}` : path);
 
   return (
     <header className="site-header" data-scrolled={scrolled ? "true" : "false"}>
       <div className="site-header-inner">
-        <Link className="site-brand" href={lang === "zh" ? "/zh" : "/"} aria-label="PayStage">
+        <Link className="site-brand" href={mint ? "/" : lang === "zh" ? "/zh" : "/"} aria-label={mint ? "mint402" : "PayStage"}>
           {/* The lockup is the generated asset, not a second drawing: the header cannot drift from the favicon.
               It is painted with `currentColor` as a mask, so the same file is ink on paper in light mode and paper
               on ink in dark mode — including /console, which never imports the landing palette. */}
-          <span className="site-brand-lockup" aria-hidden="true" />
+          {mint ? (
+            <span className="site-brand-text">mint402</span>
+          ) : (
+            <span className="site-brand-lockup" aria-hidden="true" />
+          )}
         </Link>
 
         <nav className="site-nav" aria-label={lang === "zh" ? "主导航" : "Primary"}>
-          <Link href={lang === "zh" ? "/zh#how" : "/#how"}>{lang === "zh" ? "工作原理" : "How it works"}</Link>
-          <Link href={lang === "zh" ? "/zh#why" : "/#why"}>{lang === "zh" ? "为什么现在" : "Why now"}</Link>
-          <Link href={lang === "zh" ? "/zh#agents" : "/#agents"}>{lang === "zh" ? "面向智能体" : "For agents"}</Link>
-          <Link href="/lists">{lang === "zh" ? "名单" : "Lists"}</Link>
-          <Link href="/glossary">{lang === "zh" ? "术语表" : "Glossary"}</Link>
-          <Link href="/console">{lang === "zh" ? "控制台" : "Console"}</Link>
-          <Link href="/verify">{lang === "zh" ? "验证" : "Verify"}</Link>
+          <Link href={navHref(lang === "zh" ? "/zh#how" : "/#how")}>{lang === "zh" ? "工作原理" : "How it works"}</Link>
+          <Link href={navHref(lang === "zh" ? "/zh#why" : "/#why")}>{lang === "zh" ? "为什么现在" : "Why now"}</Link>
+          <Link href={navHref(lang === "zh" ? "/zh#agents" : "/#agents")}>{lang === "zh" ? "面向智能体" : "For agents"}</Link>
+          <Link href={navHref("/lists")}>{lang === "zh" ? "名单" : "Lists"}</Link>
+          <Link href={navHref("/glossary")}>{lang === "zh" ? "术语表" : "Glossary"}</Link>
+          <Link href={navHref("/console")}>{lang === "zh" ? "控制台" : "Console"}</Link>
+          <Link href={navHref("/status")}>{lang === "zh" ? "状态" : "Status"}</Link>
+          <Link href={navHref("/developers")}>{lang === "zh" ? "开发者" : "Developers"}</Link>
+          <Link href={navHref("/verify")}>{lang === "zh" ? "验证" : "Verify"}</Link>
         </nav>
 
         <div className="site-actions" ref={menuRef}>
@@ -147,38 +169,42 @@ export function SiteHeader() {
 
               <div className="site-menu-group">
                 <span className="site-menu-label">{lang === "zh" ? "语言" : "Language"}</span>
-                <Link role="menuitemradio" aria-checked={lang === "en"} href="/" className={lang === "en" ? "is-active" : undefined}>
+                <Link role="menuitemradio" aria-checked={lang === "en"} href={navHref("/")} className={lang === "en" ? "is-active" : undefined}>
                   English
                 </Link>
                 {/* A real route, not a relabelled page: /zh exists and is translated. */}
-                <Link role="menuitemradio" aria-checked={lang === "zh"} href="/zh" className={lang === "zh" ? "is-active" : undefined}>
+                <Link role="menuitemradio" aria-checked={lang === "zh"} href={navHref("/zh")} className={lang === "zh" ? "is-active" : undefined}>
                   简体中文
                 </Link>
               </div>
 
               <div className="site-menu-group site-menu-mobile-nav">
                 <span className="site-menu-label">{lang === "zh" ? "导航" : "Navigate"}</span>
-                <Link href={lang === "zh" ? "/zh#how" : "/#how"}>{lang === "zh" ? "工作原理" : "How it works"}</Link>
-                <Link href={lang === "zh" ? "/zh#why" : "/#why"}>{lang === "zh" ? "为什么现在" : "Why now"}</Link>
-                <Link href={lang === "zh" ? "/zh#agents" : "/#agents"}>{lang === "zh" ? "面向智能体" : "For agents"}</Link>
-                <Link href="/console">{lang === "zh" ? "控制台" : "Console"}</Link>
-                <Link href="/verify">{lang === "zh" ? "验证" : "Verify"}</Link>
+                <Link href={navHref(lang === "zh" ? "/zh#how" : "/#how")}>{lang === "zh" ? "工作原理" : "How it works"}</Link>
+                <Link href={navHref(lang === "zh" ? "/zh#why" : "/#why")}>{lang === "zh" ? "为什么现在" : "Why now"}</Link>
+                <Link href={navHref(lang === "zh" ? "/zh#agents" : "/#agents")}>{lang === "zh" ? "面向智能体" : "For agents"}</Link>
+                <Link href={navHref("/console")}>{lang === "zh" ? "控制台" : "Console"}</Link>
+                <Link href={navHref("/status")}>{lang === "zh" ? "状态" : "Status"}</Link>
+                <Link href={navHref("/developers")}>{lang === "zh" ? "开发者" : "Developers"}</Link>
+                <Link href={navHref("/verify")}>{lang === "zh" ? "验证" : "Verify"}</Link>
               </div>
 
               <div className="site-menu-group">
                 <span className="site-menu-label">{lang === "zh" ? "文档" : "Docs"}</span>
-                <Link href="/privacy">{lang === "zh" ? "隐私" : "Privacy"}</Link>
-                <Link href="/terms">{lang === "zh" ? "条款" : "Terms"}</Link>
-                <Link href="/support">{lang === "zh" ? "支持" : "Support"}</Link>
-                <Link href="/contact">{lang === "zh" ? "联系" : "Contact"}</Link>
-                <Link href="/lists">{lang === "zh" ? "名单" : "Lists"}</Link>
-                <Link href="/glossary">{lang === "zh" ? "术语表" : "Glossary"}</Link>
+                <Link href={navHref("/privacy")}>{lang === "zh" ? "隐私" : "Privacy"}</Link>
+                <Link href={navHref("/terms")}>{lang === "zh" ? "条款" : "Terms"}</Link>
+                <Link href={navHref("/support")}>{lang === "zh" ? "支持" : "Support"}</Link>
+                <Link href={navHref("/contact")}>{lang === "zh" ? "联系" : "Contact"}</Link>
+                <Link href={navHref("/lists")}>{lang === "zh" ? "名单" : "Lists"}</Link>
+                <Link href={navHref("/glossary")}>{lang === "zh" ? "术语表" : "Glossary"}</Link>
+                <Link href={navHref("/wallet")}>{lang === "zh" ? "钱包" : "Wallet"}</Link>
                 <a href="https://github.com/base-buzz/paystage/blob/main/LIMITS.md">LIMITS.md</a>
               </div>
             </div>
           )}
 
           <WalletChip />
+          <CreateKeyButton property={mint ? "mint402.xyz" : "paystage.xyz"} variant="site" />
         </div>
       </div>
     </header>

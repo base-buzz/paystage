@@ -1,0 +1,71 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "intel402",
+    "version": "2026.12.14",
+    "description": "Intelligence about x402 sellers, bought one call at a time. The routes are served on https://api.paystage.xyz; this document describes them so an agent can plan a call before it pays. Read the 402 challenge first: it is the only universal discovery surface.",
+    "contact": { "url": "https://intel402.xyz" }
+  },
+  "servers": [{ "url": "https://api.paystage.xyz" }],
+  "paths": {
+    "/v1/intel402/seller": {
+      "post": {
+        "summary": "What is this seller?",
+        "description": "Liveness and last verified, lowest price, category and median, and x402scan income when it has one. Use it before paying an unknown seller. Do NOT use it as a safety verdict or a guarantee of delivery.",
+        "operationId": "intel402_seller",
+        "parameters": [
+          { "name": "host", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Seller host" }
+        ],
+        "responses": {
+          "200": { "description": "The seller certificate, with price_paid and the settlement receipt.", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "402": { "description": "Payment required; the challenge is in the Payment-Required header.", "headers": { "Payment-Required": { "schema": { "type": "string" } } } }
+        },
+        "x-payment-info": { "protocols": ["x402"], "network": "eip155:8453", "price": { "mode": "fixed", "currency": "USD", "amount": "0.02" } }
+      }
+    },
+    "/v1/intel402/category": {
+      "post": {
+        "summary": "What does this category cost?",
+        "description": "Seller count, p50/p90 price and top sellers by x402scan attribution for one category. Use it to judge whether a quoted price is ordinary. Do NOT use it as advice or as a forecast.",
+        "operationId": "intel402_category",
+        "parameters": [
+          { "name": "c", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Category slug, e.g. data or search" }
+        ],
+        "responses": {
+          "200": { "description": "The category price distribution, with price_paid and the settlement receipt.", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "402": { "description": "Payment required; the challenge is in the Payment-Required header.", "headers": { "Payment-Required": { "schema": { "type": "string" } } } }
+        },
+        "x-payment-info": { "protocols": ["x402"], "network": "eip155:8453", "price": { "mode": "fixed", "currency": "USD", "amount": "0.03" } }
+      }
+    },
+    "/v1/intel402/cost": {
+      "get": {
+        "summary": "What does this request cost",
+        "description": "A free pre-purchase quote for one exact request. Do NOT use it as a settlement receipt or a market-wide price.",
+        "operationId": "intel402_cost_quote",
+        "parameters": [
+          { "name": "host", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "resource", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "method", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The quote for one request.", "content": { "application/json": { "schema": { "type": "object" } } } }
+        }
+      },
+      "post": {
+        "summary": "What will N calls cost",
+        "description": "Arithmetic from the seller's advertised price: total for N calls, per-call price, the category median and the percentage difference. Do NOT use it as a quote or to decide whether to pay.",
+        "operationId": "intel402_cost",
+        "parameters": [
+          { "name": "host", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "calls", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 1000000, "default": 100 } }
+        ],
+        "responses": {
+          "200": { "description": "The cost comparison, with price_paid and the settlement receipt.", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "402": { "description": "Payment required; the challenge is in the Payment-Required header.", "headers": { "Payment-Required": { "schema": { "type": "string" } } } }
+        },
+        "x-payment-info": { "protocols": ["x402"], "network": "eip155:8453", "price": { "mode": "fixed", "currency": "USD", "amount": "0.01" } }
+      }
+    }
+  }
+}

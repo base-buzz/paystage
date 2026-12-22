@@ -1,3 +1,9 @@
+## 0.6.3 — 2026-12-18
+
+- **Seller-declared category attestation (#1325, K-01).** `evaluatePayment` accepts a `category` attestation with its provenance (`attested_by`, declaration date) and matches it against `policy.allowed_categories`. An absent or unattested category is `review` or `do_not_pay` per `category_action`, and a wallet's observed facts are never substituted for the seller's declaration. The category is labelled `seller-declared`, never `verified`.
+- **Zero-address payee test:** a non-receivable denial is pinned for `accepts` entries paying `0x000…000` (#1404).
+- Version bump because `dist/` changed after 0.6.2 was published (category module added), so the published artifact now matches this commit again.
+
 ## 0.6.2 — 2026-12-10
 
 **Security: `policy_path` no longer leaves the working directory, and policy errors no longer echo file content.**

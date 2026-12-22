@@ -3,12 +3,39 @@
     "reason": "published by hand on 2026-11-12 before the release workflow existed; npm Trusted Publishing cannot be backfilled, so the version stays unsigned and every later version is attested"
   },
   "@paystage/channel@0.1.0": {
-    "reason": "published 2026-11-20T18:10:09Z by _npmUser paystage-admin (npm registry metadata) \u2014 a hand publish outside release.yml, so no attestation exists for the version. An attestation cannot be backfilled onto a published version; the next version goes through release.yml, which passes --provenance, and is attested"
+    "reason": "published 2026-11-20T18:10:09Z by _npmUser paystage-admin (npm registry metadata) — a hand publish outside release.yml, so no attestation exists for the version. An attestation cannot be backfilled onto a published version; the next version goes through release.yml, which passes --provenance, and is attested"
   },
   "@paystage/receipt-verify@0.1.0": {
-    "reason": "published 2026-11-20T18:12:03Z by _npmUser paystage-admin (npm registry metadata) \u2014 a hand publish outside release.yml, so no attestation exists for the version. An attestation cannot be backfilled onto a published version; the next version goes through release.yml, which passes --provenance, and is attested"
+    "reason": "published 2026-11-20T18:12:03Z by _npmUser paystage-admin (npm registry metadata) — a hand publish outside release.yml, so no attestation exists for the version. An attestation cannot be backfilled onto a published version; the next version goes through release.yml, which passes --provenance, and is attested"
   },
   "@paystage/x402-guarded-client@0.1.0": {
     "reason": "first publish is a manual bootstrap: npm cannot attach a Trusted Publisher to a name that does not exist yet, so this version was published from a developer session with 2FA rather than from CI. Every version after it carries provenance through the publisher entry that now exists."
+  },
+  "@paystage/mandate@0.1.0": {
+    "reason": "published 2026-12-13 by `npm stage publish` from the container and approved by the operator with a security key — the bootstrap path for a NEW package name. npm provenance is an OIDC attestation only a CI runner can produce, so a staged bootstrap can never carry one, and nothing can be backfilled onto a published version. Every later version goes through release.yml with its Trusted Publisher and is attested."
+  },
+  "@paystage/pass@0.1.0": {
+    "reason": "published 2026-12-13 by `npm stage publish` from the container and approved by the operator with a security key — the bootstrap path for a NEW package name. npm provenance is an OIDC attestation only a CI runner can produce, so a staged bootstrap can never carry one, and nothing can be backfilled onto a published version. Every later version goes through release.yml with its Trusted Publisher and is attested."
+  },
+  "@paystage/payment-policy@0.1.0": {
+    "reason": "published 2026-12-13 by `npm stage publish` from the container and approved by the operator with a security key — the bootstrap path for a NEW package name. npm provenance is an OIDC attestation only a CI runner can produce, so a staged bootstrap can never carry one, and nothing can be backfilled onto a published version. Every later version goes through release.yml with its Trusted Publisher and is attested."
+  },
+  "@paystage/session-key@0.1.0": {
+    "reason": "published 2026-12-13 by `npm stage publish` from the container and approved by the operator with a security key — the bootstrap path for a NEW package name. npm provenance is an OIDC attestation only a CI runner can produce, so a staged bootstrap can never carry one, and nothing can be backfilled onto a published version. Every later version goes through release.yml with its Trusted Publisher and is attested."
+  },
+  "@paystage/agentkit-provider@0.1.0": {
+    "reason": "published 2026-12-13 by `npm stage publish` from the container and approved by the operator with a security key — the bootstrap path for a NEW package name. npm provenance is an OIDC attestation only a CI runner can produce, so a staged bootstrap can never carry one, and nothing can be backfilled onto a published version. Every later version goes through release.yml with its Trusted Publisher and is attested."
+  },
+  "@paystage/n8n@0.1.0": {
+    "reason": "published 2026-12-13 by `npm stage publish` from the container and approved by the operator with a security key — the bootstrap path for a NEW package name. npm provenance is an OIDC attestation only a CI runner can produce, so a staged bootstrap can never carry one, and nothing can be backfilled onto a published version. Every later version goes through release.yml with its Trusted Publisher and is attested."
+  },
+  "@paystage/eliza-plugin@0.1.0": {
+    "reason": "published 2026-12-13 by `npm stage publish` from the container and approved by the operator with a security key — the bootstrap path for a NEW package name. npm provenance is an OIDC attestation only a CI runner can produce, so a staged bootstrap can never carry one, and nothing can be backfilled onto a published version. Every later version goes through release.yml with its Trusted Publisher and is attested."
+  },
+  "@paystage/ask@0.0.0-stage": {
+    "reason": "npm stage publish placeholder for the first publish of a new scoped name (staged 2026-12-19 09:03 NZDT, id 91f90bcc-12db-4653-a0b9-0a483b3badbc, operator approval pending); the approved 0.1.0 will be published by release.yml with a Trusted Publisher and provenance"
+  },
+  "@paystage/ask@0.1.0": {
+    "reason": "first publish of the new scoped name @paystage/ask — published 2026-12-18T23:53:02Z by _npmUser paystage-admin via `npm stage publish` approved by the operator with a security key (staged 2026-12-19 09:03 NZDT, id 91f90bcc-12db-4653-a0b9-0a483b3badbc, approved 12:53 NZDT). npm cannot attach a Trusted Publisher to a name that does not exist yet, so no attestation exists for this version; later versions publish through release.yml with provenance."
   }
 }

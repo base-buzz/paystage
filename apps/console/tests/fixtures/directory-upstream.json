@@ -1,0 +1,92 @@
+{
+  "schema": "x402-merchant-directory/v1",
+  "$schema": "/directory.schema.json",
+  "generatedAt": null,
+  "verifiedOn": "2026-12-15",
+  "firstVerifiedOn": "2026-12-15",
+  "source": {
+    "census": {
+      "name": "upstream-fixture",
+      "verifiedOn": "2026-12-15",
+      "generatedAt": null,
+      "method": null,
+      "predicate": null
+    },
+    "history": [],
+    "demand": {
+      "source": "x402scan",
+      "url": "https://www.x402scan.com/all",
+      "capturedOn": "2026-12-15",
+      "level": "recipient",
+      "note": "Fixture only."
+    },
+    "upstream": {
+      "capturedOn": "2026-12-15",
+      "method": "fixture row: one names a vendor, one says unstated",
+      "evidence": "fixture"
+    }
+  },
+  "ordering": {
+    "by": "priceUsd",
+    "direction": "ascending",
+    "tieBreak": "host, then resource",
+    "reason": "Fixture only."
+  },
+  "taxonomy": [
+    {
+      "id": "data",
+      "label": "Data & records",
+      "definition": "Returns a record or dataset about the world.",
+      "count": 2
+    }
+  ],
+  "counts": {
+    "resources": 2,
+    "hosts": 2,
+    "censusRows": 2,
+    "notAnswered": 0,
+    "byCategory": { "data": 2 },
+    "withDemand": 0,
+    "withoutDemand": 2,
+    "withUpstream": 1,
+    "unstated": 1
+  },
+  "rows": [
+    {
+      "host": "api.example.test",
+      "resource": "https://api.example.test/weather",
+      "upstream": "Open-Meteo",
+      "category": "data",
+      "categoryBasis": "path",
+      "priceUsd": 0.01,
+      "priceUnit": "request",
+      "method": "GET",
+      "chain": "Base",
+      "chains": ["Base"],
+      "challengeBytes": 1234,
+      "firstVerifiedOn": "2026-12-15",
+      "lastVerifiedOn": "2026-12-15",
+      "verifiedSource": "upstream-fixture",
+      "payTo": "0x0000000000000000000000000000000000000001",
+      "x402scan": null
+    },
+    {
+      "host": "api.unknown.test",
+      "resource": "https://api.unknown.test/mystery",
+      "upstream": "unstated",
+      "category": "data",
+      "categoryBasis": "default",
+      "priceUsd": 0.02,
+      "priceUnit": "request",
+      "method": "POST",
+      "chain": "Base",
+      "chains": ["Base"],
+      "challengeBytes": 2345,
+      "firstVerifiedOn": "2026-12-15",
+      "lastVerifiedOn": "2026-12-15",
+      "verifiedSource": "upstream-fixture",
+      "payTo": "0x0000000000000000000000000000000000000002",
+      "x402scan": null
+    }
+  ]
+}

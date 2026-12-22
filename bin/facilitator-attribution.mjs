@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * Fetch seven days of USDC `Transfer` logs on Base to the committed seller payTo set, attribute
- * each one to a facilitator by its payer-of-record, and write the split plus the remainder (#673).
+ * Fetch seven days of USDC `Transfer` logs on Base to the committed seller payTo set, join each
+ * transfer to its transaction sender (`tx.from`, the EIP-3009 submitter), attribute the sender
+ * against the sourced facilitator map, and write the split plus the self-settled and unattributed
+ * remainders (#673, #1698).
  *
  *   node bin/facilitator-attribution.mjs
  *   node bin/facilitator-attribution.mjs --days 7 --out apps/console/src/lib/facilitator-attribution.generated.json
  *   node bin/facilitator-attribution.mjs --from-block 65276723 --to-block 65579122
  *
- * Read-only: `eth_getLogs` and one `eth_getBlockByNumber`. No signer, no wallet, no money, no key.
+ * Read-only: `eth_getLogs`, batched `eth_getTransactionByHash` and `eth_getBlockByNumber`. No
+ * signer, no wallet, no money, no key.
  * The free public endpoint is the only transport; a paid indexer is a money decision this lane does
  * not take. If the endpoint refuses a chunk, the chunk is retried, then halved, and whatever still
  * fails is written as an **uncovered range with its reason** — the run never fills a gap in.
@@ -31,8 +34,8 @@ import {
   attributionProblems,
   attributionStatement,
   decodeAttributionLogs,
-  facilitatorIndex,
   summariseAttribution,
+  withTransactionSenders,
 } from "../apps/console/src/lib/facilitator-attribution.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -90,6 +93,8 @@ const MAX_CHUNK_BLOCKS = 50_000;
 /** Below this a failed chunk is recorded as uncovered instead of split again. */
 const MIN_CHUNK_BLOCKS = 500;
 const CHUNK_CONCURRENCY = 4;
+const TX_BATCH_SIZE = 500;
+const TX_BATCH_CONCURRENCY = 4;
 const CALL_TIMEOUT_MS = 45_000;
 
 class RpcError extends Error {}
@@ -192,6 +197,122 @@ async function getLogsChunk(fromBlock, toBlock, topics) {
     }
   }
   throw new RpcError(errors.join(" | "));
+}
+
+/** One JSON-RPC batch call to one endpoint; no retry here — the caller rotates endpoints. */
+async function postBatch(endpoint, requests) {
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json", "user-agent": "paystage-facilitator-attribution/1" },
+      body: JSON.stringify(requests),
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new RpcError(`${endpoint}: batch: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const text = await response.text();
+  if (!response.ok) throw new RpcError(`${endpoint}: batch: HTTP ${response.status}${text ? ` ${text.slice(0, 200)}` : ""}`);
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch (error) {
+    throw new RpcError(`${endpoint}: batch: response is not JSON (${error instanceof Error ? error.message : String(error)})`);
+  }
+  if (!Array.isArray(body)) {
+    const error = body?.error?.message ?? "response is not a batch array";
+    throw new RpcError(`${endpoint}: batch: ${error}`);
+  }
+  return body;
+}
+
+/**
+ * Resolve `tx.from` for every unique transfer transaction hash with batched
+ * `eth_getTransactionByHash`. A failed batch is retried across endpoints, then halved; a leaf that
+ * still fails is recorded as unresolved and never guessed from the buyer.
+ */
+async function resolveTransactionSenders(hashes) {
+  const senders = new Map();
+  const unresolved = [];
+  const stats = { batches: 0, failedBatches: 0 };
+  const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+
+  async function fetchSlice(slice) {
+    const errors = [];
+    for (const endpoint of ENDPOINTS) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        stats.batches += 1;
+        try {
+          const requests = slice.map((hash, index) => ({
+            jsonrpc: "2.0",
+            id: index + 1,
+            method: "eth_getTransactionByHash",
+            params: [hash],
+          }));
+          const responses = await postBatch(endpoint, requests);
+          const byId = new Map();
+          for (const row of responses) {
+            if (row && typeof row.id === "number") byId.set(row.id, row);
+          }
+          const missing = [];
+          for (let index = 0; index < slice.length; index += 1) {
+            const row = byId.get(index + 1);
+            const from = row?.result?.from;
+            if (typeof from === "string" && EVM_ADDRESS.test(from)) {
+              senders.set(slice[index].toLowerCase(), from.toLowerCase());
+            } else {
+              missing.push(slice[index]);
+            }
+          }
+          if (missing.length === 0) return;
+          if (missing.length < slice.length) {
+            await fetchSlice(missing);
+            return;
+          }
+          errors.push(`${endpoint}: no transactions returned`);
+          break;
+        } catch (error) {
+          stats.failedBatches += 1;
+          errors.push(error instanceof Error ? error.message : String(error));
+          if (isRateLimit(error) && attempt === 0) {
+            await sleep(1_500);
+            continue;
+          }
+          break;
+        }
+      }
+    }
+    if (slice.length > 20) {
+      stats.failedBatches += 1;
+      const mid = Math.floor(slice.length / 2);
+      await fetchSlice(slice.slice(0, mid));
+      await fetchSlice(slice.slice(mid));
+      return;
+    }
+    process.stderr.write(`  tx sender lookup unresolved for ${slice.length} hash(es): ${errors.at(-1) ?? "no endpoint answered"}\n`);
+    unresolved.push(...slice);
+  }
+
+  const slices = [];
+  for (let index = 0; index < hashes.length; index += TX_BATCH_SIZE) {
+    slices.push(hashes.slice(index, index + TX_BATCH_SIZE));
+  }
+  let cursor = 0;
+  let done = 0;
+  const total = hashes.length;
+  const workers = Array.from({ length: Math.min(TX_BATCH_CONCURRENCY, slices.length) }, async () => {
+    while (cursor < slices.length) {
+      const slice = slices[cursor++];
+      await fetchSlice(slice);
+      done += slice.length;
+      if (done % 20_000 < TX_BATCH_SIZE || done === total) {
+        process.stderr.write(`  tx senders resolved: ${senders.size}/${total} (${unresolved.length} unresolved)\n`);
+      }
+    }
+  });
+  await Promise.all(workers);
+  return { senders, unresolved, stats };
 }
 
 /**
@@ -314,117 +435,17 @@ const uncovered = [];
 const stats = { chunks: 0, failedChunks: 0, endpoint: null };
 await fetchRange(fromBlock, toBlock, [TRANSFER_TOPIC, null, payeeTopics], logs, uncovered, stats);
 
-const transfers = decodeAttributionLogs(logs);
+const decodedTransfers = decodeAttributionLogs(logs);
+const uniqueTransactions = [...new Set(decodedTransfers.map((transfer) => transfer.tx))];
+process.stderr.write(`  resolved logs: ${logs.length}, decoded transfers: ${decodedTransfers.length}, unique transactions: ${uniqueTransactions.length}\n`);
+const { senders, unresolved: unresolvedTransactions, stats: txStats } = await resolveTransactionSenders(uniqueTransactions);
+const transfers = withTransactionSenders(decodedTransfers, senders);
 const summary = summariseAttribution(transfers, map);
 const generatedAt = new Date().toISOString();
 const readOn = generatedAt.slice(0, 10);
 
 const operators = [...new Set(map.entries.map((entry) => entry.operator))];
 
-/**
- * Second pass: what did the mapped settler addresses themselves send in the window, whatever the
- * payee? Without it a zero split is indistinguishable from a broken map. This is a diagnostic,
- * not part of the split: a transfer to a payee outside the committed seller set is not scanned
- * and is never attributed here.
- */
-const settlerTopics = map.entries.map(
-  (entry) => `0x${"0".repeat(24)}${String(entry.address).toLowerCase().slice(2)}`,
-);
-const settlerLogs = [];
-const settlerUncovered = [];
-const settlerStats = { chunks: 0, failedChunks: 0, endpoint: null };
-await fetchRange(fromBlock, toBlock, [TRANSFER_TOPIC, settlerTopics], settlerLogs, settlerUncovered, settlerStats);
-const settlerTransfers = decodeAttributionLogs(settlerLogs);
-const operatorIndex = facilitatorIndex(map);
-const sellerIndex = new Set(payees);
-const activity = new Map();
-for (const operator of operators) {
-  activity.set(operator, {
-    operator,
-    addresses: map.entries.filter((entry) => entry.operator === operator).length,
-    transfers: 0,
-    usdc: 0,
-    atomic: 0n,
-    toKnownSellerTransfers: 0,
-    toKnownSellerUsdc: 0,
-    toKnownSellerAtomic: 0n,
-  });
-}
-let settlerAtomic = 0n;
-const outsidePayees = new Map();
-for (const transfer of settlerTransfers) {
-  const operator = operatorIndex.get(transfer.from);
-  if (!operator) continue;
-  const row = activity.get(operator);
-  row.transfers += 1;
-  row.usdc += transfer.amountUsdc;
-  row.atomic += BigInt(transfer.amountAtomic);
-  settlerAtomic += BigInt(transfer.amountAtomic);
-  if (sellerIndex.has(transfer.to)) {
-    row.toKnownSellerTransfers += 1;
-    row.toKnownSellerUsdc += transfer.amountUsdc;
-    row.toKnownSellerAtomic += BigInt(transfer.amountAtomic);
-  } else {
-    const payee = outsidePayees.get(transfer.to) ?? { payTo: transfer.to, transfers: 0, atomic: 0n };
-    payee.transfers += 1;
-    payee.atomic += BigInt(transfer.amountAtomic);
-    outsidePayees.set(transfer.to, payee);
-  }
-}
-let knownSellerAtomic = 0n;
-let knownSellerTransfers = 0;
-for (const row of activity.values()) {
-  knownSellerAtomic += row.toKnownSellerAtomic;
-  knownSellerTransfers += row.toKnownSellerTransfers;
-}
-const facilitatorActivity = {
-  note:
-    "Diagnostic, not part of the split. Every USDC transfer the 9 mapped settler addresses sent in the window, whatever the payee, split into those paid to a committed seller payTo (which are also in the scan) and those paid outside the seller set (which the scan never sees).",
-  rpc: {
-    chunks: settlerStats.chunks,
-    failedChunks: settlerStats.failedChunks,
-    partial: settlerUncovered.length > 0,
-    uncovered: settlerUncovered,
-  },
-  totals: {
-    transfers: settlerTransfers.length,
-    usdc: Number(settlerAtomic) / 10 ** 6,
-    atomic: settlerAtomic.toString(),
-  },
-  toKnownSellers: {
-    transfers: knownSellerTransfers,
-    usdc: Number(knownSellerAtomic) / 10 ** 6,
-    atomic: knownSellerAtomic.toString(),
-  },
-  outsideSellerSet: {
-    transfers: settlerTransfers.length - knownSellerTransfers,
-    usdc: Number(settlerAtomic - knownSellerAtomic) / 10 ** 6,
-    atomic: (settlerAtomic - knownSellerAtomic).toString(),
-    distinctPayees: outsidePayees.size,
-    topPayees: [...outsidePayees.values()]
-      .sort((a, b) => {
-        if (b.atomic !== a.atomic) return b.atomic > a.atomic ? 1 : -1;
-        return a.payTo.localeCompare(b.payTo);
-      })
-      .slice(0, 10)
-      .map((payee) => ({
-        payTo: payee.payTo,
-        transfers: payee.transfers,
-        usdc: Number(payee.atomic) / 10 ** 6,
-        atomic: payee.atomic.toString(),
-      })),
-  },
-  perOperator: [...activity.values()].map((row) => ({
-    operator: row.operator,
-    addresses: row.addresses,
-    transfers: row.transfers,
-    usdc: row.usdc,
-    atomic: row.atomic.toString(),
-    toKnownSellerTransfers: row.toKnownSellerTransfers,
-    toKnownSellerUsdc: row.toKnownSellerUsdc,
-    toKnownSellerAtomic: row.toKnownSellerAtomic.toString(),
-  })),
-};
 const window = {
   fromBlock,
   toBlock,
@@ -442,8 +463,17 @@ const rpc = {
   primaryEndpoint: ENDPOINTS[0],
   chunks: stats.chunks,
   failedChunks: stats.failedChunks,
-  partial: uncovered.length > 0,
+  partial: uncovered.length > 0 || unresolvedTransactions.length > 0,
   uncovered,
+  transactionSenders: {
+    method: `eth_getTransactionByHash, JSON-RPC batches of up to ${TX_BATCH_SIZE}, ${TX_BATCH_CONCURRENCY} concurrent`,
+    uniqueTransactions: uniqueTransactions.length,
+    resolvedTransactions: senders.size,
+    unresolvedTransactions: unresolvedTransactions.length,
+    unresolvedSample: unresolvedTransactions.slice(0, 10),
+    batches: txStats.batches,
+    failedBatches: txStats.failedBatches,
+  },
 };
 
 const publication = attributionStatement(summary, {
@@ -455,14 +485,6 @@ const publication = attributionStatement(summary, {
   mapReadOn: map.readOn,
   partial: rpc.partial,
 });
-publication.push(
-  `Mapped settler activity (diagnostic): the ${map.entries.length} sourced settler addresses sent ${facilitatorActivity.totals.transfers.toLocaleString("en-US")} USDC transfers ($${facilitatorActivity.totals.usdc.toFixed(2)}) in the same window; ${facilitatorActivity.toKnownSellers.transfers.toLocaleString("en-US")} of them ($${facilitatorActivity.toKnownSellers.usdc.toFixed(2)}) paid a committed seller payTo, so ${facilitatorActivity.outsideSellerSet.transfers.toLocaleString("en-US")} transfers ($${facilitatorActivity.outsideSellerSet.usdc.toFixed(2)}) went to payees outside the seller set and are not in the scan.`,
-);
-if (summary.totals.transfers > 0 && knownSellerTransfers === 0) {
-  publication.push(
-    "None of the mapped settler addresses paid a committed seller payTo in this window, so the split attributes nothing: that is the map/seller-set intersection being empty, not evidence that no facilitator settles USDC.",
-  );
-}
 
 const output = {
   schema: ATTRIBUTION_SCHEMA,
@@ -470,9 +492,9 @@ const output = {
   readOn,
   method: {
     attribution:
-      "A transfer is attributed to a facilitator only when the USDC Transfer's payer-of-record (topic `from`) is one of the sourced settler addresses in data/exclusions/facilitator-addresses.json. The payTo identifies the seller and is not used to infer a facilitator. Every other transfer is `unattributed` and is published as the remainder.",
+      "A transfer is attributed to a facilitator only when its transaction sender (`tx.from`, the EIP-3009 submitter) is one of the sourced settler addresses in data/exclusions/facilitator-addresses.json. The USDC Transfer `from` is the buyer/authoriser, not the facilitator: a transfer whose tx.from equals the Transfer `from` is `self-settled`, and every other transfer whose sender is not on the map is `unattributed`. The payTo identifies the seller and is not used to infer a facilitator.",
     fetch:
-      "One eth_getLogs filter per block chunk over USDC on Base, topics = [Transfer, null, OR-list of the committed seller payTo addresses]. No per-address requests, no paid indexer, no key. Chunks are at most 50,000 blocks; a failed chunk is retried, halved, and then recorded as uncovered with its reason. A second pass fetches the mapped settler addresses' own transfers (topics = [Transfer, OR-list of the 9 settler addresses]) to report what the map could see; that pass is a diagnostic and never widens the seller set.",
+      `One eth_getLogs filter per block chunk over USDC on Base, topics = [Transfer, null, OR-list of the committed seller payTo addresses]. No per-address requests, no paid indexer, no key. Chunks are at most 50,000 blocks; a failed chunk is retried, halved, and then recorded as uncovered with its reason. Every unique transfer transaction hash is then joined to its transaction sender with batched eth_getTransactionByHash (up to ${TX_BATCH_SIZE} per JSON-RPC batch); a hash that cannot be resolved is recorded as unresolved and counted unattributed, never guessed from the buyer.`,
     sellerSet: {
       path: "apps/console/src/lib/payto-watchlist.generated.json",
       note:
@@ -513,8 +535,8 @@ const output = {
   },
   totals: summary.totals,
   split: summary.split,
+  selfSettled: summary.selfSettled,
   unattributed: summary.unattributed,
-  facilitatorActivity,
   coverage: {
     ...summary.coverage,
     sellerSet: "apps/console/src/lib/payto-watchlist.generated.json",
@@ -540,9 +562,11 @@ if (argv.includes("--json")) console.log(JSON.stringify(output, null, 2));
 console.log(`facilitator-attribution: wrote ${OUT}`);
 console.log(`  window ${fromBlock}..${toBlock} (${fromTime} .. ${toTime}), ${window.blocks.toLocaleString("en-US")} blocks`);
 console.log(`  rpc ${stats.endpoint ?? "none"} · ${stats.chunks} chunks · ${stats.failedChunks} failed · ${uncovered.length} uncovered`);
-console.log(`  scanned ${summary.totals.transfers} transfers ($${summary.totals.usdc.toFixed(2)})`);
-for (const row of summary.split) console.log(`  ${row.operator}: ${row.transfers} transfers, $${row.usdc.toFixed(2)}`);
-console.log(`  unattributed: ${summary.unattributed.transfers} transfers, $${summary.unattributed.usdc.toFixed(2)}`);
+console.log(`  tx senders ${senders.size}/${uniqueTransactions.length} resolved · ${unresolvedTransactions.length} unresolved · ${txStats.batches} batches`);
+console.log(`  scanned ${summary.totals.transfers7d} transfers ($${summary.totals.usdc.toFixed(2)})`);
+for (const row of summary.split) console.log(`  ${row.operator}: ${row.transfers7d} transfers, $${row.usdc.toFixed(2)}`);
+console.log(`  self-settled: ${summary.selfSettled.transfers7d} transfers, $${summary.selfSettled.usdc.toFixed(2)}`);
+console.log(`  unattributed: ${summary.unattributed.transfers7d} transfers, $${summary.unattributed.usdc.toFixed(2)}`);
 
-if (summary.totals.transfers === 0) process.exit(10);
+if (summary.totals.transfers7d === 0) process.exit(10);
 process.exit(0);

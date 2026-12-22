@@ -2,7 +2,7 @@
   "schema": "paystage-payee-sweep/v1",
   "sweepDate": "2026-12-06",
   "timeZone": "Pacific/Auckland",
-  "method": "One fetch per priced host at the first path its provider record lists, through #788 fetchRecorded (status, bytes, attempts, outcome) and #790 challenge-reader (x402 v1 and v2, header and body). The payTo address from the challenge is stored per host; the published seller count is distinct payees, and a host with no readable payTo is counted in the no-address line, never as a seller. Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an EVM address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is EVM case-only duplicates plus the zero address, which is no payee.",
+  "method": "One fetch per priced host at the first path its provider record lists, through #788 fetchRecorded (status, bytes, attempts, outcome) and #790 challenge-reader (x402 v1 and v2, header and body). The payTo address from the challenge is stored per host; the published seller count is distinct payees, and a host with no readable payTo is counted in the no-address line, never as a seller. Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is case-only duplicates plus the non-payees: the zero address (EVM 0x000…0000 or Solana 111…111) and the known Solana program/mint IDs, neither of which is a wallet that can receive a payment.",
   "source": {
     "providers": {
       "capturedOn": "2026-12-01",
@@ -24,34 +24,35 @@
   },
   "summary": {
     "hostsSwept": 4723,
-    "hostsWithPayTo": 4112,
-    "distinctPayees": 2909,
-    "distinctPayeeStrings": 2918,
+    "hostsWithPayTo": 4147,
+    "distinctPayees": 2936,
+    "distinctPayeeStrings": 2945,
     "caseOnlyDuplicates": 8,
     "zeroAddressStrings": 1,
+    "programOrMintStrings": 0,
     "rawCloses": true,
-    "noAddress": 611,
+    "noAddress": 576,
     "closes": true,
     "noAddressCause": {
-      "wrong_state": 326,
-      "stale_path": 175,
-      "unreachable": 80,
-      "parse_failure": 27,
+      "wrong_state": 336,
+      "stale_path": 176,
+      "no_answer": 33,
+      "parse_failure": 28,
       "zero_address": 3
     },
     "largestPayee": {
       "address": "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f",
-      "hosts": 356
+      "hosts": 359
     },
     "hostsPerPayee": 1.4,
     "payees": [
       {
         "address": "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f",
-        "hosts": 356
+        "hosts": 359
       },
       {
         "address": "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e",
-        "hosts": 123
+        "hosts": 125
       },
       {
         "address": "0xc22f9caebac37fe72d5142f35f21f6696ea9ef69",
@@ -70,11 +71,11 @@
         "hosts": 70
       },
       {
-        "address": "0xb2070a4a874e7141e551890a3642bf7b24a1a148",
-        "hosts": 68
+        "address": "3nxschczgke6xebdpmndnmct8l3yi6xyn4pd6q5cqrgv",
+        "hosts": 69
       },
       {
-        "address": "3nxschczgke6xebdpmndnmct8l3yi6xyn4pd6q5cqrgv",
+        "address": "0xb2070a4a874e7141e551890a3642bf7b24a1a148",
         "hosts": 68
       },
       {
@@ -134,24 +135,24 @@
         "hosts": 17
       },
       {
+        "address": "0x318a4b4764eb37c3fcbce434713128143815fd57",
+        "hosts": 17
+      },
+      {
+        "address": "gskr5q9tmijqcegupbp2x6smvsg3dnxuw2uxyjxgptk8",
+        "hosts": 17
+      },
+      {
         "address": "0x2daf658b01e257206375798a15832e9f547d65dd",
         "hosts": 16
       },
       {
-        "address": "0x318a4b4764eb37c3fcbce434713128143815fd57",
-        "hosts": 16
-      },
-      {
-        "address": "gskr5q9tmijqcegupbp2x6smvsg3dnxuw2uxyjxgptk8",
-        "hosts": 16
+        "address": "0x0bfd52ea41841d0f1121399167bfe36781d40ebb",
+        "hosts": 15
       },
       {
         "address": "0xa0f3bab8f298766610005f2bccdef6964b40b5e6",
         "hosts": 15
-      },
-      {
-        "address": "0x0bfd52ea41841d0f1121399167bfe36781d40ebb",
-        "hosts": 14
       },
       {
         "address": "0x6f762720b8515b7091e6aa69e8361f7b9909233f",
@@ -159,6 +160,10 @@
       },
       {
         "address": "0xe8797a6bb4693674d78e933e85cb159a0219d03b",
+        "hosts": 14
+      },
+      {
+        "address": "0xf516e2c54c7cdb5b34857fa35278259ff24fc8bf",
         "hosts": 14
       },
       {
@@ -174,23 +179,19 @@
         "hosts": 13
       },
       {
+        "address": "0xb5093b19a6cf2e5135b212074521d1734adad959",
+        "hosts": 13
+      },
+      {
         "address": "0xe4b5827994b7b3cd38f9830d9ecf58b51b77721b",
         "hosts": 13
       },
       {
-        "address": "0xf516e2c54c7cdb5b34857fa35278259ff24fc8bf",
+        "address": "gkbrltjrytuqzjp8acogjunrcmuso392jea4w7e8g7ip",
         "hosts": 13
       },
       {
-        "address": "0xb5093b19a6cf2e5135b212074521d1734adad959",
-        "hosts": 12
-      },
-      {
         "address": "0xffc458db291b4abce020fe3de4f91f2770e537b1",
-        "hosts": 12
-      },
-      {
-        "address": "gkbrltjrytuqzjp8acogjunrcmuso392jea4w7e8g7ip",
         "hosts": 12
       },
       {
@@ -398,6 +399,10 @@
         "hosts": 5
       },
       {
+        "address": "0xa94aaf06ad79bad31e0df25187d376780a8836c6",
+        "hosts": 5
+      },
+      {
         "address": "0xb3e7993ed2fc2c79fff220620240f298bba9bf5b",
         "hosts": 5
       },
@@ -467,10 +472,6 @@
       },
       {
         "address": "0xa40dadc75b69bee8325e8089258235213293f8f4",
-        "hosts": 4
-      },
-      {
-        "address": "0xa94aaf06ad79bad31e0df25187d376780a8836c6",
         "hosts": 4
       },
       {
@@ -770,6 +771,10 @@
         "hosts": 3
       },
       {
+        "address": "urn:x402:agentic-commerce:see-quote",
+        "hosts": 3
+      },
+      {
         "address": "vxbuatfujvaarnzcv38pehxsha9xccxiqghvqubg2yn",
         "hosts": 3
       },
@@ -934,6 +939,10 @@
         "hosts": 2
       },
       {
+        "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+        "hosts": 2
+      },
+      {
         "address": "0x37cfcc8a29e9ff9458902b29e31e42dc7b718674",
         "hosts": 2
       },
@@ -983,6 +992,10 @@
       },
       {
         "address": "0x4890a2c67dde6b16af059eb5dbc1594169910948",
+        "hosts": 2
+      },
+      {
+        "address": "0x4a82f147c8a4339409c9097adc1eedfd56e85bfe",
         "hosts": 2
       },
       {
@@ -1194,6 +1207,10 @@
         "hosts": 2
       },
       {
+        "address": "0x82aa2a23ddc7f8c8831b7902ca649e239a383515",
+        "hosts": 2
+      },
+      {
         "address": "0x847f54ae8ddfd71ed7bc930c1f7a73576fab03a9",
         "hosts": 2
       },
@@ -1215,6 +1232,10 @@
       },
       {
         "address": "0x8a99fef40d17e0bd6d48ce088cc207847d1c0596",
+        "hosts": 2
+      },
+      {
+        "address": "0x8b0ad0ce12ac86822c4d5de442f5e445d14f9183",
         "hosts": 2
       },
       {
@@ -1299,6 +1320,10 @@
       },
       {
         "address": "0xa75cc8545b169f0bef2f29c9ccf86bc686d039e8",
+        "hosts": 2
+      },
+      {
+        "address": "0xa76bfb2f115c41516aa52829a7c41c5ab828406f",
         "hosts": 2
       },
       {
@@ -1610,6 +1635,10 @@
         "hosts": 2
       },
       {
+        "address": "4cf2fdtmdyo9ucrjgkojnbjmvmn2fyjyesimvfrnqcih",
+        "hosts": 2
+      },
+      {
         "address": "4usnd6pcwwcrshxbkjv2bziy5vjjarjovc5zx3g389jm",
         "hosts": 2
       },
@@ -1722,6 +1751,10 @@
         "hosts": 2
       },
       {
+        "address": "bs3oeykvpbzdaln8kuchhatfaifmsp7iluskbcfqyvhl",
+        "hosts": 2
+      },
+      {
         "address": "ccyvs3jbb1jne8xspqqmkbwy3ttkadumqazno52heumj",
         "hosts": 2
       },
@@ -1795,10 +1828,6 @@
       },
       {
         "address": "slj4unegcd1mg6hktklysy5hcw1nj8gpnambzbwpbgk",
-        "hosts": 2
-      },
-      {
-        "address": "urn:x402:agentic-commerce:see-quote",
         "hosts": 2
       },
       {
@@ -2035,6 +2064,10 @@
       },
       {
         "address": "0x06b525eb86790851a5632a01b513bee51ca32189",
+        "hosts": 1
+      },
+      {
+        "address": "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
         "hosts": 1
       },
       {
@@ -2866,6 +2899,10 @@
         "hosts": 1
       },
       {
+        "address": "0x22d957d6b9c1eb43c9d246187d6a86876fb5ff61",
+        "hosts": 1
+      },
+      {
         "address": "0x22db3a9686ee5261e7bf3ed4f91277232e8076e6",
         "hosts": 1
       },
@@ -3386,6 +3423,10 @@
         "hosts": 1
       },
       {
+        "address": "0x32793f68dc2ea26bbc75eb900da120069e8b6d02",
+        "hosts": 1
+      },
+      {
         "address": "0x327da3138533f86a6e31f08a3da8ba62f4d5c2b9",
         "hosts": 1
       },
@@ -3442,6 +3483,10 @@
         "hosts": 1
       },
       {
+        "address": "0x344143199642e87320785823c20c2df107d17534",
+        "hosts": 1
+      },
+      {
         "address": "0x348df429bd49a7506128c74ce1124a81b4b7dc9d",
         "hosts": 1
       },
@@ -3483,10 +3528,6 @@
       },
       {
         "address": "0x3551fa4aed76271e7677da31e677f7d650040ebf",
-        "hosts": 1
-      },
-      {
-        "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
         "hosts": 1
       },
       {
@@ -4179,10 +4220,6 @@
       },
       {
         "address": "0x4a7a972f84e2a64b3b9b64ac1383df5c413c0e59",
-        "hosts": 1
-      },
-      {
-        "address": "0x4a82f147c8a4339409c9097adc1eedfd56e85bfe",
         "hosts": 1
       },
       {
@@ -5694,6 +5731,10 @@
         "hosts": 1
       },
       {
+        "address": "0x7b53524d5c5d29efb8c1d128c56f62fe38cd9476",
+        "hosts": 1
+      },
+      {
         "address": "0x7b8bf45ac6acba6d4cfb626b57d3f5ff3c9c89f7",
         "hosts": 1
       },
@@ -5707,6 +5748,10 @@
       },
       {
         "address": "0x7bb40af451f7e6fcb7c844a0ac9e709b92854f5f",
+        "hosts": 1
+      },
+      {
+        "address": "0x7bb50fb9141a619961f1c29c4e0b539d60f29d20",
         "hosts": 1
       },
       {
@@ -5955,10 +6000,6 @@
       },
       {
         "address": "0x829b8d856d2657d8896ba61dc86f89096cd47ee3",
-        "hosts": 1
-      },
-      {
-        "address": "0x82aa2a23ddc7f8c8831b7902ca649e239a383515",
         "hosts": 1
       },
       {
@@ -6211,10 +6252,6 @@
       },
       {
         "address": "0x8afbd522f8a16bea184b41c593b8925a66830bc6",
-        "hosts": 1
-      },
-      {
-        "address": "0x8b0ad0ce12ac86822c4d5de442f5e445d14f9183",
         "hosts": 1
       },
       {
@@ -6574,6 +6611,10 @@
         "hosts": 1
       },
       {
+        "address": "0x96536a15eb789ac4cb6d9eafcb02f7f2476d1796",
+        "hosts": 1
+      },
+      {
         "address": "0x966f7dd98bebc2d90a5e0f6e11c59e229435ed06",
         "hosts": 1
       },
@@ -6650,6 +6691,10 @@
         "hosts": 1
       },
       {
+        "address": "0x995c0abdcd2ad76548e5f7deb54d32549b2b781f",
+        "hosts": 1
+      },
+      {
         "address": "0x995ffef6c39234f0bbc95cf0e84fe1b6e6e2d8e0",
         "hosts": 1
       },
@@ -6706,11 +6751,19 @@
         "hosts": 1
       },
       {
+        "address": "0x9b3380770de0c0c5fa93174e4c6a2a5a55da7bab",
+        "hosts": 1
+      },
+      {
         "address": "0x9b442c40daac631f74de4094f2998e4ac016098a",
         "hosts": 1
       },
       {
         "address": "0x9b527bc9d84b3bb7fdcf5c75c43ae6ea51286a24",
+        "hosts": 1
+      },
+      {
+        "address": "0x9b9fdec2b6fa159d497ec5ea1d4ca474692de5f3",
         "hosts": 1
       },
       {
@@ -6978,6 +7031,10 @@
         "hosts": 1
       },
       {
+        "address": "0xa2a26b90c540ec87b04507f03a5acf712732d4b4",
+        "hosts": 1
+      },
+      {
         "address": "0xa2ad8183209e5d2f7f0d8f995f5601a0bb5100c7",
         "hosts": 1
       },
@@ -7087,10 +7144,6 @@
       },
       {
         "address": "0xa76a0e93c5af3fd43521300b0a58ef5f70fc44f6",
-        "hosts": 1
-      },
-      {
-        "address": "0xa76bfb2f115c41516aa52829a7c41c5ab828406f",
         "hosts": 1
       },
       {
@@ -7239,6 +7292,10 @@
       },
       {
         "address": "0xab67d7615d3f6786b0d929f44fd583f2ed1d1b3a",
+        "hosts": 1
+      },
+      {
+        "address": "0xaba4b06f3eddff5731d72b374e39e22291e68cb7",
         "hosts": 1
       },
       {
@@ -7482,6 +7539,10 @@
         "hosts": 1
       },
       {
+        "address": "0xb3f32bdfe8d07825bc0d7387295ab1d7559ba69d",
+        "hosts": 1
+      },
+      {
         "address": "0xb3f534765b75fa388e2d4ee5d6ad0210742eade9",
         "hosts": 1
       },
@@ -7679,6 +7740,10 @@
       },
       {
         "address": "0xb8b34bb10fabf2e4b2c2cd19fae916da161c8445",
+        "hosts": 1
+      },
+      {
+        "address": "0xb8c578e039aa2c44dd3dec48e6875ba5763cd67f",
         "hosts": 1
       },
       {
@@ -8206,6 +8271,10 @@
         "hosts": 1
       },
       {
+        "address": "0xc7e77cf4bd5f7f1307d5846b1dbfcf0812fc0a46",
+        "hosts": 1
+      },
+      {
         "address": "0xc8530b9aa3b6ae15409c6dcc37887afb66a36b39",
         "hosts": 1
       },
@@ -8231,6 +8300,10 @@
       },
       {
         "address": "0xc94f5f33ae446a50ce31157db81253bfddfe2af6",
+        "hosts": 1
+      },
+      {
+        "address": "0xc9b70d8d342609437bc87ec3c877911a306d3e6a",
         "hosts": 1
       },
       {
@@ -8467,6 +8540,10 @@
       },
       {
         "address": "0xd0cb67af1adbf8982ed1cd085cd4b845704609ce",
+        "hosts": 1
+      },
+      {
+        "address": "0xd0f35f869622382255bd097743a798428136dd35",
         "hosts": 1
       },
       {
@@ -9130,6 +9207,10 @@
         "hosts": 1
       },
       {
+        "address": "0xe69507f3e6f57a63e90a638e59c47d1b48dc3229",
+        "hosts": 1
+      },
+      {
         "address": "0xe6addc0f6a97d1eb3af5c67e3b5b66450386f097",
         "hosts": 1
       },
@@ -9634,6 +9715,10 @@
         "hosts": 1
       },
       {
+        "address": "0xf5f4eed897be89e9daf53e417a7af9aabef04b48",
+        "hosts": 1
+      },
+      {
         "address": "0xf61f957d9ac432309219549b1ae79ae8b7c71ff5",
         "hosts": 1
       },
@@ -9807,6 +9892,10 @@
       },
       {
         "address": "0xfb5625d44be488414606773244f0de35410b2f39",
+        "hosts": 1
+      },
+      {
+        "address": "0xfb8915074cc941f5ab95e6001c45287b8eec4427",
         "hosts": 1
       },
       {
@@ -10270,6 +10359,10 @@
         "hosts": 1
       },
       {
+        "address": "5hgarauhagfynzwnbqlkkcq4lfr4ucxkze7bjup6ew2n",
+        "hosts": 1
+      },
+      {
         "address": "5hqrycktne5z9uc8o29kdnd2gn9yree6zthz7qy5hrky",
         "hosts": 1
       },
@@ -10546,6 +10639,10 @@
         "hosts": 1
       },
       {
+        "address": "8mdycjfwsd8kxl8n2kszeu9ryuo1eujalkq8ezrk9i3m",
+        "hosts": 1
+      },
+      {
         "address": "8pzuaalsf986v7fjzufxisi2x8tbbua43vgyvertbbkr",
         "hosts": 1
       },
@@ -10667,6 +10764,10 @@
       },
       {
         "address": "9qcypu7sljnwgcbhyy76eqvtjsrddxis9nn1sjd8cyjo",
+        "hosts": 1
+      },
+      {
+        "address": "9qjdjm5dbuzfxx43nmkd4u9tozyczthahkrenyknvg3q",
         "hosts": 1
       },
       {
@@ -10834,10 +10935,6 @@
         "hosts": 1
       },
       {
-        "address": "bs3oeykvpbzdaln8kuchhatfaifmsp7iluskbcfqyvhl",
-        "hosts": 1
-      },
-      {
         "address": "bth9cibjqgiljxm2a6cdn6urkdaefdcqlrnndkusd4k",
         "hosts": 1
       },
@@ -10863,6 +10960,10 @@
       },
       {
         "address": "bykpyxzibhmquvjcamrkfe1fwnkukczr4tn8s4dvuean",
+        "hosts": 1
+      },
+      {
+        "address": "bzestczgv5f9tfbshvfb79j8cx2wvxjpttcdlve5m393",
         "hosts": 1
       },
       {
@@ -11330,6 +11431,10 @@
         "hosts": 1
       },
       {
+        "address": "gqcen5plcweo7qaiy3rddsiupiygygmfbaixntnqhqvd",
+        "hosts": 1
+      },
+      {
         "address": "gr7lmhzk55swsksndgnypk5mcqk8frfmnk2dsl3ahqf",
         "hosts": 1
       },
@@ -11503,6 +11608,10 @@
       },
       {
         "address": "lgddvlf824nrugjvccz85fu7zc83vdymxjwdgfnvhmq",
+        "hosts": 1
+      },
+      {
+        "address": "lyiviusn3fafic2nun6uyu2vn764u6ytcptix2o6ewyyu5whajhymvtzm4",
         "hosts": 1
       },
       {
@@ -11681,7 +11790,9 @@
         "address": "znarur7mp9viampnvzcmnuz4xqpohcelg2setyhchee",
         "hosts": 1
       }
-    ]
+    ],
+    "noAnswerOn": "2026-12-16",
+    "noAnswerLabel": "no answer on 2026-12-16"
   },
   "rows": [
     {
@@ -12780,23 +12891,53 @@
       "path": "/trust",
       "method": "GET",
       "priceUsd": 0.002,
-      "readAt": "2026-12-05T22:11:49.836Z",
+      "readAt": "2026-12-15T23:57:24.307Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 725,
+      "elapsedMs": 622,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+      "errorAddress": null,
+      "cause": {
+        "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+          "address": null,
+          "causes": [
+            {
+              "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (UNABLE_TO_VERIFY_LEAF_SIGNATURE)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "49112-hjhjtioxvirqvcvo.splox.app",
@@ -12804,23 +12945,53 @@
       "path": "/dns",
       "method": "GET",
       "priceUsd": 0.0005,
-      "readAt": "2026-12-05T22:11:49.851Z",
+      "readAt": "2026-12-15T23:57:24.363Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 711,
+      "elapsedMs": 573,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+      "errorAddress": null,
+      "cause": {
+        "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+          "address": null,
+          "causes": [
+            {
+              "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (UNABLE_TO_VERIFY_LEAF_SIGNATURE)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "4yearcycle.com",
@@ -18834,23 +19005,53 @@
       "path": "/v1/sol/creator/:wallet",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:12:03.617Z",
+      "readAt": "2026-12-15T23:57:24.364Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 2671,
+      "elapsedMs": 10492,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "fetch_failure",
+      "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_CONNECT_TIMEOUT",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_CONNECT_TIMEOUT",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (UND_ERR_CONNECT_TIMEOUT)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "agents.chain.link",
@@ -19716,23 +19917,38 @@
       "path": "/api/v1/agentvet/watch",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:12:07.128Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6000,
+      "readAt": "2026-12-15T23:57:24.366Z",
+      "readOn": "2026-12-16",
+      "status": 502,
+      "bytes": 877,
+      "elapsedMs": 409,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "HTTP 502 after 1 attempt(s)",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 502 with 877 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "agentwholesale.vercel.app",
@@ -22980,23 +23196,38 @@
       "path": "/v1/batch",
       "method": "POST",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:12:16.380Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6004,
+      "readAt": "2026-12-15T23:57:24.368Z",
+      "readOn": "2026-12-16",
+      "status": 400,
+      "bytes": 92,
+      "elapsedMs": 188,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "empty parse of a 92-byte HTTP 400 body",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
-      "challengeSource": null,
+      "challengeSource": "body",
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 400 with 92 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.agentline.cloud",
@@ -23108,23 +23339,42 @@
       "path": "/v1/changes",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:12:16.720Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:24.370Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2937,
+      "elapsedMs": 8254,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x7bb50fb9141a619961f1c29c4e0b539d60f29d20"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x7bb50fb9141a619961f1c29c4e0b539d60f29d20",
+      "payToAll": [
+        "0x7BB50FB9141A619961f1c29C4e0b539d60f29D20"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.agents-trust.com",
@@ -23248,23 +23498,42 @@
       "path": "/v1/authority/payment/match",
       "method": "POST",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:12:16.912Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:24.372Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 8814,
+      "elapsedMs": 4006,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x8b0ad0ce12ac86822c4d5de442f5e445d14f9183"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x8b0ad0ce12ac86822c4d5de442f5e445d14f9183",
+      "payToAll": [
+        "0x8b0ad0CE12Ac86822c4d5dE442F5e445d14F9183"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.agentweather.io",
@@ -23368,23 +23637,53 @@
       "path": "/mint",
       "method": "GET",
       "priceUsd": 10,
-      "readAt": "2026-12-05T22:12:17.019Z",
+      "readAt": "2026-12-15T23:57:24.373Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 2097,
+      "elapsedMs": 19,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.aidress.ai",
@@ -23618,23 +23917,53 @@
       "path": "/v1/ai/retirements",
       "method": "GET",
       "priceUsd": 0.005,
-      "readAt": "2026-12-05T22:12:18.101Z",
+      "readAt": "2026-12-15T23:57:24.392Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1775,
+      "elapsedMs": 8,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.aotrust.link",
@@ -26582,23 +26911,42 @@
       "path": "/metrics/buy-sell-volume-imbalance",
       "method": "GET",
       "priceUsd": 0.05,
-      "readAt": "2026-12-05T22:12:30.583Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:24.401Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2,
+      "elapsedMs": 3723,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xc9b70d8d342609437bc87ec3c877911a306d3e6a"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xc9b70d8d342609437bc87ec3c877911a306d3e6a",
+      "payToAll": [
+        "0xc9b70D8d342609437bc87Ec3C877911a306d3e6A"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.duoleads.com",
@@ -26918,23 +27266,38 @@
       "path": "/v1/south-asia/forex",
       "method": "POST",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:12:32.504Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:24.556Z",
+      "readOn": "2026-12-16",
+      "status": 200,
+      "bytes": 3086,
+      "elapsedMs": 860,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "empty parse of a 3086-byte HTTP 200 body",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
-      "challengeSource": null,
+      "challengeSource": "body",
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 200 with 3086 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.extendivo.com",
@@ -28538,23 +28901,53 @@
       "path": "/v1/tools/page-read",
       "method": "GET",
       "priceUsd": 0.002,
-      "readAt": "2026-12-05T22:12:39.885Z",
+      "readAt": "2026-12-15T23:57:24.775Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 2099,
+      "elapsedMs": 596,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+      "errorAddress": null,
+      "cause": {
+        "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+          "address": null,
+          "causes": [
+            {
+              "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.hypercli.com",
@@ -29632,23 +30025,53 @@
       "path": "/v1/payments/verify",
       "method": "POST",
       "priceUsd": 0.005,
-      "readAt": "2026-12-05T22:12:44.333Z",
+      "readAt": "2026-12-15T23:57:24.937Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6000,
+      "elapsedMs": 10420,
       "attempt": 1,
       "attempts": 1,
       "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_CONNECT_TIMEOUT",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_CONNECT_TIMEOUT",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (UND_ERR_CONNECT_TIMEOUT)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.l50automation.com",
@@ -31418,23 +31841,53 @@
       "path": "/agents/v1/payments/usdc-balance",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:12:50.277Z",
+      "readAt": "2026-12-15T23:57:24.939Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 2525,
+      "elapsedMs": 597,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ERR_TLS_CERT_ALTNAME_INVALID",
+      "errorAddress": null,
+      "cause": {
+        "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+          "address": null,
+          "causes": [
+            {
+              "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ERR_TLS_CERT_ALTNAME_INVALID)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.nuasense.com",
@@ -32598,23 +33051,44 @@
       "path": "/exchanges",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:12:54.128Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:25.372Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2891,
+      "elapsedMs": 940,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x995c0abdcd2ad76548e5f7deb54d32549b2b781f",
+        "urn:x402:agentic-commerce:see-quote"
+      ],
+      "payeeCount": 2,
+      "payTo": "0x995c0abdcd2ad76548e5f7deb54d32549b2b781f",
+      "payToAll": [
+        "0x995c0abdcd2ad76548e5f7deb54d32549b2b781f",
+        "urn:x402:agentic-commerce:see-quote"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.premiumpin.com",
@@ -33480,23 +33954,53 @@
       "path": "/mint",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:12:58.557Z",
+      "readAt": "2026-12-15T23:57:25.416Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1895,
+      "elapsedMs": 8,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.reviewsdataapi.com",
@@ -35350,23 +35854,53 @@
       "path": "/owner/:address",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:07.210Z",
+      "readAt": "2026-12-15T23:57:25.425Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 2006,
+      "elapsedMs": 8,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.thetruthpal.com",
@@ -35690,23 +36224,42 @@
       "path": "/v1/markets",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:08.443Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:25.433Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2,
+      "elapsedMs": 988,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xd0f35f869622382255bd097743a798428136dd35"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xd0f35f869622382255bd097743a798428136dd35",
+      "payToAll": [
+        "0xD0F35f869622382255BD097743A798428136dd35"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "api.tradingzones.app",
@@ -39408,23 +39961,53 @@
       "path": "/v1/papers/search",
       "method": "POST",
       "priceUsd": 0.04,
-      "readAt": "2026-12-05T22:13:23.000Z",
+      "readAt": "2026-12-15T23:57:25.538Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 627,
+      "elapsedMs": 79,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "UND_ERR_HEADERS_OVERFLOW",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_HEADERS_OVERFLOW",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_HEADERS_OVERFLOW",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_HEADERS_OVERFLOW",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_HEADERS_OVERFLOW",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (UND_ERR_HEADERS_OVERFLOW)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "ascii-x402-production.up.railway.app",
@@ -41950,23 +42533,38 @@
       "path": "/api/v1/basketlatest",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:30.743Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:25.617Z",
+      "readOn": "2026-12-16",
+      "status": 502,
+      "bytes": 880,
+      "elapsedMs": 374,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "HTTP 502 after 1 attempt(s)",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 502 with 880 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "batcave-x402-gateway.darriel9.workers.dev",
@@ -43492,23 +44090,38 @@
       "path": "/api/v1/botcheck/classify",
       "method": "POST",
       "priceUsd": 0.002,
-      "readAt": "2026-12-05T22:13:33.966Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:25.992Z",
+      "readOn": "2026-12-16",
+      "status": 502,
+      "bytes": 877,
+      "elapsedMs": 977,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "HTTP 502 after 1 attempt(s)",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 502 with 877 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "botlightdistrict.com",
@@ -44624,23 +45237,38 @@
       "path": "/functions/v1/sagent",
       "method": "GET",
       "priceUsd": 0.02,
-      "readAt": "2026-12-05T22:13:37.292Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:26.313Z",
+      "readOn": "2026-12-16",
+      "status": 200,
+      "bytes": 8222,
+      "elapsedMs": 3408,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "empty parse of a 8222-byte HTTP 200 body",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
-      "challengeSource": null,
+      "challengeSource": "body",
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 200 with 8222 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "bucks-check.vercel.app",
@@ -49710,23 +50338,38 @@
       "path": "/v1/dns/lookup",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:49.063Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:26.422Z",
+      "readOn": "2026-12-16",
+      "status": 405,
+      "bytes": 31,
+      "elapsedMs": 868,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "empty parse of a 31-byte HTTP 405 body",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
-      "challengeSource": null,
+      "challengeSource": "body",
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 405 with 31 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "cloud.trycorpus.ai",
@@ -49762,23 +50405,53 @@
       "path": "/v1/data/proof",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:49.155Z",
+      "readAt": "2026-12-15T23:57:26.970Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6004,
+      "elapsedMs": 507,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
+      "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+      "errorAddress": null,
+      "cause": {
+        "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+          "address": null,
+          "causes": [
+            {
+              "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "cloudprice.genexxis.com",
@@ -49786,23 +50459,53 @@
       "path": "/compute",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:49.389Z",
+      "readAt": "2026-12-15T23:57:27.290Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6003,
+      "elapsedMs": 9,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
+      "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "club.enochxii.com",
@@ -49810,23 +50513,42 @@
       "path": "/buy/demon-face",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:49.421Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6005,
+      "readAt": "2026-12-15T23:57:27.299Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 3138,
+      "elapsedMs": 1459,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xa76bfb2f115c41516aa52829a7c41c5ab828406f"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xa76bfb2f115c41516aa52829a7c41c5ab828406f",
+      "payToAll": [
+        "0xA76bfb2f115c41516Aa52829A7C41c5aB828406f"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "cms.halowerk.com",
@@ -49834,23 +50556,42 @@
       "path": "/v1/cms-cache-policy-audit",
       "method": "POST",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:49.519Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:27.478Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 6679,
+      "elapsedMs": 862,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e",
+      "payToAll": [
+        "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "cn-data-x402.cn-data-x402-worker.workers.dev",
@@ -49858,23 +50599,42 @@
       "path": "/cn/fx",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:49.615Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:28.125Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 1565,
+      "elapsedMs": 1005,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xe69507f3e6f57a63e90a638e59c47d1b48dc3229"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xe69507f3e6f57a63e90a638e59c47d1b48dc3229",
+      "payToAll": [
+        "0xE69507F3e6F57A63e90a638E59C47d1b48dc3229"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "cn-holiday-x402.linholiday.workers.dev",
@@ -49882,23 +50642,42 @@
       "path": "/holidays",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:49.643Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:28.341Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 1528,
+      "elapsedMs": 772,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xa94aaf06ad79bad31e0df25187d376780a8836c6"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xa94aaf06ad79bad31e0df25187d376780a8836c6",
+      "payToAll": [
+        "0xA94AaF06ad79baD31E0DF25187d376780a8836c6"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "code-toll-production.up.railway.app",
@@ -49906,23 +50685,44 @@
       "path": "/diagnose",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:49.676Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:28.378Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 1586,
+      "elapsedMs": 799,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xb5093b19a6cf2e5135b212074521d1734adad959",
+        "gkbrltjrytuqzjp8acogjunrcmuso392jea4w7e8g7ip"
+      ],
+      "payeeCount": 2,
+      "payTo": "0xb5093b19a6cf2e5135b212074521d1734adad959",
+      "payToAll": [
+        "0xb5093b19A6cf2e5135B212074521d1734ADad959",
+        "GKbRLTJrYTUQzJp8AcoGjunRCMuSo392jea4W7e8G7iP"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "code.halowerk.com",
@@ -49930,23 +50730,42 @@
       "path": "/v1/sql-statement-policy-review",
       "method": "POST",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:50.043Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:28.760Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 4284,
+      "elapsedMs": 856,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e",
+      "payToAll": [
+        "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "code.mamenesia.com",
@@ -49954,23 +50773,42 @@
       "path": "/service/tip-jar",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:50.044Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:29.113Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 1436,
+      "elapsedMs": 683,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xc7e77cf4bd5f7f1307d5846b1dbfcf0812fc0a46"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xc7e77cf4bd5f7f1307d5846b1dbfcf0812fc0a46",
+      "payToAll": [
+        "0xc7e77CF4Bd5F7f1307d5846b1dbFcf0812FC0A46"
+      ],
+      "acceptCount": 4,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "codeberg.kopachelli.workers.dev",
@@ -49978,23 +50816,42 @@
       "path": "/v1/repos/:owner/:repo",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:50.082Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6003,
+      "readAt": "2026-12-15T23:57:29.130Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 28,
+      "elapsedMs": 310,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f",
+      "payToAll": [
+        "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f"
+      ],
+      "acceptCount": 4,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "codeforces.kopachelli.workers.dev",
@@ -50002,23 +50859,42 @@
       "path": "/v1/contests",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:50.105Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6005,
+      "readAt": "2026-12-15T23:57:29.177Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 28,
+      "elapsedMs": 375,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f",
+      "payToAll": [
+        "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f"
+      ],
+      "acceptCount": 4,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "codenut.ai",
@@ -50026,23 +50902,38 @@
       "path": "/api/x402/credit-drop/xs",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:50.317Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6000,
+      "readAt": "2026-12-15T23:57:29.441Z",
+      "readOn": "2026-12-16",
+      "status": 307,
+      "bytes": 80,
+      "elapsedMs": 138,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "empty parse of a 80-byte HTTP 307 body",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
-      "challengeSource": null,
+      "challengeSource": "body",
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 307 with 80 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "codepulse-api.hahavoid0.workers.dev",
@@ -50050,23 +50941,44 @@
       "path": "/mailbox/messages",
       "method": "POST",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:50.347Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:29.553Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2,
+      "elapsedMs": 480,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x4a82f147c8a4339409c9097adc1eedfd56e85bfe",
+        "bs3oeykvpbzdaln8kuchhatfaifmsp7iluskbcfqyvhl"
+      ],
+      "payeeCount": 2,
+      "payTo": "0x4a82f147c8a4339409c9097adc1eedfd56e85bfe",
+      "payToAll": [
+        "0x4a82F147c8A4339409C9097Adc1EedFd56E85bFE",
+        "Bs3oEYkvpbzdaLN8KuCHHATfaifmSp7iLUsKBCFQyvhL"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "codepulse.waltsoft.net",
@@ -50074,23 +50986,44 @@
       "path": "/v1/scan",
       "method": "GET",
       "priceUsd": 0.005,
-      "readAt": "2026-12-05T22:13:50.367Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6000,
+      "readAt": "2026-12-15T23:57:29.579Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 1935,
+      "elapsedMs": 831,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x318a4b4764eb37c3fcbce434713128143815fd57",
+        "gskr5q9tmijqcegupbp2x6smvsg3dnxuw2uxyjxgptk8"
+      ],
+      "payeeCount": 2,
+      "payTo": "0x318a4b4764eb37c3fcbce434713128143815fd57",
+      "payToAll": [
+        "0x318A4B4764eb37c3FCBcE434713128143815FD57",
+        "GsKr5q9TmiJQcEgUpBp2X6SmvSg3dnXuw2uxYJxgPTk8"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "codex-locale-json-audit.netlify.app",
@@ -50098,23 +51031,42 @@
       "path": "/audit",
       "method": "POST",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:50.421Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:29.617Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 28,
+      "elapsedMs": 524,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x96536a15eb789ac4cb6d9eafcb02f7f2476d1796"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x96536a15eb789ac4cb6d9eafcb02f7f2476d1796",
+      "payToAll": [
+        "0x96536A15Eb789aC4CB6D9EafCb02F7F2476d1796"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "cohesive-attentive-cuddly.ngrok-free.dev",
@@ -50122,23 +51074,42 @@
       "path": "/snapshot",
       "method": "GET",
       "priceUsd": 0.05,
-      "readAt": "2026-12-05T22:13:50.565Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:29.721Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 28,
+      "elapsedMs": 425,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "bzestczgv5f9tfbshvfb79j8cx2wvxjpttcdlve5m393"
+      ],
+      "payeeCount": 1,
+      "payTo": "bzestczgv5f9tfbshvfb79j8cx2wvxjpttcdlve5m393",
+      "payToAll": [
+        "BZEstCZgv5f9tfbsHVfB79j8cx2WVxJpttcdLVe5m393"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "coil.trade",
@@ -50146,23 +51117,46 @@
       "path": "/api/crypto/gate",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:50.567Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:29.797Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 10622,
+      "elapsedMs": 749,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x7b53524d5c5d29efb8c1d128c56f62fe38cd9476",
+        "5hgarauhagfynzwnbqlkkcq4lfr4ucxkze7bjup6ew2n",
+        "lyiviusn3fafic2nun6uyu2vn764u6ytcptix2o6ewyyu5whajhymvtzm4"
+      ],
+      "payeeCount": 3,
+      "payTo": "0x7b53524d5c5d29efb8c1d128c56f62fe38cd9476",
+      "payToAll": [
+        "0x7B53524d5c5D29EfB8C1d128C56F62FE38Cd9476",
+        "LYIVIUSN3FAFIC2NUN6UYU2VN764U6YTCPTIX2O6EWYYU5WHAJHYMVTZM4",
+        "5HGarauHaGFynzwNBqLkKcQ4LFR4UCXKZE7bJuP6Ew2N"
+      ],
+      "acceptCount": 5,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "coinbase-exchange.kopachelli.workers.dev",
@@ -50170,23 +51164,42 @@
       "path": "/v1/products",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:50.572Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:30.034Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 28,
+      "elapsedMs": 458,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f",
+      "payToAll": [
+        "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f"
+      ],
+      "acceptCount": 4,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "coinbucha.com",
@@ -50194,23 +51207,42 @@
       "path": "/api/paid/calendar",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:13:50.593Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:30.141Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2,
+      "elapsedMs": 396,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x82aa2a23ddc7f8c8831b7902ca649e239a383515"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x82aa2a23ddc7f8c8831b7902ca649e239a383515",
+      "payToAll": [
+        "0x82aA2A23ddc7F8C8831B7902ca649E239A383515"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "coinflip402.vercel.app",
@@ -50218,23 +51250,42 @@
       "path": "/api/coinflip",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:50.718Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:30.147Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2,
+      "elapsedMs": 393,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xb8c578e039aa2c44dd3dec48e6875ba5763cd67f"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xb8c578e039aa2c44dd3dec48e6875ba5763cd67f",
+      "payToAll": [
+        "0xb8c578e039Aa2c44dd3dEc48E6875ba5763CD67f"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "coingecko.use.x402atlas.com",
@@ -50242,23 +51293,44 @@
       "path": "/coin",
       "method": "GET",
       "priceUsd": 0.005,
-      "readAt": "2026-12-05T22:13:50.780Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 5999,
+      "readAt": "2026-12-15T23:57:30.411Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2025,
+      "elapsedMs": 661,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x32793f68dc2ea26bbc75eb900da120069e8b6d02",
+        "3nxschczgke6xebdpmndnmct8l3yi6xyn4pd6q5cqrgv"
+      ],
+      "payeeCount": 2,
+      "payTo": "0x32793f68dc2ea26bbc75eb900da120069e8b6d02",
+      "payToAll": [
+        "0x32793F68dC2EA26BBC75eB900DA120069e8B6d02",
+        "3nXsChcZGke6xebDPmndNMCt8L3yi6xyN4Pd6q5cQrgv"
+      ],
+      "acceptCount": 4,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "coinlight-app.vercel.app",
@@ -50266,23 +51338,38 @@
       "path": "/p/address-validate",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:13:50.906Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6003,
+      "readAt": "2026-12-15T23:57:30.492Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 57,
+      "elapsedMs": 381,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "empty parse of a 57-byte HTTP 402 body",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "parse_failure",
       "x402Version": null,
-      "challengeSource": null,
+      "challengeSource": "body",
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered 402 without a readable accepts[] block (57 bytes)",
+      "noAddressCause": "parse_failure",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "coinofut-compute.fly.dev",
@@ -50290,23 +51377,42 @@
       "path": "/x402/compute/reading",
       "method": "POST",
       "priceUsd": 0.02,
-      "readAt": "2026-12-05T22:13:51.301Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:30.538Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 142,
+      "elapsedMs": 888,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x9b9fdec2b6fa159d497ec5ea1d4ca474692de5f3"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x9b9fdec2b6fa159d497ec5ea1d4ca474692de5f3",
+      "payToAll": [
+        "0x9b9FDeC2b6FA159D497eC5eA1d4ca474692De5f3"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "coinop-one.vercel.app",
@@ -54064,23 +55170,53 @@
       "path": "/",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:14:05.401Z",
+      "readAt": "2026-12-15T23:57:30.540Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1081,
+      "elapsedMs": 48,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "dailymed.kopachelli.workers.dev",
@@ -55380,23 +56516,44 @@
       "path": "/api",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:14:09.580Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6000,
+      "readAt": "2026-12-15T23:57:30.547Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 3426,
+      "elapsedMs": 9744,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x0bfd52ea41841d0f1121399167bfe36781d40ebb",
+        "0xf516e2c54c7cdb5b34857fa35278259ff24fc8bf"
+      ],
+      "payeeCount": 2,
+      "payTo": "0x0bfd52ea41841d0f1121399167bfe36781d40ebb",
+      "payToAll": [
+        "0x0Bfd52Ea41841D0F1121399167bfE36781d40ebB",
+        "0xF516E2C54C7cDb5b34857fa35278259ff24fC8bF"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "deadchannel.vercel.app",
@@ -55614,23 +56771,53 @@
       "path": "/v1/x402/prebuy/:mint",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:14:10.660Z",
+      "readAt": "2026-12-15T23:57:30.588Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 878,
+      "elapsedMs": 22,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE",
+      "errorAddress": null,
+      "cause": {
+        "code": "ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE",
+          "address": null,
+          "causes": [
+            {
+              "code": "ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "deepgram.x402.paysponge.com",
@@ -56222,23 +57409,53 @@
       "path": "/listings/:id",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:14:11.887Z",
+      "readAt": "2026-12-15T23:57:30.610Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1224,
+      "elapsedMs": 8,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "denk.halowerk.com",
@@ -63372,23 +64589,53 @@
       "path": "/api/quote",
       "method": "POST",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:14:26.573Z",
+      "readAt": "2026-12-15T23:57:30.618Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6001,
+      "elapsedMs": 10234,
       "attempt": 1,
       "attempts": 1,
       "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_CONNECT_TIMEOUT",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_CONNECT_TIMEOUT",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (UND_ERR_CONNECT_TIMEOUT)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "feedvault.kopachelli.workers.dev",
@@ -65786,23 +67033,53 @@
       "path": "/skills/metadata-audit",
       "method": "POST",
       "priceUsd": 0.05,
-      "readAt": "2026-12-05T22:14:32.220Z",
+      "readAt": "2026-12-15T23:57:30.873Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6006,
+      "elapsedMs": 10478,
       "attempt": 1,
       "attempts": 1,
       "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_CONNECT_TIMEOUT",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_CONNECT_TIMEOUT",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (UND_ERR_CONNECT_TIMEOUT)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "fronterasignal.com",
@@ -66990,23 +68267,44 @@
       "path": "/functions/v1/tokenguard/v1/verdict",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:14:36.086Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6006,
+      "readAt": "2026-12-15T23:57:31.072Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2,
+      "elapsedMs": 3224,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xaba4b06f3eddff5731d72b374e39e22291e68cb7",
+        "9qjdjm5dbuzfxx43nmkd4u9tozyczthahkrenyknvg3q"
+      ],
+      "payeeCount": 2,
+      "payTo": "0xaba4b06f3eddff5731d72b374e39e22291e68cb7",
+      "payToAll": [
+        "9QJDjm5dBuZFXx43nMKD4u9tozYCZThAHKreNYkNvG3q",
+        "0xaBa4b06f3EDdFF5731d72B374E39E22291E68CB7"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "gecko-toll-production.up.railway.app",
@@ -68172,23 +69470,53 @@
       "path": "/v1/hire",
       "method": "POST",
       "priceUsd": 2,
-      "readAt": "2026-12-05T22:14:39.849Z",
+      "readAt": "2026-12-15T23:57:31.426Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1048,
+      "elapsedMs": 623,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "UND_ERR_HEADERS_OVERFLOW",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_HEADERS_OVERFLOW",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_HEADERS_OVERFLOW",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_HEADERS_OVERFLOW",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_HEADERS_OVERFLOW",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (UND_ERR_HEADERS_OVERFLOW)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "gogeta2-u35175.vm.elestio.app",
@@ -70788,23 +72116,53 @@
       "path": "/api/v1/x402/resolve-horse",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:14:44.570Z",
+      "readAt": "2026-12-15T23:57:32.049Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1176,
+      "elapsedMs": 265,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ERR_TLS_CERT_ALTNAME_INVALID",
+      "errorAddress": null,
+      "cause": {
+        "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+          "address": null,
+          "causes": [
+            {
+              "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ERR_TLS_CERT_ALTNAME_INVALID)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "hosaka-agents.vercel.app",
@@ -78320,23 +79678,53 @@
       "path": "/v1/docs/lookup",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:15:00.040Z",
+      "readAt": "2026-12-15T23:57:32.314Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6001,
+      "elapsedMs": 15003,
       "attempt": 1,
       "attempts": 1,
       "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": 20,
+      "errorAddress": null,
+      "cause": {
+        "code": 20,
+        "address": null
+      },
+      "causes": [
+        {
+          "code": 20,
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": 20,
+          "address": null,
+          "causes": [
+            {
+              "code": 20,
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (20)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "llmexpert.io",
@@ -80766,23 +82154,38 @@
       "path": "/v1/backtest",
       "method": "GET",
       "priceUsd": 0.25,
-      "readAt": "2026-12-05T22:15:05.015Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 3970,
+      "readAt": "2026-12-15T23:57:32.626Z",
+      "readOn": "2026-12-16",
+      "status": 404,
+      "bytes": 146,
+      "elapsedMs": 869,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "fetch_failure",
-      "challengeClass": "unreachable",
+      "outcome": "not_found",
+      "error": "HTTP 404 not found",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "stale_path",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "page-listed path answered HTTP 404 — stale path, not a payee failure",
+      "noAddressCause": "stale_path",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "mcp.soundside.ai",
@@ -82350,23 +83753,53 @@
       "path": "/v1/sol/supply/:mint",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:15:09.869Z",
+      "readAt": "2026-12-15T23:57:33.495Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1762,
+      "elapsedMs": 10352,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "fetch_failure",
+      "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_CONNECT_TIMEOUT",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_CONNECT_TIMEOUT",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (UND_ERR_CONNECT_TIMEOUT)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "minty-sprout.onrender.com",
@@ -84498,23 +85931,53 @@
       "path": "/v1/paid/opportunities/:notice_id/delta",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:15:13.828Z",
+      "readAt": "2026-12-15T23:57:34.296Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 797,
+      "elapsedMs": 10,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "myproceeds.xyz",
@@ -90883,23 +92346,42 @@
       "path": "/api/x402/pay/cmttoaieb0001lg046e2colwb/mint",
       "method": "POST",
       "priceUsd": 1,
-      "readAt": "2026-12-05T22:15:25.713Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6004,
+      "readAt": "2026-12-15T23:57:34.306Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 5707,
+      "elapsedMs": 2987,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x9b3380770de0c0c5fa93174e4c6a2a5a55da7bab"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x9b3380770de0c0c5fa93174e4c6a2a5a55da7bab",
+      "payToAll": [
+        "0x9b3380770de0c0c5fa93174e4c6a2a5a55da7bab"
+      ],
+      "acceptCount": 6,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "pay.x402monopoly.com",
@@ -93973,23 +95455,53 @@
       "path": "/api/v1/preflight",
       "method": "POST",
       "priceUsd": 0.03,
-      "readAt": "2026-12-05T22:15:34.281Z",
+      "readAt": "2026-12-15T23:57:34.857Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1999,
+      "elapsedMs": 389,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ERR_TLS_CERT_ALTNAME_INVALID",
+      "errorAddress": null,
+      "cause": {
+        "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+          "address": null,
+          "causes": [
+            {
+              "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ERR_TLS_CERT_ALTNAME_INVALID)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "preppers-paradise.com",
@@ -96101,23 +97613,53 @@
       "path": "/v1/sol/lens/:mint",
       "method": "GET",
       "priceUsd": 0.02,
-      "readAt": "2026-12-05T22:15:39.843Z",
+      "readAt": "2026-12-15T23:57:35.247Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 2079,
+      "elapsedMs": 10099,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "fetch_failure",
+      "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_CONNECT_TIMEOUT",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_CONNECT_TIMEOUT",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (UND_ERR_CONNECT_TIMEOUT)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "quantagentshop.com",
@@ -97653,23 +99195,53 @@
       "path": "/v1/:source",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:15:44.115Z",
+      "readAt": "2026-12-15T23:57:35.357Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 517,
+      "elapsedMs": 16,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "red-breeze-8b8c.keenanbooker83.workers.dev",
@@ -98047,23 +99619,38 @@
       "path": "/api/v1/regradar/events",
       "method": "GET",
       "priceUsd": 0.002,
-      "readAt": "2026-12-05T22:15:44.686Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:35.373Z",
+      "readOn": "2026-12-16",
+      "status": 502,
+      "bytes": 877,
+      "elapsedMs": 371,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "HTTP 502 after 1 attempt(s)",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 502 with 877 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "rekt-ceo-brandification.onrender.com",
@@ -98435,23 +100022,38 @@
       "path": "/api/v1/rentcheck/rental/check",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:15:45.477Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6000,
+      "readAt": "2026-12-15T23:57:35.745Z",
+      "readOn": "2026-12-16",
+      "status": 502,
+      "bytes": 878,
+      "elapsedMs": 410,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
+      "outcome": "fetch_failure",
+      "error": "HTTP 502 after 1 attempt(s)",
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "wrong_state",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "answered HTTP 502 with 878 bytes, not a 402 challenge",
+      "noAddressCause": "wrong_state",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "replay.loopholetape.com",
@@ -101451,23 +103053,53 @@
       "path": "/v1/domain",
       "method": "POST",
       "priceUsd": 0.005,
-      "readAt": "2026-12-05T22:15:51.431Z",
+      "readAt": "2026-12-15T23:57:36.155Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6004,
+      "elapsedMs": 15001,
       "attempt": 1,
       "attempts": 1,
       "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": 20,
+      "errorAddress": null,
+      "cause": {
+        "code": 20,
+        "address": null
+      },
+      "causes": [
+        {
+          "code": 20,
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": 20,
+          "address": null,
+          "causes": [
+            {
+              "code": 20,
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (20)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "scriptdocs-mcp.onrender.com",
@@ -101925,23 +103557,42 @@
       "path": "/api/bar/x402/aws-agent-survival",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:15:53.275Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:37.293Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 11988,
+      "elapsedMs": 510,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xfb8915074cc941f5ab95e6001c45287b8eec4427"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xfb8915074cc941f5ab95e6001c45287b8eec4427",
+      "payToAll": [
+        "0xFb8915074cC941f5Ab95E6001c45287b8EeC4427"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "secondwindai.com",
@@ -104439,23 +106090,63 @@
       "path": "/api/x402/order",
       "method": "POST",
       "priceUsd": 0.09,
-      "readAt": "2026-12-05T22:15:59.071Z",
+      "readAt": "2026-12-15T23:57:37.804Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6001,
+      "elapsedMs": 287,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
+      "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ECONNREFUSED",
+      "errorAddress": "84.75.40.231",
+      "cause": {
+        "code": "ECONNREFUSED",
+        "address": "84.75.40.231"
+      },
+      "causes": [
+        {
+          "code": "ECONNREFUSED",
+          "address": "84.75.40.231",
+          "port": 443
+        },
+        {
+          "code": "ENETUNREACH",
+          "address": "2406:4fc0:3002::83d",
+          "port": 443
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ECONNREFUSED",
+          "address": "84.75.40.231",
+          "causes": [
+            {
+              "code": "ECONNREFUSED",
+              "address": "84.75.40.231",
+              "port": 443
+            },
+            {
+              "code": "ENETUNREACH",
+              "address": "2406:4fc0:3002::83d",
+              "port": 443
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ECONNREFUSED 84.75.40.231)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "sinko-git-sinko-qr-gimlys-projects.vercel.app",
@@ -108543,23 +110234,42 @@
       "path": "/v1/token/prices",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:16:03.575Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:38.092Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 28,
+      "elapsedMs": 889,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "4cf2fdtmdyo9ucrjgkojnbjmvmn2fyjyesimvfrnqcih"
+      ],
+      "payeeCount": 1,
+      "payTo": "4cf2fdtmdyo9ucrjgkojnbjmvmn2fyjyesimvfrnqcih",
+      "payToAll": [
+        "4cF2fDTmdYo9uCrjgkojNBJMVMN2fYjyeSimvfRnQCiH"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "solvscore.com",
@@ -117497,23 +119207,44 @@
       "path": "/v1/web/links",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:16:25.322Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6000,
+      "readAt": "2026-12-15T23:57:38.981Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 28,
+      "elapsedMs": 874,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xf5f4eed897be89e9daf53e417a7af9aabef04b48",
+        "4cf2fdtmdyo9ucrjgkojnbjmvmn2fyjyesimvfrnqcih"
+      ],
+      "payeeCount": 2,
+      "payTo": "0xf5f4eed897be89e9daf53e417a7af9aabef04b48",
+      "payToAll": [
+        "4cF2fDTmdYo9uCrjgkojNBJMVMN2fYjyeSimvfRnQCiH",
+        "0xf5F4EeD897BE89E9dAF53e417a7af9aABEf04B48"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "tools.usefulwork.app",
@@ -117949,23 +119680,42 @@
       "path": "/x402/related",
       "method": "GET",
       "priceUsd": 0.02,
-      "readAt": "2026-12-05T22:16:25.880Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 1343,
+      "readAt": "2026-12-15T23:57:39.856Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2,
+      "elapsedMs": 643,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "fetch_failure",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x22d957d6b9c1eb43c9d246187d6a86876fb5ff61"
+      ],
+      "payeeCount": 1,
+      "payTo": "0x22d957d6b9c1eb43c9d246187d6a86876fb5ff61",
+      "payToAll": [
+        "0x22d957d6b9c1eb43c9d246187d6a86876fb5ff61"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "trademypage.com",
@@ -129601,23 +131351,44 @@
       "path": "/api/get-collection-data",
       "method": "POST",
       "priceUsd": 0.002,
-      "readAt": "2026-12-05T22:16:49.513Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6000,
+      "readAt": "2026-12-15T23:57:40.291Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2,
+      "elapsedMs": 468,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x344143199642e87320785823c20c2df107d17534",
+        "8mdycjfwsd8kxl8n2kszeu9ryuo1eujalkq8ezrk9i3m"
+      ],
+      "payeeCount": 2,
+      "payTo": "0x344143199642e87320785823c20c2df107d17534",
+      "payToAll": [
+        "0x344143199642e87320785823c20c2df107d17534",
+        "8MdycJfWSD8KxL8n2kSzEU9Ryuo1EuJALkq8ezrK9i3m"
+      ],
+      "acceptCount": 2,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "www.octio.xyz",
@@ -130065,23 +131836,46 @@
       "path": "/api/coordination/x402/class/mcp.digest",
       "method": "POST",
       "priceUsd": 0.0012,
-      "readAt": "2026-12-05T22:16:51.442Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:40.501Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 16139,
+      "elapsedMs": 3415,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
+        "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+        "gqcen5plcweo7qaiy3rddsiupiygygmfbaixntnqhqvd"
+      ],
+      "payeeCount": 3,
+      "payTo": "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
+      "payToAll": [
+        "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b",
+        "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+        "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d"
+      ],
+      "acceptCount": 11,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "www.tereno.xyz",
@@ -133857,23 +135651,53 @@
       "path": "/x402/l/cemforge-cost-data-a/:offer_id",
       "method": "GET",
       "priceUsd": 0.95,
-      "readAt": "2026-12-05T22:16:59.882Z",
+      "readAt": "2026-12-15T23:57:40.759Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 165,
+      "elapsedMs": 9,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "x402-repohealth-poc.theliminalguy.workers.dev",
@@ -138243,23 +140067,42 @@
       "path": "/agent-health",
       "method": "POST",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:17:05.467Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6002,
+      "readAt": "2026-12-15T23:57:40.769Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 3060,
+      "elapsedMs": 968,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xb3f32bdfe8d07825bc0d7387295ab1d7559ba69d"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xb3f32bdfe8d07825bc0d7387295ab1d7559ba69d",
+      "payToAll": [
+        "0xb3F32bdfe8D07825BC0D7387295aB1D7559BA69d"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "x402.agentutility.ai",
@@ -139253,23 +141096,53 @@
       "path": "/api/agent/dispute-brief/x402",
       "method": "GET",
       "priceUsd": 0.001,
-      "readAt": "2026-12-05T22:17:08.220Z",
+      "readAt": "2026-12-15T23:57:40.852Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6002,
+      "elapsedMs": 15000,
       "attempt": 1,
       "attempts": 1,
       "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": 20,
+      "errorAddress": null,
+      "cause": {
+        "code": 20,
+        "address": null
+      },
+      "causes": [
+        {
+          "code": 20,
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": 20,
+          "address": null,
+          "causes": [
+            {
+              "code": 20,
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (20)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "x402.donnyautomation.com",
@@ -139859,23 +141732,53 @@
       "path": "/v1/risk/:chainId/:address",
       "method": "GET",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:17:10.409Z",
+      "readAt": "2026-12-15T23:57:41.351Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 6003,
+      "elapsedMs": 10489,
       "attempt": 1,
       "attempts": 1,
       "outcome": "timeout",
+      "error": "no answer within 15000 ms",
+      "errorCode": "UND_ERR_CONNECT_TIMEOUT",
+      "errorAddress": null,
+      "cause": {
+        "code": "UND_ERR_CONNECT_TIMEOUT",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "UND_ERR_CONNECT_TIMEOUT",
+          "address": null,
+          "causes": [
+            {
+              "code": "UND_ERR_CONNECT_TIMEOUT",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — timeout after 1 attempt(s) (UND_ERR_CONNECT_TIMEOUT)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "x402.memento.money",
@@ -141529,23 +143432,42 @@
       "path": "/v1/images/edits",
       "method": "POST",
       "priceUsd": 0.01,
-      "readAt": "2026-12-05T22:17:17.529Z",
-      "status": null,
-      "bytes": 0,
-      "elapsedMs": 6001,
+      "readAt": "2026-12-15T23:57:41.738Z",
+      "readOn": "2026-12-16",
+      "status": 402,
+      "bytes": 2196,
+      "elapsedMs": 1081,
       "attempt": 1,
       "attempts": 1,
-      "outcome": "timeout",
-      "challengeClass": "unreachable",
-      "x402Version": null,
-      "challengeSource": null,
-      "payees": [],
-      "payTo": null,
-      "payToAll": [],
-      "acceptCount": 0,
-      "failure": "no answer within 6000 ms after 1 attempt(s)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "outcome": "ok",
+      "error": null,
+      "errorCode": null,
+      "errorAddress": null,
+      "cause": null,
+      "causes": [],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": null,
+          "address": null,
+          "causes": []
+        }
+      ],
+      "challengeClass": "readable",
+      "x402Version": 2,
+      "challengeSource": "header",
+      "payees": [
+        "0xa2a26b90c540ec87b04507f03a5acf712732d4b4"
+      ],
+      "payeeCount": 1,
+      "payTo": "0xa2a26b90c540ec87b04507f03a5acf712732d4b4",
+      "payToAll": [
+        "0xA2A26b90C540Ec87b04507F03a5aCF712732D4b4"
+      ],
+      "acceptCount": 1,
+      "failure": null,
+      "noAddressCause": null,
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "x402.yodeler.xyz",
@@ -142457,23 +144379,53 @@
       "path": "/small-mint",
       "method": "GET",
       "priceUsd": 0.1,
-      "readAt": "2026-12-05T22:17:20.601Z",
+      "readAt": "2026-12-15T23:57:42.820Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1380,
+      "elapsedMs": 7,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ENOTFOUND",
+      "errorAddress": null,
+      "cause": {
+        "code": "ENOTFOUND",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ENOTFOUND",
+          "address": null,
+          "port": null
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ENOTFOUND",
+          "address": null,
+          "causes": [
+            {
+              "code": "ENOTFOUND",
+              "address": null,
+              "port": null
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ENOTFOUND)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     },
     {
       "host": "x404labs.xyz",
@@ -143595,28 +145547,68 @@
       "path": "/v1/address/risk",
       "method": "POST",
       "priceUsd": 0.005,
-      "readAt": "2026-12-05T22:17:24.083Z",
+      "readAt": "2026-12-15T23:57:42.828Z",
+      "readOn": "2026-12-16",
       "status": null,
       "bytes": 0,
-      "elapsedMs": 1186,
+      "elapsedMs": 488,
       "attempt": 1,
       "attempts": 1,
       "outcome": "fetch_failure",
+      "error": "fetch failed",
+      "errorCode": "ECONNRESET",
+      "errorAddress": null,
+      "cause": {
+        "code": "ECONNRESET",
+        "address": null
+      },
+      "causes": [
+        {
+          "code": "ECONNRESET",
+          "address": null,
+          "port": 443
+        }
+      ],
+      "attemptCauses": [
+        {
+          "attempt": 1,
+          "code": "ECONNRESET",
+          "address": null,
+          "causes": [
+            {
+              "code": "ECONNRESET",
+              "address": null,
+              "port": 443
+            }
+          ]
+        }
+      ],
       "challengeClass": "unreachable",
       "x402Version": null,
       "challengeSource": null,
       "payees": [],
+      "payeeCount": 0,
       "payTo": null,
       "payToAll": [],
       "acceptCount": 0,
-      "failure": "no HTTP status (fetch failed)",
-      "noAddressCause": "unreachable",
-      "payeeCount": 0
+      "failure": "no answer on 2026-12-16 — fetch failed (ECONNRESET)",
+      "noAddressCause": "no_answer",
+      "reprobedOn": "2026-12-16"
     }
   ],
   "at": "2026-12-05T22:11:49.210Z",
   "sourceTotal": 4723,
   "fetched": 4723,
   "complete": true,
-  "payeeCountMethod": "Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an EVM address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is EVM case-only duplicates plus the zero address, which is no payee."
+  "payeeCountMethod": "Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is case-only duplicates plus the non-payees: the zero address (EVM 0x000…0000 or Solana 111…111) and the known Solana program/mint IDs, neither of which is a wallet that can receive a payment.",
+  "reprobe": {
+    "on": "2026-12-16",
+    "at": "2026-12-15T23:57:55.853Z",
+    "source": "the 80 rows of the 2026-12-06 sweep whose status was null; every other row is unchanged",
+    "rowsProbed": 80,
+    "answered": 47,
+    "noAnswer": 33,
+    "answerRate": 0.5875,
+    "note": "Re-probed with scripts/lib/fetch-recording.mjs at the shared 2 s per-address happy-eyeballs budget; err.cause.address is kept on every attempt. An answer here is an HTTP status on this date, not a verdict before it."
+  }
 }

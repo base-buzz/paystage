@@ -1,0 +1,290 @@
+/* #1512 — the dated pre-event record. No client JavaScript; the page reads committed JSON. */
+
+.before-payload-page {
+  max-width: 860px;
+}
+
+.before-payload-callout {
+  margin: 0 0 28px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--lp-mint, #047857) 35%, var(--lp-line, #6b7280));
+  border-left: 4px solid var(--lp-mint, #047857);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lp-mint, #047857) 7%, var(--lp-panel, transparent));
+}
+
+.before-payload-callout p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.before-payload-callout p + p {
+  margin-top: 6px;
+  opacity: 0.85;
+}
+
+.before-payload-callout-head {
+  font-size: 16px !important;
+  font-weight: 650;
+}
+
+.before-payload-section {
+  margin-top: 8px;
+}
+
+.before-payload-card {
+  margin: 20px 0;
+  padding: 20px 22px;
+  border: 1px solid var(--lp-line, #6b7280);
+  border-radius: 14px;
+  background: var(--lp-panel, transparent);
+}
+
+.before-payload-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin-bottom: 14px;
+}
+
+.before-payload-card h3 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.before-payload-card-date {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.65;
+}
+
+.before-payload-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.before-payload-stats > div {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.before-payload-stats dt {
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.before-payload-stats dd {
+  margin: 4px 0 0;
+  font-size: 25px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.before-payload-provenance p {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  opacity: 0.9;
+}
+
+.before-payload-provenance p:last-child {
+  margin-bottom: 0;
+}
+
+
+/* #1680 — the 12-19 observatory row beside the 12-16 row. */
+.before-payload-rows {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.before-payload-rows caption {
+  padding-bottom: 6px;
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.before-payload-rows th,
+.before-payload-rows td {
+  padding: 7px 10px 7px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  text-align: right;
+  vertical-align: top;
+}
+
+.before-payload-rows thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+}
+
+.before-payload-rows tbody th {
+  text-align: left;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.before-payload-rows-note {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.before-payload-warning {
+  margin: 18px 0 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--lp-amber, #b45309) 35%, var(--lp-line, #6b7280));
+  border-radius: 8px;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+}
+
+.before-payload-findings {
+  padding-left: 20px;
+}
+
+.before-payload-findings li {
+  font-size: 15px;
+  line-height: 1.65;
+  margin-bottom: 14px;
+}
+
+.before-payload-sources {
+  font-size: 13.5px;
+}
+
+.before-payload-sources th,
+.before-payload-sources td {
+  padding-right: 14px;
+}
+
+.before-payload-sources td:first-child {
+  width: 32%;
+}
+
+.before-payload-page a,
+.before-payload-page code {
+  overflow-wrap: anywhere;
+}
+
+.before-payload-note {
+  margin-top: 16px;
+  font-size: 13.5px !important;
+  line-height: 1.65 !important;
+  opacity: 0.8;
+}
+
+@media (max-width: 640px) {
+  .before-payload-card {
+    padding: 14px 14px;
+  }
+
+  .before-payload-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .before-payload-stats dd {
+    font-size: 22px;
+  }
+
+  .before-payload-rows,
+  .before-payload-rows thead,
+  .before-payload-rows tbody,
+  .before-payload-rows tr,
+  .before-payload-rows th,
+  .before-payload-rows td {
+    display: block;
+    width: auto;
+  }
+
+  .before-payload-rows thead {
+    display: none;
+  }
+
+  .before-payload-rows tr {
+    padding: 10px 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  .before-payload-rows th,
+  .before-payload-rows td {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .before-payload-rows tbody th {
+    white-space: normal;
+  }
+
+  .before-payload-rows td::before {
+    content: attr(data-label) ": ";
+    opacity: 0.6;
+  }
+
+  .before-payload-sources {
+    display: block;
+    overflow-x: visible;
+  }
+
+  .before-payload-sources thead {
+    display: none;
+  }
+
+  .before-payload-sources tbody,
+  .before-payload-sources tr,
+  .before-payload-sources td {
+    display: block;
+    width: auto;
+  }
+
+  .before-payload-sources tr {
+    padding: 10px 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  .before-payload-sources td {
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .before-payload-sources td:first-child {
+    width: auto;
+    font-weight: 600;
+  }
+
+  .before-payload-sources td:nth-child(2)::before {
+    content: "Source: ";
+    opacity: 0.6;
+  }
+
+  .before-payload-sources td:nth-child(3)::before {
+    content: "Date: ";
+    opacity: 0.6;
+  }
+}

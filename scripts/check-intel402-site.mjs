@@ -14,20 +14,35 @@
  *      rule flips with the deployment — a stale "no payment should be sent" is now the false claim);
  *   5. the three prices are 2¢ / 3¢ / 1¢ and each route page states its own price;
  *   6. sitemap.xml, robots.txt, llms.txt and .well-known/security.txt agree with the pages;
- *   7. no external font, CDN or script is loaded, and the CSS is responsive at the widths
- *      the row names (fluid grids plus a narrow-screen block).
+ *   7. no external font, CDN or third-party script is loaded (only the first-party /key-cta.js Create
+ *      Key script, #1632), and the CSS is responsive at the widths
+ *      the row names (fluid grids plus a narrow-screen block);
+ *   8. the missing-API page (#1018) lists all 106 rows, every rendered row carries the date it
+ *      was read and one of `found` / `not found at these paths on <date>` / `unknown`, every
+ *      401/403 row says `unknown`, a zero demand is printed as `0`, and "no API" never appears
+ *      without the four-path qualifier.
  *
- *   node scripts/check-intel402-site.mjs
+ *   node scripts/check-intel402-site.mjs [--site <dir>]
  *
  * Exit 0 every page and machine surface agrees · 1 a problem · 2 the site directory is unreadable.
- * No network, so it runs in `ci-local` and in CI.
+ * No network, so it runs in `ci-local` and in CI. `--site` exists so a mutated copy can prove
+ * each failure mode without editing the real site.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = join(ROOT, "apps/intel402");
+const siteArg = process.argv.indexOf("--site");
+const SITE =
+  siteArg >= 0 && process.argv[siteArg + 1] ? resolve(process.argv[siteArg + 1]) : join(ROOT, "apps/intel402");
+const wranglerArg = process.argv.indexOf("--wrangler");
+const WRANGLER =
+  wranglerArg >= 0 && process.argv[wranglerArg + 1]
+    ? resolve(process.argv[wranglerArg + 1])
+    : process.env.INTEL402_WRANGLER
+      ? resolve(process.env.INTEL402_WRANGLER)
+      : join(ROOT, "apps/hosted/wrangler.toml");
 const HOST = "https://intel402.xyz";
 
 /** Human pages the row requires, and the file that serves each clean URL. */
@@ -39,6 +54,7 @@ const REQUIRED = new Map([
   ["/pricing", "pricing.html"],
   ["/quickstart", "quickstart.html"],
   ["/method", "method.html"],
+  ["/missing-api", "missing-api.html"],
   ["/status", "status.html"],
   ["/terms", "terms.html"],
   ["/privacy", "privacy.html"],
@@ -83,6 +99,16 @@ const STALE_CLAIMS = [
   /no payment should be sent/i,
   /route is not deployed/i,
   /returns the static site/i,
+  // #1731 reversed the free preview: a page that still advertises it, or quotes the old launch-pack
+  // offer, is making a false claim about the tier a developer meets today. The "no free tier" claim
+  // is checked against the deployed config below so the wire and the page cannot disagree again.
+  /free preview/i,
+  /first 100 calls are free/i,
+  /first 100 calls free/i,
+  /once the routes are live/i,
+  /when the routes are live/i,
+  /when the routes are deployed/i,
+  /when live/i,
 ];
 
 if (!existsSync(SITE) || !statSync(SITE).isDirectory()) {
@@ -202,6 +228,44 @@ for (const [url, expected] of PRICE_PAGES) {
   }
 }
 
+// 4b. The tier page states the paid certificate routes, the keyed free ask, and the planned free key
+//     tier (#1731). The deployed INTEL402_FREE_MODE switch must agree with the pricing page: a preview
+//     that is on while the page says there is no free tier is the wire/page disagreement #1731 fixed.
+let previewOn = false;
+if (existsSync(WRANGLER)) {
+  const wrangler = readFileSync(WRANGLER, "utf8");
+  const match = wrangler.match(/^\s*INTEL402_FREE_MODE\s*=\s*"([^"]*)"/m);
+  previewOn = match ? match[1] === "1" || match[1] === "true" : false;
+} else {
+  fail(`wrangler config is unreadable: ${WRANGLER}`);
+}
+if (html.has("pricing.html")) {
+  const pricing = html.get("pricing.html");
+  const ifPreviewIsOff = [];
+  for (const [re, label] of [
+    [/no free tier/i, "the paid-only certificate routes (no free tier)"],
+    [/\/v1\/intel402\/ask/, "the keyed free ask route"],
+    [/1,000 calls per day/i, "the keyed ask limit (1,000 calls per day)"],
+    [/free key/i, "Free key"],
+    [/\bpaid\b/i, "Paid"],
+    [/300 calls per month/i, "Free key limit (300 calls per month)"],
+    [/not yet open/i, "Free key status (not yet open)"],
+  ]) {
+    if (!re.test(pricing)) {
+      if (previewOn && label.startsWith("the paid-only")) continue;
+      ifPreviewIsOff.push(label);
+    }
+  }
+  if (previewOn && /no free tier/i.test(pricing)) {
+    fail(
+      `pricing.html says there is no free tier while INTEL402_FREE_MODE is on in ${WRANGLER} — the page and the wire disagree`,
+    );
+  }
+  if (!previewOn) {
+    for (const label of ifPreviewIsOff) fail(`pricing.html: does not state ${label}`);
+  }
+}
+
 // 5. llms.txt: three routes, each with the right price on its own line, and the same honesty.
 if (!existsSync(join(SITE, "llms.txt"))) {
   fail("missing llms.txt");
@@ -217,6 +281,14 @@ if (!existsSync(join(SITE, "llms.txt"))) {
   if (staleLlms) fail(`llms.txt: still claims the routes are undeployed (matched ${staleLlms})`);
   for (const url of REQUIRED.keys()) {
     if (!llms.includes(`${HOST}${url === "/" ? "/" : url}`)) fail(`llms.txt: does not link ${url}`);
+  }
+  for (const [re, label] of [
+    [/\/v1\/intel402\/ask/, "the keyed free ask route"],
+    [/1,000 calls per day/i, "the keyed ask limit (1,000 calls per day)"],
+    [/Free key/i, "the free key tier"],
+    [/300 calls per month/i, "the free key limit (300 calls per month)"],
+  ]) {
+    if (!re.test(llms)) fail(`llms.txt: does not name ${label}`);
   }
 }
 
@@ -259,10 +331,76 @@ if (!existsSync(securityPath)) {
   if (!security.includes(`Canonical: ${HOST}/.well-known/security.txt`)) fail("security.txt: missing canonical URL");
 }
 
-// 8. No external asset dependency and no script — system fonts, first-party files only.
+// 7b. The four R344 discovery surfaces (#1149): each of llms.txt, sitemap.xml,
+//     .well-known/x402 and openapi.json exists and is structurally valid, the x402
+//     document links the other three, and the method page states the read order and that
+//     the 402 challenge is the only universal surface.
+if (!existsSync(join(SITE, ".well-known/x402"))) {
+  fail("missing .well-known/x402");
+} else {
+  let x402;
+  try {
+    x402 = JSON.parse(read(".well-known/x402"));
+  } catch {
+    fail(".well-known/x402 is not valid JSON");
+  }
+  if (x402) {
+    const valid = typeof x402.version === "number" && Array.isArray(x402.resources) && x402.resources.length > 0;
+    if (!valid) fail(".well-known/x402 is not structurally valid (needs version + non-empty resources)");
+    const links = x402.links ?? {};
+    for (const [key, path] of [
+      ["llms", "/llms.txt"],
+      ["sitemap", "/sitemap.xml"],
+      ["openapi", "/openapi.json"],
+    ]) {
+      if (links[key] !== `${HOST}${path}`) fail(`.well-known/x402 links.${key} is ${links[key] ?? "missing"}, expected ${HOST}${path}`);
+      if (!resolveInternal(path)) fail(`.well-known/x402 links.${key} points at ${path}, which has no file`);
+    }
+  }
+}
+if (!existsSync(join(SITE, "openapi.json"))) {
+  fail("missing openapi.json");
+} else {
+  let document;
+  try {
+    document = JSON.parse(read("openapi.json"));
+  } catch {
+    fail("openapi.json is not valid JSON");
+  }
+  if (document) {
+    if (typeof document.openapi !== "string") fail("openapi.json has no openapi field");
+    const paths = Object.keys(document.paths ?? {});
+    for (const route of ROUTE_PRICES.keys()) {
+      if (!paths.includes(route)) fail(`openapi.json does not declare ${route}`);
+    }
+  }
+}
+if (existsSync(join(SITE, "method.html"))) {
+  const methodText = read("method.html").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  if (!/402 challenge is the only universal discovery surface/i.test(methodText)) {
+    fail("method.html does not state that the 402 challenge is the only universal discovery surface");
+  }
+  const order = "402 challenge → /.well-known/x402 → /openapi.json → /llms.txt → /sitemap.xml";
+  if (!methodText.replace(/\s*→\s*/g, " → ").includes(order)) {
+    fail(`method.html does not state the read order (${order})`);
+  }
+}
+
+// 8. No external asset dependency and no third-party script. The Create Key CTA (#1632) added one
+//    first-party script, /key-cta.js, on every page; every other script tag (inline or remote) and
+//    every external font/CDN reference still fails.
+const KEY_CTA_SCRIPT = '<script src="/key-cta.js" defer></script>';
 for (const file of htmlFiles) {
   const source = html.get(file);
-  if (/<script\b/i.test(source)) fail(`${file}: contains a <script> — this site has no tracking or client JS`);
+  const scripts = source.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+  for (const tag of scripts) {
+    if (tag !== KEY_CTA_SCRIPT) {
+      fail(`${file}: contains an unexpected script tag — only the first-party /key-cta.js (defer) is allowed`);
+    }
+  }
+  if (!scripts.includes(KEY_CTA_SCRIPT)) fail(`${file}: missing the first-party Create Key script`);
+  if (!/data-create-key/.test(source)) fail(`${file}: header is missing the Create Key button`);
+  if (/<script\b/i.test(source.replaceAll(KEY_CTA_SCRIPT, ""))) fail(`${file}: contains an inline or external <script>`);
   for (const tag of source.match(/<link\b[^>]*>/gi) ?? []) {
     if (/rel="stylesheet"/i.test(tag) && /href="(?:https?:)?\/\//i.test(tag)) {
       fail(`${file}: loads a stylesheet from another host`);
@@ -282,6 +420,87 @@ if (!existsSync(cssPath)) {
     if (!breakpoints.some((bp) => bp + 1 >= width)) fail(`styles.css: no layout rule covering ${width}px`);
   }
   if (!/grid-template-columns:\s*repeat\(auto-fit/i.test(css)) fail("styles.css: card grid does not reflow with auto-fit");
+  // #1173: the five-column tier table overflowed at 390px; it must carry the stacked-row rule, and the pricing page
+  // must opt into it. A guard that only checks a breakpoint exists would pass while the PRICE column is clipped.
+  if (!/\.tier-table\s+thead\s*\{[^}]*display:\s*none/s.test(css) || !/\.tier-table\s+td\s*\{[^}]*display:\s*block/s.test(css)) {
+    fail("styles.css: the tier table has no mobile stacking rule — its five columns overflow at 390px");
+  }
+  if (html.has("pricing.html") && !/class="tier-table"/.test(html.get("pricing.html"))) {
+    fail('pricing.html: the three-tier table does not use class="tier-table"');
+  }
+}
+
+// 9. The missing-API page (#1018). Static HTML, so these are properties of the rendered page:
+//    the row count, a date on every row, an answer in the allowed set, unknown on a 401/403 row,
+//    a printed zero, and no unqualified "no API".
+const MISSING_API_FILE = "missing-api.html";
+const MISSING_API_URL = `${HOST}/missing-api`;
+const FOUR_PATHS = ["/api", "/api/v1", "/openapi.json", "/swagger.json"];
+const ANSWER_RE = /^(?:found|unknown|not found at these paths on \d{4}-\d{2}-\d{2})$/;
+
+if (html.has(MISSING_API_FILE)) {
+  const source = html.get(MISSING_API_FILE);
+  const renderedRows = [
+    ...source.matchAll(/<tr class="missing-api-row"([^>]*)>([\s\S]*?)<\/tr>/g),
+  ];
+  if (renderedRows.length !== 106) {
+    fail(`${MISSING_API_FILE}: renders ${renderedRows.length} rows, expected all 106`);
+  }
+  for (const [, attrs, body] of renderedRows) {
+    const rank = attrs.match(/data-rank="(\d+)"/)?.[1] ?? "?";
+    const label = `${MISSING_API_FILE} row ${rank}`;
+    const date = attrs.match(/data-read-date="([^"]+)"/)?.[1];
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      fail(`${label}: rendered row lacks its date read`);
+    } else if (!body.includes(`datetime="${date}"`) || !body.includes(`>${date}<`)) {
+      fail(`${label}: date ${date} is in an attribute but not rendered in the row`);
+    }
+    const answer = attrs.match(/data-answer="([^"]*)"/)?.[1];
+    if (!answer || !ANSWER_RE.test(answer)) {
+      fail(`${label}: answer "${answer ?? ""}" is not found / not found at these paths on <date> / unknown`);
+    }
+    const status = attrs.match(/data-status="(\d+)"/)?.[1] ?? "";
+    if ((status === "401" || status === "403") && answer !== "unknown") {
+      fail(`${label}: HTTP ${status} gate must render unknown, not "${answer ?? ""}"`);
+    }
+    for (const path of FOUR_PATHS) {
+      if (!body.includes(`<code>${path}</code>`)) fail(`${label}: does not name the probed path ${path}`);
+    }
+    const demand = attrs.match(/data-demand="(\d+)"/)?.[1];
+    if (demand === undefined) fail(`${label}: demand is not a number`);
+    else if (!body.includes(`>${demand}<`)) fail(`${label}: demand ${demand} is not printed as ${demand}`);
+  }
+  if (!/domain-payer proxy/i.test(source)) fail(`${MISSING_API_FILE}: demand column is not labelled a domain-payer proxy`);
+  if (/\bno demand\b/i.test(source)) fail(`${MISSING_API_FILE}: says "no demand"; a zero must be printed as zero`);
+
+  // "no API" must be qualified in the same block (paragraph, list item, table cell or meta
+  // value) by the word "four" and all four paths. A row answer or a sentence that drops the
+  // qualifier fails; "no API key" is a different phrase and is not a claim of absence.
+  const stripText = (value) => value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const checkNoApi = (blockText, where) => {
+    for (const match of blockText.matchAll(/\bno\s+API\b(?!\s+key)/gi)) {
+      const qualified = /\bfour\b/i.test(blockText) && FOUR_PATHS.every((path) => blockText.includes(path));
+      if (!qualified) {
+        fail(`${MISSING_API_FILE}: ${where} says "no API" without the four-path qualifier near "${blockText.slice(match.index, match.index + 80).trim()}..."`);
+      }
+    }
+  };
+  for (const match of source.matchAll(/<(p|li|td|th|h1|h2|h3)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    checkNoApi(stripText(match[2]), `<${match[1].toLowerCase()}>`);
+  }
+  for (const match of source.matchAll(/<meta\b[^>]*content="([^"]*)"/gi)) {
+    checkNoApi(match[1].replace(/&[^;]+;/g, " "), "meta");
+  }
+}
+const sitemapSource = existsSync(join(SITE, "sitemap.xml")) ? read("sitemap.xml") : "";
+if (!/<loc>https:\/\/intel402\.xyz\/missing-api<\/loc>/.test(sitemapSource)) {
+  fail(`sitemap.xml: does not list ${MISSING_API_URL}`);
+}
+if (!existsSync(join(SITE, "llms.txt")) || !read("llms.txt").includes(MISSING_API_URL)) {
+  fail(`llms.txt: does not list ${MISSING_API_URL}`);
+}
+if (!existsSync(join(SITE, "404.html")) || !/href="\/missing-api"/.test(read("404.html"))) {
+  fail("404.html: does not link /missing-api");
 }
 
 // Report.

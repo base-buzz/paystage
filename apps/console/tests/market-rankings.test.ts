@@ -4,15 +4,16 @@ import { describe, expect, it } from "vitest";
 
 import { IncomeRanking, MarketRankings, TransfersRanking } from "@/components/board-site/MarketRankings";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
-import { marketTabLabel } from "@/lib/listings";
+import { MARKET, marketTabLabel } from "@/lib/listings";
+import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import {
-  PAYABLE_INCOME,
   RANKING_CAPTURE_DATE,
   RANKING_POPULATION,
   incomeRanking,
   transferRanking,
 } from "@/lib/market-rankings";
 import { PAYEE_CAPTURE_DATE, PAYEE_MAP, formatCount, topPayeeCatalogue } from "@/lib/payee-map";
+import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 
 /**
  * #907 — the market has three rankings, and every one of them names its dimension.
@@ -68,7 +69,7 @@ describe("#907 every market ranking names its dimension in its heading", () => {
   it("renders the three headings verbatim", () => {
     expect(heading(listingsHtml)).toBe("Ranked by listings");
     expect(heading(transfersHtml)).toBe("Ranked by transfers (7-day)");
-    expect(heading(incomeHtml)).toBe("Ranked by income (payable only)");
+    expect(heading(incomeHtml)).toBe("Ranked by payee income (de-duplicated)");
   });
 
   it("publishes all three side by side in one grid", () => {
@@ -85,6 +86,15 @@ describe("#907 every market ranking names its dimension in its heading", () => {
     expect(tab).toContain("host listings");
     expect(tab).toContain("transfer");
     expect(tab).not.toMatch(/sellers/i);
+  });
+
+  it("#746 reads the tab's settled figure and its date from the observatory capture, not the listings copy", () => {
+    const tab = marketTabLabel();
+    // Number and date come from the same capture object, so the label cannot show a date it does not read.
+    expect(tab).toContain(SNAPSHOT.withTransfer.toLocaleString("en-US"));
+    expect(tab).toContain(SNAPSHOT.at);
+    // The hand-carried 2026-11-30 count must not return to the rendered label.
+    expect(tab).not.toContain(MARKET.counts.settled.toLocaleString("en-US"));
   });
 });
 
@@ -108,13 +118,17 @@ describe("#907 every ranking caption carries its population and capture date", (
     expect(value).toContain("host listing");
   });
 
-  it("captions the income ranking with the payable population, the published total, the ceiling and capture date", () => {
+  it("captions the income ranking with the de-duplicated payee population, the published total and capture date", () => {
     const value = caption(incomeHtml);
-    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableProviders)} payable providers`);
-    expect(value).toContain(`$${formatCount(PAYABLE_INCOME.countedUsd)}`);
-    expect(value).toContain(`$${PAYABLE_INCOME.ceilingUsd?.toFixed(2)}`);
-    expect(value).toContain(RANKING_CAPTURE_DATE);
-    expect(value).toContain("host listing");
+    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.hostsWithReceivablePayee)} hosts with a receivable payee`);
+    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.volumeRows)} providers`);
+    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.payees)} payees`);
+    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters`);
+    // The copy prints the row's rounded figure; the code reads the exact cents from the artefact.
+    expect(value).toContain(`$${Math.round(PAYEE_CLUSTERS.income.totalUsd).toLocaleString("en-US")}`);
+    expect(value).toContain(PAYEE_CLUSTERS.source.volume.at);
+    expect(value).toContain("payee cluster, not a host listing");
+    expect(value).toContain("income7dUsd is the payee's own inflow repeated on every host");
   });
 
   it("derives its rows from the committed capture rather than a retyped top ten", () => {
@@ -123,9 +137,12 @@ describe("#907 every ranking caption carries its population and capture date", (
     expect(incomeRanking()).toHaveLength(10);
     expect(transferRanking()[0].value).toBeGreaterThan(0);
     expect(incomeRanking()[0].value).toBeGreaterThan(0);
-    // The example/unpayable host is excluded from both payable rankings.
+    // Income rows are the committed payee clusters, one per seller unit — never a host listing.
+    expect(incomeRanking().map((row) => row.label)).toEqual(PAYEE_CLUSTERS.topClusters.map((row) => row.label));
+    expect(incomeRanking().map((row) => row.value)).toEqual(PAYEE_CLUSTERS.topClusters.map((row) => row.incomeUsd));
+    // The example/unpayable host is excluded from the transfers ranking, and its cluster is not an income row.
     expect(transferRanking().map((row) => row.host)).not.toContain("api.cleave.fi");
-    expect(incomeRanking().map((row) => row.host)).not.toContain("api.cleave.fi");
+    expect(incomeRanking().map((row) => row.label)).not.toContain("api.cleave.fi");
   });
 });
 

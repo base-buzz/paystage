@@ -13,10 +13,12 @@ import {
 } from "lucide-react";
 
 import { Brand } from "@/components/brand";
+import { CreateKeyButton } from "@/components/create-key-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { brand, view } from "@/lib/brand-config";
 import { posterTints } from "@/lib/tokens";
+import { WALLET_SUPPORT_HEADING, WALLET_SUPPORT_LINE } from "@/lib/wallet-support";
 
 export const metadata: Metadata = {
   title: view.title,
@@ -84,18 +86,22 @@ const CANNOT = [
 ] as const;
 
 export default function HomePage() {
+  const consoleOrigin = process.env.PAYSTAGE_CONSOLE_ORIGIN ?? process.env.PAYSTAGE_CONSOLE_URL ?? "https://paystage.xyz";
   return (
     <div className="min-h-screen bg-paper">
       <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
           <Brand showIssuer />
-          <nav aria-label="Primary" className="hidden items-center gap-7 text-sm font-medium text-ink/75 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-7 text-sm font-medium text-ink/80 md:flex">
             <a className="hover:text-ink" href="#how-it-works">
               How it works
             </a>
             <a className="hover:text-ink" href="#cannot">
               Limits
             </a>
+            <Link className="hover:text-ink" href="/verify">
+              Verify a pass
+            </Link>
             <a className="hover:text-ink" href="#hosted-or-fork">
               Hosted or fork
             </a>
@@ -107,11 +113,12 @@ export default function HomePage() {
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/dashboard">Dashboard</Link>
             </Button>
-            <Button asChild size="sm">
+            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
               <a href="#how-it-works">
                 See the pass <ArrowRight aria-hidden="true" />
               </a>
             </Button>
+            <CreateKeyButton property="vouchguard.app" consoleOrigin={consoleOrigin} />
           </div>
         </div>
       </header>
@@ -137,17 +144,17 @@ export default function HomePage() {
                 {brand.name} puts an agent&rsquo;s spending mandate on a wallet pass — per purchase, per 24 hours, with
                 an expiry and a revoke — so the limits travel with the agent and stay readable by the person paying.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Button asChild size="lg">
-                  <a href="#how-it-works">
-                    Four steps to a pass <ArrowRight aria-hidden="true" />
-                  </a>
+                  <Link href="/verify">
+                    Verify a pass <ArrowRight aria-hidden="true" />
+                  </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg">
-                  <Link href="/dashboard">Open the dashboard preview</Link>
+                  <a href="#how-it-works">See the four steps</a>
                 </Button>
               </div>
-              <p className="mt-5 text-sm text-muted">
+              <p className="mt-5 text-sm text-ink/80">
                 <span className="font-semibold text-ink">vouched by PayStage</span> · the pass and its checks are
                 open source under MIT.
               </p>
@@ -162,7 +169,7 @@ export default function HomePage() {
                 height={1035}
                 className="pass-shadow w-full rounded-[1.4rem] border border-ink/10 bg-paper"
               />
-              <figcaption className="mt-3 text-center text-xs text-muted">
+              <figcaption className="mt-3 text-center text-xs text-ink/80">
                 Illustrative pass face — the limits shown are an example, not a live mandate.
               </figcaption>
 
@@ -178,9 +185,19 @@ export default function HomePage() {
                 <Wallet aria-hidden="true" className="h-4 w-4" />
                 Add the demo pass to Apple Wallet
               </a>
-              <p className="mt-2 text-center text-[11px] text-muted">
+              <p className="mt-2 text-center text-[11px] text-ink/80">
                 A signed demo pass with the example limits above — no live mandate, nothing to pay.
               </p>
+              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-ink/10 bg-ink/[0.02] p-4">
+                <Button asChild variant="outline" className="w-full">
+                  <Link href="/verify">
+                    Verify a pass <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+                <p className="text-xs leading-relaxed text-ink/80">
+                  <span className="font-semibold text-ink">{WALLET_SUPPORT_HEADING}.</span> {WALLET_SUPPORT_LINE}
+                </p>
+              </div>
             </figure>
           </div>
         </section>
@@ -224,7 +241,7 @@ export default function HomePage() {
                     {step.surface}
                   </div>
                   <h3 className="mt-1.5 text-base font-semibold text-ink">{step.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink/65">{step.body}</p>
+                  <p className="mt-1.5 text-balance text-sm leading-relaxed text-ink/80">{step.body}</p>
                 </li>
               ))}
             </ol>
@@ -252,7 +269,7 @@ export default function HomePage() {
                     <div key={item.title} className="rounded-xl border border-ink/10 bg-paper p-5">
                       <Icon aria-hidden="true" className="h-5 w-5 text-red" />
                       <h3 className="mt-4 text-base font-semibold text-ink">{item.title}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-ink/65">{item.body}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-ink/80">{item.body}</p>
                     </div>
                   );
                 })}
@@ -275,7 +292,7 @@ export default function HomePage() {
                   <Badge variant="gold">In build</Badge>
                 </div>
                 <h3 className="mt-4 text-xl font-semibold text-ink">Hosted by us</h3>
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-ink/65">
+                <p className="mt-3 flex-1 text-sm leading-relaxed text-ink/80">
                   While this is in build, we run signing, pass issuance and the public verification
                   page. You get a serial and a URL; we never hold the funds. Until then the dashboard is a preview,
                   and it says so on every screen.
@@ -295,11 +312,11 @@ export default function HomePage() {
                   </Badge>
                 </div>
                 <h3 className="mt-4 text-xl font-semibold">Fork it</h3>
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-paper/70">
+                <p className="mt-3 flex-1 text-sm leading-relaxed text-paper/80">
                   The pass renderer and the verification path are in the repository under MIT. Run your own issuer
                   line, your own signing keys and your own verification page, with no service of ours in the middle.
                 </p>
-                <div className="mt-6 flex items-center gap-2 text-xs text-paper/60">
+                <div className="mt-6 flex items-center gap-2 text-xs text-paper/85">
                   <FileCheck2 aria-hidden="true" className="h-4 w-4" />
                   Same pass layout and state marks; you bring the mandate store.
                 </div>
@@ -314,9 +331,12 @@ export default function HomePage() {
               <Fingerprint aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-gold" />
               <div>
                 <h2 className="text-xl font-semibold">The limits are the product.</h2>
-                <p className="mt-1 max-w-xl text-sm text-paper/70">
-                  A QR on the back goes to a public verification page; the seller can read the same state the holder
-                  sees. The pass itself never signs.
+                <p className="mt-1 max-w-xl text-sm text-paper/80">
+                  A QR on the back goes to a{" "}
+                  <Link href="/verify" className="font-semibold text-gold underline underline-offset-4">
+                    public verification page
+                  </Link>
+                  ; the seller can read the same state the holder sees. The pass itself never signs.
                 </p>
               </div>
             </div>
@@ -334,12 +354,15 @@ export default function HomePage() {
           <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
             <div>
               <Brand showIssuer />
-              <p className="mt-4 max-w-sm text-sm text-muted">
+              <p className="mt-4 max-w-sm text-sm text-ink/80">
                 {brand.name} is a sibling brand to PayStage. PayStage appears only in the &ldquo;vouched by&rdquo; line,
                 as the issuer of the pass.
               </p>
             </div>
             <nav aria-label="Footer" className="flex flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:gap-x-8">
+              <Link href="/verify" className="text-ink/70 hover:text-ink">
+                Verify a pass
+              </Link>
               <Link href="/dashboard" className="text-ink/70 hover:text-ink">
                 Dashboard preview
               </Link>
@@ -363,7 +386,7 @@ export default function HomePage() {
                   { src: "/pass/mark-revoked.svg", label: "Revoked" },
                   { src: "/pass/mark-expired.svg", label: "Expired" },
                 ].map((mark) => (
-                  <span key={mark.label} className="inline-flex items-center gap-1.5 text-xs font-medium leading-5 text-muted">
+                  <span key={mark.label} className="inline-flex items-center gap-1.5 text-xs font-medium leading-5 text-ink/80">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={mark.src}
@@ -376,12 +399,12 @@ export default function HomePage() {
                   </span>
                 ))}
               </div>
-              <p className="text-xs text-muted">
+              <p className="text-xs text-ink/80">
                 Conformance mark — active, revoked and expired are the same three states on the pass, the verification
                 page and the API.
               </p>
             </div>
-            <p className="mt-6 text-xs text-muted">
+            <p className="mt-6 text-xs text-ink/80">
               © 2026 {brand.name}. Demo screens say so; no live tenants are shown. Built as a separate app at{" "}
               <span className="font-mono">apps/vouchguard</span>.
             </p>

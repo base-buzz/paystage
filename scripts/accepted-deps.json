@@ -1,0 +1,20 @@
+{
+  "_doc": "Dependencies that scored `REVIEW` on `scripts/npm-check.mjs` and were accepted by an explicit decision. The check fails on a REVIEW verdict by default, because a bot PR has nobody to make the judgement; this file is where a human made it, with the reason and the date. An entry silences the score, never the dependency: the reason has to say what was weighed.",
+  "accepted": [
+    {
+      "name": "apexcharts",
+      "decided": "2026-12-12",
+      "reason": "REVIEW for footprint only: 1 dependency, 29,944 KB unpacked. Accepted because charts render on admin and developer surfaces, not on a page a buyer loads, and the alternative was keeping two chart libraries in the bundle after f815bd07 migrated the console to one."
+    },
+    {
+      "name": "react-apexcharts",
+      "decided": "2026-12-12",
+      "reason": "The React binding for the same decision as apexcharts; it exists because the migration replaced recharts everywhere rather than in some surfaces."
+    },
+    {
+      "name": "mppx",
+      "decided": "2026-12-18",
+      "reason": "REVIEW for footprint only: 3 dependencies, 6,681 KB unpacked. Accepted because #1617 serves the MPP evm/charge rail on the paid route under the existing Base USDC payee; mppx is the protocol's own SDK, already tested offline in R567/#1583, and re-implementing the EIP-3009 challenge/receipt wire format locally would be a larger and riskier surface."
+    }
+  ]
+}

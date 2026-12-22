@@ -4,9 +4,11 @@ import { privateKeyToAccount } from "viem/accounts";
 import type { FacilitatorEvmSigner } from "@x402/evm";
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import {
+  DEFAULT_RPC_URLS,
   USDC_BY_NETWORK,
   createSelfFacilitator,
   paymentIdentifier,
+  rpcUrlsFor,
   usdToAtomic,
 } from "../src/self-facilitator.js";
 
@@ -316,9 +318,34 @@ describe("getSupported", () => {
     const { signer } = makeSigner();
     const client = clientWith(signer);
     const supported = await client.getSupported();
-    expect(supported.kinds).toEqual([
-      expect.objectContaining({ x402Version: 2, scheme: "exact", network: NETWORK }),
-    ]);
+    expect(supported.kinds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ x402Version: 2, scheme: "exact", network: NETWORK }),
+        expect.objectContaining({ x402Version: 2, scheme: "batch-settlement", network: NETWORK }),
+      ]),
+    );
     expect(supported.signers["eip155:*"]).toEqual([GAS]);
+  });
+});
+
+
+describe("signer RPC selection (#1736)", () => {
+  it("does not put Coinbase's public Base RPC first, because it refuses Worker egress", () => {
+    const urls = rpcUrlsFor("eip155:8453");
+    expect(urls[0]).not.toBe("https://mainnet.base.org");
+    expect(urls).toContain("https://base-rpc.publicnode.com");
+    expect(urls.length).toBeGreaterThan(1);
+    // The public chain route's proof: publicnode is the reachable Worker egress.
+    expect(DEFAULT_RPC_URLS["eip155:8453"]?.[0]).toBe("https://base-rpc.publicnode.com");
+  });
+
+  it("honours an explicit BASE_RPC_URL override verbatim", () => {
+    expect(rpcUrlsFor("eip155:8453", "  https://rpc.example/base  ")).toEqual([
+      "https://rpc.example/base",
+    ]);
+  });
+
+  it("refuses a network with no RPC instead of falling back to mainnet", () => {
+    expect(() => rpcUrlsFor("eip155:1")).toThrow(/no RPC configured/);
   });
 });

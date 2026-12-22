@@ -13,15 +13,16 @@ import { Hono } from "hono";
  *
  * ## The document covers both surfaces
  *
- * **The paid surface** is six operations, all `POST`, and each carries `x-payment-info` plus a declared
- * 402: `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias) and
- * `/v1/evaluate_outstanding_auths`, plus intel402's `/v1/intel402/seller` (2¢), `/v1/intel402/category`
- * (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan indexes, and their detail is kept
- * deliberately richer than the rest.
+ * **The paid surface** is seven operations, each carrying `x-payment-info` plus a declared 402:
+ * `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias),
+ * `/v1/evaluate_outstanding_auths`, `/v1/gleif/entity` (GET, 5¢), plus intel402's `/v1/intel402/seller`
+ * (2¢), `/v1/intel402/category` (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan
+ * indexes, and their detail is kept deliberately richer than the rest. The paid list is compared to
+ * `/.well-known/x402` by `apps/hosted/tests/discovery-parity.test.ts`.
  *
  * **Everything else is a free, public route**: facilitator discovery and verification (`/supported`,
  * `/verify`, `/settle`), read-only records (`/runs/:id`, `/wallets/:address`, `/v1/mandate/:serial`,
- * `/v1/public/rollup`, `/v1/public/status`, `/v1/public/chain.json`, the example receipt/key), the
+ * `/v1/public/rollup`, `/v1/public/status`, `/v1/public/chain.json`, `/v1/deny-list`, the example receipt/key), the
  * bearer-token-gated mandate writes (`POST /v1/mandate`, `POST /v1/mandate/:serial/revoke`), the
  * telemetry collector (`/v1/guard-verdict`), the testnet faucet, the two MCP transports, `/health`, and
  * this document. None of them is payable and none declares `x-payment-info`; a caller that needs a
@@ -53,6 +54,12 @@ const PAYMENT_BODY = {
         revocations: { type: "array", description: "Verified revocation statements naming the serial" },
       },
       required: ["mandate"],
+    },
+    vouchguard_pass: {
+      type: "string",
+      format: "uuid",
+      description:
+        "Optional VouchGuard pass id (#1079). The evaluator reads the issuer's `vouchguard_passes` row; a revoked pass refuses with `accept.vouchguard_pass.revoked` and a reason naming the revocation time.",
     },
   },
 } as const;
@@ -331,10 +338,19 @@ const RUN_JSON_SCHEMA = {
 
 const WALLET_SCHEMA = {
   type: "object",
-  required: ["schema", "address", "labels", "observations", "disagreements"],
+  required: ["schema", "address", "last_collected_at", "observation_count", "labels", "observations", "disagreements"],
   properties: {
     schema: { type: "string", enum: ["paystage.payee-categories.v1"] },
-    address: { type: "string", pattern: "^0x[0-9a-f]{40}$", description: "Lower-cased address the observations are keyed by." },
+    address: {
+      type: "string",
+      description: "The address the observations are keyed by: lower-cased for EVM, case-preserved for Solana base58 and Stellar G… (#1734).",
+    },
+    last_collected_at: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "Store-level newest observed_at across every stored payee observation, or null when no collection run has written rows yet.",
+    },
+    observation_count: { type: "integer", minimum: 0, description: "Number of stored observations returned for this address." },
     labels: { type: "array", items: { type: "object" }, description: "Categorised labels, each carrying its source and read date." },
     observations: { type: "array", items: { type: "object" }, description: "The stored observations behind the labels." },
     disagreements: { type: "array", items: { type: "object" }, description: "Fields two sources disagree about, with both values — never collapsed into one." },
@@ -467,6 +483,31 @@ const STATEMENT_SCHEMA = {
     buyers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
     sellers: { type: "array", items: STATEMENT_PARTY_SCHEMA },
     unpriced_settlements: { type: "integer", description: "Settled rows with no usable amount: counted as calls, never priced as zero." },
+    settlement_methods: {
+      type: "object",
+      required: ["voucher", "per_call_tx"],
+      description: "Calls settled by batch-settlement cumulative voucher vs exact per-call transaction.",
+      properties: {
+        voucher: { type: "integer" },
+        per_call_tx: { type: "integer" },
+      },
+    },
+    channels: {
+      type: "array",
+      description: "Batch-settlement channels named in the period: each channel is settled by a cumulative voucher, not a per-call transaction.",
+      items: {
+        type: "object",
+        required: ["channel_id", "calls", "total_cents", "settlement", "statement"],
+        properties: {
+          channel_id: { type: "string" },
+          calls: { type: "integer" },
+          total_cents: { type: "integer" },
+          settlement: { type: "string", enum: ["voucher"] },
+          statement: { type: "string" },
+        },
+      },
+    },
+    settlement_note: { type: ["string", "null"], description: "Set when the period has batch-settlement rows; says voucher, not per-call tx." },
     as_of: { type: "string", format: "date-time" },
   },
 } as const;
@@ -486,6 +527,69 @@ const FAUCET_BODY = {
   type: "object",
   required: ["address"],
   properties: { address: { type: "string", description: "0x-prefixed 20-byte Base Sepolia address." } },
+} as const;
+
+/** One hit from `POST /v1/screen`: every attribution field comes from the committed manifest. */
+const SCREEN_MATCH_SCHEMA = {
+  type: "object",
+  required: [
+    "list",
+    "listLabel",
+    "listVersion",
+    "sourceUrl",
+    "sourceSha256",
+    "indexBuiltAt",
+    "recordId",
+    "name",
+    "matchedOn",
+    "matchedValue",
+    "band",
+    "score",
+  ],
+  properties: {
+    list: { type: "string", description: "Manifest source id, e.g. `ofac-sdn`, `eu-consolidated`, `uk-sanctions-list`." },
+    listLabel: { type: "string", description: "The list's published label, from the manifest." },
+    listVersion: { type: "string", description: "`<source>@<source-date>+<sha256 prefix>`, from the manifest." },
+    sourceUrl: { type: "string", format: "uri", description: "The URL the list was fetched from." },
+    sourceSha256: { type: "string", pattern: "^[0-9a-f]{64}$", description: "SHA-256 of the list bytes that were read." },
+    indexBuiltAt: { type: "string", format: "date-time", description: "When this index snapshot was built, from `manifest.builtAt`." },
+    recordId: { type: "string", description: "The index record id, e.g. `eu-consolidated:7479`." },
+    name: { type: "string", description: "The record's primary name, exactly as the list spelled it." },
+    matchedOn: { type: "string", enum: ["name", "alias"], description: "Which field the query matched. Never absent on a hit." },
+    matchedValue: { type: "string", description: "The `name` or alias string that matched, in the record's own spelling." },
+    band: { type: "string", enum: ["exact", "fuzzy"], description: "`exact` is equality after normalisation; `fuzzy` is the labelled token-containment band." },
+    score: { type: "number", minimum: 0, maximum: 1, description: "1 for exact; the Dice score for fuzzy." },
+  },
+} as const;
+
+/** A screen answer is either attributed hits or a named set of versions that were checked. */
+const SCREEN_RESPONSE_SCHEMA = {
+  oneOf: [
+    {
+      type: "object",
+      required: ["verdict", "matchBand", "matches", "matchCount", "truncated"],
+      properties: {
+        verdict: { type: "string", enum: ["match"] },
+        matchBand: { type: "string", enum: ["exact", "fuzzy"] },
+        matches: { type: "array", items: SCREEN_MATCH_SCHEMA },
+        matchCount: { type: "integer", description: "Hits returned, at most 10." },
+        truncated: { type: "boolean", description: "True when more hits were in this band than were returned." },
+      },
+    },
+    {
+      type: "object",
+      required: ["verdict", "versionsChecked", "indexBuiltAt"],
+      properties: {
+        verdict: { type: "string", enum: ["no-match"] },
+        versionsChecked: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description: "Source id → list version for every source that was read. A clean answer names what was checked.",
+        },
+        indexBuiltAt: { type: "string", format: "date-time", description: "When this index snapshot was built, from `manifest.builtAt`." },
+      },
+    },
+  ],
 } as const;
 
 interface PaidOperationOptions {
@@ -558,9 +662,12 @@ function paidOperation(
           },
         },
       },
-      // The field x402scan reads to decide this operation is payable and at what price.
+      // The field x402scan and @agentcash/discovery read to decide this operation is payable, at what price, and by
+      // which protocol. `protocols` is the canonical structured shape (an array of protocol objects); a bare
+      // string array was parsed by neither, so every paid route was reported as `L2_PRICE_MISSING_ON_PAID` and
+      // `L2_PROTOCOLS_MISSING_ON_PAID` despite both fields being present.
       "x-payment-info": {
-        protocols: ["x402"],
+        protocols: [{ x402: {} }],
         network: NETWORK,
         price: { mode: "fixed", currency: "USD", amount: options.price ?? PRICE },
       },
@@ -731,6 +838,72 @@ const INTEL402_COST_BODY = {
   },
 } as const;
 
+const INTEL402_ASK_BODY = {
+  type: "object",
+  required: ["question", "found", "answer", "model", "facts", "citations", "dates", "key", "snapshot"],
+  properties: {
+    question: { type: "string", description: "The natural-language question, echoed." },
+    found: { type: "boolean", description: "True when the named host is in the committed measured snapshot." },
+    host: { type: "string", description: "The normalised seller host the question named." },
+    intents: { type: "array", items: { type: "string" }, description: "Which measured facets were answered (price, liveness, payee, networks, endpoints, demand, category, challenge, overview)." },
+    answer: { type: "string", description: "Plain-language answer built only from the snapshot fields named in facts and citations. Never invents a seller or price." },
+    model: {
+      type: "object",
+      required: ["id", "kind", "runtime_llm", "note"],
+      properties: {
+        id: { type: "string" },
+        kind: { type: "string", enum: ["deterministic-grounded-retrieval"] },
+        runtime_llm: { type: "boolean", description: "False: no third-party model is called at request time." },
+        note: { type: "string" },
+      },
+    },
+    facts: {
+      type: "array",
+      description: "Measured values only, each with the field, value, date and source it came from.",
+      items: {
+        type: "object",
+        required: ["field", "value", "date", "source"],
+        properties: {
+          field: { type: "string" },
+          value: {},
+          unit: { type: "string" },
+          date: { type: "string" },
+          source: { type: "string" },
+        },
+      },
+    },
+    citations: {
+      type: "array",
+      description: "The snapshot and row citations behind the answer; always starts with the snapshot citation.",
+      items: {
+        type: "object",
+        required: ["type", "ref", "date"],
+        properties: {
+          type: { type: "string", enum: ["snapshot", "host_row", "census_row", "probe_row", "atlas_row", "resource_row"] },
+          ref: { type: "string", description: "e.g. intel402-seller-snapshot/v2, hosts[\"api.exa.ai\"], rows[0]." },
+          date: { type: "string" },
+          source: { type: "string" },
+          fields: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+    dates: { type: "object", description: "The snapshot, census, atlas and probe dates behind every figure." },
+    key: {
+      type: "object",
+      required: ["required", "free", "usage_scope"],
+      properties: {
+        required: { type: "boolean" },
+        free: { type: "boolean" },
+        key_prefix: { type: "string" },
+        usage_scope: { type: "string", enum: ["per_key"] },
+        note: { type: "string" },
+      },
+    },
+    snapshot: { type: "object", description: "Snapshot metadata, identical in shape to the paid intel402 routes." },
+    notes: { type: "array", items: { type: "string" } },
+  },
+} as const;
+
 const GLEIF_ENTITY_BODY = {
   type: "object",
   required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
@@ -783,6 +956,17 @@ export const OPENAPI_DOCUMENT = {
         responses: { "200": { description: "text/markdown", content: { "text/markdown": { schema: { type: "string" } } } } },
       },
     },
+    "/llms.txt": {
+      get: {
+        operationId: "llmsTxt",
+        summary: "Plain-text map of this host for agents",
+        description:
+          "The prose entry point for an agent reading this host: the read order (402 challenge first, because it is the only " +
+          "universal discovery surface), links to /.well-known/x402, /openapi.json and /sitemap.xml, and the paid resources. " +
+          "Do NOT treat it as a price list for anything other than this host's published routes; the machine contract is /openapi.json.",
+        responses: { "200": { description: "text/plain", content: { "text/plain": { schema: { type: "string" } } } } },
+      },
+    },
     "/v1/capabilities": {
       get: {
         operationId: "capabilities",
@@ -804,13 +988,13 @@ export const OPENAPI_DOCUMENT = {
       get: {
         operationId: "outputSchema",
         summary: "The shape of a paid answer, before you pay for one",
-        description: "`verdict` (the evaluate routes), `intel402` (the seller, category and cost routes) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
+        description: "`verdict` (the evaluate routes), `outstanding-auths` (the outstanding-authorisations route), `intel402` (the seller, category and cost routes) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
         parameters: [
           {
             name: "name",
             in: "path",
             required: true,
-            schema: { type: "string", enum: ["verdict", "intel402", "gleif-entity"] },
+            schema: { type: "string", enum: ["verdict", "outstanding-auths", "intel402", "gleif-entity"] },
           },
         ],
         responses: {
@@ -881,7 +1065,9 @@ export const OPENAPI_DOCUMENT = {
         "it is dealing with. Do not use it as proof the entity exists, is solvent, or is the entity you meant — it is a name-to-LEI lookup, not a credit or ownership check. " +
         "Every field is a JSON string exactly as GLEIF publishes it (dates ISO-8601, jurisdiction as an ISO-3166 code where GLEIF supplies one); nothing is numeric and no field is an atomic amount. " +
         "A name that does not resolve to exactly one entity answers 404 not_found or 409 ambiguous with candidates, " +
-        "before payment and at no charge; 503 upstream_unavailable is retriable and invents no LEI.",
+        "before payment and at no charge; 503 upstream_unavailable is retriable and invents no LEI. An unpaid probe " +
+        "with no `name` still receives the 402 challenge (the query parameter carries an example); a missing or " +
+        "malformed name on a paid request answers 400 and is not settled.",
       { type: "object", properties: {} },
       {
         method: "get",
@@ -893,7 +1079,7 @@ export const OPENAPI_DOCUMENT = {
             name: "name",
             in: "query",
             required: true,
-            schema: { type: "string" },
+            schema: { type: "string", example: "Microsoft Corporation" },
             description: "Company legal name, e.g. Microsoft Corporation. Exact legal-form suffix improves the match.",
           },
         ],
@@ -984,10 +1170,100 @@ export const OPENAPI_DOCUMENT = {
       ),
     },
 
+    "/v1/intel402/ask": {
+      post: {
+        summary: "Ask about an x402 seller or endpoint",
+        description:
+          "A free, keyed natural-language answer about one x402 seller or endpoint from the committed measured snapshot: " +
+          "advertised price, resource rows, 402 challenge metadata, payee, probe/liveness dates, networks (including Stellar) " +
+          "and MPP-labelled routes. Send `Authorization: Bearer psk_…` — the free key is the gateway and usage is recorded per key; " +
+          "there is no x402 charge and no runtime model call. The answer states the snapshot/row citations and their dates, " +
+          "refuses an unknown host (404 seller_not_in_snapshot), and never invents a seller or price. POST a JSON body with a question string field, e.g. What does api.exa.ai charge?.",
+        operationId: "ask_intel402",
+        security: [{ developerKey: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["question"],
+                properties: {
+                  question: { type: "string", maxLength: 1000, description: "Natural-language question naming one seller host (and optionally a resource path)." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "A grounded answer with facts, citations, dates, and the key/usage block.",
+            content: { "application/json": { schema: INTEL402_ASK_BODY } },
+          },
+          "400": problem("The body is not JSON, the question is missing/too long, no seller host was named, or more than one host was named. Nothing is invented."),
+          "401": problem("A free API key is required: send `Authorization: Bearer psk_…`. Malformed, unknown or revoked keys also answer 401."),
+          "404": problem("The named host is not in the measured snapshot (seller_not_in_snapshot); no price or seller is invented."),
+        },
+      },
+    },
+
     /* ------------------------------------------------------------------------------------------------------------
      * Free public reads, facilitator surface, writes and transports. None is payable.
      * --------------------------------------------------------------------------------------------------------- */
 
+    /**
+     * #806: the sanctions screen. Free and policy-free for now; #807 adds the tier and price, so no
+     * `x-payment-info` is declared here and this operation must not be read as a quoted price.
+     */
+    "/v1/screen": {
+      post: {
+        summary: "Screen a name against the sanctions index",
+        description:
+          "Use this immediately before paying or onboarding a counterparty: it returns `match` with every hit's list, " +
+          "list version, source URL, source SHA-256, index build timestamp and record id, or `no-match` with the list " +
+          "versions that were actually checked. Do NOT read a 503 as clean: a missing or unreadable index answers " +
+          "`503 screen_index_unavailable` and says no verdict was made, because 'we could not screen' is not 'no match'. " +
+          "Matching normalises case, punctuation, diacritics and whitespace and compares both the primary name and every " +
+          "alias; `matchedOn` and `matchedValue` say which field matched, and `band` labels an exact hit separately from " +
+          "the conservative fuzzy band. Every attribution field is read from `docs/state/sanctions/manifest.json`; nothing " +
+          "is typed in the route. This is a name screen against three public lists, not a determination that a person or " +
+          "entity is sanctioned, and it is not legal advice.",
+        operationId: "post_screen",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name"],
+                properties: {
+                  name: {
+                    type: "string",
+                    minLength: 1,
+                    maxLength: 200,
+                    description: "The name to screen. Trimmed; must contain at least one letter or digit.",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": json(
+            "A verdict: attributed hits (`match`) or the list versions checked (`no-match`). Neither takes a payment.",
+            SCREEN_RESPONSE_SCHEMA,
+          ),
+          "400": problem(
+            "`name` is missing, empty, not a string, longer than 200 characters, or has no letters or digits. The field is " +
+              "named and `is_retriable` is false.",
+          ),
+          "503": problem(
+            "The committed sanctions index or manifest is missing, unreadable or inconsistent, or a source is a declared " +
+              "gap. No verdict was given and this must not be read as `no-match`; retry after `retry_after_seconds`.",
+          ),
+        },
+      },
+    },
     "/health": {
       get: {
         summary: "Liveness and telemetry-pipe health",
@@ -1014,6 +1290,63 @@ export const OPENAPI_DOCUMENT = {
         operationId: "get_public_status",
         responses: {
           "200": json("The current status document. Always 200; absence of telemetry is a `note`, not an error.", STATUS_SCHEMA),
+        },
+      },
+    },
+    "/v1/deny-list": {
+      get: {
+        summary: "The public deny list as JSON with per-entry provenance",
+        description:
+          "Use this to check an address or sync a payment guard against the same deny lists the /lists page shows. " +
+          "Do NOT use it as a compliance product or as proof that an unlisted address is safe: it is exact-address " +
+          "matching against public lists, each entry carries its source and dates, and absence is not clearance. " +
+          "Free and no key; the stated limit is 120 requests per 60 seconds per IP per Worker instance, echoed in the " +
+          "RateLimit headers and the body's rateLimit object. `entries` holds one row per address per list (234 list " +
+          "memberships today, 230 unique addresses): {address, list, source, retrievedAt, lastChangedAt}, where `list` " +
+          "is one of ofac, drainers, nonReceivable, circleBlacklist and a null date means the page records no such date.",
+        operationId: "get_deny_list",
+        responses: {
+          "200": json("The deny list: entries with per-entry provenance, generatedAt and the stated rateLimit.", {
+            type: "object",
+            required: ["entries", "generatedAt", "rateLimit"],
+            properties: {
+              entries: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["address", "list", "source", "retrievedAt", "lastChangedAt"],
+                  properties: {
+                    address: { type: "string", pattern: "^0x[0-9a-f]{40}$" },
+                    list: { type: "string", enum: ["ofac", "drainers", "nonReceivable", "circleBlacklist"] },
+                    source: { type: ["string", "null"], description: "Publisher URL or source citation; null only if the list has no source." },
+                    retrievedAt: { type: ["string", "null"], description: "ISO date or timestamp this repository retrieved/read the entry." },
+                    lastChangedAt: { type: ["string", "null"], description: "Upstream change or on-chain event timestamp; null when not recorded (drainers, sinks)." },
+                  },
+                },
+              },
+              generatedAt: { type: "string", description: "Date the list manifest was generated, shared with the /lists page." },
+              rateLimit: {
+                type: "object",
+                properties: {
+                  limit: { type: "integer" },
+                  windowSeconds: { type: "integer" },
+                  scope: { type: "string" },
+                  note: { type: "string" },
+                },
+              },
+            },
+          }),
+          "429": json("Rate limit exceeded for this IP on this Worker instance; Retry-After is set.", {
+            type: "object",
+            properties: {
+              error: { type: "string", const: "rate_limited" },
+              detail: { type: "string" },
+              limit: { type: "integer" },
+              windowSeconds: { type: "integer" },
+              retryAfterSeconds: { type: "integer" },
+              scope: { type: "string" },
+            },
+          }),
         },
       },
     },
@@ -1128,7 +1461,7 @@ export const OPENAPI_DOCUMENT = {
         summary: "This document",
         description:
           "Use this to load the API contract into a client or discovery indexer. Do NOT use it to discover x402 pricing " +
-          "only: the three paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
+          "only: the seven paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
           "The response is the OpenAPI 3.1 object itself, cached for an hour.",
         operationId: "get_openapi",
         responses: {
@@ -1202,22 +1535,28 @@ export const OPENAPI_DOCUMENT = {
         summary: "What sources observed about one payee",
         description:
           "Use this to read the stored observations about a payment address: labels, the source and read date behind " +
-          "each one, and fields two sources disagree about. Do NOT use it as a trust score: there is no score, no trust " +
-          "level and no aggregated verdict, because the observations cannot support one. An address with no rows answers " +
-          "200 with empty arrays — that is a real answer; missing or failed storage answers 503, never an empty 200.",
+          "each one, and fields two sources disagree about. Three address families are served: Base-EVM `0x…` " +
+          "(lower-cased), Solana base58 and Stellar `G…` (both case-preserved) — the non-EVM rows come from " +
+          "`solana-rpc` / `stellar-horizon` sources and the EVM rows from `base-rpc …`. `last_collected_at` is the " +
+          "store-wide newest observed_at (null before any collection run has written rows) and `observation_count` is " +
+          "the count for this address. Do NOT use it as a trust score: there is no score, no trust level and no " +
+          "aggregated verdict, because the observations cannot support one. An address with no rows answers 200 with " +
+          "empty arrays — that is a real answer; missing or failed storage answers 503, never an empty 200.",
         operationId: "get_wallet",
         parameters: [
           {
             name: "address",
             in: "path",
             required: true,
-            description: "A 0x-prefixed 20-byte hex address. Case is normalised to lower case.",
-            schema: { type: "string", pattern: "^0x[0-9a-fA-F]{40}$" },
+            description:
+              "An EVM 0x address (40 hex, case-insensitive), a Solana base58 public key (32–44 chars), or a Stellar " +
+              "G… public key (56 chars). Only the EVM form is normalised; base58 and base32 are case-sensitive.",
+            schema: { type: "string", pattern: "^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44}|G[A-Z2-7]{55})$" },
           },
         ],
         responses: {
           "200": json("The observations and their categories. Empty arrays mean nothing was observed, not that the address is clean.", WALLET_SCHEMA),
-          "400": problem("`address` is not a 0x-prefixed 20-byte hex address."),
+          "400": problem("`address` is not an EVM, Solana or Stellar address shape."),
           "503": problem("Payee storage is not configured, did not answer, or returned a corrupt row. The 503 distinguishes 'could not look' from 'looked and found nothing'."),
         },
       },
@@ -1476,6 +1815,75 @@ export const OPENAPI_DOCUMENT = {
       },
     },
     "/v1/passes": {
+      post: {
+        summary: "Mint a pass from a signed mandate and email it to the holder",
+        description:
+          "An issuer business authenticates with `Authorization: Bearer <issuer key>`, sends a signed mandate envelope " +
+          "and `holder.email`, and receives the signed `.pkpass` (base64) with the serial. The mandate's ES256 signature, " +
+          "expiry and any revocation statements are verified before anything is stored; a bad envelope is a 400 and " +
+          "stores nothing. Delivery is by email through the deployment's mail relay; a delivery failure deletes the " +
+          "artifact and answers 502. A revoked issuer key answers 401 on the next mint, with no deploy. The issuer key " +
+          "is identity, not payment: it names the business allowed to mint, and it holds no balance and moves no money.",
+        operationId: "post_pass_create",
+        security: [{ issuerKey: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["envelope", "holder"],
+                properties: {
+                  envelope: { type: "object", description: "The signed mandate (the same envelope POST /v1/mandate verifies)." },
+                  holder: {
+                    type: "object",
+                    required: ["email"],
+                    properties: {
+                      email: { type: "string", format: "email" },
+                      name: { type: "string", description: "Optional greeting only; the pass face reads the mandate." },
+                    },
+                  },
+                  revocations: { type: "array", items: { type: "object" }, description: "Signed revocation statements the caller has seen." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": json("The serial, the signed `.pkpass` as base64, and the delivery status.", {
+            type: "object",
+            required: ["serial", "pass_type_identifier", "pass", "delivery"],
+            properties: {
+              serial: { type: "string" },
+              pass_type_identifier: { type: "string" },
+              pass: {
+                type: "object",
+                properties: {
+                  filename: { type: "string" },
+                  content_type: { type: "string" },
+                  bytes_base64: { type: "string" },
+                },
+              },
+              delivery: { type: "object", properties: { channel: { type: "string" }, status: { type: "string" } } },
+              key: {
+                type: "object",
+                properties: {
+                  issuer_key_id: { type: "string" },
+                  identity: { type: "boolean" },
+                  payment: { type: "boolean" },
+                  identity_not_payment: { type: "string" },
+                },
+              },
+            },
+          }),
+          "400": problem("The JSON, holder address or signed envelope was refused. Nothing was stored and no mail was sent."),
+          "401": problem("The issuer key is missing, unknown or revoked. Checked before the body."),
+          "403": problem("The issuer key is bound to a different principal than the mandate names."),
+          "409": problem("A pass already exists for this serial. A serial is minted once."),
+          "502": problem("The pass was signed but could not be emailed, so it was deleted and is not served."),
+          "503": problem("This deployment cannot mint (no issuer/artifact store, certificate, mail relay or verification keys)."),
+        },
+      },
       get: {
         summary: "List the pass serials that changed for a device",
         description:
@@ -1676,6 +2084,16 @@ export const OPENAPI_DOCUMENT = {
         type: "http",
         scheme: "bearer",
         description: "The deployment's mandate service token. Not an x402 payment and not a user account.",
+      },
+      issuerKey: {
+        type: "http",
+        scheme: "bearer",
+        description: "A business issuer key (`vg_issuer_…`) for POST /v1/passes. Only its SHA-256 is stored; bin/pass-issuer-key.mjs issues and revokes it. Identity, not payment.",
+      },
+      developerKey: {
+        type: "http",
+        scheme: "bearer",
+        description: "A free PayStage API key (`psk_…`) for POST /v1/intel402/ask. Required; the key is the gateway and usage is recorded per key. Not an x402 payment.",
       },
     },
   },

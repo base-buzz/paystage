@@ -48,7 +48,7 @@ npx @paystage/preflight
 
 ## Links
 
-- npm: https://www.npmjs.com/package/@paystage/preflight
-- GitHub: https://github.com/base-buzz/paystage
-- Website: https://paystage.xyz
+- npm: https://www.npmjs.com/package/@paystage/preflight?channel=npm
+- GitHub: https://github.com/base-buzz/paystage?channel=github
+- Website: https://paystage.xyz?channel=mcp.so
 - MCP Registry name: `io.github.base-buzz/preflight`
