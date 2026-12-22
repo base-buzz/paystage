@@ -44,6 +44,7 @@ scripts calling `writeFileSync` is below; the ones that write a *snapshot-like* 
 - `scripts/gen-origin-categories.mjs` — classifier copy
 - `scripts/gen-provenance-table.mjs` — provenance table
 - `scripts/gen-reason-codes.mjs` — reason-code table
+- `scripts/gen-host-census.mjs` — #1305 derived census host payee rows (`payee_count`, `payee_set`, `top_payee`) re-derived from the dated discovery snapshot and census host list; no walk total of its own
 - `scripts/gen-unclaimed-hit-rate.mjs` — derived hit rate
 - `scripts/gen-verified-payees.mjs` — verified-payee table
 - `scripts/large-header-clients.mjs` — header-client snapshot
