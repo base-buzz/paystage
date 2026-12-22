@@ -4,7 +4,7 @@ import {
   probeSentence,
   type ExternalEndpoint,
 } from "@/lib/mint/external";
-import { networkLabel } from "@/lib/x402-networks";
+import { RouteAcceptsLine } from "@/components/RouteAcceptsLine";
 
 /**
  * The rendered list of externally registered (bring-your-own) endpoints.
@@ -13,7 +13,7 @@ import { networkLabel } from "@/lib/x402-networks";
  * no HTTP answer) so a reader can tell it apart from a `hosted by 402board` row. The links go to the seller's own
  * server; nothing in this list points at `/api/hosted/<slug>` because we do not proxy an external endpoint.
  */
-export function ExternalEndpointsView({ rows }: { rows: ExternalEndpoint[] }) {
+export function ExternalEndpointsView({ rows, readAt = null }: { rows: ExternalEndpoint[]; readAt?: string | null }) {
   if (rows.length === 0) {
     return (
       <p className="mt-8 rounded-lg border border-white/10 p-4 text-sm text-ink/70">
@@ -49,6 +49,11 @@ export function ExternalEndpointsView({ rows }: { rows: ExternalEndpoint[] }) {
             </span>
             <span className="text-sm font-semibold">{formatExternalPrice(row.price_micro_usd)}</span>
           </div>
+          <RouteAcceptsLine
+            networks={row.networks}
+            readAt={readAt ?? row.probe_at}
+            className="mt-1 font-mono text-xs leading-relaxed text-ink/70"
+          />
 
           {row.description ? (
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/70">{row.description}</p>
@@ -66,10 +71,6 @@ export function ExternalEndpointsView({ rows }: { rows: ExternalEndpoint[] }) {
               <a className="underline" href={row.endpoint_url} rel="noopener noreferrer">
                 {row.endpoint_url}
               </a>
-            </dd>
-            <dt className="text-ink/55">Networks</dt>
-            <dd className="break-words text-xs leading-relaxed text-ink/80">
-              {row.networks.map((network) => networkLabel(network)).join(" · ")}
             </dd>
             <dt className="text-ink/55">payTo</dt>
             <dd className="min-w-0 break-all font-mono text-xs leading-relaxed text-ink/85">{row.pay_to}</dd>

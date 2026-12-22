@@ -224,6 +224,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1824: every derived-data challenge carries `paystage.provenance` with the four fields, its
+       snapshotId re-derived from the committed snapshot bytes, and the readable sentence in
+       `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
+       hosted provenance-extension test below. Static, no network. */
+    "check-provenance-extension.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -281,12 +286,23 @@ const runFast = (label, command, commandArgs, cwd) => {
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */
     "check-income-per-payee.mjs",
+    /* #1789/R725/R726: income by payee cluster re-derives: a cluster is R724's co-occurrence seller,
+       income is de-duplicated per cluster (income7dUsd repeats per host), the top-10 share and the
+       host fleets re-derive from the rows, and the 1-host top seller must out-earn the biggest fleet.
+       Offline: the committed artefact and its own guard. */
+    "gen-payee-clusters.mjs --check",
     /* #1557/R452: the payee-market paid/tail split re-derives from R452's research artefact and
        renders with both capture dates (sweep 2026-12-14, volume 2026-12-16), its chain scope and the
        unread chains; the zero-field label is "no Base-USDC receipt in the observatory's 7-day field".
        Static, no network. */
     "gen-market-payee-split.mjs --check",
     "check-market-payee-split.mjs",
+    /* #1830/R788: the payee set is shown from both sources (the 402 challenge's payTo per network
+       and the observatory report's payoutAddresses) with the difference flagged (moonbeam 6 report-only
+       at R792 sizes, vapinetwork 2, surplusintelligence 1 unconfirmed), the payee labelled a treasury
+       (R57/R262) and the x402-share caveat (R777). Static, no network. */
+    "gen-market-payee-source-sets.mjs --check",
+    "check-market-payee-source-sets.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -607,9 +623,15 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
+  /* #1789/R725/R726: a 1-host seller ranks above a 124-host fleet, the repeated income counts once, and
+     a tampered share or fleet fails the guard. Fixtures plus the committed artefact, offline. */
+  runFast("test scripts/payee-clusters", "node", ["--test", "scripts/payee-clusters.test.mjs"], ROOT);
   /* #1557/R452: the split guard's negative cases — a missing date, chain scope or unread chain fails,
      and a surface printing the split without them fails. Offline. */
   runFast("test scripts/check-market-payee-split", "node", ["--test", "scripts/check-market-payee-split.test.mjs"], ROOT);
+  /* #1830/R788: the payee-source guard's negative cases — a missing treasury label, x402-share caveat
+     or measured difference fails, and a surface printing a set without the difference or a caveat fails. Offline. */
+  runFast("test scripts/check-market-payee-source-sets", "node", ["--test", "scripts/check-market-payee-source-sets.test.mjs"], ROOT);
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
@@ -1027,6 +1049,11 @@ try {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1824: every derived-data challenge carries `paystage.provenance` with the four fields, its
+       snapshotId re-derived from the committed snapshot bytes, and the readable sentence in
+       `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
+       hosted provenance-extension test below. Static, no network. */
+    "check-provenance-extension.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -1084,6 +1111,12 @@ try {
        Static, no network. */
     "gen-market-payee-split.mjs --check",
     "check-market-payee-split.mjs",
+    /* #1830/R788: the payee set is shown from both sources (the 402 challenge's payTo per network
+       and the observatory report's payoutAddresses) with the difference flagged (moonbeam 6 report-only
+       at R792 sizes, vapinetwork 2, surplusintelligence 1 unconfirmed), the payee labelled a treasury
+       (R57/R262) and the x402-share caveat (R777). Static, no network. */
+    "gen-market-payee-source-sets.mjs --check",
+    "check-market-payee-source-sets.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
