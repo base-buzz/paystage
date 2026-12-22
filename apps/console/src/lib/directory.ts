@@ -25,6 +25,29 @@ export interface X402scanDemand {
   capturedOn: string;
 }
 
+/** One live read of a resource's 402. `unreadable` keeps its cause and is never a price. */
+export interface DirectoryLiveProbe {
+  readAt: string;
+  status: number | null;
+  source: "header" | "body" | null;
+  version: number | null;
+  amountAtomic: string | null;
+  amountUsd: number | null;
+  network: string | null;
+  cause: string | null;
+}
+
+export interface DirectoryLive {
+  readAt: string;
+  /** `agrees` · a stale fixed price replaced (`refreshed`) · `varies` for a dynamic quote · `unreadable`. */
+  verdict: "agrees" | "mismatch" | "refreshed" | "varies" | "unreadable";
+  amountAtomic?: string | null;
+  amountUsd: number | null;
+  network?: string | null;
+  cause: string | null;
+  probes: DirectoryLiveProbe[];
+}
+
 export interface DirectoryRow {
   host: string;
   resource: string;
@@ -34,6 +57,12 @@ export interface DirectoryRow {
   categoryBasis: "path" | "listing-description" | "default";
   priceUsd: number;
   priceUnit: "request";
+  /** When this stored price was last read from the 402 (#1910). A dynamic row's number is only its last quote. */
+  quotedAt: string;
+  /** True when the quote depends on the request: the row shows no flat amount, only the varies label. */
+  dynamic: boolean;
+  /** The last live read and its verdict against the stored number (#1910). */
+  live: DirectoryLive;
   method: string;
   chain: string;
   chains: string[];
@@ -79,6 +108,11 @@ export interface DirectorySnapshot {
       method: string;
       evidence: string;
     };
+    prices?: {
+      capturedOn: string;
+      method: string;
+      script: string;
+    };
   };
   ordering: { by: string; direction: string; tieBreak: string; reason: string };
   taxonomy: DirectoryTaxonomyEntry[];
@@ -120,7 +154,10 @@ export function hasEvidence(row: DirectoryRow): boolean {
     typeof row.verifiedSource === "string" &&
     row.verifiedSource.trim() !== "" &&
     Number.isFinite(row.challengeBytes) &&
-    row.challengeBytes > 0
+    row.challengeBytes > 0 &&
+    typeof row.quotedAt === "string" &&
+    !Number.isNaN(Date.parse(row.quotedAt)) &&
+    typeof row.dynamic === "boolean"
   );
 }
 
@@ -139,6 +176,50 @@ export function directoryView(snapshot: DirectorySnapshot = DIRECTORY): Director
   }));
   return { rows, withheld: snapshot.rows.length - rows.length, byCategory };
 }
+
+/** What a dynamic row's price cell says instead of a number: the 402 is the authority (#1910). */
+export const DYNAMIC_PRICE_LABEL = "live price varies — check the 402";
+
+/**
+ * The price cell for one row (#1910).
+ *
+ * A dynamic row never shows a flat amount: its stored number is one quote of a moving price, so the cell
+ * says so and points at the 402. A fixed row shows the dated quote, and an unreadable live read is named
+ * rather than implied. `quotedAt` is printed with every number so a price is never read as timeless.
+ */
+export function priceCell(row: DirectoryRow): { text: string; note: string | null } {
+  const quotedOn = String(row.quotedAt ?? "undated").slice(0, 10);
+  if (row.dynamic) return { text: DYNAMIC_PRICE_LABEL, note: `last quote $${Number(row.priceUsd).toFixed(4)} on ${quotedOn}` };
+  if (row.live?.verdict === "unreadable") {
+    return { text: `$${Number(row.priceUsd).toFixed(4)}`, note: `quoted ${quotedOn}; live 402 unreadable (${row.live.cause ?? "no cause recorded"})` };
+  }
+  return { text: `$${Number(row.priceUsd).toFixed(4)}`, note: `quoted ${quotedOn}` };
+}
+
+/** Counts the page states: how many rows are dynamic and how many live reads are unreadable. */
+export function priceCounts(snapshot: DirectorySnapshot = DIRECTORY): { dynamic: number; unreadable: number } {
+  return {
+    dynamic: snapshot.rows.filter((row) => row.dynamic).length,
+    unreadable: snapshot.rows.filter((row) => row.live?.verdict === "unreadable").length,
+  };
+}
+
+/** What the page says about where the prices came from and why a dynamic row has no single number. */
+export function priceSentence(snapshot: DirectorySnapshot = DIRECTORY): string {
+  const { dynamic, unreadable } = priceCounts(snapshot);
+  const capturedOn = snapshot.source.prices?.capturedOn ?? "an unrecorded date";
+  return (
+    `Every price is a dated quote from the seller's unpaid 402, read on ${capturedOn} — the live 402 is the authority, not this table. ` +
+    `${dynamic} row${dynamic === 1 ? " is" : "s are"} marked dynamic and show no flat amount, because the quote moves with the request; ` +
+    `${unreadable} row${unreadable === 1 ? "'s" : "s'"} live read was unreadable and keeps its cause instead of a number.`
+  );
+}
+
+export const PRICE_LIMITS = [
+  "A directory price is one quote at one time, not the price: a dynamic seller quotes per request and the 402 is what a caller is actually offered.",
+  "The amount is what the seller advertised in the unpaid challenge, in the asset's own units; it is not a settled payment.",
+  "A row whose live read was unreadable shows its last quote and the cause of the failed read. It is never shown as $0.",
+] as const;
 
 /** The literal value a row carries when its host's catalogue names no upstream. Shown, never blank. */
 export const UPSTREAM_UNSTATED = "unstated";

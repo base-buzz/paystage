@@ -4,6 +4,7 @@ import {
   categoryLabel,
   demandLabel,
   directoryView,
+  priceCell,
   formatBytes,
   resourcePath,
   upstreamLabel,
@@ -45,6 +46,7 @@ export function DirectoryTable({ snapshot }: { snapshot: DirectorySnapshot }) {
       <tbody>
         {view.rows.map((row) => {
           const upstream = upstreamLabel(row.upstream);
+          const cell = priceCell(row);
           const upstreamIsLong = upstream.length > 40;
           return (
             <tr key={row.resource} className={upstreamIsLong ? "directory-row-long-upstream" : undefined}>
@@ -56,8 +58,20 @@ export function DirectoryTable({ snapshot }: { snapshot: DirectorySnapshot }) {
                 <span className="lp-note">{resourcePath(row.resource)}</span>
               </td>
               <td data-label="What it sells">{categoryLabel(snapshot, row.category)}</td>
-              <td data-label="Price">
-                {formatPriceWithSettlement(row.priceUsd)} <span className="lp-note">/ {row.priceUnit}</span>
+              <td data-label="Price" className={`directory-price${row.dynamic ? " directory-price-dynamic" : ""}`}>
+                {row.dynamic ? (
+                  <>
+                    <strong>{cell.text}</strong>
+                    <br />
+                    <span className="lp-note">{cell.note}</span>
+                  </>
+                ) : (
+                  <>
+                    {formatPriceWithSettlement(row.priceUsd)} <span className="lp-note">/ {row.priceUnit}</span>
+                    <br />
+                    <span className="lp-note">{cell.note}</span>
+                  </>
+                )}
               </td>
               <td
                 data-label="Upstream"
@@ -67,7 +81,9 @@ export function DirectoryTable({ snapshot }: { snapshot: DirectorySnapshot }) {
               </td>
               <td data-label="Method">{row.method}</td>
               <td data-label="Chain">{row.chain}</td>
-              <td data-label="Challenge">{formatBytes(row.challengeBytes)}</td>
+              <td data-label="Challenge">
+                <span className="directory-nowrap">{formatBytes(row.challengeBytes)}</span>
+              </td>
               <td data-label="First verified">{row.firstVerifiedOn}</td>
               <td data-label="Last verified">{row.lastVerifiedOn}</td>
               <td data-label="Demand (x402scan)">
