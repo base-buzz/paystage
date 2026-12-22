@@ -183,6 +183,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        the census on host and payTo, and re-derived from the dated snapshot; the market series and the
        generated summaries must carry the same two index counts. Static, no network. */
     "check-discovery-index.mjs",
+    /* #1305: the census host rows carry payee_count, payee_set and top_payee from CDP/Circle; a shared
+       payee is visible; the coverage line names payees beside hosts; payoutAddressShared is not a
+       payee set. Static, re-derived from the committed snapshot. */
+    "gen-host-census.mjs --check",
+    "check-host-census.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -397,6 +402,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1766/R679: the manifest is read before the nine conventional sample paths; the 928/1,864/7/6/506 figures
        re-derive from the committed per-host rows and the reader's fixtures pin strict, host-wide and a healthy 200. */
     "check-manifest-sample-paths.mjs",
+    "check-payee-quiet.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
@@ -605,6 +611,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1286: the discovery-index pager — page-only requests, a partial page fails the walk, the shared
      request budget refuses an over-budget walk, dedupe/join/proof re-derive. Fixtures only, no socket. */
   runFast("test scripts/discovery-index", "node", ["--test", "scripts/discovery-index.test.mjs"], ROOT);
+  /* #1305: the census host payee rows — lower-cased sets, unknown != zero, shared payees and the
+     payoutAddressShared boundary. Fixtures only, no network. */
+  runFast("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], ROOT);
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
      the cap fails. Fixtures only, no network; the static case keeps every observatory walker on the module. */
   runFast("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], ROOT);
@@ -888,6 +897,8 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #1305: the census host payee rows and their refusals, in the clean checkout too.
+  run("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], worktree);
   // #1268: the api-catalog and free-directory-search guard's negative fixture, in the clean checkout too.
   run("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], worktree);
   // #1293: the same negative cases for the MCP x402 superset guard in the clean checkout.
@@ -1014,6 +1025,11 @@ try {
        the census on host and payTo, and re-derived from the dated snapshot; the market series and the
        generated summaries must carry the same two index counts. Static, no network. */
     "check-discovery-index.mjs",
+    /* #1305: the census host rows carry payee_count, payee_set and top_payee from CDP/Circle; a shared
+       payee is visible; the coverage line names payees beside hosts; payoutAddressShared is not a
+       payee set. Static, re-derived from the committed snapshot. */
+    "gen-host-census.mjs --check",
+    "check-host-census.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -1204,6 +1220,7 @@ try {
     /* #1766/R679: the manifest is read before the nine conventional sample paths; the 928/1,864/7/6/506 figures
        re-derive from the committed per-host rows and the reader's fixtures pin strict, host-wide and a healthy 200. */
     "check-manifest-sample-paths.mjs",
+    "check-payee-quiet.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
