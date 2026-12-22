@@ -1,3 +1,4 @@
+import { SharedRecipientUnattributedNotice } from "@/components/SharedRecipientAttribution";
 import {
   PAYEE_SOURCE_LIMITS,
   PAYEE_SOURCE_SETS,
@@ -9,6 +10,11 @@ import {
   x402ShareCaveatSentence,
   type PayeeSourceHost,
 } from "@/lib/market-payee-source-sets";
+import {
+  SELLER_ATTRIBUTION_NOT_KEY,
+  SELLER_ATTRIBUTION_RULE,
+  isEvmBaseAddress,
+} from "@/lib/market-transfer-attribution";
 
 const CLASS_LABEL: Record<"shared" | "per-route" | "unconfirmed", string> = {
   shared: "shared set",
@@ -146,6 +152,26 @@ export function PayeeSourceSetPanel({ record = PAYEE_SOURCE_SETS }: { record?: t
             <p className="mt-1 text-[11px] leading-snug text-ink/55">{record.caveats.x402Share.evidence}</p>
           ) : null}
         </div>
+      </div>
+
+      <div className="mt-4 rounded border border-ink/20 bg-ink/[0.04] p-4" data-transfer-attribution-rule>
+        <p className="text-xs font-bold uppercase tracking-wide text-ink/60">
+          Transfer attribution — the recipient is the key
+        </p>
+        <p className="mt-1 max-w-4xl text-sm leading-relaxed text-ink/80" data-transfer-attribution-key-sentence>
+          {SELLER_ATTRIBUTION_RULE}
+        </p>
+        <p className="mt-1 max-w-4xl text-xs leading-relaxed text-ink/55" data-transfer-attribution-not-key>
+          {SELLER_ATTRIBUTION_NOT_KEY}
+        </p>
+        {record.sharedSet.addresses.filter((address) => isEvmBaseAddress(address)).map((address) => (
+          <SharedRecipientUnattributedNotice key={address} address={address} />
+        ))}
+        {record.sharedSet.basis ? (
+          <p className="mt-2 max-w-4xl text-[11px] leading-snug text-ink/55" data-shared-recipient-basis>
+            {record.sharedSet.basis}
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
