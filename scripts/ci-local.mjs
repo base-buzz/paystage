@@ -771,6 +771,12 @@ const runFast = (label, command, commandArgs, cwd) => {
   if (existsSync(join(ROOT, "scripts/check-facilitator-gas.mjs"))) {
     runAdvisory("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT);
   }
+  /* #1198: the facilitator-cost generator's live check re-fetches the provider sentence from payai.network, so it is
+     advisory for the same reason as the gas balance. Its offline half — the committed quote and every constant's URL
+     and read date — is the vitest fixture suite above, which is a gate; the daily live run is the ops supply job. */
+  if (existsSync(join(ROOT, "scripts/gen-facilitator-costs.mjs"))) {
+    runAdvisory("gen-facilitator-costs --check", "node", [join("scripts", "gen-facilitator-costs.mjs"), "--check"], ROOT);
+  }
   if (failedFast) {
     console.error("\nci-local: CI would fail on this commit. Fix it here, or push with --no-verify and say why.");
     process.exit(1);
@@ -1273,6 +1279,15 @@ try {
       "check-facilitator-gas",
       "node",
       [join(worktree, "scripts", "check-facilitator-gas.mjs")],
+      worktree,
+    );
+  }
+  // Advisory for the same reason: #1198's live sentence check fetches payai.network; the offline fixture suite is the gate.
+  if (existsSync(join(worktree, "scripts/gen-facilitator-costs.mjs"))) {
+    runAdvisory(
+      "gen-facilitator-costs --check",
+      "node",
+      [join(worktree, "scripts", "gen-facilitator-costs.mjs"), "--check"],
       worktree,
     );
   }
