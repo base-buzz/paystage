@@ -160,6 +160,14 @@ export function themeColors(tokens: ApexThemeTokens = readThemeTokens()): string
   ];
 }
 
+/**
+ * Gridline colour: a little brighter than the border token so gridlines are visible against the
+ * panel without competing with the data; a chart whose gridlines vanish cannot be read by eye.
+ */
+export function gridLineColor(tokens: ApexThemeTokens = readThemeTokens()): string {
+  return mix(tokens.border, tokens.muted, 0.35);
+}
+
 /** Palette entry `i`, cycling through the small theme palette. */
 export function seriesColor(index: number, tokens: ApexThemeTokens = readThemeTokens()): string {
   const palette = themeColors(tokens);

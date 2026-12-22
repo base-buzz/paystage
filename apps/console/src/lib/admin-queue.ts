@@ -2,9 +2,12 @@ import "server-only";
 
 import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
 import { dayBuckets, loopFailureSentence, readLoopTelemetry, type LoopTelemetryRead } from "@/lib/admin-loop";
+import { isBlocking, readOpenBacklogRows } from "@/lib/admin-actions";
+import type { QueueRow } from "@/lib/admin-actions";
 import type { Bucket } from "@/lib/admin-format";
-import { asCount } from "@/lib/numeric";
-import { countRows, selectRowsStrict } from "@/lib/supabase";
+import { countRows } from "@/lib/supabase";
+
+export type { QueueRow };
 
 /**
  * The Queue tab: what is open, what is blocked, what closed, and what is claimable next.
@@ -31,16 +34,6 @@ import { countRows, selectRowsStrict } from "@/lib/supabase";
  * Every failure is `null` or a named reason. An unread source never becomes a zero.
  */
 
-export interface QueueRow {
-  id: number;
-  title: string;
-  gate: string | null;
-  claimed_by: string | null;
-  lease_expires_at: string | null;
-  /** Filing time: the earliest import that carried the row, not the DB insert time. */
-  filed_at: string | null;
-}
-
 export interface OldestClaim {
   id: number;
   title: string;
@@ -48,16 +41,6 @@ export interface OldestClaim {
   filedAt: string | null;
   /** Age in days since `filed_at`; null when the row carries no usable filing date. */
   ageDays: number | null;
-}
-
-/** `backlog_rows` as PostgREST returns it when `id` is selected `::text`. */
-interface BacklogDbRow {
-  id: string | null;
-  title: string | null;
-  gate: string | null;
-  claimed_by: string | null;
-  lease_expires_at: string | null;
-  filed_at: string | null;
 }
 
 export interface QueueBacklogRead {
@@ -93,14 +76,6 @@ export interface QueueData {
   backlog: QueueBacklogRead;
 }
 
-const GATE_NONE = /^(none|unknown|-|)$/i;
-const BACKLOG_PAGE = 1_000;
-const BACKLOG_MAX = 10_000;
-
-function isBlocking(gate: string | null): boolean {
-  return Boolean(gate && !GATE_NONE.test(gate.trim()));
-}
-
 const DAY_MS = 86_400_000;
 
 function fa(filedAt: string | null): number {
@@ -117,7 +92,6 @@ export function compareOldest(a: QueueRow, b: QueueRow): number {
   if (va !== vb) return va - vb;
   return a.id - b.id;
 }
-
 /** The telemetry half. Pure so the window arithmetic has a test without a database or a socket. */
 export function summariseQueueTelemetry(
   read: LoopTelemetryRead,
@@ -224,33 +198,6 @@ export function summariseBacklog(
     claimableN: claimable.length,
     oldestClaim,
   };
-}
-
-async function readOpenBacklogRows(): Promise<{ ok: true; rows: QueueRow[] } | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable" }> {
-  const rows: QueueRow[] = [];
-  for (let offset = 0; ; offset += BACKLOG_PAGE) {
-    const result = await selectRowsStrict<BacklogDbRow>(
-      "backlog_rows",
-      `select=id::text,title,gate,claimed_by,lease_expires_at,filed_at&status=eq.open&order=id.asc&limit=${BACKLOG_PAGE}&offset=${offset}`,
-    );
-    if (!result.ok) return { ok: false, reason: result.reason };
-    for (const row of result.rows) {
-      const id = asCount(row.id);
-      /* A row without a readable id cannot be ranked or shown honestly; skip it rather than inventing 0. */
-      if (id === null) continue;
-      rows.push({
-        id,
-        title: typeof row.title === "string" ? row.title : "",
-        gate: typeof row.gate === "string" ? row.gate : null,
-        claimed_by: typeof row.claimed_by === "string" ? row.claimed_by : null,
-        lease_expires_at: typeof row.lease_expires_at === "string" ? row.lease_expires_at : null,
-        filed_at: typeof row.filed_at === "string" ? row.filed_at : null,
-      });
-    }
-    if (rows.length > BACKLOG_MAX) return { ok: false, reason: "unreachable" };
-    if (result.rows.length < BACKLOG_PAGE) break;
-  }
-  return { ok: true, rows };
 }
 
 export async function readQueue(window: OverviewWindow, now: number = Date.now()): Promise<QueueData> {

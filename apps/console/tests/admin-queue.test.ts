@@ -60,7 +60,9 @@ describe("find the oldest claimable row by filing time (#1167)", () => {
   });
 
   it("the live query selects filed_at and the panels no longer claim it is absent", () => {
-    const lib = readFileSync(new URL("../src/lib/admin-queue.ts", import.meta.url), "utf8");
+    // #1138 moved the shared `backlog_rows` reader to admin-actions.ts so the BFF's actionable table
+    // and the Queue tab read one query; the assertion follows it rather than duplicating the query.
+    const lib = readFileSync(new URL("../src/lib/admin-actions.ts", import.meta.url), "utf8");
     expect(lib).toContain("select=id::text,title,gate,claimed_by,lease_expires_at,filed_at");
     const tab = readFileSync(new URL("../src/components/admin/tabs/QueueTab.tsx", import.meta.url), "utf8");
     expect(tab).not.toContain("no filed timestamp");

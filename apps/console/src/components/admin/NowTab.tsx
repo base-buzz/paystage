@@ -1,16 +1,28 @@
 import { BarChart } from "@/components/admin/BarChart";
 import { ReferralMatrix } from "@/components/admin/ReferralMatrix";
 import { SignInModal } from "@/components/admin/SignInModal";
-import { AbsenceBanner, EmptyTab, Panel, PanelGrid, ProvenanceSplit, provenanceSplitRows } from "@/components/admin/tabs/parts";
+import {
+  AbsenceBanner,
+  EmptyTab,
+  Panel,
+  PanelGrid,
+  ProvenanceSplit,
+  provenanceSplitRows,
+  ZeroPill,
+} from "@/components/admin/tabs/parts";
+import { ActionTable } from "@/components/admin/ActionTable";
 import { AreaLine } from "@/components/charts/AreaLine";
 import {
   readOverview,
+  type DecisionChart,
   type Fire,
   type Kpi,
+  type LoopChart,
   type OverviewPayload,
   type OverviewWindow,
   type ZeroState,
 } from "@/lib/admin-overview";
+import type { ActionTable as ActionTableData } from "@/lib/admin-actions";
 import { adminFixtureMode, fixtureOverview, fixtureProspects, fixtureReferralMatrix } from "@/lib/admin-fixtures";
 import { EMPTY_REFERRAL_STATE, loadReferralMatrix, type ReferralMatrixState } from "@/lib/referral-matrix";
 import { prospectStats, type ProspectStats } from "@/lib/prospects-query";
@@ -170,6 +182,11 @@ function KpiCard({ kpi, window }: { kpi: Kpi; window: OverviewWindow }) {
         ) : (
           <DeltaBadge delta={kpi.delta_pct} />
         )}
+        {kpi.value === 0 && (
+          <ZeroPill id={`kpi-${kpi.key}-zero`} label="0 — measured, none in this window">
+            0 in this window
+          </ZeroPill>
+        )}
       </div>
       {kpi.provenance && (
         <ProvenanceSplit
@@ -214,11 +231,226 @@ function ZeroPills({ states }: { states: ZeroState[] }) {
   return (
     <div className="admin-chips" aria-label="Zero states" style={{ margin: 0, justifyContent: "flex-end" }}>
       {states.map((state) => (
-        <span key={state.key} className="admin-chip" data-zero-state={state.key}>
+        <ZeroPill key={state.key} id={`zero-state-${state.key}`} label={`${state.label}: ${state.caption}`}>
           {state.label}: {state.caption}
-        </span>
+        </ZeroPill>
       ))}
     </div>
+  );
+}
+
+/**
+ * Plan §3 chart 1 — decisions over time as a stacked area, with the printed total for every band.
+ *
+ * Greyscale rule: the three bands separate by luminance step *and* stroke pattern, and each band's
+ * total is printed above the chart. No value is hover-only, so the chart reads as a table with a shape.
+ * Zero decisions is a pill, not a flat line posing as a quiet week.
+ */
+function DecisionsChartCard({ chart }: { chart: DecisionChart }) {
+  const totals = chart.series.map((band) => ({
+    label: band.label,
+    total: band.values.reduce((sum, value) => sum + value, 0),
+  }));
+  return (
+    <section
+      className="admin-card admin-card-pad"
+      data-chart="decisions"
+      data-window={chart.window}
+      data-as-of={chart.computed_at ?? "unknown"}
+      data-chart-state={chart.state}
+      style={{ display: "grid", gap: "var(--admin-gap-2)", minWidth: 0 }}
+    >
+      <h2 className="admin-section" style={{ margin: 0 }}>
+        Decisions over time <span className="admin-title-note">stacked area</span>
+      </h2>
+      <p className="admin-meaning" style={{ margin: 0 }}>
+        Every guard decision, stacked per UTC hour. Refusals rising while pay stays flat is the story; the printed
+        totals are the window sum and the y-axis is per hour.
+      </p>
+      <div className="admin-chips" data-printed-values="decisions" style={{ margin: 0 }} aria-label="Printed series totals">
+        {totals.map((band, index) => (
+          <span key={band.label} className="admin-chip" data-series-total={band.label.toLowerCase()}>
+            <span
+              aria-hidden="true"
+              style={{
+                display: "inline-block",
+                width: 10,
+                height: 10,
+                marginRight: 6,
+                verticalAlign: "-1px",
+                border: "1px solid var(--border)",
+                // The exact composited fill over the card, so the key matches the band in both themes.
+                background:
+                  index === 0
+                    ? "color-mix(in srgb, var(--accent) 35%, var(--panel))"
+                    : index === 1
+                      ? "color-mix(in srgb, color-mix(in srgb, var(--accent) 55%, var(--text)) 55%, var(--panel))"
+                      : "color-mix(in srgb, var(--text) 65%, var(--panel))",
+              }}
+            />
+            {band.label} {band.total.toLocaleString("en-NZ")}
+          </span>
+        ))}
+        <span className="admin-chip">total {chart.total.toLocaleString("en-NZ")}</span>
+      </div>
+      {chart.buckets.length > 0 && chart.series.length === 3 && (
+        <div className="admin-meta" data-printed-series="decisions-latest" style={{ margin: 0 }}>
+          Latest bucket {chart.buckets[chart.buckets.length - 1]}: pay{" "}
+          {chart.series[0].values[chart.series[0].values.length - 1] ?? 0} · review{" "}
+          {chart.series[1].values[chart.series[1].values.length - 1] ?? 0} · refuse{" "}
+          {chart.series[2].values[chart.series[2].values.length - 1] ?? 0}
+        </div>
+      )}
+      {chart.state !== "ok" ? (
+        <ZeroPill id="decisions-unread" label={chart.note ?? "decisions were not read"}>
+          {chart.note ?? "decisions were not read"}
+        </ZeroPill>
+      ) : chart.total === 0 ? (
+        <ZeroPill id="decisions-zero" label="0 decisions — the window is measured and empty">
+          0 decisions — the window is measured and empty
+        </ZeroPill>
+      ) : (
+        <AreaLine
+          series={chart.series.map((band) => ({ name: band.label, data: band.values }))}
+          categories={chart.buckets}
+          kind="stacked-area"
+          height={240}
+          ariaLabel={`Decisions over time, ${chart.window}`}
+        />
+      )}
+      <div className="admin-meta" style={{ margin: 0 }}>
+        events · {chart.window} · {chart.n === null ? "row count not reported" : `${chart.n.toLocaleString("en-NZ")} rows read`} · as of{" "}
+        {formatComputedAt(chart.computed_at)}
+      </div>
+      {chart.note && chart.state === "ok" && (
+        <div className="admin-meta" style={{ margin: 0 }}>
+          {chart.note}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Plan §3 chart 2 — loop throughput against queue depth. The acceptance is encoded in the payload:
+ * `axes` names the two scales and `shapes` the line geometry (closures solid with point dots, queue
+ * waiting dashed). Jam buckets are shaded, and the jam count and both series' values are printed.
+ */
+function LoopChartCard({ chart }: { chart: LoopChart }) {
+  const hasQueue = chart.queue_waiting.some((value) => value !== null);
+  const latestClosures = chart.throughput.length > 0 ? chart.throughput[chart.throughput.length - 1] : null;
+  const latestQueue = [...chart.queue_waiting].reverse().find((value): value is number => value !== null) ?? null;
+  return (
+    <section
+      className="admin-card admin-card-pad"
+      data-chart="loop"
+      data-window={chart.window}
+      data-as-of={chart.computed_at ?? "unknown"}
+      data-chart-state={chart.state}
+      data-axes={chart.axes.join(",")}
+      data-shapes={chart.shapes.join(",")}
+      style={{ display: "grid", gap: "var(--admin-gap-2)", minWidth: 0 }}
+    >
+      <h2 className="admin-section" style={{ margin: 0 }}>
+        Loop throughput vs queue <span className="admin-title-note">two axes</span>
+      </h2>
+      <p className="admin-meaning" style={{ margin: 0 }}>
+        Solid line with dots = closures per {chart.window === "24h" ? "hour" : "day"} on the left axis. Dashed line = queue
+        waiting on the right axis. Shaded bands are hours the loop reported as jammed.
+      </p>
+      <div className="admin-chips" data-printed-values="loop" style={{ margin: 0 }} aria-label="Printed series values">
+        <span className="admin-chip" data-series-total="closures">
+          Closures {chart.total_closures.toLocaleString("en-NZ")}
+        </span>
+        <span className="admin-chip" data-series-total="latest-closures">
+          Latest closures {latestClosures === null ? "not reported" : latestClosures.toLocaleString("en-NZ")}
+          {chart.buckets.length > 0 ? ` (${chart.buckets[chart.buckets.length - 1]})` : ""}
+        </span>
+        <span className="admin-chip" data-series-total="latest-queue">
+          Latest queue {latestQueue === null ? "not reported" : latestQueue.toLocaleString("en-NZ")}
+          {chart.buckets.length > 0 ? ` (${chart.buckets[chart.buckets.length - 1]})` : ""}
+        </span>
+        <span className="admin-chip" data-series-total="queue">
+          Peak queue {chart.peak_queue === null ? "not reported" : chart.peak_queue.toLocaleString("en-NZ")}
+        </span>
+        <span className="admin-chip" data-series-total="jam">
+          Jam {chart.jam_hours} {chart.jam_hours === 1 ? "hour" : "hours"}
+        </span>
+      </div>
+      {chart.state !== "ok" ? (
+        <ZeroPill id="loop-chart-unread" label={chart.note ?? "the loop chart was not read"}>
+          {chart.note ?? "the loop chart was not read"}
+        </ZeroPill>
+      ) : chart.reported === 0 ? (
+        <ZeroPill id="loop-chart-zero" label="0 reported buckets — the loop API returned no hour in this window">
+          no reported loop hour in this window
+        </ZeroPill>
+      ) : (
+        <AreaLine
+          series={[{ name: "Closures", data: chart.throughput }]}
+          secondary={hasQueue ? [{ name: "Queue waiting", data: chart.queue_waiting }] : undefined}
+          splitAxes={hasQueue}
+          categories={chart.buckets}
+          kind="line"
+          height={240}
+          shadedBands={chart.jam_buckets}
+          ariaLabel={`Loop throughput and queue depth, ${chart.window}, separate axes`}
+        />
+      )}
+      <div className="admin-meta" style={{ margin: 0 }}>
+        loop.telemetry · {chart.window} · as of {formatComputedAt(chart.computed_at)}
+      </div>
+      {chart.note && chart.state === "ok" && (
+        <div className="admin-meta" style={{ margin: 0 }}>
+          {chart.note}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Plan §3 tier 3 — the actionable list. The row is the click target; the record is one anchor away. */
+function ActionsCard({ table }: { table: ActionTableData }) {
+  return (
+    <section
+      className="admin-card admin-card-pad"
+      data-action-panel="true"
+      data-window={table.window}
+      data-as-of={table.computed_at ?? "unknown"}
+      data-action-state={table.state}
+      style={{ marginTop: "var(--admin-gap-4)" }}
+    >
+      <h2 className="admin-section" style={{ marginTop: 0 }}>
+        Do next <span className="admin-title-note">blocked first, then claimable</span>
+      </h2>
+      <p className="admin-meaning" style={{ margin: 0 }}>
+        Open rows with a blocking gate, ranked by how many open rows share it, then the rows nothing blocks. Click a row to
+        open its backlog entry.
+      </p>
+      {table.state !== "ok" ? (
+        <div className="admin-chips" style={{ marginTop: "var(--admin-gap-2)" }}>
+          <ZeroPill id="actions-unread" label={table.note ?? "the backlog was not read"}>
+            {table.note ?? "the backlog was not read"}
+          </ZeroPill>
+        </div>
+      ) : table.rows.length === 0 ? (
+        <div className="admin-chips" style={{ marginTop: "var(--admin-gap-2)" }}>
+          <ZeroPill id="actions-zero" label="0 blocked and 0 claimable — the backlog is empty in this read">
+            nothing blocked or claimable
+          </ZeroPill>
+        </div>
+      ) : (
+        <div style={{ marginTop: "var(--admin-gap-2)" }}>
+          <ActionTable rows={table.rows} />
+        </div>
+      )}
+      <div className="admin-meta" style={{ margin: 0, marginTop: "var(--admin-gap-2)" }}>
+        backlog_rows · {table.window} ·{" "}
+        {table.n === null ? "row count not reported" : `${table.n.toLocaleString("en-NZ")} open rows read`} · as of{" "}
+        {formatComputedAt(table.computed_at)}
+        {table.note && table.state === "ok" ? ` · ${table.note}` : ""}
+      </div>
+    </section>
   );
 }
 
@@ -335,6 +567,17 @@ export function NowView({
             <KpiCard key={kpi.key} kpi={kpi} window={overview.window} />
           ))}
       </div>
+
+      {/* A chart whose source did not answer is not drawn: the absence banner above already names
+          that source once. Drawing an empty chart card here would repeat the sentence per chart. */}
+      {(overview.decisions.state === "ok" || overview.loop_chart.state === "ok") && (
+        <div className="admin-panel-grid" style={{ marginTop: "var(--admin-gap-4)" }}>
+          {overview.decisions.state === "ok" && <DecisionsChartCard chart={overview.decisions} />}
+          {overview.loop_chart.state === "ok" && <LoopChartCard chart={overview.loop_chart} />}
+        </div>
+      )}
+
+      <ActionsCard table={overview.actions} />
 
       <h2 className="admin-section">
         Researched targets{" "}
