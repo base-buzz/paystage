@@ -86,17 +86,19 @@ export function RepeatPayerPanel({
         <p className="mt-4 max-w-4xl text-xs leading-relaxed text-ink/50">
           Every measured seller in {scope}, one row per payout address. A wallet that paid the seller twice or more
           inside the capture window is repeat, exactly once is one-off. The wallet counts are the sample&apos;s, not
-          the seller&apos;s 7-day count. On a narrow screen the table scrolls sideways; no figure is hidden.
+          the seller&apos;s 7-day count. On a narrow screen the payout-address column and the repeat/one-off wallet counts are hidden
+          (the address is an identifier, and one-off share carries the split); every hidden cell is shown from
+          the sm breakpoint up.
         </p>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left text-ink/50">
                 <th className="py-2 pr-4 font-normal">seller</th>
-                <th className="py-2 pr-4 font-normal">payout address</th>
+                <th className="hidden py-2 pr-4 font-normal sm:table-cell">payout address</th>
                 <th className="py-2 pr-4 font-normal">paying wallets</th>
-                <th className="py-2 pr-4 font-normal">repeat wallets</th>
-                <th className="py-2 pr-4 font-normal">one-off wallets</th>
+                <th className="hidden py-2 pr-4 font-normal sm:table-cell">repeat wallets</th>
+                <th className="hidden py-2 pr-4 font-normal sm:table-cell">one-off wallets</th>
                 <th className="py-2 pr-4 font-normal">one-off share</th>
                 <th className="py-2 pr-4 font-normal">transfers per payer</th>
                 <th className="py-2 pr-4 font-normal">top-payer share</th>
@@ -127,7 +129,7 @@ export function RepeatPayerPanel({
                         </span>
                       ) : null}
                     </td>
-                    <td className="py-2 pr-4 font-mono text-xs" title={row.payoutAddress ?? undefined}>
+                    <td className="hidden py-2 pr-4 font-mono text-xs sm:table-cell" title={row.payoutAddress ?? undefined}>
                       {row.payoutAddress ? (
                         <>
                           <span className="hidden break-all xl:inline">{row.payoutAddress}</span>
@@ -142,10 +144,10 @@ export function RepeatPayerPanel({
                         <td className="py-2 pr-4" data-repeat-figure="distinct-payers">
                           {formatCount(row.distinctPayers as number)}
                         </td>
-                        <td className="py-2 pr-4" data-repeat-figure="repeat-wallets">
+                        <td className="hidden py-2 pr-4 sm:table-cell" data-repeat-figure="repeat-wallets">
                           {formatCount(row.repeatWallets as number)}
                         </td>
-                        <td className="py-2 pr-4" data-repeat-figure="one-off-wallets">
+                        <td className="hidden py-2 pr-4 sm:table-cell" data-repeat-figure="one-off-wallets">
                           {formatCount(row.oneOffWallets as number)}
                         </td>
                         <td className="py-2 pr-4" data-repeat-figure="one-off-share">
@@ -165,7 +167,7 @@ export function RepeatPayerPanel({
                         </td>
                       </>
                     ) : (
-                      <td className="py-2 pr-4 text-xs text-ink/60" colSpan={9} data-repeat-not-measurable-cell>
+                      <td className="py-2 pr-4 text-xs text-ink/60" colSpan={6} data-repeat-not-measurable-cell>
                         <strong>{NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}</strong> — {row.reason ?? NOT_MEASURABLE_REASON}{" "}
                         Missing field: <code className="font-mono">{row.missingFields.join(", ") || MISSING_PAYER_FIELD}</code>.
                       </td>

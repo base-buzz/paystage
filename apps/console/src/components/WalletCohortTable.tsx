@@ -53,10 +53,10 @@ function CohortCount({
 function ProvenanceCells({ population, source }: { population: number; source: RepeatSource }) {
   return (
     <>
-      <td className="py-2 pr-4 align-top tabular-nums leading-snug" data-wallet-cohort-measured>
+      <td className="hidden py-2 pr-4 align-top tabular-nums leading-snug sm:table-cell" data-wallet-cohort-measured>
         {formatCount(population)}
       </td>
-      <td className="py-2 pr-4 align-top text-xs leading-snug text-ink/60" data-wallet-cohort-population-text>
+      <td className="hidden py-2 pr-4 align-top text-xs leading-snug text-ink/60 sm:table-cell" data-wallet-cohort-population-text>
         {formatCount(population)} paying wallets
       </td>
       <td className="py-2 align-top text-xs leading-snug text-ink/60" data-wallet-cohort-capture-date-text>
@@ -115,8 +115,8 @@ export function WalletCohortTable({ rows, scope }: { rows: readonly RepeatSeller
               <th className="py-2 pr-4 font-normal">one-off (exactly 1 transfer)</th>
               <th className="py-2 pr-4 font-normal">repeat (2+ transfers)</th>
               <th className="py-2 pr-4 font-normal">{HIGH_REPEAT_COLUMN_LABEL}</th>
-              <th className="py-2 pr-4 font-normal">measured paying wallets</th>
-              <th className="py-2 pr-4 font-normal">population</th>
+              <th className="hidden py-2 pr-4 font-normal sm:table-cell">measured paying wallets</th>
+              <th className="hidden py-2 pr-4 font-normal sm:table-cell">population</th>
               <th className="py-2 font-normal">capture date</th>
             </tr>
           </thead>
