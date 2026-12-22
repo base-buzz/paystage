@@ -18,6 +18,7 @@ import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
+import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
@@ -371,6 +372,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
           </>
         ) : null}
       </p>
+      <HostPayeeCensusPanel />
     </>
   );
 }
