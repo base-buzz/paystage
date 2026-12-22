@@ -6,6 +6,8 @@ import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, payeePageTitle } 
 import { PayeeProfileView } from "@/components/board-site/PayeePageView";
 import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { Ax1PayeeNote } from "@/components/board-site/Ax1PayeeNote";
+import { AX1_PAYEE } from "@/lib/ax1-prices";
 import { sharedPayeeFor, sharedPayeeLabel } from "@/lib/shared-payee-attribution";
 import { boardUrl, payeePath } from "@/lib/board-site";
 import { readPayeeProfile, shortPayeeAddress } from "@/lib/payee-page";
@@ -88,7 +90,15 @@ export default async function PayeePage({ params }: PageProps) {
 
   const clean = profile ? profile.address : EVM ? decoded.toLowerCase() : decoded;
   const live = await readPayeeLiveLookup(clean);
-  if (profile) return <PayeeProfileView profile={profile} live={live} />;
+  if (profile) {
+    return (
+      <PayeeProfileView
+        profile={profile}
+        live={live}
+        ax1Note={clean === AX1_PAYEE ? <Ax1PayeeNote /> : null}
+      />
+    );
+  }
 
   const held = heldPayee(clean);
   const operatorCluster = operatorClusterForPayee(clean);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
 import { PayeeLivePanel } from "@/components/board-site/PayeePanels";
 import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
@@ -48,7 +49,15 @@ export function PayeeFigure({ figure }: { figure: DatedFigure }) {
   );
 }
 
-export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; live?: PayeeLiveLookup }) {
+export function PayeeProfileView({
+  profile,
+  live,
+  ax1Note,
+}: {
+  profile: PayeeProfile;
+  live?: PayeeLiveLookup;
+  ax1Note?: ReactNode;
+}) {
   const coverage = profile.coverage;
   const transfersFigure = profile.figures.find((figure) => figure.id === "transfers-7d");
   const topPayerFigure = profile.figures.find((figure) => figure.id === "top-payer-share");
@@ -213,6 +222,8 @@ export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; liv
           <PayeeLivePanel lookup={live} />
         </section>
       ) : null}
+
+      {ax1Note}
     </main>
   );
 }

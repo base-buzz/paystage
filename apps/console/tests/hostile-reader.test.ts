@@ -2629,6 +2629,8 @@ const EXCLUDED: Record<string, string> = {
     "formats the row counts of its own committed capture (market-inflow-band.generated.json) and the per-transfer ratio derived from those rows; the inflow aggregate is the capture's, printed with its capture date beside it, and no new market-wide count is published",
   "non-receivable.ts":
     "formats USD amounts (whole and compact) for the income exclusion line (#1788 / R725); it publishes no population count, and the household counts it sits beside are registered under payee-clusters.ts and market-inflow.ts",
+  "ax1-prices.ts":
+    "formats the $AX1 Key thresholds (0/750/7,500/60,000), weekly caps and window-start cohort sizes read from the dated R658 artifact; the four Verdict prices are a price ladder, not a market population count, and every figure prints its measurement date",
   "arena-live.ts":
     "formats the committed arena capture's own totals for the degraded live strip (hosts and the sum of the observatory's reported transfers7d); the bytes are arena-capture.generated.json and the capture date is printed beside them, so no new market count is published",
 };

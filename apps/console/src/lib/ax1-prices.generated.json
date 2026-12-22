@@ -1,0 +1,209 @@
+{
+  "schema": "ax1-prices/v1",
+  "measuredOn": "2026-12-19",
+  "measuredAt": "2026-12-19T23:41–00:35Z",
+  "measuredNzdt": "2026-12-20 12:41–13:35 NZDT",
+  "source": "docs/state/r658-ax1-prices-supplyrun-2026-12-19.json",
+  "window": {
+    "from": 67982638,
+    "to": 71006638,
+    "fromAt": "2026-12-09T03:28:23Z",
+    "toAt": "2026-12-16T03:28:23Z"
+  },
+  "payees": {
+    "ax1": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+    "clash": "0x8B29DABD6fBb5A09DAcbC7978eaed66A8540721d"
+  },
+  "scan": {
+    "transfers": 1002186,
+    "payers": 1215,
+    "amounts": {
+      "0.0185": 602220,
+      "0.019": 150724,
+      "0.02": 134447,
+      "0.0195": 68598,
+      "0.01": 46106,
+      "1.5e-05": 47,
+      "4.1e-05": 41,
+      "3e-05": 3
+    }
+  },
+  "listPriceUsd": 0.02,
+  "priceStepPct": 2.5,
+  "documented": {
+    "priceUsd": 0.02,
+    "verdict": "$0.02 per call (llms.txt, pricing.md, agents.md)",
+    "quote": "402 accepts 20000 atomic USDC on eip155:8453, payTo 0x7284…299C, for both a Base and a Solana tokenAddress body",
+    "openapi": "one paid path /api/dashboard/q-verdict/resource POST x-payment-info fixed 0.02",
+    "discountDocumented": false,
+    "keysDocumentedAs": "higher Keys let more Verdict runs score in each contest episode (weekly caps 300/1500/6000/none) — not a price discount"
+  },
+  "keyLadder": {
+    "token": "$AX1 0x0947fb7076bfa307796f8fd533055f6016c6cccc",
+    "thresholds": {
+      "K0": 0,
+      "K1": 750,
+      "K2": 7500,
+      "K3": 60000
+    },
+    "weeklyScoredRunCap": {
+      "K0": 300,
+      "K1": 1500,
+      "K2": 6000,
+      "K3": null
+    },
+    "source": "https://console.ax1.vc/token (keys ladder JSON, rulesVersion 1, effective 2026-12-15T00:45:05Z)"
+  },
+  "priceLadder": [
+    {
+      "level": "K0",
+      "threshold": 0,
+      "thresholdLabel": "0",
+      "weeklyScoredRunCap": 300,
+      "weeklyScoredRunCapLabel": "300",
+      "discountPct": 0,
+      "listPriceUsd": 0.02,
+      "effectivePriceUsd": 0.02,
+      "documented": true,
+      "inferred": true,
+      "observedAtWindowStart": {
+        "K0": 712
+      },
+      "observedAtWindowEnd": {
+        "K0": 712
+      },
+      "walletsAtLevelAtStart": 712,
+      "wallets": 712,
+      "levelSharePctStart": 100,
+      "calls": 134699,
+      "usd": 2693.98,
+      "medianCalls": 224
+    },
+    {
+      "level": "K1",
+      "threshold": 750,
+      "thresholdLabel": "750",
+      "weeklyScoredRunCap": 1500,
+      "weeklyScoredRunCapLabel": "1,500",
+      "discountPct": 2.5,
+      "listPriceUsd": 0.02,
+      "effectivePriceUsd": 0.0195,
+      "documented": false,
+      "inferred": true,
+      "observedAtWindowStart": {
+        "K0": 36,
+        "K1": 101,
+        "K2": 1
+      },
+      "observedAtWindowEnd": {
+        "K0": 123,
+        "K1": 15
+      },
+      "walletsAtLevelAtStart": 101,
+      "wallets": 138,
+      "levelSharePctStart": 73.2,
+      "calls": 66964,
+      "usd": 1305.8,
+      "medianCalls": 197
+    },
+    {
+      "level": "K2",
+      "threshold": 7500,
+      "thresholdLabel": "7,500",
+      "weeklyScoredRunCap": 6000,
+      "weeklyScoredRunCapLabel": "6,000",
+      "discountPct": 5,
+      "listPriceUsd": 0.02,
+      "effectivePriceUsd": 0.019,
+      "documented": false,
+      "inferred": true,
+      "observedAtWindowStart": {
+        "K0": 55,
+        "K2": 26,
+        "K1": 5
+      },
+      "observedAtWindowEnd": {
+        "K0": 72,
+        "K2": 13,
+        "K1": 1
+      },
+      "walletsAtLevelAtStart": 26,
+      "wallets": 86,
+      "levelSharePctStart": 30.2,
+      "calls": 162294,
+      "usd": 3083.59,
+      "medianCalls": 1224
+    },
+    {
+      "level": "K3",
+      "threshold": 60000,
+      "thresholdLabel": "60,000",
+      "weeklyScoredRunCap": null,
+      "weeklyScoredRunCapLabel": "none (unlimited)",
+      "discountPct": 7.5,
+      "listPriceUsd": 0.02,
+      "effectivePriceUsd": 0.0185,
+      "documented": false,
+      "inferred": true,
+      "observedAtWindowStart": {
+        "K2": 9,
+        "K3": 11,
+        "K0": 20,
+        "K1": 1
+      },
+      "observedAtWindowEnd": {
+        "K0": 23,
+        "K2": 7,
+        "K3": 10,
+        "K1": 1
+      },
+      "walletsAtLevelAtStart": 11,
+      "wallets": 41,
+      "levelSharePctStart": 26.8,
+      "calls": 603833,
+      "usd": 11170.91,
+      "medianCalls": 4321
+    }
+  ],
+  "supplyRunOutside": {
+    "answer": "none",
+    "clashOnlyPayers": 29,
+    "clashOnlyTransfers": 10959,
+    "clashOnlyUsd": 1396.88,
+    "clashOnlyAmounts": {
+      "7": 1,
+      "0.001": 10771,
+      "4.6e-05": 144,
+      "8.55": 14,
+      "1.1e-05": 9,
+      "3e-05": 6,
+      "3.1e-05": 5,
+      "284.292": 1,
+      "103.437": 1,
+      "187.119": 1
+    },
+    "dustAmountUsd": 0.001,
+    "dustTransfers": 10771,
+    "packPayersOutsideAx1": 1,
+    "packWalletsOutsideAx1": [
+      "0x37747fc7a4a53b70b554ef0388f6220f212ee92c"
+    ],
+    "clash02PackPayers": 447,
+    "ax1FeePayers": 445,
+    "bothPackAndFee": 445,
+    "packPayersWithoutFee": [
+      "0x19a0cac832c96caf290a254113961ae40a62d63d",
+      "0x37747fc7a4a53b70b554ef0388f6220f212ee92c"
+    ],
+    "hourlyCadenceOutside449": false,
+    "statement": "Supply Run outside the 449-wallet overlap: none. The 29 Clash-only payers are $0.001 dust (10,771 of 10,959 transfers; $1,396.88 including dust and a few one-off large payments), with no $0.02 pack, and 1 single-pack wallet (0x37747fc7a4…, one pack on 12-12 03:36, no AX1 transfers) sits outside AX1. Of the 447 Clash $0.02 pack payers, 445 also pay the $0.01 AX1 fee and the 2 without it each paid a single pack; there is no hourly pack+fee cadence outside the 449, so no Supply Run agents there."
+  },
+  "labels": {
+    "list": "$0.02 list price (documented)",
+    "effective": "effective Verdict price",
+    "basis": "inferred from the $AX1 Key ladder — not documented",
+    "supplyRunAnswer": "none — no Supply Run outside the 449-wallet overlap",
+    "statement": "The four AX1 price points — $0.02, $0.0195, $0.019 and $0.0185 — are the documented $0.02 Verdict list price discounted in 2.5% steps (0 / 2.5 / 5 / 7.5%) matching the $AX1 Key levels K0/K1/K2/K3 (thresholds 0 / 750 / 7,500 / 60,000 $AX1). The ladder is inferred from the $AX1 Key ladder via the payers' $AX1 balances at window start (712 of 712 $0.02 payers were K0; 101 of 138 $0.0195 payers were K1; 26 of 86 $0.019 payers were K2; 11 K3 + 9 K2 of 41 $0.0185 payers) and is not documented: AX1's docs list $0.02 alone and describe Keys as weekly scored-run caps (300 / 1,500 / 6,000 / none), not as a price discount.",
+    "supplyRunStatement": "Supply Run outside the 449-wallet overlap: none. The 29 Clash-only payers are $0.001 dust (10,771 of 10,959 transfers; $1,396.88 including dust and a few one-off large payments), with no $0.02 pack, and 1 single-pack wallet (0x37747fc7a4…, one pack on 12-12 03:36, no AX1 transfers) sits outside AX1. Of the 447 Clash $0.02 pack payers, 445 also pay the $0.01 AX1 fee and the 2 without it each paid a single pack; there is no hourly pack+fee cadence outside the 449, so no Supply Run agents there."
+  }
+}
