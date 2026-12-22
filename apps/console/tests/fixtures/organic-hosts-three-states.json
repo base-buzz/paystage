@@ -1,0 +1,47 @@
+{
+  "note": "Three bar hosts, one per state: a contact signal, a served page with no signal, and no root page. Hosts and values are shaped like the generated view; nothing here is a real seller.",
+  "rows": [
+    {
+      "host": "signal.example.com",
+      "income7dUsd": 120.5,
+      "payers7d": 9,
+      "transfers7d": 40,
+      "status": 200,
+      "serves": true,
+      "error": null,
+      "rootUrl": "https://signal.example.com/",
+      "finalUrl": "https://signal.example.com/",
+      "signals": [{ "type": "mailto", "value": "mailto:hello@signal.example.com", "url": "https://signal.example.com/" }],
+      "channels": ["mailto"],
+      "payee": "0x1111111111111111111111111111111111111111"
+    },
+    {
+      "host": "quiet.example.com",
+      "income7dUsd": 60,
+      "payers7d": 4,
+      "transfers7d": 30,
+      "status": 200,
+      "serves": true,
+      "error": null,
+      "rootUrl": "https://quiet.example.com/",
+      "finalUrl": "https://quiet.example.com/",
+      "signals": [],
+      "channels": [],
+      "payee": null
+    },
+    {
+      "host": "gone.example.com",
+      "income7dUsd": 30,
+      "payers7d": 3,
+      "transfers7d": 12,
+      "status": 404,
+      "serves": false,
+      "error": null,
+      "rootUrl": "https://gone.example.com/",
+      "finalUrl": null,
+      "signals": [],
+      "channels": [],
+      "payee": null
+    }
+  ]
+}

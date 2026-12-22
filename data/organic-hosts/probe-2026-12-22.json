@@ -1,0 +1,1409 @@
+{
+  "schema": "paystage-organic-host-probe/v1",
+  "at": "2026-12-22T12:05:35.929Z",
+  "source": {
+    "input": "data/organic-hosts/bar-2026-12-20.json",
+    "snapshot": {
+      "date": "2026-12-20",
+      "file": "docs/state/market-snapshots/2026-12-20-3133a18b48c1f914.json.gz",
+      "sha256": "44730f7bd5919dbd3d33b85f66f3a6cb511e0ba8be28fd245de92e8d48a75cfa",
+      "rows": 6081
+    }
+  },
+  "method": "one GET per host root (https://<host>/, redirects followed, 9 s timeout); signals read from a served body only; nothing sent",
+  "summary": {
+    "hosts": 124,
+    "serves": 103,
+    "anySignal": 41,
+    "mailto": 11,
+    "x": 21,
+    "contactPage": 34,
+    "discord": 3,
+    "servesNoSignal": 62,
+    "noRoot": 21
+  },
+  "rows": [
+    {
+      "host": "api.surplusintelligence.ai",
+      "rootUrl": "https://api.surplusintelligence.ai/",
+      "finalUrl": "https://api.surplusintelligence.ai/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "next.moonbeam.network",
+      "rootUrl": "https://next.moonbeam.network/",
+      "finalUrl": "https://taifoon.cloudflareaccess.com/cdn-cgi/access/login/next.moonbeam.network?kid=ea886ec5cb45598d245ce67a91039ce48d46273d26b2947f622820500fe0719a&meta=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6IjNhOTZmMWM1ZGRiMTdmZTgwMmNhZWEzZTcxOGFlZDVmODM1MTU0ZDFmYTRmOTM4OTljYTk4NDg4ZGM5YTA5ZTgifQ.eyJ0eXBlIjoibWV0YSIsImF1ZCI6ImVhODg2ZWM1Y2I0NTU5OGQyNDVjZTY3YTkxMDM5Y2U0OGQ0NjI3M2QyNmIyOTQ3ZjYyMjgyMDUwMGZlMDcxOWEiLCJob3N0bmFtZSI6Im5leHQubW9vbmJlYW0ubmV0d29yayIsInJlZGlyZWN0X3VybCI6Ii8iLCJzZXJ2aWNlX3Rva2VuX3N0YXR1cyI6ZmFsc2UsImlzX3dhcnAiOmZhbHNlLCJpc19nYXRld2F5IjpmYWxzZSwiZXhwIjoxNzk3OTQxNDE4LCJuYmYiOjE3OTc5NDExMTgsImlhdCI6MTc5Nzk0MTExOCwiYXV0aF9zdGF0dXMiOiJOT05FIiwibXRsc19hdXRoIjp7ImNlcnRfaXNzdWVyX2RuIjoiIiwiY2VydF9zZXJpYWwiOiIiLCJjZXJ0X2lzc3Vlcl9za2kiOiIiLCJjZXJ0X3ByZXNlbnRlZCI6ZmFsc2UsImNvbW1vbl9uYW1lIjoiIiwiYXV0aF9zdGF0dXMiOiJOT05FIn0sInJlYWxfY291bnRyeSI6Ik5aIiwiYXBwX3Nlc3Npb25faGFzaCI6IjQzODc5NTJjNDc0MzZjMzUxYjJhNWQ4YTVjMTViYWU2YTMyMjc3ZjYxZjVkMTIzNThmYjk1N2EzN2ZlMTFiMGYifQ.bac6-Id4Wam2cohQTjsdY75qFgpeo_GdhJJo4K6mByLF5dF-FGvdu4refTmnClGvXfMfDv20vaqvKU2Dc6cMu0_G9D1Th6AJ-XOeJmsS68l9eZ0UiUh6tiy3H-8mtVwlrooBawGow1js5EGrqUHRsJ-gI1AA-LhSktHa7EKyv9g9q2nmFW8hKa7zCc5CiDwn6PyLBD3tLbXhRUJbs0QY6UfKOtZtOriRGHJje657J2vEwAIENHInuG5h94aB5xYUk7R-xGttBWP-cdxsLq2tfOpwIqcAx8tQSlN59hlPsZ3NJp8Jk6ud8Cgz0S8r_k3V0Cjx94UBYij0Jz58F3nD3w&redirect_url=%2F",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.bitrefill.com",
+      "rootUrl": "https://api.bitrefill.com/",
+      "finalUrl": "https://api.bitrefill.com/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "api.vapinetwork.ai",
+      "rootUrl": "https://api.vapinetwork.ai/",
+      "finalUrl": "https://api.vapinetwork.ai/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@agent_isho",
+          "url": "https://api.vapinetwork.ai/"
+        }
+      ]
+    },
+    {
+      "host": "ax1-new.vercel.app",
+      "rootUrl": "https://ax1-new.vercel.app/",
+      "finalUrl": "https://ax1-new.vercel.app/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://ax1-new.vercel.app/"
+        }
+      ]
+    },
+    {
+      "host": "console.ax1.vc",
+      "rootUrl": "https://console.ax1.vc/",
+      "finalUrl": "https://console.ax1.vc/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@ax1vc",
+          "url": "https://console.ax1.vc/"
+        }
+      ]
+    },
+    {
+      "host": "mcp.barker.money",
+      "rootUrl": "https://mcp.barker.money/",
+      "finalUrl": "https://mcp.barker.money/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.slamai.dev",
+      "rootUrl": "https://api.slamai.dev/",
+      "finalUrl": "https://api.slamai.dev/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
+      "rootUrl": "https://slamlink-ai-main-50fbb45.d2.zuplo.dev/",
+      "finalUrl": "https://slamlink-ai-main-50fbb45.d2.zuplo.dev/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "x402.dtelecom.org",
+      "rootUrl": "https://x402.dtelecom.org/",
+      "finalUrl": "https://x402.dtelecom.org/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:x402@dtelecom.org",
+          "url": "https://x402.dtelecom.org/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://x402.dtelecom.org/"
+        }
+      ]
+    },
+    {
+      "host": "api.gondola-ai.com",
+      "rootUrl": "https://api.gondola-ai.com/",
+      "finalUrl": "https://gondola-ai.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@gondolamarket",
+          "url": "https://gondola-ai.com/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://gondola-ai.com/"
+        }
+      ]
+    },
+    {
+      "host": "laso.finance",
+      "rootUrl": "https://laso.finance/",
+      "finalUrl": "https://laso.finance/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@LasoFinance",
+          "url": "https://laso.finance/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://laso.finance/"
+        }
+      ]
+    },
+    {
+      "host": "www.api-xpay.com",
+      "rootUrl": "https://www.api-xpay.com/",
+      "finalUrl": "https://www.api-xpay.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "x402.clashofcoins.com",
+      "rootUrl": "https://x402.clashofcoins.com/",
+      "finalUrl": "https://x402.clashofcoins.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@clashofcoins",
+          "url": "https://x402.clashofcoins.com/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://x402.clashofcoins.com/"
+        },
+        {
+          "type": "discord",
+          "value": "https://discord.gg/clashofcoins",
+          "url": "https://x402.clashofcoins.com/"
+        }
+      ]
+    },
+    {
+      "host": "api.opencheap.si",
+      "rootUrl": "https://api.opencheap.si/",
+      "finalUrl": "https://api.opencheap.si/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "cheaptokens.ai",
+      "rootUrl": "https://cheaptokens.ai/",
+      "finalUrl": "https://cheaptokens.ai/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@cheaptokensAI",
+          "url": "https://cheaptokens.ai/"
+        }
+      ]
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "rootUrl": "https://win.oneshotagent.com/",
+      "finalUrl": "https://win.oneshotagent.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.soul.mds.markets",
+      "rootUrl": "https://api.soul.mds.markets/",
+      "finalUrl": "https://api.soul.mds.markets/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "srv1553682.hstgr.cloud",
+      "rootUrl": "https://srv1553682.hstgr.cloud/",
+      "finalUrl": null,
+      "status": null,
+      "serves": false,
+      "error": "ETIMEDOUT",
+      "signals": []
+    },
+    {
+      "host": "api-staging.vapinetwork.ai",
+      "rootUrl": "https://api-staging.vapinetwork.ai/",
+      "finalUrl": "https://api-staging.vapinetwork.ai/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "grizz.taild02171.ts.net",
+      "rootUrl": "https://grizz.taild02171.ts.net/",
+      "finalUrl": "https://grizz.taild02171.ts.net/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "corlissvault.com",
+      "rootUrl": "https://corlissvault.com/",
+      "finalUrl": "https://corlissvault.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "www.blockchainiq.co",
+      "rootUrl": "https://www.blockchainiq.co/",
+      "finalUrl": "https://www.blockchainiq.co/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "apiv2.laevitas.ch",
+      "rootUrl": "https://apiv2.laevitas.ch/",
+      "finalUrl": "https://apiv2.laevitas.ch/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "penny-x402-endpoint-audit.penny-mcamp.workers.dev",
+      "rootUrl": "https://penny-x402-endpoint-audit.penny-mcamp.workers.dev/",
+      "finalUrl": "https://penny-x402-endpoint-audit.penny-mcamp.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "oqbtq-178-75-6-11.run.pinggy-free.link",
+      "rootUrl": "https://oqbtq-178-75-6-11.run.pinggy-free.link/",
+      "finalUrl": null,
+      "status": null,
+      "serves": false,
+      "error": "ENOTFOUND",
+      "signals": []
+    },
+    {
+      "host": "xylnd-178-75-6-11.run.pinggy-free.link",
+      "rootUrl": "https://xylnd-178-75-6-11.run.pinggy-free.link/",
+      "finalUrl": null,
+      "status": null,
+      "serves": false,
+      "error": "ENOTFOUND",
+      "signals": []
+    },
+    {
+      "host": "keyring-agent.blockchhub.link",
+      "rootUrl": "https://keyring-agent.blockchhub.link/",
+      "finalUrl": "https://keyring-agent.blockchhub.link/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "enrichx402.com",
+      "rootUrl": "https://enrichx402.com/",
+      "finalUrl": "https://enrichx402.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://enrichx402.com/"
+        }
+      ]
+    },
+    {
+      "host": "stableenrich.dev",
+      "rootUrl": "https://stableenrich.dev/",
+      "finalUrl": "https://stableenrich.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://stableenrich.dev/"
+        }
+      ]
+    },
+    {
+      "host": "x402.pulsescanner.io",
+      "rootUrl": "https://x402.pulsescanner.io/",
+      "finalUrl": "https://x402.pulsescanner.io/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "spec72.dev",
+      "rootUrl": "https://spec72.dev/",
+      "finalUrl": "https://spec72.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:contact@spec72.dev",
+          "url": "https://spec72.dev/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://spec72.dev/"
+        }
+      ]
+    },
+    {
+      "host": "fathom-api.mioku-fathom.workers.dev",
+      "rootUrl": "https://fathom-api.mioku-fathom.workers.dev/",
+      "finalUrl": "https://fathom-api.mioku-fathom.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "miorail.xyz",
+      "rootUrl": "https://miorail.xyz/",
+      "finalUrl": "https://miorail.xyz/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.paxiom.org",
+      "rootUrl": "https://api.paxiom.org/",
+      "finalUrl": "https://api.paxiom.org/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.kadec0.xyz",
+      "rootUrl": "https://api.kadec0.xyz/",
+      "finalUrl": "https://api.kadec0.xyz/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.hivemindos.app",
+      "rootUrl": "https://api.hivemindos.app/",
+      "finalUrl": "https://api.hivemindos.app/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "hivemindos-paid-agent-gateway.hivemindos.workers.dev",
+      "rootUrl": "https://hivemindos-paid-agent-gateway.hivemindos.workers.dev/",
+      "finalUrl": "https://hivemindos-paid-agent-gateway.hivemindos.workers.dev/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "blockrun.ai",
+      "rootUrl": "https://blockrun.ai/",
+      "finalUrl": "https://blockrun.ai/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@BlockRunAI",
+          "url": "https://blockrun.ai/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://blockrun.ai/"
+        }
+      ]
+    },
+    {
+      "host": "api.strale.io",
+      "rootUrl": "https://api.strale.io/",
+      "finalUrl": "https://api.strale.io/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.messari.io",
+      "rootUrl": "https://api.messari.io/",
+      "finalUrl": "https://api.messari.io/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "currency-api-production-4a8d.up.railway.app",
+      "rootUrl": "https://currency-api-production-4a8d.up.railway.app/",
+      "finalUrl": "https://currency-api-production-4a8d.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "dns-intel-api-production.up.railway.app",
+      "rootUrl": "https://dns-intel-api-production.up.railway.app/",
+      "finalUrl": "https://dns-intel-api-production.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "email-verify-api-production-d262.up.railway.app",
+      "rootUrl": "https://email-verify-api-production-d262.up.railway.app/",
+      "finalUrl": "https://email-verify-api-production-d262.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "ip-geo-api-production.up.railway.app",
+      "rootUrl": "https://ip-geo-api-production.up.railway.app/",
+      "finalUrl": "https://ip-geo-api-production.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "postcode-api-production.up.railway.app",
+      "rootUrl": "https://postcode-api-production.up.railway.app/",
+      "finalUrl": "https://postcode-api-production.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "property.payapi.market",
+      "rootUrl": "https://property.payapi.market/",
+      "finalUrl": "https://property.payapi.market/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "qr-api-production-1836.up.railway.app",
+      "rootUrl": "https://qr-api-production-1836.up.railway.app/",
+      "finalUrl": "https://qr-api-production-1836.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "screenshot-api-production-fe7e.up.railway.app",
+      "rootUrl": "https://screenshot-api-production-fe7e.up.railway.app/",
+      "finalUrl": "https://screenshot-api-production-fe7e.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "web-scraper-api-production-bf20.up.railway.app",
+      "rootUrl": "https://web-scraper-api-production-bf20.up.railway.app/",
+      "finalUrl": "https://web-scraper-api-production-bf20.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "hmo.payapi.market",
+      "rootUrl": "https://hmo.payapi.market/",
+      "finalUrl": "https://hmo.payapi.market/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "web-production-18a32.up.railway.app",
+      "rootUrl": "https://web-production-18a32.up.railway.app/",
+      "finalUrl": "https://web-production-18a32.up.railway.app/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "postcode.payapi.market",
+      "rootUrl": "https://postcode.payapi.market/",
+      "finalUrl": "https://postcode.payapi.market/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "dns.payapi.market",
+      "rootUrl": "https://dns.payapi.market/",
+      "finalUrl": "https://dns.payapi.market/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "blockrun-staging-4014b6d-040953-vbsbhh7lea-uc.a.run.app",
+      "rootUrl": "https://blockrun-staging-4014b6d-040953-vbsbhh7lea-uc.a.run.app/",
+      "finalUrl": "https://blockrun-staging-4014b6d-040953-vbsbhh7lea-uc.a.run.app/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "blockrun-staging-58999d6-034222-vbsbhh7lea-uc.a.run.app",
+      "rootUrl": "https://blockrun-staging-58999d6-034222-vbsbhh7lea-uc.a.run.app/",
+      "finalUrl": "https://blockrun-staging-58999d6-034222-vbsbhh7lea-uc.a.run.app/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "blockrun-staging-5fb33b2-032033-vbsbhh7lea-uc.a.run.app",
+      "rootUrl": "https://blockrun-staging-5fb33b2-032033-vbsbhh7lea-uc.a.run.app/",
+      "finalUrl": "https://blockrun-staging-5fb33b2-032033-vbsbhh7lea-uc.a.run.app/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "degenscan-intel.onrender.com",
+      "rootUrl": "https://degenscan-intel.onrender.com/",
+      "finalUrl": "https://degenscan-intel.onrender.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://degenscan-intel.onrender.com/"
+        }
+      ]
+    },
+    {
+      "host": "intel.degenscan.io",
+      "rootUrl": "https://intel.degenscan.io/",
+      "finalUrl": "https://intel.degenscan.io/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://intel.degenscan.io/"
+        }
+      ]
+    },
+    {
+      "host": "agent402.tools",
+      "rootUrl": "https://agent402.tools/",
+      "finalUrl": "https://agent402.tools/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:help@agent402.tools",
+          "url": "https://agent402.tools/"
+        },
+        {
+          "type": "x",
+          "value": "@Agent402Tools",
+          "url": "https://agent402.tools/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://agent402.tools/"
+        }
+      ]
+    },
+    {
+      "host": "agent.pocket.network",
+      "rootUrl": "https://agent.pocket.network/",
+      "finalUrl": "https://agent.pocket.network/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:portal@pokt.foundation",
+          "url": "https://agent.pocket.network/"
+        },
+        {
+          "type": "x",
+          "value": "@POKTnetwork",
+          "url": "https://agent.pocket.network/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://agent.pocket.network/"
+        }
+      ]
+    },
+    {
+      "host": "agi.apify.com",
+      "rootUrl": "https://agi.apify.com/",
+      "finalUrl": "https://agi.apify.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://agi.apify.com/"
+        }
+      ]
+    },
+    {
+      "host": "api.apify.com",
+      "rootUrl": "https://api.apify.com/",
+      "finalUrl": "https://api.apify.com/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "api.socialfetch.dev",
+      "rootUrl": "https://api.socialfetch.dev/",
+      "finalUrl": "https://api.socialfetch.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "vet402.com",
+      "rootUrl": "https://vet402.com/",
+      "finalUrl": "https://vet402.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@vet402_com",
+          "url": "https://vet402.com/"
+        }
+      ]
+    },
+    {
+      "host": "nginx402.com",
+      "rootUrl": "https://nginx402.com/",
+      "finalUrl": "https://nginx402.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://nginx402.com/"
+        }
+      ]
+    },
+    {
+      "host": "x402helper.xyz",
+      "rootUrl": "https://x402helper.xyz/",
+      "finalUrl": "https://x402helper.xyz/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://x402helper.xyz/"
+        }
+      ]
+    },
+    {
+      "host": "api.arkm.com",
+      "rootUrl": "https://api.arkm.com/",
+      "finalUrl": "https://api.arkm.com/",
+      "status": 403,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "wurkapi.fun",
+      "rootUrl": "https://wurkapi.fun/",
+      "finalUrl": "https://wurkapi.fun/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@WURKDOTFUN",
+          "url": "https://wurkapi.fun/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://wurkapi.fun/"
+        }
+      ]
+    },
+    {
+      "host": "astrayaoracle.com",
+      "rootUrl": "https://astrayaoracle.com/",
+      "finalUrl": "https://astrayaoracle.com/en",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:astrayaoracle@gmail.com",
+          "url": "https://astrayaoracle.com/en"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://astrayaoracle.com/en"
+        }
+      ]
+    },
+    {
+      "host": "vanbornlabs.com",
+      "rootUrl": "https://vanbornlabs.com/",
+      "finalUrl": "https://vanbornlabs.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:vanbornlabs@gmail.com",
+          "url": "https://vanbornlabs.com/"
+        },
+        {
+          "type": "x",
+          "value": "@vanbornlabs",
+          "url": "https://vanbornlabs.com/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://vanbornlabs.com/"
+        }
+      ]
+    },
+    {
+      "host": "x402.agentutility.ai",
+      "rootUrl": "https://x402.agentutility.ai/",
+      "finalUrl": "https://x402.agentutility.ai/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://x402.agentutility.ai/"
+        }
+      ]
+    },
+    {
+      "host": "www.trezalabs.com",
+      "rootUrl": "https://www.trezalabs.com/",
+      "finalUrl": "https://www.trezalabs.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:hello@trezalabs.com",
+          "url": "https://www.trezalabs.com/"
+        },
+        {
+          "type": "x",
+          "value": "@trezalabs",
+          "url": "https://www.trezalabs.com/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://www.trezalabs.com/"
+        }
+      ]
+    },
+    {
+      "host": "api.aidress.ai",
+      "rootUrl": "https://api.aidress.ai/",
+      "finalUrl": "https://api.aidress.ai/docs",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "cheap-first.vercel.app",
+      "rootUrl": "https://cheap-first.vercel.app/",
+      "finalUrl": "https://cheap-first.vercel.app/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://cheap-first.vercel.app/"
+        }
+      ]
+    },
+    {
+      "host": "api.mrscraper.com",
+      "rootUrl": "https://api.mrscraper.com/",
+      "finalUrl": "https://api.mrscraper.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "shop.obols.net",
+      "rootUrl": "https://shop.obols.net/",
+      "finalUrl": "https://shop.obols.net/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "r18.obols.net",
+      "rootUrl": "https://r18.obols.net/",
+      "finalUrl": "https://r18.obols.net/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "shop.netlobo.com",
+      "rootUrl": "https://shop.netlobo.com/",
+      "finalUrl": "https://shop.obols.net/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "ichimoku-signal.fizzl.eu",
+      "rootUrl": "https://ichimoku-signal.fizzl.eu/",
+      "finalUrl": "https://ichimoku-signal.fizzl.eu/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "presign-guard.fizzl.eu",
+      "rootUrl": "https://presign-guard.fizzl.eu/",
+      "finalUrl": "https://presign-guard.fizzl.eu/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "x402-doctor.fizzl.eu",
+      "rootUrl": "https://x402-doctor.fizzl.eu/",
+      "finalUrl": "https://x402-doctor.fizzl.eu/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.agentfuel.eu",
+      "rootUrl": "https://api.agentfuel.eu/",
+      "finalUrl": "https://api.agentfuel.eu/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "api.exa.ai",
+      "rootUrl": "https://api.exa.ai/",
+      "finalUrl": "https://api.exa.ai/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "lumierepaycheck.org",
+      "rootUrl": "https://lumierepaycheck.org/",
+      "finalUrl": "https://lumierepaycheck.org/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@Lumierepck",
+          "url": "https://lumierepaycheck.org/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://lumierepaycheck.org/"
+        }
+      ]
+    },
+    {
+      "host": "api.anchor-x402.com",
+      "rootUrl": "https://api.anchor-x402.com/",
+      "finalUrl": "https://api.anchor-x402.com/docs",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.myceliasignal.com",
+      "rootUrl": "https://api.myceliasignal.com/",
+      "finalUrl": "https://api.myceliasignal.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "sellinference.com",
+      "rootUrl": "https://sellinference.com/",
+      "finalUrl": "https://sellinference.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.sitecheck-api.workers.dev",
+      "rootUrl": "https://api.sitecheck-api.workers.dev/",
+      "finalUrl": "https://api.sitecheck-api.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://api.sitecheck-api.workers.dev/"
+        }
+      ]
+    },
+    {
+      "host": "stabledomains.net",
+      "rootUrl": "https://stabledomains.net/",
+      "finalUrl": "https://stabledomains.net/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@stable_domains",
+          "url": "https://stabledomains.net/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://stabledomains.net/"
+        }
+      ]
+    },
+    {
+      "host": "api.chainmarket-api.workers.dev",
+      "rootUrl": "https://api.chainmarket-api.workers.dev/",
+      "finalUrl": "https://api.chainmarket-api.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.companyrecords-api.workers.dev",
+      "rootUrl": "https://api.companyrecords-api.workers.dev/",
+      "finalUrl": "https://api.companyrecords-api.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://api.companyrecords-api.workers.dev/"
+        }
+      ]
+    },
+    {
+      "host": "api.fadeandco.workers.dev",
+      "rootUrl": "https://api.fadeandco.workers.dev/",
+      "finalUrl": "https://api.fadeandco.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.healthtravel-api.workers.dev",
+      "rootUrl": "https://api.healthtravel-api.workers.dev/",
+      "finalUrl": "https://api.healthtravel-api.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.jobsproperty-api.workers.dev",
+      "rootUrl": "https://api.jobsproperty-api.workers.dev/",
+      "finalUrl": "https://api.jobsproperty-api.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.shopsocial-api.workers.dev",
+      "rootUrl": "https://api.shopsocial-api.workers.dev/",
+      "finalUrl": "https://api.shopsocial-api.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://api.shopsocial-api.workers.dev/"
+        }
+      ]
+    },
+    {
+      "host": "api.tradeenergy-api.workers.dev",
+      "rootUrl": "https://api.tradeenergy-api.workers.dev/",
+      "finalUrl": "https://api.tradeenergy-api.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.webintel-api.workers.dev",
+      "rootUrl": "https://api.webintel-api.workers.dev/",
+      "finalUrl": "https://api.webintel-api.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://api.webintel-api.workers.dev/"
+        }
+      ]
+    },
+    {
+      "host": "padelmaps.org",
+      "rootUrl": "https://padelmaps.org/",
+      "finalUrl": "https://padelmaps.org/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "x402.onchainexpat.com",
+      "rootUrl": "https://x402.onchainexpat.com/",
+      "finalUrl": "https://x402.onchainexpat.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "stablestudio.dev",
+      "rootUrl": "https://stablestudio.dev/",
+      "finalUrl": "https://stablestudio.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "stablestudio.io",
+      "rootUrl": "https://stablestudio.io/",
+      "finalUrl": "https://stablestudio.io/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "402cron.com",
+      "rootUrl": "https://402cron.com/",
+      "finalUrl": "https://402cron.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:abuse@402cron.com",
+          "url": "https://402cron.com/"
+        },
+        {
+          "type": "x",
+          "value": "@AiGenMaster",
+          "url": "https://402cron.com/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://402cron.com/"
+        }
+      ]
+    },
+    {
+      "host": "402post.com",
+      "rootUrl": "https://402post.com/",
+      "finalUrl": "https://402post.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@AiGenMaster",
+          "url": "https://402post.com/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://402post.com/"
+        }
+      ]
+    },
+    {
+      "host": "402registry.com",
+      "rootUrl": "https://402registry.com/",
+      "finalUrl": "https://402registry.com/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:abuse@402registry.com",
+          "url": "https://402registry.com/"
+        },
+        {
+          "type": "x",
+          "value": "@AiGenMaster",
+          "url": "https://402registry.com/"
+        }
+      ]
+    },
+    {
+      "host": "api.aiskills402.com",
+      "rootUrl": "https://api.aiskills402.com/",
+      "finalUrl": "https://api.aiskills402.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "api.nansen.ai",
+      "rootUrl": "https://api.nansen.ai/",
+      "finalUrl": "https://api.nansen.ai/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "x402-agent-tools.nerolabs.workers.dev",
+      "rootUrl": "https://x402-agent-tools.nerolabs.workers.dev/",
+      "finalUrl": "https://x402-agent-tools.nerolabs.workers.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://x402-agent-tools.nerolabs.workers.dev/"
+        }
+      ]
+    },
+    {
+      "host": "agentconcierge.biz",
+      "rootUrl": "https://agentconcierge.biz/",
+      "finalUrl": "https://agentconcierge.biz/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://agentconcierge.biz/"
+        }
+      ]
+    },
+    {
+      "host": "x402.aispace.bot",
+      "rootUrl": "https://x402.aispace.bot/",
+      "finalUrl": "https://x402.aispace.bot/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@aispace_bot",
+          "url": "https://x402.aispace.bot/"
+        },
+        {
+          "type": "discord",
+          "value": "https://discord.gg/TmbxeBRtHg",
+          "url": "https://x402.aispace.bot/"
+        }
+      ]
+    },
+    {
+      "host": "agent-pubadvisor.frostylabs.ai",
+      "rootUrl": "https://agent-pubadvisor.frostylabs.ai/",
+      "finalUrl": "https://agent-pubadvisor.frostylabs.ai/",
+      "status": 402,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "build.agent-layer.tech",
+      "rootUrl": "https://build.agent-layer.tech/",
+      "finalUrl": "https://build.agent-layer.tech/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "inference.agent-layer.tech",
+      "rootUrl": "https://inference.agent-layer.tech/",
+      "finalUrl": "https://inference.agent-layer.tech/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "vaaya.ai",
+      "rootUrl": "https://vaaya.ai/",
+      "finalUrl": "https://vaaya.ai/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:support@vaaya.ai",
+          "url": "https://vaaya.ai/"
+        },
+        {
+          "type": "x",
+          "value": "@getvaaya",
+          "url": "https://vaaya.ai/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://vaaya.ai/"
+        }
+      ]
+    },
+    {
+      "host": "twin.unykorn.org",
+      "rootUrl": "https://twin.unykorn.org/",
+      "finalUrl": "https://twin.unykorn.org/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "btc402.genesis402.com",
+      "rootUrl": "https://btc402.genesis402.com/",
+      "finalUrl": "https://btc402.genesis402.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "digitalgiant.xyz",
+      "rootUrl": "https://digitalgiant.xyz/",
+      "finalUrl": "https://digitalgiant.xyz/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "x",
+          "value": "@DigitalGiantSOL",
+          "url": "https://digitalgiant.xyz/"
+        },
+        {
+          "type": "contact-page",
+          "value": "contact",
+          "url": "https://digitalgiant.xyz/"
+        },
+        {
+          "type": "discord",
+          "value": "https://discord.gg/VPAqfU5tnB",
+          "url": "https://digitalgiant.xyz/"
+        }
+      ]
+    },
+    {
+      "host": "api.messyvirgo.com",
+      "rootUrl": "https://api.messyvirgo.com/",
+      "finalUrl": "https://api.messyvirgo.com/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "x402.apidirect.io",
+      "rootUrl": "https://x402.apidirect.io/",
+      "finalUrl": "https://x402.apidirect.io/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "cloud.trycorpus.ai",
+      "rootUrl": "https://cloud.trycorpus.ai/",
+      "finalUrl": "https://cloud.trycorpus.ai/",
+      "status": 200,
+      "serves": true,
+      "signals": [
+        {
+          "type": "mailto",
+          "value": "mailto:hello@trycorpus.ai",
+          "url": "https://cloud.trycorpus.ai/"
+        }
+      ]
+    },
+    {
+      "host": "deploy.acu.run",
+      "rootUrl": "https://deploy.acu.run/",
+      "finalUrl": "https://deploy.acu.run/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    },
+    {
+      "host": "charter.mainnet.toonprotocol.dev",
+      "rootUrl": "https://charter.mainnet.toonprotocol.dev/",
+      "finalUrl": "https://charter.mainnet.toonprotocol.dev/",
+      "status": 200,
+      "serves": true,
+      "signals": []
+    },
+    {
+      "host": "charterhome.dev",
+      "rootUrl": "https://charterhome.dev/",
+      "finalUrl": null,
+      "status": null,
+      "serves": false,
+      "error": "ETIMEDOUT",
+      "signals": []
+    },
+    {
+      "host": "x402.glassnode.com",
+      "rootUrl": "https://x402.glassnode.com/",
+      "finalUrl": "https://x402.glassnode.com/",
+      "status": 404,
+      "serves": false,
+      "signals": []
+    }
+  ]
+}

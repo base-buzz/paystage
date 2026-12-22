@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+
+import { ORGANIC_HOSTS } from "@/lib/organic-hosts";
 import "../landing.css";
 import { DemandSourcesPanel } from "@/components/DemandSourcesPanel";
 import { MarketDemandPanel } from "@/components/MarketDemandPanel";
@@ -572,6 +574,18 @@ export default async function LabPage() {
           <a href="/market/chain-split">Per-chain split of the top 50 sellers →</a>{" "}
           <span style={{ opacity: 0.75 }}>
             — weekly, append-only, with every chain the capture cannot split marked <em>not measured</em>.
+          </span>
+        </p>
+
+        {/*
+          #1883: the organic-bar hosts with their root reachability and contact channel. Linked beside the
+          per-chain split because both are the market page's own population, read from a committed probe.
+        */}
+        <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 8 }}>
+          <a href="/market/organic-hosts">The organic-bar hosts, and how to reach them →</a>{" "}
+          <span style={{ opacity: 0.75 }}>
+            — {ORGANIC_HOSTS.summary.hosts} hosts: root reachability, the contact channel where one exists, and
+            same-operator hosts grouped.
           </span>
         </p>
 

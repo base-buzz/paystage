@@ -1,0 +1,761 @@
+{
+  "schema": "paystage-organic-bar-input/v1",
+  "snapshot": {
+    "date": "2026-12-20",
+    "file": "docs/state/market-snapshots/2026-12-20-3133a18b48c1f914.json.gz",
+    "sha256": "44730f7bd5919dbd3d33b85f66f3a6cb511e0ba8be28fd245de92e8d48a75cfa",
+    "rows": 6081
+  },
+  "bar": {
+    "income7dUsdMin": 23.33,
+    "payers7dMin": 3,
+    "avgPaymentMin": 0.001,
+    "excludeLargeValueAddress": true
+  },
+  "hosts": [
+    {
+      "host": "api.surplusintelligence.ai",
+      "income7dUsd": 188009.03375,
+      "payers7d": 61,
+      "transfers7d": 936
+    },
+    {
+      "host": "next.moonbeam.network",
+      "income7dUsd": 127147.372707,
+      "payers7d": 1052,
+      "transfers7d": 1732
+    },
+    {
+      "host": "api.bitrefill.com",
+      "income7dUsd": 127147.011125,
+      "payers7d": 1033,
+      "transfers7d": 1487
+    },
+    {
+      "host": "api.vapinetwork.ai",
+      "income7dUsd": 52955.811262,
+      "payers7d": 375,
+      "transfers7d": 34612
+    },
+    {
+      "host": "ax1-new.vercel.app",
+      "income7dUsd": 14625.847361,
+      "payers7d": 1202,
+      "transfers7d": 793973
+    },
+    {
+      "host": "console.ax1.vc",
+      "income7dUsd": 14625.847361,
+      "payers7d": 1202,
+      "transfers7d": 793973
+    },
+    {
+      "host": "mcp.barker.money",
+      "income7dUsd": 10838.190517,
+      "payers7d": 13,
+      "transfers7d": 87
+    },
+    {
+      "host": "api.slamai.dev",
+      "income7dUsd": 9050.804527,
+      "payers7d": 16,
+      "transfers7d": 62
+    },
+    {
+      "host": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
+      "income7dUsd": 9050.804527,
+      "payers7d": 16,
+      "transfers7d": 62
+    },
+    {
+      "host": "x402.dtelecom.org",
+      "income7dUsd": 8440.001584,
+      "payers7d": 30,
+      "transfers7d": 3894
+    },
+    {
+      "host": "api.gondola-ai.com",
+      "income7dUsd": 8133.250872,
+      "payers7d": 17,
+      "transfers7d": 23
+    },
+    {
+      "host": "laso.finance",
+      "income7dUsd": 6625.5501,
+      "payers7d": 81,
+      "transfers7d": 545
+    },
+    {
+      "host": "www.api-xpay.com",
+      "income7dUsd": 3168.940715,
+      "payers7d": 290,
+      "transfers7d": 131852
+    },
+    {
+      "host": "x402.clashofcoins.com",
+      "income7dUsd": 2240.64493,
+      "payers7d": 488,
+      "transfers7d": 47502
+    },
+    {
+      "host": "api.opencheap.si",
+      "income7dUsd": 1174.566945,
+      "payers7d": 26,
+      "transfers7d": 158
+    },
+    {
+      "host": "cheaptokens.ai",
+      "income7dUsd": 1074.374859,
+      "payers7d": 13,
+      "transfers7d": 62
+    },
+    {
+      "host": "win.oneshotagent.com",
+      "income7dUsd": 885.96537,
+      "payers7d": 35,
+      "transfers7d": 44668
+    },
+    {
+      "host": "api.soul.mds.markets",
+      "income7dUsd": 885.96537,
+      "payers7d": 35,
+      "transfers7d": 44668
+    },
+    {
+      "host": "srv1553682.hstgr.cloud",
+      "income7dUsd": 635.454118,
+      "payers7d": 8,
+      "transfers7d": 30
+    },
+    {
+      "host": "api-staging.vapinetwork.ai",
+      "income7dUsd": 571.698186,
+      "payers7d": 137,
+      "transfers7d": 1194
+    },
+    {
+      "host": "grizz.taild02171.ts.net",
+      "income7dUsd": 559.486262,
+      "payers7d": 4,
+      "transfers7d": 3531
+    },
+    {
+      "host": "corlissvault.com",
+      "income7dUsd": 559.486262,
+      "payers7d": 4,
+      "transfers7d": 3531
+    },
+    {
+      "host": "www.blockchainiq.co",
+      "income7dUsd": 536.9,
+      "payers7d": 66,
+      "transfers7d": 198
+    },
+    {
+      "host": "apiv2.laevitas.ch",
+      "income7dUsd": 517.4,
+      "payers7d": 10,
+      "transfers7d": 135
+    },
+    {
+      "host": "penny-x402-endpoint-audit.penny-mcamp.workers.dev",
+      "income7dUsd": 345.127479,
+      "payers7d": 125,
+      "transfers7d": 717
+    },
+    {
+      "host": "oqbtq-178-75-6-11.run.pinggy-free.link",
+      "income7dUsd": 345.127479,
+      "payers7d": 125,
+      "transfers7d": 717
+    },
+    {
+      "host": "xylnd-178-75-6-11.run.pinggy-free.link",
+      "income7dUsd": 345.127479,
+      "payers7d": 125,
+      "transfers7d": 717
+    },
+    {
+      "host": "keyring-agent.blockchhub.link",
+      "income7dUsd": 302,
+      "payers7d": 6037,
+      "transfers7d": 6040
+    },
+    {
+      "host": "enrichx402.com",
+      "income7dUsd": 301.8262,
+      "payers7d": 85,
+      "transfers7d": 19798
+    },
+    {
+      "host": "stableenrich.dev",
+      "income7dUsd": 301.8262,
+      "payers7d": 85,
+      "transfers7d": 19798
+    },
+    {
+      "host": "x402.pulsescanner.io",
+      "income7dUsd": 241.265687,
+      "payers7d": 6,
+      "transfers7d": 15
+    },
+    {
+      "host": "spec72.dev",
+      "income7dUsd": 238.345111,
+      "payers7d": 6,
+      "transfers7d": 23
+    },
+    {
+      "host": "fathom-api.mioku-fathom.workers.dev",
+      "income7dUsd": 236.142591,
+      "payers7d": 9,
+      "transfers7d": 14
+    },
+    {
+      "host": "miorail.xyz",
+      "income7dUsd": 236.142591,
+      "payers7d": 9,
+      "transfers7d": 14
+    },
+    {
+      "host": "api.paxiom.org",
+      "income7dUsd": 222.010505,
+      "payers7d": 15,
+      "transfers7d": 128
+    },
+    {
+      "host": "api.kadec0.xyz",
+      "income7dUsd": 196.990025,
+      "payers7d": 77,
+      "transfers7d": 6282
+    },
+    {
+      "host": "api.hivemindos.app",
+      "income7dUsd": 184.578191,
+      "payers7d": 22,
+      "transfers7d": 216
+    },
+    {
+      "host": "hivemindos-paid-agent-gateway.hivemindos.workers.dev",
+      "income7dUsd": 184.578191,
+      "payers7d": 22,
+      "transfers7d": 216
+    },
+    {
+      "host": "blockrun.ai",
+      "income7dUsd": 166.83085,
+      "payers7d": 208,
+      "transfers7d": 18232
+    },
+    {
+      "host": "api.strale.io",
+      "income7dUsd": 157.4856,
+      "payers7d": 6,
+      "transfers7d": 4752
+    },
+    {
+      "host": "api.messari.io",
+      "income7dUsd": 153.55,
+      "payers7d": 4,
+      "transfers7d": 615
+    },
+    {
+      "host": "currency-api-production-4a8d.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "dns-intel-api-production.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "email-verify-api-production-d262.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "ip-geo-api-production.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "postcode-api-production.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "property.payapi.market",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "qr-api-production-1836.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "screenshot-api-production-fe7e.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "web-scraper-api-production-bf20.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "hmo.payapi.market",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "web-production-18a32.up.railway.app",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "postcode.payapi.market",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "dns.payapi.market",
+      "income7dUsd": 153.549615,
+      "payers7d": 21,
+      "transfers7d": 120
+    },
+    {
+      "host": "blockrun-staging-4014b6d-040953-vbsbhh7lea-uc.a.run.app",
+      "income7dUsd": 150.62135,
+      "payers7d": 170,
+      "transfers7d": 16325
+    },
+    {
+      "host": "blockrun-staging-58999d6-034222-vbsbhh7lea-uc.a.run.app",
+      "income7dUsd": 150.62135,
+      "payers7d": 170,
+      "transfers7d": 16325
+    },
+    {
+      "host": "blockrun-staging-5fb33b2-032033-vbsbhh7lea-uc.a.run.app",
+      "income7dUsd": 150.62135,
+      "payers7d": 170,
+      "transfers7d": 16325
+    },
+    {
+      "host": "degenscan-intel.onrender.com",
+      "income7dUsd": 136.08833,
+      "payers7d": 13,
+      "transfers7d": 149
+    },
+    {
+      "host": "intel.degenscan.io",
+      "income7dUsd": 136.08833,
+      "payers7d": 13,
+      "transfers7d": 149
+    },
+    {
+      "host": "agent402.tools",
+      "income7dUsd": 128.596849,
+      "payers7d": 84,
+      "transfers7d": 3167
+    },
+    {
+      "host": "agent.pocket.network",
+      "income7dUsd": 128.24,
+      "payers7d": 98,
+      "transfers7d": 25468
+    },
+    {
+      "host": "agi.apify.com",
+      "income7dUsd": 108.003702,
+      "payers7d": 15,
+      "transfers7d": 32
+    },
+    {
+      "host": "api.apify.com",
+      "income7dUsd": 108.003702,
+      "payers7d": 15,
+      "transfers7d": 32
+    },
+    {
+      "host": "api.socialfetch.dev",
+      "income7dUsd": 100.991638,
+      "payers7d": 16,
+      "transfers7d": 87
+    },
+    {
+      "host": "vet402.com",
+      "income7dUsd": 98.012275,
+      "payers7d": 9,
+      "transfers7d": 19
+    },
+    {
+      "host": "nginx402.com",
+      "income7dUsd": 93.918041,
+      "payers7d": 24,
+      "transfers7d": 305
+    },
+    {
+      "host": "x402helper.xyz",
+      "income7dUsd": 93.918041,
+      "payers7d": 24,
+      "transfers7d": 305
+    },
+    {
+      "host": "api.arkm.com",
+      "income7dUsd": 80,
+      "payers7d": 13,
+      "transfers7d": 115
+    },
+    {
+      "host": "wurkapi.fun",
+      "income7dUsd": 78.983562,
+      "payers7d": 14,
+      "transfers7d": 21
+    },
+    {
+      "host": "astrayaoracle.com",
+      "income7dUsd": 68.590205,
+      "payers7d": 18,
+      "transfers7d": 5369
+    },
+    {
+      "host": "vanbornlabs.com",
+      "income7dUsd": 68.590205,
+      "payers7d": 18,
+      "transfers7d": 5369
+    },
+    {
+      "host": "x402.agentutility.ai",
+      "income7dUsd": 66.652875,
+      "payers7d": 13,
+      "transfers7d": 1732
+    },
+    {
+      "host": "www.trezalabs.com",
+      "income7dUsd": 62.36,
+      "payers7d": 24,
+      "transfers7d": 47
+    },
+    {
+      "host": "api.aidress.ai",
+      "income7dUsd": 58.571438,
+      "payers7d": 161,
+      "transfers7d": 9569
+    },
+    {
+      "host": "cheap-first.vercel.app",
+      "income7dUsd": 57.73005,
+      "payers7d": 3,
+      "transfers7d": 4
+    },
+    {
+      "host": "api.mrscraper.com",
+      "income7dUsd": 56.016,
+      "payers7d": 165,
+      "transfers7d": 56016
+    },
+    {
+      "host": "shop.obols.net",
+      "income7dUsd": 50.56048,
+      "payers7d": 14,
+      "transfers7d": 375
+    },
+    {
+      "host": "r18.obols.net",
+      "income7dUsd": 50.56048,
+      "payers7d": 14,
+      "transfers7d": 375
+    },
+    {
+      "host": "shop.netlobo.com",
+      "income7dUsd": 50.56048,
+      "payers7d": 14,
+      "transfers7d": 375
+    },
+    {
+      "host": "ichimoku-signal.fizzl.eu",
+      "income7dUsd": 49.8388,
+      "payers7d": 17,
+      "transfers7d": 67
+    },
+    {
+      "host": "presign-guard.fizzl.eu",
+      "income7dUsd": 49.8388,
+      "payers7d": 17,
+      "transfers7d": 67
+    },
+    {
+      "host": "x402-doctor.fizzl.eu",
+      "income7dUsd": 49.8388,
+      "payers7d": 17,
+      "transfers7d": 67
+    },
+    {
+      "host": "api.agentfuel.eu",
+      "income7dUsd": 49.8388,
+      "payers7d": 17,
+      "transfers7d": 67
+    },
+    {
+      "host": "api.exa.ai",
+      "income7dUsd": 49.718438,
+      "payers7d": 100,
+      "transfers7d": 8292
+    },
+    {
+      "host": "lumierepaycheck.org",
+      "income7dUsd": 48.790049,
+      "payers7d": 3,
+      "transfers7d": 3
+    },
+    {
+      "host": "api.anchor-x402.com",
+      "income7dUsd": 46.966,
+      "payers7d": 30,
+      "transfers7d": 1188
+    },
+    {
+      "host": "api.myceliasignal.com",
+      "income7dUsd": 44.77156,
+      "payers7d": 14,
+      "transfers7d": 486
+    },
+    {
+      "host": "sellinference.com",
+      "income7dUsd": 44.582513,
+      "payers7d": 10,
+      "transfers7d": 15
+    },
+    {
+      "host": "api.sitecheck-api.workers.dev",
+      "income7dUsd": 41.656775,
+      "payers7d": 52,
+      "transfers7d": 1947
+    },
+    {
+      "host": "stabledomains.net",
+      "income7dUsd": 40.963918,
+      "payers7d": 6,
+      "transfers7d": 10
+    },
+    {
+      "host": "api.chainmarket-api.workers.dev",
+      "income7dUsd": 40.581675,
+      "payers7d": 49,
+      "transfers7d": 1943
+    },
+    {
+      "host": "api.companyrecords-api.workers.dev",
+      "income7dUsd": 40.581675,
+      "payers7d": 49,
+      "transfers7d": 1943
+    },
+    {
+      "host": "api.fadeandco.workers.dev",
+      "income7dUsd": 40.581675,
+      "payers7d": 49,
+      "transfers7d": 1943
+    },
+    {
+      "host": "api.healthtravel-api.workers.dev",
+      "income7dUsd": 40.581675,
+      "payers7d": 49,
+      "transfers7d": 1943
+    },
+    {
+      "host": "api.jobsproperty-api.workers.dev",
+      "income7dUsd": 40.581675,
+      "payers7d": 49,
+      "transfers7d": 1943
+    },
+    {
+      "host": "api.shopsocial-api.workers.dev",
+      "income7dUsd": 40.581675,
+      "payers7d": 49,
+      "transfers7d": 1943
+    },
+    {
+      "host": "api.tradeenergy-api.workers.dev",
+      "income7dUsd": 40.581675,
+      "payers7d": 49,
+      "transfers7d": 1943
+    },
+    {
+      "host": "api.webintel-api.workers.dev",
+      "income7dUsd": 40.581675,
+      "payers7d": 49,
+      "transfers7d": 1943
+    },
+    {
+      "host": "padelmaps.org",
+      "income7dUsd": 37.960854,
+      "payers7d": 6,
+      "transfers7d": 274
+    },
+    {
+      "host": "x402.onchainexpat.com",
+      "income7dUsd": 37.960854,
+      "payers7d": 6,
+      "transfers7d": 274
+    },
+    {
+      "host": "stablestudio.dev",
+      "income7dUsd": 37.95,
+      "payers7d": 15,
+      "transfers7d": 617
+    },
+    {
+      "host": "stablestudio.io",
+      "income7dUsd": 37.95,
+      "payers7d": 15,
+      "transfers7d": 617
+    },
+    {
+      "host": "402cron.com",
+      "income7dUsd": 36.921213,
+      "payers7d": 13,
+      "transfers7d": 53
+    },
+    {
+      "host": "402post.com",
+      "income7dUsd": 36.921213,
+      "payers7d": 13,
+      "transfers7d": 53
+    },
+    {
+      "host": "402registry.com",
+      "income7dUsd": 36.921213,
+      "payers7d": 13,
+      "transfers7d": 53
+    },
+    {
+      "host": "api.aiskills402.com",
+      "income7dUsd": 36.921213,
+      "payers7d": 13,
+      "transfers7d": 53
+    },
+    {
+      "host": "api.nansen.ai",
+      "income7dUsd": 35.230068,
+      "payers7d": 46,
+      "transfers7d": 1227
+    },
+    {
+      "host": "x402-agent-tools.nerolabs.workers.dev",
+      "income7dUsd": 35.004031,
+      "payers7d": 10,
+      "transfers7d": 245
+    },
+    {
+      "host": "agentconcierge.biz",
+      "income7dUsd": 33.434917,
+      "payers7d": 13,
+      "transfers7d": 1299
+    },
+    {
+      "host": "x402.aispace.bot",
+      "income7dUsd": 33.273864,
+      "payers7d": 24,
+      "transfers7d": 537
+    },
+    {
+      "host": "agent-pubadvisor.frostylabs.ai",
+      "income7dUsd": 32.929835,
+      "payers7d": 11,
+      "transfers7d": 61
+    },
+    {
+      "host": "build.agent-layer.tech",
+      "income7dUsd": 32.569903,
+      "payers7d": 5,
+      "transfers7d": 10
+    },
+    {
+      "host": "inference.agent-layer.tech",
+      "income7dUsd": 32.569903,
+      "payers7d": 5,
+      "transfers7d": 10
+    },
+    {
+      "host": "vaaya.ai",
+      "income7dUsd": 31.4604,
+      "payers7d": 36,
+      "transfers7d": 757
+    },
+    {
+      "host": "twin.unykorn.org",
+      "income7dUsd": 31.2,
+      "payers7d": 22,
+      "transfers7d": 276
+    },
+    {
+      "host": "btc402.genesis402.com",
+      "income7dUsd": 31.18,
+      "payers7d": 22,
+      "transfers7d": 274
+    },
+    {
+      "host": "digitalgiant.xyz",
+      "income7dUsd": 31.18,
+      "payers7d": 22,
+      "transfers7d": 274
+    },
+    {
+      "host": "api.messyvirgo.com",
+      "income7dUsd": 27.64,
+      "payers7d": 25,
+      "transfers7d": 58
+    },
+    {
+      "host": "x402.apidirect.io",
+      "income7dUsd": 25.324246,
+      "payers7d": 10,
+      "transfers7d": 3635
+    },
+    {
+      "host": "cloud.trycorpus.ai",
+      "income7dUsd": 24.845062,
+      "payers7d": 51,
+      "transfers7d": 197
+    },
+    {
+      "host": "deploy.acu.run",
+      "income7dUsd": 24.194206,
+      "payers7d": 12,
+      "transfers7d": 86
+    },
+    {
+      "host": "charter.mainnet.toonprotocol.dev",
+      "income7dUsd": 24.086,
+      "payers7d": 11,
+      "transfers7d": 853
+    },
+    {
+      "host": "charterhome.dev",
+      "income7dUsd": 24.086,
+      "payers7d": 11,
+      "transfers7d": 853
+    },
+    {
+      "host": "x402.glassnode.com",
+      "income7dUsd": 23.830039,
+      "payers7d": 28,
+      "transfers7d": 493
+    }
+  ]
+}
