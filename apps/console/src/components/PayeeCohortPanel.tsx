@@ -6,6 +6,8 @@ import {
   cohortWindowLabel,
   formatCohortCount,
   formatCohortShare,
+  formatTransfersPerWallet,
+  payeeCohortConcentration,
   payeeCohortSummary,
   reportedPayersLabel,
   shortCohortAddress,
@@ -98,7 +100,10 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
   assertPayeeCohortTraceable(artifact.payees, artifact);
   const rows = artifact.payees;
   const summary = payeeCohortSummary(rows, artifact);
+  const concentration = payeeCohortConcentration(rows, artifact);
+  const topPayee = concentration.topPayee;
   const sixHour = sixHourSampleByPayee();
+  const topPayeeHost = topPayee ? sixHour[topPayee.payee.toLowerCase()]?.host : undefined;
   const windowLabel = cohortWindowLabel(artifact);
   const sixHourWindow = `${SIX_HOUR_SAMPLE.label} · ${SIX_HOUR_SAMPLE.chainScope} · ${SIX_HOUR_SAMPLE.captureDate}`;
   const reportedWindow = reportedPayersLabel(artifact);
@@ -126,6 +131,81 @@ export function PayeeCohortPanel({ artifact = PAYEE_COHORTS }: { artifact?: Paye
         that paid that payee twice or more, and who is behind it is not visible on chain. This page never attributes a
         repeat wallet to the seller.
       </p>
+
+      {/*
+        #1808: the concentration read from the same rows — the payer cohort is ownership-shaped,
+        not a broad audience. Every figure re-derives from the artifact and carries its window
+        and Base-only scope; wallets remain addresses, never buyers.
+      */}
+      <section
+        className="mt-4 rounded border border-amber-600/50 bg-amber-500/[0.06] p-5"
+        data-payee-cohorts-concentration
+        data-payee-cohorts-window={windowLabel}
+        data-payee-cohorts-chain="base"
+      >
+        <h3 className="text-base font-bold tracking-tight text-ink">
+          The payer cohort is concentrated: ownership, not a broad audience
+        </h3>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/85">
+          In the same <strong>7 days · Base only</strong> window, the{" "}
+          <strong
+            data-payee-cohort-figure="concentration-top10"
+            data-payee-cohorts-window={windowLabel} data-payee-cohorts-chain="base"
+          >
+            top {concentration.topPayees} of {artifact.scope.payees} payees receive{" "}
+            {formatCohortCount(concentration.topTransfers)} of {formatCohortCount(concentration.totalTransfers)} Base
+            transfers ({formatCohortShare(concentration.topShare)})
+          </strong>
+          .
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/85">
+          {topPayee ? (
+            <>
+              One payee{" "}
+              {topPayeeHost ? (
+                <span className="whitespace-nowrap">
+                  (<span className="font-mono text-xs">{topPayeeHost}</span>,{" "}
+                  <span className="font-mono text-xs" title={topPayee.payee}>
+                    {shortCohortAddress(topPayee.payee)}
+                  </span>)
+                </span>
+              ) : (
+                <span className="whitespace-nowrap font-mono text-xs" title={topPayee.payee}>
+                  {shortCohortAddress(topPayee.payee)}
+                </span>
+              )}{" "}
+              receives{" "}
+              <strong
+                data-payee-cohort-figure="concentration-top1"
+                data-payee-cohorts-window={windowLabel} data-payee-cohorts-chain="base"
+              >
+                {formatCohortCount(topPayee.transfers)} transfers ({formatCohortShare(topPayee.share)}) from{" "}
+                {formatCohortCount(topPayee.wallets)} wallets — an average of{" "}
+                {formatTransfersPerWallet(topPayee.transfers, topPayee.wallets)} transfers per wallet
+              </strong>
+              , across {formatCohortCount(topPayee.hosts)} organic {topPayee.hosts === 1 ? "host" : "hosts"}.{" "}
+            </>
+          ) : null}
+          By contrast, the{" "}
+          <strong
+            data-payee-cohort-figure="concentration-retail"
+            data-payee-cohorts-window={windowLabel} data-payee-cohorts-chain="base"
+          >
+            {concentration.retail.payees} payees whose wallets are at least{" "}
+            {Math.round(concentration.retail.oneOffShareThreshold * 100)}% one-off hold{" "}
+            {formatCohortCount(concentration.retail.wallets)} wallets and{" "}
+            {formatCohortCount(concentration.retail.transfers)} transfers ({formatCohortShare(concentration.retail.share)})
+          </strong>{" "}
+          — the retail-shaped end of the cohort.
+        </p>
+        <p className="mt-2 max-w-4xl text-xs leading-relaxed text-ink/80">
+          <strong>Wallets are addresses, not buyers</strong>: who is behind a repeat wallet is not visible on chain.
+          A payer base where one payee&apos;s {formatCohortCount(topPayee?.wallets ?? 0)} wallets average{" "}
+          {formatTransfersPerWallet(topPayee?.transfers ?? 0, topPayee?.wallets ?? 0)} transfers while the
+          retail-shaped payees hold {formatCohortShare(concentration.retail.share)} reads as ownership, not a wide
+          customer audience; the chain alone cannot say who owns the wallets.
+        </p>
+      </section>
 
       <section className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-payee-cohorts-summary>
         <div className="rounded border border-ink/10 bg-ink/[0.02] px-4 pt-4 pb-6">

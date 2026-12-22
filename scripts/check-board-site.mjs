@@ -34,8 +34,8 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
-const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/mcp-x402.json"];
+const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list", "/market"];
+const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/market.json", "/mcp-x402.json"];
 /**
  * The free APIs the row names (#1173): the directory JSON (linked on the board and named in llms.txt) and /lists
  * (named in llms.txt and served as JSON on Accept; the board redirects /lists to paystage.xyz since #1157).
@@ -224,6 +224,7 @@ export function evaluate(site) {
     "sitemap.xml/route.ts",
     "robots.txt/route.ts",
     "llms.txt/route.ts",
+    "market.json/route.ts",
     ".well-known/security.txt/route.ts",
     "mcp-x402.json/route.ts",
   ]) {
@@ -360,6 +361,26 @@ export function evaluate(site) {
     fail("the public seller list /sellers is hidden from the sitemap/robots — it answers anonymously on 402board.com (#1159)");
   }
 
+  // 5d. The data marketplace (#1172): the directory states who takes the money, the gate, and each
+  // discovery file's state; the JSON endpoint is served from the same reader.
+  const marketPage = page("market/page.tsx") ?? "";
+  const marketView = page("MarketplaceListings.tsx") ?? "";
+  const marketRoute = readFileSync(join(site.root, "apps/console/src/app/board-site/market.json/route.ts"), "utf8");
+  if (!/CUSTODY_STATEMENT/.test(marketPage) || !/LISTING_MEANING/.test(marketPage)) {
+    fail("/market does not carry the listing meaning and the custody statement");
+  }
+  if (!/Who takes the money/.test(marketView)) fail("MarketplaceListings.tsx does not state who takes the money");
+  if (!/000 board|402board takes no custody/.test(marketPage) && !/402board takes no custody/.test(marketView)) {
+    fail("the marketplace rows do not say 402board takes no custody");
+  }
+  if (!/discovery/.test(marketView) || !/not published/.test(marketView)) {
+    fail("the marketplace rows do not show each discovery file with its not-published state");
+  }
+  if (!/readMarketListings/.test(marketRoute) || !/marketplacePayload/.test(marketRoute)) {
+    fail("/market.json does not read the directory and serve marketplacePayload()");
+  }
+  if (!/readMarketListings/.test(marketPage)) fail("/market does not read the marketplace directory");
+
   // 6. Machine files agree on one host and one page inventory.
   const robot = page("robots.txt/route.ts") ?? "";
   const sitemap = page("sitemap.xml/route.ts") ?? "";
@@ -491,10 +512,11 @@ export function evaluate(site) {
   if (!headline) fail("the board-site HeadlineFigure component is missing");
   for (const token of [
     "data-headline-figure",
-    "income7dUsd.countedUsd",
+    "PAYEE_CLUSTERS",
+    "income.totalUsd",
     "snapshot.at",
     "snapshot.window",
-    "snapshot.withTransfer",
+    "snapshot.withPayee",
     "snapshot.providers",
     "market.summary.withKnownPayee",
     "market.summary.ranked",
