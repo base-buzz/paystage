@@ -137,7 +137,7 @@ export function marginTable(doc: FacilitatorCosts = FACILITATOR_COSTS): MarginRo
 export function providersBelowBreakEven(doc: FacilitatorCosts = FACILITATOR_COSTS) {
   const prices = PROVIDER_RESOURCES.providers.map((provider) => provider.priceUsd);
   const rows = MULTIPLIERS.map((multiplier) => {
-    const threshold = breakEvenUsd(doc, { percentile: 50, multiplier });
+    const threshold = breakEvenUsd(doc, { gasPercentile: 50, multiplier });
     const below = prices.filter((price) => price < threshold).length;
     return { multiplier, threshold, below, total: prices.length, share: prices.length === 0 ? null : below / prices.length };
   });
