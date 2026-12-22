@@ -60,8 +60,15 @@ if (!Number.isInteger(topN) || topN <= 0) {
   process.exit(2);
 }
 
-/** Chains with a public RPC and a stablecoin payout asset. `null` means "no public endpoint configured". */
+/**
+ * Chains with a public RPC and a stablecoin payout asset. `null` means "no public endpoint configured".
+ *
+ * A `kind: "solana"` chain is read over `getSignaturesForAddress` + `getTransaction` rather than
+ * `eth_getLogs`: Solana has no Transfer-log topic, so the payer comes from the parsed SPL token
+ * transfer instruction whose destination token account is owned by the payee.
+ */
 const CHAINS = {
+  "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": { kind: "solana", name: "Solana", rpc: "https://api.mainnet-beta.solana.com" },
   "eip155:8453": { name: "Base", rpc: "https://base-rpc.publicnode.com", blockSeconds: 0.2 },
   "eip155:42161": { name: "Arbitrum One", rpc: "https://arb1.arbitrum.io/rpc", blockSeconds: 0.25 },
   "eip155:137": { name: "Polygon PoS", rpc: "https://polygon-bor-rpc.publicnode.com", blockSeconds: 1.5 },
@@ -70,7 +77,6 @@ const CHAINS = {
   "eip155:4663": { name: "Robinhood Chain", rpc: "https://rpc.robinhood.com", blockSeconds: 2 },
 };
 const NON_EVM_REASON = {
-  "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "not measured — non-EVM chain, no eth_getLogs endpoint",
   "lnbtc:000000000019d6689c085ae165831e93": "not measured — no public counter for Lightning payments to a node",
   "stellar:pubnet": "not measured — non-EVM chain, no eth_getLogs endpoint",
   "xrpl:0": "not measured — non-EVM chain, no eth_getLogs endpoint",
@@ -279,6 +285,105 @@ async function scanPayers({ chain, chainName, address, assets, sizing, latestBlo
   };
 }
 
+/**
+ * Scan one Solana payee over the same window as the EVM sample. The payer is the owner of the SPL
+ * token account a transfer instruction debits, resolved from the transaction's pre-token balances;
+ * a transfer whose source owner cannot be resolved is counted as `unattributed`, never dropped
+ * silently and never assigned to a guessed wallet.
+ */
+async function scanSolanaPayers({ chain, chainName, address, assets, windowFromIso, windowToIso }) {
+  const config = CHAINS[chain];
+  const fromSeconds = Math.floor(Date.parse(windowFromIso) / 1_000);
+  const toSeconds = Math.floor(Date.parse(windowToIso) / 1_000);
+  if (!Number.isFinite(fromSeconds) || !Number.isFinite(toSeconds) || toSeconds <= fromSeconds) {
+    return { status: "not measured", reason: `not measured — ${chainName} sample window is not a time range` };
+  }
+  const mints = new Set(assets.filter(Boolean));
+
+  let before;
+  const signatures = [];
+  for (let page = 0; page < 50; page += 1) {
+    const params = before ? [{ limit: 1000, before }] : [{ limit: 1000 }];
+    const rows = await rpc(config.rpc, "getSignaturesForAddress", [address, ...params], { chain });
+    if (!Array.isArray(rows) || rows.length === 0) break;
+    let pastWindow = false;
+    for (const row of rows) {
+      if (typeof row.blockTime !== "number") continue;
+      if (row.blockTime > toSeconds) continue;
+      if (row.blockTime < fromSeconds) {
+        pastWindow = true;
+        break;
+      }
+      signatures.push(row);
+    }
+    before = rows[rows.length - 1].signature;
+    if (pastWindow) break;
+  }
+
+  const payers = new Map();
+  let transfers = 0;
+  let valueAtomic = 0n;
+  let unattributed = 0;
+  let failed = 0;
+  for (const signature of signatures) {
+    if (signature.err) continue;
+    let tx;
+    try {
+      tx = await rpc(config.rpc, "getTransaction", [signature.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 }], { chain });
+    } catch {
+      failed += 1;
+      continue;
+    }
+    if (!tx) continue;
+    const pre = new Map((tx.meta?.preTokenBalances ?? []).filter((b) => b.mint && (mints.size === 0 || mints.has(b.mint))).map((b) => [b.accountIndex, b]));
+    const keys = (tx.transaction?.message?.accountKeys ?? []).map((k) => k.pubkey);
+    const ownerOf = (account) => {
+      const index = keys.indexOf(account);
+      return index >= 0 ? (pre.get(index)?.owner ?? null) : null;
+    };
+    const instructions = [
+      ...(tx.transaction?.message?.instructions ?? []),
+      ...((tx.meta?.innerInstructions ?? []).flatMap((group) => group.instructions)),
+    ];
+    for (const instruction of instructions) {
+      if (instruction.program !== "spl-token" || instruction.parsed?.type !== "transfer") continue;
+      const info = instruction.parsed.info ?? {};
+      if (ownerOf(info.destination) !== address) continue;
+      const payer = ownerOf(info.source) ?? info.authority ?? null;
+      const amount = /^\d+$/.test(String(info.amount)) ? BigInt(info.amount) : 0n;
+      transfers += 1;
+      valueAtomic += amount;
+      if (!payer) {
+        unattributed += 1;
+        continue;
+      }
+      const row = payers.get(payer) ?? { transfers: 0, valueAtomic: 0n };
+      row.transfers += 1;
+      row.valueAtomic += amount;
+      payers.set(payer, row);
+    }
+  }
+  if (failed > 0) {
+    return { status: "not measured", reason: `not measured — RPC refused ${chainName} (${failed} transaction${failed === 1 ? "" : "s"} failed)` };
+  }
+  return {
+    status: "measured",
+    unattributed,
+    perChain: {
+      chain,
+      chainName,
+      address,
+      asset: [...mints].join(","),
+      status: "measured",
+      transfers6h: transfers,
+      valueAtomic: valueAtomic.toString(),
+      valueUsd: Number(valueAtomic) / 10 ** 6,
+      reason: null,
+    },
+    payers,
+  };
+}
+
 /** Merge a payer map from one chain into an app's map, keyed by address across chains. */
 function mergePayers(target, source) {
   for (const [address, row] of source) {
@@ -329,6 +434,8 @@ console.log(`gen-market-payer-concentration: sizing ${neededChains.size} chain(s
 const sizingByChain = new Map();
 const latestByChain = new Map();
 for (const chain of neededChains) {
+  // A Solana chain has no block range to size: it is scanned by signature time over the same window.
+  if (CHAINS[chain]?.kind === "solana") continue;
   try {
     const sizing = await sizeChain(chain);
     if (!sizing) continue;
@@ -342,6 +449,17 @@ for (const chain of neededChains) {
     console.log(`  ${CHAINS[chain]?.name ?? chain}: RPC refused — ${error instanceof Error ? error.message : String(error)}`);
   }
 }
+
+/**
+ * The window, fixed before the app loop so every chain (and Solana, which has no block sizing) is
+ * scanned over the same range. It is the shortest chain window the EVM sizing actually covered, so
+ * the label cannot overstate it; with no sized EVM chain there is nothing to measure.
+ */
+const evmWindowSeconds = Math.min(
+  ...[...sizingByChain.values()].filter((entry) => entry.chosenWindowSeconds).map((entry) => entry.chosenWindowSeconds),
+);
+const windowNow = new Date();
+const windowBlock = Number.isFinite(evmWindowSeconds) ? payerWindows(evmWindowSeconds, windowNow) : null;
 
 /** Scan each unique (chain, address, assets) once; two hosts on one address reuse the same evidence. */
 const scanCache = new Map();
@@ -395,6 +513,48 @@ for (const seller of candidates) {
         valueUsd: null,
         reason: "not measured — no payout address in committed source",
       });
+      continue;
+    }
+    if (config.kind === "solana") {
+      const assets = [...new Set(entry.chains.filter((row) => row.chain === chain).map((row) => row.asset))];
+      const key = `${chain}|${addressForChain.address}|${assets.join(",")}`;
+      let result = scanCache.get(key);
+      if (!result) {
+        if (!windowBlock) {
+          result = { status: "not measured", reason: `not measured — no window: no EVM chain could be sized` };
+        } else {
+          try {
+            result = await scanSolanaPayers({
+              chain,
+              chainName: config.name,
+              address: addressForChain.address,
+              assets,
+              windowFromIso: windowBlock.fromIso,
+              windowToIso: windowBlock.toIso,
+            });
+          } catch (error) {
+            result = { status: "not measured", reason: `not measured — RPC refused ${config.name} (${error instanceof Error ? error.message : String(error)})` };
+          }
+        }
+        scanCache.set(key, result);
+      }
+      if (result.status === "measured") {
+        perChain.push(result.perChain);
+        mergePayers(payers, result.payers);
+      } else {
+        perChain.push({
+          chain,
+          chainName: config.name,
+          address: addressForChain.address,
+          asset: assets.join(","),
+          status: "not measured",
+          transfers6h: null,
+          valueAtomic: null,
+          valueUsd: null,
+          reason: result.reason,
+        });
+      }
+      console.log(`  ${seller.host} ${config.name}: ${result.status === "measured" ? `${result.perChain.transfers6h} transfers, ${result.payers.size} payers${result.unattributed ? `, ${result.unattributed} unattributed` : ""}` : result.reason}`);
       continue;
     }
     const sizing = sizingByChain.get(chain);
@@ -464,30 +624,52 @@ for (const seller of candidates) {
   });
 }
 
-/** The window is the shortest chain window the scan actually covered, so the label cannot overstate it. */
-const windowSeconds = Math.min(
-  ...[...sizingByChain.values()].filter((entry) => entry.chosenWindowSeconds).map((entry) => entry.chosenWindowSeconds),
-);
-if (!Number.isFinite(windowSeconds)) fail(3, "gen-market-payer-concentration: no chain could be sized; nothing was measurable");
+if (!windowBlock) fail(3, "gen-market-payer-concentration: no chain could be sized; nothing was measurable");
+const windowSeconds = windowBlock.seconds;
 
 const measuredApps = apps.filter((app) => app.status === "measured");
 const measuredChains = [...new Set(measuredApps.flatMap((app) => app.perChain.filter((cell) => cell.status === "measured").map((cell) => cell.chain)))].sort();
-const notMeasuredChains = [...new Set(apps.flatMap((app) => app.perChain.filter((cell) => cell.status !== "measured").map((cell) => cell.chain)))].sort();
+// A chain measured for one app and refused for another is measured, not "not measured": the refusal
+// is already carried per app and per chain cell, and listing it in both lists makes the page say a
+// measured chain is unmeasured. Keep only chains no app measured.
+const notMeasuredChains = [
+  ...new Set(apps.flatMap((app) => app.perChain.filter((cell) => cell.status !== "measured").map((cell) => cell.chain))),
+].filter((chain) => !measuredChains.includes(chain)).sort();
 const distinctPayers = new Set(measuredApps.flatMap((app) => Object.keys(app.payers6h ?? {}))).size;
-const now = new Date();
+const now = windowNow;
 const block = {
   schema: PAYER_SCHEMA,
   generatedAt: now.toISOString(),
   capture: latestWeek.capture.used,
-  window: payerWindows(windowSeconds, now),
+  window: windowBlock,
   method: {
-    source: "public RPC eth_getLogs, Transfer topic filtered to topics[2] = the app's committed payout address; topics[1] is the payer",
+    source:
+      "public RPC: on EVM, eth_getLogs Transfer topic filtered to topics[2] = the app's committed payout address, topics[1] is the payer; " +
+      "on Solana, getSignaturesForAddress over the window, then the parsed SPL token transfer instruction whose destination account is owned by the payee, its source owner is the payer",
     unit: "transfers per payer address; a payer is a wallet, not a buyer",
     addressSource: "apps/console/src/lib/market-chain-split-addresses.json (402 probes dated 2026-12-01 and 2026-12-02)",
     chains: Object.fromEntries([...neededChains].map((chain) => [chain, { name: CHAINS[chain].name, rpc: CHAINS[chain].rpc }])),
   },
   requestedWindow: { label: `${requestedHours} hour${requestedHours === 1 ? "" : "s"}`, seconds: requestedHours * 3_600 },
-  sizing: [...sizingByChain.values()],
+  sizing: [
+    ...sizingByChain.values(),
+    ...(neededChains.has("solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp")
+      ? [
+          {
+            chain: "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            chainName: "Solana",
+            rpc: CHAINS["solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"].rpc,
+            blockSeconds: null,
+            blocksRequested: null,
+            maxRangeBlocks: null,
+            chosenBlocks: null,
+            chosenWindowSeconds: windowSeconds,
+            chunks: 0,
+            reason: null,
+          },
+        ]
+      : []),
+  ],
   sample: {
     requestedApps: topN,
     measuredApps: measuredApps.length,

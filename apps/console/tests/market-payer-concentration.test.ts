@@ -77,6 +77,15 @@ describe("per-payer concentration", () => {
     }
     expect(PAYER_CONCENTRATION.sample.measuredChains.length).toBeGreaterThan(0);
   });
+
+  it("never lists one chain as both measured and not measured", () => {
+    // A chain can be measured for one app and refused for another; the refusal belongs on that app's
+    // chain cell, not in the sample's not-measured list, or the page calls a measured chain unmeasured.
+    const overlap = PAYER_CONCENTRATION.sample.notMeasuredChains.filter((chain) =>
+      PAYER_CONCENTRATION.sample.measuredChains.includes(chain),
+    );
+    expect(overlap).toEqual([]);
+  });
 });
 
 describe("one payout address is one payee", () => {

@@ -22,6 +22,12 @@
 export const PAYER_SCHEMA = "paystage-market-payer-concentration/v1";
 export const NOT_MEASURED = "not measured";
 
+/**
+ * A payer key: an EVM address (`0x` + 40 hex) or a Solana base58 public key (32-44 chars, no `0`,
+ * `O`, `I`, `l`). The map is keyed by wallet, and a wallet on Solana is not a hex address.
+ */
+export const PAYER_ADDRESS_RE = /^(0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
+
 /** The window label and bounds written by the scanner; the page reads these, never a typed duration. */
 export function payerWindows(seconds, now = new Date()) {
   const label =
@@ -173,7 +179,9 @@ export function payerProblems(block) {
         if (derived.topTenShare < derived.topPayerShare) problems.push(`${at}: top-ten share is below the top payer share`);
       }
       for (const [address, row] of Object.entries(app.payers6h)) {
-        if (!/^0x[0-9a-f]{40}$/.test(address)) problems.push(`${at}: payer is not an address: ${address}`);
+        // A payer is an EVM address or a Solana base58 public key; the chain cell says which chain
+        // the transfer was on, so the key shape is the only per-chain thing the map needs to hold.
+        if (!PAYER_ADDRESS_RE.test(address)) problems.push(`${at}: payer is not an address: ${address}`);
         if (!row || !Number.isInteger(row.transfers6h) || row.transfers6h <= 0) problems.push(`${at}: payer ${address} has no transfer count`);
         if (!row || typeof row.valueAtomic !== "string" || !/^\d+$/.test(row.valueAtomic)) problems.push(`${at}: payer ${address} has no atomic value`);
       }

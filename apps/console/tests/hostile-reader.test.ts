@@ -858,7 +858,7 @@ const FIXTURE: readonly CountFixture[] = [
     id: "payer-concentration.distinct-payers",
     surface: "market payer concentration — distinct payers",
     module: "market-payer-concentration.ts",
-    value: 407,
+    value: PAYER_CONCENTRATION.sample.distinctPayers,
     population: `distinct payer addresses across the ${PAYER_CONCENTRATION.sample.measuredApps} measured apps in the ${PAYER_CONCENTRATION.window.label} window ending ${PAYER_CONCENTRATION.window.toIso.slice(0, 10)}`,
     captureDate: PAYER_CONCENTRATION.window.toIso.slice(0, 10),
     exclusions: `${PAYER_CONCENTRATION.sample.notMeasuredApps} of ${PAYER_CONCENTRATION.sample.requestedApps} requested apps were not measured and are excluded with their reason; this is a ${PAYER_CONCENTRATION.window.label} sample, not a week`,
