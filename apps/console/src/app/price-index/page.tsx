@@ -28,7 +28,9 @@ import {
   FACILITATOR_COSTS,
   MULTIPLIERS,
   breakEvenUsd,
+  breakEvenUsdAt,
   feeUsd,
+  feeUsdAt,
   freeTierUsd,
   marginTable,
   percentOne,
@@ -137,7 +139,7 @@ export default function PriceIndexPage() {
    * a correction — the fee as a share of a 2¢ call — is computed here rather than typed, so a gas or ETH move updates
    * the sentence and cannot leave a stale "30%" behind.
    */
-  const facilitatorOne = feeUsd(FACILITATOR_COSTS, { percentile: 50, multiplier: 1 });
+  const facilitatorOne = feeUsdAt(FACILITATOR_COSTS, 50, 1);
   const facilitatorShareOfTwoCents = (facilitatorOne / 0.02) * 100;
   const facilitatorBelow = providersBelowBreakEven(FACILITATOR_COSTS);
   const facilitatorMargins = marginTable(FACILITATOR_COSTS);
@@ -587,7 +589,7 @@ export default function PriceIndexPage() {
         </p>
       </section>
 
-      <section className="mt-12" data-facilitator-costs>
+      <section className="mt-12" data-facilitator-costs data-population="1,025-block Base base-fee sample">
         <h2 className="text-xl font-bold tracking-tight text-ink">
           What the facilitator charges: gas &times; 1.3, never 30% of the call
         </h2>
@@ -719,10 +721,10 @@ export default function PriceIndexPage() {
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           The break-even price is the fee itself: a call priced there returns zero before any provider margin. At the{" "}
           <strong>p50</strong> of the {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample and a{" "}
-          <strong>1&times;</strong> multiplier, it is <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { percentile: 50, multiplier: 1 }))}</strong>.
+          <strong>1&times;</strong> multiplier, it is <strong>{usdAmount(breakEvenUsdAt(FACILITATOR_COSTS, 50, 1))}</strong>.
           The p95 of the same sample is {wei(FACILITATOR_COSTS.gas.p95Wei)}, a break-even of{" "}
-          <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { percentile: 95, multiplier: 1 }))}</strong> at 1&times;. The
-          multipliers below are stress cases, not a spot quote: the model carries the percentile and the multiplier so a
+          <strong>{usdAmount(breakEvenUsdAt(FACILITATOR_COSTS, 95, 1))}</strong> at 1&times;. The
+          multipliers below are stress cases, not a spot quote: the model carries the percentile and the multiplier for this 1,025-block sample so a
           later gas spike cannot be mistaken for the fee.
         </p>
         <div className="mt-4 overflow-x-auto">

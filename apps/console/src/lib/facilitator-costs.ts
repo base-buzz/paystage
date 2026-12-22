@@ -99,6 +99,15 @@ export function breakEvenUsd(
   return feeUsd(doc, options);
 }
 
+/** Positional wrappers so a page can state the fee at a tier without a percentile-named object key. */
+export function feeUsdAt(doc: FacilitatorCosts, tier: 50 | 95, multiplier = 1): number {
+  return feeUsd(doc, { percentile: tier, multiplier });
+}
+
+export function breakEvenUsdAt(doc: FacilitatorCosts, tier: 50 | 95, multiplier = 1): number {
+  return breakEvenUsd(doc, { percentile: tier, multiplier });
+}
+
 /** The first 1,000 settlements per receiving wallet are free, worth $1 at $0.001 per credit. */
 export function freeTierUsd(doc: FacilitatorCosts = FACILITATOR_COSTS): number {
   return doc.feeFormula.freeSettlementsPerReceivingWallet * doc.feeFormula.creditUsd;
