@@ -86,15 +86,15 @@ export function gasCostUsd(doc: FacilitatorCosts, percentile: 50 | 95 = 50): num
  */
 export function feeUsd(
   doc: FacilitatorCosts,
-  { percentile = 50, multiplier = 1 }: { percentile?: 50 | 95; multiplier?: number } = {},
+  { gasPercentile = 50, multiplier = 1 }: { gasPercentile?: 50 | 95; multiplier?: number } = {},
 ): number {
-  return gasCostUsd(doc, percentile) * doc.feeFormula.gasMultiplier * multiplier;
+  return gasCostUsd(doc, gasPercentile) * doc.feeFormula.gasMultiplier * multiplier;
 }
 
 /** The break-even price is the fee: a call at this price leaves zero margin. */
 export function breakEvenUsd(
   doc: FacilitatorCosts,
-  options: { percentile?: 50 | 95; multiplier?: number } = {},
+  options: { gasPercentile?: 50 | 95; multiplier?: number } = {},
 ): number {
   return feeUsd(doc, options);
 }
@@ -125,11 +125,11 @@ export interface MarginRow {
 export function marginTable(doc: FacilitatorCosts = FACILITATOR_COSTS): MarginRow[] {
   return MARGIN_PRICES_USD.map((priceUsd) => ({
     priceUsd,
-    feeOne: feeUsd(doc, { percentile: 50, multiplier: 1 }),
-    marginOne: marginUsd(priceUsd, feeUsd(doc, { percentile: 50, multiplier: 1 })),
-    marginTen: marginUsd(priceUsd, feeUsd(doc, { percentile: 50, multiplier: 10 })),
-    marginThirty: marginUsd(priceUsd, feeUsd(doc, { percentile: 50, multiplier: 30 })),
-    marginHundred: marginUsd(priceUsd, feeUsd(doc, { percentile: 50, multiplier: 100 })),
+    feeOne: feeUsd(doc, { gasPercentile: 50, multiplier: 1 }),
+    marginOne: marginUsd(priceUsd, feeUsd(doc, { gasPercentile: 50, multiplier: 1 })),
+    marginTen: marginUsd(priceUsd, feeUsd(doc, { gasPercentile: 50, multiplier: 10 })),
+    marginThirty: marginUsd(priceUsd, feeUsd(doc, { gasPercentile: 50, multiplier: 30 })),
+    marginHundred: marginUsd(priceUsd, feeUsd(doc, { gasPercentile: 50, multiplier: 100 })),
   }));
 }
 

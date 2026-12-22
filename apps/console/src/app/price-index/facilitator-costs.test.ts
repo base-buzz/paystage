@@ -135,8 +135,8 @@ describe("the committed model", () => {
   });
 
   it("derives the table and break-evens from the inputs rather than typed numbers", () => {
-    const one = feeUsd(FACILITATOR_COSTS, { percentile: 50 });
-    expect(breakEvenUsd(FACILITATOR_COSTS, { percentile: 50 })).toBeCloseTo(one, 15);
+    const one = feeUsd(FACILITATOR_COSTS, { gasPercentile: 50 });
+    expect(breakEvenUsd(FACILITATOR_COSTS, { gasPercentile: 50 })).toBeCloseTo(one, 15);
     expect(usdAmount(one, 6)).toMatch(/^\$0\.0006/);
 
     const table = marginTable(FACILITATOR_COSTS);
@@ -156,7 +156,7 @@ describe("the committed model", () => {
     expect(below.rows.map((row) => row.multiplier)).toEqual(MULTIPLIERS);
     for (const row of below.rows) {
       expect(row.threshold).toBeCloseTo(
-        breakEvenUsd(FACILITATOR_COSTS, { percentile: 50, multiplier: row.multiplier }),
+        breakEvenUsd(FACILITATOR_COSTS, { gasPercentile: 50, multiplier: row.multiplier }),
         15,
       );
     }

@@ -137,7 +137,7 @@ export default function PriceIndexPage() {
    * a correction — the fee as a share of a 2¢ call — is computed here rather than typed, so a gas or ETH move updates
    * the sentence and cannot leave a stale "30%" behind.
    */
-  const facilitatorOne = feeUsd(FACILITATOR_COSTS, { percentile: 50, multiplier: 1 });
+  const facilitatorOne = feeUsd(FACILITATOR_COSTS, { gasPercentile: 50, multiplier: 1 });
   const facilitatorShareOfTwoCents = (facilitatorOne / 0.02) * 100;
   const facilitatorBelow = providersBelowBreakEven(FACILITATOR_COSTS);
   const facilitatorMargins = marginTable(FACILITATOR_COSTS);
@@ -715,27 +715,27 @@ export default function PriceIndexPage() {
           </table>
         </div>
 
-        <h3 className="mt-8 text-lg font-bold tracking-tight text-ink">Break-even, with the percentile and multiplier named</h3>
+        <h3 className="mt-8 text-lg font-bold tracking-tight text-ink">Break-even over the sampled blocks, with the percentile and multiplier named</h3>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           The break-even price is the fee itself: a call priced there returns zero before any provider margin. At the{" "}
           <strong>p50</strong> of the {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample and a{" "}
-          <strong>1&times;</strong> multiplier, it is <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { percentile: 50, multiplier: 1 }))}</strong>.
-          The p95 of the same sample is {wei(FACILITATOR_COSTS.gas.p95Wei)}, a break-even of{" "}
-          <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { percentile: 95, multiplier: 1 }))}</strong> at 1&times;. The
-          multipliers below are stress cases, not a spot quote: the model carries the percentile and the multiplier so a
+          <strong>1&times;</strong> multiplier, it is <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { gasPercentile: 50, multiplier: 1 }))}</strong>.
+          The p95 of the same {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample is {wei(FACILITATOR_COSTS.gas.p95Wei)}, a break-even of{" "}
+          <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { gasPercentile: 95, multiplier: 1 }))}</strong> at 1&times;. The
+          multipliers below are stress cases, not a spot quote: the model carries the percentile of the sampled blocks and the multiplier so a
           later gas spike cannot be mistaken for the fee.
         </p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm" data-facilitator-break-even>
             <caption className="pb-2 text-left text-xs text-ink/50">
-              Break-even at the p50 of the same sample under four multipliers. “Providers below” compares the{" "}
+              Break-even at the p50 of the same {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample under four multipliers. “Providers below” compares the{" "}
               {facilitatorBelow.rows[0]?.total.toLocaleString("en-US")} priced providers quoted on{" "}
               {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"} — a dated price population, not a current
               claim about who is losing money.
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
-                <th className="py-2 pr-4 font-normal">percentile</th>
+                <th className="py-2 pr-4 font-normal">percentile of the sampled blocks</th>
                 <th className="py-2 pr-4 font-normal">multiplier</th>
                 <th className="py-2 pr-4 font-normal">gas price</th>
                 <th className="py-2 pr-4 font-normal">break-even price</th>
