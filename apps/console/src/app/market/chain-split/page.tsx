@@ -43,6 +43,7 @@ import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { OBSERVATORY_TRANSFERS7D_NOTE } from "@/lib/network-coverage";
 import { PAYTO_REVENUE_THIRD_ADDRESS } from "@/lib/sponsor-concentration";
+import { sharedPayeeHostLabel } from "@/lib/market-transfer-attribution";
 
 /**
  * `/market/chain-split` — the weekly per-chain split of the top 50 sellers by income (#691).
@@ -541,6 +542,7 @@ export default function ChainSplitPage() {
                   {measuredSellers.map(({ seller, row }) => {
                     const evm = ["eip155:8453", "eip155:42161", "eip155:137"];
                     const other = row.perChain.filter((cell) => !evm.includes(cell.chain));
+                    const sharedPayeeLabel = sharedPayeeHostLabel(seller.host);
                     return (
                       <tr key={seller.host}>
                         <td>
@@ -549,6 +551,14 @@ export default function ChainSplitPage() {
                             <>
                               <br />
                               <span className="chain-split-note">shared payout address</span>
+                            </>
+                          ) : null}
+                          {sharedPayeeLabel ? (
+                            <>
+                              <br />
+                              <span className="chain-split-note" data-shared-payee-host={seller.host}>
+                                {sharedPayeeLabel}
+                              </span>
                             </>
                           ) : null}
                         </td>
@@ -658,32 +668,43 @@ export default function ChainSplitPage() {
                 </tr>
               </thead>
               <tbody>
-                {dedupedSellers.map((seller) => (
-                  <tr key={seller.hosts.join("|")}>
-                    <td>
-                      <strong>{seller.host}</strong>
-                      {seller.hosts.length > 1 ? (
-                        <>
-                          <br />
-                          <span className="chain-split-note">
-                            {seller.hosts.length} hostnames, one payout address — counted once
-                          </span>
-                        </>
-                      ) : null}
-                    </td>
-                    <td className="chain-split-num">{formatUsdWhole(seller.income7dUsd)}</td>
-                    <td className="chain-split-code">{seller.networks.join(", ") || "none stated"}</td>
-                    {CHAIN_COLUMNS.map((chain) => {
-                      const value = formatChainCell(seller, chain);
-                      return (
-                        <td key={chain} className={`chain-split-num ${chainCellClass(value)}`}>
-                          {value}
-                        </td>
-                      );
-                    })}
-                    <td>{seller.status}</td>
-                  </tr>
-                ))}
+                {dedupedSellers.map((seller) => {
+                  const sharedPayeeLabel = sharedPayeeHostLabel(seller.host);
+                  return (
+                    <tr key={seller.hosts.join("|")}>
+                      <td>
+                        <strong>{seller.host}</strong>
+                        {seller.hosts.length > 1 ? (
+                          <>
+                            <br />
+                            <span className="chain-split-note">
+                              {seller.hosts.length} hostnames, one payout address — counted once
+                            </span>
+                          </>
+                        ) : null}
+                        {sharedPayeeLabel ? (
+                          <>
+                            <br />
+                            <span className="chain-split-note" data-shared-payee-host={seller.host}>
+                              {sharedPayeeLabel}
+                            </span>
+                          </>
+                        ) : null}
+                      </td>
+                      <td className="chain-split-num">{formatUsdWhole(seller.income7dUsd)}</td>
+                      <td className="chain-split-code">{seller.networks.join(", ") || "none stated"}</td>
+                      {CHAIN_COLUMNS.map((chain) => {
+                        const value = formatChainCell(seller, chain);
+                        return (
+                          <td key={chain} className={`chain-split-num ${chainCellClass(value)}`}>
+                            {value}
+                          </td>
+                        );
+                      })}
+                      <td>{seller.status}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

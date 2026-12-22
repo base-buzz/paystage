@@ -1,0 +1,121 @@
+{
+  "note": "Payment-shaped fixture for #1864. Sender/nonce/block values are test values; recipients are the committed Base challenge payTo addresses of ax1-new.vercel.app and www.api-xpay.com, of shared 0x480cd4 (bitrefill+moonbeam) and of moonbeam own 0x3574. The buyer-side map is the x402scan shape (sender -> sellers), supplied only for this test.",
+  "settler": "0x5555555555555555555555555555555555555555",
+  "buyers": {
+    "ax1": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "xpay": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "sharedListed": "0xcccccccccccccccccccccccccccccccccccccccc",
+    "sharedUnlisted": "0xdddddddddddddddddddddddddddddddddddddddd"
+  },
+  "payees": {
+    "ax1": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+    "xpay": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+    "shared": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+    "moonbeam": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b"
+  },
+  "buyerSellers": {
+    "0xcccccccccccccccccccccccccccccccccccccccc": [
+      "buyer-named-seller.example"
+    ]
+  },
+  "transfers": [
+    {
+      "hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "block": 1000,
+      "nonce": 41,
+      "txFrom": "0x5555555555555555555555555555555555555555",
+      "from": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "to": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+      "amountUsdc": 0.01
+    },
+    {
+      "hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "block": 1000,
+      "nonce": 42,
+      "txFrom": "0x5555555555555555555555555555555555555555",
+      "from": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "to": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+      "amountUsdc": 0.01
+    },
+    {
+      "hash": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "block": 1001,
+      "nonce": 43,
+      "txFrom": "0x5555555555555555555555555555555555555555",
+      "from": "0xcccccccccccccccccccccccccccccccccccccccc",
+      "to": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "amountUsdc": 0.01
+    },
+    {
+      "hash": "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "block": 1001,
+      "nonce": 44,
+      "txFrom": "0x5555555555555555555555555555555555555555",
+      "from": "0xdddddddddddddddddddddddddddddddddddddddd",
+      "to": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "amountUsdc": 0.01
+    },
+    {
+      "hash": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "block": 1002,
+      "nonce": 45,
+      "txFrom": "0x5555555555555555555555555555555555555555",
+      "from": "0xdddddddddddddddddddddddddddddddddddddddd",
+      "to": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+      "amountUsdc": 0.17
+    }
+  ],
+  "expected": [
+    {
+      "kind": "seller",
+      "seller": "ax1-new.vercel.app",
+      "sellerPayee": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+      "candidateHosts": [
+        "ax1-new.vercel.app"
+      ],
+      "buyerSideKind": "not-listed"
+    },
+    {
+      "kind": "seller",
+      "seller": "www.api-xpay.com",
+      "sellerPayee": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+      "candidateHosts": [
+        "www.api-xpay.com"
+      ],
+      "buyerSideKind": "not-listed"
+    },
+    {
+      "kind": "shared",
+      "seller": null,
+      "sellerPayee": null,
+      "candidateHosts": [
+        "api.bitrefill.com",
+        "next.moonbeam.network"
+      ],
+      "buyerSideKind": "one-seller",
+      "buyerSideSellers": [
+        "buyer-named-seller.example"
+      ]
+    },
+    {
+      "kind": "shared",
+      "seller": null,
+      "sellerPayee": null,
+      "candidateHosts": [
+        "api.bitrefill.com",
+        "next.moonbeam.network"
+      ],
+      "buyerSideKind": "not-listed",
+      "buyerSideSellers": []
+    },
+    {
+      "kind": "seller",
+      "seller": "next.moonbeam.network",
+      "sellerPayee": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+      "candidateHosts": [
+        "next.moonbeam.network"
+      ],
+      "buyerSideKind": "not-listed"
+    }
+  ]
+}
