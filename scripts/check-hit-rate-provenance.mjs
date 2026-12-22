@@ -21,11 +21,13 @@
  *      the price page and `/unclaimed` print "measured in Wisconsin on 2026-12-03; unverified elsewhere" (or the Oklahoma sentence),
  *      and neither types a measured percentage into its own copy;
  *   5. **every page that quotes the hit rate names Wisconsin as its single population** (#1867) — every `.ts`/`.tsx` under
- *      `apps/console/src/app` is walked, and any page that reads a hit-rate module, prints a measured rate value or prints
- *      an owner count must also carry the dated Wisconsin sentence, and any "measured in <state>" on it must be Wisconsin
- *      or the labelled Oklahoma sentence. The open-data-portal route found one state-level file (Texas 2021, non-tabular,
- *      row API 403) and no API, and the Socrata federation search returns five datasets, four of them municipal/demo, so a
- *      page that quotes the unclaimed hit rate has exactly one comparable population: Wisconsin;
+ *      `apps/console/src/app` is walked, and any page that reads a hit-rate module, prints a measured rate value, an owner
+ *      count or a money figure the rate is sold beside (the $270.89 median, the p90, the total) must also carry the dated
+ *      Wisconsin sentence; any "measured in <state>" on it must be Wisconsin or the labelled Oklahoma sentence; and a page
+ *      that mentions an open-data/Socrata route must say the Texas file is unmeasured. The open-data-portal route found one
+ *      state-level file (Texas 2021, non-tabular, row API 403) and no API, and the Socrata federation search returns five
+ *      datasets, four of them municipal/demo, so a page that quotes the unclaimed hit rate has exactly one comparable
+ *      population: Wisconsin;
  *   6. **the render test** — the test file that asserts each rate is inside a row with its state, file and date exists
  *      and checks those fields by name.
  *
@@ -212,6 +214,7 @@ for (const problem of hitRatePageProblems(appPages, {
   oklahoma: published.unverifiedElsewhere?.oklahoma,
   measuredValues: rates.map((rate) => rate.valueDisplay),
   ownerCounts: rows.filter((row) => row.kind === "count").map((row) => row.valueDisplay),
+  moneyValues: rows.filter((row) => row.kind === "money").map((row) => row.valueDisplay),
 })) {
   problems.push(problem);
 }

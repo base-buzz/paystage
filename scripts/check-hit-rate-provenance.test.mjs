@@ -122,6 +122,7 @@ const pageContext = {
   oklahoma: oklahomaSentence,
   measuredValues: committed.rows.filter((row) => row.kind === "rate").map((row) => row.valueDisplay),
   ownerCounts: committed.rows.filter((row) => row.kind === "count").map((row) => row.valueDisplay),
+  moneyValues: committed.rows.filter((row) => row.kind === "money").map((row) => row.valueDisplay),
 };
 
 test("#1867 a page quoting the rate without the Wisconsin population is a problem", () => {
@@ -150,4 +151,29 @@ test("#1867 the labelled Oklahoma sentence is allowed, the bare state name is no
   assert.deepEqual(hitRatePageProblems([labelled], pageContext), []);
   const bare = { path: "apps/console/src/app/example/page.tsx", text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>measured in Oklahoma</p><p>10.1%</p>` };
   assert.match(hitRatePageProblems([bare], pageContext).join("\n"), /measured in Oklahoma/);
+});
+
+test("#1867 a page quoting the $271 median or the p90 without the Wisconsin population is a problem", () => {
+  for (const figure of ["$270.89", "$1,595.00", "$665,854,089"]) {
+    const page = { path: "apps/console/src/app/example/page.tsx", text: `<p>median ${figure}</p>` };
+    assert.match(hitRatePageProblems([page], pageContext).join("\n"), /without naming Wisconsin/, figure);
+    assert.deepEqual(
+      hitRatePageProblems([{ ...page, text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>${figure}</p>` }], pageContext),
+      [],
+      figure,
+    );
+  }
+});
+
+test("#1867 an open-data route without the 'Texas file is unmeasured' caveat is a problem", () => {
+  const implies = {
+    path: "apps/console/src/app/example/page.tsx",
+    text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>the state open-data portal publishes the rows</p><p>10.1%</p>`,
+  };
+  assert.match(hitRatePageProblems([implies], pageContext).join("\n"), /Texas file is unmeasured/);
+  const qualified = {
+    path: "apps/console/src/app/example/page.tsx",
+    text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>the open-data portal's Texas listing is a 2021 non-tabular file</p><p>10.1%</p>`,
+  };
+  assert.deepEqual(hitRatePageProblems([qualified], pageContext), []);
 });
