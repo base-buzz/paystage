@@ -196,6 +196,22 @@ export function evaluateSearchAlias(entries) {
   return { problems, alias };
 }
 
+/**
+ * The remote's identity for the ledger comparison: the URL without our attribution parameters (?channel=, the legacy
+ * ?from=). The repository's server.json is the next-publish source and names the channel before the registry's
+ * published entry does; the ledger holds the published URL. Host and path must match, the channel tag need not.
+ */
+export function remoteIdentity(url) {
+  try {
+    const u = new URL(String(url));
+    u.searchParams.delete("channel");
+    u.searchParams.delete("from");
+    return u.toString();
+  } catch {
+    return String(url);
+  }
+}
+
 /** Structural checks over packages/*\/server.json and the ledger. No network. */
 export function checkLocalManifests(manifestFiles, ledger) {
   const problems = [];
@@ -226,7 +242,7 @@ export function checkLocalManifests(manifestFiles, ledger) {
       problems.push(...validateRemoteList(server.remotes, `packages/${rel} (${name})`));
       if (declaration.transport !== "remote") problems.push(`packages/${rel} (${name}) has remotes but the ledger calls it ${declaration.transport}`);
       for (const remote of server.remotes ?? []) {
-        const declared = (declaration.remotes ?? []).some((d) => d.type === remote?.type && d.url === remote?.url);
+        const declared = (declaration.remotes ?? []).some((d) => d.type === remote?.type && remoteIdentity(d.url) === remoteIdentity(remote?.url));
         if (!declared) problems.push(`packages/${rel} (${name}) remote ${remote?.type} ${remote?.url} is not listed in registry/mcp-servers.json`);
       }
     } else {
@@ -267,7 +283,7 @@ export function evaluatePublishedServers(entries, ledger) {
         problems.push(`${name}@${version} carries remotes but the ledger calls it ${declaration.transport}`);
       }
       for (const remote of remotes) {
-        const declared = (declaration.remotes ?? []).some((d) => d.type === remote?.type && d.url === remote?.url);
+        const declared = (declaration.remotes ?? []).some((d) => d.type === remote?.type && remoteIdentity(d.url) === remoteIdentity(remote?.url));
         if (!declared) problems.push(`${name}@${version} remote ${remote?.type} ${remote?.url} is not listed in registry/mcp-servers.json`);
       }
       summary.push({ name, version, transport: "remote", remotes });

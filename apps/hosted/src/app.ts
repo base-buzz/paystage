@@ -631,7 +631,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   );
 
   // Channel attribution must run before the request logger/telemetry: the event row records the channel
-  // resolved from this request's `?from=`, and the first touch is remembered in a session cookie.
+  // resolved from this request's `?channel=` (legacy `?from=`), and the first touch is remembered in a session cookie.
   app.use("*", channelMiddleware());
 
   // Echo correlating request id on every response (incl. 4xx/5xx).

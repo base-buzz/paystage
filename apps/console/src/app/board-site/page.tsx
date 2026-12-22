@@ -15,6 +15,7 @@ import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
+import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { readVerdicts } from "@/lib/board-verdicts";
 import { deriveMeasurementBoard } from "@/lib/board-measurements";
@@ -207,7 +208,10 @@ export default async function BoardSiteHome({
           <p className="board-summary board-scope">
             The <strong>probed sample</strong>: the {board.coverage.probedSellers} hosts our probe called and read a
             correct x402 challenge from on {board.coverage.probeDate ?? "an unrecorded date"}. It is a sample, not the
-            market — the default tab ranks the {MARKET_TOTAL}-host market.
+            census — the default tab ranks our {MARKET_TOTAL} hostnames, one unit of three.
+          </p>
+          <p className="board-note" data-discovery-index-scale>
+            {discoveryIndexScaleSentence(marketCounts().total)}
           </p>
 
           <BoardMethodNote board={board} testnetSettled={read.testnetSettled} />

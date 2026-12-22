@@ -89,6 +89,25 @@ test("search=paystage must resolve xyz.paystage/mcp with the hosted remote", () 
   assert.ok(absent.problems.some((p) => /is absent from search=paystage/.test(p)), absent.problems.join("\n"));
 });
 
+test("#1152: a remote carrying our channel tag matches the ledger's published URL; a different path still fails", () => {
+  const dir = mkdtempSync(join(tmpdir(), "registry-remotes-channel-"));
+  try {
+    const file = join(dir, "server.json");
+    const manifest = JSON.parse(readFileSync(join(ROOT, "packages", "mcp", "server.json"), "utf8"));
+    manifest.remotes = manifest.remotes.map((remote) => ({
+      ...remote,
+      url: `${remote.url}${remote.url.includes("?") ? "&" : "?"}channel=mcp-registry`,
+    }));
+    writeFileSync(file, JSON.stringify(manifest));
+    assert.deepEqual(checkLocalManifests([file], ledger), []);
+    manifest.remotes = manifest.remotes.map((remote) => ({ ...remote, url: "https://api.paystage.xyz/other" }));
+    writeFileSync(file, JSON.stringify(manifest));
+    assert.ok(checkLocalManifests([file], ledger).some((p) => /is not listed in registry\/mcp-servers\.json/.test(p)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a local manifest with no remotes and no reason fails", () => {
   const dir = mkdtempSync(join(tmpdir(), "registry-remotes-"));
   try {
