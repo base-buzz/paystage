@@ -13,12 +13,11 @@
 --   psql "$LOOP_DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/specs/loop-items-property.sql
 -- then deploy the loop API change in `scripts/loop-api-properties.patch`, which reads `loop.property_closures`.
 --
--- Assignment tally (124 rows):
+-- Assignment tally (123 rows):
 --   402board.com       9 row(s)
 --   intel402.xyz       5 row(s)
 --   mint402.xyz        3 row(s)
 --   paystage.xyz      84 row(s)
---   sift402.com        1 row(s)
 --   the402pump.fun     8 row(s)
 --   vouchguard.app    14 row(s)
 
@@ -94,7 +93,6 @@ update loop.items as i
     (661, 'mint402.xyz'),
     (663, 'mint402.xyz'),
     (667, 'vouchguard.app'),
-    (669, 'sift402.com'),
     (670, 'the402pump.fun'),
     (674, '402board.com'),
     (696, 'intel402.xyz'),
@@ -175,7 +173,6 @@ with prop(property) as (values
     ('intel402.xyz'),
     ('mint402.xyz'),
     ('paystage.xyz'),
-    ('sift402.com'),
     ('the402pump.fun'),
     ('vouchguard.app')
 ),

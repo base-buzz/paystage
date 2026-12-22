@@ -1,0 +1,104 @@
+{
+  "schema": "operator-labels-fixture/1",
+  "description": "A multi-host payee renders one seller and N host listings; N=3 here. A host listing is not a seller.",
+  "expected": {
+    "sellerCount": 1,
+    "hostListings": 3,
+    "sellerByPayee": 1
+  },
+  "listings": [
+    {
+      "host": "mint-a.fixture.example",
+      "payee": "0x1111111111111111111111111111111111111111"
+    },
+    {
+      "host": "mint-b.fixture.example",
+      "payee": "0x1111111111111111111111111111111111111111"
+    },
+    {
+      "host": "mint-c.fixture.example",
+      "payee": "0x1111111111111111111111111111111111111111"
+    }
+  ],
+  "cluster": {
+    "payee": "0x1111111111111111111111111111111111111111",
+    "operator": "Fixture Operator",
+    "sites": [
+      "fixture.example",
+      "alias.example"
+    ],
+    "label": "Fixture Operator (fixture.example / alias.example)",
+    "sellerCount": 1,
+    "hostListings": 3,
+    "hosts": [
+      "mint-a.fixture.example",
+      "mint-b.fixture.example",
+      "mint-c.fixture.example"
+    ],
+    "counting": {
+      "unit": "distinct payee",
+      "sellerByPayee": 1,
+      "hostListings": 3,
+      "manifestHostNames": 2,
+      "notSellers": "2",
+      "note": "The two manifest hosts are two host listings on one payee \u2014 1 seller, not 2 sellers. A host listing is not a seller."
+    },
+    "sets": {
+      "sweep1214": {
+        "label": "12-14 sweep",
+        "date": "2026-12-14",
+        "source": "fixture",
+        "total": 3,
+        "mint": 2,
+        "grokzilla": 1,
+        "hosts": [
+          "mint-a.fixture.example",
+          "mint-b.fixture.example",
+          "mint-c.fixture.example"
+        ]
+      },
+      "census1215": {
+        "label": "census",
+        "date": "2026-12-15",
+        "source": "fixture",
+        "total": 2,
+        "mint": 2,
+        "grokzilla": 0,
+        "hosts": [
+          "mint-a.fixture.example",
+          "mint-b.fixture.example"
+        ]
+      },
+      "manifests1218": {
+        "label": "manifests",
+        "date": "2026-12-18",
+        "source": "fixture",
+        "total": 2,
+        "mint": 2,
+        "grokzilla": 0,
+        "hosts": [
+          "mint-a.fixture.example",
+          "mint-b.fixture.example"
+        ]
+      }
+    },
+    "sweepOnly": [],
+    "evidence": [
+      "fixture: one payee, N host listings"
+    ]
+  },
+  "copyCases": {
+    "refuse": [
+      "80 sellers",
+      "84 sellers",
+      "80 x402-v2-mint hosts are 80 sellers",
+      "Grokzilla is 80 sellers",
+      "the fleet has 84 sellers"
+    ],
+    "allow": [
+      "84 hosts / 1 seller \u2014 not 80 sellers",
+      "84 host listings on one payee: 1 seller, not 80 sellers",
+      "80 manifest hosts are 80 host listings, not sellers"
+    ]
+  }
+}

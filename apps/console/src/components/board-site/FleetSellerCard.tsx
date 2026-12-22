@@ -7,6 +7,7 @@ import {
   type FleetProduct,
   type FleetSeller,
 } from "@/lib/fleet-sellers";
+import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 
 /**
  * The fleet card on a seller page (#1351).
@@ -20,6 +21,11 @@ export function FleetSellerCard({ fleet }: { fleet: FleetSeller }) {
   const { fleetClaim, census } = fleet;
   const samples = fleetSampleProducts(fleet);
   const ownWithDedicated = census.ownHostProductsWithDedicatedHost ?? fleetClaim.ownHostProducts;
+  const expansion = FLEET_ENDPOINT_EXPANSION;
+  const llmModels = expansion.modelCounts.llmmodels;
+  const mentorRule = expansion.expansion.rules.find((rule) => rule.product === "mentor");
+  const llmModelsRule = expansion.expansion.rules.find((rule) => rule.product === "llmmodels");
+  const syncHours = llmModelsRule?.syncHours ?? 6;
 
   return (
     <section className="bs-section bs-fleet" aria-labelledby="fleet-heading" data-fleet-section>
@@ -38,6 +44,14 @@ export function FleetSellerCard({ fleet }: { fleet: FleetSeller }) {
             <span data-fleet-hosts>{formatFleetCount(census.hosts)}</span> hosts
           </strong>
         </span>
+        <span className="bs-fleet-sep" aria-hidden="true">
+          ·
+        </span>
+        <span className="bs-fleet-endpoint-lines">
+          <strong>
+            <span data-fleet-endpoint-lines>{formatFleetCount(fleetClaim.endpoints)}</span> documented endpoint lines
+          </strong>
+        </span>
       </p>
       <p className="bs-fleet-dates">
         <span data-fleet-claim-dated>
@@ -47,6 +61,38 @@ export function FleetSellerCard({ fleet }: { fleet: FleetSeller }) {
         <span data-fleet-census-dated>
           {census.label}: {census.measuredOn}
         </span>
+      </p>
+
+      <p className="bs-callout bs-fleet-expansion" data-fleet-expansion>
+        <strong>
+          {formatFleetCount(fleetClaim.endpoints)} documented endpoint lines
+        </strong>{" "}
+        expand to{" "}
+        <strong>
+          <span data-fleet-concrete-paths>{formatFleetCount(expansion.expansion.concretePaths)}</span> concrete paths
+        </strong>{" "}
+        at <time data-fleet-expansion-date dateTime={expansion.measuredOn}>{expansion.measuredOn}</time> using the{" "}
+        <span data-fleet-model-count>{llmModels}</span>-model input — llmmodels <code>/v1/models</code> read{" "}
+        <time dateTime={expansion.readAt}>{expansion.readAt}</time> (synced every {syncHours}h).{" "}
+        {formatFleetCount(expansion.catalog.nonTemplateLines)} non-template lines plus{" "}
+        {formatFleetCount(expansion.catalog.parameterisedTemplateLines)} parameterised template lines are counted once
+        each ({formatFleetCount(expansion.expansion.linesCountedOnce)} lines), and the{" "}
+        {formatFleetCount(expansion.catalog.enumerableTemplateLines)} enumerable templates expand to mentor{" "}
+        {formatFleetCount(mentorRule?.concretePaths ?? 0)} + llmmodels {formatFleetCount(llmModels)} + llmmedia{" "}
+        {formatFleetCount(expansion.modelCounts.llmmedia)} + venicechat{" "}
+        {formatFleetCount(expansion.modelCounts.venicechat)} ={" "}
+        {formatFleetCount(expansion.expansion.expansionPaths)} paths. A template line is one endpoint line the way every
+        other seller&apos;s parameterised path is one endpoint;{" "}
+        {formatFleetCount(expansion.expansion.concretePaths)} concrete paths is a dated derived figure, not a static
+        market count.{" "}
+        {expansion.expansion.parameterisedExamples.map((example, index) => (
+          <span key={example.line} data-fleet-parameterised-example={example.line}>
+            {index === 0 ? "Counted once, not expanded: " : " · "}
+            <code>{example.line}</code> ({formatFleetCount(example.endpointLines)} endpoint line
+            {example.endpointLines === 1 ? "" : "s"})
+          </span>
+        ))}{". "}
+        <Link href="/method#fleet-endpoint-lines">How the fleet count is derived →</Link>
       </p>
 
       <p className="bs-callout bs-fleet-units">
@@ -61,8 +107,8 @@ export function FleetSellerCard({ fleet }: { fleet: FleetSeller }) {
           <dt>{fleetClaim.label}</dt>
           <dd>
             <strong>{formatFleetCount(fleetClaim.products)} products</strong> ·{" "}
-            {formatFleetCount(fleetClaim.endpoints)} endpoints · {formatFleetCount(fleetClaim.documentedHosts)}{" "}
-            documented hosts. {formatFleetCount(fleetClaim.gatewayProducts)} products sit at a path on{" "}
+            {formatFleetCount(fleetClaim.endpoints)} documented endpoint lines ·{" "}
+            {formatFleetCount(fleetClaim.documentedHosts)} documented hosts. {formatFleetCount(fleetClaim.gatewayProducts)} products sit at a path on{" "}
             <code>{fleetClaim.gatewayHost}</code> (one host, not {formatFleetCount(fleetClaim.gatewayProducts)} hosts);
             {" "}
             {formatFleetCount(fleetClaim.ownHostProducts)} products are served on their own host. Source:{" "}
@@ -97,7 +143,7 @@ export function FleetSellerCard({ fleet }: { fleet: FleetSeller }) {
         <div>
           <dt>What the two counts do not agree on</dt>
           <dd>
-            Documented endpoint counts differ from census endpoint counts on{" "}
+            Documented endpoint-line counts differ from census endpoint counts on{" "}
             {formatFleetCount(census.sharedHostEndpointMismatches)} of {formatFleetCount(fleetClaim.documentedHosts)}{" "}
             shared hosts. The fleet&apos;s list counts products and its own endpoint claims; the census counts hosts and
             observatory records. They are different measurements, and neither is the other&apos;s check.
@@ -127,8 +173,8 @@ export function FleetSellerCard({ fleet }: { fleet: FleetSeller }) {
                   <strong>{product.name}</strong>
                   <br />
                   <span className="bs-fleet-meta">
-                    {product.category ?? "uncategorised"} · {formatFleetCount(product.endpoints)} endpoint
-                    {product.endpoints === 1 ? "" : "s"}
+                    {product.category ?? "uncategorised"} · {formatFleetCount(product.endpoints)} documented endpoint
+                    line{product.endpoints === 1 ? "" : "s"}
                   </span>
                 </td>
                 <td data-label="Where it is served">

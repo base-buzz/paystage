@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
 
-import { saveExternalEndpoint } from "@/lib/external-registry";
+import {
+  KEY_IDENTITY_NOT_PAYMENT,
+  keyIdentityMeta,
+  readBearerAccount,
+} from "@/lib/api-key-auth";
+import {
+  findExternalEndpoint,
+  listExternalEndpointsForAccount,
+  saveExternalEndpoint,
+} from "@/lib/external-registry";
 import {
   externalEndpointLabel,
   parseExternalRegistrationInput,
@@ -15,6 +24,22 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } as const;
 
+function storeFailure(reason: "not_configured" | "unreadable"): NextResponse {
+  return NextResponse.json(
+    {
+      ok: false,
+      reason,
+      errors: [
+        reason === "not_configured"
+          ? "the registered-endpoint store is not configured on this deployment"
+          : "the registered-endpoint store could not be read; nothing was saved",
+      ],
+      identity_not_payment: KEY_IDENTITY_NOT_PAYMENT,
+    },
+    { status: 503, headers: NO_STORE },
+  );
+}
+
 /**
  * `POST /api/mint/register` — register a seller's own (bring-your-own) x402 endpoint.
  *
@@ -22,10 +47,20 @@ const NO_STORE = { "cache-control": "no-store", "x-robots-tag": "noindex, nofoll
  * names, save the row in `registered_endpoints`, and never proxy its data through `/api/hosted/<slug>`. The proxy
  * remains the fallback at `POST /api/mint`.
  *
+ * **#1636 — the seller key.** With `Authorization: Bearer psk_…` the row is owned by that account
+ * (`account_id`); another key cannot register over the same slug. A request with no key keeps the
+ * original anonymous shape with `account_id` null, and can never take over a keyed row. The key is
+ * identity, not payment: it names the seller account and its management scope; the seller's own x402
+ * challenge is still how a buyer pays them.
+ *
  * Registration is not verification. The response carries the dated probe sentence ("probed: answered 402 on <date>"
  * or "not probed") and says so, rather than calling the row verified.
  */
 export async function POST(request: Request): Promise<Response> {
+  const auth = await readBearerAccount(request);
+  if (auth.state === "error") return auth.response;
+  const account = auth.state === "present" ? auth.account : null;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -58,6 +93,20 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const input = parsed.row;
+  const existing = await findExternalEndpoint(input.slug);
+  if (!existing.ok) return storeFailure(existing.reason);
+  if (existing.row?.account_id && existing.row.account_id !== account?.id) {
+    return NextResponse.json(
+      {
+        ok: false,
+        reason: "slug_owned",
+        errors: ["that slug is owned by another API-key account; a different slug or the owning key is required"],
+        identity_not_payment: KEY_IDENTITY_NOT_PAYMENT,
+      },
+      { status: 409, headers: NO_STORE },
+    );
+  }
+
   const probe = await probeExternalEndpointDefault({
     url: input.example_url || input.endpoint_url,
     method: input.method,
@@ -66,7 +115,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const row: ExternalEndpoint = {
     ...input,
-    created_at: new Date().toISOString(),
+    account_id: account?.id ?? existing.row?.account_id ?? null,
+    created_at: existing.row?.created_at ?? new Date().toISOString(),
     probe_status: probe.probed ? probe.status : null,
     probe_at: probe.at,
     probe_challenged: probe.challenged,
@@ -77,7 +127,7 @@ export async function POST(request: Request): Promise<Response> {
     probe_detail: probe.detail,
   };
 
-  const saved = await saveExternalEndpoint(row);
+  const saved = await saveExternalEndpoint(row, { accountId: row.account_id ?? null });
   if (!saved) {
     return NextResponse.json(
       { ok: false, reason: "write_failed", errors: ["the registered-endpoint store rejected the row; it was not saved"] },
@@ -93,6 +143,8 @@ export async function POST(request: Request): Promise<Response> {
       exampleUrl: saved.example_url,
       listingUrl: `/operators#endpoint-${saved.slug}`,
       label: externalEndpointLabel(saved),
+      ...(account ? { key: keyIdentityMeta(account) } : {}),
+      identity_not_payment: KEY_IDENTITY_NOT_PAYMENT,
       probe: {
         status: saved.probe_status,
         at: saved.probe_at,
@@ -104,10 +156,49 @@ export async function POST(request: Request): Promise<Response> {
         detail: saved.probe_detail,
         sentence: probeSentence(saved),
       },
-      ownership:
-        "unverified: registration is not verification. The probe records what the endpoint answered on the date above; there is no account, and anyone who knows a slug can re-register it.",
+      ownership: account
+        ? "owned by the API-key account that registered it; another key cannot update or delete it. The key is identity, not payment — the seller's own x402 endpoint receives the payment. Registration is not verification: the probe records what the endpoint answered on the date above."
+        : "unverified: registration is not verification. The probe records what the endpoint answered on the date above; this row has no key owner, so a key cannot manage it and anyone who knows a slug can re-register it until a key registers it.",
       proxied: false,
     },
     { status: 201, headers: NO_STORE },
+  );
+}
+
+/**
+ * `GET /api/mint/register` — read the endpoints owned by the caller's API key (#1636).
+ *
+ * The list is scoped to the account: another key's endpoints are not returned and not counted. A
+ * missing key is 401; the public `/operators` listing remains public and is not this endpoint.
+ */
+export async function GET(request: Request): Promise<Response> {
+  const auth = await readBearerAccount(request);
+  if (auth.state === "absent") {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "missing_key",
+        detail: "send `Authorization: Bearer psk_…` to read the endpoints owned by your account",
+        identity_not_payment: KEY_IDENTITY_NOT_PAYMENT,
+      },
+      { status: 401, headers: NO_STORE },
+    );
+  }
+  if (auth.state === "error") return auth.response;
+  const account = auth.account;
+
+  const listed = await listExternalEndpointsForAccount(account.id);
+  if (!listed.ok) return storeFailure(listed.reason === "not_configured" ? "not_configured" : "unreadable");
+
+  return NextResponse.json(
+    {
+      ok: true,
+      account: account.id,
+      endpoints: listed.value,
+      count: listed.value.length,
+      key: keyIdentityMeta(account),
+      identity_not_payment: KEY_IDENTITY_NOT_PAYMENT,
+    },
+    { headers: NO_STORE },
   );
 }

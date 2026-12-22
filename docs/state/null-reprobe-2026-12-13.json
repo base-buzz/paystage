@@ -1,0 +1,19 @@
+{
+  "schema": "null-payee-reprobe/1",
+  "measuredAt": "2026-12-13",
+  "source": "R339: all 128 402-without-payee hosts from the 2026-12-06 sweep, re-probed twice; the second pass followed redirects",
+  "sourcePath": "docs/research/r339-two-fifths-of-the-uncertain-nulls-are-recoverable-and-most-only-after-a-redirect.md",
+  "sweep": "docs/state/host-sweep-2026-12-06.json",
+  "method": "one GET/POST per host at the stored path, then again with redirects followed; probed with no body",
+  "reprobed": 128,
+  "recoverable": 50,
+  "stillWithoutPayee": 27,
+  "noLonger402": 51,
+  "breakdown": {
+    "addressPresentOnFirstPass": 13,
+    "redirectedOnFirstPass": 63,
+    "recoveredAfterRedirect": 36,
+    "recoveredFromErrorPage": 1
+  },
+  "caveat": "The 27 still 402 without an address are a floor on the unfixable class, not a ceiling — we probed with no body."
+}

@@ -47,6 +47,8 @@ export interface ExternalEndpointInput {
 }
 
 export interface ExternalEndpoint extends ExternalEndpointInput {
+  /** #1636: the API-key account that owns this registered endpoint; null for an unowned legacy row. */
+  account_id?: string | null;
   created_at: string | null;
   probe_status: number | null;
   probe_at: string | null;

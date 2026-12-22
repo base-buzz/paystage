@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RouteExplorer } from "@/components/board-site/RouteExplorer";
+import { RouteLeaderboard } from "@/components/board-site/RouteLeaderboard";
+import { RouteIndex } from "@/components/board-site/RouteIndex";
 import {
   BOARD_ROUTES,
   ROUTE_PROVENANCE_NOTICE,
@@ -8,9 +10,10 @@ import {
   ROUTE_SOURCE_FILE,
   largestRouteHosts,
 } from "@/lib/board-routes";
+import { readRouteIndex, type RouteIndexFilters } from "@/lib/route-index";
 import { BOARD_PAGES, boardUrl, routeHostPath } from "@/lib/board-site";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 const page = BOARD_PAGES.find((entry) => entry.path === "/routes")!;
 
@@ -19,18 +22,47 @@ export const metadata: Metadata = {
   description: page.description,
   alternates: { canonical: boardUrl(page.path) },
   robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    url: boardUrl(page.path),
+    siteName: "402board",
+    title: page.title,
+    description: page.description,
+    images: [{ url: "/board-brand/mark-square.svg", alt: "402board" }],
+  },
 };
 
 const count = (value: number) => value.toLocaleString("en-US");
 
 /**
- * `/routes` — the catalogue the board was missing (#1291): what each atlas origin publishes, searchable by host,
- * path and quoted price. The rows are the dated atlas snapshot, compressed static shards the browser searches; the
- * page never claims a published route is live or settled, and every row names the source file and snapshot date.
+ * `/routes` (#1291) — the catalogue the board was missing: what each atlas origin publishes, searchable by host,
+ * path and quoted price from the dated snapshot shards the browser searches, plus the server-side route index over
+ * `public.routes` when it is configured. The page never claims a published route is live or settled, and every row
+ * names its sources and snapshot date.
  */
-export default function RoutesPage() {
+export default async function RoutesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    origin?: string | string[];
+    sort?: string | string[];
+    path?: string | string[];
+    price?: string | string[];
+    page?: string | string[];
+  }>;
+}) {
   const { totals, source } = BOARD_ROUTES;
   const topHosts = largestRouteHosts();
+  const params = await searchParams;
+  const first = (value: string | string[] | undefined): string =>
+    (Array.isArray(value) ? value[0] : value) ?? "";
+  const filters: RouteIndexFilters = {
+    origin: first(params.origin).trim() || null,
+    path: first(params.path).trim() || null,
+    price: first(params.price).trim() || null,
+  };
+  const pageNumber = Math.max(0, Math.floor(Number(first(params.page)) || 0));
+  const routeIndex = await readRouteIndex(filters, { page: pageNumber });
 
   return (
     <main className="board bs-page bs-route-page">
@@ -98,6 +130,9 @@ export default function RoutesPage() {
         A host page shows that host&apos;s own count and list. Look up any origin with the host filter above, or open a
         host from the table. The board&apos;s settlement ranking is separate: <Link href="/">the board →</Link>.
       </p>
+
+      <RouteLeaderboard search={params} />
+      <RouteIndex read={routeIndex} filters={filters} />
     </main>
   );
 }

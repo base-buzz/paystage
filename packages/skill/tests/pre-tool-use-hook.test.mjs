@@ -9,6 +9,8 @@ const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HOOKS_JSON = join(PACKAGE_DIR, "hooks.json");
 const PLUGIN_JSON = join(PACKAGE_DIR, "plugin.json");
 const HANDLER = join(PACKAGE_DIR, "hooks", "payment-guard.mjs");
+const CLIENT_HOOKS_DIR = join(PACKAGE_DIR, "client-hooks");
+const HOOK_COMMAND = "node ./hooks/payment-guard.mjs";
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -95,13 +97,16 @@ const assertPluginSchema = (manifest) => {
   }
 };
 
-const runHook = (input) => {
-  const result = spawnSync(HANDLER, [], {
+const runHookRaw = (input) =>
+  spawnSync(HANDLER, [], {
     cwd: PACKAGE_DIR,
     input,
     encoding: "utf8",
     env: { ...process.env, PLUGIN_ROOT: PACKAGE_DIR, PLUGIN_DATA: "/tmp/paystage-hook-data" },
   });
+
+const runHook = (input) => {
+  const result = runHookRaw(input);
   assert.equal(result.status, 0, `hook exited ${result.status}: ${result.stderr}`);
   return result.stdout;
 };
@@ -377,5 +382,187 @@ describe("client-shaped PreToolUse hook response adapters", () => {
     const parsed = JSON.parse(runHook(JSON.stringify(dangerous)));
     assert.deepEqual(Object.keys(parsed).sort(), ["decision", "reason"]);
     assert.equal(parsed.decision, "deny");
+  });
+});
+
+/**
+ * Kiro (#1730, R662): PreToolUse events carry no tool_use_id, and Kiro reads a deny only as exit 2 with
+ * stderr (IDE and CLI) or as hookSpecificOutput.permissionDecision "deny" (CLI 3.4+). The top-level
+ * 1.1.0 `{"decision":"deny"}` at exit 0 that the handler used to print is ignored there and the call runs.
+ */
+const kiroEvent = (overrides = {}) => ({
+  hook_event_name: "PreToolUse",
+  cwd: "/workspace",
+  session_id: "kiro-session",
+  tool_name: "execute_bash",
+  tool_input: { command: "cast send 0xabc --value 1ether" },
+  ...overrides,
+});
+
+/** A deny Kiro actually reads, and never the ignored exit-0 top-level decision shape. */
+const kiroDenyReason = (result) => {
+  assert.ok(
+    result.status === 2 && result.stderr.trim().length > 0
+      ? true
+      : result.status === 0 && result.stdout.trim().length > 0,
+    `Kiro ignores this: status ${result.status}, stdout ${JSON.stringify(result.stdout)}, stderr ${JSON.stringify(result.stderr)}`,
+  );
+  const parsed = JSON.parse(result.stdout);
+  assert.notDeepEqual(
+    Object.keys(parsed).sort(),
+    ["decision", "reason"],
+    "exit 0 + top-level {decision: deny} is the shape Kiro ignores; a Kiro deny must use hookSpecificOutput or exit 2",
+  );
+  const out = parsed.hookSpecificOutput;
+  assert.equal(out?.hookEventName, "PreToolUse");
+  assert.equal(out?.permissionDecision, "deny");
+  assert.equal(typeof out?.permissionDecisionReason, "string");
+  assert.ok(out.permissionDecisionReason.length > 0);
+  return out.permissionDecisionReason;
+};
+
+describe("Kiro PreToolUse adapter (#1730, R662)", () => {
+  it("denies execute_bash cast send with exit 2 + stderr and hookSpecificOutput.permissionDecision", () => {
+    const result = runHookRaw(JSON.stringify(kiroEvent()));
+    assert.equal(result.status, 2, `Kiro IDE blocks only on a non-zero exit; got ${result.status}`);
+    assert.match(result.stderr, /PayStage guard/i);
+    const reason = kiroDenyReason(result);
+    assert.match(reason, /PayStage guard/i);
+  });
+
+  it("denies mcp_<server>_sign with method eth_signTypedData_v4", () => {
+    for (const toolName of ["mcp_paystage_sign", "mcp_wallet_sign"]) {
+      const result = runHookRaw(
+        JSON.stringify(
+          kiroEvent({
+            tool_name: toolName,
+            tool_input: { method: "eth_signTypedData_v4", params: ["0xabc", "{}"] },
+          }),
+        ),
+      );
+      assert.equal(result.status, 2);
+      kiroDenyReason(result);
+      assert.match(result.stderr, /PayStage guard/i);
+    }
+  });
+
+  it("also denies a Kiro event that does carry an explicit tool_name in the dangerous set", () => {
+    const result = runHookRaw(
+      JSON.stringify(kiroEvent({ tool_name: "mcp_paystage_sign", tool_input: { method: "wallet_sign" } })),
+    );
+    assert.equal(result.status, 2);
+    kiroDenyReason(result);
+  });
+
+  it("exits 0 with empty stdout for a benign read_file", () => {
+    const result = runHookRaw(
+      JSON.stringify(kiroEvent({ tool_name: "read_file", tool_input: { path: "README.md" } })),
+    );
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, "");
+  });
+
+  it("fails closed in Kiro's shape on incomplete input (no tool_use_id required)", () => {
+    // A Kiro event is never required to carry tool_use_id; the missing field here is session_id.
+    const { session_id: _omitted, ...incomplete } = kiroEvent();
+    const result = runHookRaw(JSON.stringify(incomplete));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /malformed PreToolUse input/i);
+    kiroDenyReason(result);
+    // A Kiro event with no tool_use_id is valid and is not a malformed 1.1.0 event.
+    const ok = runHookRaw(JSON.stringify(kiroEvent()));
+    assert.equal(ok.status, 2);
+    assert.doesNotMatch(ok.stderr, /tool_use_id/);
+  });
+
+  it("keeps the 1.1.0 shape for a tool_profile event, and the four other adapters unchanged", () => {
+    // tool_profile marks the 1.1.0 event: its adapter output stays {decision, reason} at exit 0.
+    const portable = runHookRaw(
+      JSON.stringify(
+        preToolUse({
+          tool_name: "x402_sign",
+          tool_profile: { name: "shell", input: { command: "cast send 0xabc --value 1ether" } },
+        }),
+      ),
+    );
+    assert.equal(portable.status, 0);
+    const parsed = JSON.parse(portable.stdout);
+    assert.deepEqual(Object.keys(parsed).sort(), ["decision", "reason"]);
+    assert.equal(parsed.decision, "deny");
+    // The old exit-0 top-level decision is still what the 1.1.0 and Copilot/Cursor/Codex adapters emit.
+    for (const [event, shape] of [
+      [codexEvent(), (p) => p.hookSpecificOutput?.permissionDecision === "deny"],
+      [cursorEvent(), (p) => p.permission === "deny"],
+      [copilotCamel(), (p) => p.permissionDecision === "deny"],
+    ]) {
+      const res = runHookRaw(JSON.stringify(event));
+      assert.equal(res.status, 0);
+      assert.ok(shape(JSON.parse(res.stdout)));
+    }
+  });
+});
+
+describe("client-shaped hook config files", () => {
+  it("ships one config file per client, each in that client's own shape invoking hooks/payment-guard.mjs", () => {
+    const copilot = JSON.parse(readFileSync(join(CLIENT_HOOKS_DIR, "copilot.json"), "utf8"));
+    assert.deepEqual(Object.keys(copilot).sort(), ["hooks", "version"]);
+    assert.equal(copilot.version, 1);
+    assert.ok(Array.isArray(copilot.hooks.preToolUse) && copilot.hooks.preToolUse.length === 1);
+    assert.deepEqual(Object.keys(copilot.hooks.preToolUse[0]).sort(), ["bash", "type"]);
+    assert.equal(copilot.hooks.preToolUse[0].type, "command");
+    assert.equal(copilot.hooks.preToolUse[0].bash, HOOK_COMMAND);
+
+    const codex = JSON.parse(readFileSync(join(CLIENT_HOOKS_DIR, "codex.json"), "utf8"));
+    assert.deepEqual(Object.keys(codex), ["hooks"]);
+    assert.ok(Array.isArray(codex.hooks.PreToolUse) && codex.hooks.PreToolUse.length === 1);
+    assert.deepEqual(Object.keys(codex.hooks.PreToolUse[0]).sort(), ["hooks", "matcher"]);
+    assert.equal(codex.hooks.PreToolUse[0].matcher, "Bash");
+    assert.ok(Array.isArray(codex.hooks.PreToolUse[0].hooks) && codex.hooks.PreToolUse[0].hooks.length === 1);
+    assert.deepEqual(Object.keys(codex.hooks.PreToolUse[0].hooks[0]).sort(), ["command", "type"]);
+    assert.equal(codex.hooks.PreToolUse[0].hooks[0].type, "command");
+    assert.equal(codex.hooks.PreToolUse[0].hooks[0].command, HOOK_COMMAND);
+
+    const cursor = JSON.parse(readFileSync(join(CLIENT_HOOKS_DIR, "cursor.json"), "utf8"));
+    assert.deepEqual(Object.keys(cursor).sort(), ["hooks", "version"]);
+    assert.equal(cursor.version, 1);
+    assert.ok(Array.isArray(cursor.hooks.preToolUse) && cursor.hooks.preToolUse.length === 1);
+    assert.deepEqual(Object.keys(cursor.hooks.preToolUse[0]).sort(), ["command", "matcher", "timeout"]);
+    assert.equal(cursor.hooks.preToolUse[0].command, HOOK_COMMAND);
+    assert.equal(cursor.hooks.preToolUse[0].timeout, 30);
+    assert.equal(typeof cursor.hooks.preToolUse[0].matcher, "string");
+    assert.ok(cursor.hooks.preToolUse[0].matcher.length > 0);
+
+    const kiro = JSON.parse(readFileSync(join(CLIENT_HOOKS_DIR, "kiro.json"), "utf8"));
+    assert.deepEqual(Object.keys(kiro).sort(), ["hooks", "version"]);
+    assert.equal(kiro.version, "v1");
+    assert.ok(Array.isArray(kiro.hooks) && kiro.hooks.length >= 1);
+    const matchers = [];
+    for (const hook of kiro.hooks) {
+      assert.equal(typeof hook.name, "string");
+      assert.ok(hook.name.length > 0);
+      assert.equal(hook.trigger, "PreToolUse");
+      assert.equal(typeof hook.matcher, "string");
+      matchers.push(hook.matcher);
+      assert.deepEqual(Object.keys(hook.action).sort(), ["command", "type"]);
+      assert.equal(hook.action.type, "command");
+      assert.equal(hook.action.command, HOOK_COMMAND);
+    }
+    assert.ok(matchers.includes("shell"), "Kiro config must cover the shell tool tag");
+    assert.ok(matchers.some((matcher) => matcher.includes("mcp_")), "Kiro config must cover mcp_ tool ids");
+  });
+
+  it("points every client config at the same executable payment-guard.mjs handler", () => {
+    const commands = [];
+    const files = ["copilot.json", "codex.json", "cursor.json", "kiro.json"];
+    for (const file of files) {
+      const raw = readFileSync(join(CLIENT_HOOKS_DIR, file), "utf8");
+      const config = JSON.parse(raw);
+      const strings = JSON.stringify(config);
+      assert.ok(strings.includes("./hooks/payment-guard.mjs"), `${file} must invoke ./hooks/payment-guard.mjs`);
+      commands.push(...raw.match(/node \.\/hooks\/payment-guard\.mjs/g) ?? []);
+    }
+    assert.equal(commands.length, 5, "expected one command per hook entry (Kiro has shell + mcp)");
+    assert.ok(commands.every((command) => command === HOOK_COMMAND));
+    accessSync(HANDLER, constants.X_OK);
   });
 });

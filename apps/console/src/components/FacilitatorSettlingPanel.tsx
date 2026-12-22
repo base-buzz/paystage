@@ -15,9 +15,10 @@ import {
  * **The settling address beside every facilitator (#961).**
  *
  * The board names facilitators; a name alone gives a reader nothing to check. Each row here carries the
- * address the committed attribution capture observed settling from, or — when the capture observed no
- * settlement for that facilitator — the exact sentence `unattributed — no settlement observed` and no
- * address at all. The label is derived from the committed artefact, never typed into this component.
+ * settler address (the transaction sender, `tx.from`) the committed attribution capture observed
+ * submitting for that facilitator, or — when the capture observed no settlement for it — the exact
+ * sentence `unattributed — no settlement observed` and no address at all. The label is derived from
+ * the committed artefact, never typed into this component.
  *
  * The `data-facilitator`, `data-settling-label` and `data-settling-address` attributes exist so a test
  * can parse every rendered row and fail on a missing label, an invented address, or an address on an
@@ -29,7 +30,7 @@ function Evidence({ row }: { row: FacilitatorSettlingRow }) {
     return (
       <span style={{ opacity: 0.7 }}>
         {row.mapped
-          ? "Its settled addresses are on the committed map, but the capture recorded no transfer from them — no address is claimed."
+          ? "Its settler addresses are on the committed map, but the capture recorded no transfer submitted by them — no address is claimed."
           : "Not on the committed facilitator map, so there is no address to check and none is guessed."}
       </span>
     );
@@ -39,7 +40,7 @@ function Evidence({ row }: { row: FacilitatorSettlingRow }) {
     <span style={{ opacity: 0.7 }}>
       {row.evidence.transfers.toLocaleString("en-US")} settlement{row.evidence.transfers === 1 ? "" : "s"} ·{" "}
       {amount} · capture read {row.evidence.readOn}
-      {row.evidence.partial ? " (partial — uncovered block ranges are in the capture)" : ""}
+      {row.evidence.partial ? " (partial — uncovered block ranges or unresolved tx senders are in the capture)" : ""}
     </span>
   );
 }
@@ -50,7 +51,7 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
   const counts = settlingCounts(rows);
 
   return (
-    <section className="board-section" aria-labelledby="facilitators-settling-heading" data-facilitator-settling>
+    <section className="board-section facilitator-settling" aria-labelledby="facilitators-settling-heading" data-facilitator-settling>
       <div className="board-section-head">
         <h2 id="facilitators-settling-heading">The facilitators on this board — and the address we observed settling</h2>
         <span className="board-section-sub">
@@ -60,18 +61,19 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
 
       <p className="board-note">
         <strong>What the address is.</strong> It is {SETTLING_ADDRESS_KIND}. A facilitator is not the seller whose
-        payment it settles: the seller&apos;s address is the <code>payTo</code> that receives the money, and the fee
-        sponsor on Solana pays the network fee. Those are three different addresses, and this column shows only the
-        payer-of-record.
+        payment it settles: the buyer is the USDC Transfer <code>from</code>, the seller&apos;s address is the{" "}
+        <code>payTo</code> that receives the money, and the fee sponsor on Solana pays the network fee. Those are
+        different addresses, and this column shows only the transaction sender (<code>tx.from</code>), the
+        facilitator&apos;s settler address that submitted the transfer.
       </p>
       <p className="board-note">{observedDefinition()}</p>
 
       <div className="board-table-wrap">
-        <table className="board-table">
+        <table className="board-table facilitator-settling-table">
           <thead>
             <tr>
               <th scope="col">Facilitator</th>
-              <th scope="col">Settling address (payer-of-record)</th>
+              <th scope="col">Settling address (transaction sender)</th>
               <th scope="col">Label</th>
               <th scope="col">What supports it</th>
             </tr>

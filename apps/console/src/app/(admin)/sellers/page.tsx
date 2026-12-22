@@ -10,11 +10,12 @@ import {
   readScores,
   type ProspectRow,
 } from "@/lib/sift-prospects";
+import { TableFilter } from "@/components/admin/TableFilter";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { transfersIndexCount } from "@/lib/transfers-index";
 
 /**
- * `sift402.com/prospects` — the first Sift page (#668).
+ * The sellers page — the first Sift page (#668).
  *
  * Private and `noindex`: the middleware refuses an unauthenticated request before this component is
  * reached, and the metadata tells a crawler not to index the page if one ever is. The page does not
@@ -74,24 +75,21 @@ export default async function ProspectsPage() {
   const scored = rows.filter((row) => row.score !== null).length;
 
   return (
-    <main className="lp-wide">
+    <main>
       <div className="lp-wide-head">
-        <p className="lp-note" style={{ marginBottom: 4 }}>
-          Sift · market
+        <p className="admin-eyebrow" style={{ marginBottom: 4 }}>
+          Sift · market · <a href="/prospects">Prospects</a> · <a href="/costs">Costs</a>
         </p>
-        <h1>Sellers</h1>
-        <p className="lp-lead">
+        <h1 className="admin-title">Sellers</h1>
+        <p className="admin-lead">
           The sellers in the checked-seller catalogue, with the market snapshot&apos;s measured demand beside them. Every row is a real
           host from a committed snapshot; a missing demand or income figure is <code>unknown</code>, never zero.
         </p>
-        <p className="lp-note">
+        <p className="admin-meta">
           {rows.length} prospect{rows.length === 1 ? "" : "s"} from {PROSPECT_SOURCES.directory.file} ({PROSPECT_SOURCES.directory.verifiedOn}), joined to{" "}
           {PROSPECT_SOURCES.listings.file} ({PROSPECT_SOURCES.listings.generatedAt.slice(0, 10)}). {scored} scored. Score is the one editable
           field; it is stored privately in Supabase, keyed by host.
         </p>
-        <nav aria-label="Sift pages" className="lp-note">
-          <a href="/prospects">Prospects</a> · <a href="/costs">Costs</a>
-        </nav>
       </div>
 
       {!scores.ok ? (
@@ -111,12 +109,13 @@ export default async function ProspectsPage() {
           <p className="lp-note" data-income-repeat-sentence style={{ marginBottom: 10 }}>
             <strong>Observatory income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
           </p>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <TableFilter head={["Host", "Category", "Price", "x402scan demand", "Observatory 7d", "Score", "Verified"]}>
+          <table className="admin-table" style={{ width: "100%", fontSize: 13 }}>
             <caption className="visually-hidden">Prospects from the checked-seller catalogue with market demand and operator score</caption>
             <thead>
               <tr>
                 {["Host", "Category", "Price", "x402scan demand", "Observatory 7d", "Score", "Verified"].map((heading) => (
-                  <th key={heading} scope="col" style={{ textAlign: "left", padding: "8px 10px", borderBottom: "1px solid #ddd" }}>
+                  <th key={heading} scope="col">
                     {heading}
                   </th>
                 ))}
@@ -127,20 +126,20 @@ export default async function ProspectsPage() {
                 const id = `score-${row.host.replace(/[^a-z0-9]+/gi, "-")}`;
                 return (
                   <tr key={row.host} data-prospect={row.host}>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                    <td data-label="Host" style={{ verticalAlign: "top" }}>
                       <strong>{row.name}</strong>
                       <div className="lp-note" style={{ margin: 0 }}>
                         {row.host} · {row.routes} route{row.routes === 1 ? "" : "s"}
                       </div>
                     </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                    <td data-label="Category" style={{ verticalAlign: "top" }}>
                       {row.category}
                       {row.categories.length > 1 ? <div className="lp-note" style={{ margin: 0 }}>{row.categories.join(", ")}</div> : null}
                     </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{price(row.minPriceUsd)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{demand(row)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>{settlements(row)}</td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                    <td data-label="Price" style={{ verticalAlign: "top" }}>{price(row.minPriceUsd)}</td>
+                    <td data-label="x402scan demand" style={{ verticalAlign: "top" }}>{demand(row)}</td>
+                    <td data-label="Observatory 7d" style={{ verticalAlign: "top" }}>{settlements(row)}</td>
+                    <td data-label="Score" style={{ verticalAlign: "top" }}>
                       <div>{scoreCell(row)}</div>
                       <form action={`/api/prospects/${encodeURIComponent(row.host)}/score`} method="post" style={{ display: "flex", gap: 4, marginTop: 4 }}>
                         <label className="visually-hidden" htmlFor={id}>
@@ -162,7 +161,7 @@ export default async function ProspectsPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+                    <td data-label="Verified" style={{ verticalAlign: "top" }}>
                       {row.lastVerifiedOn}
                       <div className="lp-note" style={{ margin: 0 }}>{row.verifiedSource}</div>
                     </td>
@@ -171,6 +170,7 @@ export default async function ProspectsPage() {
               })}
             </tbody>
           </table>
+          </TableFilter>
         </div>
       )}
 

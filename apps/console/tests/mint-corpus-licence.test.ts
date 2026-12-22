@@ -9,6 +9,9 @@ import {
   ALLOWLIST,
   NON_ENDORSEMENT_NOTICE,
   NO_SUBLICENSE_NOTICE,
+  NWT_ENGLISH_STATEMENT,
+  NWT_FRENCH_STATEMENT,
+  OGL_ADMITTED,
   PROVIDER_ATTRIBUTIONS,
   WAVE_ONE,
   attributionFor,
@@ -16,6 +19,7 @@ import {
   corpusLicencePageData,
   allowlistEntry,
   nonEndorsementNoticeFor,
+  oglInstrumentProblems,
   shareAlikeNoticeFor,
   validateLicencePageData,
   type CorpusSource,
@@ -257,6 +261,100 @@ describe("corpus licence block", () => {
     expect(nonShareAlike).toBeNull();
   });
 
+  it("records and renders the eight OGLs as eight instruments with version, governing law, courts and own statements", () => {
+    expect(oglInstrumentProblems(ALLOWLIST)).toEqual([]);
+    const statements = new Set<string>();
+    for (const id of OGL_ADMITTED) {
+      const entry = allowlistEntry(id, ALLOWLIST);
+      if (!entry) throw new Error(`missing OGL id ${id}`);
+      expect(typeof entry.licence_version).toBe("string");
+      expect(typeof entry.licence_version_sentence).toBe("string");
+      expect(typeof entry.governing_law).toBe("string");
+      expect("courts" in entry).toBe(true);
+      expect(typeof entry.licence_language).toBe("string");
+      expect(entry.standard_attribution).toBeTruthy();
+      statements.add(entry.standard_attribution ?? "");
+
+      const source = syntheticSource({
+        id: `fixture-${id}`,
+        title: `Fixture ${id}`,
+        licence: {
+          field: "license_id",
+          value: id,
+          title: entry.label ?? id,
+          fieldUrl: "https://example.test/api/3/action/package_show?id=fixture",
+          readFrom: "catalogue_field",
+          admitted: true,
+          matchedId: id,
+          licenceLabel: entry.label ?? id,
+        },
+      });
+      const block = buildLicenceBlock(source);
+      expect(block.licenceId).toBe(id);
+      expect(block.attribution.source).toBe("licence_standard");
+      expect(block.attribution.text).toBe(entry.standard_attribution);
+      expect(block.licenceVersion).toBe(entry.licence_version);
+      expect(block.licenceVersionSentence).toBe(entry.licence_version_sentence);
+      expect(block.governingLaw).toBe(entry.governing_law);
+      expect(block.courts).toBe(entry.courts);
+      expect(block.licenceLanguage).toBe("en");
+      if (id === "uk-ogl") {
+        expect(block.licenceVersion).toBe("3.0");
+        expect(block.attribution.text).toContain("v3.0");
+        expect(block.courts).toBeNull();
+      } else {
+        expect(block.attribution.text).not.toMatch(/v3\.0/i);
+        expect(block.courts).toMatch(/courts of/);
+      }
+    }
+    expect(statements.size).toBe(8);
+    expect(allowlistEntry("nwt-tno", ALLOWLIST)?.standard_attribution).toBe(NWT_ENGLISH_STATEMENT);
+    expect(allowlistEntry("nwt-tno", ALLOWLIST)?.licence_url).toBe(
+      "https://gnwt.ca/your-government/open-government/open-government-licence-northwest-territories",
+    );
+  });
+
+  it("refuses a missing OGL field, one shared 'OGL v3.0' label, and English NWT on a French-only text", () => {
+    for (const field of ["licence_version", "governing_law", "courts"] as const) {
+      const missing = structuredClone(ALLOWLIST);
+      const entry = missing.admitted.find((row) => row.id === "bc-oglbc");
+      if (!entry) throw new Error("bc-oglbc missing");
+      delete entry[field];
+      const problems = oglInstrumentProblems(missing).join("\n");
+      expect(problems).toContain("bc-oglbc");
+      expect(problems).toContain(field);
+    }
+
+    const shared = structuredClone(ALLOWLIST);
+    for (const id of OGL_ADMITTED) {
+      const entry = shared.admitted.find((row) => row.id === id);
+      if (!entry) throw new Error(`missing ${id}`);
+      entry.label = "OGL v3.0";
+      entry.standard_attribution = "Contains public sector information licensed under the Open Government Licence v3.0.";
+    }
+    const sharedProblems = oglInstrumentProblems(shared);
+    expect(sharedProblems.length).toBeGreaterThan(0);
+    expect(sharedProblems.join("\n")).toMatch(/share one|v3\.0/i);
+    const page = corpusLicencePageData({ allowlist: shared });
+    expect(validateLicencePageData(page).problems.join("\n")).toMatch(/share one|v3\.0/i);
+
+    const frenchOnly = structuredClone(ALLOWLIST);
+    const nwt = frenchOnly.admitted.find((row) => row.id === "nwt-tno");
+    if (!nwt) throw new Error("nwt-tno missing");
+    nwt.licence_url = "https://www.gov.nt.ca/en/open-government-licence-northwest-territories";
+    nwt.licence_language = "fr";
+    nwt.standard_attribution = NWT_ENGLISH_STATEMENT;
+    expect(oglInstrumentProblems(frenchOnly).join("\n")).toMatch(/nwt-tno[^]*English[^]*French|French[^]*English/);
+
+    const frenchOk = structuredClone(ALLOWLIST);
+    const nwtFrench = frenchOk.admitted.find((row) => row.id === "nwt-tno");
+    if (!nwtFrench) throw new Error("nwt-tno missing");
+    nwtFrench.licence_url = "https://www.gov.nt.ca/en/licence-de-gouvernement-ouvert-des-territoires-du-nord-ouest";
+    nwtFrench.licence_language = "fr";
+    nwtFrench.standard_attribution = NWT_FRENCH_STATEMENT;
+    expect(oglInstrumentProblems(frenchOk)).toEqual([]);
+  });
+
   it("refuses a source whose licence id is not admitted rather than filling an empty block", () => {
     const blocked = syntheticSource({
       licence: {
@@ -294,6 +392,18 @@ describe("corpus licence page", () => {
       expect(html).toContain(source.id);
       expect(html).toContain(source.title.replaceAll("&", "&amp;").replaceAll("'", "&#x27;"));
     }
+  });
+
+  it("renders the UK 3.0 and Canada 2.0 instruments with their own law and courts", () => {
+    expect(html).toContain("This is version 3.0 of the Open Government Licence.");
+    expect(html).toContain("This is version 2.0 of the Open Government Licence – Canada.");
+    expect(html).toContain(
+      "This licence is governed by the laws of the jurisdiction in which the Information Provider has its principal place of business",
+    );
+    expect(html).toContain("No courts clause is stated in this licence.");
+    expect(html).toContain("Legal proceedings related to this licence may only be brought in the courts of Ontario or the Federal Court of Canada.");
+    expect(html).toContain("eight separate instruments");
+    expect(html).not.toContain("OGL v3.0");
   });
 
   it("states the non-endorsement line, the share-alike notice and the refused ids", () => {

@@ -67,6 +67,33 @@ describe("guardedFetch — fail-closed outcomes", () => {
     expect(requests[0]?.headers.has("PAYMENT-SIGNATURE")).toBe(false);
   });
 
+  it("pass: an expired VouchGuard pass produces no signature even when the policy allows the payment", async () => {
+    const signCalls: unknown[] = [];
+    const { impl, requests } = fakeFetch("2000");
+    const expiredPass = {
+      id: "pass_expired",
+      maxPerCallUsdc: "0.50",
+      maxPerDayUsdc: "5.00",
+      expiresAt: "2026-01-01T00:00:00.000Z",
+      payees: ["0x0000000000000000000000000000000000000001"],
+      revokedAt: null,
+    };
+
+    await expect(
+      guardedFetch(URL_UNDER_TEST, {
+        client: clientWith(signCalls),
+        policy,
+        pass: expiredPass,
+        now: new Date("2026-12-15T00:00:00.000Z"),
+        fetchImpl: impl,
+      }),
+    ).rejects.toThrow(/pass\.expired/);
+
+    expect(signCalls).toHaveLength(0);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.headers.has("PAYMENT-SIGNATURE")).toBe(false);
+  });
+
   it("network failure: a check that throws produces no signature", async () => {
     const signCalls: unknown[] = [];
     const { impl, requests } = fakeFetch("2000");

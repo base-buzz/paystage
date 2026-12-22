@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { bindSearchShortcut } from "./search-shortcut";
+import { CreateKeyButton } from "@/components/CreateKeyButton";
 
 /**
  * The deck's 64px top bar.
@@ -105,6 +106,7 @@ export function DeckTopBar() {
       <a className="deck-signin" href="#join">
         Sign in
       </a>
+      <CreateKeyButton property="the402pump.fun" variant="deck" />
     </header>
   );
 }

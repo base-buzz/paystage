@@ -118,7 +118,7 @@ with no signed mandate throws — it never returns something that looks approved
 ## A mandate, not a balance
 
 The mandate is the same signed, scoped, revocable envelope as
-[`@paystage/mandate`](https://www.npmjs.com/package/@paystage/mandate): ES256 over canonical JSON,
+[`@paystage/mandate`](https://www.npmjs.com/package/@paystage/mandate?channel=npm): ES256 over canonical JSON,
 base64url `r||s`, published `kid`. `approve-for-period` maps the ask onto its scope:
 
 - `per_payment` = `price.amount`

@@ -25,8 +25,9 @@ import {
  * server-rendered and every control is a link or a plain GET form: section (`section`), search (`q`) and sort (`sort`) are URL params,
  * not client state, and an unknown value is read as All rather than passed through.
  *
- * The corpus is fetched once, search-filtered by Postgres; the section counts and the filtered rows come from that one answer, so a
- * label can say "Research 180" without a request per section. Metadata only — a body is fetched when a document is opened.
+ * The corpus is read from the Supabase `admin_documents` view (a narrow service-role read over `loop.documents`), search-filtered by
+ * Postgres; the section counts and the filtered rows come from that one answer, so a label can say "Research 180" without a request per
+ * section. Metadata only — a body is fetched when a document is opened.
  *
  * The store decides what a document says (`docs/plan/doc-taxonomy.md`: a file may mirror the store, never decide it). This page reads
  * `loop.documents`; it never reads the working tree and never writes a file back, so deleting a markdown copy changes nothing here.
@@ -140,12 +141,13 @@ function Table({ rows, sort, q, section, generatedAt }: {
             in <strong>{sectionName(section)}</strong>
           </>
         )}
-        {" · "}source: <code>loop.documents</code> via the host API
-        {generatedAt && <> · index generated {formatTime(generatedAt)}</>}
+        {" · "}source: <code style={{ whiteSpace: "nowrap" }}>loop.documents</code> via the{" "}
+        <code style={{ whiteSpace: "nowrap" }}>admin_documents</code> view
+        {generatedAt && <> · index read {formatTime(generatedAt)}</>}
       </p>
 
       <section className="admin-card" style={{ overflowX: "auto" }}>
-        <table className="admin-table">
+        <table className="admin-table" data-mobile-card>
           <caption className="visually-hidden">
             Strategy documents: title, section, size, revision count and last update. Each row opens the document.
           </caption>
@@ -155,8 +157,8 @@ function Table({ rows, sort, q, section, generatedAt }: {
                 <Link href={documentsHref({ q, section, sort: "title" })}>Title{sort === "title" ? " ↑" : ""}</Link>
               </th>
               <th scope="col">Section</th>
-              <th scope="col">Bytes</th>
-              <th scope="col">Revisions</th>
+              <th scope="col" className="admin-num">Bytes</th>
+              <th scope="col" className="admin-num">Revisions</th>
               <th scope="col" aria-sort={sort === "updated" ? "descending" : "none"}>
                 <Link href={documentsHref({ q, section, sort: "updated" })}>
                   Updated{sort === "updated" ? " ↓" : ""}
@@ -167,7 +169,7 @@ function Table({ rows, sort, q, section, generatedAt }: {
           <tbody>
             {rows.map((document) => (
               <tr key={document.slug} className="admin-row" data-document={document.slug}>
-                <td>
+                <td data-label="">
                   {/*
                     The stretched link: the anchor's `::after` covers the row (see `.admin-row` in globals.css), so the whole row is the
                     click target without a client-side handler. The title is the link's text, so keyboard and screen readers get one
@@ -178,10 +180,14 @@ function Table({ rows, sort, q, section, generatedAt }: {
                   </Link>
                   <div className="admin-cell-sub">{document.slug}</div>
                 </td>
-                <td>{sectionLabel(document.section)}</td>
-                <td className="admin-num">{document.bytes === null ? "—" : document.bytes.toLocaleString("en-NZ")}</td>
-                <td className="admin-num">{document.revisions === null ? "—" : document.revisions.toLocaleString("en-NZ")}</td>
-                <td>{formatTime(document.updatedAt)}</td>
+                <td data-label="Section">{sectionLabel(document.section)}</td>
+                <td className="admin-num" data-label="Bytes">{document.bytes === null ? "—" : document.bytes.toLocaleString("en-NZ")}</td>
+                <td className="admin-num" data-label="Revisions">
+                  {document.revisions === null ? "—" : document.revisions.toLocaleString("en-NZ")}
+                </td>
+                <td data-label="Updated" style={{ whiteSpace: "nowrap" }}>
+                  {formatTime(document.updatedAt)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -229,9 +235,10 @@ export default async function DocumentsPage({
         resolved.
       </p>
       <p className="admin-meta">
-        Source: <code>loop.documents</code> through the host API (<code>GET /documents</code>) · a document&apos;s body is fetched only when
-        it is opened · the reader shows the stored text as preformatted text, with headings and links added around it — not re-rendered
-        markdown · the store decides the content; a markdown file in the tree is a mirror, not the source.
+        Source: <code style={{ whiteSpace: "nowrap" }}>loop.documents</code> through the Supabase{" "}
+        <code style={{ whiteSpace: "nowrap" }}>admin_documents</code> view (service-role read) · a document&apos;s
+        body is fetched only when it is opened · the reader shows the stored text as preformatted text, with headings and links added
+        around it — not re-rendered markdown · the store decides the content; a markdown file in the tree is a mirror, not the source.
       </p>
 
       <nav aria-label="Sections" className="admin-chips">
@@ -308,14 +315,15 @@ export default async function DocumentsPage({
 
       {result.state === "not_configured" && (
         <StateNote state="not_configured" title={DOCUMENTS_NOT_CONFIGURED}>
-          <code>LOOP_API_URL</code> and <code>LOOP_API_TOKEN</code> are not set on this deployment, so the document store cannot be read.
-          This is not an empty store — nothing was read, and no counts or rows are shown rather than a table that would read as &ldquo;no
-          documents&rdquo;. Nothing here was updated, and no update time is available.
+          <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> must be set on this deployment, and the
+          <code>admin_documents</code> view applied, before the document store can be read. This is not an empty store — nothing was read,
+          and no counts or rows are shown rather than a table that would read as &ldquo;no documents&rdquo;. Nothing here was updated,
+          and no update time is available.
         </StateNote>
       )}
 
       {result.state === "failed" && (
-        <StateNote state="failed" title="The document API did not answer">
+        <StateNote state="failed" title="The document store did not answer">
           {result.reason}. Nothing is shown rather than a table of zeros: a failed read and an empty store are different facts. No update
           time is available from this read.
         </StateNote>
@@ -323,14 +331,14 @@ export default async function DocumentsPage({
 
       {result.state === "empty" && (
         <StateNote state="empty" title="No documents match">
-          The API answered with 0 documents
+          The document store answered with 0 documents
           {q && (
             <>
               {" "}
               for <strong>{q}</strong>
             </>
           )}
-          {result.generatedAt ? <> at {formatTime(result.generatedAt)}</> : null}. That is an empty answer from a working API, not a
+          {result.generatedAt ? <> at {formatTime(result.generatedAt)}</> : null}. That is an empty answer from a working store, not a
           failed read.
         </StateNote>
       )}

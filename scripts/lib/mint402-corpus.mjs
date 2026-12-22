@@ -49,6 +49,151 @@ export const SHAPES = ["csv", "json", "xlsx", "zip", "api"];
 
 export const PII_VERDICTS = ["none_detected", "possible_pii", "pii_detected"];
 
+/**
+ * #1603/R442: the eight OGL ids are eight separate instruments, not one "OGL v3.0".
+ * The conditions flags are shared; the version, governing law, courts, statement and language are per id.
+ */
+export const OGL_ADMITTED = [
+  "uk-ogl",
+  "ca-ogl-lgo",
+  "yk-oglyk",
+  "ns-oglns",
+  "nwt-tno",
+  "ab-ogla",
+  "bc-oglbc",
+  "nb-oglnb",
+];
+
+export const OGL_VERSIONS = {
+  "uk-ogl": "3.0",
+  "ca-ogl-lgo": "2.0",
+  "yk-oglyk": "2.0",
+  "ns-oglns": "1.1",
+  "nwt-tno": "1.0",
+  "ab-ogla": "2.2",
+  "bc-oglbc": "2.0",
+  "nb-oglnb": "2",
+};
+
+export const NWT_ENGLISH_STATEMENT =
+  "Contains information licensed under the Open Government Licence Northwest Territories.";
+export const NWT_FRENCH_STATEMENT =
+  "Contient des renseignements visés par la licence du gouvernement ouvert des Territoires du Nord-Ouest.";
+export const NWT_ENGLISH_HOST = "gnwt.ca";
+export const NWT_FRENCH_HOST = "gov.nt.ca";
+
+/**
+ * Offline guard for the eight OGL entries. It fails when any OGL id lacks `licence_version`,
+ * `governing_law` or `courts` (the key must exist; only the UK licence has no courts clause, recorded
+ * as null), when a non-UK id prints the UK "v3.0" statement, when all eight share one label/statement,
+ * or when `nwt-tno` prints an English statement without the English gnwt.ca page (or French without
+ * the French gov.nt.ca page).
+ */
+export function oglInstrumentProblems(allowlist) {
+  const problems = [];
+  const admitted = Array.isArray(allowlist?.admitted) ? allowlist.admitted : [];
+  const byId = new Map(admitted.filter((entry) => entry && typeof entry === "object").map((entry) => [entry.id, entry]));
+  const statements = new Map();
+  const labels = [];
+
+  for (const id of OGL_ADMITTED) {
+    const entry = byId.get(id);
+    if (!entry) {
+      problems.push(`allowlist is missing OGL id ${id}`);
+      continue;
+    }
+    for (const field of ["licence_version", "governing_law", "courts"]) {
+      if (!(field in entry)) problems.push(`OGL id ${id} lacks ${field}`);
+    }
+    if (typeof entry.licence_version !== "string" || !entry.licence_version.trim()) {
+      problems.push(`OGL id ${id} lacks a licence_version string`);
+    } else if (entry.licence_version !== OGL_VERSIONS[id]) {
+      problems.push(
+        `OGL id ${id} licence_version ${JSON.stringify(entry.licence_version)} does not match the recorded ` +
+          `version ${JSON.stringify(OGL_VERSIONS[id])}`,
+      );
+    }
+    if (typeof entry.licence_version_sentence !== "string" || !entry.licence_version_sentence.trim()) {
+      problems.push(`OGL id ${id} lacks licence_version_sentence (the sentence read from the licence URL)`);
+    }
+    if (typeof entry.governing_law !== "string" || !entry.governing_law.trim()) {
+      problems.push(`OGL id ${id} lacks governing_law`);
+    }
+    if (id === "uk-ogl") {
+      if (entry.courts !== null) {
+        problems.push(`OGL id uk-ogl courts must be null (the UK licence states no courts clause)`);
+      }
+    } else if (typeof entry.courts !== "string" || !entry.courts.trim()) {
+      problems.push(`OGL id ${id} lacks courts`);
+    }
+    if (typeof entry.licence_language !== "string" || !entry.licence_language.trim()) {
+      problems.push(`OGL id ${id} lacks licence_language`);
+    }
+
+    if (typeof entry.label === "string" && entry.label.trim()) labels.push(entry.label.trim());
+    const statement = typeof entry.standard_attribution === "string" ? entry.standard_attribution.trim() : "";
+    if (!statement) {
+      problems.push(`OGL id ${id} lacks standard_attribution`);
+      continue;
+    }
+    statements.set(id, statement);
+    if (id === "uk-ogl") {
+      if (!statement.includes("v3.0")) {
+        problems.push(`OGL id uk-ogl standard_attribution does not print "v3.0"`);
+      }
+    } else {
+      if (/v3\.0/i.test(statement)) {
+        problems.push(`non-UK OGL id ${id} standard_attribution labels it "v3.0": ${JSON.stringify(statement)}`);
+      }
+      if (/^contains public sector information licensed under the open government licence/i.test(statement)) {
+        problems.push(`non-UK OGL id ${id} carries the UK standard_attribution`);
+      }
+    }
+  }
+
+  if (statements.size === OGL_ADMITTED.length && new Set(statements.values()).size === 1) {
+    problems.push(`all eight OGL ids share one standard_attribution: ${JSON.stringify([...statements.values()][0])}`);
+  }
+  if (labels.length === OGL_ADMITTED.length && new Set(labels).size === 1) {
+    problems.push(`all eight OGL ids share one label: ${JSON.stringify(labels[0])}`);
+  }
+
+  const nwt = byId.get("nwt-tno");
+  if (nwt) {
+    const statement = typeof nwt.standard_attribution === "string" ? nwt.standard_attribution.trim() : "";
+    const url = typeof nwt.licence_url === "string" ? nwt.licence_url : "";
+    const language = typeof nwt.licence_language === "string" ? nwt.licence_language.toLowerCase() : "";
+    const english = statement === NWT_ENGLISH_STATEMENT;
+    const french = statement === NWT_FRENCH_STATEMENT;
+    if (!english && !french) {
+      problems.push(
+        `OGL id nwt-tno standard_attribution is neither the English GNWT sentence nor the French served ` +
+          `sentence: ${JSON.stringify(statement)}`,
+      );
+    }
+    if (english) {
+      if (language !== "en") {
+        problems.push(`OGL id nwt-tno carries the English statement but licence_language is ${JSON.stringify(nwt.licence_language)}`);
+      }
+      if (!url.includes(NWT_ENGLISH_HOST)) {
+        problems.push(
+          `OGL id nwt-tno carries the English statement but licence_url ${JSON.stringify(url)} is not the ` +
+            `English ${NWT_ENGLISH_HOST} page — an English statement is refused while the only licence text is French`,
+        );
+      }
+    }
+    if (french) {
+      if (language !== "fr") {
+        problems.push(`OGL id nwt-tno carries the French statement but licence_language is ${JSON.stringify(nwt.licence_language)}`);
+      }
+      if (!url.includes(NWT_FRENCH_HOST)) {
+        problems.push(`OGL id nwt-tno carries the French statement but licence_url ${JSON.stringify(url)} is not the French ${NWT_FRENCH_HOST} page`);
+      }
+    }
+  }
+  return problems;
+}
+
 export function loadSelection(root = ROOT) {
   return JSON.parse(readFileSync(join(root, SELECTION_PATH), "utf8"));
 }

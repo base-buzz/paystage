@@ -1,4 +1,5 @@
 import { visitStatusLabel, type PricedHostRow } from "@/lib/priced-hosts";
+import { BOARD_SITE } from "@/lib/board-site";
 import { LISTINGS_FRESHNESS, priceDateLabel } from "@/lib/observatory-freshness";
 import { withSettlementCost } from "@/lib/settlement-cost";
 
@@ -56,7 +57,9 @@ export function PricedHostsTable({ rows }: { rows: PricedHostRow[] }) {
           <tbody className="text-ink/75">
             {rows.map((row) => (
               <tr key={row.host} data-priced-host={row.host} data-visit-state={row.visitState} className="border-t border-ink/10">
-                <td className="py-1.5 pr-4 break-all">{row.host}</td>
+                <td className="py-1.5 pr-4 break-all">
+                  <a href={`${BOARD_SITE.host}/routes?origin=${encodeURIComponent(row.host)}`}>{row.host}</a>
+                </td>
                 <td className="py-1.5 pr-4 tabular-nums">{withSettlementCost(row.priceText, row.priceUsd)}</td>
                 <td className="py-1.5 pr-4 tabular-nums" data-price-date={row.priceDate ?? "unknown"} title={priceDateLabel(row.priceDate)}>
                   {row.priceDate ?? "price date unknown"}

@@ -16,7 +16,7 @@
     */
    const properties = await db.query(
 -    `with prop(property) as (values ('paystage.xyz'), ('402board.com'), ('vouchguard.app'), ('intel402.xyz'),
--                                   ('the402pump.fun'), ('mint402.xyz'), ('sift402.com'))
+-                                   ('the402pump.fun'), ('mint402.xyz'))
 -     select p.property,
 -            count(i.row_id) filter (where i.closed_at is not null and i.closed_at > now() - interval '30 days')::int as closed_30d,
 -            count(i.row_id) filter (where i.state = 'closed')::int as closed_total

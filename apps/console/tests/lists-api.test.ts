@@ -15,10 +15,10 @@ import { LISTS } from "@/lib/lists.generated";
  */
 describe("/lists JSON", () => {
   it("serves the same manifest the page renders", async () => {
-    const response = GET();
+    const response = await GET(new Request("https://402board.com/lists.json"));
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
-    expect(response.headers.get("vary")).toBe("Accept");
+    expect(response.headers.get("vary")).toBe("Accept, Authorization");
 
     const body = await response.json();
     expect(body.schema).toBe("paystage-deny-lists/v1");
@@ -55,6 +55,14 @@ describe("/lists JSON", () => {
         expect(entry.readDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       }
     }
+  });
+
+  it("names the zero address as a placeholder that cannot match a payee (#1709)", () => {
+    expect(LISTS.coverage.nonMatchingPlaceholders).toEqual(["0x0000000000000000000000000000000000000000"]);
+    expect(LISTS.coverage.placeholderNote).toMatch(/unparsed/i);
+    expect(LISTS.coverage.placeholderNote).toMatch(/never matches/i);
+    const page = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
+    expect(page).toContain("coverage.placeholderNote");
   });
 
   it("says what the lists do not mean", () => {

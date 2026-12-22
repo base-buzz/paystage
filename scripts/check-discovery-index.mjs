@@ -215,7 +215,18 @@ if (derived && generated) {
     }
   }
   if (JSON.stringify(generated.between) !== JSON.stringify(derived.between)) fail("generated between-index overlap != derived");
-  for (const key of ["at", "hosts", "payees", "hostSource", "payeeSource"]) {
+  for (const key of [
+    "at",
+    "hosts",
+    "payees",
+    "hostSource",
+    "payeeSource",
+    "hostsWithPayeeSet",
+    "hostsWithoutPayeeSet",
+    "hostsWithMultiplePayees",
+    "hostPayees",
+    "sharedPayees",
+  ]) {
     if (generated.census?.[key] !== derived.census[key]) fail(`generated census.${key} != derived ${derived.census[key]}`);
   }
   if (generated.snapshot?.sha256) {
@@ -240,6 +251,11 @@ if (derived) {
       for (const id of INDEX_IDS) {
         for (const key of ["resources", "hosts", "payees", "reportedTotal"]) {
           if (line[id]?.[key] !== expected[id][key]) fail(`series ${id}.${key} ${String(line[id]?.[key])} != derived ${expected[id][key]}`);
+        }
+      }
+      for (const key of ["hosts", "payees", "hostPayees", "sharedPayees", "hostsWithPayeeSet"]) {
+        if (line.census?.[key] !== expected.census?.[key]) {
+          fail(`series census.${key} ${String(line.census?.[key])} != derived ${String(expected.census?.[key])}`);
         }
       }
     }
@@ -269,6 +285,11 @@ if (derived) {
           }
         }
       }
+      for (const key of ["hosts", "payees", "hostPayees", "sharedPayees", "hostsWithPayeeSet"]) {
+        if (row.discoveryIndex.census?.[key] !== derived.census?.[key]) {
+          fail(`market series discoveryIndex.census.${key} != derived ${String(derived.census?.[key])}`);
+        }
+      }
     }
   }
 
@@ -282,6 +303,11 @@ if (derived) {
           if (carried[id]?.[key] !== derived.indexes[id][key]) {
             fail(`market-observatory.generated discoveryIndex.${id}.${key} != derived ${derived.indexes[id][key]}`);
           }
+        }
+      }
+      for (const key of ["hosts", "payees", "hostPayees", "sharedPayees", "hostsWithPayeeSet"]) {
+        if (carried.census?.[key] !== derived.census?.[key]) {
+          fail(`market-observatory.generated discoveryIndex.census.${key} != derived ${String(derived.census?.[key])}`);
         }
       }
     }

@@ -228,3 +228,36 @@ describe("cursors are readable and forgiving", () => {
     expect(parseCursor(null)).toBeNull();
   });
 });
+
+describe("the Alchemy rate-limit guards (gb 2026-12-19)", () => {
+  it("shares one read for polls of the same (rpcUrl, since) within 3s", async () => {
+    resetArenaStreamCacheForTest();
+    const methods: string[] = [];
+    const fixture = async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { method?: string };
+      methods.push(body.method ?? "");
+      if (body.method === "eth_blockNumber") return jsonResponse("0x64");
+      return jsonResponse([]);
+    };
+    const now = Date.parse("2026-12-11T00:00:00Z");
+    const a = await readArenaStream({ fetchImpl: fixture as typeof fetch, now, rpcUrl: "https://configured.invalid/rpc" });
+    const b = await readArenaStream({ fetchImpl: fixture as typeof fetch, now: now + 1_000, rpcUrl: "https://configured.invalid/rpc" });
+    expect(a.ok && b.ok).toBe(true);
+    expect(methods.filter((m) => m === "eth_getLogs")).toHaveLength(1);
+  });
+
+  it("falls back once to the public RPC when the configured URL answers 429", async () => {
+    resetArenaStreamCacheForTest();
+    const urls: string[] = [];
+    const fixture = async (url: string, init?: RequestInit) => {
+      urls.push(url);
+      const body = JSON.parse(String(init?.body ?? "{}")) as { method?: string };
+      if (url.includes("configured.invalid")) return new Response("rate limited", { status: 429 });
+      if (body.method === "eth_blockNumber") return jsonResponse("0x64");
+      return jsonResponse([]);
+    };
+    const read = await readArenaStream({ fetchImpl: fixture as typeof fetch, now: Date.parse("2026-12-11T00:00:00Z"), rpcUrl: "https://configured.invalid/rpc" });
+    expect(read.ok).toBe(true);
+    expect(urls).toContain("https://base-rpc.publicnode.com");
+  });
+});

@@ -73,6 +73,6 @@ Full specification: [`docs/specs/mandate.md`](../../docs/specs/mandate.md).
 
 ## Links
 
-- Website: <https://paystage.xyz>
-- Source: <https://github.com/base-buzz/paystage>
+- Website: <https://paystage.xyz?channel=npm>
+- Source: <https://github.com/base-buzz/paystage?channel=github>
 - License: MIT

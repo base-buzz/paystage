@@ -198,7 +198,7 @@ export interface TelemetryEvent {
   client_package?: string | null;
   client_version?: string | null;
   /**
-   * The listing token from `?from=<channel>` (#326), normalised by `channel.ts`. Null means unknown — never "direct"
+   * The listing token from `?channel=<channel>` (legacy `?from=<channel>`, #326/#1152), normalised by `channel.ts`. Null means unknown — never "direct"
    * and never a bucket. This is attribution to a directory, not to a person: no IP, user agent or referrer is read.
    */
   channel?: string | null;
@@ -354,16 +354,15 @@ export function recordEvent(
     facilitator_status: event.facilitator_status ?? null,
     error_class: event.error_class ?? null,
   };
-  const body = JSON.stringify(row)
-
   /**
    * Fields this file may silently drop when the table lacks them.
    *
-   * One entry, added 2026-11-14 for the `payer` migration, and it should be deleted once every
-   * environment has the column. `channel` was added 2026-11-21 for the same reason: its migration is
-   * committed but not applied, and a field the table does not have must not silence telemetry for the
-   * whole window between code and schema. `caller_provenance` was added 2026-11-25 for the same reason (#430).
-   * Remove each entry once its column exists everywhere.
+   * `payer` was added 2026-11-14, `channel` on 2026-11-21, `caller_provenance` on 2026-11-25 (#430),
+   * and the batch-settlement columns on 2026-12-15 (#1283). A field the table does not have must not
+   * silence telemetry for the whole window between code and schema.
+   *
+   * Every entry should be deleted once its column exists everywhere. The columns are names, not
+   * guesses: only those named in PostgREST's PGRST204 answer are dropped, one at a time.
    */
   const DROPPABLE_FIELDS = new Set([
     "payer",
@@ -374,18 +373,22 @@ export function recordEvent(
     "settlement_statement",
   ]);
 
+  const post = (payload: Record<string, unknown>) =>
+    fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(payload),
+    });
+
   const p: Promise<unknown> = (async () => {
     try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: key,
-          Authorization: `Bearer ${key}`,
-          Prefer: "return=minimal",
-        },
-        body,
-      });
+      let current: Record<string, unknown> = row;
+      let res = await post(current);
       // A field the table does not have yet must not silence telemetry.
       //
       // On 2026-11-13 `payer` shipped a day before its migration, PostgREST answered PGRST204 for
@@ -396,25 +399,42 @@ export function recordEvent(
       // a renamed column, a typo in this file — would be absorbed by dropping the field and logging
       // a warning nobody reads. That is the same shape as the outage it was written for.
       //
-      // So the drop is an allowlist, and the allowlist is one field with a date on it. Anything else
-      // fails loudly and keeps its error.
+      // So the drop is an allowlist, and the allowlist is named fields with dates on them. Anything
+      // else fails loudly and keeps its error.
+      //
+      // The retry is a LOOP, not one step: on 2026-12-20 three columns (`channel_id`,
+      // `settlement_kind`, `settlement_statement`) were added before their migration was applied,
+      // and a single-drop retry kept failing on the next missing column, freezing the whole
+      // events table while every request still answered 200. Each iteration drops one named
+      // column and retries; a field already removed (or not present) stops the loop.
       let detail = "";
+      const droppedFields: string[] = [];
       if (res.status === 400) {
         detail = await res.text().catch(() => "");
-        // PGRST204 puts `code` before `message`, and the message is the only place the column is
-        // named. Capture the message form FIRST: the old alternation listed the bare `PGRST204`
-        // first, so it matched the code and returned before the capture group, leaving `field`
-        // undefined, `droppable` false, and the retry never fired (#360).
-        const missing =
-          /Could not find the '([a-z_]+)' column/i.exec(detail) ??
-          /column "([a-z_]+)"(?: of [^ ]+)? does not exist/i.exec(detail) ??
-          /PGRST204/i.exec(detail);
-        const field = missing?.[1];
-        // No captured name means we cannot say what is missing; dropping anything (especially a
-        // default of `payer`) would be guessing with the field this project most needs.
-        const droppable = field !== undefined && DROPPABLE_FIELDS.has(field);
-        if (droppable) {
-          const { [field]: _dropped, ...rest } = row;
+        for (;;) {
+          if (res.status !== 400) break;
+          // PGRST204 puts `code` before `message`, and the message is the only place the column is
+          // named. Capture the message form FIRST: the old alternation listed the bare `PGRST204`
+          // first, so it matched the code and returned before the capture group, leaving `field`
+          // undefined, `droppable` false, and the retry never fired (#360).
+          const missing =
+            /Could not find the '([a-z_]+)' column/i.exec(detail) ??
+            /column "([a-z_]+)"(?: of [^ ]+)? does not exist/i.exec(detail) ??
+            /PGRST204/i.exec(detail);
+          const field = missing?.[1];
+          // No captured name means we cannot say what is missing; dropping anything (especially a
+          // default of `payer`) would be guessing with the field this project most needs. A field
+          // already removed or never sent cannot be dropped again, which prevents a retry loop
+          // against a stub or a table that names the same column twice.
+          const droppable =
+            field !== undefined &&
+            DROPPABLE_FIELDS.has(field) &&
+            field in current &&
+            !droppedFields.includes(field);
+          if (!droppable) break;
+          const { [field]: _dropped, ...rest } = current;
+          current = rest;
+          droppedFields.push(field);
           recordDroppedField(field);
           console.log(
             JSON.stringify({
@@ -425,29 +445,20 @@ export function recordEvent(
               note: `the events table has no '${field}' column, so the '${field}' migration is committed but not applied. Retrying without it; apply the migration and remove '${field}' from DROPPABLE_FIELDS.`,
             }),
           );
-          const retried = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              apikey: key,
-              Authorization: `Bearer ${key}`,
-              Prefer: "return=minimal",
-            },
-            body: JSON.stringify(rest),
-          });
-          if (!retried.ok) {
-            const retriedBody = await retried.text().catch(() => "");
-            console.log(
-              JSON.stringify({
-                level: "error",
-                msg: "telemetry_retry_rejected",
-                field,
-                status: retried.status,
-                body: retriedBody.slice(0, 300),
-              }),
-            );
-          }
-          return retried;
+          res = await post(current);
+          detail = "";
+          if (!res.ok) detail = await res.text().catch(() => "");
+        }
+        if (droppedFields.length > 0 && !res.ok) {
+          console.log(
+            JSON.stringify({
+              level: "error",
+              msg: "telemetry_retry_rejected",
+              fields: droppedFields,
+              status: res.status,
+              body: detail.slice(0, 300),
+            }),
+          );
         }
       }
 

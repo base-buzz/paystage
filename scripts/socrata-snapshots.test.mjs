@@ -17,6 +17,7 @@ import {
   diffSnapshots,
   hashRows,
   historyWindow,
+  normalizeLicence,
   projectManifest,
   resolveRecord,
   validateManifest,
@@ -68,7 +69,17 @@ function datasetEntry(slug, docs) {
     domain: "data.example.gov",
     resourceId: "abcd-1234",
     keyField: KEY,
-    licence: { published: true, name: "Public Domain", termsLink: null, note: null },
+    licence: {
+      licenseId: "PUBLIC_DOMAIN",
+      admitted: true,
+      report: null,
+      reason: null,
+      source: "data.texas.gov Socrata licenseId",
+      published: true,
+      name: "Public Domain",
+      termsLink: null,
+      note: null,
+    },
     sourceRowCount: latest.sourceRowCount,
     sourceRowCountAt: latest.capturedAt,
     rowsUpdatedAt: null,
@@ -297,6 +308,18 @@ test("the guard refuses a dataset set outside the named bounds and a bad 4x4 id"
   short.historyWindow = historyWindow(short);
   const shortProblems = validateManifest(short, { files, projection: projectManifest(short) });
   assert.ok(shortProblems.some((problem) => /5–10 entries/.test(problem)));
+});
+
+test("the guard refuses SEE_TERMS_OF_USE and an absent licence field as licence not stated", () => {
+  const { manifest, files } = validManifest();
+  manifest.datasets[0].licence = normalizeLicence({ licenseId: "SEE_TERMS_OF_USE", license: { name: "See Terms of Use" } });
+  const termsProblems = validateManifest(manifest, { files, projection: projectManifest(manifest) });
+  assert.ok(termsProblems.some((problem) => /licence not stated/.test(problem) && /SEE_TERMS_OF_USE/.test(problem)), termsProblems.join("\n"));
+
+  const absentCopy = structuredClone(validManifest().manifest);
+  absentCopy.datasets[0].licence = normalizeLicence({ license: { name: "Public Domain" } });
+  const absentProblems = validateManifest(absentCopy, { files, projection: projectManifest(absentCopy) });
+  assert.ok(absentProblems.some((problem) => /licence not stated/.test(problem) && /licenseId is absent/.test(problem)), absentProblems.join("\n"));
 });
 
 test("the projection carries the window and states that a change is not an accuracy claim", () => {

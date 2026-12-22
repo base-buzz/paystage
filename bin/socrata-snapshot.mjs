@@ -211,6 +211,17 @@ async function capture(args) {
     const base = { slug: dataset.slug, domain: dataset.domain, resourceId: dataset.resourceId };
     try {
       const metadata = await fetchJson(metadataApiUrl(dataset), `${dataset.slug} metadata`);
+      /* #1265: refuse before fetching rows or writing a snapshot when the licence id is not admitted. */
+      const licence = normalizeLicence(metadata);
+      if (!licence.admitted) {
+        const error = new Error(
+          `${licence.report}: ${licence.reason}${licence.licenseId ? ` (licenseId ${licence.licenseId})` : ""}`,
+        );
+        error.report = licence.report;
+        error.licenceId = licence.licenseId;
+        error.licenceReason = licence.reason;
+        throw error;
+      }
       const counts = await fetchJson(countApiUrl(dataset), `${dataset.slug} count`);
       const countRow = Array.isArray(counts) ? counts[0] : counts;
       const sourceRowCount = Number(countRow?.n);
@@ -295,7 +306,7 @@ async function capture(args) {
       }
 
       dataset.name = DATASETS.find((entry) => entry.slug === dataset.slug)?.name ?? dataset.name;
-      dataset.licence = normalizeLicence(metadata);
+      dataset.licence = licence;
       dataset.sourceRowCount = sourceRowCount;
       dataset.sourceRowCountAt = capturedAt;
       dataset.rowsUpdatedAt = Number.isFinite(Number(metadata?.rowsUpdatedAt))
@@ -320,14 +331,32 @@ async function capture(args) {
     } catch (error) {
       failures += 1;
       const reason = error instanceof Error ? error.message : String(error);
+      const licenceRefusal = typeof error?.report === "string" ? error : null;
+      if (licenceRefusal) {
+        /* A dataset whose licence is not admitted is not part of the corpus, even if an older capture exists. */
+        dataset.licence = {
+          ...(dataset.licence ?? {}),
+          licenseId: licenceRefusal.licenceId ?? null,
+          admitted: false,
+          report: licenceRefusal.report,
+          reason: licenceRefusal.licenceReason ?? reason,
+          note: licenceRefusal.licenceReason ?? reason,
+        };
+      }
       dataset.lastError = { at: new Date().toISOString(), reason };
-      refused.push({ ...base, at: new Date().toISOString(), reason, keyField: dataset.keyField });
+      refused.push({
+        ...base,
+        at: new Date().toISOString(),
+        reason,
+        keyField: dataset.keyField,
+        ...(licenceRefusal ? { report: licenceRefusal.report, licenceId: licenceRefusal.licenceId ?? null } : {}),
+      });
       console.error(`${dataset.slug}: refused — ${reason}`);
     }
   }
 
   const compact = datasets
-    .filter((dataset) => dataset.snapshots.length > 0)
+    .filter((dataset) => dataset.snapshots.length > 0 && dataset.licence?.admitted !== false)
     .map((dataset) => {
       const { lastError, ...rest } = dataset;
       return rest;

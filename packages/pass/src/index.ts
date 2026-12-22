@@ -34,7 +34,7 @@ export {
   type ApplePassOptions,
 } from "./apple.js";
 export {
-  DEFAULT_ASSETS_DIR,
+  defaultAssetsDir,
   loadPassAssets,
   type AssetOptions,
   type PassAssets,

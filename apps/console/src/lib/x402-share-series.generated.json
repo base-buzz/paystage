@@ -1,0 +1,182 @@
+{
+  "schema": "paystage-x402-share-series/v1",
+  "generatedAt": "2026-12-16T04:03:40.480Z",
+  "slot": {
+    "weekday": "Wednesday",
+    "weekdayUtc": 3,
+    "hourUtc": 2,
+    "durationMinutes": 60,
+    "label": "Wednesdays 02:00–03:00 UTC",
+    "cron": "7 3 * * 3"
+  },
+  "map": {
+    "name": "826-payee map",
+    "knownPayees": 826,
+    "evmMatchable": 823,
+    "watchlist": "apps/console/src/lib/payto-watchlist-826.generated.json",
+    "floor": true,
+    "statement": "826 known x402 payees (823 EVM addresses that can match Base logs, 3 Solana addresses kept in the map size) — a partial map. A transfer to a real x402 seller outside this map counts as other, and a known payTo can also receive non-x402 USDC, so this is the share of USDC transfers to known x402 addresses: a floor on the true share, not a count of verified x402 calls."
+  },
+  "asset": {
+    "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol": "USDC",
+    "network": "eip155:8453",
+    "decimals": 6,
+    "usdPeg": "1 USDC = $1"
+  },
+  "method": "Weekly point measured by bin/x402-share.mjs over USDC on Base (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913), one eth_getLogs filter per chunk, joined locally against the committed 826-payee map. Fixed slot: Wednesdays 02:00–03:00 UTC (the window is located by timestamp, not by block count). Every point carries its block range, x402 count, all-USDC count and value so a share is always read with its numerator and denominator.",
+  "points": [
+    {
+      "week": "2026-11-25",
+      "window": {
+        "from": "2026-11-25T02:00:00.000Z",
+        "to": "2026-11-25T03:00:00.000Z"
+      },
+      "blockRange": {
+        "from": 61908122,
+        "to": 61926121
+      },
+      "mapSize": 826,
+      "x402Count": 7196,
+      "allUsdcCount": 172662,
+      "value": {
+        "x402Usd": 131.534595,
+        "allUsdcUsd": 906794711.250433
+      },
+      "shareByCount": 0.041676802075731774,
+      "shareByValue": 1.450544355498271e-7,
+      "countInterval": [
+        0.04074428193558573,
+        0.04262971645692551
+      ],
+      "valueInterval": [
+        1.2868328223431079e-7,
+        1.723290138778832e-7
+      ],
+      "chunks": 18,
+      "failedChunks": 0,
+      "partial": false,
+      "endpoints": [
+        "https://base-rpc.publicnode.com"
+      ],
+      "fromBlockTime": "2026-11-25T02:00:00.000Z",
+      "toBlockTime": "2026-11-25T02:59:59.000Z",
+      "blockSeconds": 0.2,
+      "measuredAt": "2026-12-16T04:00:29.081Z"
+    },
+    {
+      "week": "2026-12-02",
+      "window": {
+        "from": "2026-12-02T02:00:00.000Z",
+        "to": "2026-12-02T03:00:00.000Z"
+      },
+      "blockRange": {
+        "from": 64932122,
+        "to": 64950121
+      },
+      "mapSize": 826,
+      "x402Count": 12132,
+      "allUsdcCount": 150545,
+      "value": {
+        "x402Usd": 488.131583,
+        "allUsdcUsd": 910507886.130677
+      },
+      "shareByCount": 0.08058719984057923,
+      "shareByValue": 5.361091215523452e-7,
+      "countInterval": [
+        0.07922285107082815,
+        0.08197295317506785
+      ],
+      "valueInterval": [
+        2.2488738907799623e-7,
+        0.0000011440034135431243
+      ],
+      "chunks": 18,
+      "failedChunks": 0,
+      "partial": false,
+      "endpoints": [
+        "https://base-rpc.publicnode.com"
+      ],
+      "fromBlockTime": "2026-12-02T02:00:00.000Z",
+      "toBlockTime": "2026-12-02T02:59:59.000Z",
+      "blockSeconds": 0.2,
+      "measuredAt": "2026-12-16T04:01:43.894Z"
+    },
+    {
+      "week": "2026-12-09",
+      "window": {
+        "from": "2026-12-09T02:00:00.000Z",
+        "to": "2026-12-09T03:00:00.000Z"
+      },
+      "blockRange": {
+        "from": 67956122,
+        "to": 67974121
+      },
+      "mapSize": 826,
+      "x402Count": 4484,
+      "allUsdcCount": 160287,
+      "value": {
+        "x402Usd": 111.449366,
+        "allUsdcUsd": 931692652.677197
+      },
+      "shareByCount": 0.02797482016632665,
+      "shareByValue": 1.1962031221320987e-7,
+      "countInterval": [
+        0.02717877379026843,
+        0.028793492063752764
+      ],
+      "valueInterval": [
+        7.381640026566486e-8,
+        2.001653694165206e-7
+      ],
+      "chunks": 18,
+      "failedChunks": 0,
+      "partial": false,
+      "endpoints": [
+        "https://base-rpc.publicnode.com"
+      ],
+      "fromBlockTime": "2026-12-09T02:00:00.000Z",
+      "toBlockTime": "2026-12-09T02:59:59.000Z",
+      "blockSeconds": 0.2,
+      "measuredAt": "2026-12-16T04:02:57.326Z"
+    },
+    {
+      "week": "2026-12-16",
+      "window": {
+        "from": "2026-12-16T02:00:00.000Z",
+        "to": "2026-12-16T03:00:00.000Z"
+      },
+      "blockRange": {
+        "from": 70980122,
+        "to": 70998121
+      },
+      "mapSize": 826,
+      "x402Count": 7497,
+      "allUsdcCount": 184232,
+      "value": {
+        "x402Usd": 143.165341,
+        "allUsdcUsd": 610386432.495293
+      },
+      "shareByCount": 0.04069325632897651,
+      "shareByValue": 2.3454869469285595e-7,
+      "countInterval": [
+        0.039800569955339336,
+        0.04160509720340096
+      ],
+      "valueInterval": [
+        1.945260378919075e-7,
+        2.902250713463779e-7
+      ],
+      "chunks": 18,
+      "failedChunks": 0,
+      "partial": false,
+      "endpoints": [
+        "https://base-rpc.publicnode.com"
+      ],
+      "fromBlockTime": "2026-12-16T02:00:00.000Z",
+      "toBlockTime": "2026-12-16T02:59:59.000Z",
+      "blockSeconds": 0.2,
+      "measuredAt": "2026-12-16T03:59:03.346Z"
+    }
+  ]
+}

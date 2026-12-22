@@ -150,6 +150,142 @@ export function deriveFleetSeller({ productDocs, censusHostRows, meta }) {
   };
 }
 
+export const FLEET_ENDPOINT_EXPANSION_SCHEMA = "fleet-endpoint-expansion/1";
+export const FLEET_ENDPOINT_EXPANSION_DATE = "2026-12-18";
+export const FLEET_ENDPOINT_LINES = 1513;
+export const FLEET_CONCRETE_PATHS = 2144;
+export const FLEET_EXPECTED_MODEL_COUNTS = Object.freeze({ llmmodels: 457, llmmedia: 20, venicechat: 140 });
+
+/**
+ * #1606 — validate the dated fleet endpoint expansion and the copy that prints it.
+ *
+ * A template line such as `GET /v1/session/{sid}` is one documented endpoint line and is NEVER
+ * expanded. Only the four enumerable templates expand, using the day's model-list counts; the
+ * expansion fails when printed without a date/read time or against a stale model count (for
+ * example yesterday's 456 instead of 457 on 2026-12-18).
+ */
+export function validateFleetEndpointExpansion({
+  expansion,
+  componentSource = "",
+  methodSource = "",
+  snapshot = null,
+} = {}) {
+  const problems = [];
+  const fail = (message) => problems.push(message);
+  if (!expansion || typeof expansion !== "object") {
+    return ["fleet endpoint expansion artifact is missing"];
+  }
+  if (expansion.schema !== FLEET_ENDPOINT_EXPANSION_SCHEMA) {
+    fail(`expansion schema is ${JSON.stringify(expansion.schema)}, expected ${FLEET_ENDPOINT_EXPANSION_SCHEMA}`);
+  }
+  if (!expansion.measuredOn || !ISO_DATE.test(expansion.measuredOn)) {
+    fail("expansion is printed without a date (measuredOn is missing or not an ISO date)");
+  } else if (expansion.measuredOn !== FLEET_ENDPOINT_EXPANSION_DATE) {
+    fail(`expansion is dated ${expansion.measuredOn}, expected ${FLEET_ENDPOINT_EXPANSION_DATE}`);
+  }
+  if (!expansion.readAt || Number.isNaN(Date.parse(expansion.readAt))) {
+    fail("expansion has no readable read time (readAt)");
+  }
+  const catalog = expansion.catalog ?? {};
+  const detail = expansion.expansion ?? {};
+  const counts = expansion.modelCounts ?? {};
+  const check = (label, actual, expected) => {
+    if (actual !== expected) fail(`${label} is ${JSON.stringify(actual)}, expected ${expected}`);
+  };
+  check("catalog.endpointLines", catalog.endpointLines, FLEET_ENDPOINT_LINES);
+  check("catalog.templateLines", catalog.templateLines, 355);
+  check("catalog.templateProducts", catalog.templateProducts, 212);
+  check("catalog.nonTemplateLines", catalog.nonTemplateLines, 1158);
+  check("catalog.enumerableTemplateLines", catalog.enumerableTemplateLines, 4);
+  check("catalog.parameterisedTemplateLines", catalog.parameterisedTemplateLines, 351);
+  check("expansion.linesCountedOnce", detail.linesCountedOnce, 1509);
+  check("expansion.expansionPaths", detail.expansionPaths, 635);
+  check("expansion.concretePaths", detail.concretePaths, FLEET_CONCRETE_PATHS);
+  for (const [key, expected] of Object.entries(FLEET_EXPECTED_MODEL_COUNTS)) {
+    if (counts[key] !== expected) {
+      fail(`stale ${key} model count ${JSON.stringify(counts[key])} on ${FLEET_ENDPOINT_EXPANSION_DATE}; the day's input is ${expected}`);
+    }
+  }
+  const rules = Array.isArray(detail.rules) ? detail.rules : [];
+  if (rules.length !== 4) fail(`expansion has ${rules.length} enumerable rule(s), expected 4`);
+  const expectedPaths = {
+    mentor: 18,
+    llmmodels: FLEET_EXPECTED_MODEL_COUNTS.llmmodels,
+    llmmedia: FLEET_EXPECTED_MODEL_COUNTS.llmmedia,
+    venicechat: FLEET_EXPECTED_MODEL_COUNTS.venicechat,
+  };
+  for (const product of ["mentor", "llmmodels", "llmmedia", "venicechat"]) {
+    const rule = rules.find((entry) => entry.product === product);
+    if (!rule) {
+      fail(`expansion rules are missing ${product}`);
+      continue;
+    }
+    if (product !== "mentor" && rule.modelCount !== FLEET_EXPECTED_MODEL_COUNTS[product]) {
+      fail(`stale ${product} rule modelCount ${JSON.stringify(rule.modelCount)} on ${FLEET_ENDPOINT_EXPANSION_DATE}; expected ${FLEET_EXPECTED_MODEL_COUNTS[product]}`);
+    }
+    if (rule.concretePaths !== expectedPaths[product]) {
+      fail(`${product} expands to ${JSON.stringify(rule.concretePaths)} concrete paths, expected ${expectedPaths[product]}`);
+    }
+  }
+  const examples = Array.isArray(detail.parameterisedExamples) ? detail.parameterisedExamples : [];
+  for (const wanted of ["GET /v1/session/{sid}", "GET /v1/job/{id}"]) {
+    const example = examples.find((entry) => entry.line === wanted);
+    if (!example) {
+      fail(`parameterised examples are missing ${wanted}`);
+      continue;
+    }
+    if (example.endpointLines !== 1) fail(`${wanted} is ${JSON.stringify(example.endpointLines)} endpoint line(s), expected 1`);
+    if (example.concretePaths !== 1) fail(`${wanted} is expanded to ${JSON.stringify(example.concretePaths)} concrete paths, expected 1 (not expanded)`);
+    if (example.expanded !== false) fail(`${wanted} is marked expanded=${JSON.stringify(example.expanded)}, expected false`);
+  }
+  if (snapshot?.fleets?.[0]?.fleetClaim && catalog.endpointLines !== snapshot.fleets[0].fleetClaim.endpoints) {
+    fail(`expansion endpoint lines ${catalog.endpointLines} disagree with the seller snapshot's ${snapshot.fleets[0].fleetClaim.endpoints}`);
+  }
+
+  if (!componentSource) {
+    fail("FleetSellerCard source is missing");
+  } else {
+    for (const marker of [
+      "data-fleet-expansion",
+      "data-fleet-endpoint-lines",
+      "data-fleet-concrete-paths",
+      "data-fleet-expansion-date",
+      "data-fleet-model-count",
+      "documented endpoint lines",
+      "concrete paths",
+      "expansion.concretePaths",
+      "expansion.modelCounts.llmmodels",
+      "expansion.measuredOn",
+      "parameterisedExamples",
+    ]) {
+      if (!componentSource.includes(marker)) fail(`FleetSellerCard is missing the ${marker} marker or copy`);
+    }
+    if (!/parameterised/i.test(componentSource)) fail("FleetSellerCard does not say parameterised template lines are counted once");
+    if (!/not expanded|counted once/i.test(componentSource)) fail("FleetSellerCard does not say parameterised templates are not expanded");
+    if (/2,144\s+endpoints|1,513\s+addressable\s+paths/i.test(componentSource)) fail("FleetSellerCard contains a forbidden reading (2,144 endpoints / 1,513 addressable paths)");
+  }
+  if (!methodSource) {
+    fail("402board method page source is missing");
+  } else {
+    for (const marker of [
+      "data-method-fleet-expansion",
+      "data-method-endpoint-lines",
+      "data-method-concrete-paths",
+      "data-method-expansion-date",
+      "data-method-model-count",
+      "documented endpoint lines",
+      "concrete paths",
+      "GET /v1/session/{sid}",
+      "FLEET_ENDPOINT_EXPANSION",
+    ]) {
+      if (!methodSource.includes(marker)) fail(`the method page is missing the ${marker} marker or copy`);
+    }
+    if (!/parameterised/i.test(methodSource) || !/not expanded|counted once/i.test(methodSource)) fail("the method page does not say parameterised templates are not expanded");
+    if (/2,144\s+endpoints|1,513\s+addressable\s+paths/i.test(methodSource)) fail("the method page contains a forbidden reading (2,144 endpoints / 1,513 addressable paths)");
+  }
+  return problems;
+}
+
 const UNIT_STATEMENT = /(different units|two units|not the same unit|not a host|not hosts|never hosts|not counted as a host|not a seller count)/i;
 
 export function stripComments(source) {
@@ -163,7 +299,7 @@ export function stripComments(source) {
  * Validate the committed snapshot, its derived invariants, and the published copy.
  * Returns an array of human-readable problems; empty means every promise holds.
  */
-export function validateFleetSellers({ snapshot, pageSource = "", componentSource = "", libSource = "", siteSources = {} }) {
+export function validateFleetSellers({ snapshot, pageSource = "", componentSource = "", libSource = "", methodSource = "", expansion = undefined, siteSources = {} }) {
   const problems = [];
   const fail = (message) => problems.push(message);
 
@@ -301,6 +437,8 @@ export function validateFleetSellers({ snapshot, pageSource = "", componentSourc
     if (!/not counted as a host/i.test(componentSource)) fail("FleetSellerCard does not say a product with no dedicated host is not counted as a host");
     if (!/measuredOn/.test(componentSource)) fail("FleetSellerCard does not read measuredOn from the dated snapshot");
     if (!/pushedAt/.test(componentSource)) fail("FleetSellerCard does not read the fleet list's pushedAt date");
+    if (!/documented endpoint lines/i.test(componentSource)) fail("FleetSellerCard does not call the fleet's 1,513 endpoints documented endpoint lines");
+    if (/2,144\s+endpoints|1,513\s+addressable\s+paths/i.test(componentSource)) fail("FleetSellerCard contains a forbidden reading (2,144 endpoints / 1,513 addressable paths)");
   }
   if (!pageSource.includes("FleetSellerCard") || !pageSource.includes("fleetForPayee")) {
     fail("the seller page does not render FleetSellerCard for a fleet payee");
@@ -316,6 +454,15 @@ export function validateFleetSellers({ snapshot, pageSource = "", componentSourc
     if (mentionsApis && mentionsHosts && !UNIT_STATEMENT.test(copy)) {
       fail(`${rel} mentions APIs and hosts without saying they are different units`);
     }
+    if (/2,144\s+endpoints|1,513\s+addressable\s+paths/i.test(copy)) {
+      fail(`${rel} contains a forbidden reading (2,144 endpoints / 1,513 addressable paths)`);
+    }
+  }
+
+  if (expansion !== undefined) {
+    problems.push(
+      ...validateFleetEndpointExpansion({ expansion, componentSource, methodSource, snapshot }),
+    );
   }
 
   return problems;

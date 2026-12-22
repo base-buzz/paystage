@@ -24,6 +24,15 @@
       "navLabel": "Sellers"
     },
     {
+      "path": "/payers",
+      "file": "payers/page.tsx",
+      "title": "Payers — type and account keys",
+      "description": "The top x402 payers on Base, with the three-way account type (EOA, 7702-delegated EOA, contract), the delegate and verification status, and the account key count — root key only is a distinct state from extra keys.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Payers"
+    },
+    {
       "path": "/liveness",
       "file": "liveness/page.tsx",
       "title": "Host liveness: a root 404 is not a dead seller",
@@ -31,6 +40,15 @@
       "priority": "0.7",
       "changeFrequency": "daily",
       "navLabel": "Liveness"
+    },
+    {
+      "path": "/routes",
+      "file": "routes/page.tsx",
+      "title": "Published routes and advertised prices",
+      "description": "Every route an atlas origin publishes — method, path, quoted price, description, source file and snapshot date — searchable by host, path and price, beside the price-sorted leaderboard that flags outliers. A published route is not a live or settled one.",
+      "priority": "0.9",
+      "changeFrequency": "daily",
+      "navLabel": "Routes"
     },
     {
       "path": "/x402helper",
@@ -51,15 +69,6 @@
       "navLabel": "Scan"
     },
     {
-      "path": "/routes",
-      "file": "routes/page.tsx",
-      "title": "Published routes",
-      "description": "Every route an atlas origin publishes \u2014 method, path, quoted price, description, source file and snapshot date \u2014 searchable by host, path and price. A published route is not a live or settled one.",
-      "priority": "0.9",
-      "changeFrequency": "daily",
-      "navLabel": "Routes"
-    },
-    {
       "path": "/mcp",
       "file": "mcp/page.tsx",
       "title": "MCP x402 superset — every MCP endpoint that accepts x402",
@@ -67,6 +76,15 @@
       "priority": "0.8",
       "changeFrequency": "daily",
       "navLabel": "MCP x402"
+    },
+    {
+      "path": "/market",
+      "file": "market/page.tsx",
+      "title": "Marketplace directory",
+      "description": "Paid x402 data resources listed by their sellers after a live 402 with a resolvable payee. Each row shows the price, the discovery files, and the seller's own payee who takes the payment.",
+      "priority": "0.8",
+      "changeFrequency": "hourly",
+      "navLabel": "Market"
     },
     {
       "path": "/method",
@@ -135,13 +153,15 @@
       "path": "/list",
       "file": "list/page.tsx",
       "title": "Add your project",
-      "description": "Ask for an x402 seller to be measured on 402board. Three fields and a pre-filled GitHub issue; a place cannot be bought.",
+      "description": "Submit a host or paid resource URL for the marketplace. The listing is gated on a live 402 with a resolvable payee; a place cannot be bought.",
       "priority": "0.8",
       "changeFrequency": "monthly",
       "navLabel": null,
       "cta": true
     }
   ],
+  "payerPattern": "/payer/[address]",
+  "payerFile": "payer/[address]/page.tsx",
   "payeePattern": "/p/[payee]",
   "payeeFile": "p/[payee]/page.tsx",
   "hostPattern": "/host/[hostname]",

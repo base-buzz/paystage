@@ -6,6 +6,7 @@ import { AccountChip } from "@/components/dashboard/account-chip";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { DemoBanner } from "@/components/demo-banner";
 import { Brand } from "@/components/brand";
+import { CreateKeyButton } from "@/components/create-key-button";
 import { Badge } from "@/components/ui/badge";
 import { Toaster } from "@/components/ui/toaster";
 import { getSession } from "@/lib/auth";
@@ -27,6 +28,7 @@ export const metadata: Metadata = {
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
   const signedIn = Boolean(session);
+  const consoleOrigin = process.env.PAYSTAGE_CONSOLE_ORIGIN ?? process.env.PAYSTAGE_CONSOLE_URL ?? "https://paystage.xyz";
 
   return (
     <div className="min-h-screen bg-ink/[0.025]">
@@ -74,6 +76,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                 </Badge>
               )}
               <AccountChip signedIn={signedIn} />
+              <CreateKeyButton property="vouchguard.app" consoleOrigin={consoleOrigin} />
             </div>
           </header>
 

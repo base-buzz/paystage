@@ -64,29 +64,6 @@
       }
     },
     {
-      "slug": "nyc-housing-violations",
-      "name": "Housing Maintenance Code Violations",
-      "domain": "data.cityofnewyork.us",
-      "resourceId": "wvxf-dwi5",
-      "keyField": "violationid",
-      "licence": "none published",
-      "licenceTerms": null,
-      "sourceRowCount": 11519465,
-      "captures": 2,
-      "latestSnapshot": "nyc-housing-violations@2026-12-12",
-      "latestDate": "2026-12-12",
-      "latestHash": "sha256:3d8fcf8ddea83d4dbdb80e2a320d00ed181b932043de9eed4c4cb74d246acfe9",
-      "capturedRows": 250,
-      "diff": {
-        "status": "computed",
-        "base": "nyc-housing-violations@2026-12-03",
-        "file": "docs/state/socrata/nyc-housing-violations/2026-12-12.diff.json",
-        "added": 0,
-        "removed": 0,
-        "changed": 0
-      }
-    },
-    {
       "slug": "seattle-building-permits",
       "name": "Building Permits",
       "domain": "data.seattle.gov",
@@ -127,29 +104,6 @@
         "status": "computed",
         "base": "colorado-business-entities@2026-12-03",
         "file": "docs/state/socrata/colorado-business-entities/2026-12-12.diff.json",
-        "added": 0,
-        "removed": 0,
-        "changed": 0
-      }
-    },
-    {
-      "slug": "chicago-crimes",
-      "name": "Crimes — 2001 to Present",
-      "domain": "data.cityofchicago.org",
-      "resourceId": "ijzp-q8t2",
-      "keyField": "id",
-      "licence": "See Terms of Use",
-      "licenceTerms": null,
-      "sourceRowCount": 8696900,
-      "captures": 2,
-      "latestSnapshot": "chicago-crimes@2026-12-12",
-      "latestDate": "2026-12-12",
-      "latestHash": "sha256:2c3b04d92cffdaa9bba8e46e0d1ce3153f0a8e8e661eb7b503e17e1060d69457",
-      "capturedRows": 250,
-      "diff": {
-        "status": "computed",
-        "base": "chicago-crimes@2026-12-03",
-        "file": "docs/state/socrata/chicago-crimes/2026-12-12.diff.json",
         "added": 0,
         "removed": 0,
         "changed": 0

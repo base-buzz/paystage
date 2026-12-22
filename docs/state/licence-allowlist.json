@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "id": "#1265",
+  "evidence": "R378 (2026-12-15), R383 (2026-12-15), R386 (2026-12-15)",
+  "fields": [
+    "licenseId (Socrata)",
+    "license_id (CKAN)"
+  ],
+  "method": "licence ids observed across the eight open-data portals: 4,000 CKAN rows (1,000 per portal: data.gov.uk, data.ca.gov, data.gov.ie, open.canada.ca) and 180 Socrata dataset metadata records across four hosts (data.ny.gov, data.cityofchicago.org, data.texas.gov, data.sf.gov).",
+  "note": "The allowlist is the one admission rule. The corpus never fetches or reads a terms page and never infers a licence from prose. SEE_TERMS_OF_USE and an absent licence field are both refused and reported as 'licence not stated'. R386 read the three bespoke licences and admitted them with their quoted grant clause; the refused set is notspecified and SEE_TERMS_OF_USE.",
+  "counts": {
+    "admitted": 23,
+    "refused": 2,
+    "distinct_ids": 25
+  },
+  "admitted": [
+    {
+      "id": "CC-BY-4.0",
+      "label": "Creative Commons Attribution 4.0",
+      "source": "data.gov.ie CKAN license_id"
+    },
+    {
+      "id": "cc-by",
+      "label": "Creative Commons Attribution",
+      "source": "data.gov.uk, data.ca.gov CKAN license_id"
+    },
+    {
+      "id": "qc-cc-by",
+      "label": "CC-BY — Québec",
+      "source": "open.canada.ca CKAN license_id"
+    },
+    {
+      "id": "CC-BY-SA-4.0",
+      "label": "Creative Commons Attribution-ShareAlike 4.0",
+      "source": "data.gov.ie CKAN license_id",
+      "condition": "share-alike — permitted, with a condition on the derived work"
+    },
+    {
+      "id": "cc-zero",
+      "label": "CC0",
+      "source": "open.canada.ca, data.ca.gov CKAN license_id"
+    },
+    {
+      "id": "CC0_10",
+      "label": "CC0 1.0",
+      "source": "data.sfgov.org, data.lacity.org Socrata licenseId"
+    },
+    {
+      "id": "other-pd",
+      "label": "Other (Public Domain)",
+      "source": "data.ca.gov CKAN license_id"
+    },
+    {
+      "id": "odc-by",
+      "label": "ODC Attribution 1.0",
+      "source": "data.ca.gov CKAN license_id"
+    },
+    {
+      "id": "odc-pddl",
+      "label": "ODC Public Domain Dedication and License",
+      "source": "data.ca.gov CKAN license_id"
+    },
+    {
+      "id": "PDDL",
+      "label": "Open Data Commons PDDL",
+      "source": "data.sfgov.org (data.sf.gov) Socrata licenseId"
+    },
+    {
+      "id": "PUBLIC_DOMAIN",
+      "label": "Public Domain",
+      "source": "data.texas.gov Socrata licenseId; also observed on data.ramseycountymn.gov, data.seattle.gov, data.colorado.gov and data.wa.gov"
+    },
+    {
+      "id": "USGOV_WORKS",
+      "label": "Public Domain U.S. Government",
+      "source": "data.texas.gov Socrata licenseId"
+    },
+    {
+      "id": "uk-ogl",
+      "label": "UK Open Government Licence",
+      "source": "data.gov.uk CKAN license_id"
+    },
+    {
+      "id": "ca-ogl-lgo",
+      "label": "Open Government Licence — Canada",
+      "source": "open.canada.ca CKAN license_id"
+    },
+    {
+      "id": "yk-oglyk",
+      "label": "Open Government Licence — Yukon",
+      "source": "open.canada.ca CKAN license_id"
+    },
+    {
+      "id": "ns-oglns",
+      "label": "OGL — Nova Scotia",
+      "source": "open.canada.ca CKAN license_id"
+    },
+    {
+      "id": "nwt-tno",
+      "label": "OGL — Northwest Territories",
+      "source": "open.canada.ca CKAN license_id"
+    },
+    {
+      "id": "ab-ogla",
+      "label": "OGL — Alberta",
+      "source": "open.canada.ca CKAN license_id"
+    },
+    {
+      "id": "bc-oglbc",
+      "label": "OGL — British Columbia",
+      "source": "open.canada.ca CKAN license_id"
+    },
+    {
+      "id": "nb-oglnb",
+      "label": "OGL — New Brunswick",
+      "source": "open.canada.ca CKAN license_id"
+    },
+    {
+      "id": "me-custom",
+      "label": "Met Éireann Custom Open Data Licence (22 May 2018)",
+      "source": "data.gov.ie CKAN license_id",
+      "licence_url": "https://www.met.ie/cms/assets/uploads/2018/05/Met-%C3%89ireann-Open-Data-Custom-Licence_Final.odt",
+      "basis": "the Licensor hereby grants You a worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable licence to exercise the Licensed Rights in the Licensed Material to: reproduce and Share the Licensed Material, in whole or in part; and produce, reproduce, and Share Adapted Material.",
+      "condition": "attribution — credit the source; non-sublicensable; no downstream restrictions; no endorsement"
+    },
+    {
+      "id": "oir-psi",
+      "label": "Oireachtas (Open Data) PSI Licence",
+      "source": "data.gov.ie CKAN license_id",
+      "licence_url": "https://www.oireachtas.ie/en/open-data/license/",
+      "basis": "The terms on which the Licensee may re-use documents covered by this Licence are those set out in the Creative Commons Attribution 4.0 International License.",
+      "condition": "attribution — CC-BY 4.0 terms apply through the PSI wrapper"
+    },
+    {
+      "id": "ca-odla-aldg",
+      "label": "Open Data Licence Agreement — Office of the Commissioner of Lobbying, v2.0",
+      "source": "open.canada.ca CKAN license_id",
+      "licence_url": "https://lobbycanada.gc.ca/en/open-data/open-data-licence-agreement/",
+      "basis": "The Information Provider grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes, subject to the terms below.",
+      "condition": "attribution — OGL-style, credit the Information Provider; read via the 2026-05-20 Wayback snapshot because the live page WAF-blocks"
+    }
+  ],
+  "refused": [
+    {
+      "id": "notspecified",
+      "label": "Not specified",
+      "source": "data.ca.gov CKAN license_id",
+      "reason": "the publisher wrote \"not specified\" — the field is real and says nothing",
+      "report": "licence not stated"
+    },
+    {
+      "id": "SEE_TERMS_OF_USE",
+      "label": "See Terms of Use",
+      "source": "data.cityofchicago.org, data.texas.gov Socrata licenseId",
+      "reason": "a pointer to a terms page, not a licence",
+      "report": "licence not stated"
+    }
+  ],
+  "absent": {
+    "field": "licenseId (Socrata) / license_id (CKAN)",
+    "reason": "the licence field is absent",
+    "report": "licence not stated"
+  }
+}

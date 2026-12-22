@@ -24,7 +24,9 @@ export interface PassAssets {
  * statically resolves the `new URL` form and fails the build when the package is consumed by Next, even
  * though the app passes its assets explicitly and never reads this directory.
  */
-export const DEFAULT_ASSETS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../assets");
+export function defaultAssetsDir(): string {
+  return resolve(dirname(fileURLToPath(import.meta.url)), "../assets");
+}
 
 export interface AssetOptions {
   /** Explicit image bytes. Supplying all of them skips the filesystem. */
@@ -45,7 +47,7 @@ async function readAsset(dir: string, name: string): Promise<Buffer> {
 
 export async function loadPassAssets(options: AssetOptions = {}): Promise<PassAssets> {
   if (options.assets) return options.assets;
-  const dir = options.assetsDir ?? DEFAULT_ASSETS_DIR;
+  const dir = options.assetsDir ?? defaultAssetsDir();
   const [icon, icon2x, icon3x, logo, strip] = await Promise.all([
     readAsset(dir, "icon.png"),
     readAsset(dir, "icon@2x.png"),

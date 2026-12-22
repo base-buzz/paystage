@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 import type { ExternalEndpoint } from "./mint/external";
 import { asCount } from "./numeric";
-import { isSupabaseConfigured, selectRows, upsertRow } from "./supabase";
+import { deleteRows, isSupabaseConfigured, selectRows, selectRowsStrict, updateRows, upsertRow } from "./supabase";
 
 /**
  * Where externally registered (BYO) endpoints come from.
@@ -34,6 +34,7 @@ const FIELDS = [
   "response_example",
   "rate_limit",
   "source_url",
+  "account_id",
   "created_at",
   "probe_status::text",
   "probe_at",
@@ -95,6 +96,7 @@ function normaliseRow(raw: unknown): ExternalEndpoint | null {
   const probeStatus = asCount(row.probe_status);
   return {
     slug,
+    account_id: optionalText(row.account_id),
     service_name: optionalText(row.service_name),
     endpoint_url: endpointUrl,
     method: method as ExternalEndpoint["method"],
@@ -163,12 +165,123 @@ export async function listExternalEndpoints(): Promise<ExternalListResult> {
   };
 }
 
-export async function saveExternalEndpoint(row: ExternalEndpoint): Promise<ExternalEndpoint | null> {
+/**
+ * #1636: find one registered endpoint by slug, including its owning account id. The management
+ * routes use this to refuse a slug owned by another key rather than letting an upsert overwrite it.
+ */
+export async function findExternalEndpoint(
+  slug: string,
+): Promise<{ ok: true; row: ExternalEndpoint | null } | { ok: false; reason: "not_configured" | "unreadable" }> {
+  const clean = slug.trim().toLowerCase();
+  if (!/^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$/.test(clean)) return { ok: true, row: null };
+  if (fileOverride()) {
+    const rows = await readFileRows();
+    if (rows === null) return { ok: false, reason: "unreadable" };
+    return { ok: true, row: rows.find((row) => row.slug === clean) ?? null };
+  }
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+  const res = await selectRowsStrict<ExternalEndpoint>(
+    "registered_endpoints",
+    `select=${FIELDS}&slug=eq.${encodeURIComponent(clean)}&limit=1`,
+  );
+  if (!res.ok) return { ok: false, reason: res.reason === "not_configured" ? "not_configured" : "unreadable" };
+  return { ok: true, row: res.rows[0] ? normaliseRow(res.rows[0]) : null };
+}
+
+const ACCOUNT_MANAGED_SELECT = `${FIELDS}`;
+
+export type AccountRegistryResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; reason: "not_configured" | "unreadable" | "not_found" | "conflict" };
+
+/** Every registered endpoint owned by one API-key account (#1636), newest first. */
+export async function listExternalEndpointsForAccount(
+  accountId: string,
+): Promise<AccountRegistryResult<ExternalEndpoint[]>> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+  const res = await selectRowsStrict<ExternalEndpoint>(
+    "registered_endpoints",
+    `select=${ACCOUNT_MANAGED_SELECT}&account_id=eq.${encodeURIComponent(accountId)}&order=created_at.desc&limit=200`,
+  );
+  if (!res.ok) return { ok: false, reason: res.reason === "not_configured" ? "not_configured" : "unreadable" };
+  return {
+    ok: true,
+    value: res.rows.map(normaliseRow).filter((row): row is ExternalEndpoint => row !== null),
+  };
+}
+
+/** Update one endpoint only when its `account_id` matches the caller's account (#1636). */
+export async function updateExternalEndpointForAccount(input: {
+  slug: string;
+  accountId: string;
+  row: ExternalEndpoint;
+}): Promise<AccountRegistryResult<ExternalEndpoint>> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+  const filter = `slug=eq.${encodeURIComponent(input.slug)}&account_id=eq.${encodeURIComponent(input.accountId)}`;
+  const updated = await updateRows<ExternalEndpoint>(
+    "registered_endpoints",
+    {
+      service_name: input.row.service_name,
+      endpoint_url: input.row.endpoint_url,
+      method: input.row.method,
+      price_micro_usd: input.row.price_micro_usd,
+      pay_to: input.row.pay_to,
+      networks: input.row.networks,
+      tags: input.row.tags,
+      example_url: input.row.example_url,
+      description: input.row.description,
+      parameters: input.row.parameters,
+      response_format: input.row.response_format,
+      response_example: input.row.response_example,
+      rate_limit: input.row.rate_limit,
+      source_url: input.row.source_url,
+      probe_status: input.row.probe_status,
+      probe_at: input.row.probe_at,
+      probe_challenged: input.row.probe_challenged,
+      probe_pay_to: input.row.probe_pay_to,
+      probe_network: input.row.probe_network,
+      probe_amount_atomic: input.row.probe_amount_atomic,
+      probe_matched: input.row.probe_matched,
+      probe_detail: input.row.probe_detail,
+    },
+    filter,
+  );
+  if (!updated.ok) {
+    if (updated.reason === "not_found" || updated.reason === "conflict") {
+      return { ok: false, reason: updated.reason };
+    }
+    return { ok: false, reason: updated.reason === "not_configured" ? "not_configured" : "unreadable" };
+  }
+  const row = normaliseRow(updated.row);
+  return row ? { ok: true, value: row } : { ok: false, reason: "unreadable" };
+}
+
+/** Delete one endpoint only when its `account_id` matches the caller's account (#1636). */
+export async function deleteExternalEndpointForAccount(input: {
+  slug: string;
+  accountId: string;
+}): Promise<AccountRegistryResult<{ slug: string }>> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+  const filter = `slug=eq.${encodeURIComponent(input.slug)}&account_id=eq.${encodeURIComponent(input.accountId)}`;
+  const deleted = await deleteRows<ExternalEndpoint>("registered_endpoints", filter);
+  if (!deleted.ok) {
+    if (deleted.reason === "not_found") return { ok: false, reason: "not_found" };
+    return { ok: false, reason: deleted.reason === "not_configured" ? "not_configured" : "unreadable" };
+  }
+  return { ok: true, value: { slug: input.slug } };
+}
+
+export async function saveExternalEndpoint(
+  row: ExternalEndpoint,
+  options: { accountId?: string | null } = {},
+): Promise<ExternalEndpoint | null> {
   if (!isSupabaseConfigured()) return null;
+  const accountId = options.accountId !== undefined ? options.accountId : row.account_id ?? null;
   const saved = await upsertRow<ExternalEndpoint>(
     "registered_endpoints",
     {
       slug: row.slug,
+      account_id: accountId,
       service_name: row.service_name,
       endpoint_url: row.endpoint_url,
       method: row.method,

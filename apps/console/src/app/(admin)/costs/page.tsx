@@ -11,7 +11,7 @@ import {
 } from "@/lib/sift-costs";
 
 /**
- * `sift402.com/costs` — usage against the free-tier limits (#668).
+ * The costs page — usage against the free-tier limits (#668).
  *
  * The page's job is to be useful when it cannot measure. A missing usage credential renders
  * `unknown` and names the missing variable; it never renders a cached, derived or estimated number

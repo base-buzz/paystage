@@ -36,6 +36,7 @@ import {
   type StepUpAuthorisation,
   type StepUpInstrument,
 } from "./step-up.js";
+import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type VouchPassSpec } from "./pass.js";
 import { createTrustGuardCheck, type TrustGuardCheckOptions, type TrustGuardContext } from "./trust-guard.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
@@ -61,8 +62,21 @@ export interface GuardOptions {
    * `createPaymentPayload is not a function`.
    */
   walletClient?: unknown;
-  /** Policy document (same schema as @paystage/policy) or a pre-parsed policy. */
-  policy: unknown;
+  /** Policy document (same schema as @paystage/policy) or a pre-parsed policy. Optional with a pass. */
+  policy?: unknown;
+  /**
+   * The VouchGuard pass read before anything is signed (#1319). A pass row/object, a resolver
+   * function, or `{ get() }` returning one. The pass is an additional restriction beside the
+   * policy and its refusal returns the original 402 with no signature created.
+   */
+  pass?: VouchPassSpec;
+  /** Per-pass spend ledger; use `createFilePassLedger` for a budget that survives a restart. */
+  ledger?: PassLedger;
+  /** Injectable clock for pass expiry, W-03 and the fixed UTC day window. */
+  now?: Date | (() => Date);
+  /** Decimals of the challenge asset for pass caps. Defaults to 6 (USDC). */
+  decimals?: number;
+  requestId?: string;
   /**
    * The category attestation for this payment (#1325).
    *
@@ -226,7 +240,11 @@ function requestUrl(input: RequestInfo | URL): string {
  * it, rather than receiving a manufactured error that hides what the server asked for.
  */
 export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
+  if (options.policy === undefined && options.pass === undefined) {
+    throw new Error("@paystage/x402-guard: a policy or a pass is required");
+  }
   const policy = (() => {
+    if (options.policy === undefined) return undefined;
     try {
       return parsePolicy(options.policy as never);
     } catch (error) {
@@ -373,10 +391,12 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         category?: CategoryAttestation;
         stepUp?: StepUpRequirement;
         packet?: ReviewPacket;
+        selectedAccept?: { payTo?: string; network?: string; amount?: string; asset?: string; maxTimeoutSeconds?: number };
       };
       let attested: CategoryAttestation | undefined;
+      let normalized: ReturnType<typeof normalizePaymentRequired>;
       try {
-        const normalized = normalizePaymentRequired(challenge as never);
+        normalized = normalizePaymentRequired(challenge as never);
         const resourceUrl = (normalized as { resource?: { url?: string } }).resource?.url;
         let category = options.category;
         if (category === undefined && options.categorySource !== undefined) {
@@ -395,11 +415,14 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             return deposit === null ? accept : { ...accept, amount: deposit };
           }),
         };
-        decision = evaluatePayment(
-          evaluated,
-          policy as never,
-          category === undefined ? {} : { category },
-        ) as never;
+        decision =
+          policy === undefined
+            ? { decision: "pay", reasons: [] }
+            : (evaluatePayment(
+                evaluated,
+                policy as never,
+                category === undefined ? {} : { category },
+              ) as never);
         attested = (decision as { category?: CategoryAttestation }).category;
       } catch (error) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
@@ -458,6 +481,55 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         };
         announce(verdict, codes, payTo, attested === undefined ? {} : { category: attested });
         return withVerdict(first, verdict, codes, attested);
+      }
+
+      // The VouchGuard pass is read and enforced before anything is signed (#1319). A refusal
+      // returns the original 402 unchanged apart from the verdict headers.
+      if (options.pass !== undefined) {
+        const now =
+          options.now === undefined
+            ? undefined
+            : typeof options.now === "function"
+              ? options.now()
+              : options.now;
+        // #1826: evaluate the pass against every accept the 402 named, not just accepts[0].
+        // The selected option goes first because that is the one x402-fetch will actually sign;
+        // a sibling that the pass allows is still a payment the seller offered.
+        const selected = decision.selectedAccept;
+        const ordered = selected
+          ? [selected, ...normalized.accepts.filter((accept) => accept !== selected)]
+          : normalized.accepts;
+        const requirements = ordered.map((accept) => ({
+          ...(accept.amount === undefined ? {} : { amount: accept.amount }),
+          ...(accept.payTo === undefined ? {} : { payTo: accept.payTo, payee: accept.payTo }),
+          ...(accept.network === undefined ? {} : { network: accept.network }),
+          ...(accept.asset === undefined ? {} : { asset: accept.asset }),
+          ...(accept.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: accept.maxTimeoutSeconds }),
+        }));
+        let passResult: Awaited<ReturnType<typeof evaluatePassOptions>>;
+        try {
+          passResult = await evaluatePassOptions({
+            pass: options.pass,
+            requirements,
+            ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
+            ...(now === undefined ? {} : { now }),
+            ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
+            ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
+          });
+        } catch (error) {
+          passResult = {
+            verdict: "do_not_pay" as const,
+            allowed: false,
+            reasonCodes: [PASS_RULES.malformed],
+            reasons: [`pass evaluation failed: ${error instanceof Error ? error.message : String(error)}`],
+          };
+        }
+        if (!passResult.allowed) {
+          const passCodes = passResult.reasonCodes.length > 0 ? passResult.reasonCodes : [PASS_RULES.malformed];
+          lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: passCodes };
+          announce("do_not_pay", passCodes, payTo);
+          return withVerdict(first, "do_not_pay", passCodes);
+        }
       }
 
       // A v2 client is the right object for a different surface. Naming that here costs one check and saves the
@@ -589,3 +661,28 @@ export {
 } from "./client-hook.js";
 
 export type { TrustGuardCheckOptions, TrustGuardContext, TrustGuardRefusal } from "./trust-guard.js";
+
+export {
+  PASS_RULES,
+  evaluatePass,
+  evaluatePassOptions,
+  parseVouchPass,
+  resolvePassSpec,
+  utcDayStartMs,
+  type VouchPass,
+  type VouchPassSpec,
+  type PassLedger,
+  type PassLedgerEntry,
+  type PassEvaluation,
+  type EvaluatePassInput,
+  type PassOptionsInput,
+  type PassOptionsEvaluation,
+  type PassRule,
+} from "./pass.js";
+export {
+  createMemoryPassLedger,
+  createFilePassLedger,
+  createSupabasePassLedger,
+  type MemoryPassLedger,
+  type SupabasePassLedgerOptions,
+} from "./pass-ledger.js";

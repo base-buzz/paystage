@@ -8,6 +8,8 @@ import type {
 const ADDRESS = "0x209693Bc6afc0C5328bA36FaF03C514EF312287C";
 const LOWER = ADDRESS.toLowerCase();
 const READ_AT = "2026-11-21T00:00:00.000Z";
+const SOLANA = "13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6";
+const STELLAR = "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY";
 
 const baseEnv = {
   PAYSTAGE_PAYTO: "0x000000000000000000000000000000000000dEaD",
@@ -151,7 +153,7 @@ describe("GET /wallets/:address", () => {
     expect(body.labels.some((label) => label.field === "listed" && label.value === "sanctions")).toBe(true);
   });
 
-  it("rejects a non-EVM address without reading storage", async () => {
+  it("rejects a string that is not an address shape without reading storage", async () => {
     const store = storeOf([]);
     const app = createApp(baseEnv, { protect: false, payeeObservationStore: store });
 
@@ -162,6 +164,86 @@ describe("GET /wallets/:address", () => {
     expect(body.field).toBe("address");
     expect(body.is_retriable).toBe(false);
     expect(store.calls).toEqual([]);
+  });
+
+  it("serves a Solana payee from the store by its exact base58 address", async () => {
+    const store = storeOf([
+      { source: "solana-rpc", observed_at: READ_AT, field: "code", value: false },
+      {
+        source: "solana-rpc",
+        observed_at: READ_AT,
+        field: "holds_asset",
+        value: { asset: "solana:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", holds: true },
+      },
+      { source: "solana-rpc", observed_at: READ_AT, field: "tx_count", value: 24 },
+      { source: "solana-rpc", observed_at: READ_AT, field: "first_seen", value: "2026-09-28T04:19:16.000Z" },
+    ]);
+    const app = createApp(baseEnv, { protect: false, payeeObservationStore: store });
+
+    const res = await app.request(`/wallets/${SOLANA}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      address: string;
+      observation_count: number;
+      labels: Array<{ field: string; value: unknown }>;
+    };
+    expect(body.address).toBe(SOLANA);
+    expect(body.observation_count).toBe(4);
+    // base58 is case-sensitive: the address is never lower-cased on the way to the store.
+    expect(store.calls).toEqual([SOLANA]);
+    expect(body.labels.some((label) => label.field === "kind" && label.value === "eoa")).toBe(true);
+    expect(body.labels.some((label) => label.field === "activity_band" && label.value === "10-99")).toBe(true);
+    expect(body.labels.some((label) => label.field === "holds_asset")).toBe(true);
+  });
+
+  it("serves a Stellar payee from the store by its exact G… address", async () => {
+    const store = storeOf([
+      { source: "stellar-horizon", observed_at: READ_AT, field: "code", value: true },
+      {
+        source: "stellar-horizon",
+        observed_at: READ_AT,
+        field: "holds_asset",
+        value: { asset: "stellar:USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", holds: true },
+      },
+      { source: "stellar-horizon", observed_at: READ_AT, field: "tx_count", value: 14 },
+    ]);
+    const app = createApp(baseEnv, { protect: false, payeeObservationStore: store });
+
+    const res = await app.request(`/wallets/${STELLAR}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { address: string; observation_count: number };
+    expect(body.address).toBe(STELLAR);
+    expect(body.observation_count).toBe(3);
+    expect(store.calls).toEqual([STELLAR]);
+  });
+
+  it("reads a Stellar-shaped key as Stellar, not as the Solana base58 it also matches", async () => {
+    const store = storeOf([]);
+    const app = createApp(baseEnv, { protect: false, payeeObservationStore: store });
+    const res = await app.request(`/wallets/${STELLAR}`);
+    expect(res.status).toBe(200);
+    expect(store.calls).toEqual([STELLAR]);
+  });
+
+  it("serves a non-EVM payee with an honest empty answer when the collector wrote no rows yet", async () => {
+    const store = storeOf([], "2026-12-20T00:00:00.000Z");
+    const app = createApp(baseEnv, { protect: false, payeeObservationStore: store });
+
+    const res = await app.request(`/wallets/${SOLANA}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.address).toBe(SOLANA);
+    expect(body.observation_count).toBe(0);
+    expect(body.observations).toEqual([]);
+    expect(body.last_collected_at).toBe("2026-12-20T00:00:00.000Z");
+  });
+
+  it("answers storage_not_configured for a non-EVM payee too, never an empty 200", async () => {
+    const app = createApp(baseEnv, { protect: false });
+    const res = await app.request(`/wallets/${SOLANA}`);
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe("payee_storage_not_configured");
   });
 
   it("answers storage_not_configured rather than an empty observation list when there is no store", async () => {

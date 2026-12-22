@@ -5,7 +5,7 @@
 Place under the payments/finance section (or developer tools if no payments section exists), matching the existing list style:
 
 ```
-- [PayStage Preflight](https://github.com/base-buzz/paystage) 📇 🏠 🍎 🪟 🐧 - x402 payment preflight. Checks a proposed payment against a local policy and returns pay, review, or do_not_pay before the agent signs.
+- [PayStage Preflight](https://github.com/base-buzz/paystage?channel=github) 📇 🏠 🍎 🪟 🐧 - x402 payment preflight. Checks a proposed payment against a local policy and returns pay, review, or do_not_pay before the agent signs.
 ```
 
 Adjust the emoji/OS markers to match the repo's current legend. If the repo does not use OS markers, drop them and keep the description.
@@ -36,8 +36,8 @@ npx @paystage/preflight
 
 **Links:**
 
-- npm: https://www.npmjs.com/package/@paystage/preflight
-- GitHub: https://github.com/base-buzz/paystage
-- Website: https://paystage.xyz
+- npm: https://www.npmjs.com/package/@paystage/preflight?channel=npm
+- GitHub: https://github.com/base-buzz/paystage?channel=github
+- Website: https://paystage.xyz?channel=awesome-mcp-servers
 
 **Scope:** early stage, tool #1 from PayStage. No custody, no signing, no hosted service. Returns a verdict only.

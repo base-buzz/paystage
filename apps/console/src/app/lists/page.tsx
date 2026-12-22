@@ -228,6 +228,7 @@ export default function ListsPage() {
         publishes it, when this copy was retrieved, when its upstream feed last changed, and what the check does and does
         not mean is below. The figures are generated from the code that runs, so they cannot drift from what is shipped.
       </p>
+      <p>{coverage.placeholderNote}</p>
       <p className="lp-list-api">
         <strong>JSON API:</strong>{" "}
         <a href="https://api.paystage.xyz/v1/deny-list" rel="noreferrer noopener" target="_blank">

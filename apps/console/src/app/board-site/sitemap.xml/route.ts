@@ -1,6 +1,9 @@
 import { readBoard } from "@/lib/board";
-import { BOARD_PAGES, BOARD_SITE, boardUrl, sellerPath } from "@/lib/board-site";
+import { BOARD_PAGES, BOARD_SITE, boardUrl, payerPath, sellerPath } from "@/lib/board-site";
 import { FLEET_SELLERS } from "@/lib/fleet-sellers";
+import { sellersFromDirectory } from "@/lib/board-model";
+import { payerTypeSnapshot } from "@/lib/payer-types";
+import SITEMAP_CENSUS from "@/lib/sitemap-census.generated.json";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -42,15 +45,27 @@ export async function GET() {
 
   /* A fleet seller card carries a dated snapshot, so the sitemap can list it even when no board row ranks it. */
   const listed = new Set(entries.map((entry) => entry.loc));
-  for (const fleet of FLEET_SELLERS.fleets) {
-    const loc = boardUrl(sellerPath(fleet.payee));
+  const addSeller = (payee: string, lastmod: string | null, changefreq: string) => {
+    const loc = boardUrl(sellerPath(payee));
+    if (listed.has(loc)) return;
+    listed.add(loc);
+    entries.push({ loc, ...(lastmod ? { lastmod } : {}), changefreq, priority: "0.7" });
+  };
+  /** Every payee the board can render a seller card for: the probed directory, the fleet, and the census. */
+  const boardLastmod = read.ok ? new Date(read.board.now).toISOString().slice(0, 10) : null;
+  const directoryLastmod = sellersFromDirectory().sellers[0]?.verifiedOn ?? boardLastmod;
+  for (const seller of sellersFromDirectory().sellers) {
+    for (const payee of seller.payees) addSeller(payee, directoryLastmod, "daily");
+  }
+  for (const fleet of FLEET_SELLERS.fleets) addSeller(fleet.payee, fleet.census.measuredOn, "daily");
+  for (const payee of SITEMAP_CENSUS.payees) addSeller(payee, SITEMAP_CENSUS.at, "daily");
+
+  /* The payer cards the /payers page links to carry a typed record; only those are worth a crawler's visit. */
+  for (const payer of payerTypeSnapshot().payers) {
+    const loc = boardUrl(payerPath(payer.address));
     if (listed.has(loc)) continue;
-    entries.push({
-      loc,
-      lastmod: fleet.census.measuredOn,
-      changefreq: "daily",
-      priority: "0.7",
-    });
+    listed.add(loc);
+    entries.push({ loc, ...(payerTypeSnapshot().measuredAt ? { lastmod: payerTypeSnapshot().measuredAt.slice(0, 10) } : {}), changefreq: "weekly", priority: "0.6" });
   }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

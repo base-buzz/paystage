@@ -65,9 +65,9 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     path: "/v1/evaluate_mcp_payment",
     title: "Evaluate an x402 payment",
     description:
-      "Judge one decoded x402 challenge against your policy before signing. Answers pay, review or do_not_pay with the rule that fired; never signs or moves funds.",
+      "Judge one decoded x402 challenge against your policy before signing. Answers pay, review or do_not_pay with the rule that fired; never signs or moves funds. Send `Authorization: Bearer psk_…` to count the free tier against your account and record usage per key; the key never bypasses x402.",
     price: "$0.002 USDC per call",
-    freeAllowance: "1,000 calls/day per Worker instance (counted per caller IP inside isolate memory), then x402",
+    freeAllowance: "1,000 calls/day per key account per Worker instance (or per caller IP per instance with no key), then x402",
     category: "evaluate",
     curl: CURL_EVALUATE,
   }),
@@ -101,9 +101,9 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     path: "/v1/intel402/seller",
     title: "Seller certificate",
     description:
-      "One x402 seller from the checked-sellers snapshot: liveness, verified date, price, category median and attributed settlements. Query: ?host=<seller host>.",
+      "One x402 seller from the checked-sellers snapshot: liveness, verified date, price, category median and attributed settlements. Query: ?host=<seller host>. Send `Authorization: Bearer psk_…` to count the 20/day preview per key account; the key is identity, not payment — x402 stays the payment above the allowance.",
     price: "$0.02 USDC per call",
-    freeAllowance: "20 calls/day per IP across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; over the allowance answers by key with x402 (the key is identity, not payment)",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/seller?host=example.com'`,
   }),
@@ -113,9 +113,9 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     path: "/v1/intel402/category",
     title: "Category price distribution",
     description:
-      "Seller count and price distribution (p50 and p90) for one category, plus the three sellers x402scan attributes the most payments to. Query: ?c=<category slug>.",
+      "Seller count and price distribution (p50 and p90) for one category, plus the three sellers x402scan attributes the most payments to. Query: ?c=<category slug>. Send `Authorization: Bearer psk_…` to count the 20/day preview per key account; the key is identity, not payment — x402 stays the payment above the allowance.",
     price: "$0.03 USDC per call",
-    freeAllowance: "20 calls/day per IP across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; over the allowance answers by key with x402 (the key is identity, not payment)",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/category?c=data'`,
   }),
@@ -125,9 +125,9 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     path: "/v1/intel402/cost",
     title: "Cost of N calls",
     description:
-      "Arithmetic from one seller's advertised price: total for N calls, per-call price, the category median and the percentage difference. Query: ?host=<seller host>&calls=100.",
+      "Arithmetic from one seller's advertised price: total for N calls, per-call price, the category median and the percentage difference. Query: ?host=<seller host>&calls=100. Send `Authorization: Bearer psk_…` to count the 20/day preview per key account; the key is identity, not payment — x402 stays the payment above the allowance.",
     price: "$0.01 USDC per call",
-    freeAllowance: "20 calls/day per IP across the three intel402 routes while the free preview is on; otherwise x402",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the three intel402 routes while the free preview is on; over the allowance answers by key with x402 (the key is identity, not payment)",
     category: "intel402",
     curl: `curl -s -X POST '${API}/v1/intel402/cost?host=example.com&calls=100'`,
   }),
@@ -139,9 +139,21 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     description:
       "The seller's advertised price for one exact resource row, echoed back with its request. Free and before payment. Query: ?host=<seller host>&resource=<path>.",
     price: "Free",
-    freeAllowance: "Free; shares the 20/day preview counter when the free preview is on",
+    freeAllowance: "Free; shares the 20/day key-account or per-IP preview counter when the free preview is on",
     category: "intel402",
     curl: `curl -s '${API}/v1/intel402/cost?host=example.com&resource=/fetch'`,
+  }),
+  api({
+    id: "intel402-ask",
+    method: "POST",
+    path: "/v1/intel402/ask",
+    title: "Ask about an x402 seller or endpoint",
+    description:
+      "A free, keyed natural-language answer over the measured x402 seller snapshot: advertised price, resource rows, 402 challenge metadata, payee, probe dates, networks (including Stellar) and MPP-labelled routes. It cites the snapshot and row with dates and never invents a seller or price. Send `Authorization: Bearer psk_…` — the free key is the gateway, usage is recorded per key, and the allowance is 1,000 calls/day per key account per Worker instance; no payment and no runtime model call.",
+    price: "Free (API key required)",
+    freeAllowance: "Free with a psk_ API key: 1,000 calls/day per key account per Worker instance; usage is recorded per key",
+    category: "intel402",
+    curl: `curl -s -X POST '${API}/v1/intel402/ask' -H 'Authorization: Bearer psk_…' -H 'content-type: application/json' -d '{"question":"What does api.exa.ai charge?"}'`,
   }),
   api({
     id: "gleif-entity",
@@ -178,7 +190,7 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     description:
       "The read-only payment tools (gate, decode, verify) over streamable HTTP, for ChatGPT clients that cannot pay in-chat. The faucet writer and trade preflight stay on /mcp.",
     price: "Free",
-    freeAllowance: "1,000 calls/day per Worker instance, counted per caller IP inside isolate memory; past the cap it answers 429 naming the reset",
+    freeAllowance: "1,000 calls/day per key account per Worker instance, or per caller IP with no key; past the cap it answers 429 naming the reset",
     category: "mcp",
     curl: `curl -s -X POST ${API}/mcp/chatgpt \\
   -H 'content-type: application/json' \\
@@ -397,6 +409,21 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
   -H 'authorization: Bearer <service_token>' \\
   -H 'content-type: application/json' \\
   -d '{"v":1,"serial":"<serial>","revoked_at":"2026-12-14T00:00:00Z","kid":"<kid>","signature":"<signature>"}'`,
+  }),
+  api({
+    id: "pass-create",
+    method: "POST",
+    path: "/v1/passes",
+    title: "Mint a Vouch pass from a signed mandate",
+    description:
+      "An issuer business sends a signed mandate and a holder delivery object with `Authorization: Bearer vg_issuer_…` to mint a signed .pkpass and deliver it to the holder. The issuer key is identity, not payment: it names the business allowed to mint and holds no balance. A bad envelope is 400 and stores nothing; a revoked key is 401 on the next mint with no deploy.",
+    price: "Free (issuer key required)",
+    freeAllowance: "Not a public self-serve route — issuer key required; the key is identity, not payment",
+    category: "mandate",
+    curl: `curl -s -X POST ${API}/v1/passes \\
+  -H 'authorization: Bearer <issuer_key>' \\
+  -H 'content-type: application/json' \\
+  -d '{"envelope":{},"holder":{"delivery":"<holder_address>"}}'`,
   }),
   api({
     id: "pass-register-post",

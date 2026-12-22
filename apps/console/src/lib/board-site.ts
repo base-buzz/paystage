@@ -31,6 +31,9 @@ export interface BoardSite {
   sellerFile: string;
   hostPattern?: string;
   hostFile?: string;
+  /** The payee page pattern (#1164), kept beside the seller card so the guard can require both. */
+  payeePattern?: string;
+  payeeFile?: string;
   pages: BoardSitePage[];
 }
 
@@ -47,6 +50,18 @@ export function sellerPath(address: string): string {
 /** The canonical path of a host's published-route page (#1291). */
 export function routeHostPath(host: string): string {
   return `/host/${encodeURIComponent(host.trim().toLowerCase())}`;
+}
+
+/** The canonical path of a payee page. EVM addresses are lower-case; other address spellings are preserved. */
+export function payeePath(address: string): string {
+  const clean = address.trim();
+  const canonical = /^0x[0-9a-fA-F]{40}$/.test(clean) ? clean.toLowerCase() : clean;
+  return `/p/${encodeURIComponent(canonical)}`;
+}
+
+/** The canonical path of a payer card (#1352/#1375). */
+export function payerPath(address: string): string {
+  return `/payer/${address.toLowerCase()}`;
 }
 
 /** An absolute URL on the board's own host, never a visitor's host — canonical links must not follow a proxy. */

@@ -1,0 +1,72 @@
+{
+  "schema": "paystage-payer-registry/v1",
+  "measuredOn": "2026-12-16",
+  "note": "On-chain identities cited by R414, R421, R439 and R451. A delegate is code, not a signer. An unlisted delegate keeps its address and is reported as verification not recorded; we do not guess a name.",
+  "delegates": {
+    "0x000000009b1d0af20d8c6d0a44e162d11f9b8f00": {
+      "name": "CaliburEntry",
+      "version": "v1.0.0",
+      "label": "CaliburEntry v1.0.0",
+      "project": "Uniswap Labs",
+      "verified": true,
+      "keyManagement": "calibur",
+      "source": "R439 — Etherscan V2 verified source, byte-identical to Uniswap/calibur v1.0.0"
+    },
+    "0xe6cae83bde06e4c305530e199d7217f42808555b": {
+      "name": "Simple7702Account",
+      "version": "v0.8.28",
+      "label": "Simple7702Account",
+      "project": "ERC-4337 reference implementation",
+      "verified": true,
+      "keyManagement": null,
+      "source": "R421 — Etherscan V2 verified delegate"
+    }
+  },
+  "contracts": {
+    "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae": {
+      "name": "LiFiDiamond",
+      "label": "LiFiDiamond (LI.FI bridge aggregator)",
+      "verified": true,
+      "implementation": "0xad3f1634a917924cbb54a0f76e43ca035d2b6bcd",
+      "source": "R421 — verified proxy, solc v0.8.17"
+    }
+  },
+  "topPayers": {
+    "0x555ce236c0220695b68341bc48c68d52210cc35b": {
+      "role": "frames top payer",
+      "paid7dUsd": 44.96,
+      "transfers7d": 5,
+      "source": "R414 (7 days to 2026-12-15T00:15Z)"
+    },
+    "0xf0c793636277356dc2c12f215e770e415957edbf": {
+      "role": "nohumans top payer",
+      "paid7dUsd": 53.26,
+      "transfers7d": 172,
+      "source": "R414 (7 days to 2026-12-15T00:15Z)"
+    },
+    "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae": {
+      "role": "402registry top payer",
+      "paid7dUsd": 20.3,
+      "transfers7d": 2,
+      "source": "R414 (7 days to 2026-12-15T00:15Z)"
+    },
+    "0x2b38a4bb7ce552e82d5664224bacc1c3daf1ab7d": {
+      "role": "x402scan top payer",
+      "paid7dUsd": 0.63,
+      "transfers7d": 63,
+      "source": "R414 (7 days to 2026-12-15T00:15Z)"
+    },
+    "0xf2a7ce7f0f84413374d615a7260962afa4ce767d": {
+      "role": "bazaar top payer",
+      "paid7dUsd": 0.43,
+      "transfers7d": 433,
+      "source": "R414 (7 days to 2026-12-15T00:15Z)"
+    },
+    "0xeda6e1203f26d0e68a0d57c10317ae03a093d776": {
+      "role": "agentindex top payer",
+      "paid7dUsd": 0.04,
+      "transfers7d": 16,
+      "source": "R414 (7 days to 2026-12-15T00:15Z)"
+    }
+  }
+}

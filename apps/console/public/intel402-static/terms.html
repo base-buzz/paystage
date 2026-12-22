@@ -8,10 +8,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terms — intel402</title>
-<meta name="description" content="Short, plain terms for intel402: what the service is, what it does not promise, and how payments work when the routes are live.">
+<meta name="description" content="Short, plain terms for intel402: what the service is, what it does not promise, and how payments work.">
 <link rel="canonical" href="https://intel402.xyz/terms">
 <meta property="og:title" content="Terms — intel402">
-<meta property="og:description" content="Short, plain terms for intel402: what the service is, what it does not promise, and how payments work when the routes are live.">
+<meta property="og:description" content="Short, plain terms for intel402: what the service is, what it does not promise, and how payments work.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel402.xyz/terms">
 <link rel="stylesheet" href="/tokens.css">
@@ -31,6 +31,7 @@
       <a href="/method">Method</a>
       <a href="/status">Status</a>
     </nav>
+    <button type="button" class="key-cta" data-create-key data-property="intel402.xyz">+ Create Key</button>
   </div>
 </header>
 <div class="not-live" role="status">
@@ -55,7 +56,7 @@
 </ul>
 
 <h2>Payments</h2>
-<p>A call with no key gets up to 20 free preview answers per day per IP; a paid call above that cap is paid in USDC on Base only (eip155:8453) via x402. A free API key tier (300 calls per month, no payment method) is planned and not yet open. An on-chain payment is irreversible. We do not take custody of funds, hold them, move them or settle on your behalf, and we cannot refund or reverse a payment. <a href="/pricing">The three tiers and their limits</a>.</p>
+<p>The three certificate routes (<code>/seller</code>, <code>/category</code>, <code>/cost</code>) have no free tier: an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge, and a paid call is paid in USDC on Base only (eip155:8453) via x402. The separate free door is the keyed <code>POST /v1/intel402/ask</code> with a <code>psk_</code> API key (free, 1,000 calls per day per key account per Worker instance). A separate free API key data tier (300 calls per month, no payment method) is planned and not yet open. An on-chain payment is irreversible. We do not take custody of funds, hold them, move them or settle on your behalf, and we cannot refund or reverse a payment. <a href="/pricing">Pricing and the three tiers</a>.</p>
 
 <h2>No legal entity</h2>
 <p>The project operates without a legal entity. There is no company to name as a contracting party and no jurisdiction we can honestly claim as governing law, so these terms do not assert one. The software is released under the MIT licence in the repository's <a href="https://github.com/base-buzz/paystage/blob/main/LICENSE" rel="noopener">LICENSE</a>.</p>
@@ -101,9 +102,10 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>
+<script src="/key-cta.js" defer></script>
 </body>
 </html>

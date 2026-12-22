@@ -1,0 +1,236 @@
+From 74c7eeeba57b54a4dcf8d4ec6426639c0f6d93be Mon Sep 17 00:00:00 2001
+From: project team <ops@paystage>
+Date: Sun, 20 Dec 2026 00:37:42 +0000
+Subject: [PATCH] lanes: lane-collect waits for final log and RESULT.txt,
+ returns failed adopted leases (#1701)
+
+Tick-built lanes were collected mid-work and their rows parked needs_triage
+(#1666, #1673):
+- a missing artefacts/lane-run.jsonl passed the final-log filter because the
+  check was `existsSync(laneLog) && !laneLogFinal(...)`. laneCollectVerdict()
+  now treats an absent log as final only when RESULT.txt exists, and a present
+  log as final only when it ends in a final event AND RESULT.txt exists;
+- lane-collect validated the RESULT contract only after adopting the lease.
+  It now checks the completion verdict and validateResult() before pushing or
+  adopting, so a lane without a valid RESULT.txt is skipped/failed and the
+  lease stays with its holder;
+- if lane-propose still refuses after adoption, returnAdoptedLease() restores
+  taken_by to the original holder (event lease_returned) instead of leaving
+  the collector holding the row until reclaim parks it as needs_triage.
+
+Tests: node --test bin/lane-collect-final.test.mjs -> 4 pass, 0 fail.
+---
+ bin/lane-collect-final.test.mjs | 28 +++++++++++++-
+ bin/lane-collect.mjs            | 66 ++++++++++++++++++++++++++++++---
+ bin/lib/lane-state.mjs          | 28 +++++++++++++-
+ 3 files changed, 114 insertions(+), 8 deletions(-)
+
+diff --git a/bin/lane-collect-final.test.mjs b/bin/lane-collect-final.test.mjs
+index 93c5b56..bc98190 100644
+--- a/bin/lane-collect-final.test.mjs
++++ b/bin/lane-collect-final.test.mjs
+@@ -1,7 +1,7 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+ import { readFileSync } from "node:fs";
+-import { laneLogFinal } from "./lib/lane-state.mjs";
++import { laneLogFinal, laneCollectVerdict } from "./lib/lane-state.mjs";
+ 
+ test("lane log final: only a trailing final event means the attempt has reported (F100)", () => {
+   const running = [
+@@ -21,3 +21,29 @@ test("lane-spawn does not claim a queued row while its earlier lane log is not f
+   assert.match(src, /laneLogFinal\(text\)/, "candidates must be filtered by the lane log's final event");
+   assert.match(src, /still running \(lane-run\.jsonl does not end in a final event\)/);
+ });
++
++test("lane collect verdict: a missing lane-run.jsonl is not final unless RESULT.txt exists (#1701)", () => {
++  assert.equal(laneCollectVerdict({ logExists: false, logText: "", resultExists: false }).collectable, false,
++    "a tick-built lane with no log and no RESULT.txt is mid-work, not final");
++  assert.match(laneCollectVerdict({ logExists: false, logText: "", resultExists: false }).reason, /absent/);
++  assert.equal(laneCollectVerdict({ logExists: false, logText: "", resultExists: true }).collectable, true,
++    "an older/tick-built worktree that wrote RESULT.txt is collectable");
++  assert.equal(laneCollectVerdict({ logExists: true, logText: '{"type":"final"}', resultExists: false }).collectable, false,
++    "a final log with no RESULT.txt is not collectable");
++  assert.equal(laneCollectVerdict({ logExists: true, logText: '{"type":"final"}', resultExists: true }).collectable, true);
++  assert.equal(laneCollectVerdict({ logExists: true, logText: '{"type":"tool_call"}', resultExists: true }).collectable, false,
++    "a running lane is never collectable even if a stale RESULT.txt sits in the worktree");
++});
++
++test("lane-collect gates collection on the log and RESULT contract before adopting the lease (#1701)", () => {
++  const src = readFileSync(new URL("./lane-collect.mjs", import.meta.url), "utf8");
++  assert.match(src, /import \{ laneCollectVerdict \} from "\.\/lib\/lane-state\.mjs"/);
++  assert.match(src, /import \{ validateResult \} from "\.\/lib\/result-contract\.mjs"/);
++  assert.doesNotMatch(src, /existsSync\(laneLog\) && !laneLogFinal/, "a missing log must not fall through as final");
++  const gate = src.indexOf("laneCollectVerdict(");
++  const validate = src.indexOf("validateResult(");
++  const adopt = src.indexOf("await adoptLease(");
++  assert.ok(gate > 0 && validate > gate, "lane-collect checks the completion gate and RESULT contract");
++  assert.ok(adopt > validate, "adoption happens only after the completion gate and RESULT contract pass");
++  assert.match(src, /returnAdoptedLease\(row, collector, adoptedFrom\)/, "a failed propose gives the adopted lease back");
++});
+diff --git a/bin/lane-collect.mjs b/bin/lane-collect.mjs
+index 830264f..a0db32d 100644
+--- a/bin/lane-collect.mjs
++++ b/bin/lane-collect.mjs
+@@ -17,7 +17,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
+ import { join } from "node:path";
+ import pg from "pg";
+ import { archiveFinishedLaneSessions, preserveLaneLogs } from "./lib/lane-archive.mjs";
+-import { laneLogFinal } from "./lib/lane-state.mjs";
++import { laneCollectVerdict } from "./lib/lane-state.mjs";
++import { validateResult } from "./lib/result-contract.mjs";
+ import { authCookie, rpc } from "./handover-manager.mjs";
+ 
+ const ROOT = new URL("..", import.meta.url).pathname;
+@@ -90,6 +91,35 @@ async function adoptLease(row, from, to) {
+   } finally { await client.end().catch(() => {}); }
+ }
+ 
++/**
++ * **A collector that cannot propose gives the lease back (#1701).** Adopting a finished lane's lease before RESULT.txt
++ * existed (or before a propose that then refused) left the collector holding the row until its lease expired, and
++ * reclaim counted it dead and parked it as needs_triage (#1673). Restoring the original holder keeps the row's next
++ * transition with the lane or the reclaimer instead of the collector.
++ */
++async function returnAdoptedLease(row, from, to) {
++  const dsn = adminDsn();
++  if (!dsn) throw new Error("no admin DSN — run it as `bin/with-secret SUPABASE_DB node bin/lane-collect.mjs`");
++  const client = new pg.Client({ connectionString: dsn });
++  await client.connect();
++  try {
++    await client.query("begin");
++    await client.query("grant loop_owner to current_user with inherit true, set true");
++    await client.query("set local role loop_owner");
++    const r = await client.query(
++      `update loop.items set taken_by=$1 where row_id=$2 and state='taken' and taken_by=$3 returning row_id`, [to, row, from]);
++    if (!r.rowCount) throw new Error(`lease for #${row} is no longer held by collector ${String(from).slice(0, 26)}`);
++    await client.query(
++      `insert into loop.events (kind, outcome, row_id, session_id, reason, evidence) values ('transition','lease_returned',$1,$2,$3,$4::jsonb)`,
++      [row, from, `collect carry: failed collector returned lease of #${row} to ${String(to).slice(0, 26)}`,
++       JSON.stringify({ from, to, by: "lane-collect" })]);
++    await client.query("commit");
++  } catch (e) {
++    try { await client.query("rollback"); } catch { /* noop */ }
++    throw e;
++  } finally { await client.end().catch(() => {}); }
++}
++
+ const collector = process.env.DSH_SESSION_ID ?? flag("session", null);
+ const rows = await takenLeases();
+ const summary = { proposed: 0, pushed: 0, dead: 0, skipped: 0, failed: 0 };
+@@ -132,13 +162,29 @@ for (const { row, repo: rowRepo, takenBy: rowTakenBy } of rows.slice(0, limit))
+     continue;
+   }
+ 
++  const resultPath = join(TOP(worktree), "RESULT.txt");
+   {
+     const laneLog = join(worktree, "artefacts", "lane-run.jsonl");
+-    if (existsSync(laneLog) && !laneLogFinal(readFileSync(laneLog, "utf8"))) {
+-      console.log(`skip   #${row} — lane session still running (its lane-run.jsonl does not end in a final event)`);
++    const logExists = existsSync(laneLog);
++    let logText = "";
++    if (logExists) {
++      try { logText = readFileSync(laneLog, "utf8"); } catch { logText = ""; }
++    }
++    const verdict = laneCollectVerdict({ logExists, logText, resultExists: existsSync(resultPath) });
++    if (!verdict.collectable) {
++      console.log(`skip   #${row} — ${verdict.reason}`);
+       summary.skipped++;
+       continue;
+     }
++    const contract = validateResult(readFileSync(resultPath, "utf8"));
++    if (!contract.ok) {
++      const parts = [];
++      if (contract.missing.length) parts.push(`missing ${contract.missing.join(", ")}`);
++      if (contract.empty.length) parts.push(`empty ${contract.empty.join(", ")}`);
++      console.log(`FAIL   #${row} — RESULT.txt does not satisfy the contract (${parts.join("; ")}) — not adopted`);
++      summary.failed++;
++      continue;
++    }
+   }
+ 
+   /** Keep the lane's logs outside the worktree even before the worktree is removed (gb, 2026-12-17). */
+@@ -215,9 +261,11 @@ for (const { row, repo: rowRepo, takenBy: rowTakenBy } of rows.slice(0, limit))
+ 
+   if (dry) { summary.proposed++; continue; }
+ 
++  let adoptedFrom = null;
+   if (collector && rowTakenBy && rowTakenBy !== collector) {
+     try {
+       await adoptLease(row, rowTakenBy, collector);
++      adoptedFrom = rowTakenBy;
+       console.log(`adopted #${row} — lease from ${String(rowTakenBy).slice(8, 16)} to collector ${String(collector).slice(8, 16)}`);
+     } catch (e) {
+       console.log(`FAIL   #${row} — could not adopt the lease: ${String(e.message).split("\n")[0].slice(0, 100)}`);
+@@ -237,15 +285,23 @@ for (const { row, repo: rowRepo, takenBy: rowTakenBy } of rows.slice(0, limit))
+     const out = `${String(e.stdout ?? "")}${String(e.stderr ?? "")}`.trim().split("\n").slice(-3).join(" · ");
+     console.log(`FAIL   #${row} — propose refused: ${out}`);
+     const missing = [];
+-    if (!existsSync(join(TOP(worktree), "RESULT.txt"))) missing.push("RESULT.txt is absent (the lane must write the seven keys)");
++    if (!existsSync(resultPath)) missing.push("RESULT.txt is absent (the lane must write the contract keys)");
+     if (remoteSha !== head) missing.push(`the branch ${branch} is not pushed at ${head.slice(0, 8)} (the collect pushes it; a lost push means the push was refused — see above)`);
+     if (fetchError) missing.push(`fetch failed: ${fetchError} (origin state may be stale)`);
+     if (missing.length) console.log(`       missing: ${missing.join(" · ")}`);
++    if (adoptedFrom) {
++      try {
++        await returnAdoptedLease(row, collector, adoptedFrom);
++        console.log(`returned #${row} — lease from collector ${String(collector).slice(8, 16)} back to ${String(adoptedFrom).slice(8, 16)} (propose refused)`);
++      } catch (re) {
++        console.log(`FAIL   #${row} — could not return the adopted lease: ${String(re.message).split("\n")[0].slice(0, 100)}`);
++      }
++    }
+     summary.failed++;
+   }
+ 
+   if (recordNote) {
+-    const outcome = proposeError ? (existsSync(join(TOP(worktree), "RESULT.txt")) ? "refused" : "no-result") : "proposed";
++    const outcome = proposeError ? (existsSync(resultPath) ? "refused" : "no-result") : "proposed";
+     const evidence = { row, repo: rowRepo || repo, branch, sha: head, pushed: remoteSha === head, outcome, lane_logs: kept.path ?? null };
+     if (noteFn) {
+       try {
+diff --git a/bin/lib/lane-state.mjs b/bin/lib/lane-state.mjs
+index d62fcff..1234515 100644
+--- a/bin/lib/lane-state.mjs
++++ b/bin/lib/lane-state.mjs
+@@ -65,8 +65,8 @@ export function preserveLaneWork(repoPath, row, dirty, run = makeRun()) {
+  * **A lane is finished when its own log ends in `final` (F100, 2026-12-17).** A retry reuses the row's worktree, so the
+  * previous attempt's RESULT.txt and commits are already there; lane-collect proposed a stale head while the new lane
+  * was still working (#1116 at 23:33Z, #1172 at 23:44Z). The last JSONL event is the lane process's own statement: only a
+- * `final` line means this attempt has reported. A missing log is allowed (older lanes); a log that is present and not
+- * final is a running lane, and its row must stay taken.
++ * `final` line means this attempt has reported. A log that is present and not final is a running lane, and its row must
++ * stay taken. A missing log is handled by `laneCollectVerdict`, never treated as final on its own (#1701).
+  */
+ export function laneLogFinal(text) {
+   const lines = String(text ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+@@ -75,3 +75,27 @@ export function laneLogFinal(text) {
+   }
+   return false;
+ }
++
++/**
++ * **A missing lane log is not a completion statement (#1701, 2026-12-19).** Tick-built lanes can be collected while
++ * `lane-start` has not created `artefacts/lane-run.jsonl`; treating the absent file as final proposed them mid-work and
++ * the row parked as needs_triage (#1666, #1673). This is the single decision lane-collect uses:
++ *
++ *   - a log that is present and does not end in `final` is a running attempt — never collectable;
++ *   - a log that is present and ends in `final` is collectable only when RESULT.txt exists — the report is the second
++ *     half of completion, and adopting the lease before it exists is what left the collector holding a failed row;
++ *   - a log that is absent is collectable only when RESULT.txt exists (an older/tick-built worktree that reported).
++ */
++export function laneCollectVerdict({ logExists, logText, resultExists }) {
++  if (logExists) {
++    if (!laneLogFinal(logText)) {
++      return { collectable: false, reason: "lane session still running (its lane-run.jsonl does not end in a final event)" };
++    }
++    if (!resultExists) {
++      return { collectable: false, reason: "lane-run.jsonl is final but RESULT.txt is absent — not collected" };
++    }
++    return { collectable: true, reason: null };
++  }
++  if (resultExists) return { collectable: true, reason: null };
++  return { collectable: false, reason: "lane-run.jsonl is absent and RESULT.txt is absent — a missing log is not final" };
++}
+-- 
+2.53.0
+

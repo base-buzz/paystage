@@ -16,8 +16,11 @@ import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
 import { hasRouteHost } from "@/lib/board-route-hosts";
 import { routeHostPath } from "@/lib/board-site";
+import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
+import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
+import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
@@ -195,6 +198,9 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           )}
         </span>
       </div>
+      <p className="board-note" data-discovery-index-scale>
+        {discoveryIndexScaleSentence(marketCounts().total)}
+      </p>
       <p className="board-note">
         <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
@@ -210,6 +216,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
+      <X402ShareSeries />
       <p className="board-table-scroll-hint">Scroll the table sideways to see every column →</p>
       <div className="board-table-wrap">
         <table className="board-table">
@@ -223,8 +230,8 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
                 Wallets 7d
               </th>
-              <th scope="col" data-figure="board.income7d" title="The observatory's source-reported, chain-undocumented 7-day income count, not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
-                Income 7d
+              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+                Payee&apos;s income 7d
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks
@@ -261,6 +268,9 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
+        <Link className="board-seller-card-link" href={`/routes?origin=${encodeURIComponent(row.host)}`}>
+          advertised route prices →
+        </Link>
         {row.name ? <span className="board-route">{row.name}</span> : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
@@ -387,6 +397,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
           </>
         ) : null}
       </p>
+      <HostPayeeCensusPanel />
     </>
   );
 }

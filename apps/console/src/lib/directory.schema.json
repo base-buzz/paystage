@@ -99,6 +99,21 @@
         "unstated": { "type": "integer", "minimum": 0, "description": "Rows whose upstream is the literal \"unstated\"." }
       }
     },
+    "search": {
+      "type": "object",
+      "description": "Present only on a filtered response (/directory.json?q=, ?host=, ?category=, ?method=, ?minPrice=, ?maxPrice=). The endpoint is free: no payment challenge is ever returned. Filtered responses recompute the row-facing counts and keep this summary of the filter and its totals.",
+      "required": ["q", "host", "category", "method", "minPrice", "maxPrice", "matched", "total"],
+      "properties": {
+        "q": { "type": ["string", "null"] },
+        "host": { "type": ["string", "null"] },
+        "category": { "type": ["string", "null"] },
+        "method": { "type": ["string", "null"] },
+        "minPrice": { "type": ["number", "null"] },
+        "maxPrice": { "type": ["number", "null"] },
+        "matched": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 }
+      }
+    },
     "rows": {
       "type": "array",
       "items": {

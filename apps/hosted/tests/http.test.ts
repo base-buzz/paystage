@@ -110,10 +110,15 @@ describe("hosted app", () => {
      * #1542 added the compact `bazaar.info.output.example` the CDP validator's preflight asks for. The ceiling stayed 2,304: two redundant schema
      * wrappers (the `output` subschema's `type` and the root `required`) were dropped instead, leaving the largest verdict header at 2,292 bytes
      * against the live `https://api.paystage.xyz` resource URL (2,284 in this harness), so the cap is still the guard.
+     *
+     * #1824 moved it again: the three derived-data intel402 challenges carry `paystage.provenance`
+     * (`{source, datasetVersion, asOf, snapshotId}`) plus the readable provenance sentence in
+     * `description`, which puts the largest (cost) at 2,840 bytes in this harness. Raising it to
+     * 3,072 is a deliberate rise, still >2.6× under the 8 KB proxy limit.
      */
     expect(hdr as string).toBeTruthy();
     const headerBytes = Buffer.byteLength(hdr as string, "utf8");
-    expect(headerBytes).toBeLessThan(2304);
+    expect(headerBytes).toBeLessThan(3072);
 
     const accepts = decoded.accepts ?? [];
     expect(accepts.length).toBeGreaterThan(0);
@@ -169,7 +174,7 @@ describe("hosted app", () => {
     }
   });
 
-  it("keeps every challenge under 2,048 bytes after adding the verifier (#484/#494)", async () => {
+  it("keeps every challenge under 3,072 bytes after adding the verifier and provenance (#484/#494/#1824)", async () => {
     const app = createApp(baseEnv, {
       facilitatorClient: mockFacilitatorClient(),
     });
@@ -190,7 +195,7 @@ describe("hosted app", () => {
       // Before #484 the main route was 1,740 bytes in this harness (1,752 live); the other
       // two were larger. The live deployment adds 14 bytes for the api.paystage.xyz
       // resource URL, so keep real headroom rather than fitting the test environment.
-      expect(bytes, path).toBeLessThan(2304);
+      expect(bytes, path).toBeLessThan(3072);
       expect(bytes, path).toBeGreaterThan(1900);
     }
   });

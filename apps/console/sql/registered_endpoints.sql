@@ -27,6 +27,9 @@ create table if not exists public.registered_endpoints (
   response_example text,
   rate_limit text,
   source_url text,
+  -- #1636: the API-key account that registered and manages this endpoint. Null is an unowned legacy row;
+  -- a keyed request may only update or delete a row whose account_id matches its own key.
+  account_id text,
   created_at timestamptz not null default now(),
 
   -- The one dated probe. Absence is `null`, not a pass.
@@ -40,6 +43,13 @@ create table if not exists public.registered_endpoints (
   probe_detail text
 );
 
+-- #1636: keep an already-created production table in step with the CREATE above, and index the
+-- owner-scoped read the seller management routes use.
+alter table public.registered_endpoints add column if not exists account_id text;
+create index if not exists registered_endpoints_account_idx
+  on public.registered_endpoints (account_id, created_at desc)
+  where account_id is not null;
+
 alter table public.registered_endpoints enable row level security;
 
 comment on table public.registered_endpoints is
@@ -50,5 +60,7 @@ comment on column public.registered_endpoints.probe_status is
   'HTTP status observed on the dated probe; null means no HTTP answer (not probed). A 402 is an observation, not verification.';
 comment on column public.registered_endpoints.probe_matched is
   'Whether any accepts[] entry in the probed 402 named the registered payTo.';
+comment on column public.registered_endpoints.account_id is
+  'API-key account that owns this registration (#1636). The key is identity, not payment: it scopes read/update/delete; the seller''s x402 endpoint receives the payment.';
 
 -- Deliberately no policy. The service role bypasses RLS; every other role reads zero rows.

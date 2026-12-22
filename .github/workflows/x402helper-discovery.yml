@@ -1,0 +1,83 @@
+# #1321 — daily x402helper discovery check.
+#
+# Records one dated line per day: whether our registered app
+# (`POST https://api.paystage.xyz/v1/evaluate_mcp_payment`, added 2026-12-15 10:25:31Z)
+# is returned by x402helper's `/discovery` for one semantic query, and whether the 101 MB
+# `/.well-known/x402` manifest grep contains "paystage". The date either first says yes is
+# the rebuild cadence; `manifestGeneratedAt` shows when the snapshot itself is rebuilt.
+#
+# The script itself enforces one network pass per UTC date — a same-day `workflow_dispatch`
+# or retried job is a no-op — and on a 429 it reads `until` and the RateLimit-* headers,
+# waits until then, and makes at most one deferred attempt. It is not a hammer.
+#
+# Why a PR and not a push to main: the push-holding session is the only identity that pushes
+# this repo (AGENTS.md rule 14); `main` also requires the `ci` status check. The workflow
+# commits the dated line on a branch and opens a reviewable PR. The script imports only
+# node: builtins, so no workspace install is needed for this daily job.
+
+name: x402helper-discovery
+
+on:
+  schedule:
+    - cron: "37 20 * * *" # daily 09:37 NZDT — off the hour so it does not queue behind every other cron
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: x402helper-discovery
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: daily discovery check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: One query + manifest grep (no-op if today already recorded)
+        run: node scripts/check-x402helper-discovery.mjs
+
+      - name: Validate the dated log offline
+        run: node scripts/check-x402helper-discovery.mjs --check
+
+      - name: Open a PR with the dated line
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/state/x402helper-discovery.jsonl
+          if git diff --cached --quiet; then
+            echo "already checked today — no new dated line" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          date_utc="$(date -u +%F)"
+          branch="x402helper/discovery-${date_utc}"
+          git checkout -B "$branch"
+          git commit -m "data(1321): record x402helper discovery for ${date_utc}"
+          git push --force-with-lease origin "$branch"
+          last="$(tail -n 1 docs/state/x402helper-discovery.jsonl)"
+          {
+            echo "## x402helper discovery — ${date_utc}"
+            echo
+            echo '```json'
+            echo "$last"
+            echo '```'
+            echo
+            echo "One semantic query; \`inDiscovery: false\` means not returned for that query, not absence from the index."
+            echo
+            echo "Merge after \`node scripts/check-x402helper-discovery.mjs --check\` is green."
+          } > /tmp/x402helper-pr-body.md
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo "a PR for $branch is already open"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "data(1321): x402helper discovery ${date_utc}" \
+              --body-file /tmp/x402helper-pr-body.md
+          fi

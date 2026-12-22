@@ -10,6 +10,11 @@
       "name": "react-apexcharts",
       "decided": "2026-12-12",
       "reason": "The React binding for the same decision as apexcharts; it exists because the migration replaced recharts everywhere rather than in some surfaces."
+    },
+    {
+      "name": "mppx",
+      "decided": "2026-12-18",
+      "reason": "REVIEW for footprint only: 3 dependencies, 6,681 KB unpacked. Accepted because #1617 serves the MPP evm/charge rail on the paid route under the existing Base USDC payee; mppx is the protocol's own SDK, already tested offline in R567/#1583, and re-implementing the EIP-3009 challenge/receipt wire format locally would be a larger and riskier surface."
     }
   ]
 }

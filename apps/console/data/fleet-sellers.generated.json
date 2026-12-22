@@ -12,7 +12,7 @@
         "url": "https://github.com/Kopachelli/x402-fleet-docs",
         "measuredOn": "2026-12-15",
         "pushedAt": "2026-12-15T00:44:06Z",
-        "description": "Public product documentation for 476 x402 pay-per-call API products and 1,513 endpoints for AI agents",
+        "description": "Public product documentation for 476 x402 pay-per-call API products and 1,513 documented endpoint lines for AI agents",
         "products": 476,
         "endpoints": 1513,
         "documentedHosts": 50,

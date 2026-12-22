@@ -1,26 +1,26 @@
 {
   "schema": "profile-projects/1",
-  "generatedAt": "2026-12-14T21:03:09.529Z",
-  "sourceHash": "b08a9a37bb4b6884",
-  "count": 7,
+  "generatedAt": "2026-12-19T21:55:31.486Z",
+  "sourceHash": "9ab65f88ae815fed",
+  "count": 6,
   "live": 6,
   "properties": [
     {
       "domain": "402board.com",
-      "hash": "b895f743dd4dd970",
+      "hash": "717fa16d6f565b34",
       "state": "live",
       "audience": "buyers and curious devs checking whether a seller is real",
       "oneSentence": "The number a stranger quotes about this market, with the method attached.",
       "nextRow": {
-        "id": 1007,
-        "title": "A citations page for 402board, because \"cited outside the project\" is its success sentence"
+        "id": 1055,
+        "title": "Make the board's sponsor copy say the fee sponsor is optional and can be absent from the s"
       },
       "blocking": [],
-      "openRows": 6
+      "openRows": 51
     },
     {
       "domain": "intel402.xyz",
-      "hash": "a024896dcd06a3ab",
+      "hash": "158105cfe1331562",
       "state": "live",
       "audience": "agents, at the moment before a payment decision",
       "oneSentence": "One call answers \"is this seller real, and has anyone paid them\".",
@@ -29,11 +29,11 @@
         "title": "Deploy intel402 and fill events.demandhost, so the missing-API ranking can be ordered by r"
       },
       "blocking": [],
-      "openRows": 4
+      "openRows": 2
     },
     {
       "domain": "mint402.xyz",
-      "hash": "57ca86e395fc401f",
+      "hash": "38ddf3e85cf68fbd",
       "state": "live",
       "audience": "a business that owns data — often one that does not yet know it does",
       "oneSentence": "A business with data runs `mint`, reviews the result, and is live and paid per call.",
@@ -46,7 +46,7 @@
     },
     {
       "domain": "paystage.xyz",
-      "hash": "2bf418b6aca34005",
+      "hash": "045205ef8634850c",
       "state": "live",
       "audience": "devs building agents that pay; anyone who needs a guard, a pass or a receipt verified",
       "oneSentence": "A builder lands here, trusts the tooling, and installs one thing.",
@@ -55,37 +55,21 @@
         "title": "Serve a machine-readable changelog of the loop's closed rows, one line per closure with it"
       },
       "blocking": [],
-      "openRows": 77
-    },
-    {
-      "domain": "sift402.com",
-      "hash": "01f7ffb27da946f4",
-      "state": "no-site",
-      "audience": "the operator only — private, behind a login",
-      "oneSentence": "The operator can see what is being prospected, what the ETL is doing, and where every record came from.",
-      "nextRow": null,
-      "blocking": [
-        "planned"
-      ],
-      "openRows": 0,
-      "declaredState": "planned"
+      "openRows": 86
     },
     {
       "domain": "the402pump.fun",
-      "hash": "5507323df4dabdf2",
+      "hash": "1448a7c6c4e2305a",
       "state": "live",
       "audience": "devs who own or can launch an endpoint",
       "oneSentence": "A dev opens it, sees a living thing, and tells their agent to compete — which generates real x402 traffic.",
-      "nextRow": {
-        "id": 998,
-        "title": "Put the settlements behind each the402pump leaderboard row"
-      },
+      "nextRow": null,
       "blocking": [],
-      "openRows": 6
+      "openRows": 0
     },
     {
       "domain": "vouchguard.app",
-      "hash": "4af80f02c40570c3",
+      "hash": "c3d586f8507239c7",
       "state": "live",
       "audience": "the person paying — the operator of an agent, not the agent",
       "oneSentence": "An agent buys under a cap, without a human approving each payment.",
@@ -94,7 +78,7 @@
         "title": "Make the data endpoints pass-payable and list them as VouchGuard approved payees"
       },
       "blocking": [],
-      "openRows": 8
+      "openRows": 6
     }
   ],
   "statusSource": "build-time HTTPS probe (200 → live, DNS refusal → no-site, other → down)",

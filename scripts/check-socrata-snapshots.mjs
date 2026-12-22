@@ -82,6 +82,21 @@ else {
   }
 }
 
+/* #1265: a dataset carrying SEE_TERMS_OF_USE must be refused as "licence not stated", not admitted. */
+const licenceMutated = structuredClone(manifest);
+const licenceTarget = licenceMutated.datasets?.[0];
+if (!licenceTarget) failures.push("the manifest holds no dataset to mutate in the licence negative test");
+else {
+  licenceTarget.licence = { ...(licenceTarget.licence ?? {}), licenseId: "SEE_TERMS_OF_USE", admitted: true, report: null, reason: null };
+  if (
+    !validateManifest(licenceMutated, { files, projection: projectManifest(licenceMutated) }).some((problem) =>
+      /licence not stated/.test(problem) && /SEE_TERMS_OF_USE/.test(problem),
+    )
+  ) {
+    failures.push("the licence allowlist admission rule stopped biting");
+  }
+}
+
 if (failures.length) {
   console.error(`check-socrata-snapshots: ${failures.length} failure(s)`);
   for (const failure of failures.slice(0, 25)) console.error(`  - ${failure}`);

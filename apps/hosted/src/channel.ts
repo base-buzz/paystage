@@ -1,8 +1,9 @@
 /**
- * Channel attribution (#326) — a listing says which directory sent a caller with `?from=<channel>`.
+ * Channel attribution (#326, #1152) — a listing says which directory sent a caller with `?channel=<channel>`.
  *
- * The only signal is the query parameter. No IP, no user agent, no referrer URL is read here; the request URL and the
- * first-party session cookie below are the whole input.
+ * The canonical parameter is `?channel=`; the legacy `?from=` spelling from #326 is still accepted so links already
+ * published do not stop attributing. The only signal is the query parameter. No IP, no user agent, no referrer URL is
+ * read here; the request URL and the first-party session cookie below are the whole input.
  *
  * Normalisation rules, deliberately narrow:
  *   * lowercase;
@@ -16,7 +17,8 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 
-export const CHANNEL_PARAM = "from";
+export const CHANNEL_PARAM = "channel";
+export const CHANNEL_LEGACY_PARAM = "from";
 export const CHANNEL_COOKIE = "paystage_channel";
 export const CHANNEL_MAX_LENGTH = 32;
 
@@ -34,7 +36,13 @@ export function normaliseChannel(raw: string | null | undefined): string | null 
   return CHANNEL_RE.test(lower) ? lower : null;
 }
 
-/** Read and normalise `?from=` from a request URL. Unparseable URLs and absent/invalid params are `null`. */
+/**
+ * Read and normalise `?channel=` from a request URL, falling back to the legacy `?from=`. Unparseable URLs and
+ * absent/invalid params are `null`.
+ *
+ * `?channel=` wins when both are present, and an invalid `?channel=` falls back to a valid `?from=` rather than throwing
+ * away an attribution the caller supplied. The first value of a repeated parameter is the one read, as it was for `from`.
+ */
 export function channelFromUrl(input: string | URL): string | null {
   let url: URL;
   try {
@@ -42,14 +50,18 @@ export function channelFromUrl(input: string | URL): string | null {
   } catch {
     return null;
   }
-  return normaliseChannel(url.searchParams.get(CHANNEL_PARAM));
+  return (
+    normaliseChannel(url.searchParams.get(CHANNEL_PARAM)) ??
+    normaliseChannel(url.searchParams.get(CHANNEL_LEGACY_PARAM))
+  );
 }
 
 /**
  * First valid touch wins for a session.
  *
  * A known previous channel is kept even when this request carries a different one. An absent or invalid previous
- * value is not a touch, so the first valid `?from=` can still set the session; `null` is never treated as a channel.
+ * value is not a touch, so the first valid `?channel=`/`?from=` can still set the session; `null` is never treated as
+ * a channel.
  */
 export function firstTouch(
   previous: string | null | undefined,

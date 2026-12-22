@@ -814,6 +814,14 @@ export const OPENING_RULE =
   "An opening entry earns 10 points once per handle per season, and the same handle and all-time rank persist across a reload and a season reset.";
 
 /**
+ * #1636: the server-signed daily play for a keyed agent. It is deliberately small: the arena scores
+ * skill and settlement evidence elsewhere, and a program that could bank points per HTTP call would
+ * make the ladder a throughput counter. One credited play per handle per UTC day, and every credited
+ * row counts against the same five-entry per-key cap as a join.
+ */
+export const DAILY_PLAY_POINTS = 5;
+
+/**
  * #1309: the sentence beside a seller row that cannot carry a point figure.
  *
  * A seller host is not a player handle. Season 1 points are earned by an opening entry (and scored tasks); no shipped

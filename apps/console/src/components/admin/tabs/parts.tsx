@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { TableFilter } from "@/components/admin/TableFilter";
+
 import { formatInteger, formatNzt } from "@/lib/admin-format";
 import { PROVENANCE_LABELS, PROVENANCE_TITLES, type ProvenanceLabel } from "@/lib/provenance";
 
@@ -63,6 +65,8 @@ export const ENUMS: Record<EnumKind, readonly string[]> = {
     "completed",
     "waiting",
     "requested",
+    "healthy",
+    "unhealthy",
   ],
   source: ["dev-loadgen", "our-probe", "operator-agent", "unknown-agent", "test"],
 };
@@ -312,18 +316,20 @@ export function AdminTable({
 }) {
   return (
     <div className="admin-table-wrap">
-      <table className="admin-table">
-        <thead>
-          <tr>
-            {head.map((cell) => (
-              <th key={cell} scope="col" className={numeric.includes(cell) ? "admin-num" : undefined}>
-                {cell}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
+      <TableFilter head={head}>
+        <table className="admin-table">
+          <thead>
+            <tr>
+              {head.map((cell) => (
+                <th key={cell} scope="col" className={numeric.includes(cell) ? "admin-num" : undefined}>
+                  {cell}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>{children}</tbody>
+        </table>
+      </TableFilter>
     </div>
   );
 }

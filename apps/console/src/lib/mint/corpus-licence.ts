@@ -38,6 +38,14 @@ export type AllowlistEntry = {
   conditions: LicenceConditions;
   standard_attribution: string | null;
   licence_url?: string | null;
+  licence_version?: string | null;
+  licence_version_sentence?: string | null;
+  governing_law?: string | null;
+  courts?: string | null;
+  courts_note?: string | null;
+  licence_language?: string | null;
+  licence_grant?: string | null;
+  licence_url_status?: string | null;
 };
 
 export type AllowlistRefusal = {
@@ -145,6 +153,148 @@ function cleanText(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
+/**
+ * #1603/R442: the eight Open Government Licence ids are eight separate instruments, not one
+ * "OGL v3.0". Their condition flags are shared; the version, governing law, courts, statement and
+ * language are per id.
+ */
+export const OGL_ADMITTED = [
+  "uk-ogl",
+  "ca-ogl-lgo",
+  "yk-oglyk",
+  "ns-oglns",
+  "nwt-tno",
+  "ab-ogla",
+  "bc-oglbc",
+  "nb-oglnb",
+] as const;
+
+export const OGL_VERSIONS: Record<string, string> = {
+  "uk-ogl": "3.0",
+  "ca-ogl-lgo": "2.0",
+  "yk-oglyk": "2.0",
+  "ns-oglns": "1.1",
+  "nwt-tno": "1.0",
+  "ab-ogla": "2.2",
+  "bc-oglbc": "2.0",
+  "nb-oglnb": "2",
+};
+
+export const NWT_ENGLISH_STATEMENT =
+  "Contains information licensed under the Open Government Licence Northwest Territories.";
+export const NWT_FRENCH_STATEMENT =
+  "Contient des renseignements visés par la licence du gouvernement ouvert des Territoires du Nord-Ouest.";
+export const NWT_ENGLISH_HOST = "gnwt.ca";
+export const NWT_FRENCH_HOST = "gov.nt.ca";
+
+/** Offline guard for the eight OGL entries; see scripts/lib/mint402-corpus.mjs for the same rule. */
+export function oglInstrumentProblems(
+  allowlist: Pick<AllowlistDoc, "admitted" | "refused"> | { admitted?: AllowlistEntry[] } = ALLOWLIST,
+): string[] {
+  const problems: string[] = [];
+  const admitted = Array.isArray(allowlist?.admitted) ? allowlist.admitted : [];
+  const byId = new Map(admitted.filter((entry) => entry && typeof entry === "object").map((entry) => [entry.id, entry]));
+  const statements = new Map<string, string>();
+  const labels: string[] = [];
+
+  for (const id of OGL_ADMITTED) {
+    const entry = byId.get(id);
+    if (!entry) {
+      problems.push(`allowlist is missing OGL id ${id}`);
+      continue;
+    }
+    for (const field of ["licence_version", "governing_law", "courts"] as const) {
+      if (!(field in entry)) problems.push(`OGL id ${id} lacks ${field}`);
+    }
+    if (typeof entry.licence_version !== "string" || !entry.licence_version.trim()) {
+      problems.push(`OGL id ${id} lacks a licence_version string`);
+    } else if (entry.licence_version !== OGL_VERSIONS[id]) {
+      problems.push(
+        `OGL id ${id} licence_version ${JSON.stringify(entry.licence_version)} does not match the recorded ` +
+          `version ${JSON.stringify(OGL_VERSIONS[id])}`,
+      );
+    }
+    if (typeof entry.licence_version_sentence !== "string" || !entry.licence_version_sentence.trim()) {
+      problems.push(`OGL id ${id} lacks licence_version_sentence (the sentence read from the licence URL)`);
+    }
+    if (typeof entry.governing_law !== "string" || !entry.governing_law.trim()) {
+      problems.push(`OGL id ${id} lacks governing_law`);
+    }
+    if (id === "uk-ogl") {
+      if (entry.courts !== null) {
+        problems.push(`OGL id uk-ogl courts must be null (the UK licence states no courts clause)`);
+      }
+    } else if (typeof entry.courts !== "string" || !entry.courts.trim()) {
+      problems.push(`OGL id ${id} lacks courts`);
+    }
+    if (typeof entry.licence_language !== "string" || !entry.licence_language.trim()) {
+      problems.push(`OGL id ${id} lacks licence_language`);
+    }
+
+    if (typeof entry.label === "string" && entry.label.trim()) labels.push(entry.label.trim());
+    const statement = typeof entry.standard_attribution === "string" ? entry.standard_attribution.trim() : "";
+    if (!statement) {
+      problems.push(`OGL id ${id} lacks standard_attribution`);
+      continue;
+    }
+    statements.set(id, statement);
+    if (id === "uk-ogl") {
+      if (!statement.includes("v3.0")) {
+        problems.push(`OGL id uk-ogl standard_attribution does not print "v3.0"`);
+      }
+    } else {
+      if (/v3\.0/i.test(statement)) {
+        problems.push(`non-UK OGL id ${id} standard_attribution labels it "v3.0": ${JSON.stringify(statement)}`);
+      }
+      if (/^contains public sector information licensed under the open government licence/i.test(statement)) {
+        problems.push(`non-UK OGL id ${id} carries the UK standard_attribution`);
+      }
+    }
+  }
+
+  if (statements.size === OGL_ADMITTED.length && new Set(statements.values()).size === 1) {
+    problems.push(`all eight OGL ids share one standard_attribution: ${JSON.stringify([...statements.values()][0])}`);
+  }
+  if (labels.length === OGL_ADMITTED.length && new Set(labels).size === 1) {
+    problems.push(`all eight OGL ids share one label: ${JSON.stringify(labels[0])}`);
+  }
+
+  const nwt = byId.get("nwt-tno");
+  if (nwt) {
+    const statement = typeof nwt.standard_attribution === "string" ? nwt.standard_attribution.trim() : "";
+    const url = typeof nwt.licence_url === "string" ? nwt.licence_url : "";
+    const language = typeof nwt.licence_language === "string" ? nwt.licence_language.toLowerCase() : "";
+    const english = statement === NWT_ENGLISH_STATEMENT;
+    const french = statement === NWT_FRENCH_STATEMENT;
+    if (!english && !french) {
+      problems.push(
+        `OGL id nwt-tno standard_attribution is neither the English GNWT sentence nor the French served ` +
+          `sentence: ${JSON.stringify(statement)}`,
+      );
+    }
+    if (english) {
+      if (language !== "en") {
+        problems.push(`OGL id nwt-tno carries the English statement but licence_language is ${JSON.stringify(nwt.licence_language)}`);
+      }
+      if (!url.includes(NWT_ENGLISH_HOST)) {
+        problems.push(
+          `OGL id nwt-tno carries the English statement but licence_url ${JSON.stringify(url)} is not the ` +
+            `English ${NWT_ENGLISH_HOST} page — an English statement is refused while the only licence text is French`,
+        );
+      }
+    }
+    if (french) {
+      if (language !== "fr") {
+        problems.push(`OGL id nwt-tno carries the French statement but licence_language is ${JSON.stringify(nwt.licence_language)}`);
+      }
+      if (!url.includes(NWT_FRENCH_HOST)) {
+        problems.push(`OGL id nwt-tno carries the French statement but licence_url ${JSON.stringify(url)} is not the French ${NWT_FRENCH_HOST} page`);
+      }
+    }
+  }
+  return problems;
+}
+
 export function allowlistEntry(id: string | null | undefined, allowlist: AllowlistDoc = ALLOWLIST): AllowlistEntry | null {
   if (!id) return null;
   return (allowlist.admitted ?? []).find((entry) => entry.id === id) ?? null;
@@ -174,6 +324,11 @@ export type LicenceBlock = {
   licenceId: string | null;
   licenceLabel: string;
   licenceUrl: string | null;
+  licenceVersion: string | null;
+  licenceVersionSentence: string | null;
+  governingLaw: string | null;
+  courts: string | null;
+  licenceLanguage: string | null;
   licenceField: { name: string; value: string | null; fieldUrl: string | null };
   attribution: AttributionBlock;
   nonEndorsement: string | null;
@@ -253,6 +408,11 @@ export function buildLicenceBlock(
     licenceId: entry.id,
     licenceLabel: entry.label ?? source.licence?.licenceLabel ?? entry.id,
     licenceUrl: licenceUrlFor(entry),
+    licenceVersion: cleanText(entry.licence_version),
+    licenceVersionSentence: cleanText(entry.licence_version_sentence),
+    governingLaw: cleanText(entry.governing_law),
+    courts: cleanText(entry.courts),
+    licenceLanguage: cleanText(entry.licence_language),
     licenceField: {
       name: source.licence?.field ?? (source.engine === "Socrata" ? "licenseId" : "license_id"),
       value: licenceId,
@@ -358,5 +518,6 @@ export function validateLicencePageData(data: CorpusLicencePageData = corpusLice
   if (data.nonEndorsementIds.length === 0) {
     problems.push("no admitted licence carries the non-endorsement condition; the line would never render");
   }
+  problems.push(...oglInstrumentProblems({ admitted: data.admitted, refused: data.refused }));
   return { problems };
 }

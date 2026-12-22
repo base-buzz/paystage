@@ -7,7 +7,7 @@ export default defineConfig({
   esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts", "tests/**/*.test.mjs"],
+    include: ["tests/**/*.test.ts", "tests/**/*.test.mjs", "src/**/*.test.ts"],
   },
   resolve: {
     alias: {

@@ -270,6 +270,14 @@ different and usually false claim. \`/v1/intel402/cost\` takes \`?host=<seller h
 per-call price, the category median and the percentage difference. It is arithmetic on an advertised price, not a quote, and it excludes the buyer's gas and
 any upstream surcharge; the body's notes say so.
 
+## The free keyed ask route
+
+\`POST /v1/intel402/ask\` takes a JSON body \`{ "question": "..." }\` and one free \`Authorization: Bearer psk_…\` API key. It answers a
+natural-language question about one seller host or endpoint from the same measured snapshot: advertised price, resource rows, 402 challenge
+metadata, payee, probe/liveness dates, networks (including Stellar) and MPP-labelled routes. The body carries \`facts\`, \`citations\` and
+\`dates\` naming the snapshot/row behind every figure, refuses an unknown host with \`404 seller_not_in_snapshot\`, and never invents a seller
+or price. It is free — no x402 charge and no runtime model call — and usage is recorded per key account. The key is the gateway.
+
 ## The shape of a paid answer
 
 Every paid 200 carries \`price_paid\` (amount in atomic units, asset, network) and a \`receipt\`, so an answer states what it cost and proves the payment. The

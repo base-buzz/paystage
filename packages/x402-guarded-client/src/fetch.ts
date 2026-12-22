@@ -44,10 +44,30 @@ export function createGuardedFetch(options: GuardedFetchOptions): GuardedFetchRu
  * The guard fields are removed before the request is made, so nothing PayStage-specific reaches the wire.
  */
 export function guardedFetch(input: RequestInfo | URL, init: GuardedFetchInit): Promise<Response> {
-  const { client, policy, onReview, stepUpInstruments, onVerdict, timeoutMs, check, fetchImpl, ...requestInit } = init;
-  const run = createGuardedFetch({
+  const {
     client,
     policy,
+    pass,
+    ledger,
+    now,
+    decimals,
+    requestId,
+    onReview,
+    stepUpInstruments,
+    onVerdict,
+    timeoutMs,
+    check,
+    fetchImpl,
+    ...requestInit
+  } = init;
+  const run = createGuardedFetch({
+    client,
+    ...(policy === undefined ? {} : { policy }),
+    ...(pass === undefined ? {} : { pass }),
+    ...(ledger === undefined ? {} : { ledger }),
+    ...(now === undefined ? {} : { now }),
+    ...(decimals === undefined ? {} : { decimals }),
+    ...(requestId === undefined ? {} : { requestId }),
     onReview,
     stepUpInstruments,
     onVerdict,

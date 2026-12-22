@@ -94,6 +94,38 @@ or disallowed category becomes `do_not_pay` or `review` according to `category_a
 (default `deny`). `paystageClientHook` and `paystageVerifierHook` accept the same
 `category`/`categorySource` options.
 
+## VouchGuard passes are enforced here (#1319)
+
+A `vouchguard_passes` row used to be display-only. `@paystage/x402-guard` is the enforcement
+point: pass `pass` (a row/object, a resolver, or `{ get() }`) and the guard reads it **before**
+anything is signed, beside the policy.
+
+```ts
+import { guardFetch, createFilePassLedger } from "@paystage/x402-guard";
+
+const guarded = guardFetch(fetch, {
+  policy,
+  pass: () => loadPass(passId),               // read at payment time, not at construction
+  ledger: createFilePassLedger("/var/lib/paystage/pass-ledger.jsonl"),
+  walletClient: account,
+});
+```
+
+What the pass adds:
+
+- `c_tx` — `max_per_call_usdc`, compared in exact atomic units (BigInt).
+- `c_cum` — `max_per_day_usdc` over the fixed UTC day and optional `max_total_usdc` for a
+  never-renewing lifetime cap. The ledger appends one line per attempt; a fresh process over the
+  same file still sees the spend, so a restart cannot manufacture a new budget (`c_cum-03`).
+- `M` — `payees[]`.
+- `W` — `expires_at`, and **W-03**: a 402 whose `maxTimeoutSeconds` would let a kept authorization
+  settle after `expires_at` is refused before it is signed.
+- A revoked pass, an unreadable pass, an unreadable ledger or a failed ledger write all fail
+  closed (`pass.revoked`, `pass.malformed`, `pass.ledger_unavailable`).
+
+A pass is an additional restriction, not a replacement for the policy: a payment is allowed only
+when both agree. The full spec and DDL are in `docs/specs/vouchguard-passes.md`.
+
 ## Requirement-relative, not policy-relative
 
 A policy answers a **weaker** question than the one that matters at signing time. "Is this payee
@@ -154,16 +186,16 @@ the right amount sent to the wrong address is still a drained wallet.
   does after settlement.
 - The receipt is a verdict header (`x-paystage-verdict`, `x-paystage-reason-codes`). It is
   not yet a signed, independently verifiable receipt — that is what
-  [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp) `paystage-verify` and the
+  [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp?channel=npm) `paystage-verify` and the
   hosted API produce.
 - No evaluation has been run against a live adversary. See `docs/why-preflight.md` in the
   repository.
 
 ## Related
 
-- [`@paystage/preflight`](https://www.npmjs.com/package/@paystage/preflight) — the evaluator
-- [`@paystage/policy`](https://www.npmjs.com/package/@paystage/policy) — the policy schema
-- [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp) — the same gate as an MCP server
+- [`@paystage/preflight`](https://www.npmjs.com/package/@paystage/preflight?channel=npm) — the evaluator
+- [`@paystage/policy`](https://www.npmjs.com/package/@paystage/policy?channel=npm) — the policy schema
+- [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp?channel=npm) — the same gate as an MCP server
 
 ## The seller's side: refuse before verification
 

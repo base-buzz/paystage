@@ -267,7 +267,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 16px;
 }
 
 /* The host sits on its own line so the method, path and category badge never crowd it on a phone. */
@@ -345,6 +345,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Keep a composed URL on one line at 390px rather than orphaning its last character. */
+.dev-meta dd .dev-mono {
+  font-size: 11px;
+}
+
 .dev-price {
   font-weight: 600;
 }
@@ -406,6 +411,13 @@
   overflow-wrap: anywhere;
   word-break: break-word;
   max-width: 100%;
+}
+
+/* On a phone, 11px keeps a curl URL breaking after `?` rather than mid-word. */
+@media (max-width: 480px) {
+  .dev-code {
+    font-size: 11px;
+  }
 }
 
 /* ---------- apps ---------- */

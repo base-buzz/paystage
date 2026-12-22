@@ -1,0 +1,170 @@
+/**
+ * Operator / cluster labels for 402board payees (#1658).
+ *
+ * The board counts sellers by **distinct payee**, not by host listing. The x402-v2-mint fleet is
+ * one payee (`0xc22f9C…`) and one operator, Grokzilla (`grokzilla.shop` / `x402-micro-pay.com`):
+ * 84 host listings in the 2026-12-14 sweep, 81 in the 2026-12-15 census, 80 in the 2026-12-18
+ * manifest survey — one seller, not 80 sellers. The three sweep-only mint hosts are live and not
+ * yet in the census/manifests (#1659); they are host listings on the same payee, not more sellers.
+ *
+ * The snapshot is generated from the ops artifact `docs/state/operator-labels-2026-12-18.json`;
+ * nothing here reads the network or re-derives a count from memory.
+ */
+import snapshot from "@/lib/operator-labels.generated.json";
+
+export interface OperatorClusterSet {
+  label: string;
+  date: string;
+  source: string;
+  total: number;
+  mint: number;
+  grokzilla: number;
+  hosts: string[];
+}
+
+export interface OperatorClusterCounting {
+  unit: string;
+  sellerByPayee: number;
+  hostListings: number;
+  manifestHostNames: number;
+  notSellers: string;
+  note: string;
+}
+
+export interface OperatorCluster {
+  payee: string;
+  operator: string;
+  sites: string[];
+  label: string;
+  sellerCount: number;
+  hostListings: number;
+  hosts: string[];
+  counting: OperatorClusterCounting;
+  sets: {
+    sweep1214: OperatorClusterSet;
+    census1215: OperatorClusterSet;
+    manifests1218: OperatorClusterSet;
+  };
+  sweepOnly: { host: string; priceUsd?: number | null; liveNote?: string | null }[];
+  evidence: string[];
+}
+
+export interface OperatorLabelsSnapshot {
+  schema: string;
+  row: number;
+  date: string;
+  measuredAt: string;
+  definition: string;
+  clusters: OperatorCluster[];
+}
+
+export const OPERATOR_LABELS = snapshot as unknown as OperatorLabelsSnapshot;
+
+export interface PayeeHostListing {
+  host: string;
+  payee: string;
+}
+
+export interface PayeeClusterSummary {
+  payee: string;
+  sellerCount: 1;
+  hostListings: number;
+  hosts: string[];
+}
+
+export interface PayeeClusterRollup {
+  sellerCount: number;
+  hostListings: number;
+  clusters: PayeeClusterSummary[];
+}
+
+const COUNT = new Intl.NumberFormat("en-US");
+
+export function formatOperatorCount(value: number): string {
+  return COUNT.format(value);
+}
+
+export function normalisePayee(payee: string): string {
+  const clean = String(payee ?? "").trim();
+  return clean.toLowerCase().startsWith("0x") ? clean.toLowerCase() : clean;
+}
+
+export function operatorClusterForPayee(payee: string): OperatorCluster | null {
+  const target = normalisePayee(payee);
+  return OPERATOR_LABELS.clusters.find((cluster) => normalisePayee(cluster.payee) === target) ?? null;
+}
+
+/** "Grokzilla (grokzilla.shop / x402-micro-pay.com)". */
+export function operatorClusterLabel(cluster: OperatorCluster): string {
+  if (cluster.label) return cluster.label;
+  const sites = cluster.sites ?? [];
+  return sites.length > 0 ? `${cluster.operator} (${sites.join(" / ")})` : cluster.operator;
+}
+
+/** "84 hosts / 1 seller" — host listings and distinct-payee sellers are different units. */
+export function fleetCountSentence(cluster: OperatorCluster): string {
+  const hosts = cluster.hostListings ?? cluster.hosts.length;
+  const sellers = cluster.sellerCount ?? 1;
+  return `${formatOperatorCount(hosts)} hosts / ${sellers} seller${sellers === 1 ? "" : "s"}`;
+}
+
+/** The three dated set sizes: sweep 84 · census 81 · manifests 80. */
+export function operatorSetEntries(cluster: OperatorCluster) {
+  const keys: ("sweep1214" | "census1215" | "manifests1218")[] = ["sweep1214", "census1215", "manifests1218"];
+  return keys
+    .map((key) => {
+      const set = cluster.sets?.[key];
+      if (!set) return null;
+      const parts = [`${formatOperatorCount(set.mint)} x402-v2-mint-*`];
+      if (set.grokzilla > 0) parts.push("grokzilla.shop");
+      return {
+        key,
+        label: set.label,
+        date: set.date,
+        total: set.total,
+        breakdown: parts.join(" + "),
+        text: `${set.label} ${formatOperatorCount(set.total)} hosts (${parts.join(" + ")})`,
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+}
+
+/** The explicit refusal of the wrong unit: the hosts are not "80 sellers". */
+export function notSellersSentence(cluster: OperatorCluster): string {
+  const hosts = cluster.hostListings ?? cluster.hosts.length;
+  const manifestHosts = cluster.sets?.manifests1218?.total ?? cluster.counting?.manifestHostNames ?? 0;
+  return (
+    `${formatOperatorCount(hosts)} host listings on one payee — 1 seller by distinct payee, not ${manifestHosts} sellers. ` +
+    `The ${manifestHosts} manifest hosts are ${manifestHosts} host listings, not ${manifestHosts} sellers.`
+  );
+}
+
+/**
+ * Group host listings by payee. The seller count is the number of distinct payees; the host
+ * listings stay as N rows under that one seller. Three hosts on one payee => 1 seller, 3 host
+ * listings.
+ */
+export function summarisePayeeClusters(listings: readonly PayeeHostListing[]): PayeeClusterRollup {
+  if (!Array.isArray(listings)) throw new Error("listings is not an array");
+  const byPayee = new Map<string, { payee: string; hosts: Set<string>; hostListings: number }>();
+  let total = 0;
+  for (const listing of listings) {
+    const host = String(listing?.host ?? "").trim();
+    const payee = normalisePayee(listing?.payee);
+    if (!host || !payee) continue;
+    total += 1;
+    const entry = byPayee.get(payee) ?? { payee, hosts: new Set<string>(), hostListings: 0 };
+    entry.hosts.add(host);
+    entry.hostListings += 1;
+    byPayee.set(payee, entry);
+  }
+  const clusters: PayeeClusterSummary[] = [...byPayee.values()]
+    .map((entry) => ({
+      payee: entry.payee,
+      sellerCount: 1 as const,
+      hostListings: entry.hostListings,
+      hosts: [...entry.hosts].sort(),
+    }))
+    .sort((a, b) => b.hostListings - a.hostListings || a.payee.localeCompare(b.payee));
+  return { sellerCount: clusters.length, hostListings: total, clusters };
+}

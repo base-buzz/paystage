@@ -30,10 +30,11 @@
       <a href="/method">Method</a>
       <a href="/status">Status</a>
     </nav>
+    <button type="button" class="key-cta" data-create-key data-property="intel402.xyz">+ Create Key</button>
   </div>
   <div class="wrap status-line">
     <span><span class="dot"></span><b>Route 1 of 3 · $0.02</b></span>
-    <span><b>0</b> external callers as of 2026-11-29</span>
+    <span>Paid per call · USDC on Base only</span>
     <span>Snapshot dated 2026-12-01 · census 2026-12-01 · atlas 2026-11-29 · probe 2026-11-27</span>
   </div>
 </header>
@@ -63,8 +64,7 @@
         <dt>host</dt><dd>x402helper.xyz</dd>
         <dt>question</dt><dd>&quot;what is this seller&quot;</dd>
         <dt>answer</dt><dd>probed, liveness, in_census, snapshot_date, price_usd, price_band, route_count, route_count_as_of, top_routes, census, category, notes</dd>
-        <dt>price_paid</dt><dd>&lt;USDC amount actually charged, or 0 in the free preview&gt;</dd>
-        <dt>free_preview</dt><dd>&lt;present while the free preview is on (it is live today): mode, note, limit_per_day, remaining_today&gt;</dd>
+        <dt>price_paid</dt><dd>&lt;USDC amount actually charged&gt;</dd>
         <dt>snapshot</dt><dd>&lt;date: census date, atlas date, probe date and counts&gt;</dd>
         <dt>verified</dt><dd>&lt;in_snapshot, in_census, probed, snapshot_verified_on, means — what the route checked, and what it does not promise&gt;</dd>      </dl>
       <p class="plain"><span>In plain words</span>This is the shape a paid answer carries — the field list was corrected against the route itself. A host in the census that the checked-sellers probe did not call is answered as <em>in the census, not probed</em>, never as live. The route is deployed, so no value here is a claim about anybody.</p>
@@ -72,14 +72,14 @@
     <aside class="cert-side">
       <p class="cert-label">Price for this answer</p>
       <p class="big-price">$0.02<small>USDC on Base only (eip155:8453) · per call</small></p>
-      <p class="muted">No account, no API key. The free preview answers 20 calls per day per IP without a key; a paid call is $0.02 and there are no volume tiers. <a href="/pricing">All three tiers and their limits</a>.</p>      <a class="btn" href="/quickstart">How to call it</a>
+      <p class="muted">No account or API key for the paid call. Every certificate call is $0.02 in USDC on Base only, with a settlement receipt and no volume tiers. A keyed free question is at <code>POST /v1/intel402/ask</code>. <a href="/pricing">Pricing and limits</a>.</p>      <a class="btn" href="/quickstart">How to call it</a>
     </aside>
   </div>
 </section>
 
 <section class="assay-section">
   <h2>Price</h2>
-  <p><strong>$0.02</strong> (2¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/<wbr>seller</code> — no account, no API key, no volume tiers.</p>
+  <p><strong>$0.02</strong> (2¢) per call, flat, paid in USDC on Base only (eip155:8453) over x402. The route is live at <code>https://api.paystage.xyz/v1/intel402/<wbr>seller</code> — no account or API key for the paid call, no volume tiers, and no free tier on this route.</p>
   <p class="plain"><span>In plain words</span>Two cents buys one certificate about one seller — not a subscription, not a data dump.</p>
 </section>
 
@@ -133,7 +133,7 @@
     <li>when a 402's price looks abnormal for its category.</li>
   </ul>
   <p class="plain"><span>In plain words</span>Use it at the moment a payment decision is about to be made, not as background reading.</p>
-  <div class="honesty"><strong>Honesty strip</strong><strong>0</strong> external callers as of 2026-11-29. The route is live; the count moves when someone pays it.</div>
+  <div class="honesty"><strong>Honesty strip</strong>The route is live and paid; an unpaid call answers <code>402</code> with a <code>PAYMENT-REQUIRED</code> challenge. The count moves when someone pays it.</div>
 </section>
 
 <div class="cta-row">
@@ -177,9 +177,10 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>
+<script src="/key-cta.js" defer></script>
 </body>
 </html>

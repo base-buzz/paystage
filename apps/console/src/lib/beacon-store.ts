@@ -1,3 +1,4 @@
+import { ARENA_ENTRY_CAP, capWindow, type ArenaKeyWindow, type EntryCapState } from "./arena-key";
 import type { BeaconPayload } from "./beacon";
 
 /**
@@ -32,6 +33,14 @@ export type InsertBeaconResult =
 export interface StoredBeacon extends BeaconPayload {
   issuedAt?: string;
   signature?: string;
+  /**
+   * #1636: the cap identity carried by the credited row. `key:<account.id>` for an API key,
+   * `source:<sha256>` for the anonymous page path. Storing it is what lets a later request count
+   * the entries this identity already used instead of trusting a client-supplied counter.
+   */
+  agentKey?: string;
+  /** The claimed wallet behind a keyed entry, when the account has one. Never an IP. */
+  agentAddress?: string;
 }
 
 interface SupabaseConfig {
@@ -73,6 +82,8 @@ export async function insertBeacon(payload: StoredBeacon): Promise<InsertBeaconR
         nonce: payload.nonce,
         ...(payload.issuedAt ? { issued_at: payload.issuedAt } : {}),
         ...(payload.signature ? { signature: payload.signature } : {}),
+        ...(payload.agentKey ? { agent_key: payload.agentKey } : {}),
+        ...(payload.agentAddress ? { wallet: payload.agentAddress } : {}),
       }),
       cache: "no-store",
     });
@@ -82,4 +93,73 @@ export async function insertBeacon(payload: StoredBeacon): Promise<InsertBeaconR
   } catch {
     return { ok: false, reason: "unavailable" };
   }
+}
+
+export type EntryCapRead =
+  | { ok: true; state: EntryCapState; window: ArenaKeyWindow }
+  | { ok: false; reason: "not_configured" | "unavailable" };
+
+/**
+ * #1636: count the entries an identity has already used inside the rolling window, in the store.
+ *
+ * The count is a filtered select on the rows the arena already writes (`agent_key`, `created_at`),
+ * not a client counter and not an in-memory bucket: a restart, a second instance or a fresh join
+ * cannot reset it. Ordered oldest-first so the response can say when the window clears.
+ */
+export async function readEntryCap(agentKey: string, now: number = Date.now()): Promise<EntryCapRead> {
+  const cfg = config();
+  if (!cfg) return { ok: false, reason: "not_configured" };
+  const since = new Date(now - ARENA_ENTRY_CAP.windowMs).toISOString();
+  const query =
+    `agent_key=eq.${encodeURIComponent(agentKey)}` +
+    `&created_at=gte.${encodeURIComponent(since)}` +
+    "&select=created_at&order=created_at.asc";
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/${TABLE}?${query}`, {
+      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return { ok: false, reason: "unavailable" };
+    const rows = (await res.json()) as Array<{ created_at?: string }>;
+    const used = Array.isArray(rows) ? rows.length : 0;
+    const oldestRaw = Array.isArray(rows) ? rows[0]?.created_at : undefined;
+    const oldestAt = oldestRaw && Number.isFinite(Date.parse(oldestRaw)) ? Date.parse(oldestRaw) : null;
+    const window = capWindow(used, oldestAt, now);
+    return {
+      ok: true,
+      state: {
+        used,
+        max: ARENA_ENTRY_CAP.maxEntries,
+        remaining: window.remaining,
+        resetsAt: window.resetsAt,
+        retryAfterSeconds: window.retryAfterSeconds,
+      },
+      window,
+    };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type CappedInsert =
+  | { ok: true; window: ArenaKeyWindow }
+  | { ok: false; reason: "replayed" | "not_configured" | "unavailable" | "entry_cap"; window?: ArenaKeyWindow };
+
+/**
+ * The only insert a keyed entry is allowed to use: count first, then write, and return the cap
+ * window when it trips. Keeping this beside the insert means a route cannot credit a row without
+ * the cap by accident.
+ */
+export async function insertBeaconCapped(
+  payload: StoredBeacon,
+  agentKey: string,
+  now: number = Date.now(),
+): Promise<CappedInsert> {
+  const cap = await readEntryCap(agentKey, now);
+  if (!cap.ok) return { ok: false, reason: cap.reason };
+  if (cap.state.used >= ARENA_ENTRY_CAP.maxEntries) {
+    return { ok: false, reason: "entry_cap", window: cap.window };
+  }
+  const stored = await insertBeacon({ ...payload, agentKey });
+  return stored.ok ? { ok: true, window: cap.window } : { ok: false, reason: stored.reason };
 }

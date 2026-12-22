@@ -1,0 +1,72 @@
+# #1367 — the weekly x402 share point at a fixed weekday and hour.
+#
+# Why a schedule and a fixed slot: R62 measured two adjacent hours under the same map and they disagreed
+# beyond their Wilson intervals, so a weekly series only compares the same hour. Every point covers
+# Wednesdays 02:00–03:00 UTC under the 826-payee map; this job runs at 03:07 UTC on Wednesdays, after
+# that window closes, measures it with `bin/x402-share.mjs`, and appends or replaces one point.
+#
+# Why a PR and not a push to main: the push-holding session is the only identity that pushes this repo
+# (AGENTS.md rule 14). The bot opens a reviewable PR with the new point; `node bin/x402-share-weekly.mjs
+# --check` validates the committed series offline. The workflow never merges.
+
+name: x402-share-weekly
+
+on:
+  schedule:
+    - cron: "7 3 * * 3" # Wednesdays, 03:07 UTC — 7 minutes after the fixed Wed 02:00–03:00 UTC slot closes
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  capture:
+    name: capture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # The script imports only node: builtins and repo files, so there is deliberately no `npm ci`
+      # here: a weekly capture needs `node`, not the workspace.
+      - name: Capture the weekly x402 share point
+        run: node bin/x402-share-weekly.mjs
+
+      - name: Check the committed series offline
+        run: node bin/x402-share-weekly.mjs --check
+
+      - name: Open a PR with the new weekly point
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/console/src/lib/x402-share-series.generated.json
+          if git diff --cached --quiet; then
+            echo "no new weekly point this run" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          week=$(node -e 'const s=require("./apps/console/src/lib/x402-share-series.generated.json"); process.stdout.write(s.points[s.points.length-1].week)')
+          branch="x402-share/week-${week}"
+          git checkout -B "$branch"
+          git commit -m "data(1367): weekly x402 share point ${week}"
+          git push --force-with-lease origin "$branch"
+          {
+            echo "## Weekly x402 share point ${week}"
+            echo
+            echo "One point at Wednesdays 02:00–03:00 UTC under the 826-payee map: window, block range, x402 count, all-USDC count and value."
+            echo "The page prints the count and denominator beside the share; growth wording is only allowed when the x402 count rose."
+            echo
+            echo "Merge after \`node bin/x402-share-weekly.mjs --check\` is green."
+          } > /tmp/x402-share-pr-body.md
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo "a PR for $branch is already open"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "data(1367): weekly x402 share point ${week}" \
+              --body-file /tmp/x402-share-pr-body.md
+          fi

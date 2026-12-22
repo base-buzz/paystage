@@ -136,12 +136,13 @@ async function dryRunAllow(env: Env): Promise<CallResult> {
   }
 }
 
-function resolveRpcUrl(env: Env): string {
-  const direct = env.ALCHEMY_BASE_URL?.trim() || env.BASE_RPC_URL?.trim();
-  if (direct) return direct;
-  const key = env.ALCHEMY_API_KEY?.trim();
-  if (key) return `https://base-mainnet.g.alchemy.com/v2/${key}`;
-  return "https://mainnet.base.org";
+/**
+ * Read-only balance checks only — the paid leg never calls this resolver. Deliberately NOT the Alchemy key: the
+ * 15-minute balance poll was one of the callers behind the 2026-12-19 Alchemy 429 alert (gb: point read-only balance
+ * checks to BASE_RPC_URL=mainnet.base.org; paid leg unchanged). `BASE_RPC_URL` wins when configured.
+ */
+export function resolveRpcUrl(env: Env): string {
+  return env.BASE_RPC_URL?.trim() || "https://mainnet.base.org";
 }
 
 async function paidAllow(env: Env): Promise<CallResult> {

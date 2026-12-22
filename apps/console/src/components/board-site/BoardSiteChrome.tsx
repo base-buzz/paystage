@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BOARD_NAV, BOARD_PAGES, BOARD_SITE } from "@/lib/board-site";
+import { CreateKeyButton } from "@/components/CreateKeyButton";
 
 /**
  * The real nav, on every page.
@@ -24,9 +25,12 @@ export function BoardSiteHeader() {
             </Link>
           ))}
         </nav>
-        <Link className="bs-cta" href="/list">
-          Add your project
-        </Link>
+        <div className="bs-header-actions">
+          <Link className="bs-cta" href="/list">
+            Add your project
+          </Link>
+          <CreateKeyButton property="402board.com" variant="board" />
+        </div>
       </div>
     </header>
   );

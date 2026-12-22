@@ -4,6 +4,11 @@ compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat", "nodejs_compat_populate_process_env"] # nodejs_compat: @x402 uses node:url. populate_process_env (#431): telemetry.ts reads PAYSTAGE_PROVENANCE_KEY from process.env, and compatibility_date 2024-11-01 predates the 2025-04-01 default.
 workers_dev = true
 
+# mppx's server module contains a dynamic import of its optional MCP SDK peer that the HTTP
+# route never takes. Alias that one subpath to a stub so the Workers bundler can resolve it.
+[alias]
+"@modelcontextprotocol/sdk/types.js" = "./src/mcp-sdk-types-stub.ts"
+
 # Top-level worker = MAINNET-ready (Base mainnet, eip155:8453).
 # Facilitator is Coinbase CDP (https://api.cdp.coinbase.com/platform/v2/x402),
 # configured at runtime from CDP_API_KEY_ID / CDP_API_KEY_SECRET secrets.
@@ -33,10 +38,12 @@ head_sampling_rate = 1
 PAYSTAGE_PRICE = "$0.002"
 PAYSTAGE_NETWORK = "eip155:8453"
 PAYSTAGE_SERVICE_VERSION = "2026.11.12"
-# #1173: the intel402 free preview is live on production — 20 calls/day per IP, no key, labelled
-# `x-intel402-mode: free`. Kept in the deployed config rather than only in the dashboard so the next
-# deploy cannot silently turn the free allowance back into a 402.
-INTEL402_FREE_MODE = "1"
+# #1731: the intel402 certificate routes are paid-only again — an unpaid call answers 402 with a
+# PAYMENT-REQUIRED challenge ($0.02 seller / $0.03 category / $0.01 cost). The free door is the keyed
+# `POST /v1/intel402/ask`. Kept explicitly `0` in deployed config so a deploy cannot silently turn
+# the preview back on; `scripts/check-intel402-site.mjs` fails if this is on while the pricing page
+# says there is no free tier.
+INTEL402_FREE_MODE = "0"
 
 [[routes]]
 pattern = "api.paystage.xyz"

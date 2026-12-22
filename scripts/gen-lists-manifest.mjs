@@ -307,6 +307,13 @@ const manifest = {
     catalogueSource: catalogue?.source ?? null,
     catalogueRows: catalogue?.rows ?? null,
     catalogueTotalAdvertised: catalogue?.totalAdvertised ?? null,
+    /**
+     * The zero address is a structural placeholder in the non-receivable list. It is counted in the 230 list addresses and
+     * can never match a payee: a zero payTo is unparsed, never "on a list" (#1709).
+     */
+    nonMatchingPlaceholders: sinkAddresses.filter((address) => address === "0x0000000000000000000000000000000000000000"),
+    placeholderNote:
+      "The zero address is a structural placeholder in the non-receivable list: a payTo of 0x000…0000 is unparsed and never matches any list, so no payee is flagged through it.",
   },
   ofac: {
     name: "OFAC SDN — Digital Currency Address, ETH",

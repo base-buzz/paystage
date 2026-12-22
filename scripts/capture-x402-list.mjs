@@ -173,9 +173,36 @@ function previousSnapshot() {
 const previous = previousSnapshot();
 if (previous) snapshot = withOutsideCensusDiff(snapshot, previous);
 
+/** Newest dated agreement audit input at or before this snapshot date, if one is committed. */
+function loadAgreementInput() {
+  if (!existsSync(DATA_DIR)) return null;
+  const files = readdirSync(DATA_DIR)
+    .filter((name) => /^agreement-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+    .map((name) => name.replace(/^agreement-|\.json$/g, ""))
+    .filter((day) => day <= date)
+    .sort();
+  if (files.length === 0) return null;
+  const path = join(DATA_DIR, `agreement-${files[files.length - 1]}.json`);
+  return readJson(path, "x402-list agreement input");
+}
+const agreementInput = loadAgreementInput();
+
+/** Newest dated traction reconciliation input (carries its own read date beside the snapshot). */
+function loadTractionInput() {
+  if (!existsSync(DATA_DIR)) return null;
+  const files = readdirSync(DATA_DIR)
+    .filter((name) => /^traction-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+    .map((name) => name.replace(/^traction-|\.json$/g, ""))
+    .sort();
+  if (files.length === 0) return null;
+  const path = join(DATA_DIR, `traction-${files[files.length - 1]}.json`);
+  return readJson(path, "x402-list traction input");
+}
+const tractionInput = loadTractionInput();
+
 let summary;
 try {
-  summary = deriveSummaryFromSnapshot(snapshot, census);
+  summary = deriveSummaryFromSnapshot(snapshot, census, { agreement: agreementInput, traction: tractionInput });
 } catch (error) {
   fail(1, error instanceof Error ? error.message : String(error));
 }

@@ -2,388 +2,26 @@
   "schema": "paystage-admin-merge-health/v1",
   "base": {
     "ref": "origin/main",
-    "sha": "e4b94a6063a5b2f14ca3187fbd442249cfd8afe1",
-    "committed": "2026-12-15T01:08:05Z"
+    "sha": "54cec5834cdbad811858500e39cf7e9f4588d998",
+    "committed": "2026-12-19T22:01:38Z"
   },
-  "measuredAt": "2026-12-15T01:25:22.662Z",
+  "measuredAt": "2026-12-19T22:02:05.568Z",
   "abandonedAbove": 10,
-  "laneCount": 159,
+  "laneCount": 156,
   "buckets": {
-    "clean": 9,
-    "one": 23,
-    "few": 41,
-    "abandoned": 33,
-    "empty": 53,
+    "clean": 8,
+    "one": 2,
+    "few": 13,
+    "abandoned": 1,
+    "empty": 132,
     "error": 0,
-    "populated": 106,
-    "conflicted": 97,
-    "mergeWork": 73
+    "populated": 24,
+    "conflicted": 16,
+    "mergeWork": 23
   },
   "lanes": [
     {
-      "lane": "lane/1022-monitor-the-x402-permit2-proxies-and-record",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1022-permit2-monitor",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1025-monitor-solana-payees-and-classify-x402-sett",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1038-decide-whether-the-pass-gets-the-wallet-web",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1042-correct-the-transfers7d-definition-in-the-ca",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1045-publish-the-coinbase-wallet-mcp-pre-pay-page",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1053-propose-channelid-authorizationhash-on-settl",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1058-transfers-reproduce",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1059-store-the-market-snapshot-window-as-a-typed",
-      "ahead": 1,
-      "conflictCount": 4,
-      "conflictFiles": [
-        ".gitignore",
-        "bin/check-market-definitions.mjs",
-        "bin/check-market-definitions.test.mjs",
-        "docs/state/market-series.jsonl"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1061",
-      "ahead": 3,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "bin/research-coverage.mjs",
-        "docs/backlog.md"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1061-re-file-the-40-dumping-ground-claims-on-661",
-      "ahead": 3,
-      "conflictCount": 14,
-      "conflictFiles": [
-        "docs/backlog.md",
-        "docs/rows/1237.md",
-        "docs/rows/1238.md",
-        "docs/rows/1239.md",
-        "docs/rows/1240.md",
-        "docs/rows/1241.md",
-        "docs/rows/1242.md",
-        "docs/rows/1243.md",
-        "docs/rows/1244.md",
-        "docs/rows/1245.md",
-        "docs/rows/1246.md",
-        "docs/rows/1247.md",
-        "docs/rows/_layout.md",
-        "docs/state/backlog-writes.jsonl"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1062",
-      "ahead": 4,
-      "conflictCount": 4,
-      "conflictFiles": [
-        "bin/lib/findings-rows.mjs",
-        "bin/research-coverage.mjs",
-        "docs/backlog.md",
-        "test/research-coverage.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1062-make-a-declared-subjects-list-topical-so-a-s",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1064-make-the-sponsor-history-a-payee-sample-fram",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1067-missing-api-guard",
-      "ahead": 2,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "clean"
-    },
-    {
-      "lane": "lane/1069-ship-a-pass-creation-api-on-vouchguard-app-m",
-      "ahead": 2,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "clean"
-    },
-    {
-      "lane": "lane/1070-ship-the-the402pump-fun-agent-api-join-play",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1071-retire-research",
-      "ahead": 110,
-      "conflictCount": 60,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1071-retire-the-conflicting-research-branches-now",
-      "ahead": 73,
-      "conflictCount": 12,
-      "conflictFiles": [
-        "bin/research-coverage.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/research/r293-the-park-was-lifted-five-days-ago-and-the-marker-file-outlived-its-own-lift.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/properties.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1072-make-the-paid-end-to-end-job-tell-a-revert-f",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
       "lane": "lane/1075-make-state-of-x402-issue-1-read-a-census-sli",
-      "ahead": 2,
-      "conflictCount": 1,
-      "conflictFiles": [
-        ".gitattributes"
-      ],
-      "soleBlocker": ".gitattributes",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1076-match-the-sponsor-s-32-hex-settlement-memo-t",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1077-make-a-blocked-row-able-to-unblock-itself-a",
-      "ahead": 3,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "docs/specs/loop-consumer-queue-exit.sql",
-        "docs/specs/loop-human-queue.sql"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1078-write-the-artefact-ledger-or-the-twenty-five",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1079-issue-the-operator-s-spend-envelope-as-a-vou",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1081-run-the-transfers7d-reproduction-across-thre",
-      "ahead": 2,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/pipeline-status.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1083-print-value-per-transfer-beside-income-and-t",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1085-decide-the-denominator-for-the-windowed-coun",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1092-publish-the-window-spread-beside-the-market",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1094-file-the-five-family-parent-rows-payer-ident",
-      "ahead": 1,
-      "conflictCount": 3,
-      "conflictFiles": [
-        "docs/backlog.md",
-        "docs/rows/1237.md",
-        "docs/rows/_layout.md"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1095-harness",
-      "ahead": 1,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "clean"
-    },
-    {
-      "lane": "lane/1095-make-the-m0-loop-harness-pass-on-a-clean-mai",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
@@ -392,110 +30,14 @@
     },
     {
       "lane": "lane/1096-publish-board-json-with-value-metric-source",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        ".gitattributes"
-      ],
-      "soleBlocker": ".gitattributes",
-      "classification": "one"
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
     },
     {
       "lane": "lane/1098-give-the402pump-the-pump-fun-loop-a-figure-t",
-      "ahead": 1,
-      "conflictCount": 2,
-      "conflictFiles": [
-        ".gitattributes",
-        "bin/loop-api.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1102",
-      "ahead": 101,
-      "conflictCount": 58,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-state.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1105-commit-the-schema-or-an-introspection-dump-a",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1110-probe-every-state-portal-once-and-classify-i",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1122-add-check-row-coherence-fail-on-duplicate-ro",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
@@ -504,99 +46,14 @@
     },
     {
       "lane": "lane/1124-store-a-per-payee-last-seen-so-entry-exit-is",
-      "ahead": 3,
-      "conflictCount": 2,
-      "conflictFiles": [
-        ".gitattributes",
-        "bin/market-collect.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1125-store-per-payee-firstobservedat-lastobserved",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
       "soleBlocker": null,
       "classification": "empty"
-    },
-    {
-      "lane": "lane/1132-separate-build-escalations-from-human-gates",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1134-write-the-done-when-for-983-and-988-and-move",
-      "ahead": 1,
-      "conflictCount": 7,
-      "conflictFiles": [
-        "bin/check-human-queue.mjs",
-        "bin/human-queue.mjs",
-        "docs/backlog.md",
-        "docs/rows/983.md",
-        "docs/rows/988.md",
-        "docs/state/human-queue.md",
-        "test/check-human-queue.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1135-exclude-zero-payto-and-swap-providers-from-t",
-      "ahead": 1,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/sweep-hosts.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
     },
     {
       "lane": "lane/1136-publish-the-three-market-denominators-probed",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        ".gitattributes"
-      ],
-      "soleBlocker": ".gitattributes",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1140-doc-kind-owner",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/loop-api.mjs"
-      ],
-      "soleBlocker": "bin/loop-api.mjs",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1143-re-sweep-the-991-null-payee-hosts-with-a-rea",
-      "ahead": 2,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "bin/check-payee-coverage.mjs",
-        "bin/payee-coverage.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1145-stamp-checkedat-per-sweep-row-and-publish-th",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1146-run-a-second-full-sweep-of-the-same-host-lis",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
@@ -605,166 +62,14 @@
     },
     {
       "lane": "lane/1148-recover-dead-path-rows-only-by-reading-the-h",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/sweep-hosts.mjs"
-      ],
-      "soleBlocker": "bin/sweep-hosts.mjs",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1150-re-probe-the-status-400-null-payee-hosts-wit",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
       "soleBlocker": null,
       "classification": "empty"
-    },
-    {
-      "lane": "lane/1151-deck-fidelity-spec",
-      "ahead": 1,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "clean"
-    },
-    {
-      "lane": "lane/1155-apply-the-six-project-update-to-awatere-page",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1160-keys",
-      "ahead": 127,
-      "conflictCount": 64,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-artefacts-filed.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/artefact-ledger.jsonl",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-reproduce.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1166-expose-loop-items-over-the-loop-api-so-the-q",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1168-record-deploys-in-a-table-so-the-machine-tab",
-      "ahead": 2,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "bin/loop-api.mjs",
-        "docs/state/host-queue.md"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
     },
     {
       "lane": "lane/1169-expose-the-scheduler-s-last-tick-in-the-tele",
-      "ahead": 2,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/loop-api.mjs"
-      ],
-      "soleBlocker": "bin/loop-api.mjs",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1170-record-the-serving-method-per-challenge-and",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1179-ship-the-one-tap-standing-approval-an-agent",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1182-build-the-competitors-watchtower-a-seeded-re",
-      "ahead": 6,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "clean"
-    },
-    {
-      "lane": "lane/1186-a-findings-file-that-reports-a-set-of-hosts",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
@@ -773,677 +78,22 @@
     },
     {
       "lane": "lane/1187-require-a-sets-block-in-every-findings-file",
-      "ahead": 2,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "docs/runbooks/research-loop.md"
-      ],
-      "soleBlocker": "docs/runbooks/research-loop.md",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1187-sets",
-      "ahead": 132,
-      "conflictCount": 66,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-artefacts-filed.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-research-rows.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/runbooks/research-loop.md",
-        "docs/state/artefact-ledger.jsonl",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-reproduce.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1195-retro-fit-the-59-flagged-findings-files-with",
-      "ahead": 3,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "clean"
-    },
-    {
-      "lane": "lane/1197-block",
-      "ahead": 133,
-      "conflictCount": 65,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-artefacts-filed.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/specs/loop-human-queue.sql",
-        "docs/state/artefact-ledger.jsonl",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-reproduce.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1203-give-every-property-a-kill-test-prove-it-can",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
       "soleBlocker": null,
       "classification": "empty"
-    },
-    {
-      "lane": "lane/1205-prune-the-empty-lanes-namespace-the-fixtures",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        ".gitignore"
-      ],
-      "soleBlocker": ".gitignore",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1205-serial-merge-queue",
-      "ahead": 1,
-      "conflictCount": 6,
-      "conflictFiles": [
-        ".gitignore",
-        "bin/check-lane-age.mjs",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/lane-prune.mjs",
-        "bin/lib/lane-fixtures.mjs",
-        "bin/merge-queue.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1206-instruments",
-      "ahead": 158,
-      "conflictCount": 66,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-artefacts-filed.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-reclaim.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/session-pulse.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/artefact-ledger.jsonl",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-reproduce.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1209-merge",
-      "ahead": 145,
-      "conflictCount": 65,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-artefacts-filed.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/session-pulse.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/artefact-ledger.jsonl",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-reproduce.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1212-declare-a-lane-concurrency-cap-and-enforce-i",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1213-restart-the-host-vitals-recorder-which-stopp",
-      "ahead": 1,
-      "conflictCount": 4,
-      "conflictFiles": [
-        ".gitignore",
-        "bin/dsh-vitals.mjs",
-        "bin/session-pulse.mjs",
-        "docs/state/host-queue.md"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1214-write-a-row-aware-merge-driver-for-the-appen",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1215-refuse-an-enqueue-at-an-id-that-already-has",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1216-spend-ledger",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/scan-cheap.mjs"
-      ],
-      "soleBlocker": "bin/scan-cheap.mjs",
-      "classification": "one"
     },
     {
       "lane": "lane/1216-stop-one-dead-lane-holding-the-backlog-lock",
-      "ahead": 1,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "bin/tick-preflight.mjs",
-        "docs/state/backlog-writes.jsonl"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1218-run-the-two-integration-offers-as-a-bounded",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
       "soleBlocker": null,
       "classification": "empty"
-    },
-    {
-      "lane": "lane/1219-loop-proof-closing-link-is-red-no-closure-re",
-      "ahead": 1,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "bin/check-research-liveness.mjs",
-        "docs/runbooks/research-loop.md"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1220-move-rows-into-docs-rows-id-md-and-generate",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/lib/backlog-store.mjs"
-      ],
-      "soleBlocker": "bin/lib/backlog-store.mjs",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1220-rows-store",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1221-put-merge-health-and-lane-throughput-on-the",
-      "ahead": 1,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "clean"
-    },
-    {
-      "lane": "lane/1225-build-guard",
-      "ahead": 155,
-      "conflictCount": 67,
-      "conflictFiles": [
-        "bin/build-guard.mjs",
-        "bin/capture-market-series.mjs",
-        "bin/check-artefacts-filed.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-reclaim.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/session-pulse.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/artefact-ledger.jsonl",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-reproduce.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/1225-lane-spawn",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1227-reclaim-a-picked-but-never-closed-research-s",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1228-compute-and-publish-a-per-category-ask-vs-su",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "patches/1228-demand-supply.patch"
-      ],
-      "soleBlocker": "patches/1228-demand-supply.patch",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1229-revert-path",
-      "ahead": 1,
-      "conflictCount": 6,
-      "conflictFiles": [
-        ".github/workflows/loop-harness.yml",
-        ".gitignore",
-        "bin/lib/revert-merge.mjs",
-        "bin/loop-proof.mjs",
-        "docs/specs/loop-revert.sql",
-        "docs/state/roles.md"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1230-row-deps",
-      "ahead": 1,
-      "conflictCount": 4,
-      "conflictFiles": [
-        "bin/backlog-add.mjs",
-        "bin/backlog-next.mjs",
-        "bin/lane-spawn.mjs",
-        "bin/pipeline-status.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1231-advance-the-permit2-cursor-on-a-schedule-so",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1233-price-the-dsh-agent-turns-themselves-so-the",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/session-pulse.mjs"
-      ],
-      "soleBlocker": "bin/session-pulse.mjs",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1234-cgroup-caps",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/lane-spawn.mjs"
-      ],
-      "soleBlocker": "bin/lane-spawn.mjs",
-      "classification": "one"
     },
     {
       "lane": "lane/1235-admit-lanes-by-what-the-merge-queue-can-drai",
-      "ahead": 1,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "bin/lane-spawn.mjs",
-        "docs/runbooks/lane-dispatch.md"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1236-make-the-worker-tick-spawn-a-lane-from-a-cla",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/lane-spawn.mjs"
-      ],
-      "soleBlocker": "bin/lane-spawn.mjs",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1236-tick-spawn",
-      "ahead": 1,
-      "conflictCount": 5,
-      "conflictFiles": [
-        "bin/lane-spawn.mjs",
-        "bin/lane-start.mjs",
-        "bin/lib/dead-lane.mjs",
-        "docs/runbooks/lane-dispatch.md",
-        "docs/state/lane-headless.patch.yml"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/1239-measure-the-gateway-s-real-concurrency-ceili",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "bin/lane-spawn.mjs"
-      ],
-      "soleBlocker": "bin/lane-spawn.mjs",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1246-submit-each-seller-to-the-x402-directories-t",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1247-extend-the-discovery-probe-to-the-mcp-server",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1248-restart-the-host-sweep-and-make-a-missing-sw",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
@@ -1452,402 +102,402 @@
     },
     {
       "lane": "lane/1252-submit-the-remote-endpoint-to-smithery-and-m",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1290-a-scheduled-route-level-watcher-refresh-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1501-repeat-one-off-high-repeat-and-the-chain-vs",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1508-throttle-the-discovery-probes-per-host-and-r",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1516-rebuild-the-facilitator-address-map-from-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1519-put-the-402-is-not-a-challenge-rule-in-the-b",
+      "ahead": 1,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1520-define-and-publish-the-paystage-provenance-e",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1521-ship-the-vouchguard-vault-pass-face-from-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1523-count-shared-payout-addresses-once-in-the-to",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1526-publish-the-seller-replay-rule-eip-3009-make",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1530-402board-show-orthogonal-as-the-foundation-m",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1531-read-well-known-x402-for-a-doc-with-no-x-mar",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1532-read-the-manifest-s-per-resource-price-for-n",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1533-read-the-manifest-s-pricing-field-7-of-342-m",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1534-read-the-free-list-from-both-the-manifest-an",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1535-keep-the-free-list-separate-from-the-paid-re",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1536-read-the-route-list-from-endpoints-items-and",
       "ahead": 1,
       "conflictCount": 2,
       "conflictFiles": [
-        "bin/check-listings.mjs",
-        "docs/state/distribution-log.md"
+        "bin/lib/census-atlas.mjs",
+        "bin/render-route-keys-preview.mjs"
       ],
       "soleBlocker": null,
       "classification": "few"
     },
     {
-      "lane": "lane/1255-mcp-so-s-paystage-record-must-stop-telling-a",
+      "lane": "lane/1537-read-the-route-list-from-services-tools-baza",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1538-emit-the-discovery-reads-by-ua-class-from-ht",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1539-align-the-cloudflare-ua-class-adapter-with-t",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1540-re-probe-the-68-archived-fetch-failed-outsid",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1541-set-live-true-on-a-census-host-when-an-outsi",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1543-label-4-367-as-a-tenant-count-not-a-team-cou",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1544-move-the-share-map-s-coverage-line-from-805",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1545-label-clash-of-coins-as-an-ax1-console-partn",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1546-publish-the-x402stats-parity-table-beside-ou",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1547-say-that-x402scan-s-all-header-is-a-1-day-to",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1548-put-the-facilitator-share-series-on-the-mark",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1549-publish-the-top-10-caveat-and-our-own-wallet",
+      "ahead": 2,
+      "conflictCount": 5,
+      "conflictFiles": [
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/rows/_layout.md",
+        "docs/state/backlog-writes.jsonl",
+        "docs/state/research-cycle.log"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1551-put-the-xstocks-transfer-policy-beside-the-t",
+      "ahead": 2,
+      "conflictCount": 5,
+      "conflictFiles": [
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/rows/_layout.md",
+        "docs/state/backlog-writes.jsonl",
+        "docs/state/research-cycle.log"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1553-publish-one-real-day-of-the-payee-store-16-0",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1554-mark-orthogonal-s-23-dynamic-price-prefixes",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1555-put-x402-list-beside-our-seller-fields-as-a",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1556-record-verifiedbotcategory-beside-the-pagevi",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1559-merge-the-9-newly-402-outside-census-hosts-i",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1560-publish-the-per-state-unclaimed-property-que",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1561-build-the-one-browser-free-unclaimed-lookup",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1562-publish-the-monad-rail-beside-the-base-rail",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1563-mark-the-zero-address-as-no-payee-not-a-sell",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1564-show-paystage-s-own-x402-list-compliance-bes",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1565-submit-api-paystage-xyz-to-x402-list-for-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1566-merge-the-12-transiently-non-402-hosts-recov",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1567-retry-a-non-402-host-once-at-a-5-s-per-addre",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1568-publish-the-census-funnel-6-516-hosts-5-704",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1569-scope-the-ax1-console-partner-app-label-only",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1571-show-both-settlement-denominators-side-by-si",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1572-remove-the-zero-address-burn-pool-from-the-m",
       "ahead": 1,
-      "conflictCount": 1,
+      "conflictCount": 4,
       "conflictFiles": [
-        "docs/state/distribution-log.md"
-      ],
-      "soleBlocker": "docs/state/distribution-log.md",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/1262-the-directory-s-distribution-plan-stops-coun",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1267-36-ops-scripts-hard-code-work-ops-so-a-sched",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1270-write-the-24-id-licence-allowlist-to-docs-st",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1273-show-the-market-trend-beside-the-level-7-day",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1277-intel402-a-2-wallet-observation-route-the-ex",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/1281-the-licence-allowlist-admits-me-custom-oir-p",
-      "ahead": 0,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "empty"
-    },
-    {
-      "lane": "lane/713-outbound",
-      "ahead": 155,
-      "conflictCount": 66,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-artefacts-filed.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-reclaim.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/session-pulse.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/artefact-ledger.jsonl",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-reproduce.json",
+        "bin/lib/zero-payee.mjs",
+        "docs/state/market-definitions.json",
         "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
+        "docs/state/zero-payee-2026-12-17.json"
       ],
       "soleBlocker": null,
-      "classification": "abandoned"
+      "classification": "few"
     },
     {
-      "lane": "lane/729",
-      "ahead": 65,
-      "conflictCount": 47,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/736",
-      "ahead": 68,
-      "conflictCount": 47,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/784-ok-note",
-      "ahead": 198,
-      "conflictCount": 75,
-      "conflictFiles": [
-        "bin/ask-model.mjs",
-        "bin/backlog-add.mjs",
-        "bin/capture-market-series.mjs",
-        "bin/check-artefacts-filed.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-research-liveness.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-reclaim.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/operator-blocks.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-depth.mjs",
-        "bin/research-pick.mjs",
-        "bin/research-topup.mjs",
-        "bin/session-pulse.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/dev-engagement.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/runbooks/plan-close-out.md",
-        "docs/runbooks/research-loop.md",
-        "docs/state/artefact-ledger.jsonl",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-reproduce.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/research-rearm.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/801",
-      "ahead": 66,
-      "conflictCount": 47,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/920-state-that-every-demand-figure-is-our-endpoi",
+      "lane": "lane/1573-record-an-example-402-as-an-example-not-a-ze",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
@@ -1855,63 +505,7 @@
       "classification": "empty"
     },
     {
-      "lane": "lane/933",
-      "ahead": 70,
-      "conflictCount": 47,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/934-check-the-backlog-for-duplicate-rows-because",
+      "lane": "lane/1574-keep-a-daily-sha-256-of-the-seven-paid-402-e",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
@@ -1919,17 +513,645 @@
       "classification": "empty"
     },
     {
-      "lane": "lane/938-give-the-loop-a-readiness-readout-so-nothing",
+      "lane": "lane/1575-merge-the-2-hosts-recovered-by-r555-s-low-co",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1576-add-a-low-concurrency-second-pass-for-0-5xx",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1577-put-sport-fun-and-upshot-in-the-ax1-partner",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1578-label-the-107-non-evm-payees-as-skipped-non",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1580-record-api-recta-build-as-an-example-402-not",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1581-fix-the-sweep-payee-parser-101-of-the-135-nu",
+      "ahead": 1,
+      "conflictCount": 2,
+      "conflictFiles": [
+        "bin/resweep-hosts.mjs",
+        "bin/sweep-hosts.mjs"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1582-say-that-aws-agentcore-payments-reaches-sell",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1583-test-whether-paystage-s-x402-endpoint-can-se",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1584-record-x402-list-s-monitor-capture-date-when",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1585-402board-catalog-probe-a-404-with-a-json-err",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1586-merge-the-59-r561-recovered-outside-census-x",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1587-teach-the-route-probe-to-read-x-payment-info",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1588-resolve-the-134-relative-method-prefixed-res",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1589-replace-the-base-app-mini-app-placement-with",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1590-derive-the-census-funnel-on-every-census-mer",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1591-402board-show-the-non-evm-cohort-in-the-cens",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1592-record-the-coinbase-mcp-curated-catalog-s-7",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1593-ask-coinbase-for-agents-how-a-provider-joins",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1594-show-the-full-multi-chain-accept-set-per-hos",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1595-merge-api-recoupable-dev-into-the-6-530-cens",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1596-re-parse-the-12-14-sweep-with-the-fixed-paye",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1597-correct-the-x402-list-14-check-list-in-the-s",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1598-record-envelope-captured-at-and-pay-to-chang",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1599-402board-distribution-state-that-agentcore-s",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1600-add-check-mpp-directory-overlap-re-read-mpp",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1601-list-paystage-s-x402-product-as-an-aws-marke",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1602-publish-the-post-three-ways-aws-reaches-a-se",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1604-publish-the-census-funnel-s-price-without-40",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1605",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1606-402board-label-the-fleet-s-1-513-endpoints-a",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1607-census-the-live-false-flag-marks-1-178-hosts",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1608-put-the-curation-channel-base-rate-on-the-di",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1609-record-the-discovery-sweep-s-own-cost-in-its",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1610-402board-market-add-a-dated-stellar-receipts",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1611-the-stellar-reader-must-read-invoke-host-fun",
+      "ahead": 1,
+      "conflictCount": 3,
+      "conflictFiles": [
+        "bin/check-stellar-receipts.mjs",
+        "bin/lib/stellar-receipts.mjs",
+        "test/stellar-receipts.test.mjs"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1612-record-the-3-remaining-12-14-null-payee-reco",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1613-the-x402-list-terms-unchanged-reader-resets",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1616-402board-seller-row-add-an-envelope-class-pe",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1618-correct-nwt-tno-to-the-english-gnwt-licence",
+      "ahead": 2,
+      "conflictCount": 8,
+      "conflictFiles": [
+        "bin/check-licence-allowlist.mjs",
+        "bin/check-licence-allowlist.test.mjs",
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/state/licence-allowlist.json",
+        "docs/state/licence-url-status.json",
+        "docs/state/research-cycle.log",
+        "docs/state/research-picked.json"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1619-add-a-guard-that-each-ogl-standard-attributi",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1620-add-check-agentic-commerce-quote-guard-the-a",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1621-correct-the-non-evm-cohort-s-evm-coverage-in",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1622-record-the-52-recovered-402-hosts-39-of-the",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1623-402board-census-add-an-mpp-offer-class-per-s",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1624-add-the-directory-quota-table-to-the-ingesti",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1625-402board-for-the-fleet-s-617-per-model-route",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1627-census-402board-add-an-outage-class-for-a-ho",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1628-correct-the-stellar-receipts-demand-reading",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1629-add-a-monitor-test-buyer-class-to-the-payee",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1630-read-the-two-residual-no-route-list-manifest",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1631-api-keys-are-the-account-generate-a-key-with",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1632-add-create-key-top-right-in-the-top-nav-on-e",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1633-give-every-property-a-shadcn-dashboard-usage",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1634-capture-what-the-key-holder-gives-in-return",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1635-pitch-offers-in-each-property-s-dashboard-a",
+      "ahead": 1,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1636-wire-the-key-into-the-per-property-surfaces",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1637-402board-a-keyed-data-feed-directory-json-an",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1638-the-tiny-free-x402-data-ai-model-a-small-fre",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1640",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1641-update-the-envelope-class-compatibility-line",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1642-add-the-two-missing-licence-url-fallback-way",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1643-add-the-50-new-evm-payees-behind-the-126-sol",
+      "ahead": 1,
+      "conflictCount": 3,
+      "conflictFiles": [
+        "patches/1361-payee-collection.patch",
+        "patches/1568-census-funnel.patch",
+        "patches/1578-other-chain-payees.patch"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1644",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1645-update-the-mpp-directory-split-in-402board-w",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1646-correct-the-directory-quota-table-with-the-r",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1647-expose-the-telemetry-manager-snapshot-vitals",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1649-loop-api-expose-the-research-queue-r-status",
+      "ahead": 3,
+      "conflictCount": 6,
+      "conflictFiles": [
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/research/r608-the-baseline-s-check-dates-5-060-are-older-than-7-days-and-635-have-never-been-checked-all-pending-in-the-observatory-the-1-178-live-false-is-now-574-and-a-one-request-re-probe-of-all-5-711-is-affordable.md",
+        "docs/rows/1651.md",
+        "docs/rows/1652.md",
+        "docs/state/research-cycle.log"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1651-re-probe-the-baseline-s-stale-and-never-chec",
+      "ahead": 1,
+      "conflictCount": 9,
+      "conflictFiles": [
+        "bin/check-census-funnel.mjs",
+        "bin/render-census-funnel-preview.mjs",
+        "docs/state/host-census-2026-12-15.json",
+        "docs/state/mpp-offer-2026-12-18.json",
+        "patches/1568-census-funnel.patch",
+        "patches/1568-census-funnel.preview.html",
+        "patches/1591-non-evm-cohort.preview.html",
+        "patches/1623-mpp-offer.patch",
+        "patches/1627-census-outage.preview.html"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1652",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1653-add-a-per-endpoint-quote-identity-check-to-4",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1654",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1655",
+      "ahead": 2,
+      "conflictCount": 6,
+      "conflictFiles": [
+        "bin/check-census-outage.mjs",
+        "bin/lib/census-outage.mjs",
+        "bin/merge-census-outage.mjs",
+        "docs/state/census-outage-2026-12-18.json",
+        "test/census-outage.test.mjs",
+        "test/fixtures/census-funnel/funnel.json"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1655-extend-the-census-outage-class-beyond-the-si",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1656-recovery-sweep-dispose-of-every-pending-ops",
       "ahead": 2,
       "conflictCount": 1,
       "conflictFiles": [
-        "docs/state/host-queue.md"
+        "docs/state/ops-chat-queue.md"
       ],
-      "soleBlocker": "docs/state/host-queue.md",
+      "soleBlocker": "docs/state/ops-chat-queue.md",
       "classification": "one"
     },
     {
-      "lane": "lane/988-fail-the-merge-gate-on-a-superseded-sha-say",
+      "lane": "lane/1657-relabel-the-stellar-residual-of-81-transfers",
       "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
@@ -1937,1765 +1159,441 @@
       "classification": "empty"
     },
     {
-      "lane": "lane/996",
+      "lane": "lane/1658-label-the-x402-v2-mint-fleet-as-grokzilla-gr",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1659",
       "ahead": 3,
+      "conflictCount": 4,
+      "conflictFiles": [
+        "bin/check-mpp-offer.mjs",
+        "bin/lib/mpp-offer.mjs",
+        "docs/state/mpp-offer-2026-12-18.json",
+        "patches/1623-mpp-offer.patch"
+      ],
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1659-add-the-3-sweep-only-live-mint-hosts-to-the",
+      "ahead": 2,
+      "conflictCount": 11,
+      "conflictFiles": [
+        "bin/lib/mpp-offer.mjs",
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/rows/_layout.md",
+        "docs/state/backlog-writes.jsonl",
+        "docs/state/host-census-2026-12-15.json",
+        "docs/state/mpp-offer-2026-12-18.json",
+        "docs/state/research-cycle.log",
+        "patches/1623-mpp-offer.note.md",
+        "patches/1623-mpp-offer.patch",
+        "patches/1623-mpp-offer.preview.html"
+      ],
+      "soleBlocker": null,
+      "classification": "abandoned"
+    },
+    {
+      "lane": "lane/1662-distribution-presence-fix-the-mcp-registry-r",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1663-admin-a-distribution-tab-on-admin-paystage-x",
+      "ahead": 1,
       "conflictCount": 1,
       "conflictFiles": [
-        "docs/state/host-queue.md"
+        "docs/decisions.md"
       ],
-      "soleBlocker": "docs/state/host-queue.md",
+      "soleBlocker": "docs/decisions.md",
       "classification": "one"
     },
     {
-      "lane": "lane/996-b2",
+      "lane": "lane/1664-update-ns-oglns-to-its-canonical-licence-pag",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1665-update-the-directory-quota-table-s-x402pulse",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1666",
+      "ahead": 2,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1667-402board-mpp-class-correct-the-directory-spl",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1668-add-check-mpp-directory-access-re-read-mpp-d",
       "ahead": 3,
-      "conflictCount": 1,
+      "conflictCount": 6,
       "conflictFiles": [
-        "docs/state/host-queue.md"
+        "docs/backlog.md",
+        "docs/research-backlog.md",
+        "docs/rows/_layout.md",
+        "docs/state/backlog-writes.jsonl",
+        "docs/state/research-cycle.log",
+        "docs/state/research-picked.json"
       ],
-      "soleBlocker": "docs/state/host-queue.md",
-      "classification": "one"
+      "soleBlocker": null,
+      "classification": "few"
+    },
+    {
+      "lane": "lane/1669-extend-the-ua-discovery-report-to-all-7-clou",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1670-record-the-shared-payee-transfer-by-transfer",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1671-record-the-shared-payee-transfer-by-transfer",
+      "ahead": 5,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1672",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1673",
+      "ahead": 5,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1674",
+      "ahead": 1,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1675",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/1676",
+      "ahead": 3,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/1679",
+      "ahead": 4,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "clean"
+    },
+    {
+      "lane": "lane/33-listing-vercel-ai-sdk-examples-reopened-2026",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
+    },
+    {
+      "lane": "lane/923-ship-mint402-xyz-as-the-funnel-one-real-sour",
+      "ahead": 0,
+      "conflictCount": 0,
+      "conflictFiles": [],
+      "soleBlocker": null,
+      "classification": "empty"
     },
     {
       "lane": "lane/996-the-xyz-zones-resolve-to-nothing",
-      "ahead": 5,
+      "ahead": 0,
       "conflictCount": 0,
       "conflictFiles": [],
       "soleBlocker": null,
-      "classification": "clean"
-    },
-    {
-      "lane": "lane/api-rows",
-      "ahead": 54,
-      "conflictCount": 47,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/auto-merge-2",
-      "ahead": 1,
-      "conflictCount": 6,
-      "conflictFiles": [
-        ".github/workflows/auto-merge.yml",
-        "bin/auto-merge.mjs",
-        "bin/auto-merge.test.mjs",
-        "bin/lane-propose.mjs",
-        "bin/lane-propose.test.mjs",
-        "bin/lib/auto-merge.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/coverage-rows-fix",
-      "ahead": 35,
-      "conflictCount": 20,
-      "conflictFiles": [
-        "bin/loop-accept.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/research/r257-the-refusal-cannot-tell-intent-and-the-list-we-keep-can.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/f105-render",
-      "ahead": 104,
-      "conflictCount": 60,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/f106-reclaim",
-      "ahead": 109,
-      "conflictCount": 60,
-      "conflictFiles": [
-        "bin/capture-market-series.mjs",
-        "bin/check-market-definitions.mjs",
-        "bin/check-permit2-usage.mjs",
-        "bin/check-windowed-counts.mjs",
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/loop-consume.mjs",
-        "bin/loop-render.mjs",
-        "bin/loop-state.mjs",
-        "bin/market-reproduce.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "bin/tick-preflight.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/permit2-usage.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/queue-candidates.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/roles.md",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md",
-        "test/loop/explain-ready.test.mjs"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/merge-sweep-finding",
-      "ahead": 66,
-      "conflictCount": 47,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/property-value",
-      "ahead": 22,
-      "conflictCount": 9,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r104",
-      "ahead": 14,
-      "conflictCount": 8,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r105",
-      "ahead": 15,
-      "conflictCount": 8,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r106",
-      "ahead": 16,
-      "conflictCount": 8,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r108",
-      "ahead": 17,
-      "conflictCount": 8,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r117",
-      "ahead": 19,
-      "conflictCount": 8,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r118",
-      "ahead": 3,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "docs/research-backlog.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r119",
-      "ahead": 4,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "docs/research-backlog.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r142",
-      "ahead": 21,
-      "conflictCount": 9,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r161",
-      "ahead": 24,
-      "conflictCount": 9,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r170",
-      "ahead": 25,
-      "conflictCount": 10,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r232",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": "docs/state/research-cycle.log",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/r233",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": "docs/state/research-cycle.log",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/r234",
-      "ahead": 1,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": "docs/state/research-cycle.log",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/r236",
-      "ahead": 2,
-      "conflictCount": 1,
-      "conflictFiles": [
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": "docs/state/research-cycle.log",
-      "classification": "one"
-    },
-    {
-      "lane": "lane/r238",
-      "ahead": 5,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "docs/research-backlog.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r239",
-      "ahead": 26,
-      "conflictCount": 10,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r240",
-      "ahead": 6,
-      "conflictCount": 2,
-      "conflictFiles": [
-        "docs/research-backlog.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r245",
-      "ahead": 27,
-      "conflictCount": 10,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r246",
-      "ahead": 28,
-      "conflictCount": 10,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r248",
-      "ahead": 30,
-      "conflictCount": 17,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r250",
-      "ahead": 33,
-      "conflictCount": 18,
-      "conflictFiles": [
-        "bin/loop-accept.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r253",
-      "ahead": 36,
-      "conflictCount": 21,
-      "conflictFiles": [
-        "bin/loop-accept.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/research/r257-the-refusal-cannot-tell-intent-and-the-list-we-keep-can.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r254",
-      "ahead": 23,
-      "conflictCount": 9,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r258",
-      "ahead": 40,
-      "conflictCount": 26,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/research/r257-the-refusal-cannot-tell-intent-and-the-list-we-keep-can.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r264-park-marker",
-      "ahead": 37,
-      "conflictCount": 21,
-      "conflictFiles": [
-        "bin/loop-accept.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/research/r257-the-refusal-cannot-tell-intent-and-the-list-we-keep-can.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r268",
-      "ahead": 43,
-      "conflictCount": 27,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/research/r257-the-refusal-cannot-tell-intent-and-the-list-we-keep-can.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r268-derivatives",
-      "ahead": 45,
-      "conflictCount": 27,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r273",
-      "ahead": 46,
-      "conflictCount": 27,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r276",
-      "ahead": 47,
-      "conflictCount": 27,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r278",
-      "ahead": 44,
-      "conflictCount": 27,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r278-approve",
-      "ahead": 52,
-      "conflictCount": 31,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/market-series.jsonl",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/r71",
-      "ahead": 9,
-      "conflictCount": 5,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/r89",
-      "ahead": 13,
-      "conflictCount": 7,
-      "conflictFiles": [
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/research-backlog.md",
-        "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-        "docs/state/distribution-log.md",
-        "docs/state/profile-projects.md",
-        "docs/state/research-cycle.log"
-      ],
-      "soleBlocker": null,
-      "classification": "few"
-    },
-    {
-      "lane": "lane/sift402-removal",
-      "ahead": 53,
-      "conflictCount": 47,
-      "conflictFiles": [
-        "bin/fixtures/research-coverage/README.md",
-        "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-        "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-        "bin/fixtures/research-coverage/pass/docs/backlog.md",
-        "bin/fixtures/research-coverage/run.mjs",
-        "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-        "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-        "bin/lib/answered-on-lane.mjs",
-        "bin/lib/findings-rows.mjs",
-        "bin/loop-accept.mjs",
-        "bin/loop-api.mjs",
-        "bin/pipeline-status.mjs",
-        "bin/research-coverage.mjs",
-        "bin/research-pick.mjs",
-        "docs/backlog.md",
-        "docs/decisions.md",
-        "docs/plan/MASTER-PLAN.md",
-        "docs/plan/properties/402board-com.md",
-        "docs/plan/properties/intel402-xyz.md",
-        "docs/plan/properties/mint402-xyz.md",
-        "docs/plan/properties/paystage-xyz.md",
-        "docs/plan/properties/sift402-com.md",
-        "docs/plan/properties/the402pump-fun.md",
-        "docs/plan/properties/vouchguard-app.md",
-        "docs/research-backlog.md",
-        "docs/research/r1001-coinbase-wallet-x402.md",
-        "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
-        "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-        "docs/state/backlog-writes.jsonl",
-        "docs/state/board.md",
-        "docs/state/crons.md",
-        "docs/state/distribution-log.md",
-        "docs/state/host-queue.md",
-        "docs/state/human-queue.md",
-        "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-        "docs/state/loop-snapshot.json",
-        "docs/state/market-series.jsonl",
-        "docs/state/payers-seen.json",
-        "docs/state/profile-projects.json",
-        "docs/state/profile-projects.md",
-        "docs/state/properties.md",
-        "docs/state/reporting-contract.md",
-        "docs/state/research-cycle.log",
-        "docs/state/research-picked.json",
-        "docs/state/sessions.md",
-        "docs/state/sql/loop-perf-hourly.sql",
-        "docs/status/2026-12-12.md"
-      ],
-      "soleBlocker": null,
-      "classification": "abandoned"
-    },
-    {
-      "lane": "lane/web-standards-rebuild",
-      "ahead": 1,
-      "conflictCount": 0,
-      "conflictFiles": [],
-      "soleBlocker": null,
-      "classification": "clean"
+      "classification": "empty"
     }
   ],
   "files": [
     {
-      "file": "docs/state/research-cycle.log",
-      "soleBlockers": 4,
-      "incidence": 55
-    },
-    {
-      "file": "docs/state/host-queue.md",
-      "soleBlockers": 3,
-      "incidence": 45
-    },
-    {
-      "file": "bin/lane-spawn.mjs",
-      "soleBlockers": 3,
-      "incidence": 6
-    },
-    {
-      "file": ".gitattributes",
-      "soleBlockers": 3,
-      "incidence": 5
-    },
-    {
-      "file": "bin/loop-api.mjs",
-      "soleBlockers": 2,
-      "incidence": 23
-    },
-    {
-      "file": "docs/state/distribution-log.md",
-      "soleBlockers": 1,
-      "incidence": 48
-    },
-    {
-      "file": "bin/session-pulse.mjs",
-      "soleBlockers": 1,
-      "incidence": 7
-    },
-    {
-      "file": ".gitignore",
-      "soleBlockers": 1,
-      "incidence": 5
-    },
-    {
-      "file": "docs/runbooks/research-loop.md",
-      "soleBlockers": 1,
-      "incidence": 4
-    },
-    {
-      "file": "bin/sweep-hosts.mjs",
-      "soleBlockers": 1,
-      "incidence": 2
-    },
-    {
-      "file": "bin/lib/backlog-store.mjs",
+      "file": "docs/decisions.md",
       "soleBlockers": 1,
       "incidence": 1
     },
     {
-      "file": "bin/scan-cheap.mjs",
-      "soleBlockers": 1,
-      "incidence": 1
-    },
-    {
-      "file": "patches/1228-demand-supply.patch",
+      "file": "docs/state/ops-chat-queue.md",
       "soleBlockers": 1,
       "incidence": 1
     },
     {
       "file": "docs/backlog.md",
       "soleBlockers": 0,
-      "incidence": 52
-    },
-    {
-      "file": "bin/research-pick.mjs",
-      "soleBlockers": 0,
-      "incidence": 46
+      "incidence": 6
     },
     {
       "file": "docs/research-backlog.md",
       "soleBlockers": 0,
-      "incidence": 46
+      "incidence": 6
     },
     {
-      "file": "docs/research/r104-upto-appears-on-one-of-549-challenged-hosts-and-its-cap-equals-its-price.md",
+      "file": "docs/state/research-cycle.log",
       "soleBlockers": 0,
-      "incidence": 45
-    },
-    {
-      "file": "docs/state/profile-projects.md",
-      "soleBlockers": 0,
-      "incidence": 45
-    },
-    {
-      "file": "docs/state/market-series.jsonl",
-      "soleBlockers": 0,
-      "incidence": 42
-    },
-    {
-      "file": "docs/plan/properties/402board-com.md",
-      "soleBlockers": 0,
-      "incidence": 31
-    },
-    {
-      "file": "docs/plan/properties/intel402-xyz.md",
-      "soleBlockers": 0,
-      "incidence": 31
-    },
-    {
-      "file": "docs/plan/properties/mint402-xyz.md",
-      "soleBlockers": 0,
-      "incidence": 31
-    },
-    {
-      "file": "docs/plan/properties/paystage-xyz.md",
-      "soleBlockers": 0,
-      "incidence": 31
-    },
-    {
-      "file": "docs/plan/properties/sift402-com.md",
-      "soleBlockers": 0,
-      "incidence": 31
-    },
-    {
-      "file": "docs/plan/properties/the402pump-fun.md",
-      "soleBlockers": 0,
-      "incidence": 31
-    },
-    {
-      "file": "docs/plan/properties/vouchguard-app.md",
-      "soleBlockers": 0,
-      "incidence": 31
-    },
-    {
-      "file": "bin/loop-accept.mjs",
-      "soleBlockers": 0,
-      "incidence": 30
-    },
-    {
-      "file": "bin/research-coverage.mjs",
-      "soleBlockers": 0,
-      "incidence": 29
-    },
-    {
-      "file": "docs/research/r253-the-largest-payee-did-not-lose-customers-it-stopped-settling-every-call.md",
-      "soleBlockers": 0,
-      "incidence": 29
-    },
-    {
-      "file": "docs/status/2026-12-12.md",
-      "soleBlockers": 0,
-      "incidence": 29
-    },
-    {
-      "file": "bin/fixtures/research-coverage/run.mjs",
-      "soleBlockers": 0,
-      "incidence": 27
-    },
-    {
-      "file": "bin/lib/findings-rows.mjs",
-      "soleBlockers": 0,
-      "incidence": 27
-    },
-    {
-      "file": "bin/fixtures/research-coverage/pass/docs/backlog.md",
-      "soleBlockers": 0,
-      "incidence": 26
-    },
-    {
-      "file": "bin/fixtures/research-coverage/README.md",
-      "soleBlockers": 0,
-      "incidence": 26
-    },
-    {
-      "file": "bin/fixtures/research-coverage/wrong-subject/docs/backlog.md",
-      "soleBlockers": 0,
-      "incidence": 26
-    },
-    {
-      "file": "bin/lib/answered-on-lane.mjs",
-      "soleBlockers": 0,
-      "incidence": 25
-    },
-    {
-      "file": "docs/research/r1001-coinbase-wallet-x402.md",
-      "soleBlockers": 0,
-      "incidence": 24
-    },
-    {
-      "file": "bin/pipeline-status.mjs",
-      "soleBlockers": 0,
-      "incidence": 22
-    },
-    {
-      "file": "docs/state/backlog-writes.jsonl",
-      "soleBlockers": 0,
-      "incidence": 21
-    },
-    {
-      "file": "bin/fixtures/research-coverage/orphan-warning/docs/backlog.md",
-      "soleBlockers": 0,
-      "incidence": 20
-    },
-    {
-      "file": "bin/fixtures/research-coverage/orphan/docs/backlog.md",
-      "soleBlockers": 0,
-      "incidence": 20
-    },
-    {
-      "file": "bin/fixtures/research-coverage/wrong-subject/docs/research-backlog.md",
-      "soleBlockers": 0,
-      "incidence": 20
-    },
-    {
-      "file": "docs/research/r243-sixty-finished-subjects-still-read-queued-and-the-loop-has-been-re-offering-them.md",
-      "soleBlockers": 0,
-      "incidence": 20
-    },
-    {
-      "file": "docs/state/human-queue.md",
-      "soleBlockers": 0,
-      "incidence": 20
-    },
-    {
-      "file": "docs/state/properties.md",
-      "soleBlockers": 0,
-      "incidence": 20
-    },
-    {
-      "file": "docs/decisions.md",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/plan/MASTER-PLAN.md",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/board.md",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/crons.md",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/loop-proofs/2026-12-06-loop-state.txt",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/loop-snapshot.json",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/payers-seen.json",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/profile-projects.json",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/reporting-contract.md",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/research-picked.json",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/sessions.md",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "docs/state/sql/loop-perf-hourly.sql",
-      "soleBlockers": 0,
-      "incidence": 19
-    },
-    {
-      "file": "bin/capture-market-series.mjs",
-      "soleBlockers": 0,
-      "incidence": 14
-    },
-    {
-      "file": "bin/check-market-definitions.mjs",
-      "soleBlockers": 0,
-      "incidence": 13
-    },
-    {
-      "file": "bin/tick-preflight.mjs",
-      "soleBlockers": 0,
-      "incidence": 13
-    },
-    {
-      "file": "docs/state/roles.md",
-      "soleBlockers": 0,
-      "incidence": 13
-    },
-    {
-      "file": "bin/check-permit2-usage.mjs",
-      "soleBlockers": 0,
-      "incidence": 12
-    },
-    {
-      "file": "bin/check-windowed-counts.mjs",
-      "soleBlockers": 0,
-      "incidence": 12
-    },
-    {
-      "file": "bin/loop-consume.mjs",
-      "soleBlockers": 0,
-      "incidence": 12
-    },
-    {
-      "file": "bin/loop-state.mjs",
-      "soleBlockers": 0,
-      "incidence": 12
-    },
-    {
-      "file": "docs/state/permit2-usage.json",
-      "soleBlockers": 0,
-      "incidence": 12
-    },
-    {
-      "file": "docs/state/queue-candidates.md",
-      "soleBlockers": 0,
-      "incidence": 12
-    },
-    {
-      "file": "test/loop/explain-ready.test.mjs",
-      "soleBlockers": 0,
-      "incidence": 12
-    },
-    {
-      "file": "bin/loop-render.mjs",
-      "soleBlockers": 0,
-      "incidence": 11
-    },
-    {
-      "file": "bin/market-reproduce.mjs",
-      "soleBlockers": 0,
-      "incidence": 11
-    },
-    {
-      "file": "docs/research/dev-engagement.md",
-      "soleBlockers": 0,
-      "incidence": 9
-    },
-    {
-      "file": "bin/check-artefacts-filed.mjs",
-      "soleBlockers": 0,
-      "incidence": 8
-    },
-    {
-      "file": "docs/state/artefact-ledger.jsonl",
-      "soleBlockers": 0,
-      "incidence": 8
-    },
-    {
-      "file": "docs/state/market-reproduce.json",
-      "soleBlockers": 0,
-      "incidence": 8
-    },
-    {
-      "file": "docs/research/r257-the-refusal-cannot-tell-intent-and-the-list-we-keep-can.md",
-      "soleBlockers": 0,
-      "incidence": 5
-    },
-    {
-      "file": "bin/loop-reclaim.mjs",
-      "soleBlockers": 0,
-      "incidence": 4
-    },
-    {
-      "file": "bin/backlog-add.mjs",
-      "soleBlockers": 0,
-      "incidence": 2
-    },
-    {
-      "file": "bin/check-research-liveness.mjs",
-      "soleBlockers": 0,
-      "incidence": 2
+      "incidence": 6
     },
     {
       "file": "docs/rows/_layout.md",
       "soleBlockers": 0,
-      "incidence": 2
+      "incidence": 4
     },
     {
-      "file": "docs/rows/1237.md",
+      "file": "docs/state/backlog-writes.jsonl",
+      "soleBlockers": 0,
+      "incidence": 4
+    },
+    {
+      "file": "docs/state/mpp-offer-2026-12-18.json",
+      "soleBlockers": 0,
+      "incidence": 3
+    },
+    {
+      "file": "patches/1623-mpp-offer.patch",
+      "soleBlockers": 0,
+      "incidence": 3
+    },
+    {
+      "file": "bin/lib/mpp-offer.mjs",
       "soleBlockers": 0,
       "incidence": 2
     },
     {
-      "file": "docs/runbooks/lane-dispatch.md",
+      "file": "docs/state/host-census-2026-12-15.json",
       "soleBlockers": 0,
       "incidence": 2
     },
     {
-      "file": "docs/specs/loop-human-queue.sql",
+      "file": "docs/state/research-picked.json",
       "soleBlockers": 0,
       "incidence": 2
     },
     {
-      "file": ".github/workflows/auto-merge.yml",
+      "file": "patches/1568-census-funnel.patch",
+      "soleBlockers": 0,
+      "incidence": 2
+    },
+    {
+      "file": "bin/check-census-funnel.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": ".github/workflows/loop-harness.yml",
+      "file": "bin/check-census-outage.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/ask-model.mjs",
+      "file": "bin/check-licence-allowlist.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/auto-merge.mjs",
+      "file": "bin/check-licence-allowlist.test.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/auto-merge.test.mjs",
+      "file": "bin/check-mpp-offer.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/backlog-next.mjs",
+      "file": "bin/check-stellar-receipts.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/build-guard.mjs",
+      "file": "bin/lib/census-atlas.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/check-human-queue.mjs",
+      "file": "bin/lib/census-outage.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/check-lane-age.mjs",
+      "file": "bin/lib/stellar-receipts.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/check-listings.mjs",
+      "file": "bin/lib/zero-payee.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/check-market-definitions.test.mjs",
+      "file": "bin/merge-census-outage.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/check-payee-coverage.mjs",
+      "file": "bin/render-census-funnel-preview.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/check-research-rows.mjs",
+      "file": "bin/render-route-keys-preview.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/dsh-vitals.mjs",
+      "file": "bin/resweep-hosts.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/human-queue.mjs",
+      "file": "bin/sweep-hosts.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/lane-propose.mjs",
+      "file": "docs/research/r608-the-baseline-s-check-dates-5-060-are-older-than-7-days-and-635-have-never-been-checked-all-pending-in-the-observatory-the-1-178-live-false-is-now-574-and-a-one-request-re-probe-of-all-5-711-is-affordable.md",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/lane-propose.test.mjs",
+      "file": "docs/rows/1651.md",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/lane-prune.mjs",
+      "file": "docs/rows/1652.md",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/lane-start.mjs",
+      "file": "docs/state/census-outage-2026-12-18.json",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/lib/auto-merge.mjs",
+      "file": "docs/state/licence-allowlist.json",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/lib/dead-lane.mjs",
+      "file": "docs/state/licence-url-status.json",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/lib/lane-fixtures.mjs",
+      "file": "docs/state/market-definitions.json",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/lib/revert-merge.mjs",
+      "file": "docs/state/market-series.jsonl",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/loop-proof.mjs",
+      "file": "docs/state/zero-payee-2026-12-17.json",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/market-collect.mjs",
+      "file": "patches/1361-payee-collection.patch",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/merge-queue.mjs",
+      "file": "patches/1568-census-funnel.preview.html",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/operator-blocks.mjs",
+      "file": "patches/1578-other-chain-payees.patch",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/payee-coverage.mjs",
+      "file": "patches/1591-non-evm-cohort.preview.html",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/research-depth.mjs",
+      "file": "patches/1623-mpp-offer.note.md",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "bin/research-topup.mjs",
+      "file": "patches/1623-mpp-offer.preview.html",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "docs/research/r293-the-park-was-lifted-five-days-ago-and-the-marker-file-outlived-its-own-lift.md",
+      "file": "patches/1627-census-outage.preview.html",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "docs/rows/1238.md",
+      "file": "test/census-outage.test.mjs",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "docs/rows/1239.md",
+      "file": "test/fixtures/census-funnel/funnel.json",
       "soleBlockers": 0,
       "incidence": 1
     },
     {
-      "file": "docs/rows/1240.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/1241.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/1242.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/1243.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/1244.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/1245.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/1246.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/1247.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/983.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/rows/988.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/runbooks/plan-close-out.md",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/specs/loop-consumer-queue-exit.sql",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/specs/loop-revert.sql",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/state/lane-headless.patch.yml",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "docs/state/research-rearm.json",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "test/check-human-queue.test.mjs",
-      "soleBlockers": 0,
-      "incidence": 1
-    },
-    {
-      "file": "test/research-coverage.test.mjs",
+      "file": "test/stellar-receipts.test.mjs",
       "soleBlockers": 0,
       "incidence": 1
     }

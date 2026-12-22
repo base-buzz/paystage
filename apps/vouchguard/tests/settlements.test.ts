@@ -63,7 +63,7 @@ test("spend total, settled-call count and both remaining windows are computed fr
   const usage = computePassUsage(PASS, read([
     settled({ id: "a", amountUsdc: "5.00", settledAt: "2026-12-13T09:00:00.000Z" }),
     settled({ id: "b", amountUsdc: "3.00", settledAt: "2026-12-13T06:00:00.000Z" }),
-    // Older than 24h: counts toward the lifetime total and the call count, not the daily window.
+    // Before today's UTC day: counts toward the lifetime total and the call count, not the daily window.
     settled({ id: "c", amountUsdc: "2.00", settledAt: "2026-12-12T06:00:00.000Z" }),
   ]), NOW);
 
@@ -75,6 +75,36 @@ test("spend total, settled-call count and both remaining windows are computed fr
   assert.equal(usage.dailyRemainingUsdc, "2.00");
   // Headroom is the tighter of the two: one more call may settle $2.00 today.
   assert.equal(usage.headroomUsdc, "2.00");
+});
+
+test("the daily window is the fixed UTC day the guard enforces, not a rolling 24 hours", () => {
+  // NOW is 12:00 UTC. A settlement at 23:30 the previous UTC day is only 12.5 hours old — inside a
+  // rolling 24h window — but the guard has already renewed it at 00:00 UTC, so the dashboard must not
+  // count it in today's spend either.
+  const usage = computePassUsage(PASS, read([
+    settled({ id: "prev-evening", amountUsdc: "3.00", settledAt: "2026-12-12T23:30:00.000Z" }),
+    settled({ id: "just-after-midnight", amountUsdc: "2.00", settledAt: "2026-12-13T00:00:00.000Z" }),
+    settled({ id: "before-noon", amountUsdc: "1.00", settledAt: "2026-12-13T11:59:59.000Z" }),
+  ]), NOW);
+
+  assert.equal(usage.spentTotalUsdc, "6.00");
+  assert.equal(usage.spent24hUsdc, "3.00");
+  assert.equal(usage.dailyRemainingUsdc, "7.00");
+  assert.equal(usage.totalRemainingUsdc, "44.00");
+  assert.equal(usage.headroomUsdc, "7.00");
+
+  // One second before the next UTC midnight the same rows still count, and at midnight the window renews.
+  const beforeMidnight = computePassUsage(PASS, read([
+    settled({ id: "today", amountUsdc: "4.00", settledAt: "2026-12-13T23:59:59.000Z" }),
+  ]), new Date("2026-12-13T23:59:59.999Z"));
+  assert.equal(beforeMidnight.spent24hUsdc, "4.00");
+
+  const afterMidnight = computePassUsage(PASS, read([
+    settled({ id: "today", amountUsdc: "4.00", settledAt: "2026-12-13T23:59:59.000Z" }),
+  ]), new Date("2026-12-14T00:00:00.000Z"));
+  assert.equal(afterMidnight.spent24hUsdc, "0.00");
+  assert.equal(afterMidnight.spentTotalUsdc, "4.00");
+  assert.equal(afterMidnight.dailyRemainingUsdc, "10.00");
 });
 
 test("lowering the cap changes the headroom on the next read", () => {

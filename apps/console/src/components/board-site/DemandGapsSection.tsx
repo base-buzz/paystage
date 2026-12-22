@@ -102,7 +102,7 @@ export function DemandGapsSection() {
         <strong>Where the demand figures come from.</strong> The quotes are public requests in the x402 protocol
         repository, read on {DEMAND_CAPTURE.measured.date} and published on the dates on each card. Our own capture
         reads: {DEMAND_CAPTURE.measured.events.toLocaleString("en-US")} events,{" "}
-        {DEMAND_CAPTURE.measured.demandHostNull.toLocaleString("en-US")} with <code>demand_host</code> null,{" "}
+        {DEMAND_CAPTURE.measured.demandHostNull.toLocaleString("en-US")} without a recorded <code>demand_host</code>,{" "}
         {DEMAND_CAPTURE.measured.demandHostSet} with a host, {DEMAND_CAPTURE.measured.distinctHosts} distinct hosts —{" "}
         {DEMAND_CAPTURE.measured.detail} ({DEMAND_CAPTURE.measured.sourceLabel}, read{" "}
         {DEMAND_CAPTURE.measured.date}).

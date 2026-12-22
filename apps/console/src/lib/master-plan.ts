@@ -97,12 +97,6 @@ export const PLAN_PROPERTIES: readonly PlanProperty[] = [
     audience: "a business that owns data",
     oneJob: "turn any dataset — uploaded or wrapped — into a paid endpoint",
   },
-  {
-    domain: "sift402.com",
-    state: "planned, not bought",
-    audience: "the operator (private)",
-    oneJob: "prospect sources, watch the ETL, keep the provenance chain",
-  },
 ] as const;
 
 /** The document the prose comes from. A constant so the page and the test cannot disagree about the slug. */
