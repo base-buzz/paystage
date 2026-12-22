@@ -664,7 +664,7 @@ export default function PriceIndexPage() {
                 <td className="py-2">{FACILITATOR_COSTS.gas.readOn}</td>
               </tr>
               <tr className="border-t border-ink/10">
-                <td className="py-2 pr-4">
+                <td className="py-2 pr-4" data-population="blocks sampled">
                   Base gas price, p50 / p95 (<code className="rounded bg-ink/5 px-1 py-0.5 text-xs">eth_feeHistory</code>, {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}{" "}
                   blocks)
                 </td>
@@ -716,7 +716,7 @@ export default function PriceIndexPage() {
         </div>
 
         <h3 className="mt-8 text-lg font-bold tracking-tight text-ink">Break-even over the sampled blocks, with the percentile and multiplier named</h3>
-        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-population="blocks sampled">
           The break-even price is the fee itself: a call priced there returns zero before any provider margin. At the{" "}
           <strong>p50</strong> of the {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample and a{" "}
           <strong>1&times;</strong> multiplier, it is <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { gasPercentile: 50, multiplier: 1 }))}</strong>.
@@ -727,7 +727,7 @@ export default function PriceIndexPage() {
         </p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm" data-facilitator-break-even>
-            <caption className="pb-2 text-left text-xs text-ink/50">
+            <caption className="pb-2 text-left text-xs text-ink/50" data-population="blocks sampled">
               Break-even at the p50 of the same {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample under four multipliers. “Providers below” compares the{" "}
               {facilitatorBelow.rows[0]?.total.toLocaleString("en-US")} priced providers quoted on{" "}
               {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"} — a dated price population, not a current
@@ -744,7 +744,7 @@ export default function PriceIndexPage() {
             </thead>
             <tbody className="text-ink/75">
               {facilitatorBelow.rows.map((row) => (
-                <tr key={row.multiplier} className="border-t border-ink/10">
+                <tr key={row.multiplier} className="border-t border-ink/10" data-population="blocks sampled">
                   <td className="py-2 pr-4">p50</td>
                   <td className="py-2 pr-4 tabular-nums">{row.multiplier}&times;</td>
                   <td className="py-2 pr-4 tabular-nums">{wei(FACILITATOR_COSTS.gas.p50Wei)}</td>
@@ -760,7 +760,7 @@ export default function PriceIndexPage() {
         </div>
 
         <h3 className="mt-8 text-lg font-bold tracking-tight text-ink">The fee against the call, 0.1&cent; to 5&cent;</h3>
-        <p className="mt-2 text-sm leading-relaxed text-ink/70">
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-population="blocks sampled">
           Margin is the call price minus the fee at the p50 gas price. A negative margin means the fee is larger than the
           call. The <strong>1&times;</strong> column is the quoted fee; <strong>10&times;</strong>, <strong>30&times;</strong>{" "}
           and <strong>100&times;</strong> are the same gas move applied, which is why the low end of the price index turns
