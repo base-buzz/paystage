@@ -34,6 +34,7 @@ import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
+import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { PAYEE_SPLIT } from "@/lib/market-payee-split";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import { DIRECTORY } from "@/lib/directory";
@@ -556,6 +557,18 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payees.generated.json",
     derivation: "number of rows in the committed payees[] table",
     derive: () => PAYEE_MARKET.payees.length,
+  },
+  {
+    id: "payee-clusters.sellers",
+    surface: "market payees — income by payee cluster",
+    module: "payee-clusters.ts",
+    value: 2813,
+    population: "seller clusters (connected components of co-occurring payees) over the 4,752 hosts with a receivable payee in the 2026-12-20 host sweep joined to the 2026-12-20 observatory capture",
+    captureDate: "2026-12-20",
+    exclusions: "3 hosts naming a non-receivable address (the zero address or the burn sentinel) are excluded whole, and 1,326 hosts with no payable address are not clusters",
+    artefact: "apps/console/src/lib/payee-clusters.generated.json",
+    derivation: "population.clusters recorded by the derivation and re-derived by its own guard",
+    derive: () => PAYEE_CLUSTERS.population.clusters,
   },
   {
     id: "market-payee-split.outside-paid",

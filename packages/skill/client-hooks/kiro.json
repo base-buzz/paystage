@@ -1,0 +1,23 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "paystage-payment-guard-shell",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "node ./hooks/payment-guard.mjs"
+      }
+    },
+    {
+      "name": "paystage-payment-guard-mcp",
+      "trigger": "PreToolUse",
+      "matcher": "mcp_",
+      "action": {
+        "type": "command",
+        "command": "node ./hooks/payment-guard.mjs"
+      }
+    }
+  ]
+}
