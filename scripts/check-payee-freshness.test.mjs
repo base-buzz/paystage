@@ -242,6 +242,31 @@ test("CLI exits 1 on the old response shape that has no last_collected_at", asyn
   });
 });
 
+test("a non-EVM payee is probed, not skipped: the sample covers all three address shapes", async () => {
+  // #1734: once the non-EVM collector writes rows, /wallets/<solana> is a real read. The freshness
+  // check must not keep treating those payees as unprobeable, or the 107 rows could go stale unnoticed.
+  const SOL = "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde";
+  const seen = [];
+  await withServer((req, res) => {
+    const address = decodeURIComponent(req.url?.split("/").pop() ?? "");
+    seen.push(address);
+    json(res, 200, {
+      address,
+      last_collected_at: "2026-12-16T10:00:00.000Z",
+      observation_count: 3,
+      observations: [
+        { field: "code", observed_at: "2026-12-16T09:00:00.000Z" },
+        { field: "holds_asset", observed_at: "2026-12-16T09:00:00.000Z" },
+        { field: "tx_count", observed_at: "2026-12-16T09:00:00.000Z" },
+      ],
+    });
+  }, async (base) => {
+    const r = await runCli(["--base-url", base, "--address", A, "--address", SOL, "--now", NOW]);
+    assert.equal(r.status, 0, r.stderr);
+  });
+  assert.deepEqual(seen.sort(), [A, SOL].sort());
+});
+
 test("readPayeeSet samples the EVM subset and labels non-EVM payees instead of rejecting them", () => {
   const SOL = "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde";
   const set = readPayeeSet(JSON.stringify({ payees: [A, SOL] }));

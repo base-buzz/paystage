@@ -2,7 +2,7 @@
   "mcpServers": {
     "paystage": {
       "type": "http",
-      "url": "https://api.paystage.xyz/mcp"
+      "url": "https://api.paystage.xyz/mcp?channel=starter"
     }
   }
 }

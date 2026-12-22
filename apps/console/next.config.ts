@@ -158,6 +158,8 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
+        mintRewrite("/.well-known/api-catalog", `${MINT_PREFIX}/.well-known/api-catalog`),
+
         mintRewrite("/llms.txt", `${MINT_PREFIX}/llms.txt`),
         /** #1258: the policy page, report form and accepted terms get clean URLs on the funnel's own host. */
         mintRewrite("/policy", "/mint/policy"),
@@ -169,6 +171,8 @@ const nextConfig: NextConfig = {
         boardRewrite("/", BOARD_PREFIX),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/routes", `${BOARD_PREFIX}/routes`),
+        boardRewrite("/market", `${BOARD_PREFIX}/market`),
+        boardRewrite("/market.json", `${BOARD_PREFIX}/market.json`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
         boardRewrite("/payers", `${BOARD_PREFIX}/payers`),
         boardRewrite("/payer/:address", `${BOARD_PREFIX}/payer/:address`),
@@ -190,6 +194,7 @@ const nextConfig: NextConfig = {
         boardRewrite("/robots.txt", `${BOARD_PREFIX}/robots.txt`),
         boardRewrite("/llms.txt", `${BOARD_PREFIX}/llms.txt`),
         boardRewrite("/.well-known/security.txt", `${BOARD_PREFIX}/.well-known/security.txt`),
+        boardRewrite("/.well-known/api-catalog", `${BOARD_PREFIX}/.well-known/api-catalog`),
 
         /**
          * intel402's pages are static files copied in by `scripts/sync-intel402.mjs`. The explicit `.html` entries are listed rather than left to the catch-all

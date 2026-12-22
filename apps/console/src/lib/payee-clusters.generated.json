@@ -1,0 +1,198 @@
+{
+ "schema": "paystage-payee-clusters/v1",
+ "rule": "A seller is a co-occurrence cluster of payees: payees named on the same host are one seller, transitively (connected components of the host-payee graph), so an operator's EVM and Solana addresses on one host count as one seller, and one payee appearing on many hosts is still one seller. Payees whose hosts never share an address stay separate sellers.",
+ "incomeRule": "income7dUsd is the payee's own 7-day USDC inflow, repeated on every host that shares the payee. A cluster's income is the sum of its payees' de-duplicated incomes: one host contributes once, to its primary payTo, and an identical value on several hosts is one figure. It is never the host count times a value.",
+ "population": {
+  "volumeRows": 6081,
+  "hostsWithReceivablePayee": 4752,
+  "excludedNonReceivableHosts": 3,
+  "noPayeeHosts": 1326,
+  "payees": 3433,
+  "clusters": 2813,
+  "singleHostClusters": 2359,
+  "clustersOverHostThreshold": 16
+ },
+ "income": {
+  "totalUsd": 705049.51,
+  "topTenUsd": 694859.72,
+  "topTenShare": 0.9855
+ },
+ "topClusters": [
+  {
+   "rank": 1,
+   "label": "developers.ethos.network",
+   "payees": [
+    "0x7a20d99307172d8f6b80bf1e904bbf069c31c131"
+   ],
+   "hosts": 1,
+   "incomeUsd": 391432.94,
+   "share": 0.5552
+  },
+  {
+   "rank": 2,
+   "label": "taifoon.dev",
+   "payees": [
+    "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
+    "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+    "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae",
+    "gqcen5plcweo7qaiy3rddsiupiygygmfbaixntnqhqvd"
+   ],
+   "hosts": 7,
+   "incomeUsd": 127147.73,
+   "share": 0.1803
+  },
+  {
+   "rank": 3,
+   "label": "api.bitrefill.com",
+   "payees": [
+    "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+    "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+    "5yasljtnssgxdv6br9e71wxkxrymdiuzbgkgpqkqngrn"
+   ],
+   "hosts": 1,
+   "incomeUsd": 127147.01,
+   "share": 0.1803
+  },
+  {
+   "rank": 4,
+   "label": "ax1-new.vercel.app",
+   "payees": [
+    "0x7284d41b5b852f2bd4c99bdf95043d84452d299c"
+   ],
+   "hosts": 2,
+   "incomeUsd": 14625.85,
+   "share": 0.0207
+  },
+  {
+   "rank": 5,
+   "label": "mcp.barker.money",
+   "payees": [
+    "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4"
+   ],
+   "hosts": 1,
+   "incomeUsd": 10838.19,
+   "share": 0.0154
+  },
+  {
+   "rank": 6,
+   "label": "api.slamai.dev",
+   "payees": [
+    "0xd85096faec1ac03075667b4c1a1661f5623bf111"
+   ],
+   "hosts": 2,
+   "incomeUsd": 9050.8,
+   "share": 0.0128
+  },
+  {
+   "rank": 7,
+   "label": "api.gondola-ai.com",
+   "payees": [
+    "0x8180a3cb090815d50de7d786fa98f4a908e70cd0"
+   ],
+   "hosts": 1,
+   "incomeUsd": 8133.25,
+   "share": 0.0115
+  },
+  {
+   "rank": 8,
+   "label": "www.api-xpay.com",
+   "payees": [
+    "0x589a2314a2e05f45e40c4823da3ba58d421db3d8"
+   ],
+   "hosts": 1,
+   "incomeUsd": 3168.94,
+   "share": 0.0045
+  },
+  {
+   "rank": 9,
+   "label": "x402.clashofcoins.com",
+   "payees": [
+    "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d"
+   ],
+   "hosts": 1,
+   "incomeUsd": 2240.64,
+   "share": 0.0032
+  },
+  {
+   "rank": 10,
+   "label": "cheaptokens.ai",
+   "payees": [
+    "0x213c8d7434e2ae7aa1c392767c5120778d413215"
+   ],
+   "hosts": 1,
+   "incomeUsd": 1074.37,
+   "share": 0.0015
+  }
+ ],
+ "hostFleets": [
+  {
+   "rank": 1,
+   "label": "x402tookit.com",
+   "payees": [
+    "0xb531320805c5bed1d46aeadcf4f008fdf172dbda",
+    "dupiupxtuox38dcgoxuker5maydczmahjrbq66qeem8s"
+   ],
+   "hosts": 132,
+   "incomeUsd": 2.7,
+   "share": 0
+  },
+  {
+   "rank": 2,
+   "label": "halowerk.com",
+   "payees": [
+    "0x2880edfff13100677bf97a3cbdf3bc34771c4e5e",
+    "6pxwvpgqdumsx33gp8jivcanpuhzzippyg784mnj7q1z"
+   ],
+   "hosts": 126,
+   "incomeUsd": 4.84,
+   "share": 0
+  },
+  {
+   "rank": 3,
+   "label": "kopachelli.workers.dev",
+   "payees": [
+    "0xceb6cf6bf564c9b924d8ee0734d9a2ae96b7915f"
+   ],
+   "hosts": 124,
+   "incomeUsd": 1.65,
+   "share": 0
+  },
+  {
+   "rank": 4,
+   "label": "lonestaroracle.xyz",
+   "payees": [
+    "0x52ab53912d37759b2ad364f22dd06b16714b6c06",
+    "0xef2a4b6756895aaf1374640dcfcd4947959442ab",
+    "3nmevj5m9uq2hstfsvsn3tjmhrjqnmkr1ajzyujbrsgw"
+   ],
+   "hosts": 73,
+   "incomeUsd": 5.57,
+   "share": 0
+  },
+  {
+   "rank": 5,
+   "label": "openverbs.com",
+   "payees": [
+    "0xb3f4de103f34b99f0da19b4f16d6b53a14c2194a"
+   ],
+   "hosts": 70,
+   "incomeUsd": 2.03,
+   "share": 0
+  }
+ ],
+ "source": {
+  "sweep": {
+   "path": "/work/.wt/ops-run/docs/state/host-sweep-2026-12-20.json",
+   "at": "2026-12-20T01:40:53.473Z",
+   "rows": 6081,
+   "sha256": "c3d2ab7b80496e22308652161643b1a1d9ec21ffb1c29d0c58aa7b7b14344218"
+  },
+  "volume": {
+   "path": "/work/.wt/ops-run/docs/state/market-snapshots/2026-12-20-3133a18b48c1f914.json.gz",
+   "at": "2026-12-20",
+   "rows": 6081,
+   "sha256": "3133a18b48c1f914697a5d22432d04293346913899d526dd168260682a853c7f"
+  }
+ },
+ "generatedBy": "scripts/gen-payee-clusters.mjs"
+}

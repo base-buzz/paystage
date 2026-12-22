@@ -125,7 +125,7 @@ interface GoTrueSessionPayload {
   user?: { id?: unknown; email?: unknown } | null;
 }
 
-async function sessionFromPayload(payload: unknown, salt: string | null): Promise<Session | null> {
+export async function sessionFromPayload(payload: unknown, salt: string | null): Promise<Session | null> {
   if (!payload || typeof payload !== "object") return null;
   const body = payload as GoTrueSessionPayload;
   if (typeof body.access_token !== "string" || body.access_token.length === 0) return null;

@@ -165,6 +165,161 @@ export function directoryPayload(snapshot: DirectorySnapshot = DIRECTORY): Direc
   return snapshot;
 }
 
+/**
+ * The free HTTP search over `/directory.json` (#1268).
+ *
+ * The row exists because x402scan charges $0.01 for `resources/search`: a paywall on the
+ * discovery step. `/directory.json` stays a 200 with no payment challenge, and these query
+ * parameters filter it in place:
+ *
+ *   ?q=<text>        every whitespace-separated term appears (case-insensitive) across host,
+ *                    resource path, category id and label, method, chain, payTo and source
+ *   ?host=<text>     host substring
+ *   ?category=<id>   category id or label (case-insensitive)
+ *   ?method=GET|POST
+ *   ?minPrice=<usd>  inclusive floor
+ *   ?maxPrice=<usd>  inclusive ceiling
+ *
+ * Filters combine with AND. Rows keep the snapshot's price-ascending order. The matched
+ * payload keeps the snapshot envelope and recomputes the row-facing counts; `censusRows` and
+ * `notAnswered` still describe the source census, and `search` names the filter and totals.
+ */
+export interface DirectoryQuery {
+  q?: string;
+  host?: string;
+  category?: string;
+  method?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+export interface DirectorySearchSummary {
+  q: string | null;
+  host: string | null;
+  category: string | null;
+  method: string | null;
+  minPrice: number | null;
+  maxPrice: number | null;
+  matched: number;
+  total: number;
+}
+
+export interface DirectorySearchSnapshot extends DirectorySnapshot {
+  search: DirectorySearchSummary;
+}
+
+function cleanParam(value: string | null): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+function priceParam(value: string | null): number | undefined {
+  const trimmed = cleanParam(value);
+  if (trimmed === undefined) return undefined;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
+
+export function parseDirectoryQuery(params: URLSearchParams): DirectoryQuery {
+  const query: DirectoryQuery = {};
+  const q = cleanParam(params.get("q"));
+  const host = cleanParam(params.get("host"));
+  const category = cleanParam(params.get("category"));
+  const method = cleanParam(params.get("method"));
+  const minPrice = priceParam(params.get("minPrice"));
+  const maxPrice = priceParam(params.get("maxPrice"));
+  if (q !== undefined) query.q = q;
+  if (host !== undefined) query.host = host;
+  if (category !== undefined) query.category = category;
+  if (method !== undefined) query.method = method;
+  if (minPrice !== undefined) query.minPrice = minPrice;
+  if (maxPrice !== undefined) query.maxPrice = maxPrice;
+  return query;
+}
+
+export function hasDirectoryQuery(query: DirectoryQuery): boolean {
+  return Object.values(query).some((value) => value !== undefined);
+}
+
+function searchableText(snapshot: DirectorySnapshot, row: DirectoryRow): string {
+  return [
+    row.host,
+    row.resource,
+    row.category,
+    categoryLabel(snapshot, row.category),
+    row.method,
+    row.chain,
+    ...row.chains,
+    row.payTo,
+    row.verifiedSource,
+    row.priceUsd.toFixed(4),
+    row.x402scan?.recipient ?? "",
+    row.x402scan?.url ?? "",
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
+function matchesQuery(snapshot: DirectorySnapshot, row: DirectoryRow, query: DirectoryQuery): boolean {
+  if (query.q !== undefined) {
+    const terms = query.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const text = searchableText(snapshot, row);
+    if (!terms.every((term) => text.includes(term))) return false;
+  }
+  if (query.host !== undefined && !row.host.toLowerCase().includes(query.host.toLowerCase())) return false;
+  if (query.category !== undefined) {
+    const wanted = query.category.toLowerCase();
+    const label = categoryLabel(snapshot, row.category).toLowerCase();
+    if (row.category.toLowerCase() !== wanted && label !== wanted) return false;
+  }
+  if (query.method !== undefined && row.method.toUpperCase() !== query.method.toUpperCase()) return false;
+  if (query.minPrice !== undefined && row.priceUsd < query.minPrice) return false;
+  if (query.maxPrice !== undefined && row.priceUsd > query.maxPrice) return false;
+  return true;
+}
+
+/**
+ * Filter the directory for `/directory.json`. No filters returns the snapshot unchanged; any
+ * recognised filter returns the same envelope with only the matching rows and matching counts.
+ */
+export function directorySearchPayload(
+  snapshot: DirectorySnapshot = DIRECTORY,
+  params: URLSearchParams = new URLSearchParams(),
+): DirectorySnapshot | DirectorySearchSnapshot {
+  const query = parseDirectoryQuery(params);
+  if (!hasDirectoryQuery(query)) return snapshot;
+
+  const rows = snapshot.rows.filter((row) => matchesQuery(snapshot, row, query));
+  const byCategory: Record<string, number> = Object.fromEntries(snapshot.taxonomy.map((entry) => [entry.id, 0]));
+  for (const row of rows) byCategory[row.category] = (byCategory[row.category] ?? 0) + 1;
+  const withDemand = rows.filter((row) => row.x402scan !== null).length;
+  const taxonomy = snapshot.taxonomy.map((entry) => ({ ...entry, count: byCategory[entry.id] ?? 0 }));
+
+  return {
+    ...snapshot,
+    taxonomy,
+    counts: {
+      ...snapshot.counts,
+      resources: rows.length,
+      hosts: new Set(rows.map((row) => row.host)).size,
+      byCategory,
+      withDemand,
+      withoutDemand: rows.length - withDemand,
+    },
+    rows,
+    search: {
+      q: query.q ?? null,
+      host: query.host ?? null,
+      category: query.category ?? null,
+      method: query.method ?? null,
+      minPrice: query.minPrice ?? null,
+      maxPrice: query.maxPrice ?? null,
+      matched: rows.length,
+      total: snapshot.rows.length,
+    },
+  };
+}
+
 export function categoryLabel(snapshot: DirectorySnapshot, id: string): string {
   return snapshot.taxonomy.find((entry) => entry.id === id)?.label ?? id;
 }

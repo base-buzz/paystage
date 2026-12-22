@@ -34,6 +34,7 @@ import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
+import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { PAYEE_SPLIT } from "@/lib/market-payee-split";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import { DIRECTORY } from "@/lib/directory";
@@ -50,6 +51,7 @@ import { ROUTE_LEADERBOARD } from "@/lib/route-leaderboard";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
+import { PAYEE_MAP_COVERAGE } from "@/lib/payee-coverage";
 import { latestShape, thresholdCount } from "@/lib/market-shape";
 import { DEMAND_GAPS } from "@/lib/demand-gaps";
 import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
@@ -60,6 +62,7 @@ import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
 import { OPERATOR_LABELS } from "@/lib/operator-labels";
+import { X402_LIST } from "@/lib/x402-list";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -517,6 +520,18 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => PAYEE_MARKET.payees.length,
   },
   {
+    id: "payee-clusters.sellers",
+    surface: "market payees — income by payee cluster",
+    module: "payee-clusters.ts",
+    value: 2813,
+    population: "seller clusters (connected components of co-occurring payees) over the 4,752 hosts with a receivable payee in the 2026-12-20 host sweep joined to the 2026-12-20 observatory capture",
+    captureDate: "2026-12-20",
+    exclusions: "3 hosts naming a non-receivable address (the zero address or the burn sentinel) are excluded whole, and 1,326 hosts with no payable address are not clusters",
+    artefact: "apps/console/src/lib/payee-clusters.generated.json",
+    derivation: "population.clusters recorded by the derivation and re-derived by its own guard",
+    derive: () => PAYEE_CLUSTERS.population.clusters,
+  },
+  {
     id: "market-payee-split.outside-paid",
     surface: "market payees — outside-cohort Base-EVM payees with a Base-USDC receipt",
     module: "market-payee-split.ts",
@@ -946,6 +961,30 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => x402statsConcentration.weekly.at(-1)?.organicSellers ?? Number.NaN,
   },
   {
+    id: "payee-page.addressable-challenges",
+    surface: "payee page — addressable challenge denominator",
+    module: "payee-page.ts",
+    value: 4172,
+    population: "402-answering host listings whose challenge names a payee after the 2026-12-13 redirect re-probe",
+    captureDate: "2026-12-06",
+    exclusions: "the 27 still 402 without a payee and 51 no longer serving a 402 are excluded; the 50 recovered are added from the re-probe record",
+    artefact: "docs/state/host-sweep-2026-12-06.json",
+    derivation: "PAYEE_MAP_COVERAGE.withPayee + PAYEE_MAP_COVERAGE.recoverable",
+    derive: () => PAYEE_MAP_COVERAGE.withPayee + PAYEE_MAP_COVERAGE.recoverable,
+  },
+  {
+    id: "payee-page.raw-payee-records",
+    surface: "payee page — raw payee records in the host sweep",
+    module: "payee-page.ts",
+    value: 2361,
+    population: "distinct raw payTo strings on the host listings with a payee in the 2026-12-06 sweep",
+    captureDate: "2026-12-06",
+    exclusions: "8 case-only duplicates and the zero address are excluded from the 2,350 case-normalised non-zero payees; the raw count keeps them because the row cites it",
+    artefact: "docs/state/host-sweep-2026-12-06.json",
+    derivation: "PAYEE_MAP_COVERAGE.payeeRecordsRaw",
+    derive: () => PAYEE_MAP_COVERAGE.payeeRecordsRaw,
+  },
+  {
     id: "market-counts.host-listings",
     surface: "the four market counts — host listings",
     module: "payee-figures.ts",
@@ -1337,6 +1376,128 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/operator-labels.generated.json",
     derivation: "OPERATOR_LABELS.clusters[payee].sets.manifests1218.total",
     derive: () => OPERATOR_LABELS.clusters.find((cluster) => cluster.payee === "0xc22f9CAEBAc37fE72D5142f35f21f6696Ea9Ef69")!.sets.manifests1218.total,
+  },
+  // #1691: the pricing page's x402-list.com agreement/grade/traction audit. The whole block is one
+  // generated snapshot (x402-list.generated.json); these are its headline counts and shares.
+  {
+    id: "x402-list.services",
+    surface: "pricing / x402-list audit — 1,854 listed services",
+    module: "x402-list.ts",
+    value: 1854,
+    population: "services in the 2026-12-19 x402-list.com directory capture",
+    captureDate: "2026-12-19",
+    exclusions: "none — the captured directory is the whole published set; it is x402-list.com's listing, not a PayStage liveness claim",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.counts.services",
+    derive: () => X402_LIST.counts.services,
+  },
+  {
+    id: "x402-list.payment-ready",
+    surface: "pricing / x402-list audit — 1,763 marked payment_ready",
+    module: "x402-list.ts",
+    value: 1763,
+    population: "the 1,854 listed services, as x402-list.com's own payment_ready field",
+    captureDate: "2026-12-19",
+    exclusions: "x402-list.com's field is third-party and includes body-only v1 services; it is not a PayStage verdict",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.counts.paymentReady",
+    derive: () => X402_LIST.counts.paymentReady,
+  },
+  {
+    id: "x402-list.verified",
+    surface: "pricing / x402-list audit — 18 paid-call verified",
+    module: "x402-list.ts",
+    value: 18,
+    population: "the 1,854 listed services with x402-list.com's paid-call verified badge",
+    captureDate: "2026-12-19",
+    exclusions: "none in the count; the badge is x402-list.com's own field and is named as such on the page",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.counts.verified",
+    derive: () => X402_LIST.counts.verified,
+  },
+  {
+    id: "x402-list.import-share",
+    surface: "pricing / x402-list audit — 20.3% imports",
+    module: "x402-list.ts",
+    value: 20.3,
+    population: "the 1,854 listed services whose listedSources starts with imported:",
+    captureDate: "2026-12-19",
+    exclusions: "submitted listings are not imports; the split is x402-list.com's listedSources field",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.counts.importSharePct",
+    derive: () => X402_LIST.counts.importSharePct ?? 0,
+  },
+  {
+    id: "x402-list.agreement-overlap",
+    surface: "pricing / x402-list audit — 1,169-service 402 overlap",
+    module: "x402-list.ts",
+    value: 1169,
+    population: "x402-list.com services that are in our census and 402-ready, the shared 402 denominator",
+    captureDate: "2026-12-19",
+    exclusions: "services outside the census or not 402-ready at the census date are in other buckets, stated on the page",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.overlap",
+    derive: () => X402_LIST.agreement?.overlap ?? 0,
+  },
+  {
+    id: "x402-list.agreement-share",
+    surface: "pricing / x402-list audit — 99.0% payment_ready on the 402 overlap",
+    module: "x402-list.ts",
+    value: 99,
+    population: "the 1,169-service 402 overlap between x402-list.com and our census",
+    captureDate: "2026-12-19",
+    exclusions: "none in the share; the 12 disagreeing and 487 never-checked services are counted beside it",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.agreeSharePct",
+    derive: () => X402_LIST.agreement?.agreeSharePct ?? 0,
+  },
+  {
+    id: "x402-list.agreement-never-checked",
+    surface: "pricing / x402-list audit — 487 on never-checked hosts",
+    module: "x402-list.ts",
+    value: 487,
+    population: "x402-list.com payment_ready services whose census host was never 402-checked",
+    captureDate: "2026-12-19",
+    exclusions: "these are unknown, not disagreed: a null census check is kept out of the agree and disagree buckets",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.buckets.nullCheckedReady",
+    derive: () => X402_LIST.agreement?.buckets?.nullCheckedReady ?? 0,
+  },
+  {
+    id: "x402-list.agreement-disagree",
+    surface: "pricing / x402-list audit — 52 disagree",
+    module: "x402-list.ts",
+    value: 52,
+    population: "x402-list.com payment_ready services our census reads as not 402-ready",
+    captureDate: "2026-12-19",
+    exclusions: "none in the count; the census check is the second observation, not independent verification",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.buckets.not402Ready",
+    derive: () => X402_LIST.agreement?.buckets?.not402Ready ?? 0,
+  },
+  {
+    id: "x402-list.price-exact",
+    surface: "pricing / x402-list audit — prices 18/20 exact",
+    module: "x402-list.ts",
+    value: 18,
+    population: "20 payment_ready grade-A x402-list.com services price-probed on 2026-12-19",
+    captureDate: "2026-12-19",
+    exclusions: "none excluded from the 20-service sample; one was higher at probe and one is unparsed — both are named on the page and not called exact",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.priceAgreement.exact",
+    derive: () => X402_LIST.agreement?.priceAgreement?.exact ?? 0,
+  },
+  {
+    id: "x402-list.grade-a-share",
+    surface: "pricing / x402-list audit — 97.8% grade A, 48 with a failed check",
+    module: "x402-list.ts",
+    value: 1809,
+    population: "1,849 graded services in the 2026-12-19 x402-list.com compliance capture",
+    captureDate: "2026-12-19",
+    exclusions: "5 services are ungraded and 48 grade-A services carry a failed check; the page labels A as an envelope-shape check, not a quality grade",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.assessments.gradeA",
+    derive: () => X402_LIST.agreement?.assessments?.gradeA ?? 0,
   },
 ];
 

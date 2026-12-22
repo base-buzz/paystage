@@ -1,22 +1,25 @@
 /**
- * The two host-listing rankings that sit beside the payee catalogue (#907).
+ * The rankings that sit beside the payee catalogue (#907, #1791).
  *
  * The market tab used to publish one table, ranked by transfers, under a copy that called its rows "sellers". A reader could
  * therefore rank by one dimension and read the result as "biggest seller". This module supplies the other two dimensions —
- * transfers and payable income — from the committed observatory provider capture, and states the population, the window and
- * the capture date that every row is drawn from.
+ * transfers per host listing and income per payee cluster — and states the population, the window and the capture date.
  *
  * The rules it keeps:
  *
- *  - **A host listing is not a seller.** Every ranking here is one row per host, and the captions say so. The payee
- *    ranking beside them (the #906 catalogue) is one row per payee, ranked by its host listings.
+ *  - **A host listing is not a seller, and a repeated income is not a second income.** The transfers ranking is one row
+ *    per host listing. The income ranking is one row per payee cluster (R724's seller unit), drawn from the de-duplicated
+ *    2026-12-20 capture: `income7dUsd` is the payee's own 7-day USDC inflow repeated on every host that shares the payee
+ *    (R148, R726), so summing or ranking it per host counts one seller many times. The caption says the rows are clusters,
+ *    not host listings.
  *  - **Payable only.** The observatory excludes entries whose 402 challenge declares itself an example/template/demo/unpayable
  *    or whose `payTo` is the zero address. Those hosts are omitted from both rankings; the count is named, never hidden.
- *  - **No figure is retyped.** Counts come from `market-observatory.providers.json`; the published income total, the
- *    per-transfer ceiling and the flagged count come from `market-observatory.generated.json`.
+ *  - **No figure is retyped.** Counts come from `market-observatory.providers.json`; the income rows, the de-duplicated
+ *    total and its population come from `payee-clusters.generated.json`.
  */
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import PROVIDERS_JSON from "@/lib/market-observatory.providers.json";
+import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { formatCount } from "@/lib/payee-map";
 
 interface ProviderRow {
@@ -78,17 +81,18 @@ export const RANKING_POPULATION = {
   ).length,
 } as const;
 
-/** The published payable-only income and the ceiling it was screened with, read from the committed capture. */
-export const PAYABLE_INCOME = {
-  countedUsd: OBSERVATORY.income7dUsd.countedUsd,
-  countedTransfers: OBSERVATORY.income7dUsd.validity?.countedTransfers ?? null,
-  ceilingUsd: OBSERVATORY.income7dUsd.validity?.ceiling.valueUsd ?? null,
-  flaggedCount: OBSERVATORY.income7dUsd.validity?.flaggedCount ?? null,
-} as const;
-
 export interface HostRankingRow {
   rank: number;
   host: string;
+  value: number;
+}
+
+/** One payee cluster in the income ranking: a seller unit, never a single hostname. */
+export interface IncomeRankingRow {
+  rank: number;
+  label: string;
+  hosts: number;
+  payees: number;
   value: number;
 }
 
@@ -101,13 +105,21 @@ export function transferRanking(limit = 10): HostRankingRow[] {
     .map((row, index) => ({ rank: index + 1, host: row.host, value: row.transfers7d }));
 }
 
-/** The top host listings by income, payable population only. Income is the observatory's reported figure, not settled value. */
-export function incomeRanking(limit = 10): HostRankingRow[] {
-  return [...PAYABLE_PROVIDERS]
-    .filter((row) => row.income7dUsd > 0)
-    .sort((a, b) => b.income7dUsd - a.income7dUsd || a.host.localeCompare(b.host))
-    .slice(0, limit)
-    .map((row, index) => ({ rank: index + 1, host: row.host, value: row.income7dUsd }));
+/**
+ * The top payee clusters by de-duplicated income (#1791).
+ *
+ * One row per cluster (R724's seller unit), never one per hostname: the source field repeats the payee's income on
+ * every host sharing it (R726), so a host-level ranking would put one seller in several slots and a host-level sum
+ * would count it several times.
+ */
+export function incomeRanking(limit = 10): IncomeRankingRow[] {
+  return PAYEE_CLUSTERS.topClusters.slice(0, limit).map((row) => ({
+    rank: row.rank,
+    label: row.label,
+    hosts: row.hosts,
+    payees: row.payees.length,
+    value: row.incomeUsd,
+  }));
 }
 
 /** The caption under the transfers ranking: dimension, population, window and capture date. */
@@ -122,14 +134,20 @@ export function transfersRankingCaption(): string {
   );
 }
 
-/** The caption under the income ranking: payable-only population, total, ceiling and capture date. */
+/**
+ * The caption under the income ranking: the de-duplicated payee population, the total and the capture date.
+ *
+ * `PAYEE_CLUSTERS.income.totalUsd` is the exact figure ($705,049.51 on the 2026-12-20 capture). Copy prints it rounded
+ * to the dollar ($705,050) because the row it answers states the market total that way; no cents are retyped here.
+ */
 export function incomeRankingCaption(): string {
-  const ceiling = PAYABLE_INCOME.ceilingUsd === null ? "an unstated ceiling" : `$${PAYABLE_INCOME.ceilingUsd.toFixed(2)}`;
-  const flagged = PAYABLE_INCOME.flaggedCount === null ? "an unstated number of" : formatCount(PAYABLE_INCOME.flaggedCount);
   return (
-    `Population: ${formatCount(RANKING_POPULATION.payableProviders)} payable providers in the ${RANKING_CAPTURE_DATE} ` +
-    `observatory capture, after ${formatCount(RANKING_POPULATION.excludedProviders)} example/unpayable/zero-payTo entries left ` +
-    `the payable-only total of $${formatCount(PAYABLE_INCOME.countedUsd)}. ${flagged} hosts above the ${ceiling}-per-transfer ` +
-    `99th-percentile ceiling are flagged and kept visible. The row is a host listing, not a seller.`
+    `Population: ${formatCount(PAYEE_CLUSTERS.population.hostsWithReceivablePayee)} hosts with a receivable payee in the ` +
+    `${PAYEE_CLUSTERS.source.volume.at} observatory capture, across ${formatCount(PAYEE_CLUSTERS.population.volumeRows)} ` +
+    `providers and ${formatCount(PAYEE_CLUSTERS.population.payees)} payees. Income is de-duplicated per payee cluster: ` +
+    `${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters hold $${formatCount(Math.round(PAYEE_CLUSTERS.income.totalUsd))} ` +
+    `of 7-day income, and the top ${formatCount(PAYEE_CLUSTERS.topClusters.length)} hold ` +
+    `${(PAYEE_CLUSTERS.income.topTenShare * 100).toFixed(1)}%. The row is a payee cluster, not a host listing; ` +
+    `income7dUsd is the payee's own inflow repeated on every host that shares the payee (R726).`
   );
 }

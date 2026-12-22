@@ -78,7 +78,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/distribution", "/admin/packages", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/distribution", "/admin/packages", "/api/siwe", "/api/auth", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);

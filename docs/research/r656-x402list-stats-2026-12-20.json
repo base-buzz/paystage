@@ -1,0 +1,436 @@
+{
+ "at": "2026-12-20T00:40:32.511Z",
+ "url": "https://x402-list.com/api/v1/stats",
+ "data": {
+  "computed_at": "2026-12-20T00:39:30.275Z",
+  "total_services": 1854,
+  "total_endpoints": 16055,
+  "total_networks": 45,
+  "total_networks_note": "mainnet networks only; networks[] includes testnets flagged by is_mainnet",
+  "avg_uptime_24h": 92.1,
+  "avg_uptime_7d": 94.2,
+  "avg_uptime_method": "per-service mean of the latest daily uptime rollup",
+  "avg_response_time_ms": 397,
+  "checks_per_hour": 6871,
+  "pricing": {
+   "avg_price_usd": 5.8,
+   "min_price_usd": 0,
+   "max_price_usd": 10000,
+   "median_price_usd": 0.01
+  },
+  "networks": [
+   {
+    "abbreviation": "BSE",
+    "name": "Base",
+    "is_mainnet": true,
+    "service_count": 1790,
+    "avg_uptime": 92.3
+   },
+   {
+    "abbreviation": "SOL",
+    "name": "Solana",
+    "is_mainnet": true,
+    "service_count": 498,
+    "avg_uptime": 94.7
+   },
+   {
+    "abbreviation": "POL",
+    "name": "Polygon",
+    "is_mainnet": true,
+    "service_count": 213,
+    "avg_uptime": 94.8
+   },
+   {
+    "abbreviation": "ARB",
+    "name": "Arbitrum One",
+    "is_mainnet": true,
+    "service_count": 166,
+    "avg_uptime": 95.8
+   },
+   {
+    "abbreviation": "Arc",
+    "name": "Arc",
+    "is_mainnet": true,
+    "service_count": 87,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "AVX",
+    "name": "Avalanche",
+    "is_mainnet": true,
+    "service_count": 54,
+    "avg_uptime": 96.3
+   },
+   {
+    "abbreviation": "XRP Ledger",
+    "name": "XRP Ledger",
+    "is_mainnet": true,
+    "service_count": 35,
+    "avg_uptime": 97.1
+   },
+   {
+    "abbreviation": "Robinhood Chain",
+    "name": "Robinhood Chain",
+    "is_mainnet": true,
+    "service_count": 32,
+    "avg_uptime": 96.8
+   },
+   {
+    "abbreviation": "World Chain",
+    "name": "World Chain",
+    "is_mainnet": true,
+    "service_count": 31,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "OP Mainnet",
+    "name": "OP Mainnet",
+    "is_mainnet": true,
+    "service_count": 28,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "X Layer",
+    "name": "X Layer",
+    "is_mainnet": true,
+    "service_count": 25,
+    "avg_uptime": 88
+   },
+   {
+    "abbreviation": "BSP",
+    "name": "Base Sepolia",
+    "is_mainnet": false,
+    "service_count": 22,
+    "avg_uptime": 95.5
+   },
+   {
+    "abbreviation": "Monad",
+    "name": "Monad",
+    "is_mainnet": true,
+    "service_count": 22,
+    "avg_uptime": 95.5
+   },
+   {
+    "abbreviation": "Celo",
+    "name": "Celo",
+    "is_mainnet": true,
+    "service_count": 20,
+    "avg_uptime": 95
+   },
+   {
+    "abbreviation": "Algorand",
+    "name": "Algorand",
+    "is_mainnet": true,
+    "service_count": 19,
+    "avg_uptime": 96.3
+   },
+   {
+    "abbreviation": "Sei",
+    "name": "Sei",
+    "is_mainnet": true,
+    "service_count": 17,
+    "avg_uptime": 93.9
+   },
+   {
+    "abbreviation": "BNB Smart Chain",
+    "name": "BNB Smart Chain",
+    "is_mainnet": true,
+    "service_count": 16,
+    "avg_uptime": 93.8
+   },
+   {
+    "abbreviation": "Stellar",
+    "name": "Stellar",
+    "is_mainnet": true,
+    "service_count": 15,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Ethereum",
+    "name": "Ethereum",
+    "is_mainnet": true,
+    "service_count": 10,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "HyperEVM",
+    "name": "HyperEVM",
+    "is_mainnet": true,
+    "service_count": 7,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Incentiv",
+    "name": "Incentiv",
+    "is_mainnet": true,
+    "service_count": 6,
+    "avg_uptime": 83.3
+   },
+   {
+    "abbreviation": "Nano",
+    "name": "Nano",
+    "is_mainnet": true,
+    "service_count": 6,
+    "avg_uptime": 83.3
+   },
+   {
+    "abbreviation": "SKALE Base",
+    "name": "SKALE Base",
+    "is_mainnet": true,
+    "service_count": 5,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Sonic",
+    "name": "Sonic",
+    "is_mainnet": true,
+    "service_count": 4,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Unichain",
+    "name": "Unichain",
+    "is_mainnet": true,
+    "service_count": 4,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Stacks",
+    "name": "Stacks",
+    "is_mainnet": true,
+    "service_count": 3,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "ARCT",
+    "name": "Arc Network Testnet",
+    "is_mainnet": false,
+    "service_count": 2,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Hedera",
+    "name": "Hedera",
+    "is_mainnet": true,
+    "service_count": 2,
+    "avg_uptime": 50
+   },
+   {
+    "abbreviation": "Ink",
+    "name": "Ink",
+    "is_mainnet": true,
+    "service_count": 2,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Kadena",
+    "name": "Kadena",
+    "is_mainnet": true,
+    "service_count": 2,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "NEAR",
+    "name": "NEAR",
+    "is_mainnet": true,
+    "service_count": 2,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "AMOY",
+    "name": "Polygon Amoy",
+    "is_mainnet": false,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Bitcoin Lightning",
+    "name": "Bitcoin Lightning",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Concordium",
+    "name": "Concordium",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Injective EVM",
+    "name": "Injective EVM",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Kaia",
+    "name": "Kaia",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "MegaETH",
+    "name": "MegaETH",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "MultiversX",
+    "name": "MultiversX",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 98.9
+   },
+   {
+    "abbreviation": "Noble",
+    "name": "Noble",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "SOLD",
+    "name": "Solana Devnet",
+    "is_mainnet": false,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Starknet",
+    "name": "Starknet",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Sui",
+    "name": "Sui",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Sui Testnet",
+    "name": "Sui Testnet",
+    "is_mainnet": false,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Tron",
+    "name": "Tron",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Wanchain",
+    "name": "Wanchain",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "XLYT",
+    "name": "X Layer Testnet",
+    "is_mainnet": false,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "XRP Ledger Testnet",
+    "name": "XRP Ledger Testnet",
+    "is_mainnet": false,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "Xahau",
+    "name": "Xahau",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "bip122:470c8b8ae824c06575cfae0851282c49",
+    "name": "bip122:470c8b8ae824c06575cfae0851282c49",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "eip155:50",
+    "name": "eip155:50",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "hyperliquid",
+    "name": "hyperliquid",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   },
+   {
+    "abbreviation": "icp:1",
+    "name": "icp:1",
+    "is_mainnet": true,
+    "service_count": 1,
+    "avg_uptime": 100
+   }
+  ],
+  "traction": {
+   "unique_buyers_30d": 32772,
+   "volume_usd_30d": 398646.4035,
+   "settlement_count_30d": 7249801,
+   "measured_services": 1480,
+   "measured_networks": [
+    "BSE",
+    "SOL",
+    "eip155:42220"
+   ],
+   "measured_network_names": [
+    "Base",
+    "Solana",
+    "Celo"
+   ],
+   "coverage_of_measured_flow_pct": 16.7,
+   "measured_flow_freshness": {
+    "oldest_cursor_age_seconds": 569,
+    "stale_sync_groups": 0,
+    "total_sync_groups": 62,
+    "stale_facilitators": 0,
+    "total_facilitators": 47
+   },
+   "top_10_services_share_pct": 96.1,
+   "top_1_service_share_pct": 51.4,
+   "top_1_service_top_buyer_share_pct": 95.6,
+   "top_1_service_imported": true,
+   "as_of": "2026-12-19T23:44:54.276Z",
+   "data_as_of": "2026-12-19T23:31:01.983Z",
+   "data_stale": false,
+   "method": "net per address, self-payments excluded, commissions paid to listed addresses stay in: per transaction (network,tx_hash) each listed address counts max(0, received - forwarded to other listed addresses); do not sum per-service figures; measured_networks are network abbreviations, the per-service traction block uses CAIP-2 ids; coverage_of_measured_flow_pct is the listed dedup volume as a share of the flow measurable by our tracked settlers (the facilitator daily volume we measure, not the whole ecosystem); top_10_services_share_pct is the top 10 services' share of the same 30d dedup volume; both are precomputed hourly and null until the first refresh",
+   "caveat": "measured across listed services, a measured floor over 30d, not an ecosystem total; USDC via measured facilitators only"
+  },
+  "on_chain_measurement": {
+   "measured_since": "2025-05-09T00:00:00.000Z",
+   "all_networks_measured_since": "2026-07-01T00:00:00.000Z",
+   "note": "On-chain settlement is measured from a harvest floor and networks began on different dates; measured_since is the earliest measured network and all_networks_measured_since is the date from which every measured network contributes. Aggregates over windows starting before these dates are partial."
+  },
+  "verified_count": 19,
+  "payment_ready_count": 1762,
+  "listing_growth": {
+   "new_7d": 93,
+   "new_30d": 603
+  },
+  "facilitator_volume_usd_30d": 2096237.36,
+  "facilitator_volume_note": "Sum per facilitator, not deduplicated: aggregate settlement volume over 30 days across measured facilitators, a superset of the listed-services flow.",
+  "facilitator_volume_data_as_of": "2026-12-19T23:31:01.983Z",
+  "facilitator_volume_data_stale": false
+ }
+}

@@ -1,0 +1,1 @@
+{"v":1,"issuer":"paystage","issued_at":"2026-11-18T06:00:00.000Z","service":{"name":"@paystage/hosted","version":"test"},"verdict":{"decision":"do_not_pay","reasons":["amount 12.5 USDC exceeds max_amount 0.05 USDC"]},"signed":false,"alg":"ECDSA-P256-SHA256","key_id":"paystage-receipt-v1"}

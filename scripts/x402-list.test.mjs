@@ -9,6 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  AGREEMENT_SCHEMA,
   ASSESSMENT_EXCLUDED_FAMILIES,
   ASSESSMENT_FAMILIES,
   ASSESSMENT_NOTE,
@@ -18,14 +19,18 @@ import {
   RequestBudgetError,
   SourceUnreachableError,
   TotalChangedError,
+  TRACTION_SCHEMA,
   X402_LIST_ATTRIBUTION,
   buildX402ListSnapshot,
   censusFromInputs,
+  copyGuardProblems,
   deriveCensusDiff,
   deriveHosts,
   deriveSummaryFromSnapshot,
   diffOutsideCensus,
+  normalizeAgreement,
   normalizeService,
+  normalizeTraction,
   pageUrl,
   seriesLineFromSummary,
   walkX402List,
@@ -403,4 +408,158 @@ test("a snapshot closes its proof, re-derives its summary and diffs the outside-
     assert.deepEqual(nextDiff.added, ["c.example.com"]);
     assert.deepEqual(nextDiff.removed, []);
   });
+});
+
+test("the agreement audit derives its shares, price buckets and envelope grade from the dated input (#1691)", () => {
+  const agreementInput = {
+    schema: AGREEMENT_SCHEMA,
+    at: "2026-12-19",
+    measuredAt: "2026-12-19T05:50:00Z",
+    census: { at: "2026-12-15", hosts: 6530 },
+    buckets: { inCensus: 1722, our402Ready: 1157, our402NotReady: 12, nullCheckedReady: 487, not402Ready: 52, notInCensusReady: 69 },
+    assessments: { envelopeChecks: 14, grades: { A: 1809, B: 4, C: 36, unknown: 5 }, gradeAWithFailedCheck: 48 },
+    bodyOnlyV1: {
+      slug: "hibra-ai-swap",
+      paymentReady: true,
+      grade: "A",
+      passed: 13,
+      total: 14,
+      failedChecks: ["x402_version_current"],
+      liveStatus: 402,
+      paymentRequiredHeader: false,
+      x402Version: 1,
+    },
+    priceProbes: [
+      { slug: "a", listMinUsd: 0.01, probeUsd: 0.01 },
+      { slug: "b", listMinUsd: 0.001, probeUsd: 0.001229 },
+      { slug: "hibra-ai-swap", listMinUsd: 0.1, probeUsd: null },
+    ],
+  };
+  const agreement = normalizeAgreement(agreementInput, { at: "2026-12-19" });
+  assert.equal(agreement.overlap, 1169);
+  assert.equal(agreement.agreeSharePct, 99);
+  assert.equal(agreement.paymentReadyInBuckets, 1765);
+  assert.equal(agreement.remeasured, true);
+  assert.equal(agreement.priceAgreement.sampled, 3);
+  assert.equal(agreement.priceAgreement.exact, 1);
+  assert.equal(agreement.priceAgreement.higherAtProbe.length, 1);
+  assert.equal(agreement.priceAgreement.higherAtProbe[0].percentHigher, 22.9);
+  assert.equal(agreement.priceAgreement.unparsed.length, 1);
+  assert.equal(agreement.assessments.graded, 1849);
+  assert.equal(agreement.assessments.gradeASharePct, 97.8);
+  assert.equal(agreement.assessments.gradeAWithFailedCheck, 48);
+  assert.equal(agreement.bodyOnlyV1.paymentRequiredHeader, false);
+  assert.equal(agreement.bodyOnlyV1.x402Version, 1);
+  assert.equal(normalizeAgreement(agreementInput, { at: "2026-12-20" }).remeasured, false);
+});
+
+test("the summary carries import share, envelope grade and the agreement block from the generated snapshot", () => {
+  const rows = [
+    { ...rawService(1, { host: "a.example.com" }), source: "submitted" },
+    { ...rawService(2, { host: "b.example.com" }), source: "imported:bazaar" },
+  ];
+  const { fetchJson } = pagesOf(2, rows, 100);
+  return walkX402List({ fetchJson, budget: { used: 0, max: 10 }, perPage: 100, delayMs: 0 }).then((walk) => {
+    const census = censusFromInputs({
+      censusDoc: { schema: "paystage-census-hosts/v1", at: "2026-12-15", hosts: ["a.example.com"] },
+      hostSource: "data/x402-list/census-hosts-2026-12-15.json",
+    });
+    const snapshot = buildX402ListSnapshot({ at: "2026-12-15", fetchedAt: "2026-12-15T00:00:00.000Z", walk, census });
+    const summary = deriveSummaryFromSnapshot(snapshot, census, {
+      agreement: {
+        schema: AGREEMENT_SCHEMA,
+        at: "2026-12-15",
+        buckets: { inCensus: 1, our402Ready: 2, our402NotReady: 0, nullCheckedReady: 0, not402Ready: 0, notInCensusReady: 0 },
+        assessments: { envelopeChecks: 14, grades: { A: 2 }, gradeAWithFailedCheck: 0 },
+        bodyOnlyV1: { slug: "hibra-ai-swap", paymentReady: true, grade: "A", passed: 13, total: 14, failedChecks: ["x402_version_current"], liveStatus: 402, paymentRequiredHeader: false, x402Version: 1 },
+        priceProbes: [{ slug: "a", listMinUsd: 0.01, probeUsd: 0.01 }],
+      },
+    });
+    assert.equal(summary.counts.imported, 1);
+    assert.equal(summary.counts.importSharePct, 50);
+    assert.equal(summary.counts.listedSources["imported:bazaar"], 1);
+    assert.equal(summary.assessments.complianceGraded, 2);
+    assert.equal(summary.assessments.complianceGradeASharePct, 100);
+    assert.equal(summary.assessments.complianceGradeAWithFailedCheck, 0);
+    assert.equal(summary.assessments.complianceEnvelopeChecks, 14);
+    assert.equal(summary.agreement.overlap, 2);
+    assert.equal(summary.agreement.agreeSharePct, 100);
+    assert.equal(summary.agreement.priceAgreement.exact, 1);
+  });
+});
+
+test("the R656 traction reconciliation derives chain/host shares, top-service shares and the caveat from the dated input (#1691)", () => {
+  const tractionInput = {
+    schema: TRACTION_SCHEMA,
+    at: "2026-12-20",
+    measuredAt: "2026-12-20T00:40:32.508Z",
+    predicate: "facilitator-settled USDC only",
+    comparisonCaveat: "Never compare x402-list's traction with our Base-USDC settlement count without the chain and attribution caveat.",
+    perService: { services: 1854, measured: 1830, nonzero: 1250, sumUsd30d: 347584.44, txCount30d: 7005892 },
+    stats: {
+      volumeUsd30d: 398646.4035,
+      settlements30d: 7249801,
+      measuredServices: 1480,
+      uniqueBuyers30d: 32772,
+      top10SharePct: 96.1,
+      top1SharePct: 51.4,
+      top1TopBuyerSharePct: 95.6,
+      coverageOfMeasuredFlowPct: 16.7,
+    },
+    byNetworkClass: {
+      "Base-only": { services: 1243, usd30d: 121808.1, tx: 6620486 },
+      "Base+Solana": { services: 468, usd30d: 224916.84, tx: 331240 },
+      "Base+EVM": { services: 85, usd30d: 131.48, tx: 22068 },
+      "Solana-only": { services: 34, usd30d: 728.03, tx: 32098 },
+      none: { services: 24, usd30d: 0, tx: 0 },
+    },
+    hostClass: { our402: 252583.290413, neverChecked: 91382.841214, non402: 3532.478765, notInCensus: 85.825714 },
+    topServices: [
+      { role: "largest", slug: "laso-finance", usd30d: 205161.302, baseInflow30d: 24940.52, topBuyerShare: 0.9558788915527251, networks: ["Base", "Solana"] },
+      { role: "baseInflowOutlier", slug: "bitrefill", usd30d: 1839.563, baseInflow30d: 639216.28 },
+      { role: "baseAgreement", slug: "ax1-console", usd30d: 79683.471, censusScaledBase30d: 79253 },
+    ],
+    facilitator: { listVolumeUsd30d: 2096237.36, x402statsRawVolumeUsd30d: 2114080 },
+  };
+  const traction = normalizeTraction(tractionInput);
+  assert.equal(traction.perServiceShareOfDedupPct, 87.2);
+  assert.equal(traction.byNetworkClass["Base-only"].sharePct, 35);
+  assert.equal(traction.byNetworkClass["Base+Solana"].sharePct, 64.7);
+  assert.equal(traction.hostClass.our402.sharePct, 72.7);
+  assert.equal(traction.hostClass.neverChecked.sharePct, 26.3);
+  assert.equal(traction.hostClass.non402.sharePct, 1);
+  assert.equal(traction.topServices.largest.shareOfPerServicePct, 59);
+  assert.equal(traction.topServices.largest.baseShareOfListPct, 12.2);
+  assert.equal(traction.topServices.largest.topBuyerSharePct, 95.6);
+  assert.equal(traction.topServices.baseAgreement.agreementPct, 99.5);
+  assert.equal(traction.facilitator.gapPct, 0.8);
+  assert.equal(traction.stats.top1TopBuyerSharePct, 95.6);
+  assert.match(traction.comparisonCaveat, /chain and attribution caveat/);
+  // Host classes that do not sum to the per-service total are refused, not rounded away.
+  assert.throws(
+    () => normalizeTraction({ ...tractionInput, hostClass: { our402: 1, neverChecked: 1, non402: 1, notInCensus: 1 } }),
+    /host classes sum/,
+  );
+});
+
+test("the copy guard refuses positive independent verification, confirms, 1,811 measured and typed audit numbers", () => {
+  assert.deepEqual(copyGuardProblems("a second observation, not independent verification", "ok"), []);
+  for (const bad of [
+    "x402-list confirms our census",
+    "independent verification of the list",
+    "1,811 measured services",
+    "20.3% of listings",
+    "1,157 of 1,169 agree",
+    "97.8% of graded",
+    "prices 18 of 20 exact",
+    "$347,584 per-service sum",
+    "35.0% Base-only",
+    "72.7% on our 402 hosts",
+    "$205,161 from laso",
+    "$639,216 Base inflow",
+    "$2,114,080 raw",
+    "compared like-for-like with our Base-USDC count",
+  ]) {
+    assert.ok(copyGuardProblems(bad, "bad").length > 0, `expected a failure for ${JSON.stringify(bad)}`);
+  }
 });

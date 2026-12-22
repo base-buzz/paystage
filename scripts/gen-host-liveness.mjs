@@ -5,8 +5,10 @@
  *   node scripts/gen-host-liveness.mjs            # read the newest data/host-liveness/<date>.json and write the view
  *   node scripts/gen-host-liveness.mjs --check    # offline: fail when the committed view disagrees with the snapshot
  *
- * The classifier lives in scripts/lib/host-state.mjs; this script only reads the snapshot, classifies every
- * host, sorts the rows and writes apps/console/src/lib/host-liveness.generated.json.
+ * The classifier lives in scripts/lib/host-state.mjs; this script reads the snapshot, reads the recorded
+ * census handler probe (#1720, docs/state/r657-handler-live-2026-12-19.json), classifies every host,
+ * annotates the handler sub-state on live rows, sorts the rows and writes
+ * apps/console/src/lib/host-liveness.generated.json.
  * Exit 0 written/in step · 1 drift · 2 an input is unreadable.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -32,6 +34,9 @@ function newestSnapshot() {
 }
 
 const SNAPSHOT = resolve(flag("--snapshot") ?? newestSnapshot() ?? join(dir, "2026-12-16.json"));
+const HANDLER_PROBE = resolve(
+  flag("--handler-probe") ?? join(ROOT, "docs/state/r657-handler-live-2026-12-19.json"),
+);
 const OUT = resolve(flag("--out") ?? join(ROOT, "apps/console/src/lib/host-liveness.generated.json"));
 
 const fail = (code, message) => {
@@ -46,9 +51,16 @@ try {
 } catch (error) {
   fail(2, `cannot parse ${SNAPSHOT}: ${error instanceof Error ? error.message : String(error)}`);
 }
+if (!existsSync(HANDLER_PROBE)) fail(2, `no recorded handler probe at ${HANDLER_PROBE}`);
+let handlerProbe;
+try {
+  handlerProbe = JSON.parse(readFileSync(HANDLER_PROBE, "utf8"));
+} catch (error) {
+  fail(2, `cannot parse ${HANDLER_PROBE}: ${error instanceof Error ? error.message : String(error)}`);
+}
 let view;
 try {
-  view = buildHostLiveness(snapshot);
+  view = buildHostLiveness(snapshot, handlerProbe);
 } catch (error) {
   fail(2, error instanceof Error ? error.message : String(error));
 }

@@ -41,6 +41,16 @@ export const SIGN_IN_ERRORS: Record<string, string> = {
   "invalid-session": "The sign-in service answered without a session. Nothing was signed in.",
   "not-authorised": "The sign-in service refused that link. Request a new one.",
   "sign-in-required": "Sign in to issue a pass.",
+  "invalid-provider": "That sign-in provider is not supported. Choose Google, Apple or GitHub.",
+  "oauth-not-configured":
+    "Social sign-in is not configured on this deployment yet (Supabase Auth is missing, or SIWE_SESSION_SECRET is unset). The email link and wallet sign-in still work.",
+  "provider-not-configured":
+    "That provider has no credentials on this deployment yet. Use another sign-in method for now.",
+  "oauth-denied": "The provider did not approve the sign-in. Nothing was signed in.",
+  "oauth-state-invalid": "That sign-in request expired or did not start here. Start again.",
+  "oauth-code-missing": "The provider returned without a sign-in code. Start again.",
+  "oauth-exchange-failed": "The sign-in service refused that code. Start again.",
+  "oauth-identity-missing": "The provider answered without an identity record. Nothing was signed in.",
 };
 
 export function messageForSignInReason(reason: string): string {

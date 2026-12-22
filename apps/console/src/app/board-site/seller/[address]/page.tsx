@@ -29,6 +29,7 @@ import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refun
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { readHostRouteCount, routesForHostHref } from "@/lib/route-index";
 import {
   classifySharedPayeeAmount,
   formatAttributionCount,
@@ -113,6 +114,8 @@ export default async function SellerPage({ params }: PageProps) {
   const { sellers } = sellersFromDirectory();
   const shared = sharedPayeeFor(clean);
   const seller = shared ? null : sellers.find((entry) => entry.payees.includes(clean)) ?? null;
+  // #1291: how many routes the tools atlas holds for this host, and the link to its published route list.
+  const publishedRoutes = seller ? await readHostRouteCount(seller.host) : null;
   const fleet = shared ? null : fleetForPayee(clean);
   const settlements = read.ok ? read.settlements.filter((settlement) => settlement.payee === clean) : [];
   const now = read.ok ? read.board.now : Date.now();
@@ -234,6 +237,22 @@ export default async function SellerPage({ params }: PageProps) {
           )}
         </p>
       </header>
+
+      {seller ? (
+        <p className="bs-callout" data-route-index-link={seller.host}>
+          <strong>
+            {publishedRoutes && publishedRoutes.state === "ok" && publishedRoutes.count !== null
+              ? publishedRoutes.count.toLocaleString("en-US")
+              : "—"}
+          </strong>{" "}
+          published route{publishedRoutes?.count === 1 ? "" : "s"} in the tools atlas ·{" "}
+          <Link href={routesForHostHref(seller.host)}>browse every published route</Link>{" "}
+          <span className="muted">
+            — a published route is not a live route and not a settled payment
+          </span>
+        </p>
+      ) : null}
+
 
       {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
 

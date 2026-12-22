@@ -14,6 +14,7 @@ import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
+import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
@@ -181,6 +182,9 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           )}
         </span>
       </div>
+      <p className="board-note" data-discovery-index-scale>
+        {discoveryIndexScaleSentence(marketCounts().total)}
+      </p>
       <p className="board-note">
         <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
@@ -209,8 +213,8 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
                 Wallets 7d
               </th>
-              <th scope="col" data-figure="board.income7d" title="The observatory's source-reported, chain-undocumented 7-day income count, not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
-                Income 7d
+              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+                Payee&apos;s income 7d
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks

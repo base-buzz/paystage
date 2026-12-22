@@ -53,7 +53,7 @@ export async function POST(
     return NextResponse.json({ ok: false, error: "reason_required", detail: "a restore reason is required" }, { status: 400, headers: HEADERS });
   }
 
-  const restored = await restoreTakedown(id, auth.address, reason);
+  const restored = await restoreTakedown(id, auth.address ?? (auth.identity ? `${auth.identity.provider}:${auth.identity.subject}` : "oauth"), reason);
   if (!restored.ok) {
     const status =
       restored.reason === "invalid_id" || restored.reason === "invalid_reason"

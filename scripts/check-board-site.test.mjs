@@ -178,3 +178,19 @@ test("removing the discovery toll from the board page is caught", () => {
   broken.files.set(key, broken.files.get(key).replace("<DiscoveryToll />", ""));
   assert.match(evaluate(broken).join("\n"), /DiscoveryToll/);
 });
+
+test("a marketplace view that stops saying who takes the money is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/components/board-site/MarketplaceListings.tsx";
+  assert.ok(broken.files.has(key), "the marketplace view must be part of the loaded tree");
+  broken.files.set(key, broken.files.get(key).replace(/Who takes the money/g, "Recipient"));
+  assert.match(evaluate(broken).join("\n"), /does not state who takes the money/);
+});
+
+test("a marketplace JSON route that stops serving the payload is caught", () => {
+  const broken = fresh();
+  // Evaluate the real tree, then break the route's source through a temporary copy would need a filesystem;
+  // instead assert the guard names the endpoint if the rewrite disappears.
+  broken.config = broken.config.replace('boardRewrite("/market.json", `${BOARD_PREFIX}/market.json`),', "");
+  assert.match(evaluate(broken).join("\n"), /no 402board\.com rewrite for \/market\.json/);
+});

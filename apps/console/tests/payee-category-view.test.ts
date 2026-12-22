@@ -94,6 +94,39 @@ describe("payee category page view", () => {
     expect(view.kind).toBe("empty");
   });
 
+  it("sends a Solana address case-preserved, not lower-cased", async () => {
+    const SOLANA = "13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6";
+    let called = "";
+    const view = await loadWalletView(SOLANA, {
+      apiBase: "https://example.invalid",
+      fetchImpl: (async (input: RequestInfo | URL) => {
+        called = String(input);
+        return new Response(JSON.stringify({ ...emptyDocument, address: SOLANA }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }) as unknown as typeof fetch,
+    });
+    expect(called).toBe(`https://example.invalid/wallets/${SOLANA}`);
+    expect(view.kind).toBe("empty");
+  });
+
+  it("accepts a Stellar G… address as a served address", async () => {
+    const STELLAR = "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY";
+    let called = "";
+    await loadWalletView(STELLAR, {
+      apiBase: "https://example.invalid",
+      fetchImpl: (async (input: RequestInfo | URL) => {
+        called = String(input);
+        return new Response(JSON.stringify({ ...emptyDocument, address: STELLAR }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }) as unknown as typeof fetch,
+    });
+    expect(called).toBe(`https://example.invalid/wallets/${STELLAR}`);
+  });
+
   it("rejects a non-EVM address without fetching", async () => {
     let called = false;
     const view = await loadWalletView("not-an-address", {

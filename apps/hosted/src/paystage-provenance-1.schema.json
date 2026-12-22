@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paystage.xyz/specs/paystage-provenance-1.schema.json",
+  "title": "paystage.provenance",
+  "description": "PayStage's own extension naming the dataset a derived x402 answer came from. Not an x402 standard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "datasetVersion", "asOf", "snapshotId"],
+  "properties": {
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The upstream source the answer derives from: a URL, a repo-relative artefact path, or a stable dataset name."
+    },
+    "datasetVersion": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The version or schema of the dataset/snapshot the answer was derived from, e.g. intel402-seller-snapshot/v2."
+    },
+    "asOf": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2}))?$",
+      "description": "The date or ISO-8601 timestamp the data is as of (the snapshot's own date, never the request time)."
+    },
+    "snapshotId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*@\\d{4}-\\d{2}-\\d{2}#sha256:[0-9a-f]{64}$",
+      "description": "Content-addressed snapshot id in the #669 pattern: <slug>@<YYYY-MM-DD>#sha256:<64 hex>."
+    }
+  }
+}

@@ -6,15 +6,15 @@
   "author": {
     "name": "PayStage"
   },
-  "homepage": "https://paystage.xyz",
-  "repository": "https://github.com/base-buzz/paystage",
+  "homepage": "https://paystage.xyz?channel=claude-plugin",
+  "repository": "https://github.com/base-buzz/paystage?channel=github",
   "license": "MIT",
   "keywords": ["mcp", "x402", "payments", "security", "base", "agent-safety"],
-  "privacyPolicyUrl": "https://paystage.xyz/privacy",
+  "privacyPolicyUrl": "https://paystage.xyz/privacy?channel=claude-plugin",
   "mcpServers": {
     "paystage": {
       "type": "http",
-      "url": "https://api.paystage.xyz/mcp"
+      "url": "https://api.paystage.xyz/mcp?channel=claude-plugin"
     }
   }
 }

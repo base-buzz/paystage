@@ -33,7 +33,8 @@ export function SiweStub({ enabled }: { enabled: boolean }) {
           SIWE
         </h2>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          SIWE deeper mode — coming soon (read-only wallet scan).
+          SIWE deeper mode is off on this deployment (set NEXT_PUBLIC_SIWE_ENABLED=1). The read-only wallet scan needs a
+          signed session.
         </p>
       </section>
     );

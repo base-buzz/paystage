@@ -4,9 +4,9 @@
   "title": "PayStage Auth Watch",
   "description": "Read-only MCP tools to list and flag outstanding ERC-20, Permit2, and EIP-3009 auths",
   "version": "0.2.2",
-  "websiteUrl": "https://paystage.xyz",
+  "websiteUrl": "https://paystage.xyz?channel=mcp-registry",
   "repository": {
-    "url": "https://github.com/base-buzz/paystage",
+    "url": "https://github.com/base-buzz/paystage?channel=github",
     "source": "github",
     "subfolder": "packages/auth-watch"
   },

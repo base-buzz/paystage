@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "node ./hooks/payment-guard.mjs",
+        "timeout": 30,
+        "matcher": "Shell|MCP:.*"
+      }
+    ]
+  }
+}

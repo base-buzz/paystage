@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { WrappedValue } from "@/components/WrappedValue";
-import { formatPriceMicros, networkLabel } from "@/lib/hosted-endpoints";
+import { RouteAcceptsLine } from "@/components/RouteAcceptsLine";
+import { formatPriceMicros } from "@/lib/hosted-endpoints";
 import { atomicUsdc } from "@/lib/mint/challenge";
 import { DEFAULT_MINT_PAY_TO } from "@/lib/mint/config";
 import type { MintRequestRow, ReceiptOutcome } from "@/lib/mint/receipt";
@@ -104,6 +105,11 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
       <p className="mt-1 text-xs text-black/70">
         source read {row.status_code} · {row.content_type ?? "content type not declared"}
       </p>
+      <RouteAcceptsLine
+        networks={challenge.accepts.map((accept) => accept.network)}
+        readAt={challenge.capturedAt}
+        className="mt-2 font-mono text-[12px] leading-relaxed text-black/80"
+      />
 
       <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
         <Row label="Source (seller-declared)">
@@ -142,7 +148,6 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
           <Row label="Dataset">{row.data_kind === "history" ? "history series" : "current value"}</Row>
         ) : null}
         {row.price_basis ? <Row label="Price basis">{row.price_basis}</Row> : null}
-        <Row label="Network">{challenge.network ? networkLabel(challenge.network) : "not stated by the challenge"}</Row>
         <Row label="Challenge status">{challenge.status}</Row>
         <Row label="Captured at">{challenge.capturedAt}</Row>
         <Row label="WWW-Authenticate">

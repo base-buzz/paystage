@@ -1,0 +1,16 @@
+{
+  "schema": "paystage-payee-income-coverage/v1",
+  "source": "docs/research/r336-thirty-six-percent-of-countable-income-sits-on-hosts-with-no-address.md",
+  "sweep": "docs/state/host-sweep-2026-12-06.json",
+  "capture": "docs/state/market-snapshots/2026-12-13-3cea1eb790a4337e.json.gz",
+  "captureWindow": "2026-12-13",
+  "sweepWindow": "2026-12-06",
+  "hostsCapture": 5635,
+  "hostsMatched": 4013,
+  "hostsUnmapped": 1622,
+  "largestExcludedHost": "api.cleave.fi",
+  "countableIncomeUsd": 571720.86,
+  "addressableIncomeUsd": 363895.64,
+  "unaddressableIncomeUsd": 207825.22,
+  "note": "Countable income is the 2026-12-13 observatory capture total after excluding its single largest host (api.cleave.fi). Hosts are matched to the 2026-12-06 host sweep's host -> payTo map; a host in the capture with no mapped payee is unmapped. 4013 matched hosts include the two zero-payTo hosts (api.cleave.fi excluded from countable income, witan.markets at $0.00), leaving the addressable income at 63.6% of countable. The unseen share is not zero and is not distributed across payees."
+}

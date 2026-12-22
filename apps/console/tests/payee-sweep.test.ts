@@ -175,9 +175,12 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
     // The published count is the address count, and the raw count is never the number published.
     expect(PAYEE_SWEEP.summary.distinctPayees).toBeLessThanOrEqual(PAYEE_SWEEP.summary.distinctPayeeStrings);
     expect(PAYEE_SWEEP.summary.rawCloses).toBe(true);
-    expect(PAYEE_SWEEP.summary.distinctPayees + PAYEE_SWEEP.summary.caseOnlyDuplicates + PAYEE_SWEEP.summary.zeroAddressStrings).toBe(
-      PAYEE_SWEEP.summary.distinctPayeeStrings,
-    );
+    expect(
+      PAYEE_SWEEP.summary.distinctPayees +
+        PAYEE_SWEEP.summary.caseOnlyDuplicates +
+        PAYEE_SWEEP.summary.zeroAddressStrings +
+        PAYEE_SWEEP.summary.programOrMintStrings,
+    ).toBe(PAYEE_SWEEP.summary.distinctPayeeStrings);
   });
 
   it("retires the host-level seller figure from the advertised capture and the page", () => {

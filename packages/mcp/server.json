@@ -4,9 +4,9 @@
   "title": "PayStage \u2014 x402 payment safety and spend policy",
   "description": "x402 payment safety: judge a payment against your policy before signing. No keys, never signs.",
   "version": "0.8.19",
-  "websiteUrl": "https://paystage.xyz",
+  "websiteUrl": "https://paystage.xyz?channel=mcp-registry",
   "repository": {
-    "url": "https://github.com/base-buzz/paystage",
+    "url": "https://github.com/base-buzz/paystage?channel=github",
     "source": "github",
     "subfolder": "packages/mcp"
   },
@@ -36,7 +36,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://api.paystage.xyz/mcp"
+      "url": "https://api.paystage.xyz/mcp?channel=mcp-registry"
     }
   ]
 }

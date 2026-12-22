@@ -97,7 +97,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const created = await createTakedown(parsed.request, auth.address);
+  const created = await createTakedown(parsed.request, auth.address ?? (auth.identity ? `${auth.identity.provider}:${auth.identity.subject}` : "oauth"));
   if (!created.ok) {
     const status = created.reason === "conflict" ? 409 : created.reason === "forbidden" ? 403 : 503;
     return NextResponse.json({ ok: false, error: created.reason, detail: created.detail }, { status, headers: HEADERS });

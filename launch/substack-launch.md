@@ -64,8 +64,8 @@ One tool a week. Small, focused pieces that compose into a payment safety layer.
 
 ## Links
 
-- npm: https://www.npmjs.com/package/@paystage/preflight
-- GitHub: https://github.com/base-buzz/paystage
-- Website: https://paystage.xyz
+- npm: https://www.npmjs.com/package/@paystage/preflight?channel=npm
+- GitHub: https://github.com/base-buzz/paystage?channel=github
+- Website: https://paystage.xyz?channel=substack
 
 Agents will pay. The least we can do is make sure they pay the right people.

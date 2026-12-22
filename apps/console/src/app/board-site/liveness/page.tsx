@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  HANDLER_STATE_DEFINITIONS,
+  HANDLER_STATE_ORDER,
   HOST_LIVENESS,
   HOST_STATE_DEFINITIONS,
   HOST_STATE_ORDER,
   formatLivenessCount,
+  handlerLabel,
+  handlerProbeSentence,
   livenessSummarySentence,
   liveResourceSentence,
   probeDateLine,
@@ -56,7 +60,19 @@ function HostRows({ rows }: { rows: HostLivenessRow[] }) {
             <a className="bs-liveness-host" href={`https://${row.host}`} rel="nofollow noopener">
               {row.host}
             </a>
-            <span className={`bs-liveness-state bs-liveness-state-${row.state}`}>{stateLabel(row.state)}</span>
+            <span className="bs-liveness-badges">
+              <span className={`bs-liveness-state bs-liveness-state-${row.state}`}>{stateLabel(row.state)}</span>
+              {row.state === "live" && row.handlerState ? (
+                <span
+                  className={`bs-liveness-handler bs-liveness-handler-${row.handlerState}${
+                    row.handlerKind ? ` bs-liveness-handler-${row.handlerKind}` : ""
+                  }`}
+                >
+                  {handlerLabel(row.handlerState)}
+                  {row.handlerKind ? ` · ${row.handlerKind === "strict" ? "strict" : "host-wide"}` : ""}
+                </span>
+              ) : null}
+            </span>
           </div>
           <div className="bs-liveness-count" data-live={row.live ? "true" : "false"}>
             {countText(row)}
@@ -182,7 +198,61 @@ export default function LivenessPage() {
             </div>
           ))}
         </dl>
+        <h3 id="liveness-handler-states">Live handler sub-states</h3>
+        <dl className="bs-liveness-states" data-liveness-handler-states>
+          {HANDLER_STATE_ORDER.map((handlerState) => (
+            <div key={handlerState}>
+              <dt>{handlerLabel(handlerState)}</dt>
+              <dd>{HANDLER_STATE_DEFINITIONS[handlerState]}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
+
+      {record.handlerProbe ? (
+        <section className="bs-section" id="handler-probe" aria-labelledby="handler-probe-heading" data-handler-probe>
+          <h2 id="handler-probe-heading">
+            Census handler probe · {record.handlerProbe.counts.strict + record.handlerProbe.counts.hostWide} challenge-live
+            with a broken handler
+          </h2>
+          <p className="bs-prose">{handlerProbeSentence(record)}</p>
+          {[
+            {
+              key: "strict",
+              title: `Strict handler-broken · ${formatLivenessCount(record.handlerProbe.counts.strict)} hosts`,
+              entries: record.handlerProbe.strict,
+            },
+            {
+              key: "host-wide",
+              title: `Whole-host broken · ${formatLivenessCount(record.handlerProbe.counts.hostWide)} hosts`,
+              entries: record.handlerProbe.hostWide,
+            },
+          ].map((group) => (
+            <div className="bs-handler-probe-group" key={group.key}>
+              <h3>{group.title}</h3>
+              <ul className="bs-handler-probe-list">
+                {group.entries.map((entry) => (
+                  <li key={entry.host}>
+                    <a className="bs-liveness-host" href={`https://${entry.host}`} rel="nofollow noopener">
+                      {entry.host}
+                    </a>
+                    <span
+                      className={`bs-liveness-handler bs-liveness-handler-handler-broken bs-liveness-handler-${
+                        entry.handlerKind ?? group.key
+                      }`}
+                    >
+                      {handlerLabel("handler-broken")} · {entry.handlerKind ?? group.key}
+                    </span>
+                    <span className="bs-handler-probe-detail">
+                      sample <code>{entry.samplePath}</code> answered {entry.sampleStatus} while the paid route answered 402
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       {visibleStates.map(({ state, rows, count }) => (
         <section

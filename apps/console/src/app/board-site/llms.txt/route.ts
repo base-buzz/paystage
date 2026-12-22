@@ -33,19 +33,12 @@ Our index is free to read — no account and no per-read payment; /directory.jso
 
 ${pages}
 
-## Free APIs
+## Machine-readable
 
-- ${boardUrl("/directory.json")} — the checked-seller directory as JSON, schema \`x402-merchant-directory/v1\`: host, resource, price, method, chain, payee, verified dates, and x402scan demand when it has one.
+- ${boardUrl("/.well-known/api-catalog")} — RFC 9727 API catalog linking this site's spec, docs and health.
+- ${boardUrl("/directory.json")} — the free x402 merchant directory; search over HTTP with \`?q=<text>\` (also \`?host=\`, \`?category=\`, \`?method=\`, \`?minPrice=\`, \`?maxPrice=\`). No payment challenge.
 - ${boardUrl("/lists")} — the deny lists the evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain Base blacklist): every address with its source and retrieval date. Send \`Accept: application/json\` (or \`?format=json\`) for the same rows as JSON.
 
-## Keyed data feed
-
-Both free APIs above stay public and answer without a key at the anonymous rate (120 requests per 60 seconds per caller IP, per Worker instance, stated in the \`RateLimit\` and \`X-RateLimit\` headers). The key is the feed, not a paywall on the public number.
-
-- \`Authorization: Bearer psk_…\` (an API key account from https://paystage.xyz/developers/resources) raises the limit to 1,200 requests per 60 seconds per account, same in-memory per-instance scope, and echoes \`X-Paystage-Key-Prefix\`.
-- Every JSON response carries a strong \`ETag\`; send \`If-None-Match\` to receive \`304 Not Modified\` when the snapshot has not changed.
-- Change feed: ${boardUrl("/api/board/changes")} returns both resources with their ETags and a cursor. Pass \`?since=<cursor>\` to receive only the resources whose ETag changed (an unknown cursor returns both with \`sinceValid: false\`).
-- Usage: every keyed feed call writes one row to the account's \`developer_usage\` ledger (account id, key prefix, path, method, status, decision, UTC time; no IP, user agent or email). Read your rows with \`Authorization: Bearer psk_…\` at ${boardUrl("/api/board/usage")}.
 
 ## Add a project
 

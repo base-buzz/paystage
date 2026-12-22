@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { groupByChannel, unknownSentence } from "@/lib/channel-counts";
+import { dayOf, groupByChannel, groupChannelsByDay, unknownSentence } from "@/lib/channel-counts";
 import { emptyProvenanceCounts } from "@/lib/provenance";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 
@@ -68,6 +68,59 @@ describe("groupByChannel", () => {
   });
 });
 
+describe("groupChannelsByDay", () => {
+  it("groups calls by channel by UTC day, newest first, keeping unknown in each day's total", () => {
+    const buckets = groupChannelsByDay([
+      { channel: "glama", ts: "2026-12-13T23:59:59Z" },
+      { channel: null, ts: "2026-12-13T12:00:00Z" },
+      { channel: "glama", ts: "2026-12-14T01:00:00Z" },
+      { channel: "npm", ts: "2026-12-14T02:00:00Z" },
+      { channel: "", ts: "2026-12-14T03:00:00Z" },
+    ]);
+    expect(buckets.map((b) => b.day)).toEqual(["2026-12-14", "2026-12-13"]);
+    expect(buckets[0]).toEqual({
+      day: "2026-12-14",
+      channels: [
+        { channel: "glama", count: 1 },
+        { channel: "npm", count: 1 },
+      ],
+      unknown: 1,
+      total: 3,
+    });
+    expect(buckets[1]).toEqual({
+      day: "2026-12-13",
+      channels: [{ channel: "glama", count: 1 }],
+      unknown: 1,
+      total: 2,
+    });
+    expect(buckets.flatMap((b) => b.channels.map((c) => c.channel))).not.toContain(null);
+    expect(buckets.flatMap((b) => b.channels.map((c) => c.channel))).not.toContain("direct");
+  });
+
+  it("keeps a row with no usable timestamp as the unknown day rather than dropping it", () => {
+    expect(dayOf("2026-12-14T03:00:00.000Z")).toBe("2026-12-14");
+    expect(dayOf(null)).toBe("unknown");
+    expect(dayOf("")).toBe("unknown");
+    expect(dayOf("not-a-date")).toBe("unknown");
+    const buckets = groupChannelsByDay([
+      { channel: "glama", ts: "2026-12-14T01:00:00Z" },
+      { channel: null },
+      { channel: "npm", ts: "garbage" },
+    ]);
+    expect(buckets.map((b) => b.day)).toEqual(["2026-12-14", "unknown"]);
+    expect(buckets[1]).toEqual({
+      day: "unknown",
+      channels: [{ channel: "npm", count: 1 }],
+      unknown: 1,
+      total: 2,
+    });
+  });
+
+  it("returns no day buckets for an empty window — absent, not a row of zeros", () => {
+    expect(groupChannelsByDay([])).toEqual([]);
+  });
+});
+
 describe("ChannelAttributionPanel", () => {
   it("renders the unknown row and its count, not just the known channels", () => {
     const counts = groupByChannel([
@@ -90,6 +143,32 @@ describe("ChannelAttributionPanel", () => {
     // The count is printed with its provenance breakdown, using the four names — not "external".
     expect(html).toContain("Included by provenance:");
     expect(html).toContain("unknown-agent 4");
+  });
+
+  it("renders calls by channel by day, with a per-day unknown row rather than folding it away", () => {
+    const rows = [
+      { channel: "glama", ts: "2026-12-14T01:00:00Z" },
+      { channel: "glama", ts: "2026-12-14T02:00:00Z" },
+      { channel: null, ts: "2026-12-14T03:00:00Z" },
+      { channel: "npm", ts: "2026-12-13T01:00:00Z" },
+      { channel: null, ts: "2026-12-13T02:00:00Z" },
+    ];
+    const html = renderToStaticMarkup(
+      createElement(ChannelAttributionPanel, {
+        counts: groupByChannel(rows),
+        byDay: groupChannelsByDay(rows),
+        reason: null,
+        windowLabel: "the last 7 days",
+      }),
+    );
+    expect(html).toContain("Calls by channel by day (UTC)");
+    expect(html).toContain("2026-12-14");
+    expect(html).toContain("2026-12-13");
+    expect(html).toContain("A day is listed only when it has at least one event");
+    // Both days render the unknown row, and the day table shows the known channels beside it.
+    expect(html.match(/unknown channel/g)?.length).toBeGreaterThanOrEqual(3); // aggregate row + one per day
+    expect(html).toContain("npm");
+    expect(html).not.toContain(">direct<");
   });
 
   it("says a failed read is absent, not zero", () => {

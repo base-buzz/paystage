@@ -21,7 +21,13 @@
  *  - Copilot: `{"permission":"deny","permissionDecision":"deny","permissionDecisionReason":...}`
  *  - Codex: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",
  *    "permissionDecisionReason":...}}`
- * Kiro has its own hook schema (trigger/matcher/action); no adapter is claimed for it.
+ *  - Kiro: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",
+ *    "permissionDecisionReason":...}}` on stdout, the reason on stderr, and exit 2. Kiro's PreToolUse
+ *    event has no `tool_use_id` and its IDE blocks on any non-zero exit while the CLI blocks on exit 2
+ *    (and 3.4+ reads hookSpecificOutput.permissionDecision); a top-level `{"decision":"deny"}` at exit 0
+ *    is ignored, so this adapter never emits only that shape (#1730, R662).
+ * Kiro's hook *file* schema is still its own (trigger/matcher/action): this is a response adapter, not
+ * a claim that the 1.1.0 hooks.json is portable to Kiro.
  *
  * It makes no network calls, holds no keys and has no dependencies.
  */
@@ -101,6 +107,16 @@ function detectClient(event) {
   if (hasOwn(event, "timestamp") && !hasOwn(event, "tool_use_id") && !hasOwn(event, "tool_profile")) {
     return "copilot";
   }
+  // Kiro (#1730, R662): a PreToolUse event with Kiro's fields and no tool_use_id (the 1.1.0 event
+  // always carries one). Copilot's timestamp case is handled above; a tool_profile marks the 1.1.0 shape.
+  if (
+    typeof event.hook_event_name === "string" &&
+    event.hook_event_name.toLowerCase() === "pretooluse" &&
+    !hasOwn(event, "tool_use_id") &&
+    !hasOwn(event, "tool_profile")
+  ) {
+    return "kiro";
+  }
   return "agent-plugins";
 }
 
@@ -129,6 +145,21 @@ function deny(reason, client = "agent-plugins") {
         permissionDecisionReason: reason,
       },
     };
+  } else if (client === "kiro") {
+    // Kiro reads exit 2 + stderr in the IDE and CLI, and (CLI 3.4+) hookSpecificOutput.permissionDecision.
+    // Emit all three: the JSON on stdout, the reason on stderr, and exit 2. A top-level 1.1.0 decision at
+    // exit 0 is not a decision to Kiro and would let the call run.
+    response = {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: reason,
+      },
+    };
+    process.stdout.write(`${JSON.stringify(response)}\n`);
+    process.stderr.write(`${reason}\n`);
+    process.exitCode = 2;
+    return;
   } else {
     response = { decision: "deny", reason };
   }
@@ -230,6 +261,16 @@ function validateEvent(event, client) {
       return "unexpected hook_event_name";
     }
     for (const field of ["conversation_id", "cwd", "tool_name"]) {
+      if (!nonEmptyString(event[field])) return `missing or empty ${field}`;
+    }
+    if (!hasOwn(event, "tool_input")) return "missing tool_input";
+    return null;
+  }
+
+  if (client === "kiro") {
+    if (event.hook_event_name !== "PreToolUse") return "unexpected hook_event_name";
+    // Kiro's event carries no tool_use_id; requiring one would fail-closed every Kiro call.
+    for (const field of ["session_id", "cwd", "tool_name"]) {
       if (!nonEmptyString(event[field])) return `missing or empty ${field}`;
     }
     if (!hasOwn(event, "tool_input")) return "missing tool_input";

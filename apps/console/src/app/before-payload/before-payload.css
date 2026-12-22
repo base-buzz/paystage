@@ -107,6 +107,54 @@
   margin-bottom: 0;
 }
 
+
+/* #1680 — the 12-19 observatory row beside the 12-16 row. */
+.before-payload-rows {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.before-payload-rows caption {
+  padding-bottom: 6px;
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.before-payload-rows th,
+.before-payload-rows td {
+  padding: 7px 10px 7px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  text-align: right;
+  vertical-align: top;
+}
+
+.before-payload-rows thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+}
+
+.before-payload-rows tbody th {
+  text-align: left;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.before-payload-rows-note {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
 .before-payload-warning {
   margin: 18px 0 8px;
   padding: 12px 14px;
@@ -162,6 +210,41 @@
 
   .before-payload-stats dd {
     font-size: 22px;
+  }
+
+  .before-payload-rows,
+  .before-payload-rows thead,
+  .before-payload-rows tbody,
+  .before-payload-rows tr,
+  .before-payload-rows th,
+  .before-payload-rows td {
+    display: block;
+    width: auto;
+  }
+
+  .before-payload-rows thead {
+    display: none;
+  }
+
+  .before-payload-rows tr {
+    padding: 10px 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  .before-payload-rows th,
+  .before-payload-rows td {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .before-payload-rows tbody th {
+    white-space: normal;
+  }
+
+  .before-payload-rows td::before {
+    content: attr(data-label) ": ";
+    opacity: 0.6;
   }
 
   .before-payload-sources {

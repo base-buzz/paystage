@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 const EVM_CASE_INSENSITIVE_RE = /^0x[0-9a-f]{40}$/i;
-const OTHER_PAYEE_RE = /^[A-Za-z0-9]{20,128}$/;
+const OTHER_PAYEE_RE = /^(?:nano_[13][0-9a-z]{59}|[A-Za-z0-9]{20,128})$/;
 const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
 
 export function parseFreshnessArgs(argv = process.argv.slice(2)) {
@@ -37,7 +37,10 @@ export function parseFreshnessArgs(argv = process.argv.slice(2)) {
   const addresses = [];
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--address" && argv[i + 1]) {
-      addresses.push(argv[i + 1].trim().toLowerCase());
+      const raw = argv[i + 1].trim();
+      // EVM addresses are case-insensitive and the store keys them lower-cased; Solana base58 and
+      // Stellar G… keys are case-sensitive, so lower-casing them changes the address (#1734).
+      addresses.push(EVM_CASE_INSENSITIVE_RE.test(raw) ? raw.toLowerCase() : raw);
       i += 1;
     }
   }
@@ -264,10 +267,12 @@ export async function checkFreshness(options) {
           : resolve(repoRoot, options.addressesFile);
         if (!existsSync(path)) throw new Error(`address set not found: ${path}`);
         const set = readPayeeSet(readFileSync(path, "utf8"), path);
-        universe = { total: set.evm.length + set.nonEvm.length, evm: set.evm.length, non_evm_skipped: set.nonEvm.length };
-        return sampleAddresses(set.evm, options.sample);
+        universe = { total: set.evm.length + set.nonEvm.length, evm: set.evm.length, non_evm: set.nonEvm.length };
+        // #1734: the non-EVM payees are collected too, so they belong in the sample. One shared
+        // sample over the whole universe keeps the first/last spread spanning both address families.
+        return sampleAddresses([...set.evm, ...set.nonEvm], options.sample);
       })();
-  const invalid = addresses.filter((a) => !EVM_ADDRESS_RE.test(a));
+  const invalid = addresses.filter((a) => !EVM_ADDRESS_RE.test(a) && !OTHER_PAYEE_RE.test(a));
   if (invalid.length > 0) throw new Error(`invalid --address: ${invalid[0]}`);
   if (addresses.length === 0) throw new Error("no addresses to sample");
 
@@ -282,7 +287,7 @@ export async function checkFreshness(options) {
     base_url: options.baseUrl,
     max_age_hours: options.maxAgeHours,
     universe,
-    sample: { count: addresses.length, label: options.addresses.length > 0 ? "explicit-addresses" : "evm-sample" },
+    sample: { count: addresses.length, label: options.addresses.length > 0 ? "explicit-addresses" : "all-chains-sample" },
     addresses: addresses.map((address, index) => ({
       address,
       url: probes[index]?.url ?? null,

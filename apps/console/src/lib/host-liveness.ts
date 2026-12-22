@@ -17,6 +17,37 @@
 import generated from "@/lib/host-liveness.generated.json";
 
 export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "dead" | "unknown";
+export type HandlerState = "handler-broken" | "challenge-only";
+export type HandlerKind = "strict" | "host-wide";
+
+export interface HandlerProbeEntry {
+  host: string;
+  handlerKind: HandlerKind | null;
+  samplePath: string | null;
+  sampleStatus: number | null;
+  paidStatus: number | null;
+  rootStatus: number | null;
+  controlStatus: number | null;
+}
+
+/** The recorded census handler probe (#1720, R657): nine paths on 4,671 402 hosts, re-probed at 23. */
+export interface HandlerProbeSummary {
+  id: string | null;
+  at: string | null;
+  measuredNzdt: string | null;
+  reprobeAt: string | null;
+  paths: string[];
+  censusHosts: number;
+  requestCount: number;
+  hostsWithAnySampleResponse: number;
+  hostsWithA200Sample: number;
+  hostsWithA402Sample: number;
+  hostsWith5xxOr410: number;
+  reprobeHosts: number;
+  counts: { strict: number; hostWide: number; notLive: number; recovered: number };
+  strict: HandlerProbeEntry[];
+  hostWide: HandlerProbeEntry[];
+}
 
 export interface HostLivenessRow {
   host: string;
@@ -32,6 +63,14 @@ export interface HostLivenessRow {
   probedUrl: string;
   probedUrls: string[];
   reason: string;
+  /** Live-row sub-state: live means the 402 challenge answered, not the handler. Null on non-live rows. */
+  handlerState: HandlerState | null;
+  /** Strict when a control path answered 404; host-wide when root or control also answered 5xx. */
+  handlerKind: HandlerKind | null;
+  /** The free/sample path that answered 5xx/410, when handler-broken. */
+  handlerSamplePath: string | null;
+  /** The status that free/sample path answered, when handler-broken. */
+  handlerSampleStatus: number | null;
   /** The host's single valid payee, or null when it has none or more than one. */
   payee: string | null;
   /** Distinct valid non-zero payees across the host's sampled routes. */
@@ -60,6 +99,10 @@ export interface HostLivenessSummary {
   multiPayeeHosts: number;
   payeeSamples: number;
   zeroPayToRoutes: number;
+  handlerBrokenHosts: number;
+  handlerBrokenStrictHosts: number;
+  handlerBrokenHostWideHosts: number;
+  challengeOnlyHosts: number;
 }
 
 export interface HostLivenessRecord {
@@ -72,6 +115,7 @@ export interface HostLivenessRecord {
   definition: string;
   probedUrlSentence: string;
   payeeRule: string;
+  handlerProbe: HandlerProbeSummary | null;
   sources: Record<string, unknown> | null;
   summary: HostLivenessSummary;
   rows: HostLivenessRow[];
@@ -90,11 +134,27 @@ export const HOST_STATE_LABELS: Record<HostState, string> = {
 };
 
 export const HOST_STATE_DEFINITIONS: Record<HostState, string> = {
-  live: "Root 404, the discovery file answered 200, and at least one listed resource answered 402. The row carries the count of its 402 resources.",
+  live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
   "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of those resources were in the dated probe sample. Not counted live and not counted dead.",
   dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
   unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
+};
+
+export const HANDLER_STATE_ORDER: HandlerState[] = ["handler-broken", "challenge-only"];
+
+export const HANDLER_STATE_LABELS: Record<HandlerState, string> = {
+  "handler-broken": "Handler-broken",
+  "challenge-only": "Challenge-only",
+};
+
+export const HANDLER_STATE_DEFINITIONS: Record<HandlerState, string> = {
+  "handler-broken":
+    "The 402 challenge answered (the host is still live and payable), but a free/sample path answered 5xx or 410. " +
+    "Strict when a random control path answered 404 — the sample path is specifically broken; host-wide when root or control also answered 5xx.",
+  "challenge-only":
+    "The live label rests on the 402 challenge answering, not on the handler: no free/sample path answered 5xx/410 " +
+    "(a healthy 200 sample stays challenge-only — the 402 is what makes the host live).",
 };
 
 /** The exact URLs the page says were probed, with the template and the concrete discovery URL. */
@@ -109,6 +169,27 @@ export function formatLivenessCount(value: number): string {
 
 export function stateLabel(state: HostState): string {
   return HOST_STATE_LABELS[state] ?? state;
+}
+
+export function handlerLabel(state: HandlerState): string {
+  return HANDLER_STATE_LABELS[state] ?? state;
+}
+
+/** The census handler probe sentence (#1720/R657): nine paths, 4,671 hosts, 23 → 5 strict + 6 host-wide. */
+export function handlerProbeSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const probe = record.handlerProbe;
+  if (!probe) return "";
+  const n = formatLivenessCount;
+  const paths = probe.paths.join(", ");
+  return (
+    `Census handler probe (${probe.id ?? "R657"}, ${probe.at ?? "undated"}): nine free/sample paths (${paths}) were ` +
+    `probed on ${n(probe.censusHosts)} 402 hosts (${n(probe.requestCount)} requests). ` +
+    `${n(probe.hostsWith5xxOr410)} hosts answered 5xx/410 on a sample path; at re-probe, ` +
+    `${n(probe.counts.strict)} were strict challenge-live · handler-broken (paid route 402, sample 5xx/410, control 404) and ` +
+    `${n(probe.counts.hostWide)} were whole-host broken (root or control also 5xx); ` +
+    `${n(probe.counts.notLive)} no longer answered 402 on the paid route and ${n(probe.counts.recovered)} recovered. ` +
+    `Live means the 402 challenge answered, not the handler.`
+  );
 }
 
 export function rowsInState(state: HostState, record: HostLivenessRecord = HOST_LIVENESS): HostLivenessRow[] {

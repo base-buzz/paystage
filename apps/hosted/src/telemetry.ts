@@ -198,7 +198,7 @@ export interface TelemetryEvent {
   client_package?: string | null;
   client_version?: string | null;
   /**
-   * The listing token from `?from=<channel>` (#326), normalised by `channel.ts`. Null means unknown — never "direct"
+   * The listing token from `?channel=<channel>` (legacy `?from=<channel>`, #326/#1152), normalised by `channel.ts`. Null means unknown — never "direct"
    * and never a bucket. This is attribution to a directory, not to a person: no IP, user agent or referrer is read.
    */
   channel?: string | null;

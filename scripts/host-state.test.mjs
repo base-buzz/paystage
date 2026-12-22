@@ -8,9 +8,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  HANDLER_KINDS,
+  HANDLER_STATES,
   HOST_LIVENESS_SCHEMA,
   HOST_STATES,
   buildHostLiveness,
+  classifyHandlerLive,
   classifyHostState,
   extractManifestResources,
 } from "./lib/host-state.mjs";
@@ -252,6 +255,31 @@ test("the probe records the host payee once with its sample count and multi-paye
   assert.equal(oneRoute.hosts[0].sampleCount, 1);
   assert.deepEqual(oneRoute.hosts[0].payees, [A, B]);
   assert.equal(oneRoute.hosts[0].multiPayee, false);
+});
+
+test("the handler sub-state treats 410 as broken (strict) and a healthy 200 sample as challenge-only", () => {
+  const strict410 = classifyHandlerLive({
+    paidNow: 402,
+    rootNow: 200,
+    controlPathNow: 404,
+    samplePaths: { "/api/try": 410 },
+  });
+  assert.equal(strict410.handlerState, HANDLER_STATES.HANDLER_BROKEN);
+  assert.equal(strict410.handlerKind, HANDLER_KINDS.STRICT);
+  assert.equal(strict410.handlerSamplePath, "/api/try");
+  assert.equal(strict410.handlerSampleStatus, 410);
+
+  const healthy = classifyHandlerLive({
+    paidNow: 402,
+    rootNow: 200,
+    controlPathNow: 404,
+    samplePaths: { "/api/try": 200 },
+  });
+  assert.equal(healthy.handlerState, HANDLER_STATES.CHALLENGE_ONLY);
+  assert.equal(healthy.handlerKind, null);
+
+  const notLive = classifyHandlerLive({ paidNow: 410, samplePaths: { "/api/try": 503 } });
+  assert.equal(notLive.handlerState, null);
 });
 
 test("the committed guard passes on the real tree", () => {
