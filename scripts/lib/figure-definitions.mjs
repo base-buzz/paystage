@@ -352,5 +352,47 @@ export const SURFACES = [
   },
 ];
 
+/**
+ * The register's scope (#1917), stated where the definitions live.
+ *
+ * `SURFACES` scans 3 app pages and 10 components. Every other app page is out of scope until the
+ * scope decision in R883, and a page that renders a literal `data-figure` id outside the register
+ * must be declared here with that id and a reason. `check-figure-labels.mjs` fails an undeclared
+ * file, an undeclared id, and a declared id that is no longer rendered (a stale declaration is a
+ * scope claim nobody is checking).
+ *
+ * The counts are derived by the generator, not typed: the page and component numbers come from the
+ * `scanFiles` above, and the total page count from the app tree. `numericDisplayPagesOutOfScope` is
+ * quoted from R862 (2026-12-23) because "does this page display a number" is not a property a
+ * source scan can settle; R883 decides which of those pages become registered figures.
+ */
+export const OUT_OF_SCOPE = [
+  {
+    file: "apps/console/src/app/before-payload/page.tsx",
+    ids: ["x402stats", "observatory"],
+    reason:
+      "the ids name two whole cards (each card holds several figures with their own windows), not one number per id; the scope decision is R883",
+  },
+  {
+    file: "apps/console/src/components/arena/ArenaPanels.tsx",
+    ids: [
+      "chain-host-listings",
+      "chain-sellers",
+      "external-usd",
+      "gross-usd",
+      "points",
+      "self-funded-usd",
+      "seller-delta",
+      "seller-reported-transfers-7d",
+      "settlement-usd",
+      "standing-delta",
+      "unknown-usd",
+      "window-settlements",
+    ],
+    reason:
+      "the arena's live settlement surfaces (tape, ledger, standings) carry per-render numbers and dynamic ids; the scope decision is R883",
+  },
+];
+
 /** Every non-empty string field the register entry must carry. */
 export const REGISTER_FIELDS = ["id", "label", "population", "unit", "window", "source", "page"];
