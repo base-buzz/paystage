@@ -309,17 +309,22 @@ export function attributionLabel(result: Pick<RecipientClassification, "kind">):
   return "unattributed";
 }
 
+/** A long address shortened for prose; the full value stays in the element's data attribute. */
+function shortPayee(address: string): string {
+  return address.length > 16 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address;
+}
+
 /** The full sentence a page prints for a classification. */
 export function attributionSentence(result: RecipientClassification): string {
   if (result.kind === "seller") {
-    return `Attributed to ${result.seller} by the USDC Transfer recipient ${result.recipient} — the payTo in the 402.`;
+    return `Attributed to ${result.seller} by the USDC Transfer recipient ${shortPayee(result.recipient)} — the payTo in the 402.`;
   }
   if (result.kind === "shared") {
     const hosts = result.candidateHosts.length > 0 ? result.candidateHosts.join(", ") : "no candidate host in the committed captures";
-    return `Shared payee ${result.recipient} — ${SHARED_UNATTRIBUTED_LABEL} on chain (candidate hosts: ${hosts}). It is not attributed to any one host.`;
+    return `Shared payee ${shortPayee(result.recipient)} — ${SHARED_UNATTRIBUTED_LABEL} on chain (candidate hosts: ${hosts}). It is not attributed to any one host.`;
   }
   if (!result.recipient) return "No recipient — no seller can be attributed.";
-  return `Unattributed — no 402 challenge names ${result.recipient} as a Base payTo.`;
+  return `Unattributed — no 402 challenge names ${shortPayee(result.recipient)} as a Base payTo.`;
 }
 
 export interface AttributionKeyProblem {

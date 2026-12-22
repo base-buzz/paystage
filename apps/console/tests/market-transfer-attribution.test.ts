@@ -12,6 +12,7 @@ import {
   SHARED_UNATTRIBUTED_LABEL,
   attributionKeyProblems,
   attributionLabel,
+  attributionSentence,
   attributeTransfer,
   classifyRecipient,
   sharedPayeeHostLabel,
@@ -184,6 +185,9 @@ describe("#1864 the market page shows the rule and the shared payee as unattribu
     expect(page).toContain("next.moonbeam.network");
     expect(page).toContain("x402scan buyer list");
     expect(page).toContain("46 (4.5%)");
+    // The prose shortens the address (a 42-character hex string wraps mid-word at 390px); the full value stays in the data attribute.
+    expect(page).toContain("Shared payee 0x480c…846a");
+    expect(attributionSentence(classifyRecipient(PAYEES.shared))).not.toContain(PAYEES.shared);
   });
 
   it("renders the shared notice on the payee profile page too", async () => {
