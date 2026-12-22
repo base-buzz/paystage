@@ -395,17 +395,31 @@ export function artefactDriftProblems(committed, derived) {
  * name: Wisconsin. A page that prints a measured rate, an owner count or the price band's hit-rate input must carry the
  * dated Wisconsin sentence, and any "measured in <state>" on it must be Wisconsin or the labelled Oklahoma sentence.
  *
- * A page quotes the rate when it reads the provenance module, prints one of the measured rate values, or prints an
- * owner count. Generic talk about a different hit rate (payee address matching on `/state-of-x402`) is not this rate.
+ * A page quotes the rate when it reads the provenance module, prints one of the measured rate values, prints an owner
+ * count, or prints one of the money figures (the median, the p90, the total) the rate is sold beside. Generic talk about
+ * a different hit rate (payee address matching on `/state-of-x402`) is not this rate.
+ *
+ * The open-data route is the second half of the rule: R851 found one state-level listing (Texas, a 2021 non-tabular file
+ * whose row API answers 403) and four municipal/demo datasets in the Socrata federation search, so a page that mentions
+ * an open-data/Socrata route must say the Texas file is unmeasured rather than imply that route yields the rows.
  *
  * `pages` is `[{ path, text }]`. Returns human-readable problems; empty means every quoting page names Wisconsin.
  */
-export function hitRatePageProblems(pages, { wisconsin, oklahoma, measuredValues = [], ownerCounts = [] } = {}) {
+export function hitRatePageProblems(
+  pages,
+  { wisconsin, oklahoma, measuredValues = [], ownerCounts = [], moneyValues = [] } = {},
+) {
   const problems = [];
   const quotesRate = (text) =>
     /@\/lib\/(?:hit-rate-provenance|unclaimed-hit-rate)/.test(text) ||
     measuredValues.some((value) => text.includes(value)) ||
-    ownerCounts.some((count) => text.includes(count));
+    ownerCounts.some((count) => text.includes(count)) ||
+    moneyValues.some((value) => text.includes(value));
+
+  /** An open-data portal, the federation search, or a state's Socrata host. */
+  const OPEN_DATA_ROUTE = /open[- ]data|socrata|data\.[a-z]{2}\.gov/i;
+  /** The qualification R851 supports: Texas's listing is a file, so it is not a measurement of the rows. */
+  const TEXAS_UNMEASURED = /(?:unmeasured|not measured|no measurement|non-tabular)/i;
 
   for (const { path, text } of pages) {
     if (!quotesRate(text)) continue;
@@ -421,6 +435,13 @@ export function hitRatePageProblems(pages, { wisconsin, oklahoma, measuredValues
       if (state === "Wisconsin") continue;
       if (state === "Oklahoma" && oklahoma && text.includes(oklahoma)) continue;
       problems.push(`${path}: says "measured in ${state}", which presents a second population as the rate's source`);
+    }
+    /* The open-data route is not a second population, but it must not read as one: R851 found only Texas's 2021
+       non-tabular file, so a page mentioning that route has to say it is unmeasured. */
+    if (OPEN_DATA_ROUTE.test(text) && !TEXAS_UNMEASURED.test(text)) {
+      problems.push(
+        `${path}: mentions an open-data/Socrata route without saying the Texas file is unmeasured — that route gives one 2021 non-tabular file, not the rows`,
+      );
     }
   }
   return problems;
