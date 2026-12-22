@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
-import { PayeeLivePanel } from "@/components/board-site/PayeePanels";
+import { PayeeLivePanel, PayeeStellarSettlementPanel } from "@/components/board-site/PayeePanels";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
 import {
   assertPayeeFigure,
@@ -210,6 +210,8 @@ export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; liv
           <PayeeLivePanel lookup={live} />
         </section>
       ) : null}
+
+      <PayeeStellarSettlementPanel />
     </main>
   );
 }

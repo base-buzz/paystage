@@ -1,0 +1,62 @@
+{
+ "at": "2026-12-22T00:17:07.765855+00:00",
+ "question": "R823 \u2014 does the Stellar accept ever carry a payment, and which facilitator settles it?",
+ "r581": {
+  "transfers": 1278,
+  "usdc": 19.1732,
+  "senders": 30,
+  "payees": 11,
+  "window": "2026-03-31..2026-12-18",
+  "two_senders": "66.3% of transfers"
+ },
+ "tx_sources": {
+  "method": "Horizon https://horizon.stellar.org/transactions/<hash> for sampled usdcIn records per payee (33 txs across 11 payees); read source_account / fee_account / fee_bump_transaction",
+  "payee_never_the_source": "true (0 of 33)",
+  "fee_bump": "none",
+  "source_equals_payer": "only app.heinrichstech.com (plain payment op); all invoke_host_function txs have a source different from the payer",
+  "per_payee_sources": {
+   "agent402.tools": [
+    "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD"
+   ],
+   "api.vextorium.com": [
+    "GA5XJ2C7VROE3ATBRNFD247IW5QQGP57HH6KNV2AGVMHODOJMW4CBRPX"
+   ],
+   "reel24": [
+    "GDL6RDZL2K4FZHR3UQN6MYGCJM4G4NKPRT7JORV34GNCOBNAYU5WOLLO"
+   ],
+   "app.heinrichstech.com": [
+    "GBKLEX26HWRM5E5EZ5P54477RX7MCBQSMVQM52RPX2GEUWFXRZDI7M6P"
+   ],
+   "api.chainmarket...": [
+    "GC54CICDKA45OKB3RFVF5C7EDN5H2V4VHMCK4WOU5SYE6PBHRR6UFSLH",
+    "GBFKNMEBVXQXXPGKTA2UFQ46Z3NX5ER5S3YDXOQWONYYDB6SUSHSNQXA"
+   ],
+   "presign-guard.fizzl.eu": [
+    "GDOEXQTU6FBCQU4JA7VG4OTLJ73JZYDJ4PCHDJQMSB6OR62ZVAV4MY45",
+    "GBQ5ZQ5PCAXRUH5TUTFMUVQVGCXQ6RRUMKNG5NAKMWMSEHRE6X5KZKOT"
+   ],
+   "api.agentweather.io": [
+    "GDFMK6TN73MBZQDMTFCIQNSKZQI67UK25KSHWB5PHQBPQQFWOYKHCDPX",
+    "GD44GZFNUPCFXL3HRNKVXPFR3ASCT7CWNPY3OJILP25BCWUYYYUQ5PWY"
+   ],
+   "agentpay.tools": [
+    "GB553NVZUHNL5WFFXB6DG5SAAMAFWVKIULNNUES2UECS4V6BUZU4BIQO",
+    "GCPDH4S26DYRCN7LQSR3OXG2MFFKVS3LRPZSLQHH3EPJEDGRVGL5OSE5"
+   ],
+   "api.lumitrades.io": [
+    "GBWZI75D3C3ZZAY65KCVZ63CSEJU7JEUP5GGO67VVM5245SXPVIDOHL6",
+    "GAJKX547TPHVVXZN3Z7WPUHQDPAT44Q36HLGEUBXPDHW2SCUBBYBY53P"
+   ],
+   "helprentdanang.com": [
+    "GAUVICWDNLSXBSH2IEOQKCM3ROC6MNNPQ3PJMIMXDEF5A5PY5Y35BJFK",
+    "GCJII5GMYFBW6GP5N6PMR5NZ2HLAMASKTDCXYZA5W5YPQJYLSZ66IGIR"
+   ],
+   "dermi": [
+    "GDWMDQFYUFYEYLDZZ5TJ54S6Y3RFJO62TOWJALARG4HG6K5D7BBSXDES",
+    "GDX6PR4AHTBQG3XNC4VDN3IIU3GOXEPGVN7JTNURT7ORKBU5HWHAA2QG"
+   ]
+  },
+  "distinct_sources_in_sample": 23
+ },
+ "answer": "yes \u2014 the Stellar accept carries payments: 1,278 USDC transfers, 19.17 USDC, 30 senders, 11 payees (R581); tiny and concentrated. No x402 facilitator settles them on-chain: the payment is a Soroban invoke (USDC SAC transfer), the tx source is never the payee and never the payer except app.heinrichstech.com (plain payment op); the sources are channel-style accounts (stable per payee for agent402/vextorium/reel24; varying per tx for others; 23 distinct in a 33-tx sample) and there is no fee bump or named relayer. So the Stellar accept is payer-submitted via a channel account, not facilitator-settled."
+}

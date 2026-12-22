@@ -14,6 +14,12 @@ import {
   transferCount,
   type BuyerClassRecord,
 } from "@/lib/buyer-class";
+import {
+  STELLAR_SETTLEMENT,
+  STELLAR_SETTLEMENT_LABEL,
+  STELLAR_SETTLEMENT_LIMITS,
+  STELLAR_SETTLEMENT_STATEMENT,
+} from "@/lib/stellar-settlement";
 
 const count = new Intl.NumberFormat("en-US");
 const HOST_ROWS_SHOWN = 20;
@@ -354,6 +360,49 @@ export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerC
                 source: {wallet.source} · date {wallet.date}
               </div>
             </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The Stellar accept's settlement label (#1890): payer-submitted through a channel account, not
+ * facilitator-settled. The numbers and the wording come from `stellar-settlement.ts`, which reads the
+ * committed R823 capture; nothing here is typed. `data-stellar-facilitator` is deliberately absent
+ * because there is no facilitator to name, and the test fails if a surface adds one.
+ */
+export function PayeeStellarSettlementPanel() {
+  const capture = STELLAR_SETTLEMENT;
+  return (
+    <section className="scan-panel" data-stellar-settlement data-stellar-network="stellar:pubnet" data-stellar-label={STELLAR_SETTLEMENT_LABEL}>
+      <div className="scan-panel-head">
+        <h2>Stellar accept · how it settles</h2>
+        <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+          {STELLAR_SETTLEMENT_STATEMENT}
+        </p>
+      </div>
+      <div className="scan-split">
+        <div className="scan-panel">
+          <h3>Settlement label</h3>
+          <p data-stellar-settlement-label>{STELLAR_SETTLEMENT_LABEL}</p>
+          <p className="scan-window">No x402 facilitator appears on these transactions, so none is named here.</p>
+        </div>
+        <div className="scan-panel">
+          <h3>The sample it rests on</h3>
+          <p className="scan-window">
+            {capture.tx_sources.distinct_sources_in_sample} distinct sources in the sampled transactions · fee bump:{" "}
+            {capture.tx_sources.fee_bump} · payee as transaction source:{" "}
+            {String(capture.tx_sources.payee_never_the_source)}
+          </p>
+          <p className="scan-window">Read {capture.at.slice(0, 10)} · Horizon pubnet</p>
+        </div>
+      </div>
+      <ul className="scan-window" style={{ margin: "10px 0 0", paddingLeft: 18 }}>
+        {STELLAR_SETTLEMENT_LIMITS.map((limit) => (
+          <li key={limit} style={{ marginBottom: 4 }}>
+            {limit}
           </li>
         ))}
       </ul>

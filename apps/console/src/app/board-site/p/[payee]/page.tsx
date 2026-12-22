@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
-import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
+import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, PayeeStellarSettlementPanel, payeePageTitle } from "@/components/board-site/PayeePanels";
 import { PayeeProfileView } from "@/components/board-site/PayeePageView";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
 import { sharedPayeeFor, sharedPayeeLabel } from "@/lib/shared-payee-attribution";
@@ -141,6 +141,7 @@ export default async function PayeePage({ params }: PageProps) {
       </p>
 
       <PayeeBuyerClassPanel />
+      <PayeeStellarSettlementPanel />
     </main>
   );
 }

@@ -1,0 +1,27 @@
+{
+  "schema": "paystage-stellar-settlement-fixture/v1",
+  "row": 1890,
+  "purpose": "A Stellar accept record carries the payer-submitted (channel account) label and no facilitator. The test renders the payee panel from this fixture and fails if the page claims a facilitator, drops the label, or drifts from the R823 capture.",
+  "network": "stellar:pubnet",
+  "label": "Stellar accept",
+  "source": "Horizon pubnet, R581 capture joined to R823's 33-transaction read",
+  "settlementLabel": "payer-submitted (channel account)",
+  "facilitator": null,
+  "mustPrint": [
+    "payer-submitted",
+    "channel account",
+    "not facilitator-settled",
+    "1,278 USDC transfers",
+    "19.1732 USDC",
+    "30 senders",
+    "11 payees",
+    "23 distinct sources",
+    "no fee bump"
+  ],
+  "mustNotPrint": [
+    "facilitator: ",
+    "settled by PayAI",
+    "settled by Coinbase",
+    "settled by Ultravioleta"
+  ]
+}

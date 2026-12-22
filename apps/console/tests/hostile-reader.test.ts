@@ -57,6 +57,7 @@ import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
 import { FLEET_SELLERS } from "@/lib/fleet-sellers";
 import { HOST_LIVENESS } from "@/lib/host-liveness";
 import { BUYER_CLASS } from "@/lib/buyer-class";
+import { STELLAR_SETTLEMENT } from "@/lib/stellar-settlement";
 import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
@@ -1190,6 +1191,19 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/payee-cohorts.generated.json",
     derivation: "PAYEE_COHORTS.summary.payees",
     derive: () => PAYEE_COHORTS.summary.payees,
+  },
+  {
+    id: "stellar-settlement.transfers",
+    surface: "402board payee page — Stellar accept settlement panel, USDC transfers received",
+    module: "stellar-settlement.ts",
+    value: 1278,
+    population: "USDC transfers to the 11 Stellar payees in the R581 Horizon capture (Soroban SAC transfers and classic payments)",
+    captureDate: "2026-12-22",
+    exclusions:
+      "transfers are receipts, not verified x402 calls: tests, refunds and payouts are not excluded, and the settlement sample covers 33 transactions, not all 1,278",
+    artefact: "docs/research/r823-stellar-facilitator-2026-12-22.json",
+    derivation: "STELLAR_SETTLEMENT.r581.transfers",
+    derive: () => STELLAR_SETTLEMENT.r581.transfers,
   },
   {
     id: "buyer-class.wallets",
