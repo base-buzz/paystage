@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
-import { recordEvent, sourceFromHeaders } from "../src/telemetry.js";
+import { normaliseMandateSerial, recordEvent, sourceFromHeaders } from "../src/telemetry.js";
 
 describe("sourceFromHeaders", () => {
   const reqWith = (value: string | undefined) => ({
@@ -34,6 +34,15 @@ describe("sourceFromHeaders", () => {
     ["free-tier", "unknown-agent"],
   ] as const)("maps the legacy value %s to %s", (header, expected) => {
     expect(sourceFromHeaders(reqWith(header))).toBe(expected);
+  });
+});
+
+describe("normaliseMandateSerial", () => {
+  it("keeps a serial and turns every absence into null, never an empty string", () => {
+    expect(normaliseMandateSerial("vch_abc")).toBe("vch_abc");
+    for (const absent of [undefined, null, "", "   ", 42, {}, []]) {
+      expect(normaliseMandateSerial(absent)).toBeNull();
+    }
   });
 });
 
@@ -111,6 +120,35 @@ describe("recordEvent", () => {
     expect(body.latency_ms).toBe(42);
     expect(body.request_id).toBe("rid-1");
     expect(body.channel).toBe("glama");
+  });
+
+  /**
+   * #1046: the decision row names the mandate the call carried, and `null` when it carried none.
+   * An empty string would be a serial that joins to nothing; it must never be written.
+   */
+  it("writes the mandate serial, or null when the call carried none", async () => {
+    fetchSpy.mockResolvedValue(new Response(null, { status: 201 }));
+
+    const send = async (event: Record<string, unknown>) => {
+      const waitUntil = vi.fn();
+      recordEvent(
+        { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-key" },
+        { ...baseEvent, ...event } as never,
+        waitUntil,
+      );
+      await waitUntil.mock.calls[0]?.[0];
+      const [, init] = fetchSpy.mock.calls.at(-1) as [string, RequestInit];
+      return JSON.parse(String(init.body));
+    };
+
+    const withMandate = await send({ mandate_serial: "vch_abc123" });
+    expect(withMandate.mandate_serial).toBe("vch_abc123");
+
+    const without = await send({});
+    expect(without.mandate_serial).toBeNull();
+
+    const blank = await send({ mandate_serial: "" });
+    expect(blank.mandate_serial).toBeNull();
   });
 
   it("swallows fetch errors and logs telemetry_failed", async () => {
