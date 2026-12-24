@@ -1,5 +1,5 @@
 ROW: #1055
-SHA: 536c8aa119820fef188335b9543a28ab0e4232fd
+SHA: 11de9af0e69bfdbdcd46e1b0f9794480ca7a3a46
 CHANGED: 4 file(s) — apps/console/src/lib/sponsor-concentration.ts, apps/console/src/app/board/method/page.tsx, apps/console/src/components/FacilitatorSettlingPanel.tsx, apps/console/tests/sponsor-concentration.test.ts
 TESTS: TMPDIR=/tmp npm run typecheck exit 0; TMPDIR=/tmp npm test exit 0; console TMPDIR=/tmp npx tsc --noEmit exit 0; console TMPDIR=/tmp npx vitest run tests/sponsor-concentration.test.ts tests/facilitator-settling.test.ts 25 pass, 0 fail
 FAILED: none
