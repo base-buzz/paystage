@@ -1,8 +1,8 @@
 ROW: #1051
-SHA: 12324e64679c5e8a1aa7878ad0c6a5f4c70c4bda
+SHA: 383b85200109b4150686a39929ac7e6da41a7034
 CHANGED: 6 file(s) — packages/receipt-verify/src/lifecycle.ts, packages/receipt-verify/src/verify.ts, packages/receipt-verify/src/index.ts, packages/receipt-verify/README.md, packages/receipt-verify/tests/chain-check.test.ts, packages/receipt-verify/tests/lifecycle.test.ts
-TESTS: 872 pass, 0 fail, 1 skipped (npm run typecheck exit 0; npm test exit 0; receipt-verify 55/55 incl. 11 chain-check)
+TESTS: 872 pass, 0 fail, 1 skipped (TMPDIR=$PWD/.tmp-tests npm test exit 0; npm run typecheck exit 0; npm test -w @paystage/receipt-verify → 55 pass incl. 11 chain-check)
 FAILED: none
 UNVERIFIED: live RPC chain read not exercised — ChainReader is injected and tested with fixtures; README documents the explorer tx link for manual checking
-DONE_WHEN: unstated — title requires distinguishing issuer attestation from chain check; current check: npm test -w @paystage/receipt-verify → 55 pass incl. chain-check.test.ts default issuer/unchecked and opt-in confirmed/mismatch/unverified
-ANOMALY: check-claims on base main reports 19 stale measurement entries (bazaar/checked-sellers/economics) because the clock is 2026-12-24 past their refresh windows — base-wide CI step unrelated to #1051, left untouched per merge guardrails; HEAD 12324e64 merges origin/main (README conflict with #1163 resolved) and is local-only until push-lanes sweeps (origin lane branch at 89173d5f); no UI change so rule 42 does not apply
+DONE_WHEN: verifying a captured statement reports attestation "issuer" and settlement "unchecked" by default; an optional chain check reads the named transaction and reports "confirmed" or "mismatch" after comparing amount, asset and payee; an unreachable RPC reports "unverified", never valid; with the option absent offline verification is unchanged; an on-chain amount differing from the statement fails with "amount" named — NOW: npm test -w @paystage/receipt-verify → 55 passed (6 files), chain-check.test.ts 11 passed
+ANOMALY: npm test fails under the default TMPDIR=/work/tmp with EACCES mkdir <TMPDIR>/ssr because the lane sandbox only writes inside the worktree; ran with TMPDIR=$PWD/.tmp-tests and all 872 passed. Branch has prior local feature commits from an earlier attempt (not on origin/lane branch 89173d5f) plus merges of origin/main; no UI change so rule 42 does not apply
