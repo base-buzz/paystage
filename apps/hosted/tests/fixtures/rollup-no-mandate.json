@@ -1,0 +1,35 @@
+{
+  "comment": "Fixture for #1046. One settled payment carries a mandate; a second settled payment carries none. The roll-up may count only the first, and the second must never be attributed to a mandate or a unit.",
+  "unit": "paystage",
+  "as_of": "2026-12-13T00:00:00.000Z",
+  "mandates": [
+    { "serial": "m-engine", "org_unit": "paystage/engineering", "state": "active" }
+  ],
+  "events": [
+    {
+      "id": "e-attributed",
+      "mandate_serial": "m-engine",
+      "decision": "settled",
+      "amount_usdc": "0.250000",
+      "network": "eip155:8453"
+    },
+    {
+      "id": "e-no-mandate",
+      "mandate_serial": null,
+      "decision": "settled",
+      "amount_usdc": "9.000000",
+      "network": "eip155:8453"
+    }
+  ],
+  "expected_rollup": {
+    "unit": "paystage",
+    "spend_minor": 250000,
+    "spend_currency": "USDC",
+    "refusals": 0,
+    "mandates": 1,
+    "descendants": [
+      { "unit": "paystage/engineering", "mandates": 1, "spend_minor": 250000 }
+    ],
+    "as_of": "2026-12-13T00:00:00.000Z"
+  }
+}
