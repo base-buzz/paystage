@@ -1,0 +1,8 @@
+ROW: #1626
+SHA: 28012282ee8a2b18ebf7425cf098cf69050b3c7e
+CHANGED: 1 file(s) — RESULT.txt only (no code change: the payee set/store re-derivation already landed on origin/main in 28012282 and was extended there by later lanes)
+TESTS: pending
+FAILED: none
+UNVERIFIED: pending
+DONE_WHEN: row predates done-when (unstated); title holds NOW — pending
+ANOMALY: pending
