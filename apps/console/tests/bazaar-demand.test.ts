@@ -99,7 +99,7 @@ describe("both numbers render with their definitions", () => {
     expect(html).toContain("68");
     expect(html).toContain("2,000-block window");
     expect(html).toContain("1,114,606");
-    expect(html).toContain("l30DaysTotalCalls summed over a 500-resource sample of a ~40k catalogue");
+    expect(html).toContain("l30DaysTotalCalls summed over a 500-resource sample of a ~53k catalogue");
     expect(html).toContain("first five pages");
     expect(html).toContain(snapshotBase.note);
   });
