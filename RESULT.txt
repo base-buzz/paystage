@@ -1,8 +1,8 @@
 ROW: #1055
-SHA: 11de9af0e69bfdbdcd46e1b0f9794480ca7a3a46
+SHA: 1eac9920
 CHANGED: 4 file(s) — apps/console/src/lib/sponsor-concentration.ts, apps/console/src/app/board/method/page.tsx, apps/console/src/components/FacilitatorSettlingPanel.tsx, apps/console/tests/sponsor-concentration.test.ts
 TESTS: TMPDIR=/tmp npm run typecheck exit 0; TMPDIR=/tmp npm test exit 0; console TMPDIR=/tmp npx tsc --noEmit exit 0; console TMPDIR=/tmp npx vitest run tests/sponsor-concentration.test.ts tests/facilitator-settling.test.ts 25 pass, 0 fail
 FAILED: none
 UNVERIFIED: full console suite collection blocked pre-existing missing @paystage/siwe/oauth export; live board home needs Supabase (panel rendered against temporary preview route, screenshots in artefacts/); GLM 404 so vision review used Gemini and deepseek/deepseek-v4.1-flash-ultrafast
 DONE_WHEN: no done-when in store — title verified: sponsor copy says fee sponsor is optional and can be absent with the 0-of-8 measurement; `cd apps/console && TMPDIR=/tmp npx vitest run tests/sponsor-concentration.test.ts` passes 12/12 and rendered method/panel copy carries "optional and can be absent from a settlement" and "0 of 8"
-ANOMALY: z-ai/glm-5.3-flash-ultrafast returned 404 model_not_found; deepseek/deepseek-v4.1-flash-ultrafast returned empty content on 3 of 6 calls; cited docs/research/r266-*.md exists in ops-run docs not in this repo (same as pre-existing r106 reference)
+ANOMALY: z-ai/glm-5.3-flash-ultrafast returned 404 model_not_found; deepseek/deepseek-v4.1-flash-ultrafast returned empty content on 3 of 6 calls; cited docs/research/r266-*.md exists in ops-run docs not in this repo (same as pre-existing r106 reference); ci-local fast pass fails on pre-existing origin/main drift (stale check-claims measurements, missing docs/state artefacts, check-finding-predicates R513) unrelated to lane files
