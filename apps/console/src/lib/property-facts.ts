@@ -12,11 +12,10 @@
  * (`docs/state/artefact-ledger.jsonl`). `validatePropertyFacts` enforces that, and `tests/property-facts.test.ts`
  * proves the validator rejects each failure.
  *
- * The seven rows match the seven rows `/properties` renders today. The ops plan's prose says "seven domains" while its
- * table prints six success sentences (402board.xyz is an alias of 402board.com and shares its sentence); the console's
- * seventh row is sift402.com. `lib/properties-query.ts` derives the page's `PROPERTIES` from this ledger, so the page
- * cannot drift from these facts; if the seventh row is dropped from the page, it must be removed here in the same
- * change.
+ * The six rows match the six rows `/properties` renders today. sift402.com was removed from the project (dc564b06 —
+ * no host rewrites or gate), so the ledger carries the six properties the console and the plan agree on.
+ * `lib/properties-query.ts` derives the page's `PROPERTIES` from this ledger, so the page cannot drift from these
+ * facts; if a row is added or dropped on the page, it must change here in the same commit.
  */
 
 /**
@@ -103,15 +102,6 @@ export const PROPERTY_FACTS: readonly PropertyFact[] = [
     // seller has served a paid record yet, so there is nothing to date.
     firstDate: null,
     revenueFlag: true,
-  },
-  {
-    property: "sift402.com",
-    state: "planned",
-    successSentence: "a served record resolves to an R2 object and a snapshot_id, visible on one screen",
-    // Would be settled by one served record whose page links an R2 object and a snapshot_id. The private dashboard's
-    // figures render `unknown` until its tokens exist, and no served record exists.
-    firstDate: null,
-    revenueFlag: false,
   },
 ] as const;
 

@@ -38,8 +38,6 @@ const SENTENCES: Readonly<Record<string, string>> = {
   "intel402.xyz": "a first paid intelligence call, and a provenance page that resolves to a snapshot",
   "the402pump.fun": "endpoints launched, agents pointed at them, and real settlements behind the leaderboard",
   "mint402.xyz": "the first hosted seller serving a paid record that is not ours",
-  // The seventh row the page exports today; the plan counts seven domains but prints six sentences.
-  "sift402.com": "a served record resolves to an R2 object and a snapshot_id, visible on one screen",
 };
 
 function withFact(overrides: Partial<PropertyFact>): PropertyFact {
@@ -66,9 +64,9 @@ afterEach(() => {
 });
 
 describe("the first-date ledger", () => {
-  it("carries all seven properties in the page's order", () => {
+  it("carries all six properties in the page's order", () => {
     expect(PROPERTY_FACTS.map((fact) => fact.property)).toEqual(PROPERTIES.map((property) => property.domain));
-    expect(PROPERTY_FACTS).toHaveLength(7);
+    expect(PROPERTY_FACTS).toHaveLength(6);
   });
 
   it("copies every success sentence verbatim, and the page exports the same string", () => {
