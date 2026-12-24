@@ -43,7 +43,7 @@ describe("GET /v1/deny-list agrees with /lists", () => {
     }
     // The page's lead prints the unique count, its caption the raw total and dedupe, and each
     // card its per-list entry count — all read from LISTS, which the endpoint just matched.
-    expect(PAGE).toContain("coverage.numerator");
+    expect(PAGE).toContain("coverage.listSize");
     expect(PAGE).toContain("coverage.rawTotal");
     expect(PAGE).toContain("card.addresses");
   });

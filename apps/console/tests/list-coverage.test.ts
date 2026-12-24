@@ -1,17 +1,27 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import ListsPage from "@/app/lists/page";
 import {
   FRESH_DAYS,
   STALE_DAYS,
+  ZERO_ADDRESS,
   ageInDays,
   buildCoverage,
   buildGrowth,
+  computePayeeMatches,
+  coverageProblems,
   freshnessTone,
   freshnessView,
   growthLabel,
+  isStructuralPlaceholder,
+  matchedPayeesSentence,
   refreshLine,
   sourceBar,
+  splitPayeeCollection,
+  splitPlaceholders,
 } from "@/lib/list-coverage";
 import { LISTS } from "@/lib/lists.generated";
 
@@ -28,14 +38,16 @@ const NOW = Date.UTC(2026, 10, 22, 12, 0, 0); // 2026-11-22T12:00:00Z
 const daysAgo = (days: number, hours = 0): string => new Date(NOW - days * DAY - hours * 3_600_000).toISOString();
 
 describe("coverage numerator and denominator", () => {
-  it("deduplicates the same address across lists", () => {
+  it("deduplicates the same address across lists and calls the result list size", () => {
     const coverage = buildCoverage(
       [
         { id: "ofac", label: "OFAC", addresses: ["0xaa", "0xbb"] },
         { id: "circle", label: "Circle", addresses: ["0xbb", "0xcc"] },
       ],
       1_321,
+      0,
     );
+    expect(coverage.listSize).toBe(3);
     expect(coverage.numerator).toBe(3);
     expect(coverage.rawTotal).toBe(4);
     expect(coverage.duplicatesRemoved).toBe(1);
@@ -50,28 +62,112 @@ describe("coverage numerator and denominator", () => {
         { id: "b", label: "B", addresses: ["0xabcdef"] },
       ],
       10,
+      0,
     );
+    expect(coverage.listSize).toBe(1);
     expect(coverage.numerator).toBe(1);
     expect(coverage.duplicatesRemoved).toBe(1);
   });
 
-  it("uses the catalogue denominator as the ratio", () => {
+  it("computes coverage from matchedPayees over the EVM denominator, and list size only as a size comparison", () => {
+    const coverage = buildCoverage([{ id: "a", label: "A", addresses: ["0xaa", "0xbb"] }], 1_321, 0);
+    expect(coverage.denominator).toBe(1_321);
+    expect(coverage.matchedPayees).toBe(0);
+    expect(coverage.ratio).toBe(0);
+    expect(coverage.percent).toBe(0);
+    expect(coverage.sizeRatio).toBeCloseTo(2 / 1_321, 10);
+    expect(coverage.sizePercent).toBeCloseTo((2 / 1_321) * 100, 8);
+    expect(coverage.ratio).not.toBeCloseTo(coverage.sizeRatio ?? -1, 10);
+  });
+
+  it("keeps the older two-argument call working as a list-size ratio fixture", () => {
     const coverage = buildCoverage([{ id: "a", label: "A", addresses: ["0xaa", "0xbb"] }], 1_321);
     expect(coverage.denominator).toBe(1_321);
     expect(coverage.ratio).toBeCloseTo(2 / 1_321, 10);
     expect(coverage.percent).toBeCloseTo((2 / 1_321) * 100, 8);
   });
 
-  it("returns no denominator rather than borrowing one when the catalogue is missing", () => {
-    const coverage = buildCoverage([{ id: "a", label: "A", addresses: ["0xaa"] }], null);
+  it("returns no denominator rather than borrowing one when the collection is missing", () => {
+    const coverage = buildCoverage([{ id: "a", label: "A", addresses: ["0xaa"] }], null, 0);
+    expect(coverage.listSize).toBe(1);
     expect(coverage.numerator).toBe(1);
     expect(coverage.denominator).toBeNull();
+    expect(coverage.matchedPayees).toBe(0);
     expect(coverage.ratio).toBeNull();
     expect(coverage.percent).toBeNull();
+    expect(coverage.sizeRatio).toBeNull();
   });
 
   it("treats a zero denominator as unavailable, not as infinite coverage", () => {
-    expect(buildCoverage([{ id: "a", label: "A", addresses: ["0xaa"] }], 0).ratio).toBeNull();
+    expect(buildCoverage([{ id: "a", label: "A", addresses: ["0xaa"] }], 0, 0).ratio).toBeNull();
+  });
+});
+
+describe("payee matching against the EVM payee collection", () => {
+  const evmPayee = `0x${"1".padStart(40, "0")}`;
+  const otherEvmPayee = `0x${"2".padStart(40, "0")}`;
+  const nonEvmPayee = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+
+  it("excludes the zero address and non-EVM payees from the denominator", () => {
+    const split = splitPayeeCollection([evmPayee, otherEvmPayee, ZERO_ADDRESS, nonEvmPayee]);
+    expect(split.evm).toEqual([evmPayee, otherEvmPayee]);
+    expect(split.nonEvm).toEqual([nonEvmPayee]);
+  });
+
+  it("computes a nonzero intersection when a listed address is a tracked EVM payee", () => {
+    const matches = computePayeeMatches(
+      [{ id: "a", label: "A", addresses: [evmPayee, nonEvmPayee] }],
+      [evmPayee, otherEvmPayee, ZERO_ADDRESS, nonEvmPayee],
+    );
+    expect(matches.listSize).toBe(2);
+    expect(matches.denominator).toBe(2);
+    expect(matches.nonEvmExcluded).toBe(1);
+    expect(matches.matchedAddresses).toEqual([evmPayee]);
+    expect(matches.matchedPayees).toBe(1);
+  });
+
+  it("fails a fixture where the intersection is nonzero", () => {
+    const lists = [{ id: "a", label: "A", addresses: [evmPayee] }];
+    const payees = [evmPayee, otherEvmPayee, nonEvmPayee];
+    const problems = coverageProblems({ listSize: 1, denominator: 2, matchedPayees: 0 }, lists, payees).join(" ");
+    expect(problems).toMatch(/matchedPayees is 0 but the intersection with the tracked EVM payees is 1/);
+    expect(problems).toMatch(/the intersection is 1, not 0/);
+  });
+
+  it("fails a fixture whose denominator includes the non-EVM payees", () => {
+    const lists = [{ id: "a", label: "A", addresses: [otherEvmPayee] }];
+    const payees = [evmPayee, nonEvmPayee];
+    const problems = coverageProblems({ listSize: 1, denominator: 2, matchedPayees: 0 }, lists, payees).join(" ");
+    expect(problems).toMatch(/denominator includes the 1 non-EVM payees/);
+  });
+
+  it("prints the exact sentence both pages use", () => {
+    expect(matchedPayeesSentence({ matchedPayees: 0, denominator: 2463, listSize: 230 })).toBe(
+      "0 of 2,463 tracked EVM payees match the 230 listed addresses",
+    );
+  });
+});
+
+describe("structural placeholders (#1711)", () => {
+  it("classifies zero, burn and vanity placeholders as placeholders, not real addresses", () => {
+    expect(isStructuralPlaceholder("0x0000000000000000000000000000000000000000")).toBe(true);
+    expect(isStructuralPlaceholder("0x000000000000000000000000000000000000dEaD")).toBe(true);
+    expect(isStructuralPlaceholder("0x0b5126e1bc27c0de77e02e97945760a674edb034")).toBe(false);
+    expect(isStructuralPlaceholder("0x1111111111111111111111111111111111111111")).toBe(false);
+    expect(isStructuralPlaceholder("not-an-address")).toBe(false);
+  });
+
+  it("counts a placeholder in a list as a placeholder, not an address", () => {
+    const split = splitPlaceholders([
+      "0x0000000000000000000000000000000000000000",
+      "0x0b5126e1bc27c0de77e02e97945760a674edb034",
+      "0x000000000000000000000000000000000000dEaD",
+    ]);
+    expect(split.placeholders).toEqual([
+      "0x0000000000000000000000000000000000000000",
+      "0x000000000000000000000000000000000000dEaD",
+    ]);
+    expect(split.real).toEqual(["0x0b5126e1bc27c0de77e02e97945760a674edb034"]);
   });
 });
 
@@ -209,17 +305,26 @@ describe("refresh strip", () => {
 
 describe("/lists page", () => {
   const SOURCE = readFileSync(join(import.meta.dirname, "../src/app/lists/page.tsx"), "utf8");
+  const html = renderToStaticMarkup(createElement(ListsPage));
 
-  it("renders coverage from the generated manifest", () => {
+  it("renders matches and list size from the generated manifest, not as coverage", () => {
     expect(SOURCE).toContain("LISTS.coverage");
-    expect(SOURCE).toContain("coverage.numerator");
+    expect(SOURCE).toContain("coverage.listSize");
     expect(SOURCE).toContain("coverage.denominator");
+    expect(SOURCE).toContain("coverage.matchedPayees");
+    expect(html).toContain("0 of 2,463 tracked EVM payees match the 230 listed addresses");
+    expect(html).toContain("230 listed addresses");
+    expect(html).toContain("228 addresses on 4 lists, plus 2 structural placeholders (the zero address and 0x…dEaD)");
+    expect(html).toContain("9.3%");
+    expect(html).toContain("list-size comparison, not coverage");
+    expect(html).not.toContain("14.6%");
   });
 
   it("does not type the numerator or denominator into the page", () => {
     expect(SOURCE).not.toMatch(/\b1,?226\b/);
     expect(SOURCE).not.toMatch(/\b1,?321\b/);
     expect(SOURCE).not.toMatch(/\b229\b/);
+    expect(SOURCE).not.toMatch(/\b2,?463\b/);
   });
 
   it("uses monograms rather than image logos", () => {
@@ -239,17 +344,30 @@ describe("/lists page", () => {
 });
 
 describe("generated manifest", () => {
-  it("has a positive catalogue denominator for the coverage bar", () => {
-    expect(LISTS.coverage.denominator).toBeGreaterThan(0);
-    expect(LISTS.coverage.numerator).toBeGreaterThan(0);
-    expect(LISTS.coverage.percent).toBeGreaterThan(0);
-    expect(LISTS.coverage.percent).toBeLessThanOrEqual(100);
+  it("matches the target EVM payee collection with a dated denominator and zero matched payees", () => {
+    expect(LISTS.coverage.listSize).toBe(230);
+    expect(LISTS.coverage.numerator).toBe(230);
+    expect(LISTS.coverage.realAddresses).toBe(228);
+    expect(LISTS.coverage.structuralPlaceholders).toBe(2);
+    expect(LISTS.coverage.placeholderList).toEqual([
+      "0x0000000000000000000000000000000000000000",
+      "0x000000000000000000000000000000000000dead",
+    ]);
+    expect(LISTS.coverage.realAddresses + LISTS.coverage.structuralPlaceholders).toBe(LISTS.coverage.listSize);
+    expect(LISTS.coverage.matchedPayees).toBe(0);
+    expect(LISTS.coverage.matchedAddresses).toEqual([]);
+    expect(LISTS.coverage.denominator).toBe(2463);
+    expect(LISTS.coverage.denominatorDate).toBe("2026-12-16");
+    expect(LISTS.coverage.collectionPayees).toBe(2570);
+    expect(LISTS.coverage.nonEvmExcluded).toBe(107);
+    expect(LISTS.coverage.percent).toBe(0);
+    expect(LISTS.coverage.sizePercent).toBeCloseTo((230 / 2463) * 100, 10);
   });
 
-  it("keeps the per-list dedupe arithmetic equal to the numerator", () => {
+  it("keeps the per-list dedupe arithmetic equal to the list size", () => {
     const contributed = LISTS.coverage.perList.reduce((sum, list) => sum + list.uniqueContribution, 0);
-    expect(contributed).toBe(LISTS.coverage.numerator);
-    expect(LISTS.coverage.rawTotal - LISTS.coverage.duplicatesRemoved).toBe(LISTS.coverage.numerator);
+    expect(contributed).toBe(LISTS.coverage.listSize);
+    expect(LISTS.coverage.rawTotal - LISTS.coverage.duplicatesRemoved).toBe(LISTS.coverage.listSize);
   });
 
   it("attributes every drainer entry to a source, so the stacked bar is the whole count", () => {

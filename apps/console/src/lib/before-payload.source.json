@@ -425,12 +425,23 @@
     "denyListCoverage": {
       "sourcePage": "https://paystage.xyz/lists",
       "sourceFile": "apps/console/src/lib/lists.generated.ts",
-      "catalogueSnapshot": "2026-12-05",
-      "generatedAt": "2026-12-22",
-      "uniqueAddresses": 230,
+      "denominatorSource": "docs/state/payee-collection.json",
+      "denominatorDate": "2026-12-16",
+      "denominatorKind": "tracked EVM payees in the payee collection (zero address excluded)",
+      "generatedAt": "2026-12-24",
+      "listSize": 230,
+      "realAddresses": 228,
+      "structuralPlaceholders": 2,
+      "placeholderList": [
+        "0x0000000000000000000000000000000000000000",
+        "0x000000000000000000000000000000000000dead"
+      ],
       "lists": 4,
-      "cataloguePayees": 1573,
-      "coveragePercent": 14.621741894469167,
+      "matchedPayees": 0,
+      "denominator": 2463,
+      "collectionPayees": 2570,
+      "nonEvmExcluded": 107,
+      "sizePercent": 9.33820544051969,
       "payeeCollection": {
         "sourceFile": "docs/state/payee-collection.json",
         "computedAt": "2026-12-16T13:55:25.702Z",

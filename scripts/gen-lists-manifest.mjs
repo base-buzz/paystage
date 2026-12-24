@@ -174,15 +174,85 @@ for (const entry of citationEntries) {
 drainerSourceCounts.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 const drainerContributingSources = drainerSourceCounts.filter((source) => source.count > 0);
 
-/** The newest supply-catalogue reading, copied into the repo by `scripts/gen-catalogue-snapshot.mjs`. */
-let catalogue = null;
+/**
+ * The tracked EVM payee collection (#1708). The deny list's size is not coverage: coverage is the
+ * intersection of the listed addresses with the EVM payees actually tracked, over the EVM payee count.
+ * `docs/state/payee-collection.json` carries the clean-pass 2026-12-16 EVM collection (2,463, zero
+ * address excluded) plus later census additions; the published sentence keeps the dated 2,463 denominator.
+ */
+const PAYEE_COLLECTION_FILE = "docs/state/payee-collection.json";
+let payeeCollection = null;
 try {
-  catalogue = JSON.parse(readFileSync(join(ROOT, "apps/console/src/lib/catalogue.json"), "utf8"));
+  payeeCollection = JSON.parse(readFileSync(join(ROOT, PAYEE_COLLECTION_FILE), "utf8"));
 } catch {
-  catalogue = null;
+  payeeCollection = null;
 }
-const cataloguePayees =
-  catalogue && Number.isInteger(Number(catalogue.payees)) && Number(catalogue.payees) > 0 ? Number(catalogue.payees) : null;
+if (!payeeCollection || !Array.isArray(payeeCollection.payees)) {
+  console.error(`lists-manifest: cannot read ${PAYEE_COLLECTION_FILE} payees — refusing to publish a match count without its denominator`);
+  process.exit(1);
+}
+const PAYEE_EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const PAYEE_ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+const allCollectionEvm = new Set();
+let allCollectionNonEvm = [];
+for (const raw of payeeCollection.payees) {
+  if (typeof raw !== "string") continue;
+  if (!PAYEE_EVM_ADDRESS.test(raw)) {
+    allCollectionNonEvm.push(raw);
+    continue;
+  }
+  const address = raw.toLowerCase();
+  if (address === PAYEE_ZERO_ADDRESS) continue;
+  allCollectionEvm.add(address);
+}
+const censusAdditions = new Set(
+  (payeeCollection?.census_payto?.additions?.addresses ?? []).map((address) => String(address).toLowerCase()),
+);
+const cleanPassEvm = new Set([...allCollectionEvm].filter((address) => !censusAdditions.has(address)));
+const metadataCleanEvm = Number(
+  payeeCollection?.source?.clean_pass_evm_payees ?? payeeCollection?.input?.evm_collected ?? NaN,
+);
+let trackedEvmPayees = cleanPassEvm;
+if (Number.isFinite(metadataCleanEvm) && cleanPassEvm.size !== metadataCleanEvm) {
+  if (allCollectionEvm.size === metadataCleanEvm) {
+    trackedEvmPayees = allCollectionEvm;
+  } else {
+    console.error(
+      `lists-manifest: ${PAYEE_COLLECTION_FILE} yields ${cleanPassEvm.size} clean-pass EVM payees (${allCollectionEvm.size} combined) but its metadata says ${metadataCleanEvm}`,
+    );
+    process.exit(1);
+  }
+}
+const evmDenominator = trackedEvmPayees.size;
+const metadataCleanNonEvm = Number(
+  payeeCollection?.source?.clean_pass_non_evm_payees ?? payeeCollection?.input?.non_evm_skipped ?? NaN,
+);
+const nonEvmExcluded = Number.isFinite(metadataCleanNonEvm) ? metadataCleanNonEvm : allCollectionNonEvm.length;
+const collectionPayees =
+  Number.isFinite(Number(payeeCollection?.source?.clean_pass_distinct_payees))
+    ? Number(payeeCollection.source.clean_pass_distinct_payees)
+    : evmDenominator + nonEvmExcluded;
+const payeeCollectionDate =
+  (typeof payeeCollection?.input?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(payeeCollection.input.date)
+    ? payeeCollection.input.date
+    : null) ??
+  (typeof payeeCollection?.computed_at === "string" && /^\d{4}-\d{2}-\d{2}/.test(payeeCollection.computed_at)
+    ? payeeCollection.computed_at.slice(0, 10)
+    : null);
+if (!payeeCollectionDate) {
+  console.error(`lists-manifest: ${PAYEE_COLLECTION_FILE} has no date — the denominator cannot be published undated`);
+  process.exit(1);
+}
+if (evmDenominator === 0) {
+  console.error(`lists-manifest: ${PAYEE_COLLECTION_FILE} has no tracked EVM payees — refusing to divide by zero`);
+  process.exit(1);
+}
+if (evmDenominator + nonEvmExcluded !== collectionPayees) {
+  console.error(
+    `lists-manifest: ${PAYEE_COLLECTION_FILE} clean-pass totals ${evmDenominator} EVM + ${nonEvmExcluded} non-EVM do not add to ${collectionPayees}`,
+  );
+  process.exit(1);
+}
 
 /** Lowercased union, preserving the first list that contributed an address. */
 function unionOf(lists) {
@@ -233,7 +303,34 @@ for (const list of listShapes) {
   });
 }
 const coverageNumerator = allAddresses.size;
-const coveragePercent = cataloguePayees === null ? null : (coverageNumerator / cataloguePayees) * 100;
+/**
+ * Structural placeholders (#1711, R666): the zero address, a burn/vanity suffix (dead/beef/cafe/babe) or an address
+ * with >=30 zero hex digits is a placeholder entry, not a real address. The entries stay in the list content (they
+ * are deliberate sink entries) but the numerator must not call them addresses: 228 real + 2 placeholders.
+ */
+const PLACEHOLDER_ZERO_DIGITS = 30;
+const PLACEHOLDER_SUFFIX = /(?:dead|beef|cafe|babe)$/;
+function isStructuralPlaceholder(address) {
+  const hex = String(address ?? "").toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(hex)) return false;
+  if ((hex.slice(2).match(/0/g) ?? []).length >= PLACEHOLDER_ZERO_DIGITS) return true;
+  return PLACEHOLDER_SUFFIX.test(hex);
+}
+const allAddressesSorted = [...allAddresses.keys()].sort();
+const structuralPlaceholders = allAddressesSorted.filter(isStructuralPlaceholder);
+const realAddresses = allAddressesSorted.length - structuralPlaceholders.length;
+const matchedAddresses = [...allAddresses.keys()].filter((address) => trackedEvmPayees.has(address)).sort();
+const matchedPayees = matchedAddresses.length;
+if (matchedPayees !== 0) {
+  console.error(
+    `lists-manifest: ${matchedPayees} listed addresses match tracked EVM payees (${matchedAddresses.join(", ")}) — the published sentence states 0; update the copy and tests before regenerating`,
+  );
+  process.exit(1);
+}
+const coverageRatio = evmDenominator > 0 ? matchedPayees / evmDenominator : null;
+const coveragePercent = coverageRatio === null ? null : coverageRatio * 100;
+const sizeRatio = evmDenominator > 0 ? coverageNumerator / evmDenominator : null;
+const sizePercent = sizeRatio === null ? null : sizeRatio * 100;
 
 const ofacLastModifiedIso = ofacFreshness?.lastModified ? new Date(ofacFreshness.lastModified).toISOString() : null;
 const ofacFreshnessAt = ofacFreshness?.lastChangeAt ?? ofacLastModifiedIso ?? ofacFreshness?.firstFetchedAt ?? null;
@@ -291,29 +388,41 @@ const manifest = {
    * stating the population it is precise against.
    */
   coverage: {
+    /** Unique addresses across every list, lowercased. This is list size, not matches. */
+    listSize: coverageNumerator,
+    /** Alias kept for the older `/lists` surfaces; same deduplicated list size. */
     numerator: coverageNumerator,
+    /** #1711: 228 real addresses + 2 structural placeholders (0x000…0000 and 0x000…dEaD, both in nonReceivable). */
+    realAddresses,
+    structuralPlaceholders: structuralPlaceholders.length,
+    placeholderList: structuralPlaceholders,
     rawTotal: rawCoverageTotal,
     duplicatesRemoved: rawCoverageTotal - coverageNumerator,
     dedupedAcrossLists: true,
     perList: coveragePerList,
-    denominator: cataloguePayees,
-    denominatorKind: "distinct payees in the supply catalogue",
-    ratio: cataloguePayees === null ? null : coverageNumerator / cataloguePayees,
+    denominator: evmDenominator,
+    denominatorSource: PAYEE_COLLECTION_FILE,
+    denominatorDate: payeeCollectionDate,
+    denominatorKind: "tracked EVM payees in the payee collection (zero address excluded)",
+    matchedPayees,
+    matchedAddresses,
+    collectionPayees,
+    nonEvmExcluded,
+    ratio: coverageRatio,
     percent: coveragePercent,
+    sizeRatio,
+    sizePercent,
+    enforcedListSize: enforcedAddresses.size,
     enforcedNumerator: enforcedAddresses.size,
     collectedOnly: coverageNumerator - enforcedAddresses.size,
-    catalogueSnapshot: catalogue?.snapshot ?? null,
-    catalogueMeasuredAt: catalogue?.measuredAt ?? null,
-    catalogueSource: catalogue?.source ?? null,
-    catalogueRows: catalogue?.rows ?? null,
-    catalogueTotalAdvertised: catalogue?.totalAdvertised ?? null,
     /**
-     * The zero address is a structural placeholder in the non-receivable list. It is counted in the 230 list addresses and
-     * can never match a payee: a zero payTo is unparsed, never "on a list" (#1709).
+     * The zero address and 0x…dEaD are structural placeholders in the non-receivable list; they stay in the list
+     * content as deliberate sink entries but are not counted as real addresses. A zero payTo is unparsed, never
+     * "on a list" (#1709).
      */
     nonMatchingPlaceholders: sinkAddresses.filter((address) => address === "0x0000000000000000000000000000000000000000"),
     placeholderNote:
-      "The zero address is a structural placeholder in the non-receivable list: a payTo of 0x000…0000 is unparsed and never matches any list, so no payee is flagged through it.",
+      "The zero address and 0x…dEaD are structural placeholders in the non-receivable list: they stay in the list content as deliberate sink entries and are not counted as real addresses. A payTo of 0x000…0000 is unparsed and never matches any list, so no payee is flagged through it.",
   },
   ofac: {
     name: "OFAC SDN — Digital Currency Address, ETH",
@@ -570,5 +679,5 @@ if (process.argv.includes("--check")) {
 writeFileSync(OUT, body);
 writeFileSync(DENY_LIST_OUT, denyListBody);
 console.log(
-  `lists-manifest: wrote ${OUT} and ${DENY_LIST_OUT} — OFAC ${ofacCount}, drainers ${drainerCount}, sinks ${nonReceivable.length}, sources ${sourceBlocks.length}, coverage ${coverageNumerator}/${cataloguePayees ?? "no denominator"}, endpoint entries ${denyListEntries.length} (${denyListUnique} unique)`,
+  `lists-manifest: wrote ${OUT} and ${DENY_LIST_OUT} — OFAC ${ofacCount}, drainers ${drainerCount}, sinks ${nonReceivable.length}, sources ${sourceBlocks.length}, list size ${coverageNumerator} (${realAddresses} real + ${structuralPlaceholders.length} placeholders), matches ${matchedPayees}/${evmDenominator}, endpoint entries ${denyListEntries.length} (${denyListUnique} unique)`,
 );

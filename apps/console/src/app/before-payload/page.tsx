@@ -13,6 +13,7 @@ import {
   wholeDollars,
   wholePercent,
 } from "@/lib/before-payload";
+import { matchedPayeesSentence } from "@/lib/list-coverage";
 
 export const dynamic = "force-static";
 
@@ -80,7 +81,12 @@ export default function BeforePayloadPage() {
   const organicShareExact = twoDecimalPercent(
     percentOf(BEFORE_PAYLOAD.x402stats.snapshot.organicVolumeUsd, BEFORE_PAYLOAD.x402stats.snapshot.volumeUsd),
   );
-  const denyCoverageLabel = oneDecimalPercent(deny.coveragePercent);
+  const matchedSentence = matchedPayeesSentence({
+    matchedPayees: deny.matchedPayees,
+    denominator: deny.denominator,
+    listSize: deny.listSize,
+  });
+  const denySizeLabel = `${deny.sizePercent.toFixed(1)}%`;
   const collection = deny.payeeCollection;
   const collectionCoverageLabel = collection ? twoDecimalPercent(collection.coveragePercent) : "n/a";
   const currentCollection = deny.currentCollection;
@@ -655,14 +661,18 @@ export default function BeforePayloadPage() {
         <h2 id="safety-findings">What we found about safety</h2>
         <ul className="before-payload-findings">
           <li>
-            <strong>Deny lists are a floor, not a clean bill of health.</strong> The shipped lists hold{" "}
-            <strong>{count(deny.uniqueAddresses)} unique addresses</strong> across {deny.lists} lists. That is{" "}
-            <strong>{denyCoverageLabel}</strong> of the <strong>{count(deny.cataloguePayees)} distinct payees</strong> in
-            the <time dateTime={deny.catalogueSnapshot}>{deny.catalogueSnapshot}</time> supply catalogue snapshot, and{" "}
-            <strong>{collectionCoverageLabel}</strong> of the{" "}
-            <strong>{collection ? count(collection.payees) : "n/a"} payees</strong> in the payee collection computed{" "}
-            <time dateTime={collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}>
-              {collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}
+            <strong>Deny lists are a floor, not a clean bill of health.</strong> On the{" "}
+            <time dateTime={deny.denominatorDate}>{deny.denominatorDate}</time> payee collection,{" "}
+            <strong>{matchedSentence}</strong>. The shipped lists hold <strong>{count(deny.listSize)} listed addresses</strong>{" "}
+            across {deny.lists} lists — {count(deny.realAddresses)} addresses on {deny.lists} lists, plus{" "}
+            {deny.structuralPlaceholders} structural placeholders (the zero address and 0x…dEaD), which stay in the
+            list content as deliberate sink entries and are not counted as addresses. That list size is{" "}
+            <strong>{denySizeLabel}</strong> of the {count(deny.denominator)} tracked EVM payees — a list-size
+            comparison, not coverage. For the full payee collections, the same {count(deny.listSize)} listed addresses
+            are <strong>{collectionCoverageLabel}</strong> of the{" "}
+            <strong>{collection ? count(collection.payees) : "n/a"} payees</strong> computed{" "}
+            <time dateTime={collection?.computedAt.slice(0, 10) ?? deny.denominatorDate}>
+              {collection?.computedAt.slice(0, 10) ?? deny.denominatorDate}
             </time>
             , and <strong data-deny-current-coverage={currentCollectionCoverageLabel}>
               {currentCollectionCoverageLabel}
@@ -671,12 +681,12 @@ export default function BeforePayloadPage() {
               {currentCollection ? count(currentCollection.payees) : "n/a"} payees
             </strong>{" "}
             in the current payee collection computed{" "}
-            <time dateTime={currentCollection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}>
-              {currentCollection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}
+            <time dateTime={currentCollection?.computedAt.slice(0, 10) ?? deny.denominatorDate}>
+              {currentCollection?.computedAt.slice(0, 10) ?? deny.denominatorDate}
             </time>{" "}
-            — a different, larger denominator lowers the percentage. The 2,570 figure is the historical 2026-12-16
-            collection, not today&apos;s count. A zero-flagged result means only that no payee
-            matched those addresses. See <Link href="/lists">/lists</Link> (catalogue coverage from{" "}
+            — a different, larger denominator lowers the percentage, and neither is a match count. The 2,570 figure is
+            the historical 2026-12-16 collection, not today&apos;s count. A zero-flagged result means only that no
+            payee matched those addresses. See <Link href="/lists">/lists</Link> (matches from{" "}
             <code>{deny.sourceFile}</code>, generated <time dateTime={deny.generatedAt}>{deny.generatedAt}</time>;
             payee collection <code>{collection?.sourceFile ?? "docs/state/payee-collection.json"}</code>).
           </li>
@@ -794,15 +804,16 @@ export default function BeforePayloadPage() {
               </td>
             </tr>
             <tr>
-              <td>Deny-list coverage, all three denominators</td>
+              <td>Deny-list matches, list size and payee-collection denominators</td>
               <td>
                 <Link href="/lists">paystage.xyz/lists</Link> · <code>{deny.sourceFile}</code> ·{" "}
                 <code>{collection?.sourceFile ?? "docs/state/payee-collection.json"}</code>
               </td>
               <td>
-                catalogue <time dateTime={deny.catalogueSnapshot}>{deny.catalogueSnapshot}</time>; payee collection{" "}
-                <time dateTime={collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}>
-                  {collection?.computedAt.slice(0, 10) ?? deny.catalogueSnapshot}
+                tracked EVM collection <time dateTime={deny.denominatorDate}>{deny.denominatorDate}</time>; payee
+                collection{" "}
+                <time dateTime={collection?.computedAt.slice(0, 10) ?? deny.denominatorDate}>
+                  {collection?.computedAt.slice(0, 10) ?? deny.denominatorDate}
                 </time>
               </td>
             </tr>

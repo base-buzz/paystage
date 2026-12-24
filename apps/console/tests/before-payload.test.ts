@@ -315,20 +315,33 @@ describe("the four 2026-12-16/17 findings are added with their caveats", () => {
 });
 
 describe("the safety findings are re-derived from the committed captures", () => {
-  it("matches the deny-list coverage block on /lists", () => {
+  it("matches the deny-list match block on /lists", () => {
     const deny = BEFORE_PAYLOAD.safety.denyListCoverage;
-    expect(deny.uniqueAddresses).toBe(LISTS.coverage.numerator);
+    expect(deny.listSize).toBe(LISTS.coverage.listSize);
+    expect(deny.realAddresses).toBe(LISTS.coverage.realAddresses);
+    expect(deny.structuralPlaceholders).toBe(LISTS.coverage.structuralPlaceholders);
+    expect(deny.placeholderList).toEqual(LISTS.coverage.placeholderList);
+    expect(deny.realAddresses + deny.structuralPlaceholders).toBe(deny.listSize);
     expect(deny.lists).toBe(LISTS.coverage.perList.length);
-    expect(deny.cataloguePayees).toBe(LISTS.coverage.denominator);
-    expect(deny.coveragePercent).toBeCloseTo(LISTS.coverage.percent, 10);
-    expect(deny.catalogueSnapshot).toBe(LISTS.coverage.catalogueSnapshot.replace(/\.json$/, ""));
+    expect(deny.matchedPayees).toBe(LISTS.coverage.matchedPayees);
+    expect(deny.denominator).toBe(LISTS.coverage.denominator);
+    expect(deny.denominatorDate).toBe(LISTS.coverage.denominatorDate);
+    expect(deny.denominatorSource).toBe(LISTS.coverage.denominatorSource);
+    expect(deny.collectionPayees).toBe(LISTS.coverage.collectionPayees);
+    expect(deny.nonEvmExcluded).toBe(LISTS.coverage.nonEvmExcluded);
+    expect(deny.sizePercent).toBeCloseTo(LISTS.coverage.sizePercent ?? NaN, 10);
     expect(deny.generatedAt).toBe(LISTS.generatedAt);
-    expect(html).toContain("230 unique addresses");
-    expect(html).toContain("1,573 distinct payees");
-    expect(html).toContain("14.6%");
+    expect("coveragePercent" in deny).toBe(false);
+    expect(html).toContain("0 of 2,463 tracked EVM payees match the 230 listed addresses");
+    expect(html).toContain("230 listed addresses");
+    expect(html).toContain("228 addresses on 4 lists, plus 2 structural placeholders (the zero address and 0x…dEaD)");
+    expect(html).toContain("9.3%");
+    expect(html).toContain("list-size comparison, not coverage");
+    expect(html).not.toContain("14.6%");
+    expect(html).not.toContain("1,573 distinct payees");
   });
 
-  it("prints the deny-list coverage against the catalogue, the historical collection and the current collection", () => {
+  it("prints the matched EVM count, the historical collection and the current collection", () => {
     const deny = BEFORE_PAYLOAD.safety.denyListCoverage;
     const collection = deny.payeeCollection!;
     const current = deny.currentCollection!;
@@ -338,7 +351,7 @@ describe("the safety findings are re-derived from the committed captures", () =>
     // The 2026-12-16 collection is historical; the committed file has been re-derived since.
     expect(collection.payees).toBe(2570);
     expect(collection.computedAt).toBe("2026-12-16T13:55:25.702Z");
-    expect(collection.coveragePercent).toBeCloseTo((deny.uniqueAddresses / collection.payees) * 100, 10);
+    expect(collection.coveragePercent).toBeCloseTo((deny.listSize / collection.payees) * 100, 10);
     expect(collection.coveragePercent.toFixed(2)).toBe("8.95");
     // The current collection must match the committed bytes, not a remembered number.
     expect(committed.payees).toHaveLength(2997);
@@ -348,14 +361,13 @@ describe("the safety findings are re-derived from the committed captures", () =>
     expect(current.nonEvm).toBe(committed.counts.non_evm);
     expect(current.computedAt).toBe(committed.computed_at);
     expect(current.sourceFile).toBe("docs/state/payee-collection.json");
-    expect(current.coveragePercent).toBeCloseTo((deny.uniqueAddresses / current.payees) * 100, 10);
+    expect(current.coveragePercent).toBeCloseTo((deny.listSize / current.payees) * 100, 10);
     expect(current.coveragePercent.toFixed(2)).toBe("7.67");
     expect(attribute(html, "data-observatory-rows")).toBe("2026-12-19:2026-12-16");
     expect(html).toContain("2,570 payees");
     expect(html).toContain("8.95%");
     expect(html).toContain("2,997 payees");
     expect(html).toContain("7.67%");
-    expect(html).toContain("2026-12-05");
     expect(html).toContain("2026-12-16");
     expect(html).toContain("2026-12-18");
     expect(html).toContain("not today&#x27;s count");
@@ -429,7 +441,7 @@ describe("the guard refuses a record that would misreport the position", () => {
     const wrong = doctored();
     wrong.safety.denyListCoverage.payeeCollection!.coveragePercent = 14.6;
     expect(beforePayloadProblems(wrong).join(" ")).toMatch(
-      /payee-collection coverage does not divide the unique addresses/,
+      /payee-collection coverage does not divide the listed addresses/,
     );
 
     const missingCurrent = doctored();
@@ -441,8 +453,22 @@ describe("the guard refuses a record that would misreport the position", () => {
     const wrongCurrent = doctored();
     wrongCurrent.safety.denyListCoverage.currentCollection!.coveragePercent = 8.95;
     expect(beforePayloadProblems(wrongCurrent).join(" ")).toMatch(
-      /current payee-collection coverage does not divide the unique addresses/,
+      /current payee-collection coverage does not divide the listed addresses/,
     );
+  });
+
+  it("refuses a deny-list match block with a nonzero intersection or a denominator including the non-EVM payees", () => {
+    const nonzero = doctored();
+    nonzero.safety.denyListCoverage.matchedPayees = 1;
+    expect(beforePayloadProblems(nonzero).join(" ")).toMatch(/matchedPayees is nonzero/);
+
+    const withNonEvm = doctored();
+    withNonEvm.safety.denyListCoverage.denominator = 2570;
+    expect(beforePayloadProblems(withNonEvm).join(" ")).toMatch(/107 non-EVM/);
+
+    const badSplit = doctored();
+    badSplit.safety.denyListCoverage.realAddresses = 230;
+    expect(beforePayloadProblems(badSplit).join(" ")).toMatch(/real addresses plus structural placeholders/);
   });
 
   it("refuses a record that implies attendance or travel spend", () => {

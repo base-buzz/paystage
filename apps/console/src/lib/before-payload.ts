@@ -5,7 +5,8 @@
  * a reader can check from committed files, and the four 2026-12-16/17 findings that passed the R496 claim
  * audit. After #1680 the observatory carries its 2026-12-19 row beside the 2026-12-16 row, the counted
  * income carries the `developers.ethos.network` caveat (39.9% of the 12-19 total; 39.6% of 12-16), and
- * the deny-list coverage is printed against the 2026-12-05 catalogue (230/1,573 = 14.6%), the historical
+ * the deny-list matches are printed against the 2026-12-16 tracked EVM payee collection (0 of 2,463), the
+ * 230 listed addresses split into 228 real addresses + 2 structural placeholders, and the historical
  * 2026-12-16 payee collection (230/2,570 = 8.95%) and the current collection (230/2,997 = 7.67%). The page derives every displayed figure from
  * `before-payload.source.json`; nothing is typed into the JSX.
  *
@@ -291,12 +292,21 @@ export interface BeforePayloadSource {
     denyListCoverage: {
       sourcePage: string;
       sourceFile: string;
-      catalogueSnapshot: string;
+      denominatorSource: string;
+      denominatorDate: string;
+      denominatorKind: string;
       generatedAt: string;
-      uniqueAddresses: number;
+      listSize: number;
+      /** #1711: the 230 unique addresses are 228 real addresses + 2 structural placeholders (the zero and 0x…dEaD). */
+      realAddresses: number;
+      structuralPlaceholders: number;
+      placeholderList: string[];
       lists: number;
-      cataloguePayees: number;
-      coveragePercent: number;
+      matchedPayees: number;
+      denominator: number;
+      collectionPayees: number;
+      nonEvmExcluded: number;
+      sizePercent: number;
       payeeCollection?: {
         sourceFile: string;
         computedAt: string;
@@ -786,14 +796,41 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   }
 
   const deny = safety.denyListCoverage;
-  if (!(deny.cataloguePayees > 0)) problems.push("safety deny-list denominator is not positive");
-  if (deny.uniqueAddresses < 0 || deny.uniqueAddresses > deny.cataloguePayees) {
-    problems.push("safety deny-list numerator is outside its denominator");
+  if ("coveragePercent" in (deny as unknown as Record<string, unknown>)) {
+    problems.push("safety deny-list still carries coveragePercent instead of matchedPayees and denominator");
   }
+  if (!(deny.denominator > 0)) problems.push("safety deny-list EVM denominator is not positive");
+  if (!(deny.listSize > 0)) problems.push("safety deny-list list size is not positive");
   if (!(deny.lists > 0)) problems.push("safety deny-list list count is not positive");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.catalogueSnapshot)) problems.push("safety deny-list snapshot has no date");
-  if (deny.cataloguePayees > 0 && Math.abs(percentOf(deny.uniqueAddresses, deny.cataloguePayees) - deny.coveragePercent) > 1e-9) {
-    problems.push("safety deny-list coverage does not divide its unique addresses by the catalogue payees");
+  if (!Number.isInteger(deny.realAddresses) || !Number.isInteger(deny.structuralPlaceholders)) {
+    problems.push("safety deny-list real/placeholder split is not a pair of integers");
+  }
+  if (deny.realAddresses + deny.structuralPlaceholders !== deny.listSize) {
+    problems.push("safety deny-list real addresses plus structural placeholders must equal the list size");
+  }
+  if (!Array.isArray(deny.placeholderList) || deny.placeholderList.length !== deny.structuralPlaceholders) {
+    problems.push("safety deny-list placeholderList length must equal structuralPlaceholders");
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.denominatorDate)) problems.push("safety deny-list denominator has no date");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.generatedAt)) problems.push("safety deny-list generatedAt has no date");
+  if (!Number.isInteger(deny.matchedPayees) || deny.matchedPayees < 0 || deny.matchedPayees > deny.listSize) {
+    problems.push("safety deny-list matchedPayees is outside 0..listSize");
+  }
+  if (deny.matchedPayees !== 0) {
+    problems.push("safety deny-list matchedPayees is nonzero but the published sentence states 0 matched payees");
+  }
+  if (!(deny.collectionPayees > 0)) problems.push("safety deny-list collection payee count is not positive");
+  if (!Number.isInteger(deny.nonEvmExcluded) || deny.nonEvmExcluded < 0) {
+    problems.push("safety deny-list non-EVM excluded count is not a non-negative integer");
+  }
+  if (deny.denominator !== deny.collectionPayees - deny.nonEvmExcluded) {
+    problems.push("safety deny-list denominator must be the collection payees minus the non-EVM payees (the 107 non-EVM)");
+  }
+  if (!(deny.sizePercent > 0) || deny.sizePercent > 100) {
+    problems.push("safety deny-list list-size percentage is outside 0..100");
+  }
+  if (Math.abs(deny.sizePercent - (deny.listSize / deny.denominator) * 100) > 0.01) {
+    problems.push("safety deny-list list-size percentage is not listSize / denominator");
   }
   if (!deny.payeeCollection) {
     problems.push("safety deny-list coverage carries no payee-collection denominator");
@@ -802,13 +839,14 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
     if (!(collection.payees > 0)) problems.push("safety payee-collection denominator is not positive");
     if (!isIsoDateTime(collection.computedAt)) problems.push("safety payee collection has no computed timestamp");
     if (collection.payees > 0) {
-      const collectionCoverage = percentOf(deny.uniqueAddresses, collection.payees);
+      const collectionCoverage = percentOf(deny.listSize, collection.payees);
       if (Math.abs(collectionCoverage - collection.coveragePercent) > 1e-9) {
-        problems.push("safety payee-collection coverage does not divide the unique addresses by that collection");
+        problems.push("safety payee-collection coverage does not divide the listed addresses by that collection");
       }
     }
-    if (!(collection.coveragePercent < deny.coveragePercent)) {
-      problems.push("safety payee-collection coverage is not below the older catalogue coverage");
+    const sizeCoverage = percentOf(deny.listSize, deny.denominator);
+    if (!(collection.coveragePercent < sizeCoverage)) {
+      problems.push("safety payee-collection coverage is not below the EVM list-size comparison");
     }
   }
   // #1680 follow-up — the committed collection has grown since 2026-12-16; the page must state the
@@ -820,16 +858,17 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
     if (!(current.payees > 0)) problems.push("safety current payee-collection denominator is not positive");
     if (!isIsoDateTime(current.computedAt)) problems.push("safety current payee collection has no computed timestamp");
     if (current.payees > 0) {
-      const currentCoverage = percentOf(deny.uniqueAddresses, current.payees);
+      const currentCoverage = percentOf(deny.listSize, current.payees);
       if (Math.abs(currentCoverage - current.coveragePercent) > 1e-9) {
-        problems.push("safety current payee-collection coverage does not divide the unique addresses by that collection");
+        problems.push("safety current payee-collection coverage does not divide the listed addresses by that collection");
       }
     }
     if (current.evm !== undefined && current.nonEvm !== undefined && current.evm + current.nonEvm !== current.payees) {
       problems.push("safety current payee collection EVM and non-EVM counts do not add up");
     }
-    if (!(current.coveragePercent < deny.coveragePercent)) {
-      problems.push("safety current payee-collection coverage is not below the older catalogue coverage");
+    const sizeCoverage = percentOf(deny.listSize, deny.denominator);
+    if (!(current.coveragePercent < sizeCoverage)) {
+      problems.push("safety current payee-collection coverage is not below the EVM list-size comparison");
     }
     if (deny.payeeCollection && Date.parse(current.computedAt) <= Date.parse(deny.payeeCollection.computedAt)) {
       problems.push("safety current payee collection is not newer than the 2026-12-16 historical collection");

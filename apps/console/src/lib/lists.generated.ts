@@ -103,9 +103,16 @@ export const LISTS = {
       "verified_at": "2026-11-18"
     }
   ],
-  "generatedAt": "2026-12-22",
+  "generatedAt": "2026-12-24",
   "coverage": {
+    "listSize": 230,
     "numerator": 230,
+    "realAddresses": 228,
+    "structuralPlaceholders": 2,
+    "placeholderList": [
+      "0x0000000000000000000000000000000000000000",
+      "0x000000000000000000000000000000000000dead"
+    ],
     "rawTotal": 234,
     "duplicatesRemoved": 4,
     "dedupedAcrossLists": true,
@@ -142,21 +149,25 @@ export const LISTS = {
         ]
       }
     ],
-    "denominator": 1573,
-    "denominatorKind": "distinct payees in the supply catalogue",
-    "ratio": 0.14621741894469167,
-    "percent": 14.621741894469167,
+    "denominator": 2463,
+    "denominatorSource": "docs/state/payee-collection.json",
+    "denominatorDate": "2026-12-16",
+    "denominatorKind": "tracked EVM payees in the payee collection (zero address excluded)",
+    "matchedPayees": 0,
+    "matchedAddresses": [],
+    "collectionPayees": 2570,
+    "nonEvmExcluded": 107,
+    "ratio": 0,
+    "percent": 0,
+    "sizeRatio": 0.09338205440519691,
+    "sizePercent": 9.33820544051969,
+    "enforcedListSize": 230,
     "enforcedNumerator": 230,
     "collectedOnly": 0,
-    "catalogueSnapshot": "2026-12-05.json",
-    "catalogueMeasuredAt": "2026-12-05T23:18:44.027Z",
-    "catalogueSource": "https://facilitator.payai.network/discovery/resources",
-    "catalogueRows": 29085,
-    "catalogueTotalAdvertised": 20248,
     "nonMatchingPlaceholders": [
       "0x0000000000000000000000000000000000000000"
     ],
-    "placeholderNote": "The zero address is a structural placeholder in the non-receivable list: a payTo of 0x000…0000 is unparsed and never matches any list, so no payee is flagged through it."
+    "placeholderNote": "The zero address and 0x…dEaD are structural placeholders in the non-receivable list: they stay in the list content as deliberate sink entries and are not counted as real addresses. A payTo of 0x000…0000 is unparsed and never matches any list, so no payee is flagged through it."
   },
   "ofac": {
     "name": "OFAC SDN — Digital Currency Address, ETH",
