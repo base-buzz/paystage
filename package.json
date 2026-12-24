@@ -21,7 +21,12 @@
     "brand:pngs": "node scripts/gen-brand-png-module.mjs",
     "brand:verify": "node scripts/check-brand-assets.mjs",
     "interop": "node scripts/interop-check.mjs",
-    "smoke:paid": "node scripts/smoke-paid.mjs"
+    "smoke:paid": "node scripts/smoke-paid.mjs",
+    "check:design": "node scripts/check-design.mjs",
+    "check:visual": "node scripts/check-visual.mjs",
+    "check:visual:manifest": "node scripts/check-visual.mjs --check-manifest",
+    "visual:update": "node scripts/visual-baselines.mjs --update",
+    "check:lane-brief": "node scripts/check-lane-brief-template.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.5",

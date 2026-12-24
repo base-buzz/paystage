@@ -1,0 +1,650 @@
+{
+  "note": "Pre-existing design debt recorded by #1199. The floor only lowers: fix entries out; a new or altered violation is not in this file and fails the build.",
+  "entries": [
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/admin/packages/page.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/app/(admin)/admin/packages/page.tsx",
+      "message": "card (admin-card admin-card-pad) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/admin/packages/page.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/app/(admin)/admin/packages/page.tsx",
+      "message": "card (admin-card admin-card-pad) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/admin/packages/page.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/app/(admin)/admin/packages/page.tsx",
+      "message": "card (admin-card admin-card-pad) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/documents/[...slug]/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/app/(admin)/documents/[...slug]/page.tsx",
+      "message": "card (admin-card) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/documents/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/improvements/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/plan/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/app/(admin)/plan/page.tsx",
+      "message": "card (admin-card) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/plan/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/app/(admin)/plan/page.tsx",
+      "message": "card (admin-card) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/plan/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/products/page.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/products/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/products/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/(admin)/properties/page.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/ai-sdk/page.tsx",
+      "message": "table cell is 57 characters (max 40): \"decision (pay / review / do_not_pay), reasons[] , summary\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/ai-sdk/page.tsx",
+      "message": "table cell is 60 characters (max 40): \"allowed , decision , reasons[] — for when reasoning is noise\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/backlog/sources/page.tsx",
+      "message": "table cell is 50 characters (max 40): \"· approx. rows: · approx. bytes: · update cadence:\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 69 characters (max 40): \"x402stats raw and organic volume, seller-wallet population a…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 66 characters (max 40): \"Our 7-day counted income, providers, transfers and payer add…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 52 characters (max 40): \"logicnodes.io/v1/observatory/providers · rows and in\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 48 characters (max 40): \"Counted-income caveat (developers.ethos.network)\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 89 characters (max 40): \"docs/state/market-series.jsonl · docs/state/r638-ethos-incom…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 52 characters (max 40): \"Operator tenants (4,367) and distinct payees (2,260)\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 53 characters (max 40): \"Map coverage (2,304 payees; 1,588 beyond the 826 map)\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 45 characters (max 40): \"x402scan.com/all and x402stats.io/api/stats ·\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 50 characters (max 40): \"Facilitator share snapshots (Nov, Dec, live 12-17)\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 62 characters (max 40): \"x402stats.io/reports/2026-11 · /reports/2026-12 · /api/stats…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 42 characters (max 40): \"Deny-list coverage, all three denominators\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 41 characters (max 40): \"Top-100 endpoint liveness and price probe\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 44 characters (max 40): \"paystage.xyz/lists#checked-sellers-heading ·\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/before-payload/page.tsx",
+      "message": "table cell is 53 characters (max 40): \"events.linuxfoundation.org/x402-payload-north-america\""
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/board-site/board-site.css",
+      "message": "body selector \".board-directory-income-table td::before\" is 10px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/board-site/board-site.css",
+      "message": "body selector \".bs-fleet-table td::before\" is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/board-site/board-site.css",
+      "message": "body selector \".bs-routes-table td\" is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/board-site/board-site.css",
+      "message": "body selector \".bs-routes-table td::before\" is 9px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/board-site/board-site.css",
+      "message": "body selector \".bs-payer-table td::before\" is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/board-site/board-site.css",
+      "message": "body selector \".board-host-census .board-table td::before\" is 10.5px (min 12px)"
+    },
+    {
+      "rule": "repeated-absence-sentence",
+      "file": "apps/console/src/app/board-site/seller/[address]/page.tsx",
+      "message": "the same absence sentence appears 2 times: \"the settlement index could not be read for this request, so no count is shown.\""
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/developers/apps/page.tsx",
+      "message": "card (dev-card) has no title heading"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/history/page.tsx",
+      "message": "<td> body text class text-[10px] is 10px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/landing.css",
+      "message": "body selector \".directory-page table td::before\" is 10px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/landing.css",
+      "message": "body selector \".backlog-table .table td .cell::before\" is 10px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/FirstMint.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/FirstMint.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/FirstMint.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/FirstMint.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/FirstMint.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "repeated-absence-sentence",
+      "file": "apps/console/src/app/mint/[id]/ReceiptView.tsx",
+      "message": "the same absence sentence appears 2 times: \"not recorded at mint (row predates terms acceptance)\""
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/[id]/ReceiptView.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/[id]/ReceiptView.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/[id]/ReceiptView.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/[id]/ReceiptView.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/[id]/ReceiptView.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/[id]/ReceiptView.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/[id]/page.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/corpus/corpus.css",
+      "message": "body selector \".corpus-table td::before\" is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/app/mint/policy/page.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 65 characters (max 40): \"Short map: what this is, the ten tools, install lines, endpo…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 99 characters (max 40): \"Drop-in AGENTS.md block: route every HTTP 402 to the evaluat…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 88 characters (max 40): \"Long form: tool schemas, verdict semantics, policy schema, e…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 133 characters (max 40): \"Manifest: tool list, verdict enum, runtime dependencies, env…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "table cell is 85 characters (max 40): \"MCP Registry entry io.github.base-buzz/x402-payment-safety f…\""
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/app/page.tsx",
+      "message": "card (lp-refusal-card) has no title heading"
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/price-index/page.tsx",
+      "message": "table cell is 52 characters (max 40): \"Base gas price, p50 / p95 ( eth_feeHistory , blocks)\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/price-index/page.tsx",
+      "message": "table cell is 51 characters (max 40): \"gas rounded up from gas measured in a USDC transfer\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/pricing/page.tsx",
+      "message": "table cell is 70 characters (max 40): \"first 1,000 tx/month free, then $0.001 each (verification al…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/state-of-x402/page.tsx",
+      "message": "table cell is 59 characters (max 40): \"Unclassified no batch placed this row; rerunning retries it\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "table cell is 56 characters (max 40): \"assumption — no claims-distribution source has been read\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "table cell is 148 characters (max 40): \"assumption — this is a claim probability for a specific pers…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "table cell is 70 characters (max 40): \"city-qualified subset (the matching record also carries a us…\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "table cell is 92 characters (max 40): \"exact given-name subset (a conservative floor: a record carr…\""
+    },
+    {
+      "rule": "enum-column-prose",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "enum column \"status\" holds free prose: \"verified — the statute, read\""
+    },
+    {
+      "rule": "enum-column-prose",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "enum column \"status\" holds free prose: \"assumption — no claims-distribution source has been read\""
+    },
+    {
+      "rule": "enum-column-prose",
+      "file": "apps/console/src/app/unclaimed/page.tsx",
+      "message": "enum column \"status\" holds free prose: \"assumption — this is a claim probability for a specific pers\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/components/AgentFollowthroughPanel.tsx",
+      "message": "table cell is 103 characters (max 40): \"run(s) unclassified — a verdict this policy cannot produce. …\""
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/ConcentrationDenominatorPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/DemandSourcesPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/MarketDemandPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/MarketMovementPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/MarketObservatoryPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/MarketObservatoryPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/MarketObservatoryPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/MarketSupplyPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/MarketSupplyPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/MarketSupplyPanel.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "table cell is 53 characters (max 40): \"Base transfers · concentration 7 days · Base only · →\""
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "table cell is 86 characters (max 40): \"Base wallets (one-off / repeat / high-repeat) 7 days · Base …\""
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeCohortPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeSourceSetPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeSourceSetPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeSourceSetPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeSourceSetPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PayeeSourceSetPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PerCallMarketSection.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/PerCallMarketSection.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/SharedPayeeAttributionPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/SharedPayeeAttributionPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/SharedPayeeAttributionPanel.tsx",
+      "message": "<p> body text class text-[11px] is 11px (min 12px)"
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/SiweStub.tsx",
+      "message": "<p> body text is 11px (min 12px)"
+    },
+    {
+      "rule": "table-cell-length",
+      "file": "apps/console/src/components/WalletCohortTable.tsx",
+      "message": "table cell is 70 characters (max 40): \"All measured seller paying wallets measured; cohorts sum to …\""
+    },
+    {
+      "rule": "body-text-too-small",
+      "file": "apps/console/src/components/X402ShareSeries.tsx",
+      "message": "<p> body text is 11.5px (min 12px)"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/BarChart.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/components/admin/BarChart.tsx",
+      "message": "card (admin-card admin-card-pad) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/NowTab.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/NowTab.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/NowTab.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/components/admin/NowTab.tsx",
+      "message": "card (admin-card admin-card-pad) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/NowTab.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/ProspectsTable.tsx",
+      "message": "card (admin-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/tabs/ChartsTab.tsx",
+      "message": "card (admin-card admin-card-pad admin-scorecard) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/tabs/ChartsTab.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/admin/tabs/SignedOutTab.tsx",
+      "message": "card (admin-card admin-card-pad) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/arena/ArenaPanels.tsx",
+      "message": "card (arena-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/board-site/BoardArena.tsx",
+      "message": "card (board-pipeline-card board-replay-card) has no title heading"
+    },
+    {
+      "rule": "card-no-meta",
+      "file": "apps/console/src/components/board-site/BoardArena.tsx",
+      "message": "card (board-pipeline-card board-replay-card) has no meta line"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/board-site/MarketShapeCurve.tsx",
+      "message": "card (board-shape-card) has no title heading"
+    },
+    {
+      "rule": "card-no-title",
+      "file": "apps/console/src/components/developers/DeveloperJoin.tsx",
+      "message": "card (dev-card) has no title heading"
+    }
+  ]
+}

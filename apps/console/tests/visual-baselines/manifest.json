@@ -1,0 +1,1099 @@
+{
+  "note": "Committed visual baseline manifest for #1199. Every admin and paystage.xyz property route is listed with its 1624x1050 and 390x844 baseline filenames. The PNGs are NOT committed in this lane (no Chromium/browser): they are UNVERIFIED. A browser-enabled lane runs `node scripts/check-visual.mjs --update` to capture them; `node scripts/check-visual.mjs` then fails on a pixel diff above 2%.",
+  "threshold": 0.02,
+  "status": "UNVERIFIED — no baseline PNGs committed (no browser in the lane that wrote this manifest)",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1624,
+      "height": 1050
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "routes": [
+    {
+      "id": "admin-root",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/",
+      "source": "apps/console/src/middleware.ts → apps/console/src/app/(admin)/dashboard/page.tsx",
+      "viewports": {
+        "desktop": "admin/root__1624x1050.png",
+        "mobile": "admin/root__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-admin-packages",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/admin/packages",
+      "source": "apps/console/src/app/(admin)/admin/packages/page.tsx",
+      "viewports": {
+        "desktop": "admin/admin-packages__1624x1050.png",
+        "mobile": "admin/admin-packages__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-charts",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/charts",
+      "source": "apps/console/src/app/(admin)/charts/page.tsx",
+      "viewports": {
+        "desktop": "admin/charts__1624x1050.png",
+        "mobile": "admin/charts__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-costs",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/costs",
+      "source": "apps/console/src/app/(admin)/costs/page.tsx",
+      "viewports": {
+        "desktop": "admin/costs__1624x1050.png",
+        "mobile": "admin/costs__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-dashboard",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/dashboard",
+      "source": "apps/console/src/app/(admin)/dashboard/page.tsx",
+      "viewports": {
+        "desktop": "admin/dashboard__1624x1050.png",
+        "mobile": "admin/dashboard__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-distribution",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/distribution",
+      "source": "apps/console/src/app/(admin)/distribution/page.tsx",
+      "viewports": {
+        "desktop": "admin/distribution__1624x1050.png",
+        "mobile": "admin/distribution__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-documents",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/documents",
+      "source": "apps/console/src/app/(admin)/documents/page.tsx",
+      "viewports": {
+        "desktop": "admin/documents__1624x1050.png",
+        "mobile": "admin/documents__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-documents-docs-plan-master-plan-md",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/documents/docs/plan/master-plan.md",
+      "source": "apps/console/src/app/(admin)/documents/[...slug]/page.tsx",
+      "viewports": {
+        "desktop": "admin/documents-docs-plan-master-plan-md__1624x1050.png",
+        "mobile": "admin/documents-docs-plan-master-plan-md__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-improvements",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/improvements",
+      "source": "apps/console/src/app/(admin)/improvements/page.tsx",
+      "viewports": {
+        "desktop": "admin/improvements__1624x1050.png",
+        "mobile": "admin/improvements__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-ops",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/ops",
+      "source": "apps/console/src/app/(admin)/ops/page.tsx",
+      "viewports": {
+        "desktop": "admin/ops__1624x1050.png",
+        "mobile": "admin/ops__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-plan",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/plan",
+      "source": "apps/console/src/app/(admin)/plan/page.tsx",
+      "viewports": {
+        "desktop": "admin/plan__1624x1050.png",
+        "mobile": "admin/plan__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-products",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/products",
+      "source": "apps/console/src/app/(admin)/products/page.tsx",
+      "viewports": {
+        "desktop": "admin/products__1624x1050.png",
+        "mobile": "admin/products__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-properties",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/properties",
+      "source": "apps/console/src/app/(admin)/properties/page.tsx",
+      "viewports": {
+        "desktop": "admin/properties__1624x1050.png",
+        "mobile": "admin/properties__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-prospects",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/prospects",
+      "source": "apps/console/src/app/(admin)/prospects/page.tsx",
+      "viewports": {
+        "desktop": "admin/prospects__1624x1050.png",
+        "mobile": "admin/prospects__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-prospects-example-com",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/prospects/example.com",
+      "source": "apps/console/src/app/(admin)/prospects/[host]/page.tsx",
+      "viewports": {
+        "desktop": "admin/prospects-example-com__1624x1050.png",
+        "mobile": "admin/prospects-example-com__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-sellers",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/sellers",
+      "source": "apps/console/src/app/(admin)/sellers/page.tsx",
+      "viewports": {
+        "desktop": "admin/sellers__1624x1050.png",
+        "mobile": "admin/sellers__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "admin-signin",
+      "group": "admin",
+      "host": "admin.paystage.xyz",
+      "path": "/signin",
+      "source": "apps/console/src/app/signin/page.tsx",
+      "viewports": {
+        "desktop": "admin/signin__1624x1050.png",
+        "mobile": "admin/signin__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-root",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/",
+      "source": "apps/console/src/app/page.tsx",
+      "viewports": {
+        "desktop": "paystage/root__1624x1050.png",
+        "mobile": "paystage/root__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-access-barriers",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/access-barriers",
+      "source": "apps/console/src/app/access-barriers/page.tsx",
+      "viewports": {
+        "desktop": "paystage/access-barriers__1624x1050.png",
+        "mobile": "paystage/access-barriers__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-ai-sdk",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/ai-sdk",
+      "source": "apps/console/src/app/ai-sdk/page.tsx",
+      "viewports": {
+        "desktop": "paystage/ai-sdk__1624x1050.png",
+        "mobile": "paystage/ai-sdk__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-backlog",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/backlog",
+      "source": "apps/console/src/app/backlog/page.tsx",
+      "viewports": {
+        "desktop": "paystage/backlog__1624x1050.png",
+        "mobile": "paystage/backlog__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-backlog-courts-dockets",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/backlog/courts-dockets",
+      "source": "apps/console/src/app/backlog/[idea]/page.tsx",
+      "viewports": {
+        "desktop": "paystage/backlog-courts-dockets__1624x1050.png",
+        "mobile": "paystage/backlog-courts-dockets__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-backlog-sources",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/backlog/sources",
+      "source": "apps/console/src/app/backlog/sources/page.tsx",
+      "viewports": {
+        "desktop": "paystage/backlog-sources__1624x1050.png",
+        "mobile": "paystage/backlog-sources__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-before-payload",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/before-payload",
+      "source": "apps/console/src/app/before-payload/page.tsx",
+      "viewports": {
+        "desktop": "paystage/before-payload__1624x1050.png",
+        "mobile": "paystage/before-payload__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-catalogue",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/catalogue",
+      "source": "apps/console/src/app/catalogue/page.tsx",
+      "viewports": {
+        "desktop": "paystage/catalogue__1624x1050.png",
+        "mobile": "paystage/catalogue__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-categories",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/categories",
+      "source": "apps/console/src/app/categories/page.tsx",
+      "viewports": {
+        "desktop": "paystage/categories__1624x1050.png",
+        "mobile": "paystage/categories__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-compare",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/compare",
+      "source": "apps/console/src/app/compare/page.tsx",
+      "viewports": {
+        "desktop": "paystage/compare__1624x1050.png",
+        "mobile": "paystage/compare__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-compare-prices",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/compare/prices",
+      "source": "apps/console/src/app/compare/prices/page.tsx",
+      "viewports": {
+        "desktop": "paystage/compare-prices__1624x1050.png",
+        "mobile": "paystage/compare-prices__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-console",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/console",
+      "source": "apps/console/src/app/console/page.tsx",
+      "viewports": {
+        "desktop": "paystage/console__1624x1050.png",
+        "mobile": "paystage/console__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-contact",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/contact",
+      "source": "apps/console/src/app/contact/page.tsx",
+      "viewports": {
+        "desktop": "paystage/contact__1624x1050.png",
+        "mobile": "paystage/contact__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-contribute",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/contribute",
+      "source": "apps/console/src/app/contribute/page.tsx",
+      "viewports": {
+        "desktop": "paystage/contribute__1624x1050.png",
+        "mobile": "paystage/contribute__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-developers",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/developers",
+      "source": "apps/console/src/app/developers/page.tsx",
+      "viewports": {
+        "desktop": "paystage/developers__1624x1050.png",
+        "mobile": "paystage/developers__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-developers-apps",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/developers/apps",
+      "source": "apps/console/src/app/developers/apps/page.tsx",
+      "viewports": {
+        "desktop": "paystage/developers-apps__1624x1050.png",
+        "mobile": "paystage/developers-apps__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-developers-claim",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/developers/claim",
+      "source": "apps/console/src/app/developers/claim/page.tsx",
+      "viewports": {
+        "desktop": "paystage/developers-claim__1624x1050.png",
+        "mobile": "paystage/developers-claim__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-developers-resources",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/developers/resources",
+      "source": "apps/console/src/app/developers/resources/page.tsx",
+      "viewports": {
+        "desktop": "paystage/developers-resources__1624x1050.png",
+        "mobile": "paystage/developers-resources__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-directory",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/directory",
+      "source": "apps/console/src/app/directory/page.tsx",
+      "viewports": {
+        "desktop": "paystage/directory__1624x1050.png",
+        "mobile": "paystage/directory__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-docs",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/docs",
+      "source": "apps/console/src/app/docs/page.tsx",
+      "viewports": {
+        "desktop": "paystage/docs__1624x1050.png",
+        "mobile": "paystage/docs__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-glossary",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/glossary",
+      "source": "apps/console/src/app/glossary/page.tsx",
+      "viewports": {
+        "desktop": "paystage/glossary__1624x1050.png",
+        "mobile": "paystage/glossary__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-history",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/history",
+      "source": "apps/console/src/app/history/page.tsx",
+      "viewports": {
+        "desktop": "paystage/history__1624x1050.png",
+        "mobile": "paystage/history__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-lab",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/lab",
+      "source": "apps/console/src/app/lab/page.tsx",
+      "viewports": {
+        "desktop": "paystage/lab__1624x1050.png",
+        "mobile": "paystage/lab__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-lab-accrual",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/lab/accrual",
+      "source": "apps/console/src/app/lab/accrual/page.tsx",
+      "viewports": {
+        "desktop": "paystage/lab-accrual__1624x1050.png",
+        "mobile": "paystage/lab-accrual__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-lab-mesh",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/lab/mesh",
+      "source": "apps/console/src/app/lab/mesh/page.tsx",
+      "viewports": {
+        "desktop": "paystage/lab-mesh__1624x1050.png",
+        "mobile": "paystage/lab-mesh__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-lab-refusals",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/lab/refusals",
+      "source": "apps/console/src/app/lab/refusals/page.tsx",
+      "viewports": {
+        "desktop": "paystage/lab-refusals__1624x1050.png",
+        "mobile": "paystage/lab-refusals__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-listing-health",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/listing-health",
+      "source": "apps/console/src/app/listing-health/page.tsx",
+      "viewports": {
+        "desktop": "paystage/listing-health__1624x1050.png",
+        "mobile": "paystage/listing-health__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-lists",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/lists",
+      "source": "apps/console/src/app/lists/page.tsx",
+      "viewports": {
+        "desktop": "paystage/lists__1624x1050.png",
+        "mobile": "paystage/lists__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-loop",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/loop",
+      "source": "apps/console/src/app/loop/page.tsx",
+      "viewports": {
+        "desktop": "paystage/loop__1624x1050.png",
+        "mobile": "paystage/loop__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-m-vch-demo",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/m/vch-demo",
+      "source": "apps/console/src/app/m/[serial]/page.tsx",
+      "viewports": {
+        "desktop": "paystage/m-vch-demo__1624x1050.png",
+        "mobile": "paystage/m-vch-demo__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-manifest",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/manifest",
+      "source": "apps/console/src/app/manifest/page.tsx",
+      "viewports": {
+        "desktop": "paystage/manifest__1624x1050.png",
+        "mobile": "paystage/manifest__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-market-chain-split",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/market/chain-split",
+      "source": "apps/console/src/app/market/chain-split/page.tsx",
+      "viewports": {
+        "desktop": "paystage/market-chain-split__1624x1050.png",
+        "mobile": "paystage/market-chain-split__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-market-payees",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/market/payees",
+      "source": "apps/console/src/app/market/payees/page.tsx",
+      "viewports": {
+        "desktop": "paystage/market-payees__1624x1050.png",
+        "mobile": "paystage/market-payees__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mcp",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mcp",
+      "source": "apps/console/src/app/mcp/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mcp__1624x1050.png",
+        "mobile": "paystage/mcp__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-method",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/method",
+      "source": "apps/console/src/app/method/page.tsx",
+      "viewports": {
+        "desktop": "paystage/method__1624x1050.png",
+        "mobile": "paystage/method__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mint",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mint",
+      "source": "apps/console/src/app/mint/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mint__1624x1050.png",
+        "mobile": "paystage/mint__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mint-11111111-1111-4111-8111-111111111111",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mint/11111111-1111-4111-8111-111111111111",
+      "source": "apps/console/src/app/mint/[id]/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mint-11111111-1111-4111-8111-111111111111__1624x1050.png",
+        "mobile": "paystage/mint-11111111-1111-4111-8111-111111111111__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mint-corpus",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mint/corpus",
+      "source": "apps/console/src/app/mint/corpus/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mint-corpus__1624x1050.png",
+        "mobile": "paystage/mint-corpus__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mint-policy",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mint/policy",
+      "source": "apps/console/src/app/mint/policy/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mint-policy__1624x1050.png",
+        "mobile": "paystage/mint-policy__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mint-register",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mint/register",
+      "source": "apps/console/src/app/mint/register/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mint-register__1624x1050.png",
+        "mobile": "paystage/mint-register__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mint-report",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mint/report",
+      "source": "apps/console/src/app/mint/report/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mint-report__1624x1050.png",
+        "mobile": "paystage/mint-report__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mobile",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mobile",
+      "source": "apps/console/src/app/mobile/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mobile__1624x1050.png",
+        "mobile": "paystage/mobile__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mocks",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mocks",
+      "source": "apps/console/src/app/mocks/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mocks__1624x1050.png",
+        "mobile": "paystage/mocks__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mocks-1-setup",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mocks/1-setup",
+      "source": "apps/console/src/app/mocks/1-setup/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mocks-1-setup__1624x1050.png",
+        "mobile": "paystage/mocks-1-setup__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mocks-2-works",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mocks/2-works",
+      "source": "apps/console/src/app/mocks/2-works/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mocks-2-works__1624x1050.png",
+        "mobile": "paystage/mocks-2-works__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mocks-3-adjust",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mocks/3-adjust",
+      "source": "apps/console/src/app/mocks/3-adjust/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mocks-3-adjust__1624x1050.png",
+        "mobile": "paystage/mocks-3-adjust__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mocks-4-stops",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mocks/4-stops",
+      "source": "apps/console/src/app/mocks/4-stops/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mocks-4-stops__1624x1050.png",
+        "mobile": "paystage/mocks-4-stops__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mocks-5-checks",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mocks/5-checks",
+      "source": "apps/console/src/app/mocks/5-checks/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mocks-5-checks__1624x1050.png",
+        "mobile": "paystage/mocks-5-checks__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-mocks-6-fails",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/mocks/6-fails",
+      "source": "apps/console/src/app/mocks/6-fails/page.tsx",
+      "viewports": {
+        "desktop": "paystage/mocks-6-fails__1624x1050.png",
+        "mobile": "paystage/mocks-6-fails__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-notes",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/notes",
+      "source": "apps/console/src/app/notes/page.tsx",
+      "viewports": {
+        "desktop": "paystage/notes__1624x1050.png",
+        "mobile": "paystage/notes__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-notes-before-you-pay-an-x402-seller",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/notes/before-you-pay-an-x402-seller",
+      "source": "apps/console/src/app/notes/[slug]/page.tsx",
+      "viewports": {
+        "desktop": "paystage/notes-before-you-pay-an-x402-seller__1624x1050.png",
+        "mobile": "paystage/notes-before-you-pay-an-x402-seller__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-operators",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/operators",
+      "source": "apps/console/src/app/operators/page.tsx",
+      "viewports": {
+        "desktop": "paystage/operators__1624x1050.png",
+        "mobile": "paystage/operators__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-operators-new",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/operators/new",
+      "source": "apps/console/src/app/operators/new/page.tsx",
+      "viewports": {
+        "desktop": "paystage/operators-new__1624x1050.png",
+        "mobile": "paystage/operators-new__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-price-index",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/price-index",
+      "source": "apps/console/src/app/price-index/page.tsx",
+      "viewports": {
+        "desktop": "paystage/price-index__1624x1050.png",
+        "mobile": "paystage/price-index__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-price-index-advertised",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/price-index/advertised",
+      "source": "apps/console/src/app/price-index/advertised/page.tsx",
+      "viewports": {
+        "desktop": "paystage/price-index-advertised__1624x1050.png",
+        "mobile": "paystage/price-index-advertised__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-price-index-sellers",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/price-index/sellers",
+      "source": "apps/console/src/app/price-index/sellers/page.tsx",
+      "viewports": {
+        "desktop": "paystage/price-index-sellers__1624x1050.png",
+        "mobile": "paystage/price-index-sellers__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-pricing",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/pricing",
+      "source": "apps/console/src/app/pricing/page.tsx",
+      "viewports": {
+        "desktop": "paystage/pricing__1624x1050.png",
+        "mobile": "paystage/pricing__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-privacy",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/privacy",
+      "source": "apps/console/src/app/privacy/page.tsx",
+      "viewports": {
+        "desktop": "paystage/privacy__1624x1050.png",
+        "mobile": "paystage/privacy__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-register",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/register",
+      "source": "apps/console/src/app/register/page.tsx",
+      "viewports": {
+        "desktop": "paystage/register__1624x1050.png",
+        "mobile": "paystage/register__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-signin",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/signin",
+      "source": "apps/console/src/app/signin/page.tsx",
+      "viewports": {
+        "desktop": "paystage/signin__1624x1050.png",
+        "mobile": "paystage/signin__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-state-of-x402",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/state-of-x402",
+      "source": "apps/console/src/app/state-of-x402/page.tsx",
+      "viewports": {
+        "desktop": "paystage/state-of-x402__1624x1050.png",
+        "mobile": "paystage/state-of-x402__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-status",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/status",
+      "source": "apps/console/src/app/status/page.tsx",
+      "viewports": {
+        "desktop": "paystage/status__1624x1050.png",
+        "mobile": "paystage/status__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-support",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/support",
+      "source": "apps/console/src/app/support/page.tsx",
+      "viewports": {
+        "desktop": "paystage/support__1624x1050.png",
+        "mobile": "paystage/support__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-terms",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/terms",
+      "source": "apps/console/src/app/terms/page.tsx",
+      "viewports": {
+        "desktop": "paystage/terms__1624x1050.png",
+        "mobile": "paystage/terms__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-try",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/try",
+      "source": "apps/console/src/app/try/page.tsx",
+      "viewports": {
+        "desktop": "paystage/try__1624x1050.png",
+        "mobile": "paystage/try__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-unclaimed",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/unclaimed",
+      "source": "apps/console/src/app/unclaimed/page.tsx",
+      "viewports": {
+        "desktop": "paystage/unclaimed__1624x1050.png",
+        "mobile": "paystage/unclaimed__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-v-vch-demo",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/v/vch-demo",
+      "source": "apps/console/src/app/v/[serial]/page.tsx",
+      "viewports": {
+        "desktop": "paystage/v-vch-demo__1624x1050.png",
+        "mobile": "paystage/v-vch-demo__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-verify",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/verify",
+      "source": "apps/console/src/app/verify/page.tsx",
+      "viewports": {
+        "desktop": "paystage/verify__1624x1050.png",
+        "mobile": "paystage/verify__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-wallet",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/wallet",
+      "source": "apps/console/src/app/wallet/page.tsx",
+      "viewports": {
+        "desktop": "paystage/wallet__1624x1050.png",
+        "mobile": "paystage/wallet__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-wallets",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/wallets",
+      "source": "apps/console/src/app/wallets/page.tsx",
+      "viewports": {
+        "desktop": "paystage/wallets__1624x1050.png",
+        "mobile": "paystage/wallets__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-why",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/why",
+      "source": "apps/console/src/app/why/page.tsx",
+      "viewports": {
+        "desktop": "paystage/why__1624x1050.png",
+        "mobile": "paystage/why__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-writing",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/writing",
+      "source": "apps/console/src/app/writing/page.tsx",
+      "viewports": {
+        "desktop": "paystage/writing__1624x1050.png",
+        "mobile": "paystage/writing__390x844.png"
+      },
+      "captured": false
+    },
+    {
+      "id": "paystage-zh",
+      "group": "paystage",
+      "host": "paystage.xyz",
+      "path": "/zh",
+      "source": "apps/console/src/app/zh/page.tsx",
+      "viewports": {
+        "desktop": "paystage/zh__1624x1050.png",
+        "mobile": "paystage/zh__390x844.png"
+      },
+      "captured": false
+    }
+  ]
+}

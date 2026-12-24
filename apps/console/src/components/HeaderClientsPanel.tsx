@@ -32,8 +32,11 @@ export function HeaderClientsPanel() {
               <td style={{ padding: "6px 8px" }}>{c.client}</td>
               <td style={{ padding: "6px 8px", opacity: 0.75 }}>{c.version}</td>
               <td style={{ padding: "6px 8px", fontVariantNumeric: "tabular-nums" }}>{c.bytes.toLocaleString("en-US")}</td>
-              <td style={{ padding: "6px 8px", color: c.intact ? "var(--lp-mint, #047857)" : "var(--lp-red, #b91c1c)" }}>
-                {c.intact ? "intact" : c.note}
+              <td
+                style={{ padding: "6px 8px", color: c.intact ? "var(--lp-mint, #047857)" : "var(--lp-red, #b91c1c)" }}
+                title={c.intact ? undefined : c.note}
+              >
+                {c.intact ? "intact" : "truncated"}
               </td>
             </tr>
           ))}

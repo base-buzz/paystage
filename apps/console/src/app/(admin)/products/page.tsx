@@ -244,7 +244,7 @@ export default async function ProductsPage() {
               <th scope="col" style={{ minWidth: "5rem" }}>Kind</th>
               <th scope="col" style={{ minWidth: "10rem" }}>Volume</th>
               <th scope="col" style={{ minWidth: "13rem" }}>Licence / terms</th>
-              <th scope="col" style={{ minWidth: "12rem" }}>Status</th>
+              <th scope="col" style={{ minWidth: "12rem" }}>Note</th>
             </tr>
           </thead>
           <tbody>
@@ -257,7 +257,7 @@ export default async function ProductsPage() {
                 <td data-label="Kind">{dataset.kind}</td>
                 <td data-label="Volume">{dataset.volume}</td>
                 <td data-label="Licence / terms">{dataset.licence}</td>
-                <td data-label="Status">{dataset.note}</td>
+                <td data-label="Note">{dataset.note}</td>
               </tr>
             ))}
           </tbody>

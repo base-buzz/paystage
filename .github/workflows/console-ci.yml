@@ -106,6 +106,17 @@ jobs:
           node scripts/check-market-count-units.mjs
           node --test scripts/check-market-count-units.test.mjs
 
+      # #1199: the design lint reads the same console source this job compiles; the lane-brief
+      # checklist and the baseline manifest are static too. The pixel comparison below runs once a
+      # browser-enabled lane has committed the baseline PNGs.
+      - name: Design lint and baseline manifest
+        working-directory: .
+        run: |
+          node scripts/check-design.mjs
+          node --test scripts/check-design.test.mjs scripts/check-visual.test.mjs scripts/check-lane-brief-template.test.mjs
+          node scripts/check-lane-brief-template.mjs
+          node scripts/check-visual.mjs --check-manifest
+
       # #959: the /mcp page renders a manifest generated from packages/mcp. Re-derive it here so a
       # package change that did not re-emit the page fails before the build, not after the deploy.
       - name: Check the MCP page manifest is current
@@ -117,6 +128,18 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # #1199: render every admin and paystage.xyz property route at 1624x1050 and 390x844 and fail
+      # when its pixels move more than 2% from the committed baseline. Until the PNGs are committed
+      # (they need a browser-enabled lane) the step is a named UNVERIFIED warning, never a pass.
+      - name: Visual baseline (when committed)
+        working-directory: .
+        run: |
+          if node -e 'const m=require("./apps/console/tests/visual-baselines/manifest.json"); process.exit((m.routes ?? []).length && m.routes.every((r) => r.captured) ? 0 : 1)'; then
+            node scripts/check-visual.mjs
+          else
+            echo "::warning::Visual baselines are UNVERIFIED: the manifest is complete but the PNGs are not committed. Run node scripts/check-visual.mjs --update in a browser-enabled lane."
+          fi
 
       # The three agent-facing routes are the reason this check exists: they are
       # generated from one manifest and a broken generator is invisible in a

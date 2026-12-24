@@ -250,7 +250,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ slug:
         <>
           <h1 className="admin-title">
             {titleFromSlug(target)}
-            <span className="admin-title-note">update time unavailable</span>
+            <span className="admin-title-note">no update time · API not configured</span>
           </h1>
           <StateNote state="not_configured" title={DOCUMENTS_NOT_CONFIGURED}>
             <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> must be set on this deployment, and the
