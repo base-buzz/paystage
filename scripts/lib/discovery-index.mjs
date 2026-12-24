@@ -417,6 +417,27 @@ export function deriveOverlap(rowsByIndex, census) {
       },
     };
   }
+  // #1305: the census host rows carry the distinct payees the two indexes publish for them.
+  const hostPayees = new Map();
+  const payeeOnHosts = new Map();
+  for (const id of INDEX_IDS) {
+    for (const row of rowsByIndex[id] ?? []) {
+      const host = row?.host ? String(row.host).toLowerCase() : "";
+      if (!host || !censusHosts.has(host)) continue;
+      const entry = hostPayees.get(host) ?? new Set();
+      for (const payee of payeesOf(row)) {
+        entry.add(payee);
+        const hosts = payeeOnHosts.get(payee) ?? new Set();
+        hosts.add(host);
+        payeeOnHosts.set(payee, hosts);
+      }
+      hostPayees.set(host, entry);
+    }
+  }
+  const hostsWithPayeeSet = [...hostPayees.values()].filter((set) => set.size > 0).length;
+  const hostsWithMultiplePayees = [...hostPayees.values()].filter((set) => set.size > 1).length;
+  const distinctHostPayees = payeeOnHosts.size;
+  const sharedPayees = [...payeeOnHosts.values()].filter((hosts) => hosts.size > 1).length;
   const cdp = indexSets.cdp;
   const circle = indexSets.circle;
   return {
@@ -426,6 +447,13 @@ export function deriveOverlap(rowsByIndex, census) {
       payees: censusPayees.size,
       hostSource: census.hostSource ?? null,
       payeeSource: census.payeeSource ?? null,
+      hostAt: census.hostAt ?? null,
+      payeeAt: census.payeeAt ?? null,
+      hostsWithPayeeSet,
+      hostsWithoutPayeeSet: censusHosts.size - hostsWithPayeeSet,
+      hostsWithMultiplePayees,
+      hostPayees: distinctHostPayees,
+      sharedPayees,
     },
     indexes: {
       cdp: indexSets.cdp.overlap,

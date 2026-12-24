@@ -62,6 +62,7 @@ const GROUPS: readonly NavGroup[] = [
     label: "Operations",
     items: [
       { href: "/admin/packages", label: "Packages", hint: "real calls, not downloads" },
+      { href: "/improvements", label: "Improvements", hint: "the loop's RSI milestones, state and measure" },
       { href: "/costs", label: "Costs", hint: "usage against free tiers" },
       { href: "/documents", label: "Documents", hint: "the strategy documents, readable" },
       { href: "/plan", label: "Plan", hint: "the master plan, and its drift check" },

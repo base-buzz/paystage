@@ -53,11 +53,11 @@ curl -s -X POST https://api.paystage.xyz/v1/evaluate_mcp_payment \
 
 - 九件工具、渠道、版本号以英文 [README.md](README.md) 为准；本文是摘要，不新增任何声明。
 - 已结算的支付无法追回、看起来正规但从不交付的商户、绕开本层的直接签名——这些都不在覆盖范围内，见 [LIMITS.md](LIMITS.md)。
-- 源代码 MIT，测试与 CI 公开：https://github.com/base-buzz/paystage
+- 源代码 MIT，测试与 CI 公开：https://github.com/base-buzz/paystage?channel=github
 
 ## 其他文档
 
 - [README.md](README.md) — English (canonical)
-- [llms.txt](https://paystage.xyz/llms.txt) — 给智能体读的短地图
+- [llms.txt](https://paystage.xyz/llms.txt?channel=readme-zh) — 给智能体读的短地图
 - [docs/seller-protection.md](docs/seller-protection.md) — 五分钟检查一个商户
 - [LIMITS.md](LIMITS.md) — 我们挡不住什么

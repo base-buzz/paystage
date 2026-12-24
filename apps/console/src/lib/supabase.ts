@@ -62,10 +62,12 @@ export type SelectResult<T> =
 export async function countRows(
   table: string,
   query: string,
+  /** The column `select` names. Defaults to `id`; a table without an `id` column passes its key (`public.routes` uses `origin`). */
+  selectColumn: string = "id",
 ): Promise<{ ok: true; count: number } | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable" }> {
   if (!SUPABASE_URL) return { ok: false, reason: "not_configured" };
   if (!SERVICE_KEY) return { ok: false, reason: "no_service_key" };
-  const url = `${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}?${query}&select=id`;
+  const url = `${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}?${query}&select=${encodeURIComponent(selectColumn)}`;
   try {
     const res = await fetch(url, {
       method: "HEAD",

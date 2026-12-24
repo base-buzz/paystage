@@ -8,7 +8,25 @@ import { BatchSettlementEvmScheme, InMemoryChannelStorage, type ChannelStorage }
 import { BATCH_SETTLEMENT_ADDRESS } from "@x402/evm";
 import { createFacilitatorConfig } from "@coinbase/x402";
 import { withBatchSettlementKind, withStaticSupported } from "./facilitator-cache.js";
+import {
+  DERIVED_DATA_ROUTES,
+  INTEL402_PROVENANCE,
+  INTEL402_SNAPSHOT_PATH,
+  INTEL402_SNAPSHOT_SHA256,
+  PROVENANCE_EXTENSION_KEY,
+  provenanceDescription,
+  withProvenance,
+} from "./provenance-extension.js";
+
 import type { MiddlewareHandler } from "hono";
+
+export {
+  DERIVED_DATA_ROUTES,
+  INTEL402_PROVENANCE,
+  INTEL402_SNAPSHOT_PATH,
+  INTEL402_SNAPSHOT_SHA256,
+  PROVENANCE_EXTENSION_KEY,
+};
 
 export interface FacilitatorAuth {
   apiKeyId: string;
@@ -536,27 +554,33 @@ export function buildRoutesConfig(cfg: X402Config) {
      */
     "POST /v1/intel402/seller": {
       accepts: paymentOptions(cfg, "$0.02", "upfront"),
-      description: "Seller lookup",
-      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      description: provenanceDescription("What is this seller?"),
+      extensions: withProvenance(
+        bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      ),
     },
     "POST /v1/intel402/category": {
       accepts: paymentOptions(cfg, "$0.03"),
-      description: "What does this category cost?",
-      extensions: bazaarInfo(
-        "What does this category cost, and is it alive?",
-        QUERY_ONLY_BODY_EXAMPLE,
-        QUERY_ONLY_BODY,
-        INTEL_OUTPUT_SCHEMA,
+      description: provenanceDescription("What does this category cost?"),
+      extensions: withProvenance(
+        bazaarInfo(
+          "What does this category cost, and is it alive?",
+          QUERY_ONLY_BODY_EXAMPLE,
+          QUERY_ONLY_BODY,
+          INTEL_OUTPUT_SCHEMA,
+        ),
       ),
     },
     "POST /v1/intel402/cost": {
       accepts: paymentOptions(cfg, "$0.01"),
-      description: "What will N calls cost?",
-      extensions: bazaarInfo(
-        "What will N calls cost here versus the category median?",
-        QUERY_ONLY_BODY_EXAMPLE,
-        QUERY_ONLY_BODY,
-        INTEL_OUTPUT_SCHEMA,
+      description: provenanceDescription("What will N calls cost versus the category median?"),
+      extensions: withProvenance(
+        bazaarInfo(
+          "What will N calls cost here versus the category median?",
+          QUERY_ONLY_BODY_EXAMPLE,
+          QUERY_ONLY_BODY,
+          INTEL_OUTPUT_SCHEMA,
+        ),
       ),
     },
     /**

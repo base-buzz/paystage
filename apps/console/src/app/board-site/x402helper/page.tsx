@@ -9,6 +9,8 @@ import {
   searchX402helperRoutes,
 } from "@/lib/x402helper-apps";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import { ROUTE_LEADERBOARD } from "@/lib/route-leaderboard";
+import { routesForHostHref } from "@/lib/route-index";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -80,6 +82,15 @@ export default async function X402helperAppsPage({ searchParams }: PageProps) {
       <header className="bs-page-head">
         <p className="bs-eyebrow">
           <Link href="/">← the board</Link>
+        </p>
+        <p className="bs-eyebrow" data-x402helper-route-index>
+          Published routes in the tools atlas:{" "}
+          <strong>
+            {(ROUTE_LEADERBOARD.hosts.find((entry) => entry.host === "x402helper.xyz")?.routeCount ?? 0).toLocaleString("en-US")}
+          </strong>{" "}
+          (atlas {ROUTE_LEADERBOARD.source.capturedOn}) ·{" "}
+          <Link href={routesForHostHref("x402helper.xyz")}>browse every published route</Link>{" "}
+          <span className="muted">— a published route is not a live route and not a settled payment</span>
         </p>
         <h1>x402helper app prefixes</h1>
         <p>

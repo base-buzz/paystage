@@ -36,6 +36,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const siteArg = process.argv.indexOf("--site");
 const SITE =
   siteArg >= 0 && process.argv[siteArg + 1] ? resolve(process.argv[siteArg + 1]) : join(ROOT, "apps/intel402");
+const wranglerArg = process.argv.indexOf("--wrangler");
+const WRANGLER =
+  wranglerArg >= 0 && process.argv[wranglerArg + 1]
+    ? resolve(process.argv[wranglerArg + 1])
+    : process.env.INTEL402_WRANGLER
+      ? resolve(process.env.INTEL402_WRANGLER)
+      : join(ROOT, "apps/hosted/wrangler.toml");
 const HOST = "https://intel402.xyz";
 
 /** Human pages the row requires, and the file that serves each clean URL. */
@@ -92,13 +99,16 @@ const STALE_CLAIMS = [
   /no payment should be sent/i,
   /route is not deployed/i,
   /returns the static site/i,
-  // The free preview is live (#1173): a page that still denies it, or quotes the old launch-pack offer,
-  // is making a false claim about the tier a developer would use today.
-  /there is no free tier/i,
+  // #1731 reversed the free preview: a page that still advertises it, or quotes the old launch-pack
+  // offer, is making a false claim about the tier a developer meets today. The "no free tier" claim
+  // is checked against the deployed config below so the wire and the page cannot disagree again.
+  /free preview/i,
   /first 100 calls are free/i,
   /first 100 calls free/i,
   /once the routes are live/i,
+  /when the routes are live/i,
   /when the routes are deployed/i,
+  /when live/i,
 ];
 
 if (!existsSync(SITE) || !statSync(SITE).isDirectory()) {
@@ -218,20 +228,41 @@ for (const [url, expected] of PRICE_PAGES) {
   }
 }
 
-// 4b. The tier page states all three tiers with their limits (#1173). A tier page that names only the
-//     paid price hides the free preview live today and the planned free key tier its limit belongs to.
+// 4b. The tier page states the paid certificate routes, the keyed free ask, and the planned free key
+//     tier (#1731). The deployed INTEL402_FREE_MODE switch must agree with the pricing page: a preview
+//     that is on while the page says there is no free tier is the wire/page disagreement #1731 fixed.
+let previewOn = false;
+if (existsSync(WRANGLER)) {
+  const wrangler = readFileSync(WRANGLER, "utf8");
+  const match = wrangler.match(/^\s*INTEL402_FREE_MODE\s*=\s*"([^"]*)"/m);
+  previewOn = match ? match[1] === "1" || match[1] === "true" : false;
+} else {
+  fail(`wrangler config is unreadable: ${WRANGLER}`);
+}
 if (html.has("pricing.html")) {
   const pricing = html.get("pricing.html");
-  const tiers = [
-    [/free preview/i, "Free preview"],
+  const ifPreviewIsOff = [];
+  for (const [re, label] of [
+    [/no free tier/i, "the paid-only certificate routes (no free tier)"],
+    [/\/v1\/intel402\/ask/, "the keyed free ask route"],
+    [/1,000 calls per day/i, "the keyed ask limit (1,000 calls per day)"],
     [/free key/i, "Free key"],
     [/\bpaid\b/i, "Paid"],
-    [/20 calls per window/i, "Free preview limit (20 calls per window)"],
     [/300 calls per month/i, "Free key limit (300 calls per month)"],
     [/not yet open/i, "Free key status (not yet open)"],
-  ];
-  for (const [re, label] of tiers) {
-    if (!re.test(pricing)) fail(`pricing.html: does not state ${label}`);
+  ]) {
+    if (!re.test(pricing)) {
+      if (previewOn && label.startsWith("the paid-only")) continue;
+      ifPreviewIsOff.push(label);
+    }
+  }
+  if (previewOn && /no free tier/i.test(pricing)) {
+    fail(
+      `pricing.html says there is no free tier while INTEL402_FREE_MODE is on in ${WRANGLER} — the page and the wire disagree`,
+    );
+  }
+  if (!previewOn) {
+    for (const label of ifPreviewIsOff) fail(`pricing.html: does not state ${label}`);
   }
 }
 
@@ -252,9 +283,9 @@ if (!existsSync(join(SITE, "llms.txt"))) {
     if (!llms.includes(`${HOST}${url === "/" ? "/" : url}`)) fail(`llms.txt: does not link ${url}`);
   }
   for (const [re, label] of [
-    [/Free preview/i, "the free preview tier"],
+    [/\/v1\/intel402\/ask/, "the keyed free ask route"],
+    [/1,000 calls per day/i, "the keyed ask limit (1,000 calls per day)"],
     [/Free key/i, "the free key tier"],
-    [/20 calls per window/i, "the free preview limit (20 calls per window)"],
     [/300 calls per month/i, "the free key limit (300 calls per month)"],
   ]) {
     if (!re.test(llms)) fail(`llms.txt: does not name ${label}`);

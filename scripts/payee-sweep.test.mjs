@@ -22,6 +22,7 @@ import {
   assertPayeeArtefact,
   derivePayeeSummary,
   noAddressCauseOf,
+  nonPayeeCauseOf,
   normalisePayee,
   payeeCountOf,
   payeesOfAccepts,
@@ -55,6 +56,73 @@ test("a payee is an address: normalised, never a boolean, never the zero address
   assert.equal(normalisePayee("0x0000000000000000000000000000000000000000"), null);
   assert.match("0x0000000000000000000000000000000000000000", ZERO_ADDRESS);
   assert.equal(normalisePayee("0x0000000000000000000000000000000000000001"), "0x0000000000000000000000000000000000000001");
+});
+
+test("the zero address is zero on both chains: EVM 0x000…0000 and Solana 111…111", () => {
+  const solanaZero = "11111111111111111111111111111111";
+  assert.match(solanaZero, ZERO_ADDRESS, "the Solana all-ones address is the zero address");
+  assert.match("0x0000000000000000000000000000000000000000", ZERO_ADDRESS);
+  assert.equal(normalisePayee(solanaZero), null, "the Solana zero address is never a payee");
+  assert.equal(normalisePayee(`  ${solanaZero}  `), null, "trimmed before the test");
+  assert.equal(normalisePayee("11111111111111111111111111111112"), "11111111111111111111111111111112", "one character different is a real address");
+  assert.deepEqual(payeesOfAccepts([{ payTo: solanaZero }, { payTo: "11111111111111111111111111111112" }]), [
+    "11111111111111111111111111111112",
+  ]);
+});
+
+test("a known Solana program or mint ID is a program_or_mint, not a seller", () => {
+  const tokenProgram = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+  const usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  for (const id of [tokenProgram, usdcMint, "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"]) {
+    assert.equal(normalisePayee(id), null, `${id} is not a payee`);
+    assert.equal(nonPayeeCauseOf(id), "program_or_mint", `${id} is named as a program/mint`);
+    assert.equal(nonPayeeCauseOf(id.toLowerCase()), "program_or_mint", "the lower-case form classifies the same");
+  }
+  // The all-ones address is both the system program and the zero address; one string, one cause.
+  assert.equal(nonPayeeCauseOf("11111111111111111111111111111111"), "zero_address");
+  // A real Solana wallet is untouched.
+  assert.equal(nonPayeeCauseOf("11111111111111111111111111111112"), null);
+  assert.equal(nonPayeeCauseOf("0xabc0000000000000000000000000000000000001"), null);
+
+  const rows = [
+    row({ host: "program.example", payees: [], payToAll: [tokenProgram], noAddressCause: "program_or_mint", challengeClass: "readable" }),
+    row({ host: "mint.example", payees: [], payToAll: [usdcMint], noAddressCause: "program_or_mint", challengeClass: "readable" }),
+    row({ host: "wallet.example", payees: ["11111111111111111111111111111112"] }),
+  ];
+  const summary = derivePayeeSummary(rows);
+  assert.equal(summary.hostsSwept, 3);
+  assert.equal(summary.hostsWithPayTo, 1);
+  assert.equal(summary.noAddress, 2);
+  assert.equal(summary.distinctPayees, 1, "a program and a mint must not become sellers");
+  assert.equal(summary.noAddressCause.program_or_mint, 2);
+  assert.equal(summary.programOrMintStrings, 2);
+  assert.equal(summary.rawCloses, true);
+
+  // The cause is derived from the row, not only read from its stored column.
+  assert.equal(noAddressCauseOf({ payToAll: [tokenProgram], challengeClass: "readable" }), "program_or_mint");
+  assert.equal(noAddressCauseOf({ payToAll: ["0x0000000000000000000000000000000000000000"], challengeClass: "readable" }), "zero_address");
+});
+
+test("a fixture row whose only payee is 111…111 is a no-address zero_address row with zero payees", () => {
+  const fixture = row({
+    host: "solana-zero.example",
+    status: 402,
+    challengeClass: "readable",
+    payees: [],
+    payToAll: ["11111111111111111111111111111111"],
+    noAddressCause: null,
+    accepts: [{ payTo: "11111111111111111111111111111111" }],
+  });
+  assert.equal(fixture.payeeCount, 0);
+  assert.equal(noAddressCauseOf(fixture), "zero_address");
+  const summary = derivePayeeSummary([fixture]);
+  assert.equal(summary.distinctPayees, 0);
+  assert.equal(summary.hostsWithPayTo, 0);
+  assert.equal(summary.noAddress, 1);
+  assert.equal(summary.noAddressCause.zero_address, 1);
+  assert.equal(summary.zeroAddressStrings, 1);
+  assert.equal(summary.programOrMintStrings, 0);
+  assert.equal(summary.closes, true);
 });
 
 test("two hosts on one address are one payee; one host on two addresses is two", () => {

@@ -121,7 +121,7 @@ describe("all seven paid routes answer an unpaid probe with 402", () => {
         expect(res.status, `${probe.method} ${probe.path}`).toBe(402);
         const header = res.headers.get("payment-required");
         expect(header, `${probe.path} has no challenge header`).toBeTruthy();
-        expect(Buffer.byteLength(header as string, "utf8"), `${probe.path} header too large`).toBeLessThan(2304);
+        expect(Buffer.byteLength(header as string, "utf8"), `${probe.path} header too large`).toBeLessThan(3072);
 
         const challenge = JSON.parse(Buffer.from(header as string, "base64").toString("utf8")) as {
           x402Version?: unknown;

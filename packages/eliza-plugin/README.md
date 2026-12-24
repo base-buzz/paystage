@@ -37,4 +37,4 @@ gate is a plugin people turn off.
 ## Limits
 
 Exact-address checks against public lists, no hop or exposure analysis, EVM only, and absence of a flag is not evidence a payee is
-safe. Lists and provenance: [paystage.xyz/lists](https://paystage.xyz/lists).
+safe. Lists and provenance: [paystage.xyz/lists](https://paystage.xyz/lists?channel=npm).

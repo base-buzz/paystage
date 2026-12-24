@@ -104,6 +104,8 @@ export type {
 } from "./types.js";
 export {
   isKnownDrainer,
+  isZeroPayee,
+  ZERO_PAYEE,
   isNonReceivable,
   DRAINER_ENTRIES,
   KNOWN_DRAINERS,

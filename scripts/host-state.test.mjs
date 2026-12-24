@@ -8,9 +8,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  HANDLER_KINDS,
+  HANDLER_STATES,
   HOST_LIVENESS_SCHEMA,
   HOST_STATES,
   buildHostLiveness,
+  classifyHandlerLive,
   classifyHostState,
   extractManifestResources,
 } from "./lib/host-state.mjs";
@@ -254,6 +257,31 @@ test("the probe records the host payee once with its sample count and multi-paye
   assert.equal(oneRoute.hosts[0].multiPayee, false);
 });
 
+test("the handler sub-state treats 410 as broken (strict) and a healthy 200 sample as challenge-only", () => {
+  const strict410 = classifyHandlerLive({
+    paidNow: 402,
+    rootNow: 200,
+    controlPathNow: 404,
+    samplePaths: { "/api/try": 410 },
+  });
+  assert.equal(strict410.handlerState, HANDLER_STATES.HANDLER_BROKEN);
+  assert.equal(strict410.handlerKind, HANDLER_KINDS.STRICT);
+  assert.equal(strict410.handlerSamplePath, "/api/try");
+  assert.equal(strict410.handlerSampleStatus, 410);
+
+  const healthy = classifyHandlerLive({
+    paidNow: 402,
+    rootNow: 200,
+    controlPathNow: 404,
+    samplePaths: { "/api/try": 200 },
+  });
+  assert.equal(healthy.handlerState, HANDLER_STATES.CHALLENGE_ONLY);
+  assert.equal(healthy.handlerKind, null);
+
+  const notLive = classifyHandlerLive({ paidNow: 410, samplePaths: { "/api/try": 503 } });
+  assert.equal(notLive.handlerState, null);
+});
+
 test("the committed guard passes on the real tree", () => {
   const problems = evaluateHostState(loadHostStateSite());
   assert.deepEqual(problems, []);
@@ -283,9 +311,18 @@ test("the guard catches a dead row called live", () => {
 
 test("the guard catches a page that stops stating the probed URL", () => {
   const site = loadHostStateSite();
-  site.pageSource = site.pageSource.replaceAll("row.probedUrl", "row.host");
+  // #1903: the row rendering lives in LivenessHostRows.tsx; mutating the page alone is caught by the
+  // "does not render LivenessHostRows" rule, and mutating the rows catches the probed-URL rule.
+  site.rowsSource = site.rowsSource.replaceAll("row.probedUrl", "row.host");
   const problems = evaluateHostState(site).join("\n");
-  assert.match(problems, /does not print each row's probed URL/);
+  assert.match(problems, /the liveness rows do not print each row's probed URL/);
+});
+
+test("the guard catches a page that stops rendering the liveness rows", () => {
+  const site = loadHostStateSite();
+  site.pageSource = site.pageSource.replaceAll("LivenessHostRows", "HostRows");
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /does not render LivenessHostRows/);
 });
 
 test("the guard catches a stale generated view", () => {

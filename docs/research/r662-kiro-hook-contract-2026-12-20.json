@@ -1,0 +1,45 @@
+{
+  "id": "R662",
+  "title": "Kiro PreToolUse hook contract",
+  "read": "2026-12-20",
+  "sources": [
+    "https://kiro.dev/docs/hooks/",
+    "https://kiro.dev/docs/hooks/types/",
+    "https://kiro.dev/docs/hooks/actions/"
+  ],
+  "config": {
+    "path": ".kiro/hooks/<name>.json (workspace) or ~/.kiro/hooks/<name>.json (Kiro CLI V3)",
+    "shape": {
+      "version": "v1",
+      "hooks": [
+        {
+          "name": "string",
+          "trigger": "PreToolUse",
+          "matcher": "tool selector or regex against the tool ID",
+          "action": {
+            "type": "command",
+            "command": "string"
+          }
+        }
+      ]
+    },
+    "matcher_notes": "For PreToolUse a matcher without regex metacharacters is a selector matched against tool ID or tags; 'shell' covers execute_bash/execute_pwsh, and 'mcp_' matches lowercased mcp_<server>_<tool> IDs. A matcher with regex metacharacters is evaluated only as an unanchored regex against the tool ID."
+  },
+  "event": {
+    "stdin_json": {
+      "hook_event_name": "PreToolUse",
+      "cwd": "/current/working/directory",
+      "session_id": "abc123-def456-789",
+      "tool_name": "read_file",
+      "tool_input": {}
+    },
+    "no_tool_use_id": true
+  },
+  "deny_contract": {
+    "ide": "Any non-zero exit blocks the PreToolUse tool invocation; stderr is sent to the agent.",
+    "cli": "Exit 2 blocks PreToolUse and returns stderr to the LLM.",
+    "cli_3_4_plus": "Exit 0 with JSON on stdout {\"hookSpecificOutput\":{\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"...\"}} is also a deny.",
+    "top_level_decision": "Not a PreToolUse decision in Kiro; plain text, empty stdout, malformed JSON and an unrecognized permissionDecision fall back to the exit code."
+  },
+  "shipped_handler_impact": "The 1.1.0 handler required tool_use_id and printed a top-level decision at exit 0, which Kiro treats as allow. The adapter in packages/skill/hooks/payment-guard.mjs now accepts the Kiro event without tool_use_id and denies with exit 2 + STDERR."
+}

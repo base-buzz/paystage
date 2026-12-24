@@ -13,6 +13,10 @@
  *   dead               root 404 and no discovery file (`/.well-known/x402` answered 404)
  *   unknown            root 404 and the discovery file answered something else or did not answer
  *
+ * Live means the 402 challenge answered, not the handler (#1720). A live row also carries a handler
+ * sub-state: `challenge-only` by default, or `handler-broken` when a free/sample path answered 5xx/410.
+ * The handler probe's re-probe tells strict (control path 404) from host-wide (root/control also 5xx).
+ *
  * The row also carries the host-level payee record (#1404) folded from its 402 routes by
  * `scripts/lib/atlas-402-record.mjs`: the zero address is never a payee, one payee is recorded once
  * with its sample count, and `multiPayee` flips only on a second distinct payTo across routes.
@@ -53,12 +57,47 @@ export const HOST_STATE_ORDER = Object.freeze([
 ]);
 
 export const HOST_STATE_DEFINITIONS = Object.freeze({
-  live: "Root 404, the discovery file answered 200, and at least one listed resource answered 402. The row carries the count of its 402 resources.",
+  live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
   "discovery-only": "Root 404 and the discovery file answered 200, but none of its probed resources answered 402 (404/405 or other non-402 answers), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of its resources were in the dated probe sample. Not counted live and not counted dead.",
   dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
   unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
 });
+
+/** The live-row sub-state (#1720): a host stays live on a 402, and separately says whether its handler was seen broken. */
+export const HANDLER_STATES = Object.freeze({
+  CHALLENGE_ONLY: "challenge-only",
+  HANDLER_BROKEN: "handler-broken",
+});
+
+export const HANDLER_STATE_ORDER = Object.freeze([HANDLER_STATES.HANDLER_BROKEN, HANDLER_STATES.CHALLENGE_ONLY]);
+
+export const HANDLER_KINDS = Object.freeze({
+  STRICT: "strict",
+  HOST_WIDE: "host-wide",
+});
+
+export const HANDLER_STATE_DEFINITIONS = Object.freeze({
+  "handler-broken":
+    "The 402 challenge answered (the host is still live and payable), but a free/sample path answered 5xx or 410. " +
+    "Strict when a random control path answered 404 — the sample path is specifically broken; host-wide when root or control also answered 5xx.",
+  "challenge-only":
+    "The live label rests on the 402 challenge answering, not on the handler: no free/sample path answered 5xx/410 " +
+    "(a healthy 200 sample stays challenge-only — the 402 is what makes the host live).",
+});
+
+/** The nine conventional free/sample paths probed across the R657 census (#1720). */
+export const HANDLER_SAMPLE_PATHS = Object.freeze([
+  "/try",
+  "/api/try",
+  "/api/try/status",
+  "/sample",
+  "/v1/sample",
+  "/v1/try",
+  "/sandbox",
+  "/v1/sandbox",
+  "/demo",
+]);
 
 /** The sentence every page of this view repeats: the exact URLs measured, and that no payment was made. */
 export const PROBED_URL_SENTENCE =
@@ -92,6 +131,148 @@ function statusOf(value) {
   if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
+}
+
+function is5xx(status) {
+  return typeof status === "number" && status >= 500 && status < 600;
+}
+
+/** A free/sample path is broken when it answers 5xx or 410; 200, 402, 404 and 4xx auth/rate limits are not. */
+export function isBrokenHandlerStatus(status) {
+  return status === 410 || is5xx(status);
+}
+
+const NO_HANDLER_SUBSTATE = Object.freeze({
+  handlerState: null,
+  handlerKind: null,
+  handlerSamplePath: null,
+  handlerSampleStatus: null,
+});
+
+const CHALLENGE_ONLY_SUBSTATE = Object.freeze({
+  handlerState: HANDLER_STATES.CHALLENGE_ONLY,
+  handlerKind: null,
+  handlerSamplePath: null,
+  handlerSampleStatus: null,
+});
+
+/**
+ * Classify the handler sub-state from a R657-style re-probe observation: paid route status, root and
+ * control statuses, and the free/sample path statuses. A live host whose paid route answered 402 gets
+ * `handler-broken` when any sample path answered 5xx/410 (strict if a control path answered 404,
+ * host-wide if root or control also answered 5xx), otherwise `challenge-only`. A host whose paid route
+ * no longer answered 402 gets no sub-state, because the challenge is not live at re-probe.
+ */
+export function classifyHandlerLive(observation) {
+  const obs = observation && typeof observation === "object" ? observation : {};
+  const paid = statusOf(obs.paidNow ?? obs.paidStatus ?? obs.sweepStatus);
+  const root = statusOf(obs.rootNow ?? obs.rootStatus);
+  const control = statusOf(obs.controlPathNow ?? obs.controlStatus);
+  const samples = [];
+  if (obs.samplePaths && typeof obs.samplePaths === "object") {
+    for (const [path, raw] of Object.entries(obs.samplePaths)) {
+      const status = statusOf(raw);
+      if (path !== "" && status !== null) samples.push({ path, status });
+    }
+  }
+  if (samples.length === 0 && typeof obs.samplePath === "string" && obs.samplePath !== "") {
+    const status = statusOf(obs.sampleNow ?? obs.sampleStatus);
+    if (status !== null) samples.push({ path: obs.samplePath, status });
+  }
+  if (paid !== 402) return { ...NO_HANDLER_SUBSTATE };
+  const sampleNow = statusOf(obs.sampleNow ?? obs.sampleStatus);
+  let broken;
+  if (sampleNow !== null) {
+    // The re-probe names the sample path it re-checked (`sampleNow`). A host that recovered answers 200
+    // there even if some other retired path still 410s; only a broken primary sample counts.
+    if (!isBrokenHandlerStatus(sampleNow)) return { ...CHALLENGE_ONLY_SUBSTATE };
+    const matching = samples.filter((sample) => sample.status === sampleNow);
+    const explicitPath = typeof obs.samplePath === "string" && obs.samplePath !== "" ? obs.samplePath : null;
+    const matched = matching.find((sample) => sample.path === explicitPath) ?? [...matching].sort((a, b) => a.path.localeCompare(b.path))[0];
+    const path = explicitPath ?? matched?.path ?? null;
+    if (!path) return { ...CHALLENGE_ONLY_SUBSTATE };
+    broken = [{ path, status: sampleNow }];
+  } else {
+    broken = samples.filter((sample) => isBrokenHandlerStatus(sample.status)).sort((a, b) => a.path.localeCompare(b.path));
+    if (broken.length === 0) return { ...CHALLENGE_ONLY_SUBSTATE };
+  }
+  const hostWide = is5xx(control) || is5xx(root);
+  return {
+    handlerState: HANDLER_STATES.HANDLER_BROKEN,
+    handlerKind: hostWide ? HANDLER_KINDS.HOST_WIDE : HANDLER_KINDS.STRICT,
+    handlerSamplePath: broken[0].path,
+    handlerSampleStatus: broken[0].status,
+  };
+}
+
+/** Fold the R657 re-probe classification into host -> observation, for annotating live rows. */
+export function handlerObservationsFromProbe(probe) {
+  const map = new Map();
+  const groups = probe?.reprobe?.classification;
+  if (!groups || typeof groups !== "object") return map;
+  for (const key of [
+    "strictChallengeLiveHandlerBroken",
+    "challengeLiveWholeHostBroken",
+    "notChallengeLiveNow",
+    "recovered",
+  ]) {
+    const list = Array.isArray(groups[key]) ? groups[key] : [];
+    for (const item of list) {
+      const host = normalizeHost(item?.host);
+      if (host !== "" && item && typeof item === "object") map.set(host, item);
+    }
+  }
+  return map;
+}
+
+function handlerProbeEntry(item) {
+  const classified = classifyHandlerLive(item);
+  return {
+    host: normalizeHost(item?.host),
+    handlerKind: classified.handlerKind,
+    samplePath: classified.handlerSamplePath,
+    sampleStatus: classified.handlerSampleStatus,
+    paidStatus: statusOf(item?.paidNow),
+    rootStatus: statusOf(item?.rootNow),
+    controlStatus: statusOf(item?.controlPathNow),
+  };
+}
+
+/** The recorded census handler probe summary, derived from the R657 JSON, never retyped. */
+export function summarizeHandlerProbe(probe) {
+  if (!probe || typeof probe !== "object") return null;
+  const info = probe.probe && typeof probe.probe === "object" ? probe.probe : {};
+  const reprobe = probe.reprobe && typeof probe.reprobe === "object" ? probe.reprobe : {};
+  const groups = reprobe.classification && typeof reprobe.classification === "object" ? reprobe.classification : {};
+  const list = (key) => (Array.isArray(groups[key]) ? groups[key] : []);
+  const strict = list("strictChallengeLiveHandlerBroken").map(handlerProbeEntry);
+  const hostWide = list("challengeLiveWholeHostBroken").map(handlerProbeEntry);
+  const notLive = list("notChallengeLiveNow");
+  const recovered = list("recovered");
+  const paths = Array.isArray(info.paths) ? info.paths.map(String) : [];
+  const censusHosts = Number(probe.population?.hosts ?? 0);
+  return {
+    id: probe.id ?? null,
+    at: probe.at ?? null,
+    measuredNzdt: probe.measured_nzdt ?? null,
+    reprobeAt: reprobe.at ?? null,
+    paths,
+    censusHosts,
+    requestCount: paths.length * censusHosts,
+    hostsWithAnySampleResponse: Number(info.hostsWithAnyPathResponse ?? 0),
+    hostsWithA200Sample: Number(info.hostsWithA200Sample ?? 0),
+    hostsWithA402Sample: Number(info.hostsWithA402Sample ?? 0),
+    hostsWith5xxOr410: Number(info.hostsWith5xxOr410 ?? 0),
+    reprobeHosts: Number(reprobe.hosts ?? 0),
+    counts: {
+      strict: strict.length,
+      hostWide: hostWide.length,
+      notLive: notLive.length,
+      recovered: recovered.length,
+    },
+    strict,
+    hostWide,
+  };
 }
 
 /** Read the resource URLs out of an x402 discovery manifest, resolving relative paths against the origin. */
@@ -197,6 +378,13 @@ export function classifyHostState(input = {}) {
   const root = rootUrl(host);
   const discovery = discoveryUrl(host);
   const payeeRecord = aggregateHostPayee(resources);
+  const observedHandler = input.handler ? classifyHandlerLive(input.handler) : null;
+  const liveHandler =
+    observedHandler && observedHandler.handlerState ? observedHandler : { ...CHALLENGE_ONLY_SUBSTATE };
+  const handlerReason = (substate) =>
+    substate.handlerState === HANDLER_STATES.HANDLER_BROKEN
+      ? `; handler-broken (${substate.handlerKind}): free/sample path ${substate.handlerSamplePath ?? "?"} answered ${substate.handlerSampleStatus ?? "?"} while the 402 challenge answered`
+      : "; handler sub-state challenge-only (live means the 402 challenge answered, not the handler)";
   const base = {
     host,
     rootStatus,
@@ -205,6 +393,7 @@ export function classifyHostState(input = {}) {
     resourcesTotal,
     rootUrl: root,
     discoveryUrl: discovery,
+    ...NO_HANDLER_SUBSTATE,
     ...payeeRecord,
   };
 
@@ -224,13 +413,14 @@ export function classifyHostState(input = {}) {
     const rootAlive = (rootStatus >= 200 && rootStatus < 300) || rootStatus === 402;
     return {
       ...base,
+      ...(rootAlive ? liveHandler : {}),
       state: rootAlive ? HOST_STATES.LIVE : HOST_STATES.UNKNOWN,
       live: rootAlive,
       resourceCount: 0,
       probedUrl: root,
       probedUrls: [],
       reason: rootAlive
-        ? `root answered ${rootStatus}`
+        ? `root answered ${rootStatus}${handlerReason(liveHandler)}`
         : `root answered ${rootStatus}; neither live nor a root 404`,
     };
   }
@@ -241,6 +431,7 @@ export function classifyHostState(input = {}) {
       const probedUrls = paid.map((resource) => resource.url).filter(Boolean);
       return {
         ...base,
+        ...liveHandler,
         state: HOST_STATES.LIVE,
         live: true,
         resourceCount: paid.length,
@@ -248,7 +439,7 @@ export function classifyHostState(input = {}) {
         probedUrls,
         reason:
           `root 404; discovery file answered 200; ${paid.length} of ${resourcesProbed} probed ` +
-          `resource${resourcesProbed === 1 ? "" : "s"} answered 402`,
+          `resource${resourcesProbed === 1 ? "" : "s"} answered 402${handlerReason(liveHandler)}`,
       };
     }
     if (resourcesProbed > 0) {
@@ -324,6 +515,10 @@ export function summarizeHostStates(rows) {
   let multiPayeeHosts = 0;
   let payeeSamples = 0;
   let zeroPayToRoutes = 0;
+  let handlerBrokenHosts = 0;
+  let handlerBrokenStrictHosts = 0;
+  let handlerBrokenHostWideHosts = 0;
+  let challengeOnlyHosts = 0;
   for (const row of list) {
     if (!row || !Object.prototype.hasOwnProperty.call(counts, row.state)) {
       throw new Error(`host-state: unknown state ${JSON.stringify(row?.state)}`);
@@ -337,6 +532,15 @@ export function summarizeHostStates(rows) {
     if (row.multiPayee === true) multiPayeeHosts += 1;
     payeeSamples += row.sampleCount ?? 0;
     zeroPayToRoutes += row.zeroPayToRoutes ?? 0;
+    if (row.state === HOST_STATES.LIVE) {
+      if (row.handlerState === HANDLER_STATES.HANDLER_BROKEN) {
+        handlerBrokenHosts += 1;
+        if (row.handlerKind === HANDLER_KINDS.STRICT) handlerBrokenStrictHosts += 1;
+        if (row.handlerKind === HANDLER_KINDS.HOST_WIDE) handlerBrokenHostWideHosts += 1;
+      } else if (row.handlerState === HANDLER_STATES.CHALLENGE_ONLY) {
+        challengeOnlyHosts += 1;
+      }
+    }
   }
   return {
     hosts: list.length,
@@ -352,17 +556,26 @@ export function summarizeHostStates(rows) {
     multiPayeeHosts,
     payeeSamples,
     zeroPayToRoutes,
+    handlerBrokenHosts,
+    handlerBrokenStrictHosts,
+    handlerBrokenHostWideHosts,
+    challengeOnlyHosts,
   };
 }
 
-/** Build the committed view record from a probe snapshot. Pure; the generator and the guard both call this. */
-export function buildHostLiveness(snapshot) {
+/** Build the committed view record from a probe snapshot and the recorded handler probe (#1720). Pure. */
+export function buildHostLiveness(snapshot, handlerProbe = null) {
   if (!snapshot || typeof snapshot !== "object") throw new Error("host-state: snapshot is not an object");
   if (snapshot.schema !== HOST_LIVENESS_SCHEMA) {
     throw new Error(`host-state: snapshot schema is ${JSON.stringify(snapshot.schema)}, expected ${HOST_LIVENESS_SCHEMA}`);
   }
   if (!Array.isArray(snapshot.hosts)) throw new Error("host-state: snapshot has no hosts[]");
-  const rows = snapshot.hosts.map(classifyHostState);
+  const handlerObservations = handlerProbe ? handlerObservationsFromProbe(handlerProbe) : new Map();
+  const rows = snapshot.hosts.map((input) => {
+    const host = normalizeHost(input?.host);
+    const handler = handlerObservations.get(host);
+    return classifyHostState(handler ? { ...input, handler } : input);
+  });
   const stateRank = (state) => {
     const index = HOST_STATE_ORDER.indexOf(state);
     return index < 0 ? HOST_STATE_ORDER.length : index;
@@ -382,10 +595,13 @@ export function buildHostLiveness(snapshot) {
     discoveryUrlTemplate: DISCOVERY_URL_TEMPLATE,
     discoveryPath: DISCOVERY_PATH,
     definition:
-      "A root-404 host is live only when its discovery file lists a resource that answered 402; " +
-      "a discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead.",
+      "A root-404 host is live when its discovery file lists a resource that answered 402 — live means the 402 challenge " +
+      "answered, not the handler. A live row carries a handler sub-state: challenge-only by default, or handler-broken when a " +
+      "free/sample path answered 5xx/410 (strict when a control path answered 404, host-wide when root/control also 5xx). " +
+      "A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead.",
     probedUrlSentence: PROBED_URL_SENTENCE,
     payeeRule: PAYEE_RECORD_DEFINITION,
+    handlerProbe: summarizeHandlerProbe(handlerProbe),
     sources: snapshot.sources ?? null,
     summary,
     rows,

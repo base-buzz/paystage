@@ -563,3 +563,78 @@ export async function evaluatePass(input: EvaluatePassInput): Promise<PassEvalua
     ...(totalCap === undefined ? {} : { remainingTotalAtomic: (totalCap - spentTotal).toString() }),
   };
 }
+
+export interface PassOptionsInput extends Omit<EvaluatePassInput, "requirements"> {
+  /** Every accept option the 402 named, in the order the caller would try them. */
+  requirements: readonly PassRequirementLike[];
+}
+
+export interface PassOptionsEvaluation extends PassEvaluation {
+  /** The index in `requirements` of the option whose spend was recorded, when one was allowed. */
+  acceptIndex?: number;
+}
+
+function atomicAmountOf(requirement: PassRequirementLike): bigint | undefined {
+  const raw = requirement.amount ?? requirement.maxAmountRequired;
+  return typeof raw === "string" && ATOMIC_RE.test(raw) ? BigInt(raw) : undefined;
+}
+
+/**
+ * Evaluate one pass against **every** accept option a 402 names, not just `accepts[0]`.
+ *
+ * A challenge may quote the same resource on several networks, assets or payees. Checking only the
+ * first option let a pass refuse a payment a sibling option would have allowed: the pass restricts
+ * the payment, and the payment may use any option the seller offered. Every option is judged, and
+ * one allowed option is enough.
+ *
+ * The guard cannot know which sibling x402 will finally sign, so the ledger records the **largest
+ * allowed** option, once. That is deliberate and fail-closed: whatever sibling is signed is at most
+ * that amount, so the cumulative caps cannot be under-counted by a cheaper sibling. When amounts
+ * are unreadable the first allowed option is recorded.
+ *
+ * When no option is allowed, the refusal is the first option's (what the guard reported before this
+ * existed) with every sibling's rule ids merged in, so a refusal never hides why the others failed.
+ */
+export async function evaluatePassOptions(input: PassOptionsInput): Promise<PassOptionsEvaluation> {
+  const { requirements, ...rest } = input;
+  if (requirements.length === 0) {
+    return denied(undefined, PASS_RULES.malformed, "the challenge names no accept option for the pass to check");
+  }
+  const record = input.record !== false;
+  // Resolve the pass source once: a resolver is a read of live authority, and evaluating several
+  // accept options must not read it once per option (nor see two different passes in one payment).
+  const pass = (await resolvePassSpec(rest.pass)) as VouchPassSpec;
+
+  const outcomes: PassEvaluation[] = [];
+  let chosen = -1;
+  let chosenAmount: bigint | undefined;
+  for (let index = 0; index < requirements.length; index += 1) {
+    // Trial evaluations never write: a sibling that is not chosen is not a refused payment, and
+    // the chosen one is recorded exactly once below.
+    const outcome = await evaluatePass({ ...rest, pass, requirements: requirements[index]!, record: false });
+    outcomes.push(outcome);
+    if (!outcome.allowed) continue;
+    const amount = atomicAmountOf(requirements[index]!);
+    if (chosen === -1 || (amount !== undefined && (chosenAmount === undefined || amount > chosenAmount))) {
+      chosen = index;
+      chosenAmount = amount;
+    }
+  }
+
+  if (chosen >= 0) {
+    if (!record) return { ...outcomes[chosen]!, acceptIndex: chosen };
+    const recorded = await evaluatePass({ ...rest, pass, requirements: requirements[chosen]! });
+    return { ...recorded, acceptIndex: chosen };
+  }
+
+  const first = outcomes[0]!;
+  const codes: string[] = [];
+  for (const outcome of outcomes) {
+    for (const code of outcome.reasonCodes) {
+      if (!codes.includes(code)) codes.push(code);
+    }
+  }
+  // Keep the pre-existing refused-ledger entry for the first option, so a refusal stays auditable.
+  if (record) await evaluatePass({ ...rest, pass, requirements: requirements[0]! });
+  return { ...first, reasonCodes: codes.length > 0 ? codes : first.reasonCodes };
+}

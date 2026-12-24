@@ -446,7 +446,7 @@ export function MintWizard() {
           </section>
 
           {quote.mode === "preview" ? (
-            <section aria-labelledby="price-heading" className={CARD}>
+            <section id="price" aria-labelledby="price-heading" className={CARD}>
               <h2 className="text-base font-semibold text-ink" id="price-heading">
                 The price we can defend
               </h2>
@@ -477,7 +477,7 @@ export function MintWizard() {
               </p>
             </section>
           ) : (
-            <section aria-labelledby="price-heading" className={CARD}>
+            <section id="price" aria-labelledby="price-heading" className={CARD}>
               <h2 className="text-base font-semibold text-ink" id="price-heading">
                 Your price for this dataset
               </h2>

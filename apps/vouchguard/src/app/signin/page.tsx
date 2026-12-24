@@ -7,6 +7,7 @@ import { SignInForm } from "@/components/signin-form";
 import { FragmentSignIn } from "@/components/fragment-signin";
 import { WalletSignIn } from "@/components/wallet-signin";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSession } from "@/lib/auth";
 import { messageForSignInReason } from "@/lib/auth-handlers";
@@ -14,7 +15,7 @@ import { brand } from "@/lib/brand-config";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: `Sign in to the ${brand.name} dashboard with a one-use email link, or with a wallet that holds a pass.`,
+  description: `Sign in to the ${brand.name} dashboard with a one-use email link, a social account, or a wallet that holds a pass.`,
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -56,11 +57,11 @@ export default async function SignInPage({
                 <KeyRound aria-hidden="true" className="h-4 w-4 text-deep" />
                 <CardTitle className="text-lg">Sign in</CardTitle>
               </div>
-              <Badge variant="secondary">Two ways in</Badge>
+              <Badge variant="secondary">Email, social, or wallet</Badge>
             </div>
             <CardDescription>
-              Sign in with a one-use email link, or with a wallet that already holds a pass. There is no password to
-              choose or forget.
+              Sign in with a one-use email link, with Google, Apple or GitHub, or with a wallet that already holds a
+              pass. There is no password to choose or forget.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -76,6 +77,21 @@ export default async function SignInPage({
               <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">Email link</p>
               <FragmentSignIn errorMessage={reason ? messageForSignInReason(reason) : null} />
               <SignInForm />
+            </div>
+            <div className="space-y-3 border-t border-ink/10 pt-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">Social sign-in</p>
+              <p className="-mt-2 text-xs text-ink/60">Continue with an account you already have. The same session cookie is set.</p>
+              <div className="grid gap-2">
+                <Button asChild variant="outline" className="w-full">
+                  <a href="/api/auth/oauth/google">Sign in with Google</a>
+                </Button>
+                <Button asChild variant="outline" className="w-full">
+                  <a href="/api/auth/oauth/apple">Sign in with Apple</a>
+                </Button>
+                <Button asChild variant="outline" className="w-full">
+                  <a href="/api/auth/oauth/github">Sign in with GitHub</a>
+                </Button>
+              </div>
             </div>
             <div className="space-y-3 border-t border-ink/10 pt-5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">Wallet sign-in</p>

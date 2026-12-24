@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -318,6 +319,11 @@ export function CreateKeyButton({
                       </code>{" "}
                       on <code className="font-mono text-xs text-ink">api.paystage.xyz</code>. The key is identity and
                       allowance, not a payment bypass.
+                    </p>
+                    <p className="mt-2.5 break-words text-[12.5px] leading-[1.8] text-ink/70">
+                      This key is for <code className="font-mono text-xs text-ink">api.paystage.xyz</code> — it does not
+                      create a pass. <Link className="underline" href="/signin" onClick={clearKey}>Sign in</Link> to issue a
+                      VouchGuard pass.
                     </p>
                     <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
                       <button

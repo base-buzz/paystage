@@ -186,16 +186,16 @@ the right amount sent to the wrong address is still a drained wallet.
   does after settlement.
 - The receipt is a verdict header (`x-paystage-verdict`, `x-paystage-reason-codes`). It is
   not yet a signed, independently verifiable receipt — that is what
-  [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp) `paystage-verify` and the
+  [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp?channel=npm) `paystage-verify` and the
   hosted API produce.
 - No evaluation has been run against a live adversary. See `docs/why-preflight.md` in the
   repository.
 
 ## Related
 
-- [`@paystage/preflight`](https://www.npmjs.com/package/@paystage/preflight) — the evaluator
-- [`@paystage/policy`](https://www.npmjs.com/package/@paystage/policy) — the policy schema
-- [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp) — the same gate as an MCP server
+- [`@paystage/preflight`](https://www.npmjs.com/package/@paystage/preflight?channel=npm) — the evaluator
+- [`@paystage/policy`](https://www.npmjs.com/package/@paystage/policy?channel=npm) — the policy schema
+- [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp?channel=npm) — the same gate as an MCP server
 
 ## The seller's side: refuse before verification
 

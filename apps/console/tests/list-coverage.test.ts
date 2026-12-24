@@ -310,7 +310,18 @@ describe("/lists page", () => {
 describe("generated manifest", () => {
   const collection = JSON.parse(
     readFileSync(join(import.meta.dirname, "../../../docs/state/payee-collection.json"), "utf8"),
-  ) as { payees: string[] };
+  ) as {
+    payees: string[];
+    census_payto: { additions_file: string };
+    counts: { clean_pass_evm: number; clean_pass_non_evm: number; clean_pass_payees: number };
+  };
+  const additions = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../../../", collection.census_payto.additions_file), "utf8"),
+  ) as { additions: { address: string; kind: string }[] };
+  const addedAddresses = new Set(additions.additions.map((entry) => entry.address.toLowerCase()));
+  // The committed collection unions the 2026-12-16 clean pass with the 2026-12-18 census additions.
+  // The published denominator is the dated clean-pass set: reconstruct it by removing those additions.
+  const targetPayees = collection.payees.filter((payee) => !addedAddresses.has(payee.toLowerCase()));
   const endpoint = JSON.parse(
     readFileSync(join(import.meta.dirname, "../src/lib/deny-list.generated.json"), "utf8"),
   ) as { entries: { address: string; list: string }[] };
@@ -331,7 +342,11 @@ describe("generated manifest", () => {
     expect(LISTS.coverage.nonEvmExcluded).toBe(107);
     expect(LISTS.coverage.percent).toBe(0);
     expect(LISTS.coverage.sizePercent).toBeCloseTo((230 / 2463) * 100, 10);
-    expect(coverageProblems(LISTS.coverage, lists, collection.payees)).toEqual([]);
+    expect(targetPayees).toHaveLength(collection.counts.clean_pass_payees);
+    expect(LISTS.coverage.collectionPayees).toBe(collection.counts.clean_pass_payees);
+    expect(LISTS.coverage.denominator).toBe(collection.counts.clean_pass_evm);
+    expect(LISTS.coverage.nonEvmExcluded).toBe(collection.counts.clean_pass_non_evm);
+    expect(coverageProblems(LISTS.coverage, lists, targetPayees)).toEqual([]);
   });
 
   it("keeps the per-list dedupe arithmetic equal to the list size", () => {

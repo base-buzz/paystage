@@ -19,7 +19,8 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SOURCE = process.env.PAYSTAGE_BAZAAR_DEMAND ?? "/work/ops/docs/state/bazaar-demand.json";
+const LOCAL_SOURCE = join(ROOT, "docs/state/bazaar-demand.json");
+const SOURCE = process.env.PAYSTAGE_BAZAAR_DEMAND ?? (existsSync(LOCAL_SOURCE) ? LOCAL_SOURCE : "/work/ops/docs/state/bazaar-demand.json");
 const OUT = join(ROOT, "apps/console/src/lib/bazaar-demand.generated.json");
 
 function fail(code, message) {

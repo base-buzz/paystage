@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
+import { navPropertyForHost } from "@/lib/site-nav";
 import { ThemeScript } from "@/components/ThemeScript";
 import { ALTERNATE_TYPES } from "@/lib/discovery-links";
 
@@ -52,21 +53,24 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   /**
    * The game host is rewritten to `/arena` inside this build (see `next.config.ts`), so the browser's pathname there
-   * is `/`, not `/arena`. `SiteHeader` hides itself by pathname for direct `/arena` visits; the host check here covers
-   * the rewrite, where the pathname never says "arena". `headers()` makes the root dynamic, which is the cost of
-   * keeping the marketing chrome out of the server HTML instead of hiding it after paint.
+   * is `/`, not `/arena`. It has not opted in to a shared nav, so it gets none; `SiteHeader` also hides itself by
+   * pathname for direct `/arena` visits. `headers()` makes the root dynamic, which is the cost of keeping the
+   * marketing chrome out of the server HTML instead of hiding it after paint.
    */
   const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
-  const onGameHost = host === "the402pump.fun";
-  // The marketing header stays on mint402.xyz; only its links and wordmark change (see `SiteHeader`).
-  const onMintHost = host === "mint402.xyz" || host === "www.mint402.xyz";
+  /**
+   * #1259: the nav is an explicit host opt-in (`lib/site-nav.ts`). A host not named there serves no shared nav —
+   * the game and the board own their own shells, and a new property adds itself rather than inheriting PayStage's
+   * chrome. mint402's nav is its own four links on its own host.
+   */
+  const navProperty = navPropertyForHost(host);
 
   return (
     <html lang="en">
       <body>
         <ThemeScript />
-        {/* Kept in the root layout for every marketing route. The arena's own segment layout owns that shell. */}
-        {onGameHost ? null : <SiteHeader property={onMintHost ? "mint402" : "paystage"} />}
+        {/* Kept in the root layout for every host that opted in; the arena and the board own their shells. */}
+        {navProperty ? <SiteHeader property={navProperty} /> : null}
         {children}
       </body>
     </html>

@@ -8,10 +8,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy — intel402</title>
-<meta name="description" content="What intel402 records today (nothing tied to you) and what will change when the API is deployed.">
+<meta name="description" content="What intel402 records today (nothing tied to you) and what is recorded when you call the API.">
 <link rel="canonical" href="https://intel402.xyz/privacy">
 <meta property="og:title" content="Privacy — intel402">
-<meta property="og:description" content="What intel402 records today (nothing tied to you) and what will change when the API is deployed.">
+<meta property="og:description" content="What intel402 records today (nothing tied to you) and what is recorded when you call the API.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel402.xyz/privacy">
 <link rel="stylesheet" href="/tokens.css">
@@ -41,18 +41,18 @@
 <section class="page-head">
   <p class="eyebrow">Legal</p>
   <h1>Privacy</h1>
-  <p class="lead">What this site records today, and what changes when the API is deployed.</p>
+  <p class="lead">What this site records today, and what is recorded when you call the API.</p>
 </section>
 
 <h2>Today</h2>
 <p>This is a static site. It has no accounts, no cookies, no analytics, no tracking pixels, and no third-party fonts or scripts. Nothing you read here is tied to an identifier by us.</p>
 <p>Our host, Cloudflare, serves these files and may keep standard request logs under its own policy. We do not use them to profile visitors.</p>
 
-<h2>When the API is live</h2>
-<p>The API does not exist yet, so there is no call data to describe. Before it is switched on, this page will list what a paid call stores: at minimum the settlement transaction, the payer address and the route inputs. A settlement is public on Base and cannot be deleted by us or by anyone else.</p>
+<h2>When you call the API</h2>
+<p>A paid certificate call records the route inputs (such as the seller host and call count), the settlement transaction, the payer address and the network. A settlement is public on Base and cannot be deleted by us or by anyone else. The keyed <code>POST /v1/intel402/ask</code> records usage against the API key account and key prefix, not the caller's IP.</p>
 
-<h2>No accounts and no keys</h2>
-<p>intel402 asks for no account, email address or API key. It never holds a private key and cannot sign for you; the wallet that signs a payment is yours.</p>
+<h2>No accounts, and keys only for the free ask</h2>
+<p>The paid certificate routes ask for no account, email address or API key. The keyed ask route uses a free <code>psk_</code> API key. intel402 never holds a private key and cannot sign for you; the wallet that signs a payment is yours.</p>
 
 <h2>Contact</h2>
 <p>Privacy questions: open an issue at <a href="https://github.com/base-buzz/paystage/issues" rel="noopener">github.com/base-buzz/paystage/issues</a>. Security reports: <a href="/.well-known/security.txt">security.txt</a>. We cannot delete an on-chain transaction, because nobody can.</p>
@@ -93,7 +93,7 @@
     </div>
   </div>
   <div class="wrap footer-base">
-    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Prices 2¢ / 3¢ / 1¢ per call. Base only (eip155:8453), paid in USDC via x402. No account, no API key.</p>
+    <p data-network-coverage="intel402.prices" data-coverage-kind="base-only">Certificate routes: 2¢ / 3¢ / 1¢ per call, Base only (eip155:8453), paid in USDC via x402 — no account or API key for paid calls.</p>
     <p>© 2026 the project team.</p>
   </div>
 </footer>

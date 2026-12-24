@@ -42,6 +42,25 @@ export interface PayeeObservationStorageEnv {
 /** CAIP-agnostic EVM address. The route validates too; this is the store's last guard before a query. */
 export const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 
+/**
+ * The non-EVM payee shapes the store also serves (#1734). Stellar is checked before Solana because a
+ * `G…` Stellar key is also valid base58. These are shapes, not existence checks: whether the account
+ * exists on chain is what the collector's observations say, and a shape that is wrong is simply not one.
+ */
+export const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+export const STELLAR_ADDRESS_RE = /^G[A-Z2-7]{55}$/;
+
+export type PayeeChain = "evm" | "solana" | "stellar";
+
+/** Classify a payee address by shape, or null when it is not an address we serve. */
+export function payeeChainOf(address: string): PayeeChain | null {
+  const raw = String(address ?? "").trim();
+  if (EVM_ADDRESS_RE.test(raw.toLowerCase())) return "evm";
+  if (STELLAR_ADDRESS_RE.test(raw)) return "stellar";
+  if (SOLANA_ADDRESS_RE.test(raw)) return "solana";
+  return null;
+}
+
 function nonEmpty(value: string | undefined | null): value is string {
   return typeof value === "string" && value.length > 0;
 }
@@ -65,8 +84,8 @@ export function supabasePayeeObservationStore(
 
   return {
     async list(address: string): Promise<PayeeObservationRow[]> {
-      const normalised = address.toLowerCase();
-      if (!EVM_ADDRESS_RE.test(normalised)) return [];
+      const normalised = payeeChainOf(address) === "evm" ? address.toLowerCase() : address.trim();
+      if (payeeChainOf(normalised) === null) return [];
       const query =
         `?address=eq.${encodeURIComponent(normalised)}` +
         "&select=source,observed_at,field,value" +

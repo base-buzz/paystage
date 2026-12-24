@@ -33,7 +33,12 @@
       "hostSource": "data/discovery-index/census-hosts-2026-12-15.json",
       "payeeSource": "data/discovery-index/census-payees-2026-12-13.json",
       "hostAt": "2026-12-15",
-      "payeeAt": "2026-12-13"
+      "payeeAt": "2026-12-13",
+      "hostsWithPayeeSet": 3902,
+      "hostsWithoutPayeeSet": 1809,
+      "hostsWithMultiplePayees": 1019,
+      "hostPayees": 2910,
+      "sharedPayees": 428
     },
     "overlap": {
       "cdp": {
@@ -427,7 +432,7 @@
       "income7dUsd": "income is all USDC received by its payout address on Base, whatever the source (https://logicnodes.io/observatory, read 2026-12-12); per payout address, shared addresses excluded from the count"
     }
   },
-  "generatedAt": "2026-12-17T22:53:54.207Z",
+  "generatedAt": "2026-12-22T04:54:14.563Z",
   "history": [
     {
       "at": "2026-11-30",
@@ -626,7 +631,12 @@
           "hostSource": "data/discovery-index/census-hosts-2026-12-15.json",
           "payeeSource": "data/discovery-index/census-payees-2026-12-13.json",
           "hostAt": "2026-12-15",
-          "payeeAt": "2026-12-13"
+          "payeeAt": "2026-12-13",
+          "hostsWithPayeeSet": 3902,
+          "hostsWithoutPayeeSet": 1809,
+          "hostsWithMultiplePayees": 1019,
+          "hostPayees": 2910,
+          "sharedPayees": 428
         },
         "overlap": {
           "cdp": {

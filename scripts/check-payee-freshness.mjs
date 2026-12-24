@@ -14,7 +14,9 @@
  *      (default 48h, measured against `--now` or the system clock);
  *   3. sampled addresses disagree about `last_collected_at` — that means it is not store-level;
  *   4. a sampled payee has `observation_count === 0` (or an empty `observations` array) after a run;
- *   5. the route or store could not be read (non-200 / invalid JSON).
+ *   5. a sampled address's newest `observations[].observed_at` is missing/unparseable or older than
+ *      `--max-age-hours`, even when the store-wide `last_collected_at` is fresh (#1694);
+ *   6. the route or store could not be read (non-200 / invalid JSON).
  *
  * Exit 0 fresh · 1 stale/zero/missing/unreadable response · 2 bad usage or unreadable address set.
  */
@@ -24,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 const EVM_CASE_INSENSITIVE_RE = /^0x[0-9a-f]{40}$/i;
-const OTHER_PAYEE_RE = /^[A-Za-z0-9]{20,128}$/;
+const OTHER_PAYEE_RE = /^(?:nano_[13][0-9a-z]{59}|[A-Za-z0-9]{20,128})$/;
 const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
 
 export function parseFreshnessArgs(argv = process.argv.slice(2)) {
@@ -35,7 +37,10 @@ export function parseFreshnessArgs(argv = process.argv.slice(2)) {
   const addresses = [];
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--address" && argv[i + 1]) {
-      addresses.push(argv[i + 1].trim().toLowerCase());
+      const raw = argv[i + 1].trim();
+      // EVM addresses are case-insensitive and the store keys them lower-cased; Solana base58 and
+      // Stellar G… keys are case-sensitive, so lower-casing them changes the address (#1734).
+      addresses.push(EVM_CASE_INSENSITIVE_RE.test(raw) ? raw.toLowerCase() : raw);
       i += 1;
     }
   }
@@ -132,6 +137,24 @@ async function probeOne(baseUrl, address, timeoutMs) {
   return { address, url, body };
 }
 
+/** Return the newest valid `observed_at` among one address's observation rows. */
+export function newestObservedAt(observations) {
+  let newestRaw = null;
+  let newestMs = -Infinity;
+  for (const observation of observations) {
+    if (observation === null || typeof observation !== "object") continue;
+    const raw = observation.observed_at;
+    if (typeof raw !== "string" || raw.trim() === "") continue;
+    const ms = Date.parse(raw);
+    if (!Number.isFinite(ms)) continue;
+    if (ms > newestMs) {
+      newestMs = ms;
+      newestRaw = raw;
+    }
+  }
+  return newestRaw;
+}
+
 /**
  * Pure evaluation over probe results, exported so fixtures can exercise every failure mode without a socket.
  */
@@ -139,11 +162,13 @@ export function evaluateFreshness({ probes, now, maxAgeHours = 48 }) {
   const problems = [];
   const nowMs = now instanceof Date ? now.getTime() : Date.parse(now);
   const timestamps = new Set();
+  const perAddress = [];
   let validTimestamp = null;
 
   for (const probe of probes) {
     if (probe.error) {
       problems.push(`${probe.address}: ${probe.error}`);
+      perAddress.push({ address: probe.address, newest_observed_at: null, age_hours: null });
       continue;
     }
     const body = probe.body;
@@ -171,6 +196,29 @@ export function evaluateFreshness({ probes, now, maxAgeHours = 48 }) {
     } else if (Array.isArray(body.observations) && body.observations.length === 0 && count > 0) {
       problems.push(`${probe.address}: zero observations after a run (observations=[])`);
     }
+
+    let newestObserved = null;
+    let observedAgeHours = null;
+    if (Array.isArray(body.observations) && body.observations.length > 0) {
+      newestObserved = newestObservedAt(body.observations);
+      if (newestObserved === null) {
+        problems.push(`${probe.address}: observations carry no valid observed_at timestamp`);
+      } else {
+        observedAgeHours = (nowMs - Date.parse(newestObserved)) / 3_600_000;
+        if (!Number.isFinite(observedAgeHours)) {
+          problems.push(`${probe.address}: newest observed_at could not be compared to now: ${String(newestObserved)}`);
+        } else if (observedAgeHours > maxAgeHours) {
+          problems.push(
+            `${probe.address}: newest observed_at ${new Date(newestObserved).toISOString()} is ${observedAgeHours.toFixed(1)}h old — older than the ${maxAgeHours}h limit`,
+          );
+        }
+      }
+    }
+    perAddress.push({
+      address: probe.address,
+      newest_observed_at: newestObserved,
+      age_hours: observedAgeHours,
+    });
   }
 
   if (timestamps.size > 1) {
@@ -192,11 +240,18 @@ export function evaluateFreshness({ probes, now, maxAgeHours = 48 }) {
     }
   }
 
+  const observedTimestamp = perAddress
+    .map((entry) => entry.newest_observed_at)
+    .filter((value) => typeof value === "string" && Number.isFinite(Date.parse(value)))
+    .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+
   return {
     ok: problems.length === 0,
     last_collected_at: validTimestamp,
     age_hours: ageHours,
+    oldest_address_newest_observed_at: observedTimestamp,
     sampled: probes.length,
+    addresses: perAddress,
     problems,
   };
 }
@@ -212,10 +267,12 @@ export async function checkFreshness(options) {
           : resolve(repoRoot, options.addressesFile);
         if (!existsSync(path)) throw new Error(`address set not found: ${path}`);
         const set = readPayeeSet(readFileSync(path, "utf8"), path);
-        universe = { total: set.evm.length + set.nonEvm.length, evm: set.evm.length, non_evm_skipped: set.nonEvm.length };
-        return sampleAddresses(set.evm, options.sample);
+        universe = { total: set.evm.length + set.nonEvm.length, evm: set.evm.length, non_evm: set.nonEvm.length };
+        // #1734: the non-EVM payees are collected too, so they belong in the sample. One shared
+        // sample over the whole universe keeps the first/last spread spanning both address families.
+        return sampleAddresses([...set.evm, ...set.nonEvm], options.sample);
       })();
-  const invalid = addresses.filter((a) => !EVM_ADDRESS_RE.test(a));
+  const invalid = addresses.filter((a) => !EVM_ADDRESS_RE.test(a) && !OTHER_PAYEE_RE.test(a));
   if (invalid.length > 0) throw new Error(`invalid --address: ${invalid[0]}`);
   if (addresses.length === 0) throw new Error("no addresses to sample");
 
@@ -230,11 +287,12 @@ export async function checkFreshness(options) {
     base_url: options.baseUrl,
     max_age_hours: options.maxAgeHours,
     universe,
-    sample: { count: addresses.length, label: options.addresses.length > 0 ? "explicit-addresses" : "evm-sample" },
+    sample: { count: addresses.length, label: options.addresses.length > 0 ? "explicit-addresses" : "all-chains-sample" },
     addresses: addresses.map((address, index) => ({
       address,
       url: probes[index]?.url ?? null,
       last_collected_at: probes[index]?.body?.last_collected_at ?? null,
+      newest_observed_at: evaluation.addresses[index]?.newest_observed_at ?? null,
       observation_count: probes[index]?.body?.observation_count ?? null,
       error: probes[index]?.error ?? null,
     })),
@@ -254,7 +312,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(
       "usage: check-payee-freshness.mjs [--base-url URL] [--addresses FILE | --address 0x… ...]\\n" +
         "                                 [--sample N] [--max-age-hours 48] [--now ISO] [--json]\\n" +
-        "  Fails when last_collected_at is missing, older than 48h, not store-level, or a sampled payee has zero rows.",
+        "  Fails when last_collected_at is missing, older than 48h, not store-level, a sampled payee has zero rows,\n" +
+        "  or a sampled address's newest observed_at is older than 48h.",
     );
     process.exit(0);
   }
@@ -265,7 +324,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (report.ok) {
       console.log(
         `check-payee-freshness: ok — last_collected_at=${report.last_collected_at} ` +
-          `(${report.age_hours.toFixed(1)}h old, limit ${report.max_age_hours}h) · ${report.sampled} sampled payee(s) with observations`,
+          `(${report.age_hours.toFixed(1)}h old, limit ${report.max_age_hours}h) · ` +
+          `oldest_address_newest_observed_at=${report.oldest_address_newest_observed_at} · ` +
+          `${report.sampled} sampled payee(s) with observations`,
       );
     } else {
       for (const problem of report.problems) console.error(`  FAIL  ${problem}`);

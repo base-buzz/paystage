@@ -1,16 +1,24 @@
 # #1361/#1394 — collect the committed payee address set once a day into public.payee_observations.
 #
-# The address set is `docs/state/payee-collection.json`: the 2,571 payees (2,570 excluding the zero
-# address) of the clean 2026-12-16 pass. Each run re-derives the set from the newest complete clean
-# host pass under `docs/research/*-fresh-host-sweep-*.json` target-host rows (`--require-clean-pass`
-# fails closed if none is present or if the clean pass is older than the newest scheduled daily sweep
-# `docs/state/host-sweep-<date>.json`), never from the cumulative host-sweep file. The scheduled host
-# sweep writes the clean pass, so the set changes only when a new clean pass is written. The collector
-# output names the input date/sha256 and the 2,463 EVM collected / 107 non-EVM skipped split. Every run
-# writes rows with `observed_at`; the store-level `last_collected_at` is the newest `observed_at`
-# across the store and is returned by GET /wallets/:address. The trailing freshness check fails when
-# that timestamp is older than 48h or a sampled payee has zero rows, so a silent scheduler failure
-# turns red.
+# The address set is `docs/state/payee-collection.json`: 2,997 payees (2,844 EVM + 153 non-EVM) —
+# the 2,570-payee clean 2026-12-16 pass unioned with the census's own `payTo` snapshot
+# (`docs/state/census-payto-2026-12-18.json`, 1,118 hosts / 733 distinct addresses, adding 427:
+# 381 EVM + 46 non-EVM). Each run re-derives from the newest complete clean host pass under
+# `docs/research/*-fresh-host-sweep-*.json` target-host rows plus the committed census snapshot
+# (`--require-clean-pass` fails closed if none is present or if the clean pass is older than the
+# newest scheduled daily sweep `docs/state/host-sweep-<date>.json`), never from the cumulative
+# host-sweep file. The scheduled host sweep writes the clean pass, so the set changes only when a
+# new clean pass or census snapshot is written. The collector output names the input date/sha256,
+# the census additions and the EVM collected / non-EVM skipped split. Every run writes rows with
+# `observed_at`; the store-level `last_collected_at` is the newest `observed_at` across the store
+# and is returned by GET /wallets/:address. The census-payee-set check fails when a census `payTo`
+# disagrees with the committed set on a host. The trailing freshness check fails when that timestamp
+# is older than 48h or a sampled payee has zero rows, so a silent scheduler failure turns red.
+# The non-EVM half: since #1734 the 107 Solana/Stellar payees are collected by a serialised paced run over the
+# keyless Solana RPC and Stellar Horizon (the public Solana RPC 429s under concurrency, so it is one process, one
+# request at a time, 1s apart). `payee_observations.address` must accept Solana base58 and Stellar G… keys as well
+# as 0x… EVM ones; the DDL for that is `apps/hosted/sql/payee_observations_non_evm.sql`. Without it the non-EVM
+# ingest is rejected and the run exits non-zero rather than writing a partial sweep.
 #
 # Requires repository secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (server-only). GOPLUS_API_KEY
 # is optional; without it the collector reads GoPlus's public endpoint and records that in warnings.
@@ -48,6 +56,9 @@ jobs:
 
       - name: Build the classifier and shipped lists the collector imports
         run: npm run build -w @paystage/policy -w @paystage/preflight
+
+      - name: Fail when the census payTo disagrees with the payee set
+        run: node scripts/check-census-payee-set.mjs
 
       - name: Fail when no clean pass is newer than the latest daily host sweep
         run: node bin/payee-collect-sweep.mjs --check-input

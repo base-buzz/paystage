@@ -198,13 +198,14 @@ export interface PassUsage {
   source: string;
   limitation: string;
   spentTotalUsdc: string | null;
+  /** Spend inside the fixed UTC day containing `asOf` (the guard's `c_cum` day window). */
   spent24hUsdc: string | null;
   settledCalls: number;
   /** The total cap's remaining amount, or null on a pass with no total cap. */
   totalRemainingUsdc: string | null;
-  /** The 24h ceiling's remaining amount. */
+  /** Today's UTC-day ceiling's remaining amount (the same fixed UTC day the guard enforces). */
   dailyRemainingUsdc: string | null;
-  /** The amount one more call may settle right now: min(total remaining, 24h remaining). */
+  /** The amount one more call may settle right now: min(total remaining, today's remaining). */
   headroomUsdc: string | null;
   /** When this reading was computed. */
   asOf: string;
@@ -238,7 +239,11 @@ export function computePassUsage(
     };
   }
 
-  const cutoff = now.getTime() - 86_400_000;
+  // The guard's daily cap is the fixed UTC day aligned to the Unix epoch (#1319, `utcDayStartMs`),
+  // not a rolling 24 hours. Sum the same interval here so the dashboard and the guard agree on which
+  // spend counts toward today.
+  const nowMs = now.getTime();
+  const dayStartMs = Math.floor(nowMs / 86_400_000) * 86_400_000;
   let total = 0n;
   let daily = 0n;
   let count = 0;
@@ -266,7 +271,7 @@ export function computePassUsage(
     }
     total += amount;
     count += 1;
-    if (at >= cutoff) daily += amount;
+    if (at >= dayStartMs && at <= nowMs) daily += amount;
   }
 
   const totalCap = decimalToMicro(pass.maxTotalUsdc);

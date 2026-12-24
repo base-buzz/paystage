@@ -178,6 +178,12 @@ const drainerContributingSources = drainerSourceCounts.filter((source) => source
  * The tracked EVM payee collection (#1708). The deny list's size is not coverage: coverage is the
  * intersection of the listed addresses with the EVM payees actually tracked, over the EVM payee count.
  * The collection excludes the zero address and separates non-EVM payees; include neither in the denominator.
+ *
+ * The committed collection now unions the 2026-12-16 clean-pass set with the census payTo snapshot (#1680).
+ * The published denominator is the dated 2026-12-16 clean-pass EVM set (2,463), reconstructed by removing the
+ * census additions (docs/state/payee-collection-additions-2026-12-18.json) from the current EVM payees. Both
+ * the metadata count and the reconstructed address set are asserted, so the page cannot silently change
+ * denominator when the collection file is refreshed.
  */
 const PAYEE_COLLECTION_FILE = "docs/state/payee-collection.json";
 let payeeCollection = null;
@@ -193,19 +199,65 @@ if (!payeeCollection || !Array.isArray(payeeCollection.payees)) {
 const collectionPayees = payeeCollection.payees;
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
-const evmPayees = new Set();
-const nonEvmPayees = [];
+const currentEvmPayees = new Set();
 for (const raw of collectionPayees) {
-  if (typeof raw !== "string") continue;
-  if (!EVM_ADDRESS.test(raw)) {
-    nonEvmPayees.push(raw);
-    continue;
-  }
+  if (typeof raw !== "string" || !EVM_ADDRESS.test(raw)) continue;
   const address = raw.toLowerCase();
   if (address === ZERO_ADDRESS) continue;
-  evmPayees.add(address);
+  currentEvmPayees.add(address);
 }
+const additionsFile = payeeCollection?.census_payto?.additions_file;
+if (typeof additionsFile !== "string" || additionsFile.length === 0) {
+  console.error(`lists-manifest: ${PAYEE_COLLECTION_FILE} has no census additions file — cannot reconstruct the 2026-12-16 clean-pass EVM set`);
+  process.exit(1);
+}
+let additions = null;
+try {
+  additions = JSON.parse(readFileSync(join(ROOT, additionsFile), "utf8"));
+} catch {
+  additions = null;
+}
+if (!additions || !Array.isArray(additions.additions)) {
+  console.error(`lists-manifest: cannot read ${additionsFile} additions — refusing to publish an unverified EVM denominator`);
+  process.exit(1);
+}
+const censusAdditionEvm = new Set();
+for (const entry of additions.additions) {
+  if (entry?.kind !== "evm" || typeof entry.address !== "string") continue;
+  const address = entry.address.toLowerCase();
+  if (!currentEvmPayees.has(address)) {
+    console.error(`lists-manifest: census addition ${address} is not in ${PAYEE_COLLECTION_FILE} — the clean-pass set cannot be reconstructed`);
+    process.exit(1);
+  }
+  censusAdditionEvm.add(address);
+}
+const evmPayees = new Set([...currentEvmPayees].filter((address) => !censusAdditionEvm.has(address)));
 const evmDenominator = evmPayees.size;
+const expectedCleanEvm = Number(
+  payeeCollection?.counts?.clean_pass_evm ?? payeeCollection?.source?.clean_pass_evm_payees ?? NaN,
+);
+if (Number.isFinite(expectedCleanEvm) && expectedCleanEvm !== evmDenominator) {
+  console.error(
+    `lists-manifest: reconstructed clean-pass EVM set has ${evmDenominator} addresses but the collection metadata says ${expectedCleanEvm}`,
+  );
+  process.exit(1);
+}
+const nonEvmExcluded = Number(
+  payeeCollection?.counts?.clean_pass_non_evm ?? payeeCollection?.source?.clean_pass_non_evm_payees ?? NaN,
+);
+if (!Number.isInteger(nonEvmExcluded) || nonEvmExcluded < 0) {
+  console.error(`lists-manifest: ${PAYEE_COLLECTION_FILE} has no clean-pass non-EVM count`);
+  process.exit(1);
+}
+const collectionMetaPayees = Number(
+  payeeCollection?.counts?.clean_pass_payees ?? payeeCollection?.source?.clean_pass_distinct_payees ?? NaN,
+);
+if (Number.isFinite(collectionMetaPayees) && collectionMetaPayees !== evmDenominator + nonEvmExcluded) {
+  console.error(
+    `lists-manifest: clean-pass EVM ${evmDenominator} + non-EVM ${nonEvmExcluded} does not equal the collection metadata ${collectionMetaPayees}`,
+  );
+  process.exit(1);
+}
 const payeeCollectionDate =
   (typeof payeeCollection?.input?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(payeeCollection.input.date)
     ? payeeCollection.input.date
@@ -219,26 +271,6 @@ if (!payeeCollectionDate) {
 }
 if (evmDenominator === 0) {
   console.error(`lists-manifest: ${PAYEE_COLLECTION_FILE} has no tracked EVM payees — refusing to divide by zero`);
-  process.exit(1);
-}
-const collectionMetaEvm = Number(payeeCollection?.input?.evm_collected ?? payeeCollection?.source?.evm_payees ?? NaN);
-if (Number.isFinite(collectionMetaEvm) && collectionMetaEvm !== evmDenominator) {
-  console.error(
-    `lists-manifest: ${PAYEE_COLLECTION_FILE} lists ${evmDenominator} EVM payees but its metadata says ${collectionMetaEvm}`,
-  );
-  process.exit(1);
-}
-const collectionMetaNonEvm = Number(payeeCollection?.input?.non_evm_skipped ?? payeeCollection?.source?.non_evm_payees ?? NaN);
-if (Number.isFinite(collectionMetaNonEvm) && collectionMetaNonEvm !== nonEvmPayees.length) {
-  console.error(
-    `lists-manifest: ${PAYEE_COLLECTION_FILE} lists ${nonEvmPayees.length} non-EVM payees but its metadata says ${collectionMetaNonEvm}`,
-  );
-  process.exit(1);
-}
-if (evmDenominator + nonEvmPayees.length !== collectionPayees.length) {
-  console.error(
-    `lists-manifest: ${PAYEE_COLLECTION_FILE} has ${collectionPayees.length} payees but ${evmDenominator} EVM + ${nonEvmPayees.length} non-EVM do not add up (zero address handling)`,
-  );
   process.exit(1);
 }
 
@@ -371,14 +403,21 @@ const manifest = {
     denominatorKind: "tracked EVM payees in the payee collection (zero address excluded)",
     denominatorDate: payeeCollectionDate,
     denominatorSource: PAYEE_COLLECTION_FILE,
-    collectionPayees: collectionPayees.length,
-    nonEvmExcluded: nonEvmPayees.length,
+    collectionPayees: evmDenominator + nonEvmExcluded,
+    nonEvmExcluded,
     ratio: coverageRatio,
     percent: coveragePercent,
     sizeRatio,
     sizePercent,
     enforcedListSize: enforcedAddresses.size,
     collectedOnly: coverageNumerator - enforcedAddresses.size,
+    /**
+     * The zero address is a structural placeholder in the non-receivable list. It is counted in the 230 list addresses and
+     * can never match a payee: a zero payTo is unparsed, never "on a list" (#1709).
+     */
+    nonMatchingPlaceholders: sinkAddresses.filter((address) => address === "0x0000000000000000000000000000000000000000"),
+    placeholderNote:
+      "The zero address is a structural placeholder in the non-receivable list: a payTo of 0x000…0000 is unparsed and never matches any list, so no payee is flagged through it.",
   },
   ofac: {
     name: "OFAC SDN — Digital Currency Address, ETH",

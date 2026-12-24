@@ -11,6 +11,7 @@ import {
   assertPayeeCohortTraceable,
   cohortWindowLabel,
   formatCohortShare,
+  payeeCohortConcentration,
   payeeCohortSummary,
   reportedPayersLabel,
   sixHourSampleByPayee,
@@ -170,5 +171,92 @@ describe("#1501 the guard refuses a cohort figure without its window, chain scop
       payees: PAYEE_COHORTS.payees.map((row, index) => (index === 0 ? { ...row, chain: undefined as unknown as "base" } : row)),
     };
     expect(() => renderToStaticMarkup(createElement(PayeeCohortPanel, { artifact: broken }))).toThrow(/chain/i);
+  });
+});
+
+
+describe("#1808 the payer cohort says ownership, not a broad audience", () => {
+  const concentration = payeeCohortConcentration(PAYEE_COHORTS.payees);
+  const markup = renderToStaticMarkup(createElement(PayeeMarketPage));
+  const section = markup.slice(markup.indexOf("data-payee-cohorts"), markup.indexOf("data-repeat-payers"));
+
+  it("re-derives the concentration, top payee and retail-shaped tail from the same 59 rows", () => {
+    expect(concentration.totalTransfers).toBe(1_449_630);
+    expect(concentration.topPayees).toBe(10);
+    expect(concentration.topTransfers).toBe(1_425_303);
+    expect(concentration.topShare).toBeGreaterThan(0.983);
+    expect(concentration.topShare).toBeLessThan(0.9833);
+    expect(concentration.topPayee).toMatchObject({
+      payee: "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+      hosts: 2,
+      transfers: 988_108,
+      wallets: 1_199,
+    });
+    expect(concentration.topPayee?.share).toBeGreaterThan(0.681);
+    expect(concentration.topPayee?.share).toBeLessThan(0.6817);
+    expect(Math.round(concentration.topPayee?.transfersPerWallet ?? 0)).toBe(824);
+    expect(concentration.retail.payees).toBe(6);
+    expect(concentration.retail.wallets).toBe(7_038);
+    expect(concentration.retail.transfers).toBe(7_436);
+    expect(concentration.retail.share).toBeLessThan(0.0052);
+    expect(concentration.retail.share).toBeGreaterThan(0.005);
+  });
+
+  it("renders the ownership concentration with its window and Base-only scope beside the cohort table", () => {
+    const text = section.replace(/<[^>]+>/g, " ");
+    expect(section).toContain("data-payee-cohorts-concentration");
+    expect(text).toContain("ownership, not a broad audience");
+    expect(text).toContain("98.3%");
+    expect(text).toContain("68.2%");
+    expect(text).toContain("824");
+    expect(text).toContain("7,038");
+    expect(text).toContain("0.5%");
+    expect(text).toContain("ax1-new.vercel.app");
+    expect(text).toContain("Wallets are addresses, not buyers");
+    expect(section).toContain(`data-payee-cohorts-window="${cohortWindowLabel()}"`);
+    expect(section).toContain('data-payee-cohorts-chain="base"');
+  });
+
+  it("derives the concentration rather than hardcoding it, and refuses a broken artifact", () => {
+    const base = PAYEE_COHORTS.payees.find((row) => row.baseTransfers > 0)!;
+    const retailRow: PayeeCohortRow = {
+      ...base,
+      payee: "0x" + "11".repeat(20),
+      baseTransfers: 10,
+      basePayers: 5,
+      oneOff: 4,
+      repeat: 1,
+      highRepeat: 0,
+      top1Share: 0.5,
+      top10Share: 1,
+    };
+    const wholesaleRow: PayeeCohortRow = {
+      ...base,
+      payee: "0x" + "22".repeat(20),
+      baseTransfers: 90,
+      basePayers: 10,
+      oneOff: 1,
+      repeat: 9,
+      highRepeat: 0,
+      top1Share: 0.5,
+      top10Share: 1,
+    };
+    const fixture: PayeeCohortArtifact = {
+      ...PAYEE_COHORTS,
+      scope: { ...PAYEE_COHORTS.scope, payees: 2 },
+      payees: [retailRow, wholesaleRow],
+    };
+    const derived = payeeCohortConcentration(fixture.payees, fixture);
+    expect(derived.topPayees).toBe(2);
+    expect(derived.topShare).toBe(1);
+    expect(derived.topPayee?.payee).toBe(wholesaleRow.payee);
+    expect(derived.topPayee?.transfersPerWallet).toBe(9);
+    expect(derived.retail).toMatchObject({ payees: 1, wallets: 5, transfers: 10 });
+    expect(derived.retail.share).toBeCloseTo(0.1, 10);
+    const broken: PayeeCohortArtifact = {
+      ...fixture,
+      payees: [{ ...retailRow, chain: "ethereum" as unknown as "base" }, wholesaleRow],
+    };
+    expect(() => payeeCohortConcentration(broken.payees, broken)).toThrow(/chain/i);
   });
 });

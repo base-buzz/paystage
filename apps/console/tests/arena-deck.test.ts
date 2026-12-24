@@ -216,8 +216,11 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
     expect(layout).not.toContain("<SiteHeader");
     // The root layout keeps SiteHeader for the marketing routes, including the host rewrite guard.
     expect(root).toContain("<SiteHeader");
-    expect(root).toContain("the402pump.fun");
+    // #1259: the header is an explicit host opt-in; the game host is not in SITE_HOSTS, so it gets none.
+    expect(root).toContain("navPropertyForHost");
     expect(root).toContain('headers()');
+    const navConfig = readFileSync(new URL("../src/lib/site-nav.ts", import.meta.url), "utf8");
+    expect(navConfig).not.toContain('"the402pump.fun":');
   });
 
   it("renders the four deck columns and no Perps column", () => {

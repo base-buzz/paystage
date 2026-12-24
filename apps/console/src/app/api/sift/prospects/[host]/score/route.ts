@@ -102,7 +102,7 @@ export async function POST(
     return refusal("invalid_score", "A score is required. An empty value is not zero; leave the row unscored instead.");
   }
 
-  const result = await writeScore(host, score, auth.address);
+  const result = await writeScore(host, score, auth.address ?? (auth.identity ? `${auth.identity.provider}:${auth.identity.subject}` : "oauth"));
   if (!result.ok) {
     const messages: Record<Exclude<ScoreWrite, { ok: true }>["reason"], string> = {
       invalid_host: "No prospect in the committed catalogue has that host.",

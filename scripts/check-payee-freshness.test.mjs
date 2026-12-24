@@ -56,13 +56,82 @@ test("sampleAddresses is deterministic and includes both ends", () => {
 });
 
 test("evaluateFreshness fails a stale last_collected_at (>48h)", () => {
+  const stale = "2026-12-14T11:59:00.000Z";
   const r = evaluateFreshness({
-    probes: [{ address: A, body: { last_collected_at: "2026-12-14T11:59:00.000Z", observation_count: 5, observations: [1, 2, 3, 4, 5] } }],
+    probes: [{
+      address: A,
+      body: {
+        last_collected_at: stale,
+        observation_count: 5,
+        observations: Array.from({ length: 5 }, () => ({ observed_at: stale })),
+      },
+    }],
     now: new Date(NOW),
     maxAgeHours: 48,
   });
   assert.equal(r.ok, false);
-  assert.ok(r.problems.some((p) => /older than the 48h limit/.test(p)));
+  assert.ok(r.problems.some((p) => p.includes("last_collected_at") && /older than the 48h limit/.test(p)));
+});
+
+test("evaluateFreshness fails a fresh store when a sampled address's newest observation is stale", () => {
+  // Store-level last_collected_at is 12-18 (fresh at 2026-12-19T12:00Z), but this address's newest
+  // observation is 12-17 (>48h old). The store-wide clock must not hide the per-address lag.
+  const r = evaluateFreshness({
+    probes: [{
+      address: A,
+      body: {
+        last_collected_at: "2026-12-18T17:33:28.27Z",
+        observation_count: 3,
+        observations: [
+          { observed_at: "2026-12-17T09:15:00Z", field: "code", value: false },
+          { observed_at: "2026-12-16T09:15:00Z", field: "code", value: false },
+          { observed_at: "2026-12-15T09:15:00Z", field: "code", value: false },
+        ],
+      },
+    }],
+    now: new Date("2026-12-19T12:00:00.000Z"),
+    maxAgeHours: 48,
+  });
+  assert.equal(r.ok, false);
+  assert.ok(
+    r.problems.some((p) => p.includes(A) && /newest observed_at .* older than the 48h limit/.test(p)),
+    r.problems.join("\n"),
+  );
+  assert.equal(r.addresses[0].newest_observed_at, "2026-12-17T09:15:00Z");
+});
+
+test("evaluateFreshness passes when store-level and per-address newest observations are within max age", () => {
+  const r = evaluateFreshness({
+    probes: [{
+      address: A,
+      body: {
+        last_collected_at: "2026-12-18T17:33:28.27Z",
+        observation_count: 2,
+        observations: [
+          { observed_at: "2026-12-18T17:33:28.27Z", field: "code", value: false },
+          { observed_at: "2026-12-17T09:15:00Z", field: "code", value: false },
+        ],
+      },
+    }],
+    now: new Date("2026-12-19T12:00:00.000Z"),
+    maxAgeHours: 48,
+  });
+  assert.equal(r.ok, true, r.problems.join("\n"));
+  assert.equal(r.last_collected_at, "2026-12-18T17:33:28.27Z");
+  assert.equal(r.addresses[0].newest_observed_at, "2026-12-18T17:33:28.27Z");
+});
+
+test("evaluateFreshness fails observations that carry no valid observed_at", () => {
+  const r = evaluateFreshness({
+    probes: [{
+      address: A,
+      body: { last_collected_at: NOW, observation_count: 1, observations: [{ field: "code" }] },
+    }],
+    now: new Date(NOW),
+    maxAgeHours: 48,
+  });
+  assert.equal(r.ok, false);
+  assert.ok(r.problems.some((p) => /no valid observed_at/.test(p)));
 });
 
 test("evaluateFreshness fails a sampled payee with zero rows", () => {
@@ -92,7 +161,10 @@ test("CLI passes a fresh store through a local HTTP server", async () => {
       address,
       last_collected_at: "2026-12-16T10:00:00.000Z",
       observation_count: 2,
-      observations: [{ field: "code" }, { field: "nonce" }],
+      observations: [
+        { observed_at: "2026-12-16T10:00:00.000Z", field: "code" },
+        { observed_at: "2026-12-16T09:00:00.000Z", field: "nonce" },
+      ],
       labels: [],
       disagreements: [],
     });
@@ -110,7 +182,7 @@ test("CLI exits 1 when the route is stale", async () => {
       address,
       last_collected_at: "2026-12-14T00:00:00.000Z",
       observation_count: 1,
-      observations: [{ field: "code" }],
+      observations: [{ observed_at: "2026-12-14T00:00:00.000Z", field: "code" }],
     });
   }, async (base) => {
     const r = await runCli(["--base-url", base, "--address", A, "--now", NOW]);
@@ -126,12 +198,36 @@ test("CLI exits 1 when a sampled payee has zero rows", async () => {
       address,
       last_collected_at: "2026-12-16T10:00:00.000Z",
       observation_count: address === A ? 0 : 2,
-      observations: address === A ? [] : [{ field: "code" }, { field: "nonce" }],
+      observations: address === A
+        ? []
+        : [
+            { observed_at: "2026-12-16T10:00:00.000Z", field: "code" },
+            { observed_at: "2026-12-16T09:00:00.000Z", field: "nonce" },
+          ],
     });
   }, async (base) => {
     const r = await runCli(["--base-url", base, "--address", A, "--address", B, "--now", NOW]);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /zero observations after a run/);
+  });
+});
+
+test("CLI exits 1 for store-level 12-18 with a sampled address's newest observation 12-17", async () => {
+  await withServer((req, res) => {
+    const address = req.url?.split("/").pop();
+    json(res, 200, {
+      address,
+      last_collected_at: "2026-12-18T17:33:28.27Z",
+      observation_count: 1,
+      observations: [{ observed_at: "2026-12-17T09:15:00Z", field: "code", value: false }],
+    });
+  }, async (base) => {
+    const r = await runCli([
+      "--base-url", base, "--address", A, "--now", "2026-12-19T12:00:00.000Z", "--max-age-hours", "36",
+    ]);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, /newest observed_at .* older than the 36h limit/);
+    assert.doesNotMatch(r.stderr, /last_collected_at .* older than/);
   });
 });
 
@@ -144,6 +240,31 @@ test("CLI exits 1 on the old response shape that has no last_collected_at", asyn
     assert.equal(r.status, 1);
     assert.match(r.stderr, /last_collected_at is missing/);
   });
+});
+
+test("a non-EVM payee is probed, not skipped: the sample covers all three address shapes", async () => {
+  // #1734: once the non-EVM collector writes rows, /wallets/<solana> is a real read. The freshness
+  // check must not keep treating those payees as unprobeable, or the 107 rows could go stale unnoticed.
+  const SOL = "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde";
+  const seen = [];
+  await withServer((req, res) => {
+    const address = decodeURIComponent(req.url?.split("/").pop() ?? "");
+    seen.push(address);
+    json(res, 200, {
+      address,
+      last_collected_at: "2026-12-16T10:00:00.000Z",
+      observation_count: 3,
+      observations: [
+        { field: "code", observed_at: "2026-12-16T09:00:00.000Z" },
+        { field: "holds_asset", observed_at: "2026-12-16T09:00:00.000Z" },
+        { field: "tx_count", observed_at: "2026-12-16T09:00:00.000Z" },
+      ],
+    });
+  }, async (base) => {
+    const r = await runCli(["--base-url", base, "--address", A, "--address", SOL, "--now", NOW]);
+    assert.equal(r.status, 0, r.stderr);
+  });
+  assert.deepEqual(seen.sort(), [A, SOL].sort());
 });
 
 test("readPayeeSet samples the EVM subset and labels non-EVM payees instead of rejecting them", () => {

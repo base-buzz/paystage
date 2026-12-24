@@ -26,7 +26,7 @@ export interface PassLimits {
   /** Per-call ceiling, raw and formatted. */
   perCallUsdc: string;
   perCallLabel: string;
-  /** Rolling 24-hour ceiling. */
+  /** Fixed UTC-day ceiling (the guard's `c_cum` window). */
   per24hUsdc: string;
   per24hLabel: string;
   /** Lifetime ceiling; `null` on a legacy row that predates the column. */

@@ -103,7 +103,7 @@ export const LISTS = {
       "verified_at": "2026-11-18"
     }
   ],
-  "generatedAt": "2026-12-20",
+  "generatedAt": "2026-12-24",
   "coverage": {
     "listSize": 230,
     "rawTotal": 234,
@@ -155,7 +155,11 @@ export const LISTS = {
     "sizeRatio": 0.09338205440519691,
     "sizePercent": 9.33820544051969,
     "enforcedListSize": 230,
-    "collectedOnly": 0
+    "collectedOnly": 0,
+    "nonMatchingPlaceholders": [
+      "0x0000000000000000000000000000000000000000"
+    ],
+    "placeholderNote": "The zero address is a structural placeholder in the non-receivable list: a payTo of 0x000…0000 is unparsed and never matches any list, so no payee is flagged through it."
   },
   "ofac": {
     "name": "OFAC SDN — Digital Currency Address, ETH",

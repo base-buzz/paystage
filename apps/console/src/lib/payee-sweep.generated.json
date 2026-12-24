@@ -2,7 +2,7 @@
   "schema": "paystage-payee-sweep/v1",
   "sweepDate": "2026-12-06",
   "timeZone": "Pacific/Auckland",
-  "method": "One fetch per priced host at the first path its provider record lists, through #788 fetchRecorded (status, bytes, attempts, outcome) and #790 challenge-reader (x402 v1 and v2, header and body). The payTo address from the challenge is stored per host; the published seller count is distinct payees, and a host with no readable payTo is counted in the no-address line, never as a seller. Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an EVM address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is EVM case-only duplicates plus the zero address, which is no payee.",
+  "method": "One fetch per priced host at the first path its provider record lists, through #788 fetchRecorded (status, bytes, attempts, outcome) and #790 challenge-reader (x402 v1 and v2, header and body). The payTo address from the challenge is stored per host; the published seller count is distinct payees, and a host with no readable payTo is counted in the no-address line, never as a seller. Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is case-only duplicates plus the non-payees: the zero address (EVM 0x000…0000 or Solana 111…111) and the known Solana program/mint IDs, neither of which is a wallet that can receive a payment.",
   "source": {
     "providers": {
       "capturedOn": "2026-12-01",
@@ -29,6 +29,7 @@
     "distinctPayeeStrings": 2945,
     "caseOnlyDuplicates": 8,
     "zeroAddressStrings": 1,
+    "programOrMintStrings": 0,
     "rawCloses": true,
     "noAddress": 576,
     "closes": true,
@@ -145599,7 +145600,7 @@
   "sourceTotal": 4723,
   "fetched": 4723,
   "complete": true,
-  "payeeCountMethod": "Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an EVM address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is EVM case-only duplicates plus the zero address, which is no payee.",
+  "payeeCountMethod": "Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, so an address published once in checksum casing and once in lower case is one payee, not two. Raw payee strings are counted as published and reported beside the distinct-address count; the difference is case-only duplicates plus the non-payees: the zero address (EVM 0x000…0000 or Solana 111…111) and the known Solana program/mint IDs, neither of which is a wallet that can receive a payment.",
   "reprobe": {
     "on": "2026-12-16",
     "at": "2026-12-15T23:57:55.853Z",

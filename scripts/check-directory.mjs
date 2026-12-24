@@ -10,7 +10,10 @@
  *   3. a demand figure is only allowed with `source: "x402scan"` and a `capturedOn` date; a row without one must carry
  *      `null`, which the page renders as `not known`;
  *   4. the counts, categories and stated order agree with the rows;
- *   5. every row carries `upstream` (a vendor/dataset or the literal `unstated`), the schema requires and describes
+ *   5. `/directory.json` accepts free HTTP search parameters (#1268) — the route reads searchParams through the
+ *      module's directorySearchPayload(), the schema documents the filtered `search` envelope, and the route does
+ *      not mention a 402 or use force-static (which would silently ignore the query string);
+ *   6. every row carries `upstream` (a vendor/dataset or the literal `unstated`), the schema requires and describes
  *      the field, every row key is declared by the schema, the published `unstated` count agrees with the rows, and
  *      the evidence plan behind the backfill names a catalogue quote for every row that names an upstream.
  *
@@ -31,6 +34,7 @@ const LIB = join(ROOT, "apps/console/src/lib/directory.ts");
 const PAGE = join(ROOT, "apps/console/src/app/directory/page.tsx");
 const TABLE = join(ROOT, "apps/console/src/components/DirectoryTable.tsx");
 const ROUTE = join(ROOT, "apps/console/src/app/directory.json/route.ts");
+const SCHEMA_ROUTE = join(ROOT, "apps/console/src/app/directory.schema.json/route.ts");
 
 const UNSTATED = "unstated";
 const failures = [];
@@ -222,6 +226,7 @@ if (data) {
 const lib = read(LIB, "directory module");
 const page = read(PAGE, "directory page");
 const route = read(ROUTE, "directory.json route");
+const schemaRoute = read(SCHEMA_ROUTE, "directory schema route");
 if (lib && !/directory\.generated\.json/.test(lib)) fail("src/lib/directory.ts does not import the generated snapshot");
 if (page && !/from "@\/lib\/directory"/.test(page)) fail("the page does not import @/lib/directory");
 if (page && !/directoryView/.test(page)) fail("the page does not render directoryView()");
@@ -233,7 +238,20 @@ const table = read(TABLE, "directory table component");
 if (!table || !/row\.upstream|upstreamLabel/.test(table)) fail("the directory table does not render row.upstream");
 if (!table || !/Price<\/th>[\s\S]{0,160}Upstream<\/th>/.test(table)) fail("the upstream column is not rendered beside the price");
 if (route && !/from "@\/lib\/directory"/.test(route)) fail("the JSON endpoint does not import @/lib/directory");
-if (route && !/directoryPayload/.test(route)) fail("the JSON endpoint does not serve directoryPayload()");
+if (route && !/directoryPayload/.test(route) && !/directorySearchPayload/.test(route)) {
+  fail("the JSON endpoint does not serve directoryPayload()/directorySearchPayload()");
+}
+if (route && !/searchParams/.test(route)) fail("the JSON endpoint ignores query parameters — /directory.json is not searchable over HTTP");
+if (route && !/directorySearchPayload/.test(route)) fail("the JSON endpoint does not filter through directorySearchPayload()");
+if (route && /export const dynamic = "force-static"/.test(route)) {
+  fail("the JSON endpoint is force-static, which would ignore the search query string");
+}
+if (route && /\b402\b/.test(route)) fail("the JSON endpoint mentions 402 — the directory and its search must stay free");
+if (lib && !/export function directorySearchPayload/.test(lib)) fail("directory.ts has no directorySearchPayload()");
+if (lib && !/parseDirectoryQuery/.test(lib)) fail("directory.ts has no parseDirectoryQuery()");
+if (!schemaRoute || !/directory\.schema\.json/.test(schemaRoute)) fail("the directory schema route does not serve @/lib/directory.schema.json");
+const schemaDoc = read(SCHEMA, "directory JSON schema");
+if (!schemaDoc || !/"search"/.test(schemaDoc)) fail("the directory schema does not describe the filtered search envelope");
 
 if (failures.length > 0) {
   console.error("check-directory: FAIL");
@@ -243,5 +261,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `check-directory: ok — ${data.rows.length} rows, ${data.counts.withDemand} with x402scan demand (${data.source?.demand?.capturedOn}), ${data.counts.withoutDemand} not known; ${data.counts.withUpstream} with a named upstream, ${data.counts.unstated} unstated; upstream required by schema and evidenced; page and JSON read the same snapshot`,
+  `check-directory: ok — ${data.rows.length} rows, ${data.counts.withDemand} with x402scan demand (${data.source?.demand?.capturedOn}), ${data.counts.withoutDemand} not known; ${data.counts.withUpstream} with a named upstream, ${data.counts.unstated} unstated; upstream required by schema and evidenced; page and JSON read the same snapshot; /directory.json search is free and query-driven`,
 );

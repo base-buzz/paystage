@@ -210,7 +210,7 @@ function StoredPassDetail({
               <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Spent, total</p>
                 <p className="mt-1 text-2xl font-bold text-ink">${usage.spentTotalUsdc}</p>
-                <p className="mt-1 text-[11px] text-muted">${usage.spent24hUsdc} in the last 24h</p>
+                <p className="mt-1 text-[11px] text-muted">${usage.spent24hUsdc} today (since 00:00 UTC)</p>
               </div>
               <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Settled calls</p>
@@ -224,7 +224,7 @@ function StoredPassDetail({
                 </p>
                 <p className="mt-1 text-[11px] text-muted">
                   {usage.totalRemainingUsdc === null ? "" : `$${usage.totalRemainingUsdc} under the cap`}
-                  {usage.dailyRemainingUsdc === null ? "" : ` · $${usage.dailyRemainingUsdc} in the 24h window`}
+                  {usage.dailyRemainingUsdc === null ? "" : ` · $${usage.dailyRemainingUsdc} left today (UTC)`}
                 </p>
               </div>
             </>

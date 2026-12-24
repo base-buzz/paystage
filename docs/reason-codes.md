@@ -20,6 +20,7 @@ max_amount {value} USDC` arrives as `amount 1.00 USDC exceeds max_amount 0.05 US
 | `accept.payee_allowlist` | `payTo {value} not in allowed_pay_to (deny)` | packages/preflight/src/evaluate.ts |
 | `accept.payee_blacklisted_onchain` | `Circle blacklisted this address on Base (eip155:8453 USDC Blacklisted event) — a contract-level freeze by the issuer, not an OFAC listing` | packages/preflight/src/evaluate.ts |
 | `accept.payee_shape` | `<dynamic — assembled from values, see the source>` | packages/preflight/src/evaluate.ts |
+| `accept.payee_unparsed` | `payTo is the zero address — an unparsed placeholder, not a payee; it is treated as unparsed and matched against no list` | packages/preflight/src/evaluate.ts |
 | `accept.payer_age` | `payer_age not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
 | `accept.require_human_above` | `amount {value} {value} exceeds require_human_above {value} {value}` | packages/preflight/src/evaluate.ts |
 | `accept.result` | `all accept rules allowed this option` | packages/preflight/src/evaluate.ts |

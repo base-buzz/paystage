@@ -22,6 +22,10 @@ import { signInWithWallet } from "@/lib/siwe/client";
  * `signInWithWallet` + `POST /api/developers/apps/:id/claim` flow as the console properties, and
  * posts only the result (address or error) back. The key stays in this page's memory and is not
  * rendered in full; the opener already shows it once.
+ *
+ * **On a phone (#1738):** `signInWithWallet` is the same call here as on every other surface. With no
+ * injected wallet it runs Reown AppKit's One-Click Auth, so an iPhone Chrome user who came from
+ * vouchguard.app signs in through their wallet app instead of being told no wallet exists.
  */
 
 type Handoff =

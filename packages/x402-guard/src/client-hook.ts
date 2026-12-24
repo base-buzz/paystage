@@ -28,7 +28,7 @@ import {
   type ReviewPacket,
   type StepUpRequirement,
 } from "@paystage/preflight";
-import { PASS_RULES, evaluatePass, type PassLedger, type VouchPassSpec } from "./pass.js";
+import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type VouchPassSpec } from "./pass.js";
 import {
   resolveStepUp,
   stepUpRefusalText,
@@ -539,18 +539,26 @@ export async function evaluateBeforeCreation(
         : typeof options.now === "function"
           ? options.now()
           : options.now;
-    let passResult: Awaited<ReturnType<typeof evaluatePass>>;
+    // #1826: when the client has not chosen an option yet, the pass must be judged against every
+    // accept the challenge named. Judging accepts[0] alone refused payments a sibling would allow.
+    const passRequirements =
+      context.selectedRequirements !== undefined
+        ? [requirements]
+        : (context.paymentRequired?.accepts ?? []).length > 0
+          ? (context.paymentRequired?.accepts ?? [])
+          : [requirements];
+    let passResult: Awaited<ReturnType<typeof evaluatePassOptions>>;
     try {
-      passResult = await evaluatePass({
+      passResult = await evaluatePassOptions({
         pass: options.pass,
-        requirements: {
-          ...(requirements.amount === undefined ? {} : { amount: requirements.amount }),
-          ...(requirements.maxAmountRequired === undefined ? {} : { maxAmountRequired: requirements.maxAmountRequired }),
-          ...(requirements.payTo === undefined ? {} : { payTo: requirements.payTo, payee: requirements.payTo }),
-          ...(requirements.network === undefined ? {} : { network: requirements.network }),
-          ...(requirements.asset === undefined ? {} : { asset: requirements.asset }),
-          ...(requirements.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: requirements.maxTimeoutSeconds }),
-        },
+        requirements: passRequirements.map((option) => ({
+          ...(option.amount === undefined ? {} : { amount: option.amount }),
+          ...(option.maxAmountRequired === undefined ? {} : { maxAmountRequired: option.maxAmountRequired }),
+          ...(option.payTo === undefined ? {} : { payTo: option.payTo, payee: option.payTo }),
+          ...(option.network === undefined ? {} : { network: option.network }),
+          ...(option.asset === undefined ? {} : { asset: option.asset }),
+          ...(option.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: option.maxTimeoutSeconds }),
+        })),
         ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
         ...(now === undefined ? {} : { now }),
         ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
