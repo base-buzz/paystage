@@ -4,6 +4,8 @@ import { population, populationSentence, rankingUnitSentence } from "@/lib/popul
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
+import { Figure } from "@/components/Figure";
+import { FIGURE_COPY, windowDays as parseWindowDays } from "@/lib/figure-fallback";
 import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
 import { MARKET_CONCENTRATION, formatCount } from "@/lib/market-concentration";
 import {
@@ -127,7 +129,18 @@ const share = (value: number) => `${(value * 100).toFixed(1)}%`;
  * the number, and names the exclusion list, its version and its read date. When nothing was removable it says so —
  * equality is not evidence of an organic market, it is evidence that this capture could not identify the addresses.
  */
-export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures }) {
+export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures | null }) {
+  /* No verified window means no organic definition, so the block renders its reason and no number. */
+  if (figures === null) {
+    return (
+      <div data-reported-organic="missing" style={{ marginTop: 14, padding: "10px 12px", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 6 }}>
+        <span style={{ fontSize: 13, opacity: 0.75 }}>
+          <strong>{FIGURE_COPY.windowUnknown}</strong> — the capture states no window, so reported and organic have no
+          definition here. No figure is printed rather than a 7-day one the source never claimed.
+        </span>
+      </div>
+    );
+  }
   const removedNote =
     figures.removedUsd > 0
       ? `${usd(figures.removedUsd)} of settlements to excluded addresses was subtracted.`
@@ -200,8 +213,12 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
 export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
   const { income7dUsd: income, history } = snapshot;
   const unreproducibleDays = (history ?? []).filter((day) => day.unreproducible !== null && day.unreproducible !== undefined);
-  const windowDays = Number(snapshot.window?.match(/\d+/)?.[0] ?? history?.[0]?.window?.match(/\d+/)?.[0] ?? 7);
-  const organic = organicForCommittedCapture(income.countedUsd, windowDays);
+  /**
+   * The window is read, never defaulted. `?? 7` made a capture that never stated its window print a
+   * 7-day definition, which is the one thing a figure must not do (#1066 / R283). Null when unknown.
+   */
+  const windowDays = parseWindowDays(snapshot.window) ?? parseWindowDays(history?.[0]?.window);
+  const organic = windowDays === null ? null : organicForCommittedCapture(income.countedUsd, windowDays);
   const identity = `${usd(income.countedUsd)} counted + ${usd(income.excludedUsd)} excluded + ${usd(income.unattributedUsd)} unattributed = ${usd(income.naiveUsd)} naive`;
 
   return (
@@ -253,10 +270,12 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             rows; if `value` ever becomes a number this branch still refuses to print it until the source does,
             and the reason sentence is the evidence for the blank.
           */}
-          <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>unknown</div>
-          <div style={{ fontSize: 11.5, opacity: 0.6, lineHeight: 1.45, marginTop: 2 }}>
-            not published — {snapshot.median.reason}
-          </div>
+          <Figure
+            value={snapshot.median.value}
+            window="independent"
+            reason={{ kind: "not-measured", text: `not published — ${snapshot.median.reason}` }}
+            style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}
+          />
         </div>
       </div>
 
@@ -324,13 +343,25 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           ) : null}
           <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
             Each row is a <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> capture of the observatory&apos;s{" "}
-            <strong>{history[0]?.window ?? "7"} day</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
+            <strong>{history[0]?.window ?? FIGURE_COPY.windowUnknown} day</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
             {history.flatMap((day) => day.excluded.map((x) => x.host)).filter((host, i, all) => all.indexOf(host) === i).join(", ")} under the same rule as
             the totals above — displayed, never summed. {history.length < 7 ? `${history.length} capture${history.length === 1 ? "" : "s"} so far; the window is comparable after seven.` : null}
           </p>
         </div>
       ) : null}
 
+      {/*
+        The income is a count over a window, so no window means no figure (#1066 / R283 rule 2): the
+        reason is printed and the number is not. A 7-day default here would be a definition the
+        capture never stated.
+      */}
+      {windowDays === null ? (
+        <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }} data-income-window="unknown">
+          <strong>{FIGURE_COPY.windowUnknown}</strong> — the capture states no window, so the income figure has no
+          definition and is not printed. The capture is <code style={{ fontSize: 12 }}>{snapshot.source}</code>, read{" "}
+          {snapshot.at}; its exclusions are still listed with their addresses.
+        </p>
+      ) : (
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
         <strong>Income, {windowDays} days to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
         <strong data-figure="observatory.income">{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
@@ -346,6 +377,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         . {income.rule}
         {income.outlierRule ? <> {income.outlierRule}</> : null}
       </p>
+      )}
 
       {/*
         #810: a total with no provenance is a number a reader cannot check. This line states the population the

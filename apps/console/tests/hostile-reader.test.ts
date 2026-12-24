@@ -1503,6 +1503,8 @@ const EXCLUDED: Record<string, string> = {
   "market-demand.ts": "per-day demand rows and coverage percentages; no aggregate population count",
   "market-organic.ts": "formats income values in an organic-traffic note, not a count",
   "market-series.ts": "per-day series metrics and concentration shares; the transaction count it feeds is registered under market-chain-split.ts",
+  "figure-fallback.ts":
+    "the shared figure-fallback rule (#1066): it formats a value the caller already measured, and publishes no population count of its own",
   "network-coverage.ts": "formats USD value per chain, not a count of a population",
   "observatory-freshness.ts": "formats day counts in freshness labels, not a market population count",
   "sift-costs.ts": "formats storage/byte limits and percentages for the sift dashboard, not a published market count",

@@ -5,6 +5,7 @@
  * `/v1/public/cadence.json` cannot disagree.
  */
 import { getCadence, REPO, WEEKS } from "@/lib/cadence";
+import { FIGURE_COPY } from "@/lib/figure-fallback";
 
 export async function CadencePanel() {
   const data = await getCadence();
@@ -53,7 +54,7 @@ export async function CadencePanel() {
               <span>Automated checks · recent runs</span>
               <span className="lp-cadence-strong">
                 {!data.checksAvailable
-                  ? "history unavailable"
+                  ? FIGURE_COPY.historyUnavailable
                   : data.checks.length === 0
                     ? "no runs yet"
                     : latest ? (

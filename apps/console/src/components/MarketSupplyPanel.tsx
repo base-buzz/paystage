@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import {
+  NO_COMPARABLE_DAY,
   PAYEE_OBSERVATION_DAYS,
   buildPayeeDelta,
   buildPayeeEntryExit,
@@ -179,7 +180,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
           </>
         ) : (
           <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.6 }}>
-            <strong>no comparable day</strong> — {payeeDelta.reason}. Set changes are not counted across a missing day.
+            <strong>{NO_COMPARABLE_DAY}</strong> — {payeeDelta.reason}. Set changes are not counted across a missing day.
           </p>
         )}
       </div>

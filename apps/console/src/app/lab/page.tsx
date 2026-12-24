@@ -5,6 +5,7 @@ import { DemandSourcesPanel } from "@/components/DemandSourcesPanel";
 import { MarketDemandPanel } from "@/components/MarketDemandPanel";
 import { MarketMovementPanel } from "@/components/MarketMovementPanel";
 import { BAZAAR_DEMAND } from "@/lib/bazaar-demand";
+import { FIGURE_COPY } from "@/lib/figure-fallback";
 import CENSUS from "@/lib/census.generated.json";
 import PAYER_ALERT_JSON from "@/lib/payer-alert.generated.json";
 
@@ -97,7 +98,7 @@ function labelOf(id: string): string {
  */
 function headlineFor(probe: string, row: ProbeRow): string {
   const summary = (row.summary ?? {}) as Record<string, unknown>;
-  if (probe === "outreach" && summary.controls_ok !== true) return "controls failed — no figure";
+  if (probe === "outreach" && summary.controls_ok !== true) return `${FIGURE_COPY.controlFailed} — no figure`;
   return row.headline ?? "—";
 }
 
@@ -455,7 +456,7 @@ export default async function LabPage() {
                   {p.failure !== null
                     ? "\u2014"
                     : !latest
-                      ? "never run"
+                      ? FIGURE_COPY.neverRun
                       : p.id === "supply"
                         ? (() => {
                             const [payees, accepts] = String(latest.headline).split("/");
@@ -476,8 +477,8 @@ export default async function LabPage() {
                           : `${latest.headline} \u00b7 ${latest.day}`;
                       })()
                     : p.failure !== null
-                      ? "could not read"
-                      : "no measurement yet"}
+                      ? FIGURE_COPY.unreadable
+                      : FIGURE_COPY.noMeasurement}
                 </div>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                   <Delta series={p.series} daysAgo={1} label="day" higherIsBetter={p.higherIsBetter} />
@@ -726,12 +727,12 @@ export default async function LabPage() {
 
             {p.failure !== null ? (
               <Panel tone="warn">
-                <strong>Could not read.</strong> {REASON_TEXT[p.failure]}
+                <strong>{FIGURE_COPY.unreadable}.</strong> {REASON_TEXT[p.failure]}
                 {p.status !== null ? ` (HTTP ${p.status})` : ""}
               </Panel>
             ) : p.rows.length === 0 ? (
               <Panel>
-                <strong>Never run.</strong> No row exists for this probe, so there is no number to show — a zero here would
+                <strong>{FIGURE_COPY.neverRun}.</strong> No row exists for this probe, so there is no number to show — a zero here would
                 be an invented measurement.
               </Panel>
             ) : (

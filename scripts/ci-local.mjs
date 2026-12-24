@@ -358,6 +358,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
     "check-figure-labels.mjs",
+    /* #1066: a market render path may not write its own fallback sentence; the shared Figure and
+       its copy in lib/figure-fallback.ts are the only place a missing figure is described. Static. */
+    "check-figure-fallbacks.mjs",
+    "check-figure-fallbacks.test.mjs",
     /* #1103: every registered column carries a unitId per row; a column with two units fails unless it is
        incomparable and each row renders its unit. /compare/prices is audited by the same rule. Offline. */
     "check-figure-units.mjs",
@@ -1142,6 +1146,10 @@ try {
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
     "check-figure-labels.mjs",
+    /* #1066: a market render path may not write its own fallback sentence; the shared Figure and
+       its copy in lib/figure-fallback.ts are the only place a missing figure is described. Static. */
+    "check-figure-fallbacks.mjs",
+    "check-figure-fallbacks.test.mjs",
     /* #1103: every registered column carries a unitId per row; a column with two units fails unless it is
        incomparable and each row renders its unit. /compare/prices is audited by the same rule. Offline. */
     "check-figure-units.mjs",

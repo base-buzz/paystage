@@ -46,15 +46,22 @@ describe("market observatory block", () => {
     expect(html).toContain("100× the median of the top 20");
   });
 
-  it("renders the median as unknown with the reason, not as a number", () => {
+  it("renders the median as a reason, not as a number", () => {
+    /*
+     * #1066: the tile used to print a bare "unknown". It now goes through the shared Figure, so the
+     * cell is the reason the series cannot publish a median, and there is no number between the
+     * label and it.
+     */
     const start = html.indexOf(">Median<") + 1;
-    const unknown = html.indexOf("unknown", start);
+    const reason = html.indexOf("not published", start);
     expect(start).toBeGreaterThanOrEqual(0);
-    expect(unknown).toBeGreaterThan(start);
-    // Between the label and the value there is only markup and the word "Median" — no digit, no dollar sign.
-    const between = html.slice(start, unknown).replace(/<[^>]*>/g, "");
+    expect(reason).toBeGreaterThan(start);
+    // Between the label and the reason there is only markup and the word "Median" — no digit, no dollar sign.
+    // The slice ends inside the reason span's opening tag, so the trailing partial tag is cut before reading text.
+    const stripped = html.slice(start, reason).replace(/<[^>]*>/g, "");
+    const between = stripped.slice(0, stripped.lastIndexOf("<"));
     expect(between).toBe("Median");
-    expect(html.slice(unknown, unknown + 200)).toContain("not a percentile");
+    expect(html.slice(reason, reason + 200)).toContain("not a percentile");
   });
 
   it("states the residual and the identity rather than printing a sum that does not add up", () => {
@@ -196,5 +203,32 @@ describe("the last hour is answerable in three seconds (#605)", () => {
     const htmlQuiet = renderToStaticMarkup(LastHourStrip({ market: quiet as never }));
     expect(htmlQuiet).toContain("Nothing settled in the last hour");
     expect(htmlQuiet).toContain("we cannot attribute");
+  });
+});
+
+describe("an unknown window is not a 7-day one (#1066 / R283)", () => {
+  /**
+   * The defect this pins: the panel defaulted a missing window to `?? 7` and printed a 7-day
+   * definition the capture never stated. With no window the organic figure has no definition, so
+   * the block renders the reason and no number.
+   */
+  it("renders the reason, not a 7-day organic figure, when the capture states no window", () => {
+    const noWindow = {
+      ...snapshot,
+      window: undefined,
+      history: (snapshot as { history?: { window?: string | null }[] }).history?.map((day) => ({ ...day, window: null })),
+    };
+    const markup = renderToStaticMarkup(createElement(MarketObservatoryPanel, { snapshot: noWindow as never }));
+    expect(markup).toContain("window unknown");
+    expect(markup).not.toContain("7 days to the observatory");
+    expect(markup).toContain('data-reported-organic="missing"');
+    /* Rule 2: a window-dependent count is suppressed, not printed under a window the capture never stated. */
+    expect(markup).not.toContain('data-figure="observatory.income"');
+    expect(markup).toContain('data-income-window="unknown"');
+  });
+
+  it("keeps the 7-day definition when the capture does state it", () => {
+    expect(html).toContain("7 days to the observatory");
+    expect(html).toContain('data-reported-organic="true"');
   });
 });

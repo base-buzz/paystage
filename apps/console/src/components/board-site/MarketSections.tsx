@@ -12,6 +12,7 @@ import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
+import { FIGURE_COPY, windowDays } from "@/lib/figure-fallback";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
 import { marketSources } from "@/lib/listings";
 import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
@@ -29,12 +30,13 @@ import {
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
-  if (value === null) return "unknown";
+  /* One copy for an absent value (#1066): the shared reason, never a local "unknown". */
+  if (value === null) return FIGURE_COPY.noMeasurement;
   return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function count(value: number | null): string {
-  if (value === null) return "unknown";
+  if (value === null) return FIGURE_COPY.noMeasurement;
   return value.toLocaleString("en-US");
 }
 
@@ -135,11 +137,20 @@ export function RaceStrip({ market }: { market: MarketView }) {
   );
 }
 
-/** The page's reported/organic pair, read from the committed capture — never fetched at request time (#671). */
-const COMMITTED_ORGANIC: OrganicFigures = organicForCommittedCapture(
-  (SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd,
-  Number((SNAPSHOT as { window?: string }).window?.match(/\d+/)?.[0] ?? 7),
-);
+/**
+ * The page's reported/organic pair, read from the committed capture — never fetched at request time (#671).
+ *
+ * The window is read, never defaulted (#1066 / R283): a `?? 7` here would print a 7-day definition for
+ * a capture that never said 7. No verified window means no organic figure, and the block says why.
+ */
+const COMMITTED_WINDOW_DAYS = windowDays((SNAPSHOT as { window?: string }).window);
+const COMMITTED_ORGANIC: OrganicFigures | null =
+  COMMITTED_WINDOW_DAYS === null
+    ? null
+    : organicForCommittedCapture(
+        (SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd,
+        COMMITTED_WINDOW_DAYS,
+      );
 
 export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
   const rows =

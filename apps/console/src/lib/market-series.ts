@@ -25,12 +25,13 @@
 
 import type { MarketDemandRow, MarketSupplyRow } from "@/lib/market-demand";
 import { asCount } from "@/lib/numeric";
+import { FIGURE_COPY } from "@/lib/figure-fallback";
 
 /** The number of consecutive days a line needs before it is drawn. */
 export const SERIES_WINDOW_DAYS = 7;
 
 /** The exact cell text a delta uses when it refuses to compare across a gap. */
-export const NO_COMPARABLE_DAY = "no comparable day";
+export const NO_COMPARABLE_DAY = FIGURE_COPY.noComparableDay;
 
 const DAY_MS = 86_400_000;
 
