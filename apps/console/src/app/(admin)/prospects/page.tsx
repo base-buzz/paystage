@@ -122,8 +122,8 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
         dollar sign. An empty column that says why is worth more than a full column that ties.
       */}
       <p className="admin-meta">
-        Potential revenue is not estimated yet: it needs a buyer count per prospect, which arrives with the demand log (#696). Nothing here
-        guesses one.
+        Potential revenue is not estimated: unserved requests record what was asked for, not what anyone paid. Nothing here guesses a
+        buyer count.
       </p>
       <ProspectsTable
         initialQuery={stringParam(params.q)}
@@ -132,6 +132,7 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
         initialVerdicts={listParam(params.verdict)}
         initialEases={listParam(params.ease)}
         initialMinPayers={minPayers}
+        initialSort={stringParam(params.sort)}
       />
     </main>
   );

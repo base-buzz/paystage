@@ -11,9 +11,10 @@
  * reader aim. A chip inside a row stops propagation: it opens its product, not the prospect detail.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PRODUCTS, productsForCategory } from "@/lib/product-sources";
+import { unservedSentence } from "@/lib/prospect-unserved";
 
 export type ConversionState = "never_minted" | "minted_never_called" | "converted" | "unknown";
 export type EndpointProbeState = "live" | "unreachable" | "not_probed" | "not_minted" | "unknown";
@@ -51,7 +52,24 @@ interface Row extends ConversionFields {
   http_status: number | null;
   evidence_date: string | null;
   canonical_publisher: boolean | null;
+  /** #1011: unserved requests in the last 14 days (requests, not callers), or null when the events read failed. */
+  requests: number | null;
+  last_seen: string | null;
+  distinct_utc_days: number | null;
 }
+
+type SortKey = "rank" | "requests" | "last_seen";
+
+function initialSort(value: string | undefined): SortKey {
+  return value === "requests" || value === "last_seen" ? value : "rank";
+}
+
+const SORT_BUTTON_STYLE: CSSProperties = {
+  all: "unset",
+  cursor: "pointer",
+  color: "inherit",
+  font: "inherit",
+};
 
 function formatUtc(iso: string | null): string {
   if (!iso) return "—";
@@ -139,6 +157,7 @@ export interface ProspectsTableProps {
   initialVerdicts?: string[];
   initialEases?: string[];
   initialMinPayers?: number;
+  initialSort?: string;
 }
 
 /**
@@ -181,6 +200,7 @@ export function ProspectsTable({
   initialVerdicts = [],
   initialEases = [],
   initialMinPayers = 0,
+  initialSort: initialSortValue,
 }: ProspectsTableProps) {
   const router = useRouter();
   const [q, setQ] = useState(initialQuery);
@@ -189,6 +209,7 @@ export function ProspectsTable({
   const [verdicts, setVerdicts] = useState<string[]>([...initialVerdicts]);
   const [eases, setEases] = useState<string[]>([...initialEases]);
   const [minPayers, setMinPayers] = useState(initialMinPayers);
+  const [sort, setSort] = useState<SortKey>(() => initialSort(initialSortValue));
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -211,9 +232,10 @@ export function ProspectsTable({
       for (const v of verdicts) sp.append("verdict", v);
       for (const e of eases) sp.append("ease", e);
       if (minPayers > 0) sp.set("minPayers", String(minPayers));
+      if (sort !== "rank") sp.set("sort", sort);
       return sp;
     },
-    [q, categories, product, verdicts, eases, minPayers],
+    [q, categories, product, verdicts, eases, minPayers, sort],
   );
 
   const load = useCallback(
@@ -253,7 +275,7 @@ export function ProspectsTable({
     router.replace(qs ? `/prospects?${qs}` : "/prospects", { scroll: false });
     void load(1, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, categories, product, verdicts, eases, minPayers]);
+  }, [q, categories, product, verdicts, eases, minPayers, sort]);
 
   // Infinite scroll: one observer, one sentinel, and it stops when the total is reached.
   useEffect(() => {
@@ -395,6 +417,29 @@ export function ProspectsTable({
                 <th scope="col" style={{ minWidth: "8rem" }}>Time to monetise</th>
                 <th scope="col" style={{ minWidth: "5rem" }}>Ease</th>
                 <th scope="col" style={{ minWidth: "8rem" }}>Demand (proxy)</th>
+                <th scope="col" aria-sort={sort === "requests" ? "descending" : "none"} style={{ minWidth: "9rem" }}>
+                  <button
+                    type="button"
+                    style={SORT_BUTTON_STYLE}
+                    title="Sort by unserved requests in the last 14 days (most first)"
+                    onClick={() => setSort(sort === "requests" ? "rank" : "requests")}
+                  >
+                    Unserved requests (14d){sort === "requests" ? " ↓" : " ↕"}
+                  </button>
+                  <div className="admin-cell-sub" style={{ textTransform: "none", letterSpacing: 0 }}>
+                    requests, not callers
+                  </div>
+                </th>
+                <th scope="col" aria-sort={sort === "last_seen" ? "descending" : "none"} style={{ minWidth: "9rem" }}>
+                  <button
+                    type="button"
+                    style={SORT_BUTTON_STYLE}
+                    title="Sort by the latest unserved request (newest first)"
+                    onClick={() => setSort(sort === "last_seen" ? "rank" : "last_seen")}
+                  >
+                    Last unserved request{sort === "last_seen" ? " ↓" : " ↕"}
+                  </button>
+                </th>
                 <th scope="col" style={{ minWidth: 90 }}>Minted</th>
                 <th scope="col">Endpoint live (probe)</th>
                 <th scope="col">External paid calls</th>
@@ -438,6 +483,31 @@ export function ProspectsTable({
                   <td data-label="Demand (proxy)">
                     {r.domain_payers_7d ?? "—"}
                     {r.hits_are_proxy && <div className="admin-cell-sub">domain proxy</div>}
+                  </td>
+                  <td data-label="Unserved requests (14d)">
+                    {r.requests === null ? (
+                      <span className="admin-meta">not read</span>
+                    ) : (
+                      <>
+                        <strong>{r.requests === 0 ? "—" : r.requests}</strong>
+                        <div className="admin-cell-sub">
+                          {unservedSentence({
+                            requests: r.requests,
+                            distinct_utc_days: r.distinct_utc_days ?? 0,
+                            last_seen: r.last_seen,
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </td>
+                  <td data-label="Last unserved request">
+                    {r.requests === null ? (
+                      <span className="admin-meta">not read</span>
+                    ) : r.last_seen ? (
+                      <span style={{ whiteSpace: "nowrap" }}>{formatUtc(r.last_seen)}</span>
+                    ) : (
+                      <span className="admin-meta">—</span>
+                    )}
                   </td>
                   <ProspectConversionCells row={r} />
                   <td data-label="Verdict" style={{ whiteSpace: "nowrap" }}>{r.verdict ? <span className="badge">{r.verdict}</span> : <span className="admin-meta">unreviewed</span>}</td>

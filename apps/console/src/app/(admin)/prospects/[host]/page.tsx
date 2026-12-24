@@ -3,6 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import "../../../landing.css";
+import { formatConversionTimestamp } from "@/lib/prospect-conversion-model";
+import {
+  CHASE_RULE_TEXT,
+  UNSERVED_SOURCE_EXCLUSIONS,
+  UNSERVED_WINDOW_DAYS,
+  chaseConditions,
+  unservedSentence,
+} from "@/lib/prospect-unserved";
 import { prospectByHost } from "@/lib/prospects-query";
 
 /**
@@ -70,8 +78,63 @@ export default async function ProspectDetailPage({ params }: { params: Promise<{
           <dd>{target.upper_bound_usd_7d != null ? `$${target.upper_bound_usd_7d}` : "—"}</dd>
         </dl>
         <p className="admin-meta" style={{ marginTop: "var(--admin-gap-2)" }}>
-          The demand column is a proxy until #696 fills <code>events.demand_host</code>.
+          The paying-agents column is a domain-level proxy from the researched snapshot. The unserved requests below are read
+          from <code>events.demand_host</code>.
         </p>
+      </section>
+
+      <section
+        className="admin-card admin-card-pad"
+        data-unserved-demand
+        aria-labelledby="unserved-demand-h"
+        style={{ marginTop: "var(--admin-gap-4)" }}
+      >
+        <h2 id="unserved-demand-h" className="admin-section" style={{ marginTop: 0 }}>
+          Unserved requests
+        </h2>
+        <p className="admin-meta" style={{ marginTop: 0 }}>
+          Chase rule: <strong>{CHASE_RULE_TEXT}</strong>. A request is a refused lookup that named this host; the count is
+          over requests, not callers, and excludes our own sources (
+          {UNSERVED_SOURCE_EXCLUSIONS.map((source, index) => (
+            <span key={source}>
+              {index > 0 ? ", " : ""}
+              <code>{source}</code>
+            </span>
+          ))}
+          ).
+        </p>
+        {target.requests === null ? (
+          <p className="admin-meta" data-unserved-unreadable>
+            Unserved requests could not be read from <code>events</code>, so no count is shown. A source that did not answer is
+            not zero.
+          </p>
+        ) : (
+          <>
+            <p style={{ margin: "0 0 var(--admin-gap-2)" }} data-unserved-summary>
+              <strong>
+                {unservedSentence({
+                  requests: target.requests,
+                  distinct_utc_days: target.distinct_utc_days ?? 0,
+                  last_seen: target.last_seen,
+                })}
+              </strong>
+            </p>
+            <p className="admin-meta" style={{ margin: "0 0 var(--admin-gap-2)" }}>
+              Last unserved request:{" "}
+              {target.last_seen ? formatConversionTimestamp(target.last_seen) : `none in the last ${UNSERVED_WINDOW_DAYS} days`}.
+            </p>
+            <ul style={{ margin: 0, paddingLeft: "1.1rem" }} data-chase-conditions>
+              {chaseConditions({
+                requests: target.requests,
+                distinct_utc_days: target.distinct_utc_days ?? 0,
+              }).map((condition) => (
+                <li key={condition.key} data-chase-condition={condition.key} data-met={condition.met ? "true" : "false"}>
+                  {condition.label}: {condition.have} of {condition.need} required — {condition.met ? "met" : "not met"}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="admin-card admin-card-pad" style={{ marginTop: "var(--admin-gap-4)" }}>

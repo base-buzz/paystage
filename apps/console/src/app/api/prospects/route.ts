@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       showing: result.showing,
       configured: result.configured,
       demandIsProxy: result.rows.every((r) => r.hits_are_proxy),
-      source: "postgres:public.prospects",
+      source: "postgres:public.prospects+public.events",
     },
     { headers: { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } },
   );
