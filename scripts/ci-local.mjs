@@ -488,6 +488,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        directory says hostnames, the market series says hostname beside providers, and sellers is never a
        resource count. Static AST copy scan, no network. */
     "check-count-unit.mjs",
+    /* #1948/R842: any page or note quoting the niche's payment conversation names its author population
+       (the top-20 seller handles, R770); R842's split re-derives from its committed artifact. Static. */
+    "check-conversation-population.mjs",
     /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
        without one of the four units, or a percentile without its population, is red. Static, no network. */
     "check-market-count-units.mjs",
@@ -543,6 +546,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-host-state.mjs",
     "check-payee-quiet.mjs",
     "check-outage-class.mjs",
+    /* #1948/R842: a conversation figure must name its author population (top-20 seller handles, R770). */
+    "check-conversation-population.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
@@ -773,6 +778,8 @@ const runFast = (label, command, commandArgs, cwd) => {
      directory says hostnames, the market series says hostname beside providers, and sellers is never a
      resource count. Static AST copy scan, no network. */
   runFast("test scripts/check-count-unit", "node", ["--test", "scripts/check-count-unit.test.mjs"], ROOT);
+  /* #1948: a conversation figure without its author population fails; top-20 seller handles (R770) passes; the CLI exit codes are pinned. */
+  runFast("test scripts/conversation-population", "node", ["--test", "scripts/conversation-population.test.mjs"], ROOT);
   /* #1201: own provenance excluded, a missing instrument is `not measured` not zero, earliest hit wins, and a hit opens one incident row naming the next lane. Offline. */
   runFast("test scripts/check-external-signal", "node", ["--test", "scripts/check-external-signal.test.mjs"], ROOT);
   /* #1183: the private-manifest guard's negative case — a private name on npm exits 1, a 404 passes,

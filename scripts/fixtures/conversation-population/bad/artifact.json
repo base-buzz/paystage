@@ -1,0 +1,238 @@
+{
+  "schema": "paystage-conversation-population/v1",
+  "subject": "R842",
+  "measuredOn": "2026-12-24",
+  "label": "seller/infrastructure content",
+  "authorPopulation": "top-20 seller handles (R770)",
+  "selection": "the 20 seller handles with the most payers (payers7d) in the 2026-12-20 market observatory capture",
+  "sourceStudy": "R770",
+  "sourceAnalysis": "docs/state/r770-timelines/analysis.json (2026-12-21)",
+  "sample": {
+    "handles": 20,
+    "posts": 88,
+    "paymentMentions": 65,
+    "agentMentions": 122
+  },
+  "classes": {
+    "infrastructure": {
+      "description": "infrastructure/platform sellers",
+      "paymentMentions": 55,
+      "handles": [
+        {
+          "handle": "agent_layer",
+          "paymentMentions": 20
+        },
+        {
+          "handle": "ax1vc",
+          "paymentMentions": 12
+        },
+        {
+          "handle": "LasoFinance",
+          "paymentMentions": 12
+        },
+        {
+          "handle": "dtelecom",
+          "paymentMentions": 8
+        },
+        {
+          "handle": "MPPBillboard",
+          "paymentMentions": 1
+        },
+        {
+          "handle": "PayWithLocus",
+          "paymentMentions": 1
+        },
+        {
+          "handle": "vAPI_Network",
+          "paymentMentions": 1
+        }
+      ]
+    },
+    "application": {
+      "description": "application sellers",
+      "paymentMentions": 10,
+      "handles": [
+        {
+          "handle": "LastManBase",
+          "paymentMentions": 6
+        },
+        {
+          "handle": "clashofcoins",
+          "paymentMentions": 3
+        },
+        {
+          "handle": "bucksonchain",
+          "paymentMentions": 1
+        }
+      ]
+    },
+    "buyers": {
+      "description": "buyers",
+      "paymentMentions": 0,
+      "handles": []
+    }
+  },
+  "marketVoice": false,
+  "handles": [
+    {
+      "handle": "agent_layer",
+      "sellerOwned": true,
+      "class": "infrastructure",
+      "payments": 20,
+      "agents": 12,
+      "posts": 5
+    },
+    {
+      "handle": "ax1vc",
+      "sellerOwned": true,
+      "class": "infrastructure",
+      "payments": 12,
+      "agents": 11,
+      "posts": 4
+    },
+    {
+      "handle": "LasoFinance",
+      "sellerOwned": true,
+      "class": "infrastructure",
+      "payments": 12,
+      "agents": 12,
+      "posts": 5
+    },
+    {
+      "handle": "dtelecom",
+      "sellerOwned": true,
+      "class": "infrastructure",
+      "payments": 8,
+      "agents": 18,
+      "posts": 5
+    },
+    {
+      "handle": "LastManBase",
+      "sellerOwned": true,
+      "class": "application",
+      "payments": 6,
+      "agents": 0,
+      "posts": 5
+    },
+    {
+      "handle": "clashofcoins",
+      "sellerOwned": true,
+      "class": "application",
+      "payments": 3,
+      "agents": 1,
+      "posts": 5
+    },
+    {
+      "handle": "bucksonchain",
+      "sellerOwned": true,
+      "class": "application",
+      "payments": 1,
+      "agents": 2,
+      "posts": 5
+    },
+    {
+      "handle": "MPPBillboard",
+      "sellerOwned": true,
+      "class": "infrastructure",
+      "payments": 1,
+      "agents": 0,
+      "posts": 5
+    },
+    {
+      "handle": "PayWithLocus",
+      "sellerOwned": true,
+      "class": "infrastructure",
+      "payments": 1,
+      "agents": 13,
+      "posts": 5
+    },
+    {
+      "handle": "vAPI_Network",
+      "sellerOwned": true,
+      "class": "infrastructure",
+      "payments": 1,
+      "agents": 14,
+      "posts": 5
+    },
+    {
+      "handle": "agent_isho",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 6,
+      "posts": 5
+    },
+    {
+      "handle": "AskSurplus",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 0,
+      "posts": 4
+    },
+    {
+      "handle": "BlockRunAI",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 0,
+      "posts": 0
+    },
+    {
+      "handle": "cheaptokensAI",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 2,
+      "posts": 5
+    },
+    {
+      "handle": "gondolamarket",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 4,
+      "posts": 5
+    },
+    {
+      "handle": "grains_btc",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 0,
+      "posts": 5
+    },
+    {
+      "handle": "minara",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 17,
+      "posts": 5
+    },
+    {
+      "handle": "vivacy_lab",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 0,
+      "posts": 0
+    },
+    {
+      "handle": "ygfalcon",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 0,
+      "posts": 5
+    },
+    {
+      "handle": "zuplo",
+      "sellerOwned": true,
+      "class": "no-payment-mentions",
+      "payments": 0,
+      "agents": 10,
+      "posts": 5
+    }
+  ]
+}

@@ -60,6 +60,7 @@ jobs:
           node scripts/check-count-claims.mjs
           node scripts/check-claims.mjs
           node scripts/check-numeric-boundary.mjs
+          node scripts/check-conversation-population.mjs
       - name: links, examples and the queue's own invariants
         run: |
           node scripts/check-examples.mjs
@@ -156,6 +157,9 @@ jobs:
       # claimed missing from the on-chain counts.
       - run: node scripts/check-coinbase-wallet-channels.mjs
       - run: node --test scripts/check-coinbase-wallet-channels.test.mjs
+      # #1948/R842: a conversation figure must name its author population (top-20 seller handles, R770).
+      - run: node scripts/check-conversation-population.mjs
+      - run: node --test scripts/conversation-population.test.mjs
       # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
       # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
       - run: node --test scripts/check-closure-pir.test.mjs
