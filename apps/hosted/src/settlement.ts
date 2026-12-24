@@ -18,6 +18,8 @@
 
 import type { MiddlewareHandler } from "hono";
 import {
+  MANDATE_SERIAL_VAR,
+  normaliseMandateSerial,
   provenanceFromHeaders,
   provenanceKeyFrom,
   recordEvent,
@@ -202,6 +204,8 @@ export function settlementEvent(input: {
   requestId?: string | null;
   channel?: string | null;
   callerProvenance?: CallerProvenance;
+  /** The mandate the evaluation parsed (#1046); absent means the call carried none, so the row is null. */
+  mandateSerial?: string | null;
 }) {
   const payer = normalisePayer(input.receipt.payer);
   const rawTx =
@@ -258,6 +262,8 @@ export function settlementEvent(input: {
         }
       : {}),
     caller_provenance: input.callerProvenance ?? "unknown",
+    // Never a guess: no mandate on the request leaves this null, not "" and not a nearby serial.
+    mandate_serial: normaliseMandateSerial(input.mandateSerial),
   };
 }
 
@@ -297,6 +303,8 @@ export function settlementCaptureMiddleware(): MiddlewareHandler {
           requestId: c.req.header("x-paystage-request-id") ?? null,
           channel: c.get("channel") ?? null,
           callerProvenance: await provenanceFromHeaders(c.req, provenanceKeyFrom(c.env)),
+          // The evaluate route set this while handling the request; absent means no mandate was carried.
+          mandateSerial: c.get(MANDATE_SERIAL_VAR) ?? null,
         }) as never,
         (p) => c.executionCtx?.waitUntil?.(p),
       );

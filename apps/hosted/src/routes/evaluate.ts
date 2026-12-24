@@ -10,6 +10,7 @@ import {
   type MandateEvaluationInput,
 } from "@paystage/preflight";
 import { BUNDLE_STORE_VAR, type BundleStore } from "../bundle-store.js";
+import { MANDATE_SERIAL_VAR } from "../telemetry.js";
 import type { MandateSource } from "./mandate.js";
 import type { VouchguardPassSource } from "../vouchguard-pass-store.js";
 import { parsePolicyCached } from "../policy-cache.js";
@@ -152,8 +153,20 @@ export function evaluatePrevalidationMiddleware(): MiddlewareHandler {
 
 export function createEvaluateRoutes(
   options: { mandateSource?: MandateSource; vouchguardPassSource?: VouchguardPassSource } = {},
-): Hono<{ Variables: { bundleStore: BundleStore | undefined } }> {
-  const routes = new Hono<{ Variables: { bundleStore: BundleStore | undefined } }>();
+): Hono<{ Variables: { bundleStore: BundleStore | undefined; mandateSerial?: string | null } }> {
+  const routes = new Hono<{ Variables: { bundleStore: BundleStore | undefined; mandateSerial?: string | null } }>();
+
+/**
+ * The serial a parsed mandate input names, or `null` (#1046).
+ *
+ * Only a mandate the route itself accepted reaches this helper, so an invalid envelope never stamps a
+ * serial onto the decision. A blank serial is `null`: the column must not receive `""`.
+ */
+function mandateSerialOf(value: unknown): string | null {
+  const mandate = (value as { mandate?: { serial?: unknown } } | undefined)?.mandate;
+  const serial = mandate?.serial;
+  return typeof serial === "string" && serial.trim() !== "" ? serial : null;
+}
 
 routes.post("/v1/evaluate_mcp_payment", async (c) => {
   let body: unknown;
@@ -165,6 +178,14 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
   const parsed = parseEvaluateBody(body);
   if (!parsed.ok) return c.json(parsed.problem, 400);
   const { normalized, policy, agentId, mandate, vouchguardPass } = parsed.value;
+  /**
+   * #1046: the decision row this request writes is about this mandate, not a nearby one.
+   *
+   * The logger and settlement middleware read this variable on the way out, so both rows carry the
+   * serial the route actually parsed. No mandate leaves it unset, and the row records `null`.
+   */
+  const mandateSerial = mandateSerialOf(mandate);
+  if (mandateSerial !== null) c.set(MANDATE_SERIAL_VAR, mandateSerial);
   try {
     // Without this the hosted API could not reach per-agent budgets at all: the policy
     // declares them, the packages enforce them, and the endpoint silently judged every
@@ -533,6 +554,18 @@ routes.post("/v1/evaluate_mcp_payment", async (c) => {
  * drift, and the drift would be invisible until a caller got a different verdict from the alias.
  */
 routes.post("/v1/paid/evaluate_mcp_payment", async (c) => {
+  /**
+   * The forward creates a fresh request, so the canonical handler's context variable would not reach
+   * this route's context. Read the body from a clone (the forward still gets the untouched stream) and
+   * set the same variable here, so an alias call is attributed exactly like a canonical one.
+   */
+  try {
+    const body = (await c.req.raw.clone().json()) as { mandate?: unknown } | null;
+    const serial = mandateSerialOf(body?.mandate);
+    if (serial !== null) c.set(MANDATE_SERIAL_VAR, serial);
+  } catch {
+    // An unreadable body has no mandate to record; the forwarded handler returns the 400.
+  }
   const url = new URL(c.req.url);
   url.pathname = "/v1/evaluate_mcp_payment";
   /**
