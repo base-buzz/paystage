@@ -24,6 +24,9 @@ const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 const VM_ADDRESS = /^(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
 const NETWORK_ID = /^(eip155:\d+|solana:\*|solana:[1-9A-HJ-NP-Za-km-z]{32,44})$/;
 const AMOUNT_VALUE = /^\d+(?:\.\d+)?$/;
+/** ISO 8601 date or timestamp with an explicit zone offset (or Z), as `valid_from` accepts. */
+const ISO_DATE_OR_INSTANT =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
 
 const evmAddress: Schema = {
   kind: "string",
@@ -222,6 +225,11 @@ const agentBudget: Schema = {
   ],
 };
 
+const substitutes: Schema = {
+  kind: "record",
+  value: { kind: "array", element: vmAddress, min: 1 },
+};
+
 /**
  * Cross-field checks. These exist because each one was a live hole:
  *
@@ -258,7 +266,7 @@ const POLICY_FIELDS: readonly Field[] = [
   { key: "time_window", schema: timeWindow, optional: true },
   { key: "require_human_above", schema: amountSpec, optional: true },
   /**
-   * Categories the principal allows a purchase to be in (#1325).
+   * Categories the principal allows a purchase to be in (#1325, #1323).
    *
    * The 402 challenge carries no category. A seller-declared category from a manifest or
    * directory record is the only category input; a wallet's observed facts describe the payee
@@ -271,6 +279,25 @@ const POLICY_FIELDS: readonly Field[] = [
    * never treated as a verification either way.
    */
   { key: "category_action", schema: { kind: "enum", values: ["review", "deny"] }, optional: true },
+  /**
+   * Terms the 402 resource description must contain (#1323).
+   */
+  {
+    key: "required_terms",
+    schema: { kind: "array", element: { kind: "string", min: 1 }, min: 1 },
+    optional: true,
+  },
+  /** Allowed payee → stand-in addresses (#1323). */
+  { key: "substitutes", schema: substitutes, optional: true },
+  {
+    key: "valid_from",
+    schema: {
+      kind: "string",
+      pattern: ISO_DATE_OR_INSTANT,
+      patternMessage: "Expected an ISO 8601 date or timestamp, e.g. 2026-12-15T00:00:00Z",
+    },
+    optional: true,
+  },
   { key: "step_up", schema: stepUp, optional: true },
   { key: "payer_age", schema: payerAge, optional: true },
   { key: "unknown_payee", schema: { kind: "enum", values: ["review", "deny"] } },
@@ -293,6 +320,45 @@ const policyRefine: Refinement = (value, sink: SchemaSink): void => {
     const dot = amount.indexOf(".");
     return dot === -1 ? 0 : amount.length - dot - 1;
   };
+
+  // 0. `valid_from` must be a real instant, not just a string that matches the shape.
+  if (policy.valid_from !== undefined && Number.isNaN(Date.parse(policy.valid_from))) {
+    sink.soft({
+      code: "custom",
+      path: ["valid_from"],
+      message: `valid_from "${policy.valid_from}" is not a parseable ISO 8601 date/time`,
+    });
+  }
+
+  // 0.1. `substitutes` is allowed payee → stand-ins. Keys must be addresses already in the
+  // allow-list; a stand-in for a payee the policy does not allow would be a widening, not a
+  // substitution.
+  if (policy.substitutes !== undefined) {
+    const allEvm = /^0x[a-fA-F0-9]{40}$/;
+    for (const key of Object.keys(policy.substitutes)) {
+      if (!allEvm.test(key) && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(key)) {
+        sink.soft({
+          code: "custom",
+          path: ["substitutes", key],
+          message: `substitutes key "${key}" is not a payee address`,
+        });
+        continue;
+      }
+      // EVM addresses compare case-insensitively; Solana base58 is case-sensitive. Matching the
+      // evaluator's `addressEq` here keeps a wrong-case base58 key from parsing and then failing
+      // every substitution at payment time.
+      const keyAllowed = allEvm.test(key)
+        ? policy.allowed_pay_to.some((allowed) => allowed.toLowerCase() === key.toLowerCase())
+        : policy.allowed_pay_to.includes(key);
+      if (!keyAllowed) {
+        sink.soft({
+          code: "custom",
+          path: ["substitutes", key],
+          message: `substitutes key "${key}" is not in allowed_pay_to — a stand-in must belong to an allowed payee`,
+        });
+      }
+    }
+  }
 
   // 1. The cap's precision must fit the cap's own decimals. This used to parse fine and then
   //    throw inside evaluatePayment — a 400 on a live request instead of a construction error.
@@ -324,6 +390,26 @@ const policyRefine: Refinement = (value, sink: SchemaSink): void => {
         `max_amount.decimals is ${policy.max_amount.decimals} but asset "${named.symbol}" has ` +
         `${named.decimals} decimals — the cap would be 10^${factor} times ` +
         `${policy.max_amount.decimals > named.decimals ? "too large" : "too small"}`,
+    });
+  }
+
+  // 2.5. The same unit check for `require_human_above`: a threshold written with the wrong
+  //     decimals is read against the asset's atomic units, so it would fail open and turn a
+  //     payment that should be reviewed into `pay`.
+  const humanNamed = policy.allowed_assets.find((entry) => entry.symbol === policy.require_human_above?.asset);
+  if (
+    policy.require_human_above !== undefined &&
+    humanNamed !== undefined &&
+    humanNamed.decimals !== policy.require_human_above.decimals
+  ) {
+    const factor = Math.abs(policy.require_human_above.decimals - humanNamed.decimals);
+    sink.soft({
+      code: "custom",
+      path: ["require_human_above", "decimals"],
+      message:
+        `require_human_above.decimals is ${policy.require_human_above.decimals} but asset "${humanNamed.symbol}" has ` +
+        `${humanNamed.decimals} decimals — the threshold would be 10^${factor} times ` +
+        `${policy.require_human_above.decimals > humanNamed.decimals ? "too large" : "too small"}`,
     });
   }
 

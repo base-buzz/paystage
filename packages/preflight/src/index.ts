@@ -13,10 +13,10 @@ export type {
   StepUpRequirement,
   StepUpTrigger,
   PaymentHistory,
-  MandateEvaluationInput,
-  RepeatCheck,
   CategoryAttestation,
   CategorySource,
+  MandateEvaluationInput,
+  RepeatCheck,
 } from "./evaluate.js";
 export {
   SELLER_MANIFEST_SCHEMA,
