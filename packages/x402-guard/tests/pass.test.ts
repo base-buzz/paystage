@@ -7,6 +7,7 @@ import {
   paystageClientHook,
   evaluateBeforeCreation,
   evaluatePass,
+  evaluatePassOptions,
   createMemoryPassLedger,
   createFilePassLedger,
   PASS_RULES,
@@ -377,5 +378,78 @@ describe("VouchGuard pass is the gate before a signature (#1319)", () => {
       { policy, pass: () => pass(), now: new Date(T0 + 8 * DAY) },
     );
     expect(direct).toMatchObject({ abort: true });
+  });
+
+  it("#1826: a pass refuses accepts[0] but allows a sibling, so guardFetch pays", async () => {
+    // The first option quotes a payee the pass does not allow; the second is inside it. Judging
+    // accepts[0] alone refused the whole payment even though the seller offered a payable option.
+    const wrap = vi.fn(() => async () => new Response("paid", { status: 200 }));
+    const body = {
+      x402Version: 2,
+      resource: { url: "https://api.example.com/paid" },
+      accepts: [
+        { scheme: "exact", network: "eip155:8453", amount: "10000", asset: USDC, payTo: STRANGER, maxTimeoutSeconds: 60 },
+        { scheme: "exact", network: "eip155:8453", amount: "10000", asset: USDC, payTo: SHOP, maxTimeoutSeconds: 60 },
+      ],
+    };
+    const challenge = () =>
+      new Response("{}", { status: 402, headers: { "payment-required": btoa(JSON.stringify(body)) } });
+    const guarded = guardFetch(async () => challenge() as never, {
+      policy: { ...policy, allowed_pay_to: [STRANGER, SHOP] },
+      pass: pass(),
+      ledger: createMemoryPassLedger(),
+      now: new Date(T0 + 60_000),
+      wrap: wrap as never,
+    });
+    const res = await guarded("https://api.example.com/paid");
+    expect(res.headers.get("x-paystage-verdict")).toBe("pay");
+    expect(wrap).toHaveBeenCalledOnce();
+  });
+
+  it("#1826: the ledger records the largest allowed sibling exactly once", async () => {
+    const ledger = createMemoryPassLedger();
+    const out = await evaluatePassOptions({
+      pass: pass(),
+      requirements: [
+        requirement(String(5 * CENT), STRANGER), // refused: payee
+        requirement(String(10 * CENT), SHOP), // allowed
+        requirement(String(20 * CENT), DATA_API), // allowed
+        requirement(String(30 * CENT), SHOP), // allowed, and the largest
+      ],
+      ledger,
+      now: new Date(T0 + 60_000),
+    });
+    expect(out.allowed).toBe(true);
+    expect(out.acceptIndex).toBe(3);
+    const allowed = ledger.entries.filter((entry) => entry.outcome === "allowed");
+    expect(allowed).toHaveLength(1);
+    expect(allowed[0]!.amountAtomic).toBe(String(30 * CENT));
+  });
+
+  it("#1826: when every sibling is refused, the refusal names each one's rule", async () => {
+    const out = await evaluatePassOptions({
+      pass: pass(),
+      requirements: [
+        requirement(String(5 * CENT), STRANGER), // pass.payee
+        requirement(String(60 * CENT), SHOP), // pass.per_call_cap
+      ],
+      now: new Date(T0 + 60_000),
+    });
+    expect(out.allowed).toBe(false);
+    expect(out.reasonCodes).toContain(PASS_RULES.payee);
+    expect(out.reasonCodes).toContain(PASS_RULES.perCallCap);
+  });
+
+  it("#1826: the client hook checks every accept when no option is selected yet", async () => {
+    const out = await evaluateBeforeCreation(
+      {
+        paymentRequired: {
+          x402Version: 2,
+          accepts: [requirement(String(5 * CENT), STRANGER), requirement(String(5 * CENT), SHOP)],
+        },
+      },
+      { policy, pass: pass(), ledger: createMemoryPassLedger(), now: new Date(T0 + 60_000) },
+    );
+    expect(out).toBeUndefined();
   });
 });
