@@ -20,6 +20,7 @@ import {
   settlingCounts,
   facilitatorSettlingRows,
 } from "@/lib/facilitator-settling";
+import { SPONSOR_ABSENCE } from "@/lib/sponsor-concentration";
 
 /**
  * `/board/method` — the method note, one click from every number on the board (#553).
@@ -154,8 +155,15 @@ export default async function BoardMethodPage() {
               <p>
                 A settlement carries three addresses, and they are not interchangeable: the payer, the{" "}
                 <code>payTo</code> that receives the money, and — on Solana — the fee sponsor in the challenge&apos;s{" "}
-                <code>extra.feePayer</code>. The address beside a facilitator on the board is{" "}
-                {SETTLING_ADDRESS_KIND}. {observedDefinition()}
+                <code>extra.feePayer</code>. The fee sponsor is optional and can be absent from a settlement: it
+                pays the network fee in SOL gas when the settlement uses it, takes no cut of the USDC, and when it
+                is absent the buyer or the payee pays the fee. Of {SPONSOR_ABSENCE.settlements} incoming USDC
+                payments sampled from the active Solana payees on {SPONSOR_ABSENCE.measuredOn},{" "}
+                {SPONSOR_ABSENCE.withAdvertisedSponsor} of {SPONSOR_ABSENCE.settlements} contained either advertised
+                sponsor (the buyer paid the fee in {SPONSOR_ABSENCE.buyerPaidFee}, the payee in{" "}
+                {SPONSOR_ABSENCE.payeePaidFee}) — a small sample with the caveat that{" "}
+                {SPONSOR_ABSENCE.caveat}. Source: <code>{SPONSOR_ABSENCE.source}</code>. The address beside a
+                facilitator on the board is {SETTLING_ADDRESS_KIND}. {observedDefinition()}
               </p>
               <p>
                 {counts.observed} of the {counts.total} facilitators on the board are <strong>observed</strong> in the
