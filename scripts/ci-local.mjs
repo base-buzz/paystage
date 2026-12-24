@@ -142,6 +142,8 @@ const runFast = (label, command, commandArgs, cwd) => {
        only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
     "check-finding-predicates.mjs",
     "check-claims.mjs",
+    /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
+    "check-numeric-boundary.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
@@ -966,6 +968,8 @@ try {
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
     // renders with no entry, is red here — the registry is committed, so this works in a clean checkout.
     "check-claims.mjs",
+    /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
+    "check-numeric-boundary.mjs",
     /* #956: the generated seller list behind /.well-known/x402 must re-derive from its committed
        artefacts, and the document must not render an empty list or a seller with no price/chain/asset. */
     "gen-x402-sellers.mjs --check",

@@ -1,0 +1,720 @@
+{
+  "measuredAt": "2026-12-24T19:40:12.140Z",
+  "date": "2026-12-24",
+  "source": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
+  "pagesRead": 54,
+  "pageSize": 1000,
+  "catalogueEntriesRead": 53193,
+  "catalogueTotalReported": 53240,
+  "rankingField": "quality.l30DaysTotalCalls",
+  "sampleSize": 100,
+  "busiestEntry": {
+    "rank": 1,
+    "resource": "https://console.ax1.vc/api/dashboard/q-verdict/resource",
+    "host": "console.ax1.vc",
+    "calls30d": 3570602,
+    "advertisedPriceUsd": 0.02
+  },
+  "entries": [
+    {
+      "rank": 1,
+      "resource": "https://console.ax1.vc/api/dashboard/q-verdict/resource",
+      "host": "console.ax1.vc",
+      "calls30d": 3570602,
+      "advertisedPriceUsd": 0.02
+    },
+    {
+      "rank": 2,
+      "resource": "https://ax1-new.vercel.app/api/dashboard/q-verdict/resource",
+      "host": "ax1-new.vercel.app",
+      "calls30d": 371581,
+      "advertisedPriceUsd": 0.02
+    },
+    {
+      "rank": 3,
+      "resource": "https://x402.clashofcoins.com/shop/x402/buy",
+      "host": "x402.clashofcoins.com",
+      "calls30d": 196595,
+      "advertisedPriceUsd": 18
+    },
+    {
+      "rank": 4,
+      "resource": "https://www.api-xpay.com/x402/ping",
+      "host": "www.api-xpay.com",
+      "calls30d": 107911,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 5,
+      "resource": "https://www.api-xpay.com/x402/payment",
+      "host": "www.api-xpay.com",
+      "calls30d": 106450,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 6,
+      "resource": "https://www.api-xpay.com/x402/quote",
+      "host": "www.api-xpay.com",
+      "calls30d": 106338,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 7,
+      "resource": "https://www.api-xpay.com/x402/status",
+      "host": "www.api-xpay.com",
+      "calls30d": 106199,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 8,
+      "resource": "https://www.api-xpay.com/x402/time",
+      "host": "www.api-xpay.com",
+      "calls30d": 106085,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 9,
+      "resource": "https://www.api-xpay.com/x402/uuid",
+      "host": "www.api-xpay.com",
+      "calls30d": 105970,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 10,
+      "resource": "https://www.api-xpay.com/x402/random",
+      "host": "www.api-xpay.com",
+      "calls30d": 105852,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 11,
+      "resource": "https://www.api-xpay.com/x402/ip",
+      "host": "www.api-xpay.com",
+      "calls30d": 105775,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 12,
+      "resource": "https://www.api-xpay.com/x402/network",
+      "host": "www.api-xpay.com",
+      "calls30d": 105686,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 13,
+      "resource": "https://api.vapinetwork.ai/shim/lifi/chains",
+      "host": "api.vapinetwork.ai",
+      "calls30d": 63336,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 14,
+      "resource": "https://blockrun.ai/api/v1/chat/completions",
+      "host": "blockrun.ai",
+      "calls30d": 61449,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 15,
+      "resource": "https://win.oneshotagent.com/v1/tools/web-read",
+      "host": "win.oneshotagent.com",
+      "calls30d": 51713,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 16,
+      "resource": "https://stableenrich.dev/api/exa/search",
+      "host": "stableenrich.dev",
+      "calls30d": 33548,
+      "advertisedPriceUsd": 0.01
+    },
+    {
+      "rank": 17,
+      "resource": "https://api.exa.ai/search",
+      "host": "api.exa.ai",
+      "calls30d": 29488,
+      "advertisedPriceUsd": 0.007
+    },
+    {
+      "rank": 18,
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-email",
+      "host": "win.oneshotagent.com",
+      "calls30d": 22068,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 19,
+      "resource": "https://api.mrscraper.com/v1/cdp/scrape-markdown",
+      "host": "api.mrscraper.com",
+      "calls30d": 21059,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 20,
+      "resource": "https://api.mrscraper.com/v1/cdp/web-search",
+      "host": "api.mrscraper.com",
+      "calls30d": 21058,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 21,
+      "resource": "https://api.mrscraper.com/v1/cdp/scrape-brand",
+      "host": "api.mrscraper.com",
+      "calls30d": 21052,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 22,
+      "resource": "https://api.mrscraper.com/v1/cdp/scrape-html",
+      "host": "api.mrscraper.com",
+      "calls30d": 21051,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 23,
+      "resource": "https://api.mrscraper.com/v1/cdp/scrape-json",
+      "host": "api.mrscraper.com",
+      "calls30d": 20947,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 24,
+      "resource": "https://api.mrscraper.com/v1/cdp/get-screenshot",
+      "host": "api.mrscraper.com",
+      "calls30d": 20489,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 25,
+      "resource": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_smartmoney",
+      "host": "x402.sniperx.fun",
+      "calls30d": 19966,
+      "advertisedPriceUsd": null
+    },
+    {
+      "rank": 26,
+      "resource": "https://win.oneshotagent.com/v1/tools/find/person",
+      "host": "win.oneshotagent.com",
+      "calls30d": 19223,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 27,
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-email-status",
+      "host": "win.oneshotagent.com",
+      "calls30d": 18250,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 28,
+      "resource": "https://stormstation247.com/api/weather",
+      "host": "stormstation247.com",
+      "calls30d": 17740,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 29,
+      "resource": "https://x402.dtelecom.org/v1/credits/purchase",
+      "host": "x402.dtelecom.org",
+      "calls30d": 15662,
+      "advertisedPriceUsd": 5
+    },
+    {
+      "rank": 30,
+      "resource": "https://stormstation247.com/api/forecast",
+      "host": "stormstation247.com",
+      "calls30d": 13590,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 31,
+      "resource": "https://stormstation247.com/api/station",
+      "host": "stormstation247.com",
+      "calls30d": 13183,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 32,
+      "resource": "https://stormstation247.com/api/satellite",
+      "host": "stormstation247.com",
+      "calls30d": 13139,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 33,
+      "resource": "https://stormstation247.com/api/farm",
+      "host": "stormstation247.com",
+      "calls30d": 13137,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 34,
+      "resource": "https://agent.pocket.network/v1/meadow",
+      "host": "agent.pocket.network",
+      "calls30d": 13062,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 35,
+      "resource": "https://x402.clashofcoins.com/x402/cheap-health",
+      "host": "x402.clashofcoins.com",
+      "calls30d": 12998,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 36,
+      "resource": "https://stormstation247.com/api/drone",
+      "host": "stormstation247.com",
+      "calls30d": 12855,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 37,
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-profile",
+      "host": "win.oneshotagent.com",
+      "calls30d": 10691,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 38,
+      "resource": "https://keyring-agent.blockchhub.link/api/send-native",
+      "host": "keyring-agent.blockchhub.link",
+      "calls30d": 10221,
+      "advertisedPriceUsd": 0.05
+    },
+    {
+      "rank": 39,
+      "resource": "https://keyring-agent.blockchhub.link/api/send-token",
+      "host": "keyring-agent.blockchhub.link",
+      "calls30d": 10053,
+      "advertisedPriceUsd": 0.05
+    },
+    {
+      "rank": 40,
+      "resource": "https://x402.apidirect.io/v1/linkedin/person",
+      "host": "x402.apidirect.io",
+      "calls30d": 9457,
+      "advertisedPriceUsd": 0.007
+    },
+    {
+      "rank": 41,
+      "resource": "https://x402.tbs-digital.com/weather/current",
+      "host": "x402.tbs-digital.com",
+      "calls30d": 8045,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 42,
+      "resource": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
+      "host": "agent.pocket.network",
+      "calls30d": 8035,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 43,
+      "resource": "https://api.vapinetwork.ai/shim/lifi/quote",
+      "host": "api.vapinetwork.ai",
+      "calls30d": 7281,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 44,
+      "resource": "https://api.getanyapi.com/v1/run/twitter.followers",
+      "host": "api.getanyapi.com",
+      "calls30d": 7186,
+      "advertisedPriceUsd": 0.00145
+    },
+    {
+      "rank": 45,
+      "resource": "https://agent.pocket.network/v1/meme-watch",
+      "host": "agent.pocket.network",
+      "calls30d": 7175,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 46,
+      "resource": "https://agent.massive.com/v2/aggs/ticker/:stocksTicker/range/:multiplier/:timespan/:from/:to",
+      "host": "agent.massive.com",
+      "calls30d": 6952,
+      "advertisedPriceUsd": 0.01
+    },
+    {
+      "rank": 47,
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-posts",
+      "host": "win.oneshotagent.com",
+      "calls30d": 6367,
+      "advertisedPriceUsd": 0.07
+    },
+    {
+      "rank": 48,
+      "resource": "https://agent.pocket.network/v1/taint-check",
+      "host": "agent.pocket.network",
+      "calls30d": 5457,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 49,
+      "resource": "https://agent.pocket.network/v1/pump-check",
+      "host": "agent.pocket.network",
+      "calls30d": 5441,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 50,
+      "resource": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_whale",
+      "host": "x402.sniperx.fun",
+      "calls30d": 5381,
+      "advertisedPriceUsd": null
+    },
+    {
+      "rank": 51,
+      "resource": "https://x402.sniperx.fun/api/v1/token/activities/smarttraders_kol",
+      "host": "x402.sniperx.fun",
+      "calls30d": 5030,
+      "advertisedPriceUsd": null
+    },
+    {
+      "rank": 52,
+      "resource": "https://agent.pocket.network/v1/prompt-injection-detect",
+      "host": "agent.pocket.network",
+      "calls30d": 4796,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 53,
+      "resource": "https://ask.singitai.app/v1/chat/completions",
+      "host": "ask.singitai.app",
+      "calls30d": 4762,
+      "advertisedPriceUsd": 0.0015
+    },
+    {
+      "rank": 54,
+      "resource": "https://api.exa.ai/contents",
+      "host": "api.exa.ai",
+      "calls30d": 4428,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 55,
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/company-profile",
+      "host": "win.oneshotagent.com",
+      "calls30d": 4144,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 56,
+      "resource": "https://api.vapinetwork.ai/shim/lifi/token",
+      "host": "api.vapinetwork.ai",
+      "calls30d": 4139,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 57,
+      "resource": "https://stableenrich.dev/api/exa/contents",
+      "host": "stableenrich.dev",
+      "calls30d": 4010,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 58,
+      "resource": "https://win.oneshotagent.com/v1/tools/research",
+      "host": "win.oneshotagent.com",
+      "calls30d": 3954,
+      "advertisedPriceUsd": 0.01
+    },
+    {
+      "rank": 59,
+      "resource": "https://api.agents-trust.com/recommend",
+      "host": "api.agents-trust.com",
+      "calls30d": 3888,
+      "advertisedPriceUsd": 0.01
+    },
+    {
+      "rank": 60,
+      "resource": "https://api.vapinetwork.ai/native/evm/encode-call",
+      "host": "api.vapinetwork.ai",
+      "calls30d": 3869,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 61,
+      "resource": "https://agent.pocket.network/v1/federal-register",
+      "host": "agent.pocket.network",
+      "calls30d": 3587,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 62,
+      "resource": "https://agent.pocket.network/v1/clinical-trials",
+      "host": "agent.pocket.network",
+      "calls30d": 3514,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 63,
+      "resource": "https://agent.pocket.network/v1/sanctions-watchlist-screen",
+      "host": "agent.pocket.network",
+      "calls30d": 3358,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 64,
+      "resource": "https://agent.pocket.network/v1/med-safety",
+      "host": "agent.pocket.network",
+      "calls30d": 3226,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 65,
+      "resource": "https://agent.pocket.network/v1/pii-redaction",
+      "host": "agent.pocket.network",
+      "calls30d": 3218,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 66,
+      "resource": "https://agent.pocket.network/v1/infinifi",
+      "host": "agent.pocket.network",
+      "calls30d": 3173,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 67,
+      "resource": "https://api.anchor-x402.com/v1/price/token",
+      "host": "api.anchor-x402.com",
+      "calls30d": 3152,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 68,
+      "resource": "https://agent.pocket.network/v1/named-entity-recognition",
+      "host": "agent.pocket.network",
+      "calls30d": 3148,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 69,
+      "resource": "https://agent.pocket.network/v1/fund-etf-holdings",
+      "host": "agent.pocket.network",
+      "calls30d": 3092,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 70,
+      "resource": "https://agent.pocket.network/v1/sec-8k-event-stream",
+      "host": "agent.pocket.network",
+      "calls30d": 3087,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 71,
+      "resource": "https://hunter.x402.paywithlocus.com/hunter/email-verifier",
+      "host": "hunter.x402.paywithlocus.com",
+      "calls30d": 3025,
+      "advertisedPriceUsd": 0.008
+    },
+    {
+      "rank": 72,
+      "resource": "https://x402.ottoai.services/weather",
+      "host": "x402.ottoai.services",
+      "calls30d": 3016,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 73,
+      "resource": "https://api.kadec0.xyz/v1/startup-domain-check",
+      "host": "api.kadec0.xyz",
+      "calls30d": 3000,
+      "advertisedPriceUsd": 0.05
+    },
+    {
+      "rank": 74,
+      "resource": "https://blockrun.ai/api/v1/pm/kalshi/markets",
+      "host": "blockrun.ai",
+      "calls30d": 2978,
+      "advertisedPriceUsd": 0.0085
+    },
+    {
+      "rank": 75,
+      "resource": "https://win.oneshotagent.com/v1/tools/lookup/person-dossier",
+      "host": "win.oneshotagent.com",
+      "calls30d": 2918,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 76,
+      "resource": "https://win.oneshotagent.com/v1/tools/search",
+      "host": "win.oneshotagent.com",
+      "calls30d": 2909,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 77,
+      "resource": "https://tariffmonkee.com/paid/ping",
+      "host": "tariffmonkee.com",
+      "calls30d": 2873,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 78,
+      "resource": "https://x402.telnyx.com/v1/chat/completions/_t/deepseek-v4.1-flash",
+      "host": "x402.telnyx.com",
+      "calls30d": 2848,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 79,
+      "resource": "https://agent.pocket.network/v1/package-advisories",
+      "host": "agent.pocket.network",
+      "calls30d": 2823,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 80,
+      "resource": "https://api.vapinetwork.ai/shim/lifi/tools",
+      "host": "api.vapinetwork.ai",
+      "calls30d": 2754,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 81,
+      "resource": "https://agent.pocket.network/v1/sec-holdings",
+      "host": "agent.pocket.network",
+      "calls30d": 2737,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 82,
+      "resource": "https://x402.telnyx.com/v1/chat/completions/_t/gpt-oss-120b",
+      "host": "x402.telnyx.com",
+      "calls30d": 2735,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 83,
+      "resource": "https://agent.pocket.network/v1/reranking",
+      "host": "agent.pocket.network",
+      "calls30d": 2709,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 84,
+      "resource": "https://agent.pocket.network/v1/literature-search",
+      "host": "agent.pocket.network",
+      "calls30d": 2699,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 85,
+      "resource": "https://agent.pocket.network/v1/export-control-screen",
+      "host": "agent.pocket.network",
+      "calls30d": 2693,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 86,
+      "resource": "https://api.kadec0.xyz/v1/token-price",
+      "host": "api.kadec0.xyz",
+      "calls30d": 2668,
+      "advertisedPriceUsd": 0.02
+    },
+    {
+      "rank": 87,
+      "resource": "https://agent.pocket.network/v1/table-extraction",
+      "host": "agent.pocket.network",
+      "calls30d": 2665,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 88,
+      "resource": "https://x402.openwebninja.com/local-business-data/search",
+      "host": "x402.openwebninja.com",
+      "calls30d": 2661,
+      "advertisedPriceUsd": 0.003
+    },
+    {
+      "rank": 89,
+      "resource": "https://agent-data-tools.revmesh2074.workers.dev/weather/forecast",
+      "host": "agent-data-tools.revmesh2074.workers.dev",
+      "calls30d": 2635,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 90,
+      "resource": "https://agent.pocket.network/v1/semantic-similarity",
+      "host": "agent.pocket.network",
+      "calls30d": 2585,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 91,
+      "resource": "https://api.loyalspark.online/x402-gateway/recipient-mcp-tools/prepare_loyalty_token_transfer",
+      "host": "api.loyalspark.online",
+      "calls30d": 2451,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 92,
+      "resource": "https://api.vapinetwork.ai/shim/lifi/tokens",
+      "host": "api.vapinetwork.ai",
+      "calls30d": 2446,
+      "advertisedPriceUsd": 0.001
+    },
+    {
+      "rank": 93,
+      "resource": "https://api.strale.io/x402/uptime-check",
+      "host": "api.strale.io",
+      "calls30d": 2433,
+      "advertisedPriceUsd": null
+    },
+    {
+      "rank": 94,
+      "resource": "https://stormstation247.com/api/radar",
+      "host": "stormstation247.com",
+      "calls30d": 2416,
+      "advertisedPriceUsd": 0.01
+    },
+    {
+      "rank": 95,
+      "resource": "https://agent-data-tools.revmesh2074.workers.dev/weather",
+      "host": "agent-data-tools.revmesh2074.workers.dev",
+      "calls30d": 2386,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 96,
+      "resource": "https://agent.pocket.network/v1/sec-edgar-xbrl",
+      "host": "agent.pocket.network",
+      "calls30d": 2290,
+      "advertisedPriceUsd": 0.005
+    },
+    {
+      "rank": 97,
+      "resource": "https://hunter.x402.paywithlocus.com/hunter/email-finder",
+      "host": "hunter.x402.paywithlocus.com",
+      "calls30d": 2250,
+      "advertisedPriceUsd": 0.013
+    },
+    {
+      "rank": 98,
+      "resource": "https://api.surplusintelligence.ai/v1/chat/completions",
+      "host": "api.surplusintelligence.ai",
+      "calls30d": 2223,
+      "advertisedPriceUsd": 0.003302
+    },
+    {
+      "rank": 99,
+      "resource": "https://api.vapinetwork.ai/native/evm/encode-typed-data",
+      "host": "api.vapinetwork.ai",
+      "calls30d": 2143,
+      "advertisedPriceUsd": 0.002
+    },
+    {
+      "rank": 100,
+      "resource": "https://api.onesource.io/api/chain/block-number",
+      "host": "api.onesource.io",
+      "calls30d": 2110,
+      "advertisedPriceUsd": 0.001
+    }
+  ]
+}
