@@ -1,7 +1,7 @@
 /**
  * The "uncensored inference" class segment on `/lists` (#398).
  *
- * The segment is a payment-safety measurement of 55 hosts whose listings use the class's own vocabulary. Every number,
+ * The segment is a payment-safety measurement of the hosts whose listings use the class's own vocabulary. Every number,
  * the date, the method and the class definition are rendered from the generated record — never typed in JSX. The record
  * is produced by `ops/bin/checked-sellers-segment.mjs` (sweep + documented probe + the shared payee-screening path) and
  * copied by `scripts/gen-checked-sellers-segment.mjs`, whose `--check` fails when the committed copy drifts.
@@ -27,7 +27,7 @@ export interface SegmentRow {
   correct402: boolean;
   priceCompared: boolean;
   priceMatched: boolean;
-  status: number;
+  status: number | null;
   reason: string;
 }
 

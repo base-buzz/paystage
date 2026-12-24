@@ -27,10 +27,14 @@ scripts calling `writeFileSync` is below; the ones that write a *snapshot-like* 
 - `scripts/check-agent-surfaces.mjs` — `--write` audit snapshot
 - `scripts/derive-agent-followthrough.mjs` — derived follow-through JSON
 - `scripts/first-user-check.mjs` — ops baseline
-- `scripts/gen-bazaar-demand.mjs` — ops-derived demand JSON
+- `scripts/gen-bazaar-demand.mjs` — demand JSON copied from the repo collector state (`scripts/bazaar-demand.mjs`)
+- `scripts/bazaar-demand.mjs` — dated five-page CDP demand sample (after the ops collector was lost)
 - `scripts/gen-category-ranking.mjs` — derived ranking
 - `scripts/gen-chain-split-measured.mjs` — derived chain split
-- `scripts/gen-checked-sellers-segment.mjs` — ops probe copy
+- `scripts/gen-checked-sellers-segment.mjs` — segment record copy (`scripts/uncensored-inference-segment.mjs`)
+- `scripts/uncensored-inference-segment.mjs` — dated keyword sweep, probe and payee-screening record (repo rebuild of the lost ops pipeline)
+- `scripts/bazaar-rank-snapshot.mjs` — dated top-100 rank snapshot from the full discovery walk
+- `scripts/bazaar-price-vs-calls.mjs` — price-vs-calls correlation from the full discovery walk
 - `scripts/gen-checked-sellers.mjs` — ops liveness-and-price monitor copy
 - `scripts/gen-discovery-shares.mjs` — derived from the 56 MB atlas
 - `scripts/gen-hit-rate-provenance.mjs` — derived provenance table

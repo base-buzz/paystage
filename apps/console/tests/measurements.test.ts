@@ -129,8 +129,11 @@ describe("the checker fails where the registry would rot", () => {
       value.entries = value.entries.filter((e) => e.name !== "bazaar-demand.totalCalls30d");
     });
     const result = run(file);
+    const rendered = JSON.parse(
+      readFileSync(join(ROOT, "apps/console/src/lib/bazaar-demand.generated.json"), "utf8"),
+    ).totalCalls30d;
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain("DemandSourcesPanel.tsx renders totalCalls30d = 1114606");
+    expect(result.stdout).toContain(`DemandSourcesPanel.tsx renders totalCalls30d = ${rendered}`);
   });
 });
 
@@ -151,7 +154,10 @@ describe("research files need a registry entry for every table/bold figure", () 
   });
 
   it("passes when the table/bold number has a registry entry", () => {
-    const file = researchFile("| Figure | Value |\n|---|---|\n| Base-USDC resources | **37,316** |\n");
+    const resources = registry().entries.find((e) => e.name === "price-vs-calls.sample.resources")!.value;
+    const file = researchFile(
+      `| Figure | Value |\n|---|---|\n| Base-USDC resources | **${resources.toLocaleString("en-US")}** |\n`,
+    );
     const result = run(undefined, file);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("research numbers covered (1 table/bold figures");

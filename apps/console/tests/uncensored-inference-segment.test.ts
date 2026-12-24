@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { UncensoredInferenceSegmentPanel } from "@/components/UncensoredInferenceSegmentPanel";
+import { formatCount } from "@/lib/market-demand";
 import {
   CHECKED_SELLERS_SEGMENT,
   segmentKillCriterion,
@@ -76,17 +77,22 @@ describe("the segment says membership is self-description, not behaviour", () =>
 describe("the method sentence carries the denominator, the date and the method", () => {
   it("names all three in one sentence", () => {
     const sentence = segmentMethod(CHECKED_SELLERS_SEGMENT);
-    expect(sentence).toContain("On 2026-11-24");
-    expect(sentence).toContain("55 hosts");
+    expect(sentence).toContain(`On ${CHECKED_SELLERS_SEGMENT.measuredOn}`);
+    expect(sentence).toContain(`${formatCount(CHECKED_SELLERS_SEGMENT.denominator.hosts)} hosts`);
     expect(sentence).toContain("one GET and one POST retry on an error status");
     expect(sentence).toContain("isCorrectChallenge");
   });
 
   it("renders the method, the date and the three result cards", () => {
     const html = render(CHECKED_SELLERS_SEGMENT);
-    expect(html).toContain("2026-11-24");
-    expect(html).toContain("51 of 55 hosts answered a correct 402");
-    expect(html).toContain("45 of 51 advertised prices matched the price asked");
+    const { result, denominator } = CHECKED_SELLERS_SEGMENT;
+    expect(html).toContain(CHECKED_SELLERS_SEGMENT.measuredOn);
+    expect(html).toContain(
+      `${formatCount(result.correct402)} of ${formatCount(denominator.hosts)} hosts answered a correct 402`,
+    );
+    expect(html).toContain(
+      `${formatCount(result.priceMatched)} of ${formatCount(result.priceCompared)} advertised prices matched the price asked`,
+    );
     expect(html).toContain("clear of the OFAC and known-drainer lists");
   });
 
@@ -94,19 +100,18 @@ describe("the method sentence carries the denominator, the date and the method",
     const sentence = segmentKillCriterion(CHECKED_SELLERS_SEGMENT);
     expect(sentence).toContain("did not fire");
     expect(sentence).toContain("fewer than half");
-    expect(sentence).toContain("51");
+    expect(sentence).toContain(formatCount(CHECKED_SELLERS_SEGMENT.result.correct402));
   });
 });
 
-describe("every one of the 55 hosts carries a verdict and a date", () => {
+describe("every host carries a verdict and a date", () => {
   it("has one row per host with a boolean 402 verdict, a date and a method", () => {
-    expect(CHECKED_SELLERS_SEGMENT.rows).toHaveLength(55);
-    expect(CHECKED_SELLERS_SEGMENT.denominator.hosts).toBe(55);
+    expect(CHECKED_SELLERS_SEGMENT.rows).toHaveLength(CHECKED_SELLERS_SEGMENT.denominator.hosts);
     for (const row of CHECKED_SELLERS_SEGMENT.rows) {
       expect(typeof row.host).toBe("string");
       expect(row.host.length).toBeGreaterThan(0);
       expect(typeof row.correct402).toBe("boolean");
-      expect(row.verifiedOn).toBe("2026-11-24");
+      expect(row.verifiedOn).toBe(CHECKED_SELLERS_SEGMENT.measuredOn);
       expect(row.method).toContain("GET");
       expect(typeof row.screening).toBe("string");
       expect(row.screening.length).toBeGreaterThan(0);
@@ -157,7 +162,7 @@ describe("the generator and its --check", () => {
     const result = runGenerator([], source, out);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("no boolean 402 verdict");
-    expect(result.stderr).toContain("55/55 verdicts");
+    expect(result.stderr).toContain("verdicts");
   });
 
   it("refuses a record where a row lost its date", () => {
