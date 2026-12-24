@@ -1,5 +1,5 @@
 ROW: #1041
-SHA: b9128f356a4122427c12852bb9a60eef3175d562 (implementation 5ffa05e5 merged with origin/main at 5a1d369e)
+SHA: d9c4d60fa503402a92db7d06c6e6427a2f63c1bb (implementation 5ffa05e5 merged with origin/main at 5a1d369e)
 CHANGED: 10 file(s) — packages/x402-guard/src/step-up.ts, packages/x402-guard/src/index.ts, packages/x402-guard/src/client-hook.ts, packages/x402-guard/tests/step-up-mandate.test.ts, packages/x402-guard/tests/step-up.test.ts, packages/x402-guard/README.md, packages/x402-guard/package.json, packages/x402-guarded-client/src/hook.ts, package-lock.json, RESULT.txt
 TESTS: 125 pass, 0 fail (TMPDIR=$PWD/node_modules/.tmp npm test -w @paystage/x402-guard); full TMPDIR=$PWD/node_modules/.tmp npm test exit 0 across all workspaces (0 failed, 1 skipped); TMPDIR=$PWD/node_modules/.tmp npm run typecheck exit 0
 FAILED: none
