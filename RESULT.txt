@@ -1,8 +1,8 @@
 ROW: #1051
-SHA: 190699c6b9ffbd4c7fe10266ca9457e7f1ece7e2
+SHA: 35f7565e9249103f84975e14e913cf39bc494dbc
 CHANGED: 6 file(s) — packages/receipt-verify/src/lifecycle.ts, packages/receipt-verify/src/verify.ts, packages/receipt-verify/src/index.ts, packages/receipt-verify/README.md, packages/receipt-verify/tests/chain-check.test.ts, packages/receipt-verify/tests/lifecycle.test.ts
 TESTS: 872 pass, 0 fail, 2 skipped (TMPDIR=$PWD/.tmp-tests npm test exit 0; npm run typecheck exit 0; npm test -w @paystage/receipt-verify → 55 pass incl. 11 chain-check)
 FAILED: none
 UNVERIFIED: live RPC chain read not exercised — ChainReader is injected and tested with fixtures; README documents the explorer tx link for manual checking
 DONE_WHEN: unstated — title requires distinguishing issuer attestation from chain check; current check: TMPDIR=$PWD/.tmp-tests npm test -w @paystage/receipt-verify → 55 passed (6 files), chain-check.test.ts 11 passed (default issuer/unchecked with no fetch, opt-in confirmed/mismatch/unverified)
-ANOMALY: branch carried prior-attempt commits from 89173d5f (still what origin's lane/1051-make-the-receipt-verifier-distinguish-issuer points at) plus local merges of origin/main through 5a1d369e; base main check-claims is red on 19 stale measurements outside this row; this session session-5007f578-2c5e-4bb7-88b8-63b5d7269249 differs from the row claim holder session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092; no UI change so rule 42 does not apply
+ANOMALY: branch carries prior-attempt commits from 89173d5f (what origin's lane branch points at) plus merges of origin/main; this session session-1b7f78de-3d7b-4e0d-aaa9-8a3aa017a251 differs from the row claim holder session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092; node /work/ops/bin/check-role.mjs is absent in this container (MODULE_NOT_FOUND); no UI change so rule 42 does not apply
