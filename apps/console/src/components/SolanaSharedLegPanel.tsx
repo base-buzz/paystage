@@ -27,7 +27,7 @@ export function SolanaSharedLegPanel({ record = SOLANA_LEG }: { record?: SolanaL
   const bound = record.boundedRead;
   const metrics: Array<{ key: string; label: string; value: string; span?: string }> = [
     { key: "chain", label: "Chain", value: wallet.chainName },
-    { key: "usdc", label: "USDC over 7 days", value: formatSolanaUsd(sevenDay.usdc) },
+    { key: "usdc", label: "USDC · 7 days", value: formatSolanaUsd(sevenDay.usdc) },
     { key: "transfers", label: "Transfers", value: formatSolanaCount(sevenDay.transfers) },
     { key: "senders", label: "Senders", value: formatSolanaCount(sevenDay.senders) },
     { key: "share", label: "Share of shared set", value: `${comparison.solanaShareOfSharedSetPct.toFixed(1)}%`, span: "col-span-2 sm:col-span-1" },

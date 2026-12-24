@@ -106,7 +106,7 @@ export function solanaLegMarketClaim(record: SolanaLegRecord = SOLANA_LEG): stri
 /** The bounded read is a lower bound, not the amount. */
 export function solanaLegBoundSentence(record: SolanaLegRecord = SOLANA_LEG): string {
   const b = record.boundedRead;
-  return `The earlier ${formatSolanaCount(b.signatures)}-signature read (≥ ${formatSolanaUsd(b.usdc)}) is a lower bound, not an estimate: it understated the 7-day figure by ${formatSolanaUsd(b.overBoundUsdc)} (${b.overBoundPct.toFixed(1)}%).`;
+  return `The earlier ${formatSolanaCount(b.signatures)}-signature read (≥\u00A0${formatSolanaUsd(b.usdc)}) is a lower bound, not an estimate: it understated the 7-day figure by ${formatSolanaUsd(b.overBoundUsdc)} (${b.overBoundPct.toFixed(1)}%).`;
 }
 
 /** One wallet sits in two host records, and their payoutAddressShared flags disagree. */
