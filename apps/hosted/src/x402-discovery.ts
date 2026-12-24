@@ -1,5 +1,6 @@
 import SELLER_DOCUMENT_JSON from "./generated/x402-sellers.generated.json";
 import SELLER_MANIFEST_JSON from "./seller-manifest.json";
+import { TOOL_NAMES, registerAllTools } from "@paystage/mcp/tools";
 
 /**
  * One builder for the `/.well-known/x402` document, called by both hosts (#957).
@@ -54,6 +55,86 @@ export const X402_DISCOVERY_LINKS = {
   openapi: `${X402_BASE}/openapi.json`,
 } as const;
 
+/**
+ * Resources that are free and never answer a 402 (#1015).
+ *
+ * `/mcp` belongs here, not in `resources`: a client connects and negotiates tools before it can
+ * pay anything, so charging it would break every current client (R71). The `why` line is the
+ * record of that decision, and `apps/hosted/tests/x402-discovery.test.ts` builds the local app
+ * and proves every entry answers 200 with no `payment-required` header.
+ */
+export const FREE_RESOURCES = [
+  {
+    url: `${X402_BASE}/mcp`,
+    why: "free, Streamable HTTP MCP, no x402 challenge — charging it would break every current client (R71)",
+  },
+] as const;
+
+/**
+ * The tool sentence in `instructions`, derived from the surface clients actually get.
+ *
+ * The old copy said "nine read-only tools" while `/mcp` registered ten, one of which writes a
+ * testnet transaction. The count comes from `TOOL_NAMES`; which tools write comes from the
+ * `annotations` each registration passes to `registerTool`, captured off the real registration
+ * rather than kept in a second list that could drift.
+ */
+type ToolAnnotation = { readOnlyHint?: boolean };
+let registeredToolAnnotations: Map<string, ToolAnnotation> | null = null;
+
+function toolAnnotationsFromRegistration(): Map<string, ToolAnnotation> {
+  if (registeredToolAnnotations !== null) return registeredToolAnnotations;
+  const captured = new Map<string, ToolAnnotation>();
+  const recordingServer = {
+    registerTool(name: string, config: { annotations?: ToolAnnotation }) {
+      captured.set(name, config.annotations ?? {});
+    },
+  };
+  registerAllTools(recordingServer as never, {
+    // Never called: building the discovery document only reads the registered metadata.
+    resolvePolicy: async () => {
+      throw new Error("buildX402Discovery only reads tool metadata and never calls a tool");
+    },
+    version: "0.0.0",
+  } as never);
+  registeredToolAnnotations = captured;
+  return captured;
+}
+
+const NUMBER_WORDS = [
+  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+  "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+  "nineteen", "twenty",
+] as const;
+
+function numberWord(value: number): string {
+  return NUMBER_WORDS[value] ?? String(value);
+}
+
+function mcpToolSentence(): string {
+  const annotations = toolAnnotationsFromRegistration();
+  const names = TOOL_NAMES as readonly string[];
+  const missing = names.filter((name) => !annotations.has(name));
+  const extra = [...annotations.keys()].filter((name) => !names.includes(name));
+  if (missing.length > 0 || extra.length > 0) {
+    throw new Error(
+      `MCP discovery cannot describe the registered surface: missing [${missing.join(", ")}], extra [${extra.join(", ")}]`,
+    );
+  }
+  const unannotated = names.filter((name) => typeof annotations.get(name)?.readOnlyHint !== "boolean");
+  if (unannotated.length > 0) {
+    throw new Error(`MCP discovery cannot describe tools without a readOnlyHint: ${unannotated.join(", ")}`);
+  }
+  const readOnly = names.filter((name) => annotations.get(name)?.readOnlyHint === true);
+  const writers = names.filter((name) => annotations.get(name)?.readOnlyHint === false);
+  const mix =
+    writers.length === 0
+      ? `${numberWord(readOnly.length)} read-only tools, none writing`
+      : `${numberWord(readOnly.length)} read-only and ${numberWord(writers.length)} that ${
+          writers.length === 1 ? "writes" : "write"
+        } (${writers.join(", ")})`;
+  return `${X402_BASE}/mcp is Streamable HTTP and exposes ${numberWord(names.length)} tools: ${mix}.`;
+}
+
 const { schema: SELLERS_SCHEMA, ...SELLERS } = SELLER_DOCUMENT_JSON as unknown as {
   schema: string;
   generatedAt: string;
@@ -83,12 +164,14 @@ export function buildX402Discovery({ payTo = null }: { payTo?: string | null } =
   return {
     version: 1,
     resources: X402_RESOURCES,
+    freeResources: FREE_RESOURCES,
     links: X402_DISCOVERY_LINKS,
     ...(payTo ? { ownershipProofs: [payTo] } : {}),
     instructions:
       "Read the 402 challenge first: it is the only universal discovery surface. " +
-      "Each resource answers an x402 v2 challenge in the Payment-Required header. " +
-      `${X402_BASE}/mcp is Streamable HTTP and exposes nine read-only tools. ` +
+      "Each entry in `resources` answers an x402 v2 challenge in the Payment-Required header; " +
+      "each entry in `freeResources` answers 200 with no `payment-required` header. " +
+      `${mcpToolSentence()} ` +
       "The other discovery surfaces are listed under links (read order: 402 challenge -> /.well-known/x402 -> /openapi.json -> /llms.txt -> /sitemap.xml).",
     sellersSchema: SELLERS_SCHEMA,
     ...SELLERS,

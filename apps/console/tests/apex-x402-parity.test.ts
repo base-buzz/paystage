@@ -48,4 +48,18 @@ describe("apex /.well-known/x402 parity", () => {
     expect(body.resources).toEqual(hosted.resources);
     expect(body.version).toBe(hosted.version);
   });
+
+  it("serves the corrected /mcp claim and derived instructions (#1015)", async () => {
+    const body = await apexDocument();
+    const hosted = buildX402Discovery();
+
+    expect(body.resources).not.toContain("https://api.paystage.xyz/mcp");
+    expect(body.freeResources).toEqual(hosted.freeResources);
+    expect((body.freeResources as Array<{ url: string; why: string }>).map((entry) => entry.url)).toContain(
+      "https://api.paystage.xyz/mcp",
+    );
+    expect(body.instructions).toBe(hosted.instructions);
+    expect(body.instructions).toContain("ten tools");
+    expect(body.instructions).toContain("request_testnet_funds");
+  });
 });
