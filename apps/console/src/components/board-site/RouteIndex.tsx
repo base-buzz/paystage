@@ -1,10 +1,16 @@
 import Link from "next/link";
+import { RouteAcceptsLine } from "@/components/RouteAcceptsLine";
 import {
   ROUTE_INDEX_NOTE,
   routeIndexFailureSentence,
   type RouteIndexFilters,
   type RouteIndexRead,
 } from "@/lib/route-index";
+import {
+  SIZE_HINT_NOTE,
+  SIZE_HINT_NOT_STATED,
+  sizeHintLabel,
+} from "@/lib/route-size-hint";
 
 /** The query string for one page of the route index, carrying the filters forward. */
 export function routeIndexHref(filters: RouteIndexFilters, page = 0): string {
@@ -30,6 +36,8 @@ export function RouteIndex({ read, filters }: { read: RouteIndexRead; filters: R
       <h2 id="route-index-heading">Every published route</h2>
       <p className="bs-callout">
         <strong>A published route is not a live route and not a settled payment.</strong> {ROUTE_INDEX_NOTE}
+        {" "}
+        {SIZE_HINT_NOTE}
       </p>
       <form className="scan-form" action="/routes" method="get" role="search">
         <label htmlFor="route-index-origin">
@@ -95,6 +103,7 @@ export function RouteIndex({ read, filters }: { read: RouteIndexRead; filters: R
                     <th scope="col">Advertised price</th>
                     <th scope="col">Sources</th>
                     <th scope="col">Date</th>
+                    <th scope="col">Advertised size</th>
                     <th scope="col">Description</th>
                   </tr>
                 </thead>
@@ -109,7 +118,17 @@ export function RouteIndex({ read, filters }: { read: RouteIndexRead; filters: R
                       <td>{row.price === null ? "no price advertised" : row.price}</td>
                       <td>{row.sources.length === 0 ? "unknown" : row.sources.join(", ")}</td>
                       <td>{row.snapshotDate ?? "undated"}</td>
-                      <td>{row.description}</td>
+                      <td data-size-hint>
+                        {row.sizeHint ? sizeHintLabel(row.sizeHint) : SIZE_HINT_NOT_STATED}
+                      </td>
+                      <td>
+                        {row.description}
+                        <RouteAcceptsLine
+                          networks={row.network ? [row.network] : []}
+                          readAt={row.snapshotDate}
+                          className="bs-eyebrow"
+                        />
+                      </td>
                     </tr>
                   ))}
                 </tbody>

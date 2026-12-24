@@ -34,6 +34,7 @@ import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
+import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { PAYEE_SPLIT } from "@/lib/market-payee-split";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import { DIRECTORY } from "@/lib/directory";
@@ -43,6 +44,7 @@ import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import MARKET_CONCENTRATION_JSON from "@/lib/market-concentration.generated.json";
 import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generated.json";
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
+import { HOST_CENSUS } from "@/lib/host-census";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
@@ -423,6 +425,78 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => DISCOVERY_INDEX.census.payees,
   },
   {
+    id: "host-census.hosts",
+    surface: "402board census host payees — census hostnames",
+    module: "host-census.ts",
+    value: 5711,
+    population: "hostnames in the 2026-12-15 observatory census host list",
+    captureDate: "2026-12-15",
+    exclusions: "one observatory host cut, not the market size; a host with no CDP or Circle address is still a host row with unknown payees",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.hosts",
+    derive: () => HOST_CENSUS.summary.hosts,
+  },
+  {
+    id: "host-census.hosts-with-payee-set",
+    surface: "402board census host payees — hostnames carrying a payee set",
+    module: "host-census.ts",
+    value: 3902,
+    population: "census hostnames with at least one lower-cased payTo in the 2026-12-15 CDP/Circle snapshot",
+    captureDate: "2026-12-15",
+    exclusions: "1,809 census hostnames with no CDP or Circle address are in the unknown line, never counted as zero payees; the observatory payoutAddressShared boolean is not used as a payee set",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.hosts_with_payee_set",
+    derive: () => HOST_CENSUS.summary.hosts_with_payee_set,
+  },
+  {
+    id: "host-census.hosts-with-multiple-payees",
+    surface: "402board census host payees — hostnames listing more than one payee",
+    module: "host-census.ts",
+    value: 1019,
+    population: "census hostnames whose payee_set has more than one distinct lower-cased payTo",
+    captureDate: "2026-12-15",
+    exclusions: "hostnames with one or no payee are not in this count; a multi-payee host is not a multi-seller claim",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.hosts_with_multiple_payees",
+    derive: () => HOST_CENSUS.summary.hosts_with_multiple_payees,
+  },
+  {
+    id: "host-census.distinct-payees",
+    surface: "402board census host payees — distinct payees on census hosts",
+    module: "host-census.ts",
+    value: 2910,
+    population: "distinct lower-cased payTo addresses CDP and Circle publish for the 5,711 census hostnames",
+    captureDate: "2026-12-15",
+    exclusions: "payees on hosts outside the census are not in this count; a payee is a shared settlement address, not proof of one company",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.distinct_payees",
+    derive: () => HOST_CENSUS.summary.distinct_payees,
+  },
+  {
+    id: "host-census.shared-payees",
+    surface: "402board census host payees — payees shared across hostnames",
+    module: "host-census.ts",
+    value: 428,
+    population: "distinct lower-cased payees that appear on more than one of the 5,711 census hostnames",
+    captureDate: "2026-12-15",
+    exclusions: "payees on one hostname are not in this count; a shared payee is a shared settlement address, not proof of one company",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.shared_payees",
+    derive: () => HOST_CENSUS.summary.shared_payees,
+  },
+  {
+    id: "host-census.hosts-without-payee-set",
+    surface: "402board census host payees — hostnames with no payee address in either index",
+    module: "host-census.ts",
+    value: 1809,
+    population: "census hostnames with no CDP or Circle payTo address",
+    captureDate: "2026-12-15",
+    exclusions: "this is unknown, not zero payees; the observatory payoutAddressShared boolean does not supply an address",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.hosts_without_payee_set",
+    derive: () => HOST_CENSUS.summary.hosts_without_payee_set,
+  },
+  {
     id: "tail.never-checked",
     surface: "tail population — never checked",
     module: "tail-populations.ts",
@@ -517,6 +591,18 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payees.generated.json",
     derivation: "number of rows in the committed payees[] table",
     derive: () => PAYEE_MARKET.payees.length,
+  },
+  {
+    id: "payee-clusters.sellers",
+    surface: "market payees — income by payee cluster",
+    module: "payee-clusters.ts",
+    value: 2813,
+    population: "seller clusters (connected components of co-occurring payees) over the 4,752 hosts with a receivable payee in the 2026-12-20 host sweep joined to the 2026-12-20 observatory capture",
+    captureDate: "2026-12-20",
+    exclusions: "3 hosts naming a non-receivable address (the zero address or the burn sentinel) are excluded whole, and 1,326 hosts with no payable address are not clusters",
+    artefact: "apps/console/src/lib/payee-clusters.generated.json",
+    derivation: "population.clusters recorded by the derivation and re-derived by its own guard",
+    derive: () => PAYEE_CLUSTERS.population.clusters,
   },
   {
     id: "market-payee-split.outside-paid",
