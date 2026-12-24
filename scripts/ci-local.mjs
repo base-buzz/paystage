@@ -170,6 +170,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-dataset-names.mjs",
     "gen-glossary.mjs --check",
     "check-provenance-wording.mjs",
+    "check-why-preflight.mjs",
     "check-provenance-table.mjs",
     "check-examples.mjs",
     "check-pass-assets.mjs",
@@ -690,6 +691,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], ROOT);
   // #1211: the merge-health panel guard's negative fixtures, in the clean checkout too.
   runFast("test scripts/check-admin-merge-health", "node", ["--test", "scripts/check-admin-merge-health.test.mjs"], ROOT);
+  /* #1217: the trust-boundary copy fixtures — losing the signer distinction, the no-signer sentence,
+     a placement label or a SECURITY.md link each turns check-why-preflight red. */
+  runFast("test scripts/check-why-preflight", "node", ["--test", "scripts/check-why-preflight.test.mjs"], ROOT);
   /* #691: the split's arithmetic and its refusals — a multi-chain seller may not carry a per-chain number,
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
@@ -953,6 +957,8 @@ try {
   run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
   run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
+  // #1217: the trust-boundary copy fixtures, in the clean checkout too.
+  run("test scripts/check-why-preflight", "node", ["--test", "scripts/check-why-preflight.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
@@ -993,6 +999,7 @@ try {
     // Same mount rule as the Bazaar snapshot: the research record is on the ops volume and exits 2 when absent.
     "gen-checked-sellers.mjs --check",
     "check-drainer-citations.mjs",
+    "check-why-preflight.mjs",
     "check-provenance-table.mjs",
     "check-examples.mjs",
     "check-listing-tools.mjs",

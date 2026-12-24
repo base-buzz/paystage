@@ -40,6 +40,47 @@ The check also has to be local. The hosted evaluate endpoint is documented as
 ([SLO.md](../apps/hosted/SLO.md)), so a slow or unreachable dependency cannot
 turn a deny into a pay: the documented behavior on timeout is to fail closed.
 
+## Who enforces the policy
+
+The policy is evaluated before signing, but the signer is what enforces it.
+`evaluatePayment` returns `pay`, `review` or `do_not_pay` and holds no key
+([`evaluate.ts`](../packages/preflight/src/evaluate.ts)); only the component that
+holds the key can refuse to produce a signature. Where the check sits decides
+whether a bypass is a bug in our code or a fact about someone else's:
+
+- **Agent process — bypassable, and a bypass is a bug.** If the check runs inside
+  the agent that holds the key, through `guardFetch`, the client hook, or a direct
+  call to `evaluatePayment`, the agent can skip it and sign anyway. The signer-side
+  adapter says so in its own words: the hooks "cannot stop an agent that skips the
+  call and signs" ([`signer.ts`](../packages/x402-guard/src/signer.ts)). That is why
+  [`SECURITY.md`](../SECURITY.md) treats a preflight bypass as a security bug — the
+  check is safety only when the signer cannot go around it.
+- **Gateway or signer holding the key — the boundary holds.** When the check sits at
+  the signer that holds the key, the payment is signed only after a verified verdict:
+  the signer-side adapter produces no signature unless a verified receipt covers
+  exactly these payment terms ([`signer.ts`](../packages/x402-guard/src/signer.ts)).
+  The hosted route describes the same split — signatures are verified before it
+  "because this synchronous evaluator holds no keys"
+  ([`routes/evaluate.ts`](../apps/hosted/src/routes/evaluate.ts)).
+  [`SECURITY.md`](../SECURITY.md) states that the packages never hold keys and never
+  sign, so the boundary is whichever component has the key, and the policy binds only
+  when the key sits behind it.
+- **Hosted evaluate — advisory only, and it fails closed.** The hosted route returns
+  a verdict and never signs
+  ([`routes/evaluate.ts`](../apps/hosted/src/routes/evaluate.ts)); its SLO says it
+  "evaluates, it does not settle", and the documented behavior on timeout is to fail
+  closed ([`SLO.md`](../apps/hosted/SLO.md)). A caller that ignores the answer can
+  still pay: the endpoint cannot stop a signature it does not produce.
+  [`SECURITY.md`](../SECURITY.md) treats that as a bypass to report, not a promise
+  the endpoint made.
+
+PayStage ships no reference signer. The evaluator returns a verdict and holds no
+key, and the shipped signer-side adapter wraps an account you supply rather than
+holding one; the signing-gateway example —
+[`docs/signing-gateway.md`](signing-gateway.md) — is the missing piece: it shows a
+gateway holding the key refusing to sign anything but an answered `pay` verdict,
+and it is a sketch, not a shipped component.
+
 ## Deny-listing only works before the money moves
 
 Rule 7a in `evaluate.ts` checks the curated drainer list *before* the

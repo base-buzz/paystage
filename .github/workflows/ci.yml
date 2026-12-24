@@ -59,6 +59,10 @@ jobs:
           node scripts/check-provenance-wording.mjs
           node scripts/check-count-claims.mjs
           node scripts/check-claims.mjs
+          # #1217: docs/why-preflight.md keeps the evaluator/signer distinction and the
+          # "no reference signer" sentence, so a copy edit cannot turn advisory into enforced.
+          node scripts/check-why-preflight.mjs
+          node --test scripts/check-why-preflight.test.mjs
       - name: links, examples and the queue's own invariants
         run: |
           node scripts/check-examples.mjs
@@ -124,6 +128,10 @@ jobs:
       # priced page, and sitemap/robots/llms/security.txt agreement. No network.
       - run: node scripts/check-intel402-site.mjs
       - run: node scripts/check-provenance-wording.mjs
+      # #1217: docs/why-preflight.md keeps the evaluator/signer distinction, the three placements,
+      # and the "no reference signer" sentence; the fixtures prove each loss turns it red.
+      - run: node scripts/check-why-preflight.mjs
+      - run: node --test scripts/check-why-preflight.test.mjs
       # #730: R81 traced ax1's top payers as pre-funded single-purpose wallets, so a payer count is a wallet count.
       # A published market claim may not call it buyers, agents, users or customers; exceptions are exact phrases
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
