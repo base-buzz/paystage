@@ -24,7 +24,7 @@
     },
     {
       "file": "apps/console/src/lib/market-observatory.generated.json",
-      "sha256": "5ed6a8dd6c57b1c2f70ca4e5b3a801f227f24f0fb6eebb417800aa0e460cf310"
+      "sha256": "e33846c93aa15d6629c9b3104a6518c51ded9d3a492d798b3822cb45ca24388d"
     },
     {
       "file": "apps/console/src/lib/market-payees.generated.json",
