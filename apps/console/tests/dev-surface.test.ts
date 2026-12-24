@@ -70,6 +70,8 @@ const PUBLIC_API_PREFIXES = [
   /** #923: the mint funnel's inspect and mint endpoints are the public page's own backend. */
   "/api/mint",
   "/api/board",
+  /** #1172: the marketplace listing submission — public by design, gated on a live 402, never on an account. */
+  "/api/market",
   "/api/arena",
   "/api/sift",
   /** #774: the provider record the price index links from — public data, generated and committed. */

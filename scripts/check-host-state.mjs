@@ -71,6 +71,7 @@ export function loadHostStateSite(root = ROOT) {
     censusSweep: parse("docs/state/host-sweep-2026-12-19.json"),
     generated: parse("apps/console/src/lib/host-liveness.generated.json"),
     pageSource: read("apps/console/src/app/board-site/liveness/page.tsx"),
+    rowsSource: read("apps/console/src/components/board-site/LivenessHostRows.tsx"),
     libSource: read("apps/console/src/lib/host-liveness.ts"),
     inventory: parse("apps/console/src/lib/board-site.json"),
     config: read("apps/console/next.config.ts") ?? "",
@@ -82,7 +83,7 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-  const { fixture, snapshot, handlerProbe, censusSweep, generated, pageSource, libSource, inventory, config } = site;
+  const { fixture, snapshot, handlerProbe, censusSweep, generated, pageSource, rowsSource, libSource, inventory, config } = site;
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
@@ -406,12 +407,20 @@ export function evaluateHostState(site) {
     if (!pageSource.includes("canonical: boardUrl(")) fail("the liveness page does not set a canonical boardUrl()");
     if (!pageSource.includes("page.title")) fail("the liveness page does not use its inventory title");
     if (!pageSource.includes("probedUrlSentence")) fail("the liveness page does not print the probed-URL sentence");
-    if (!pageSource.includes("row.probedUrl")) fail("the liveness page does not print each row's probed URL");
-    if (!pageSource.includes("row.resourceCount")) fail("the liveness page does not print each live row's resource count");
-    if (!pageSource.includes("stateLabel")) fail("the liveness page does not print the host state label");
     if (!pageSource.includes("HOST_STATE_DEFINITIONS")) fail("the liveness page does not print the state definitions");
-    if (!pageSource.includes("row.handlerState") || !pageSource.includes("handlerLabel")) {
-      fail("the liveness page does not print each live row's handler sub-state");
+    // #1903: the row rendering moved to LivenessHostRows.tsx so the payee-quiet badge can be tested in
+    // isolation; the page renders that component, and the component prints the row's probed URL, count
+    // and handler sub-state.
+    if (!pageSource.includes("LivenessHostRows")) fail("the liveness page does not render LivenessHostRows");
+    if (!rowsSource) {
+      fail("apps/console/src/components/board-site/LivenessHostRows.tsx is missing or unreadable");
+    } else {
+      if (!rowsSource.includes("row.probedUrl")) fail("the liveness rows do not print each row's probed URL");
+      if (!rowsSource.includes("row.resourceCount")) fail("the liveness rows do not print each live row's resource count");
+      if (!rowsSource.includes("stateLabel")) fail("the liveness rows do not print the host state label");
+      if (!rowsSource.includes("row.handlerState") || !rowsSource.includes("handlerLabel")) {
+        fail("the liveness rows do not print each live row's handler sub-state");
+      }
     }
     if (!pageSource.includes("handlerProbe") || !pageSource.includes("HANDLER_STATE_DEFINITIONS")) {
       fail("the liveness page does not print the handler sub-state definitions and the recorded census handler probe");
