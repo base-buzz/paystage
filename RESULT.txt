@@ -1,8 +1,8 @@
 ROW: #1051
-SHA: 35f7565e9249103f84975e14e913cf39bc494dbc
+SHA: 08db0fa0e4708ff53f82b73ccb4ef2f038219ee0
 CHANGED: 6 file(s) — packages/receipt-verify/src/lifecycle.ts, packages/receipt-verify/src/verify.ts, packages/receipt-verify/src/index.ts, packages/receipt-verify/README.md, packages/receipt-verify/tests/chain-check.test.ts, packages/receipt-verify/tests/lifecycle.test.ts
-TESTS: 872 pass, 0 fail, 2 skipped (TMPDIR=$PWD/.tmp-tests npm test exit 0; npm run typecheck exit 0; npm test -w @paystage/receipt-verify → 55 pass incl. 11 chain-check)
+TESTS: 872 pass, 0 fail, 2 skipped (TMPDIR=/tmp npm test exit 0; npm run typecheck exit 0; npm test -w @paystage/receipt-verify → 55 pass incl. 11 chain-check)
 FAILED: none
 UNVERIFIED: live RPC chain read not exercised — ChainReader is injected and tested with fixtures; README documents the explorer tx link for manual checking
-DONE_WHEN: unstated — title requires distinguishing issuer attestation from chain check; current check: TMPDIR=$PWD/.tmp-tests npm test -w @paystage/receipt-verify → 55 passed (6 files), chain-check.test.ts 11 passed (default issuer/unchecked with no fetch, opt-in confirmed/mismatch/unverified)
-ANOMALY: branch carries prior-attempt commits from 89173d5f (what origin's lane branch points at) plus merges of origin/main; this session session-1b7f78de-3d7b-4e0d-aaa9-8a3aa017a251 differs from the row claim holder session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092; node /work/ops/bin/check-role.mjs is absent in this container (MODULE_NOT_FOUND); no UI change so rule 42 does not apply
+DONE_WHEN: unstated — title requires distinguishing issuer attestation from chain check; current check: npm test -w @paystage/receipt-verify → 55 passed (6 files), chain-check.test.ts 11 passed (default issuer/unchecked with no fetch, opt-in confirmed/mismatch/unverified)
+ANOMALY: lane-propose exited 4 — HEAD 08db0fa0 is not on origin because the push identity has not pushed this branch yet (no push from the lane); branch carries prior-attempt commits from 89173d5f plus origin/main merges through 63a9a279; plain npm test without TMPDIR hits EACCES under /work/tmp so checks used TMPDIR=/tmp; this session session-1b7f78de-3d7b-4e0d-aaa9-8a3aa017a251 differs from claim holder session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092; node /work/ops/bin/check-role.mjs absent (MODULE_NOT_FOUND); no UI change
