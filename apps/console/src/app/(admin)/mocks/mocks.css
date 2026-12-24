@@ -169,7 +169,8 @@
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 10;
-  padding: 14px;
+  /* top padding reserves a plate for the story number so it never covers text in the drawing */
+  padding: 32px 14px 14px;
   overflow: hidden;
   border-bottom: 1px solid var(--lp-line);
   background: #efede7;
@@ -185,7 +186,7 @@
 
 .mocks-card-n {
   position: absolute;
-  top: 10px;
+  top: 7px;
   left: 12px;
   padding: 4px 7px;
   border-radius: 4px;

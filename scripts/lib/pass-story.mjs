@@ -27,8 +27,8 @@ function t(x, y, text, size, { colour = INK, weight = 500, spacing = "0.01em", a
 function diagramBadge(w) {
   const f = (n) => Math.round(((n * w) / 100) * 100) / 100;
   return `<g>
-    <rect x="${f(6)}" y="${f(3)}" width="${f(15)}" height="${f(5)}" rx="${f(1)}" fill="none" stroke="${MUTED}" stroke-width="${f(0.25)}"/>
-    ${t(f(13.5), f(6.5), "DIAGRAM", f(3.1), { colour: MUTED, weight: 700, spacing: "0.14em", anchor: "middle" })}
+    <rect x="${f(5)}" y="${f(3)}" width="${f(17)}" height="${f(4.5)}" rx="${f(1)}" fill="none" stroke="${MUTED}" stroke-width="${f(0.25)}"/>
+    ${t(f(13.5), f(6.1), "DIAGRAM", f(2.9), { colour: MUTED, weight: 700, spacing: "0.1em", anchor: "middle" })}
   </g>`;
 }
 
