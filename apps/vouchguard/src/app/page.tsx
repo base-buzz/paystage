@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { Brand } from "@/components/brand";
+import { CreateKeyButton } from "@/components/create-key-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { brand, view } from "@/lib/brand-config";
@@ -85,6 +86,7 @@ const CANNOT = [
 ] as const;
 
 export default function HomePage() {
+  const consoleOrigin = process.env.PAYSTAGE_CONSOLE_ORIGIN ?? process.env.PAYSTAGE_CONSOLE_URL ?? "https://paystage.xyz";
   return (
     <div className="min-h-screen bg-paper">
       <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper/90 backdrop-blur">
@@ -108,11 +110,12 @@ export default function HomePage() {
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/dashboard">Dashboard</Link>
             </Button>
-            <Button asChild size="sm">
+            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
               <a href="#how-it-works">
                 See the pass <ArrowRight aria-hidden="true" />
               </a>
             </Button>
+            <CreateKeyButton property="vouchguard.app" consoleOrigin={consoleOrigin} />
           </div>
         </div>
       </header>

@@ -9,7 +9,7 @@
       "path": "/",
       "file": "page.tsx",
       "title": "402board \u2014 x402 sellers ranked by attributed settlements on Base",
-      "description": "x402 sellers ranked by USDC settlements we can attribute on Base mainnet in the last 24 hours, with every row one click from its settlement on Basescan. Settlements, not HTTP calls.",
+      "description": "x402 host listings ranked by USDC transfers in the x402 Observatory's 7-day window, source-reported and chain undocumented, with the capture date and coverage stated on the page. Settlements, not HTTP calls.",
       "priority": "1.0",
       "changeFrequency": "hourly",
       "navLabel": "Board"
@@ -21,8 +21,34 @@
       "description": "Every seller in the 402board probe: its routes, price band, settlements and attribution status. A seller with no attributed settlement says no settlement attributed.",
       "priority": "0.9",
       "changeFrequency": "hourly",
-      "navLabel": "Sellers",
-      "indexable": false
+      "navLabel": "Sellers"
+    },
+    {
+      "path": "/payers",
+      "file": "payers/page.tsx",
+      "title": "Payers — type and account keys",
+      "description": "The top x402 payers on Base, with the three-way account type (EOA, 7702-delegated EOA, contract), the delegate and verification status, and the account key count — root key only is a distinct state from extra keys.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Payers"
+    },
+    {
+      "path": "/liveness",
+      "file": "liveness/page.tsx",
+      "title": "Host liveness: a root 404 is not a dead seller",
+      "description": "Root-404 hosts classified by whether their .well-known/x402 discovery file lists a resource that answered 402, with the probed URL on every row. A discovery file alone is not live; a root-404 host with no discovery file stays dead.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": "Liveness"
+    },
+    {
+      "path": "/routes",
+      "file": "routes/page.tsx",
+      "title": "Most expensive routes — advertised x402 prices",
+      "description": "The tools atlas sorted by advertised x402 route price, with a sanity rule that flags values above 100x the host median or malformed strings.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Prices"
     },
     {
       "path": "/x402helper",
@@ -34,6 +60,33 @@
       "navLabel": null
     },
     {
+      "path": "/scan",
+      "file": "scan/page.tsx",
+      "title": "Scan",
+      "description": "One search over hosts, payees, providers and prices on 402board. Every result is labelled by kind with its source and date: a listing hit never wears a settlement label.",
+      "priority": "0.9",
+      "changeFrequency": "daily",
+      "navLabel": "Scan"
+    },
+    {
+      "path": "/mcp",
+      "file": "mcp/page.tsx",
+      "title": "MCP x402 superset — every MCP endpoint that accepts x402",
+      "description": "A dated list of MCP endpoints that accept x402 across host manifests, the official MCP registry's x402 matches, CDP and Circle discovery items with type=mcp, and the tools atlas's MCP tools, with per-source counts and the overlap.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "MCP x402"
+    },
+    {
+      "path": "/market",
+      "file": "market/page.tsx",
+      "title": "Marketplace directory",
+      "description": "Paid x402 data resources listed by their sellers after a live 402 with a resolvable payee. Each row shows the price, the discovery files, and the seller's own payee who takes the payment.",
+      "priority": "0.8",
+      "changeFrequency": "hourly",
+      "navLabel": "Market"
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",
@@ -43,6 +96,15 @@
       "navLabel": "Method"
     },
     {
+      "path": "/citations",
+      "file": "citations/page.tsx",
+      "title": "Citations",
+      "description": "Every external citation of 402board: the citing URL, the date we read it, the exact sentence quoted and where it points on the board. An empty ledger says the success sentence is not yet true.",
+      "priority": "0.7",
+      "changeFrequency": "weekly",
+      "navLabel": "Citations"
+    },
+    {
       "path": "/status",
       "file": "status/page.tsx",
       "title": "Status",
@@ -50,6 +112,15 @@
       "priority": "0.6",
       "changeFrequency": "hourly",
       "navLabel": "Status"
+    },
+    {
+      "path": "/measurements",
+      "file": "measurements/page.tsx",
+      "title": "Measurements",
+      "description": "Proof-of-measurement verdicts: accepted claims credited to their submitter's address, rejected claims with the check that decided and their reason. Submit a claim with its evidence and bond; no token or USDC moves in this path.",
+      "priority": "0.7",
+      "changeFrequency": "hourly",
+      "navLabel": "Measurements"
     },
     {
       "path": "/about",
@@ -82,11 +153,15 @@
       "path": "/list",
       "file": "list/page.tsx",
       "title": "Add your project",
-      "description": "Ask for an x402 seller to be measured on 402board. Three fields and a pre-filled GitHub issue; a place cannot be bought.",
+      "description": "Submit a host or paid resource URL for the marketplace. The listing is gated on a live 402 with a resolvable payee; a place cannot be bought.",
       "priority": "0.8",
       "changeFrequency": "monthly",
       "navLabel": null,
       "cta": true
     }
-  ]
+  ],
+  "payerPattern": "/payer/[address]",
+  "payerFile": "payer/[address]/page.tsx",
+  "payeePattern": "/p/[payee]",
+  "payeeFile": "p/[payee]/page.tsx"
 }

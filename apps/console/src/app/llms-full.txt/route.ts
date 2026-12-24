@@ -202,10 +202,14 @@ access table: ${m.repository}/blob/main/SECURITY.md.
 ## Machine surfaces
 
 - \`/llms.txt\` — short map (this file's summary).
+- \`/agents.md\` — drop-in AGENTS.md block for agents about to sign an x402 payment. A routing instruction, not a guarantee.
 - \`/llms-full.txt\` — this file.
 - \`/.well-known/paystage.json\` — JSON manifest with versions and access facts.
 - \`https://api.paystage.xyz/SKILL.md\` — what the hosted checks are for, as a single markdown skill description.
 - \`https://api.paystage.xyz/v1/capabilities\` — the machine list: capability, path, per-call price. Plan a call without a 402 round-trip.
+- \`https://api.paystage.xyz/v1/deny-list\` — the public deny list as JSON, free and with no key: entries with \`address\`,
+  \`list\`, \`source\`, \`retrievedAt\` and \`lastChangedAt\`, plus \`generatedAt\`; the same rows and provenance as
+  https://paystage.xyz/lists. Stated limit: 120 requests per 60 seconds per IP per Worker instance, echoed in the headers and body.
 - \`https://api.paystage.xyz/.well-known/agent-registration.json\` — operator and documentation pointers, published for completeness with the draft \`agent-registration/1\` schema. No client we can find reads it, so it is a
   standards artifact, not a discovery mechanism.
 - MCP Registry: ${m.machine_surfaces.mcp_registry}
@@ -265,6 +269,14 @@ slug answers 404 with the list of slugs that exist rather than an empty distribu
 different and usually false claim. \`/v1/intel402/cost\` takes \`?host=<seller host>&calls=<1..1000000>\` and answers arithmetic: the total for N calls, the
 per-call price, the category median and the percentage difference. It is arithmetic on an advertised price, not a quote, and it excludes the buyer's gas and
 any upstream surcharge; the body's notes say so.
+
+## The free keyed ask route
+
+\`POST /v1/intel402/ask\` takes a JSON body \`{ "question": "..." }\` and one free \`Authorization: Bearer psk_…\` API key. It answers a
+natural-language question about one seller host or endpoint from the same measured snapshot: advertised price, resource rows, 402 challenge
+metadata, payee, probe/liveness dates, networks (including Stellar) and MPP-labelled routes. The body carries \`facts\`, \`citations\` and
+\`dates\` naming the snapshot/row behind every figure, refuses an unknown host with \`404 seller_not_in_snapshot\`, and never invents a seller
+or price. It is free — no x402 charge and no runtime model call — and usage is recorded per key account. The key is the gateway.
 
 ## The shape of a paid answer
 

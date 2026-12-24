@@ -3,9 +3,9 @@
  * Write 402board's fleet seller snapshot (#1351) from the fleet's product docs and the dated census.
  *
  * The source row read `Kopachelli/x402-fleet-docs` at pushed_at 2026-12-15T00:44:06Z: 476 product
- * docs, 1,513 endpoints, 427 products at `specfleet.kopachelli.workers.dev/<name>` (one gateway host)
- * and 49 on their own host — 50 documented hosts. The 2026-12-15 host census sees 364
- * `*.kopachelli.workers.dev` hosts and 1,644 endpoints. The two counts are different units.
+ * docs, 1,513 documented endpoint lines, 427 products at `specfleet.kopachelli.workers.dev/<name>`
+ * (one gateway host) and 49 on their own host — 50 documented hosts. The 2026-12-15 host census
+ * sees 364 `*.kopachelli.workers.dev` hosts and 1,644 endpoints. The two counts are different units.
  *
  *   node scripts/gen-fleet-sellers.mjs --products-dir <dir> --census <host-census.json>
  *   node scripts/gen-fleet-sellers.mjs --check
@@ -19,6 +19,8 @@ import { FLEET_SCHEMA, deriveFleetSeller, validateFleetSellers } from "./lib/fle
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "apps/console/data/fleet-sellers.generated.json");
+const EXPANSION_PATH = join(ROOT, "apps/console/src/lib/fleet-endpoint-expansion.generated.json");
+const METHOD_PATH = join(ROOT, "apps/console/src/app/board-site/method/page.tsx");
 
 const META = {
   id: "kopachelli",
@@ -28,7 +30,7 @@ const META = {
   fleetUrl: "https://github.com/Kopachelli/x402-fleet-docs",
   fleetMeasuredOn: "2026-12-15",
   fleetPushedAt: "2026-12-15T00:44:06Z",
-  description: "Public product documentation for 476 x402 pay-per-call API products and 1,513 endpoints for AI agents",
+  description: "Public product documentation for 476 x402 pay-per-call API products and 1,513 documented endpoint lines for AI agents",
   gatewayHost: "specfleet.kopachelli.workers.dev",
   domainSuffix: "kopachelli.workers.dev",
   censusSource: "docs/state/host-census-2026-12-15.json",
@@ -81,11 +83,19 @@ function validateCommitted(snapshot) {
   const pagePath = join(ROOT, "apps/console/src/app/board-site/seller/[address]/page.tsx");
   const componentPath = join(ROOT, "apps/console/src/components/board-site/FleetSellerCard.tsx");
   const libPath = join(ROOT, "apps/console/src/lib/fleet-sellers.ts");
+  let expansion = null;
+  try {
+    expansion = existsSync(EXPANSION_PATH) ? JSON.parse(readFileSync(EXPANSION_PATH, "utf8")) : null;
+  } catch {
+    expansion = null;
+  }
   return validateFleetSellers({
     snapshot,
     pageSource: existsSync(pagePath) ? readFileSync(pagePath, "utf8") : "",
     componentSource: existsSync(componentPath) ? readFileSync(componentPath, "utf8") : "",
     libSource: existsSync(libPath) ? readFileSync(libPath, "utf8") : "",
+    methodSource: existsSync(METHOD_PATH) ? readFileSync(METHOD_PATH, "utf8") : "",
+    expansion,
     siteSources: readSiteSources(),
   });
 }
@@ -101,7 +111,7 @@ function main() {
     }
     const fleet = snapshot.fleets[0];
     console.log(
-      `fleet-sellers: in step — ${fleet.fleetClaim.products} products / ${fleet.fleetClaim.endpoints} endpoints on ${fleet.fleetClaim.documentedHosts} documented hosts ` +
+      `fleet-sellers: in step — ${fleet.fleetClaim.products} products / ${fleet.fleetClaim.endpoints} documented endpoint lines on ${fleet.fleetClaim.documentedHosts} documented hosts ` +
         `(fleet list ${fleet.fleetClaim.measuredOn}) vs ${fleet.census.hosts} hosts / ${fleet.census.endpoints} endpoints (census ${fleet.census.measuredOn}); ` +
         `${fleet.census.productsWithoutDedicatedHost} products have no dedicated host`,
     );

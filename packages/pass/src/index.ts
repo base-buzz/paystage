@@ -34,7 +34,7 @@ export {
   type ApplePassOptions,
 } from "./apple.js";
 export {
-  DEFAULT_ASSETS_DIR,
+  defaultAssetsDir,
   loadPassAssets,
   type AssetOptions,
   type PassAssets,
@@ -45,8 +45,10 @@ export {
   assertSignedMandate,
   VOUCHED_BY,
   formatExpiry,
+  formatNetworkLine,
   formatUsd,
   formatWindow,
+  networkLabel,
   mandateState,
   passFace,
   passFaceFromRecord,

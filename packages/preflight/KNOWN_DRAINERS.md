@@ -11,6 +11,12 @@ but they are not drainers, nobody collects from them, and listing them here made
 drainer" about a placeholder. They live in `NON_RECEIVABLE` with their own reason (`non-receivable payee
 … funds are destroyed, not received`); the payment still returns `do_not_pay`.
 
+The zero address is different again (#1709): it is a structural placeholder, not a payee. A payTo of
+`0x000…0000` is an unparsed field — the sweep found two hosts (one of them the top reported-income row)
+quoting it — and it never matches any list, the non-receivable list included. It returns `do_not_pay`
+with `accept.payee_unparsed`; the zero entry stays in `NON_RECEIVABLE` (counted in the list's 230
+addresses) and no payee is flagged through it. `0x…dEaD` remains an ordinary non-receivable refusal.
+
 This was a published false claim, not a gap in coverage: `0x…dEaD` sat in `KNOWN_DRAINERS` until
 2026-11-17 and the demo described it as "curated list · known drainer".
 

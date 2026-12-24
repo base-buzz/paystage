@@ -3,6 +3,25 @@
 > One entry per decision, newest first, with the alternative, the reason, and the reversal cost.
 > Row #436 starts this file; older decisions live in the operations tree.
 
+## 2026-12-20 — intel402 certificate routes are paid-only; the free door is the keyed ask (#1731)
+
+**Decided:** `INTEL402_FREE_MODE = "0"` in `apps/hosted/wrangler.toml`, ending the 2026-12-03 free preview on the three certificate routes (`POST /v1/intel402/seller`, `/category`, `/cost`). An unpaid call answers `402` with a `PAYMENT-REQUIRED` challenge at $0.02 / $0.03 / $0.01. The free door is the keyed `POST /v1/intel402/ask` (free `psk_` API key, 1,000 calls per day per key account per Worker instance, labelled `x-intel402-mode: free`). The preview middleware stays behind the env switch so a reversal does not reconstruct a paywall, and `scripts/check-intel402-site.mjs` fails if the switch is on while the pricing page says there is no free tier. The landers say the routes are live and paid, with no stale "when live" or "0 external callers · as of 2026-11-29" lines. **Alternative:** keep a 1-per-IP/day preview on the certificate routes; rejected because the plan's first move is to stop giving the paid answer away and the keyed ask already serves the trial. **Reversal cost:** set `INTEL402_FREE_MODE = "1"` and restore the preview copy (under an hour, one env var and the site check names the mismatch). **Revisit if:** the first-paid-call review says the certificate needs a free sample to convert; the keyed ask is the first place to add it.
+
+## 2026-12-15 — mint402 records a self-declared wallet at mint, and stops only illegal content (#1258)
+
+**Decided:** every mint requires an explicit acceptance of the versioned mint402 terms, a 0x wallet address and the
+terms SHA-256 hash the page showed; the row records wallet, source URL, acceptance time, version and hash. The wallet
+is **recorded, not verified as an identity** (there is no SIWE sign-in in the mint funnel yet), and payment still goes
+to the configured payout address. The listing publishes `source: seller-declared` with the URL and the policy page
+states what is and is not verified. Reports, including illegal content, go to the named queue `mint402-abuse` with a
+published first-response window (4 hours illegal content, 3 days other) and a named human decision; no model judges
+legality. **Alternative:** require SIWE sign-in before minting so the wallet is proven. Rejected for now because the
+funnel's first milestone is one source minted end to end by a stranger with no account, and a recorded self-declared
+wallet is the minimum that makes the terms operative and names a wallet a later block can target. **Reversal cost:**
+add an optional signed wallet proof later (under a day on the existing SIWE helpers) without invalidating old rows; a
+mandatory sign-in would add a wallet-signature step to the funnel. **Revisit if:** wallet abuse appears before a
+takedown or the disclosure record is challenged as unproven.
+
 ## 2026-12-15 — agent spending is pass-only with no float (#1180)
 
 **Decided:** funding is **pass-only, no float**. The person's money stays in the person's own wallet; a signed mandate and its session key on the account authorise each purchase against the per-payment cap, a per-day cap **shared across every mandate for the same agent/account/asset**, the payee allow-list and the expiry. PayStage / Vouch holds no balance and is not a custodian. **Loss model:** a compromised agent key can lose at most the remaining per-day cap (default $5.00/day) across all its mandates, bounded by the per-payment cap, payee list and expiry; the rest of the wallet remains the person's. A compromised issuer key cannot bypass the installed account policy, and a compromised owner/wallet key is the wallet's own risk. There is no stored balance to steal or strand. **Onramp:** launch needs none; when a no-wallet user needs fiat, the partner is **Coinbase Onramp** — free for developers, with end-user fees of *"2.5% fee for debit card transactions, and 1% fee for ACH"* plus a price spread and estimated network fee (Coinbase Onramp FAQ, <https://docs.cdp.coinbase.com/onramp/additional-resources/faq.md>, read 2026-12-15 NZDT). The onramp contract/fees are a money gate and are deferred until demand; no contract is signed or enabled here, and any onramp must deliver USDC to the person's own wallet. **The sentence at the tap:** *"This approves a limit, not a top-up: your money stays in your own wallet, the agent can spend up to {cap} per {period}, and you can revoke it at any time — we never hold a balance."* Full recommendation: [`docs/specs/agent-funding.md`](specs/agent-funding.md).

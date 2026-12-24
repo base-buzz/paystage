@@ -19,7 +19,13 @@
  * no signature**.
  */
 
-import { paystageClientHook, type SettlementAmounts } from "@paystage/x402-guard";
+import {
+  paystageClientHook,
+  type PassLedger,
+  type SettlementAmounts,
+  type StepUpInstrument,
+  type VouchPassSpec,
+} from "@paystage/x402-guard";
 
 /** The part of `PaymentCreationContext` this gate reads. Structural on purpose, so it needs no core import. */
 export interface PaymentCreationContextLike {
@@ -42,15 +48,46 @@ export interface VerdictLike extends SettlementAmounts {
   reasonCodes: string[];
   payTo?: string;
   at: string;
+  /** The step-up requirement when the verdict is a `review` (#1032). */
+  stepUp?: unknown;
+  /** The review packet (amount, payee) when the verdict is a `review` (#1032). */
+  packet?: unknown;
+  /** Which pre-authorised answer was used, when a step-up review proceeded. */
+  stepUpAnswer?: { answer: string; instrumentId: string };
+  /** Plain-text refusal with the packet and the line that would authorise it. */
+  refusal?: string;
 }
 
 export type GuardOutcome = void | { abort: true; reason: string };
 
+/** The explicit permission a step-up review returns; `void` is never enough to authorise a review. */
+export interface StepUpProceed {
+  proceed: true;
+  stepUpAnswer: { answer: string; instrumentId: string };
+}
+
 export interface GuardDecisionOptions {
-  /** Policy document or pre-parsed policy, same schema as `@paystage/policy`. */
-  policy: unknown;
-  /** `pay` lets a `review` verdict proceed; anything else refuses it. Default `pay`. */
+  /** Policy document or pre-parsed policy, same schema as `@paystage/policy`. Optional with a pass. */
+  policy?: unknown;
+  /**
+   * The VouchGuard pass read before a signature (#1319): a pass row/object, a resolver
+   * function, or `{ get() }` returning one.
+   */
+  pass?: VouchPassSpec;
+  /** Per-pass spend ledger; a file-backed ledger survives a restart. */
+  ledger?: PassLedger;
+  /** Injectable clock for pass expiry, W-03 and the fixed UTC day window. */
+  now?: Date | (() => Date);
+  /** Decimals of the challenge asset for pass caps. Defaults to 6 (USDC). */
+  decimals?: number;
+  requestId?: string;
+  /**
+   * Retained for source compatibility; a blanket `"pay"` no longer authorises a `review` (#1032).
+   * A step-up review proceeds only through `stepUpInstruments`.
+   */
   onReview?: "pay" | "refuse";
+  /** Pre-authorised answers for a step-up review; the only way a `review` proceeds (#1032). */
+  stepUpInstruments?: readonly StepUpInstrument[];
   /** Called with every decision. A throw from this callback never changes the verdict. */
   onVerdict?: (verdict: VerdictLike) => void;
   /**
@@ -92,16 +129,11 @@ const describe = (error: unknown): string =>
 const reasonCodesOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((code): code is string => typeof code === "string") : [];
 
-/** The same permission rule as `interpretOutcome`, named so the deferred path cannot drift from it. */
-function isAllowedVerdict(verdict: string | undefined, onReview: "pay" | "refuse"): boolean {
-  return verdict === "pay" || (verdict === "review" && onReview === "pay");
-}
-
 /**
  * Build the hook to register with `client.onBeforePaymentCreation(...)`.
  *
- * It returns `void` only when the check produced a verdict this wrapper recognises as permission
- * (`pay`, or `review` when `onReview: "pay"`); every other path returns `{ abort: true, reason }`.
+ * It returns `void` only when the check produced `pay` or an explicit step-up `proceed` marker; every other
+ * path returns `{ abort: true, reason }`. A `review` is never inferred as permission from `onReview` (#1032).
  */
 export function failClosedHook(options: GuardDecisionOptions) {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -110,14 +142,22 @@ export function failClosedHook(options: GuardDecisionOptions) {
   // The last verdict the check reported. Used to validate an "allow": `paystageClientHook` reports every
   // decision through `onVerdict`, so an allow with no verdict is a check that did not run.
   let lastVerdict: string | undefined;
+  let lastStepUpAnswer: { answer: string; instrumentId: string } | undefined;
 
   const check =
     options.check ??
     paystageClientHook({
-      policy: options.policy,
+      ...(options.policy === undefined ? {} : { policy: options.policy }),
+      ...(options.pass === undefined ? {} : { pass: options.pass }),
+      ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
+      ...(options.now === undefined ? {} : { now: options.now }),
+      ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
+      ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
       onReview,
+      stepUpInstruments: options.stepUpInstruments,
       onVerdict: (verdict) => {
         lastVerdict = typeof verdict?.verdict === "string" ? verdict.verdict : undefined;
+        lastStepUpAnswer = verdict?.stepUpAnswer;
         const record: VerdictLike = {
           verdict: lastVerdict ?? "unknown",
           reasonCodes: reasonCodesOf(verdict?.reasonCodes),
@@ -126,11 +166,17 @@ export function failClosedHook(options: GuardDecisionOptions) {
           ceilingAtomic: verdict?.ceilingAtomic ?? null,
           settledAtomic: verdict?.settledAtomic ?? null,
           deltaAtomic: verdict?.deltaAtomic ?? null,
+          ...(verdict?.stepUp !== undefined ? { stepUp: verdict.stepUp } : {}),
+          ...(verdict?.packet !== undefined ? { packet: verdict.packet } : {}),
+          ...(verdict?.stepUpAnswer !== undefined ? { stepUpAnswer: verdict.stepUpAnswer } : {}),
+          ...(verdict?.refusal !== undefined ? { refusal: verdict.refusal } : {}),
         };
         // An allow only becomes final after the response: that is where `PAYMENT-RESPONSE` lives.
         // When the wrapper asked to hold it, report once with the settled amount included rather
-        // than twice or with `settled: null` while the answer is still in flight.
-        if (options.deferAllowTo && isAllowedVerdict(record.verdict, onReview)) {
+        // than twice or with `settled: null` while the answer is still in flight. A step-up review
+        // is an allow only when the check attached the matching answer.
+        const allowed = record.verdict === "pay" || record.stepUpAnswer !== undefined;
+        if (options.deferAllowTo && allowed) {
           options.deferAllowTo(record);
           return;
         }
@@ -145,6 +191,7 @@ export function failClosedHook(options: GuardDecisionOptions) {
   return async (context: PaymentCreationContextLike): Promise<GuardOutcome> => {
     // Fresh per payment: a verdict from the previous 402 must never validate this one.
     lastVerdict = undefined;
+    lastStepUpAnswer = undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let outcome: unknown;
 
@@ -166,7 +213,7 @@ export function failClosedHook(options: GuardDecisionOptions) {
       if (timer !== undefined) clearTimeout(timer);
     }
 
-    return interpretOutcome(outcome, lastVerdict, onReview);
+    return interpretOutcome(outcome, lastVerdict, lastStepUpAnswer, onReview);
   };
 }
 
@@ -175,15 +222,21 @@ export function failClosedHook(options: GuardDecisionOptions) {
  *
  * Everything that is not a recognised permission value is a refusal — including `null`, a string, and
  * `{ abort: false }`, all of which a broken check can return and none of which is the protocol's allow.
+ *
+ * #1032: a `review` is **never** permission on its own, whatever `onReview` says. It proceeds only when the
+ * check returned an explicit `{ proceed: true, stepUpAnswer }` — the marker a matching pre-authorised
+ * instrument produces — and that answer was also reported to `onVerdict`.
  */
 export function interpretOutcome(
   outcome: unknown,
   lastVerdict: string | undefined,
+  lastStepUpAnswer: { answer: string; instrumentId: string } | undefined,
   onReview: "pay" | "refuse",
 ): GuardOutcome {
+  void onReview; // Kept for signature compatibility; a blanket opinion cannot authorise a review.
+
   if (outcome === undefined) {
     if (lastVerdict === "pay") return;
-    if (lastVerdict === "review" && onReview === "pay") return;
     return { abort: true, reason: "paystage_unparseable_decision" };
   }
 
@@ -193,6 +246,24 @@ export function interpretOutcome(
       abort: true,
       reason: typeof reason === "string" && reason.length > 0 ? reason : "paystage_refused_without_reason",
     };
+  }
+
+  if (
+    outcome !== null &&
+    typeof outcome === "object" &&
+    (outcome as { proceed?: unknown }).proceed === true
+  ) {
+    const answer = (outcome as { stepUpAnswer?: { answer?: unknown; instrumentId?: unknown } }).stepUpAnswer;
+    const valid =
+      lastVerdict === "review" &&
+      lastStepUpAnswer !== undefined &&
+      typeof answer?.answer === "string" &&
+      typeof answer?.instrumentId === "string" &&
+      answer.answer === lastStepUpAnswer.answer &&
+      answer.instrumentId === lastStepUpAnswer.instrumentId;
+    // A proceed marker that does not match the verdict the check itself reported is a check bug, not an approval.
+    if (valid) return;
+    return { abort: true, reason: "paystage_unparseable_decision" };
   }
 
   return { abort: true, reason: "paystage_unparseable_decision" };

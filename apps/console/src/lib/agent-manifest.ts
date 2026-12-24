@@ -28,6 +28,8 @@ import skillPkg from "../../../../packages/skill/package.json";
 import aiSdkPkg from "../../../../packages/ai-sdk/package.json";
 import n8nPkg from "../../../../packages/n8n/package.json";
 import elizaPluginPkg from "../../../../packages/eliza-plugin/package.json";
+import askPkg from "../../../../packages/ask/package.json";
+import intel402ApprovedPayees from "../../../../data/payees/intel402-approved.json";
 
 export const PACKAGE_VERSIONS: Record<string, string> = {
   "@paystage/mcp": mcpPkg.version,
@@ -50,6 +52,7 @@ export const PACKAGE_VERSIONS: Record<string, string> = {
   "@paystage/payment-policy": paymentPolicyPkg.version,
   "@paystage/session-key": sessionKeyPkg.version,
   "@paystage/agentkit-provider": agentkitProviderPkg.version,
+  "@paystage/ask": askPkg.version,
 };
 
 /**
@@ -247,6 +250,14 @@ export const PAYSTAGE_MANIFEST = {
     mainnet: "eip155:8453",
     sepolia: "eip155:84532",
   },
+  /**
+   * The merchant-facing allowlist an agent reads before it needs to spend (#667).
+   *
+   * A VouchGuard pass carries a per-purchase cap and a payee list; this is the list the
+   * data endpoints publish so an agent can see the merchant and its caps *before* a call.
+   * One shared JSON file feeds this manifest and VouchGuard's own descriptor.
+   */
+  approved_payees: intel402ApprovedPayees,
   hosted_api: {
     mainnet: "https://api.paystage.xyz",
     sepolia: "https://sepolia.api.paystage.xyz",
@@ -311,6 +322,11 @@ export const PAYSTAGE_MANIFEST = {
     health: "/health",
     status: "/v1/public/status",
     chain: "/v1/public/chain.json",
+    deny_list:
+      "GET /v1/deny-list — free, no key: every deny-list address with its list, source, retrievedAt and lastChangedAt, generatedAt and the stated rate limit; the /lists page shows the same rows",
+
+    intel402_ask:
+      "POST /v1/intel402/ask — free, keyed natural-language answer about one x402 seller or endpoint from the measured snapshot (price, endpoints, 402 challenge, payee, liveness dates, networks/Stellar/MPP) with citations and dates; requires Authorization: Bearer psk_…, usage per key, never invents a seller or price",
     guard_verdict: "POST /v1/guard-verdict — turn a preflight verdict into a receipt-shaped response",
     evidence_bundle: "GET /runs/:id — the events.jsonl, proof, receipt and summary.md for one decision",
     payee_categories:

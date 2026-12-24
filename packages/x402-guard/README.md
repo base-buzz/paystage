@@ -59,6 +59,73 @@ res.headers.get("x-paystage-verdict"); // "pay" | "review" | "do_not_pay"
 A refusal returns the server's real challenge, not a manufactured error, so the caller can
 log what was actually asked for.
 
+## Seller-declared categories (#1325)
+
+The 402 challenge carries no category, and no third-party attester exists. A policy can still
+name the categories it permits, using a category the **seller declares** in its manifest or
+directory record:
+
+```json
+{
+  "resource": "https://seller.example/api/dataset",
+  "category": "data",
+  "attested_by": "seller",
+  "attested_at": "2026-12-15"
+}
+```
+
+```ts
+const guarded = guardFetch(fetch, {
+  policy: {
+    /* … */
+    allowed_categories: ["data"],
+    category_action: "deny", // or "review"
+  },
+  categorySource: sellerManifest, // or a directory record/array, resolved by resource.url
+});
+```
+
+The guard records the category with its provenance — `x-paystage-category` and
+`x-paystage-category-provenance: seller-declared; attested_by=seller; at=2026-12-15` — and the
+verdict's `category` object carries the same fields. **It is a declaration, never a
+verification:** the guard never labels it verified, and a payee's observed wallet facts are a
+separate signal that is never used as the category of the purchase. An undeclared, unattested
+or disallowed category becomes `do_not_pay` or `review` according to `category_action`
+(default `deny`). `paystageClientHook` and `paystageVerifierHook` accept the same
+`category`/`categorySource` options.
+
+## VouchGuard passes are enforced here (#1319)
+
+A `vouchguard_passes` row used to be display-only. `@paystage/x402-guard` is the enforcement
+point: pass `pass` (a row/object, a resolver, or `{ get() }`) and the guard reads it **before**
+anything is signed, beside the policy.
+
+```ts
+import { guardFetch, createFilePassLedger } from "@paystage/x402-guard";
+
+const guarded = guardFetch(fetch, {
+  policy,
+  pass: () => loadPass(passId),               // read at payment time, not at construction
+  ledger: createFilePassLedger("/var/lib/paystage/pass-ledger.jsonl"),
+  walletClient: account,
+});
+```
+
+What the pass adds:
+
+- `c_tx` — `max_per_call_usdc`, compared in exact atomic units (BigInt).
+- `c_cum` — `max_per_day_usdc` over the fixed UTC day and optional `max_total_usdc` for a
+  never-renewing lifetime cap. The ledger appends one line per attempt; a fresh process over the
+  same file still sees the spend, so a restart cannot manufacture a new budget (`c_cum-03`).
+- `M` — `payees[]`.
+- `W` — `expires_at`, and **W-03**: a 402 whose `maxTimeoutSeconds` would let a kept authorization
+  settle after `expires_at` is refused before it is signed.
+- A revoked pass, an unreadable pass, an unreadable ledger or a failed ledger write all fail
+  closed (`pass.revoked`, `pass.malformed`, `pass.ledger_unavailable`).
+
+A pass is an additional restriction, not a replacement for the policy: a payment is allowed only
+when both agree. The full spec and DDL are in `docs/specs/vouchguard-passes.md`.
+
 ## Requirement-relative, not policy-relative
 
 A policy answers a **weaker** question than the one that matters at signing time. "Is this payee
@@ -119,16 +186,16 @@ the right amount sent to the wrong address is still a drained wallet.
   does after settlement.
 - The receipt is a verdict header (`x-paystage-verdict`, `x-paystage-reason-codes`). It is
   not yet a signed, independently verifiable receipt — that is what
-  [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp) `paystage-verify` and the
+  [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp?channel=npm) `paystage-verify` and the
   hosted API produce.
 - No evaluation has been run against a live adversary. See `docs/why-preflight.md` in the
   repository.
 
 ## Related
 
-- [`@paystage/preflight`](https://www.npmjs.com/package/@paystage/preflight) — the evaluator
-- [`@paystage/policy`](https://www.npmjs.com/package/@paystage/policy) — the policy schema
-- [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp) — the same gate as an MCP server
+- [`@paystage/preflight`](https://www.npmjs.com/package/@paystage/preflight?channel=npm) — the evaluator
+- [`@paystage/policy`](https://www.npmjs.com/package/@paystage/policy?channel=npm) — the policy schema
+- [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp?channel=npm) — the same gate as an MCP server
 
 ## The seller's side: refuse before verification
 
@@ -283,15 +350,33 @@ The hook runs before the payment payload exists, so a refusal aborts the batch b
 `@circle-fin/x402-batching@4.0.0` type definitions in `tests/circle-batching.test.ts` — if their context shape changes, that
 test fails here instead of in someone's signing loop.
 
-## `onReview` — the default that contradicts our own skill, documented rather than changed
+## `onReview` no longer authorises a review — a step-up does (#1032)
 
-`review` means the policy found something worth a human's attention (an unknown payee, an unusual amount) but did not refuse.
-**`options.onReview` defaults to `"pay"` (`src/index.ts:168`): a `review` verdict is let through with the reason attached.**
+A `review` is a question, not a mild yes. `onReview` is retained for source compatibility, but **a blanket `onReview: "pay"` does not let a review through**:
+a caller who omitted a real decision has not chosen to pay, and a review with no `stepUp` has no answer a headless caller can give without a human. That path
+refuses with `stepup_absent`.
 
-That contradicts the instruction we give agents in `packages/skill/SKILL.md` — *"`review` means stop and ask"* — and it is the wrong default on the merits: a
-caller who omits an option has not chosen a policy, so paying on `review` is the guard inventing authority for them. It is documented here, and pinned by
-`tests/onreview-default.test.ts`, because **changing it is a semver-visible break** and a default that flips under a patch release is worse than a wrong
-default written down.
+When the review came from a policy `step_up` threshold, the evaluator returns `stepUp` (trigger, threshold, the non-interactive `answers`, human fallback) and
+`packet` (amount, payee, rule). The guard carries both into `GuardVerdict` and matches them against pre-authorised instruments:
 
-**Slated for the next major:** default to `"refuse"`, update `SKILL.md` and this section in the same commit, and put the reason in the changelog — *a caller that
-omits the option has not chosen to pay.*
+```ts
+const guarded = guardFetch(fetch, {
+  policy,
+  stepUpInstruments: [{
+    id: "mandate-1",
+    answer: "pre_signed_allowance",
+    payee: "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+    amountAtomic: "600000",
+    asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    expiresAt: "2026-12-31T00:00:00.000Z",
+  }],
+});
+```
+
+A valid instrument **proceeds** and the verdict records `stepUpAnswer: { answer, instrumentId }`, plus the `x-paystage-step-up-answer` header. No instrument,
+an expired one, or one scoped to a different payee, amount or asset is a **refusal** with a named reason (`stepup_not_authorised`, `stepup_instrument_expired`,
+`stepup_instrument_payee_mismatch`, `stepup_instrument_amount_mismatch`, …). The refusal text prints the packet and the exact `stepUpInstruments` shape that
+would authorise the payment — an unknown instrument is never an allow. The same fields flow through `paystageClientHook` and `@paystage/x402-guarded-client`.
+
+`tests/onreview-default.test.ts` still pins the legacy option value so it changes deliberately rather than by drift; the behaviour that matters is now pinned by
+`tests/step-up.test.ts`.

@@ -1,0 +1,174 @@
+{
+  "schema": "paystage-x402-list-agreement/v1",
+  "at": "2026-12-19",
+  "measuredAt": "2026-12-19T05:50:00Z",
+  "sources": {
+    "list": "https://x402-list.com/api/v1/services (19 pages, 1,854 services, fetched 2026-12-19T01:1xZ)",
+    "methodology": "https://x402-list.com/methodology",
+    "census": "docs/state/host-census-2026-12-15.json (6,530 hosts)",
+    "priceProbes": "R513 price agreement sample, 20 payment_ready grade-A services, 2026-12-19T01:24:47.723Z"
+  },
+  "note": "R513 measured 2026-12-19. The agreement buckets join the 1,854-service x402-list list to our 2026-12-15 host census by the service hosts, classifying a service as our-402 when any of its hosts has lastCheck HTTP 402, never-checked when it has no lastCheck and no 402, and non-402 otherwise. The 20 price probes compare x402-list min_price_usd with the live 402 amount at the first active endpoint.",
+  "list": {
+    "services": 1854,
+    "paymentReady": 1765,
+    "verified": 19
+  },
+  "census": {
+    "at": "2026-12-15",
+    "hosts": 6530
+  },
+  "buckets": {
+    "inCensus": 1722,
+    "our402Ready": 1157,
+    "our402NotReady": 12,
+    "nullCheckedReady": 487,
+    "not402Ready": 52,
+    "notInCensusReady": 69
+  },
+  "assessments": {
+    "envelopeChecks": 14,
+    "grades": {
+      "A": 1809,
+      "B": 4,
+      "C": 36,
+      "unknown": 5
+    },
+    "gradeAWithFailedCheck": 48
+  },
+  "bodyOnlyV1": {
+    "slug": "hibra-ai-swap",
+    "paymentReady": true,
+    "grade": "A",
+    "passed": 13,
+    "total": 14,
+    "failedChecks": [
+      "x402_version_current"
+    ],
+    "liveStatus": 402,
+    "paymentRequiredHeader": false,
+    "x402Version": 1
+  },
+  "priceProbes": [
+    {
+      "slug": "toll402",
+      "listMinUsd": 0.08,
+      "probeUsd": 0.08,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "402cron",
+      "listMinUsd": 25,
+      "probeUsd": 25,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "roblox-stats-api",
+      "listMinUsd": 0.005,
+      "probeUsd": 0.005,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "x402-recommend",
+      "listMinUsd": 0.005,
+      "probeUsd": 0.005,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "solana-token-safety-pump-fun-launches",
+      "listMinUsd": 0.005,
+      "probeUsd": 0.005,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "moneylab-agent-data",
+      "listMinUsd": 0.01,
+      "probeUsd": 0.01,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "scry-wallet-intelligence",
+      "listMinUsd": 0.03,
+      "probeUsd": 0.03,
+      "probeNetwork": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+    },
+    {
+      "slug": "hibra-ai-swap",
+      "listMinUsd": 0.1,
+      "probeUsd": null,
+      "probeNetwork": "base"
+    },
+    {
+      "slug": "fiatdock-marketplace",
+      "listMinUsd": 0.0045,
+      "probeUsd": 0.0045,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "machine-observer",
+      "listMinUsd": 0.001,
+      "probeUsd": 0.001,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "weatherxm-agent-api",
+      "listMinUsd": 0.005,
+      "probeUsd": 0.005,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "cryptonly",
+      "listMinUsd": 0.01,
+      "probeUsd": 0.01,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "mcpgateway-unified-23-000-tool-discovery-x402-mpp-router",
+      "listMinUsd": 0.01,
+      "probeUsd": 0.01,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "autotasker-hub-china-social-data-x402-api",
+      "listMinUsd": 0.25,
+      "probeUsd": 0.25,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "laminarity-relay",
+      "listMinUsd": 0.001,
+      "probeUsd": 0.001229,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "code402",
+      "listMinUsd": 0.005,
+      "probeUsd": 0.005,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "agent-embassy",
+      "listMinUsd": 0.25,
+      "probeUsd": 0.25,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "endpoint-liveness-probe",
+      "listMinUsd": 0.1,
+      "probeUsd": 0.1,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "nbu-data-ukraine",
+      "listMinUsd": 0.002,
+      "probeUsd": 0.002,
+      "probeNetwork": "eip155:8453"
+    },
+    {
+      "slug": "gblin-protocol",
+      "listMinUsd": 0.003,
+      "probeUsd": 0.003,
+      "probeNetwork": "eip155:8453"
+    }
+  ]
+}

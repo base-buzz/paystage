@@ -13,7 +13,7 @@ The check's failure mode is refusal. Every one of these produces **no signature*
 
 | the check… | result |
 |---|---|
-| allows (`pay`, or `review` with `onReview: "pay"`) | payment proceeds |
+| allows (`pay`, or a `review` answered by a matching `stepUpInstruments` entry) | payment proceeds |
 | refuses (`do_not_pay`) | `Payment creation aborted: <reason>` |
 | throws / rejects (network failure) | `Payment creation aborted: paystage_check_failed: …` |
 | never answers within `timeoutMs` (default 10 s) | `… paystage_check_timeout` |
@@ -75,7 +75,8 @@ All functions take the policy and these optional settings:
 | option | meaning |
 |---|---|
 | `policy` | Policy document or pre-parsed policy, same schema as `@paystage/policy`. |
-| `onReview` | `"pay"` (default) or `"refuse"` — what a `review` verdict means here. |
+| `onReview` | Retained for source compatibility; a blanket `"pay"` no longer authorises a `review` (#1032). |
+| `stepUpInstruments` | Pre-authorised answers for a `step_up` review. A valid match proceeds and records `stepUpAnswer`; anything else refuses with a named reason. |
 | `onVerdict` | Called once per paid call, after the final response. Carries the signed `ceilingAtomic` from `selectedRequirements`, the `settledAtomic` decoded from `PAYMENT-RESPONSE`, and `deltaAtomic` when both are known. An absent or unreadable settlement header reports `settledAtomic: null` — never `0`, never the ceiling. A throw from it never changes the verdict. |
 | `timeoutMs` | How long the check may take before the payment is refused. Default `10_000`. |
 

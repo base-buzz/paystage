@@ -62,10 +62,12 @@ export type SelectResult<T> =
 export async function countRows(
   table: string,
   query: string,
+  /** The column `select` names. Defaults to `id`; a table without an `id` column passes its key (`public.routes` uses `origin`). */
+  selectColumn: string = "id",
 ): Promise<{ ok: true; count: number } | { ok: false; reason: "not_configured" | "no_service_key" | "forbidden" | "unreachable" }> {
   if (!SUPABASE_URL) return { ok: false, reason: "not_configured" };
   if (!SERVICE_KEY) return { ok: false, reason: "no_service_key" };
-  const url = `${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}?${query}&select=id`;
+  const url = `${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}?${query}&select=${encodeURIComponent(selectColumn)}`;
   try {
     const res = await fetch(url, {
       method: "HEAD",
@@ -179,6 +181,35 @@ export async function updateRows<T>(
     const rows = (await res.json()) as T[];
     if (!rows[0]) return { ok: false, reason: "not_found", status: 404 };
     return { ok: true, row: rows[0] };
+  } catch {
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
+/**
+ * Delete rows matching a PostgREST filter (`slug=eq.<slug>&account_id=eq.<id>`), returning the
+ * deleted rows. A filter that matched nothing is a 404, not a successful no-op.
+ */
+export async function deleteRows<T>(
+  table: string,
+  filter: string,
+): Promise<WriteResult<T[]>> {
+  if (!SUPABASE_URL) return { ok: false, reason: "not_configured" };
+  if (!SERVICE_KEY) return { ok: false, reason: "no_service_key" };
+  try {
+    const res = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${table}?${filter}`, {
+      method: "DELETE",
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: `Bearer ${SERVICE_KEY}`,
+        Prefer: "return=representation",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return failure(res);
+    const rows = (await res.json()) as T[];
+    if (!Array.isArray(rows) || rows.length === 0) return { ok: false, reason: "not_found", status: 404 };
+    return { ok: true, row: rows };
   } catch {
     return { ok: false, reason: "unreachable" };
   }

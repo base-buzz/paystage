@@ -17,6 +17,8 @@
 
 import { createHash } from "node:crypto";
 
+import { admitDataset, loadAllowlist } from "./licence-allowlist.mjs";
+
 export const SCHEMA_VERSION = 1;
 export const SNAPSHOT_ROW_CAP = 250;
 export const MANIFEST_PATH = "docs/state/socrata-snapshots.json";
@@ -165,17 +167,28 @@ export function metadataApiUrl(dataset) {
   return `https://${dataset.domain}/api/views/${dataset.resourceId}.json`;
 }
 
-/** Normalise the portal's licence metadata. `published:false` is an answer, not a gap to fill. */
-export function normalizeLicence(metadata) {
+/**
+ * Normalise the portal's licence metadata and apply #1265's admission rule.
+ *
+ * `licenseId` is the Socrata field that decides admission; the human-readable `license.name`
+ * and `termsLink` are kept only as display metadata. A dataset is admitted only when that id
+ * is on the written allowlist. `SEE_TERMS_OF_USE` and an absent field are both refused and
+ * reported as "licence not stated"; no terms page is ever read.
+ */
+export function normalizeLicence(metadata, allowlist = loadAllowlist()) {
   const licence = metadata?.license ?? null;
-  if (!licence || (!licence.name && !licence.termsLink)) {
-    return { published: false, name: null, termsLink: null, note: "the portal publishes no licence statement in its dataset metadata" };
-  }
+  const admission = admitDataset(metadata ?? {}, allowlist);
+  const published = Boolean(licence && (licence.name || licence.termsLink));
   return {
-    published: true,
-    name: licence.name ?? null,
-    termsLink: licence.termsLink ?? null,
-    note: null,
+    licenseId: admission.id,
+    admitted: admission.admitted,
+    report: admission.report,
+    reason: admission.reason,
+    source: admission.source,
+    published,
+    name: licence?.name ?? null,
+    termsLink: licence?.termsLink ?? null,
+    note: admission.admitted ? null : admission.reason,
   };
 }
 
@@ -384,7 +397,10 @@ export function projectManifest(manifest) {
         domain: dataset.domain,
         resourceId: dataset.resourceId,
         keyField: dataset.keyField,
-        licence: dataset.licence?.published ? dataset.licence.name ?? "published (unnamed)" : "none published",
+        licence:
+          dataset.licence?.admitted === false
+            ? dataset.licence?.report ?? "licence not stated"
+            : dataset.licence?.name ?? dataset.licence?.licenseId ?? (dataset.licence?.published ? "published (unnamed)" : "licence not stated"),
         licenceTerms: dataset.licence?.termsLink ?? null,
         sourceRowCount: dataset.sourceRowCount ?? null,
         captures: snapshots.length,
@@ -402,7 +418,7 @@ export function projectManifest(manifest) {
  * The manifest guard's rules. Returns a list of problems; empty means valid. Offline and pure so a
  * negative case can be exercised in the test without touching the committed files.
  */
-export function validateManifest(manifest, { files = new Map(), projection = null } = {}) {
+export function validateManifest(manifest, { files = new Map(), projection = null, allowlist = loadAllowlist() } = {}) {
   const problems = [];
   if (!manifest || typeof manifest !== "object") return ["manifest is not an object"];
   if (manifest.schemaVersion !== SCHEMA_VERSION) problems.push(`schemaVersion must be ${SCHEMA_VERSION}`);
@@ -420,7 +436,21 @@ export function validateManifest(manifest, { files = new Map(), projection = nul
     if (!isResourceId(dataset.resourceId)) problems.push(`${label}: resourceId is not a Socrata 4x4 id`);
     if (!dataset.domain) problems.push(`${label}: domain is missing`);
     if (!dataset.keyField) problems.push(`${label}: keyField is missing`);
-    if (!dataset.licence || typeof dataset.licence.published !== "boolean") problems.push(`${label}: licence must record whether the portal published one`);
+    if (!dataset.licence || typeof dataset.licence !== "object") problems.push(`${label}: licence is missing`);
+    else {
+      /* #1265: the corpus admits a dataset only when its licenseId is on the written allowlist. */
+      if (dataset.licence.licenseId === undefined || dataset.licence.licenseId === null || dataset.licence.licenseId === "") {
+        problems.push(`${label}: licence not stated — licenseId is absent`);
+      } else {
+        const admission = admitDataset({ licenseId: dataset.licence.licenseId }, allowlist);
+        if (!admission.admitted) problems.push(`${label}: ${admission.report} — ${admission.reason} (licenseId ${dataset.licence.licenseId})`);
+      }
+      if (dataset.licence.admitted === false) problems.push(`${label}: licence.admitted is false for a dataset in the manifest`);
+      if (typeof dataset.licence.report === "string" && dataset.licence.report.length > 0) {
+        problems.push(`${label}: an admitted licence must not carry the refusal report ${JSON.stringify(dataset.licence.report)}`);
+      }
+      if (typeof dataset.licence.published !== "boolean") problems.push(`${label}: licence must record whether the portal published one`);
+    }
     if (!Number.isInteger(dataset.sourceRowCount) || dataset.sourceRowCount < 0) problems.push(`${label}: sourceRowCount must be the portal's own count`);
     if (!Array.isArray(dataset.snapshots) || dataset.snapshots.length === 0) {
       problems.push(`${label}: no snapshot captured`);
@@ -501,7 +531,7 @@ export function buildManifest({ datasets, refused = [], generatedAt = new Date()
     generatedAt,
     cap,
     refused,
-    note: "Dated, hashed captures of public Socrata datasets. The diff is a change record between two captures, not a claim about the source's accuracy. A first capture is a baseline with an empty diff; no second snapshot is seeded.",
+    note: "Dated, hashed captures of public Socrata datasets. A dataset is admitted only when its licenseId is on docs/state/licence-allowlist.json; SEE_TERMS_OF_USE and an absent field are refused as 'licence not stated'. The diff is a change record between two captures, not a claim about the source's accuracy. A first capture is a baseline with an empty diff; no second snapshot is seeded.",
     datasets,
   };
   manifest.historyWindow = historyWindow(manifest);

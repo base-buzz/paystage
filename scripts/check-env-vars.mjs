@@ -25,6 +25,14 @@ const INTERNAL = new Set([
   "CI", // set by the runner
   "GITHUB_ACTIONS", // set by the runner
   /**
+   * #1113 first-external-call alert: `GITHUB_REPOSITORY` and `GITHUB_API_URL` are supplied by the Actions
+   * runner to open and search the one issue per package; the test overrides `GITHUB_API_URL` to point at a
+   * local server. They are not deployment configuration a reader can set. (`GITHUB_TOKEN` and
+   * `ADMIN_FIXTURES` are documented in SECURITY.md, so they stay in the checked set.)
+   */
+  "GITHUB_REPOSITORY",
+  "GITHUB_API_URL",
+  /**
    * #498 test/ops overrides: these point the census checker at a fixture or a different copy of a source file. They are
    * not production configuration — nothing in the deployed app reads them — and the test that spawns the checker is the
    * only caller that needs them, so documenting them as settings would claim a knob no reader can use.
@@ -52,6 +60,12 @@ const INTERNAL = new Set([
    */
   "HOSTED_ENDPOINTS_FILE",
   /**
+   * #1243 takedown-register test/ops override: points the takedown reads at a JSON file instead of Supabase, so the
+   * route test can prove one endpoint answers 451 while another still answers 402. Like HOSTED_ENDPOINTS_FILE it is a
+   * local seam only; the deployed app never sets it and a reader cannot supply it to a production process.
+   */
+  "MINT_TAKEDOWNS_FILE",
+  /**
    * #1296 external-endpoint registry test/ops override: renders `/operators` with example registered (BYO) rows
    * without a database. Read-only and never set by the deployed app; a reader cannot supply it to production.
    */
@@ -67,10 +81,42 @@ const INTERNAL = new Set([
   "FAKE_NPM_VERSION",
   "FAKE_TARBALL",
   /**
+   * #1183 private-manifest guard test override: points `check-private-published.mjs` at a temporary
+   * packages/ fixture so the test can serve a fake npm registry without touching the real tree. It is
+   * read only by that check and its test; the deployed app never sets it and a reader cannot supply it.
+   */
+  "PAYSTAGE_ROOT",
+  /**
    * Developer-program screenshot/test fixture: renders the apps screen with example member and app rows so a
    * local build can be looked at without a sign-in. The deployed app never sets it; a reader cannot supply it.
    */
   "DEVELOPER_FIXTURES",
+  /**
+   * #1293 MCP x402 superset generator/guard overrides: point the builder and its check at the ops artefacts, a
+   * fixture directory or a narrower sweep. Read only by `scripts/gen-mcp-x402-superset.mjs` and
+   * `scripts/check-mcp-x402-superset.mjs`; nothing deployed reads them and a reader cannot set them.
+   */
+  "MCP_SUPERSET_ATLAS",
+  "MCP_SUPERSET_LISTINGS",
+  "MCP_SUPERSET_CANDIDATES",
+  "MCP_SUPERSET_CONCURRENCY",
+  "MCP_SUPERSET_TIMEOUT_MANIFEST",
+  "MCP_SUPERSET_TIMEOUT_MCP",
+  "MCP_SUPERSET_DIR",
+  /**
+   * #1172 marketplace directory test/ops override: points `/market` and `/market.json` at committed sample listings
+   * for local rendering and vision screenshots. The deployed app never sets it; a reader cannot supply it and the
+   * page prints its own fixture-mode notice when it is on.
+   */
+  "MARKETPLACE_FIXTURES",
+  /**
+   * #1198 facilitator-costs generator test/ops overrides: PAYSTAGE_FACILITATOR_FIXTURES points the generator at
+   * committed fixture inputs instead of the live fetch; PAYSTAGE_FACILITATOR_OUT redirects its output record.
+   * Both are read only by scripts/gen-facilitator-costs.mjs; the deployed app never sets them and a reader cannot
+   * supply them to a production process.
+   */
+  "PAYSTAGE_FACILITATOR_FIXTURES",
+  "PAYSTAGE_FACILITATOR_OUT",
 ]);
 
 function walk(dir, out = []) {

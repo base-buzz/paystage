@@ -37,11 +37,13 @@ function appWith(overrides: {
   store?: PassRegistrationStore | undefined;
   secret?: string | undefined;
   artifacts?: PassArtifactSource;
+  now?: () => Date;
 } = {}) {
   return createPassWebServiceRoutes({
     store: "store" in overrides ? overrides.store : createMemoryPassRegistrationStore(),
     secret: "secret" in overrides ? overrides.secret : SECRET,
     ...(overrides.artifacts === undefined ? {} : { artifacts: overrides.artifacts }),
+    ...(overrides.now === undefined ? {} : { now: overrides.now }),
   });
 }
 
