@@ -406,6 +406,17 @@ export function recordEvent(
     "mandate_serial",
   ]);
 
+  const post = (payload: Record<string, unknown>) =>
+    fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(payload),
+    });
 
   const p: Promise<unknown> = (async () => {
     try {
