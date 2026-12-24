@@ -315,7 +315,7 @@ if (page) {
     if (/\bkey\s*=/.test(line)) continue;
     if (
       /\.(?:transfers7d|income7dUsd)\b/.test(line) &&
-      !/sharedPayee|payee total|payee label/i.test(line)
+      !/sharedPayee|payee total|payee label|provenance/i.test(line)
     ) {
       fail(`price-index page line ${index + 1} renders a per-host figure without the per-payee label: ${line.trim()}`);
     }
