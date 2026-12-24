@@ -83,11 +83,16 @@ export function formatSolanaUsd(value: number, digits = 2): string {
   return `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
+/** Keep an ISO timestamp on one line in narrow layouts without changing what it reads. */
+export function formatSolanaIso(iso: string): string {
+  return iso.replace(/-/g, "\u2011");
+}
+
 /** The headline 7-day figure for the shared Solana wallet. */
 export function solanaLegHeadlineSentence(record: SolanaLegRecord = SOLANA_LEG): string {
   const w = record.wallet;
   const d = record.sevenDay;
-  return `${w.short} took ${formatSolanaUsd(d.usdc)} in ${formatSolanaCount(d.transfers)} transfers from ${formatSolanaCount(d.senders)} senders over ${d.windowLabel} (${record.source.window.fromIso} to ${record.source.window.toIso}).`;
+  return `${w.short} took ${formatSolanaUsd(d.usdc)} in ${formatSolanaCount(d.transfers)} transfers from ${formatSolanaCount(d.senders)} senders over ${d.windowLabel} (${formatSolanaIso(record.source.window.fromIso)} to ${formatSolanaIso(record.source.window.toIso)}).`;
 }
 
 /** The complete market claim: Solana named beside the shared-set and EVM three-chain comparison. */
@@ -95,7 +100,7 @@ export function solanaLegMarketClaim(record: SolanaLegRecord = SOLANA_LEG): stri
   const w = record.wallet;
   const d = record.sevenDay;
   const c = record.comparison;
-  return `Solana shared wallet ${w.short} (${w.address}) took ${formatSolanaUsd(d.usdc)} in ${formatSolanaCount(d.transfers)} transfers from ${formatSolanaCount(d.senders)} senders over ${d.windowLabel} — ${c.solanaShareOfSharedSetPct.toFixed(1)}% of the shared set (${formatSolanaUsd(c.sharedSetTotalUsd)}) and ${c.solanaVsEvmRatio.toFixed(2)}× the quoted EVM 3-chain total (${formatSolanaUsd(c.evmThreeChainTotalUsd)}); an EVM-only claim omits this wallet.`;
+  return `Solana shared wallet ${w.short} took ${formatSolanaUsd(d.usdc)} in ${formatSolanaCount(d.transfers)} transfers from ${formatSolanaCount(d.senders)} senders over ${d.windowLabel} — ${c.solanaShareOfSharedSetPct.toFixed(1)}% of the shared set (${formatSolanaUsd(c.sharedSetTotalUsd)}) and ${c.solanaVsEvmRatio.toFixed(2)}× the quoted EVM 3-chain total (${formatSolanaUsd(c.evmThreeChainTotalUsd)}); an EVM-only claim omits this wallet.`;
 }
 
 /** The bounded read is a lower bound, not the amount. */
