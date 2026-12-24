@@ -9,7 +9,7 @@
 export const SOURCE_PATH = "apps/console/src/lib/mocks-stories.json";
 export const INDEX_PATH = "apps/console/public/mocks/index.json";
 export const PUBLIC_MOCKS = "apps/console/public/mocks";
-export const APP_MOCKS = "apps/console/src/app/mocks";
+export const APP_MOCKS = "apps/console/src/app/(admin)/mocks";
 
 export const STORY_STATUSES = ["drawn", "live", "not built"];
 export const FRAME_STATUSES = ["drawn", "live", "not built"];

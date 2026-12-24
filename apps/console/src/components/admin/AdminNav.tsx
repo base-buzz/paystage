@@ -35,6 +35,19 @@ const GROUPS: readonly NavGroup[] = [
       { href: "/ops", label: "Ops", hint: "flight deck, volume, load wallets" },
     ],
   },
+  /**
+   * #1068: the three instruments that used to be unlisted on `paystage.xyz`. Their URLs are unchanged; they live under
+   * the admin shell now, so this group is how an operator finds them without remembering a path.
+   */
+  {
+    id: "instruments",
+    label: "Instruments",
+    items: [
+      { href: "/backlog", label: "Backlog", hint: "the queue this work comes from" },
+      { href: "/manifest", label: "Manifest", hint: "the seed manifest" },
+      { href: "/mocks", label: "Mocks", hint: "the product walk-through" },
+    ],
+  },
   {
     id: "market",
     label: "Market",

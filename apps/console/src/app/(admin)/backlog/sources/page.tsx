@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import "../../landing.css";
+import "../../../landing.css";
 import { SOURCES } from "@/lib/business-ideas";
 
 /**

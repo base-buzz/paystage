@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isDevSurfacePath } from "@/lib/dev-surface";
+import { GET as llmsTxt } from "@/app/llms.txt/route";
+import { GET as llmsFullTxt } from "@/app/llms-full.txt/route";
+import { isDevSurfacePath, isMovedDevSurfacePath } from "@/lib/dev-surface";
 import { seal, SIWE_SESSION_COOKIE } from "@/lib/siwe/session";
 import { middleware } from "@/middleware";
 
@@ -24,11 +26,19 @@ const OPERATOR = "0x1111111111111111111111111111111111111111";
 const STRANGER = "0x2222222222222222222222222222222222222222";
 const SECRET = "dev-surface-test-signing-secret";
 const HERE = dirname(fileURLToPath(import.meta.url));
+const ADMIN_HOST = "admin.paystage.xyz";
+const MOVED_ROOTS = ["/backlog", "/manifest", "/mocks"] as const;
 
-/** Every path the plan names, including a nested page that does not exist yet. */
-const GATED_PATHS = [
+/**
+ * #1068: the three roots moved to the admin host, including nested pages that do not exist yet. On
+ * `admin.paystage.xyz` they are 401 without a session and 200 with one; on every known public host
+ * they are 404 whether or not a session is presented.
+ */
+const MOVED_PATHS = [
   "/backlog",
   "/backlog/new-row",
+  "/backlog/sources",
+  "/backlog/any-idea",
   "/manifest",
   "/manifest/new-seed",
   "/mocks",
@@ -39,6 +49,11 @@ const GATED_PATHS = [
   "/mocks/5-checks",
   "/mocks/6-fails",
   "/mocks/index.json",
+  "/mocks/7-brand-new",
+] as const;
+
+/** Dev paths still served from the marketing host (#682), including a panel that does not exist yet. */
+const MARKETING_GATED_PATHS = [
   "/lab/accrual",
   "/lab/accrual.json",
   "/lab/accrual/export",
@@ -135,7 +150,7 @@ function routeTree(): string[] {
 
 /** The independent statement of the rule: dev routes are the prefixes, not an enumerated route list. */
 function expectedDev(path: string): boolean {
-  for (const root of ["/backlog", "/manifest", "/mocks"]) {
+  for (const root of MOVED_ROOTS) {
     if (path === root || path.startsWith(`${root}/`)) return true;
   }
   for (const root of ["/lab", "/console"]) {
@@ -143,6 +158,18 @@ function expectedDev(path: string): boolean {
   }
   return ["/api/scenarios", "/api/auth-scan", "/api/prefs"].some(
     (route) => path === route || path.startsWith(`${route}/`),
+  );
+}
+
+/** True when a URL path is under one of the roots that moved to the admin host. */
+function movedPath(path: string): boolean {
+  return MOVED_ROOTS.some((root) => path === root || path.startsWith(`${root}/`));
+}
+
+/** Every occurrence of a moved dev root in a published map, with a path boundary so `/manifests` does not count. */
+function movedRootIn(text: string): string[] {
+  return MOVED_ROOTS.filter((root) =>
+    new RegExp(`(^|[\\s\`("'=])(?:https?:\\/\\/[^\\s\`)"']*)?${root}([/\\s\`)"'?]|$)`, "m").test(text),
   );
 }
 
@@ -171,6 +198,20 @@ describe("the dev-surface path rule", () => {
     }
 
     /**
+     * #1068: the three roots that moved are still in the same predicate, and are *separately*
+     * identifiable so the middleware can answer them on the admin host and 404 them on every
+     * public one. A new page under any of them is covered without a list edit.
+     */
+    const movedRoutes = routes.filter(movedPath);
+    expect(movedRoutes).toEqual(
+      expect.arrayContaining(["/backlog", "/manifest", "/mocks", "/mocks/1-setup"]),
+    );
+    for (const route of movedRoutes) {
+      expect(isMovedDevSurfacePath(route), `${route} moved to admin but is not marked moved`).toBe(true);
+      expect(isDevSurfacePath(route), `${route} moved to admin but is not gated`).toBe(true);
+    }
+
+    /**
      * The `/api` tree has no dev namespace, so every route must be either gated or named public
      * above. A new console data route therefore fails here until someone classifies it; it cannot
      * be added as an un-gated internal by forgetting a list.
@@ -187,15 +228,21 @@ describe("the dev-surface path rule", () => {
     for (const path of PUBLIC_PATHS) expect(isDevSurfacePath(path), path).toBe(false);
   });
 
-  it("inherits the gate for a page that does not exist yet", () => {
-    for (const path of [
-      "/backlog/brand-new",
-      "/manifest/brand-new",
-      "/mocks/7-brand-new",
-      "/lab/brand-new-panel",
-      "/console/brand-new-internal",
-    ]) {
+  it("inherits the private rule for a page that does not exist yet", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    for (const path of ["/backlog/brand-new", "/manifest/brand-new", "/mocks/7-brand-new"]) {
+      expect(isMovedDevSurfacePath(path), path).toBe(true);
       expect(isDevSurfacePath(path), path).toBe(true);
+      // On the admin host it is private before the page exists...
+      expect((await middleware(request(path, undefined, ADMIN_HOST))).status, `${path} admin`).toBe(401);
+      // ...and on the marketing host it does not exist at all.
+      expect((await middleware(request(path, undefined, "paystage.xyz"))).status, `${path} marketing`).toBe(404);
+    }
+    for (const path of ["/lab/brand-new-panel", "/console/brand-new-internal"]) {
+      expect(isDevSurfacePath(path), path).toBe(true);
+      expect((await middleware(request(path))).status, path).toBe(401);
     }
   });
 
@@ -208,7 +255,7 @@ describe("the dev-surface path rule", () => {
 });
 
 describe("the middleware refuses before the page or data route renders", () => {
-  it.each(GATED_PATHS)("refuses an unauthenticated %s", async (path) => {
+  it.each(MARKETING_GATED_PATHS)("refuses an unauthenticated %s on the marketing host", async (path) => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
@@ -222,7 +269,7 @@ describe("the middleware refuses before the page or data route renders", () => {
     expect(body).not.toMatch(/<html|<body/i);
   });
 
-  it.each(GATED_PATHS)("lets an allowlisted session through to %s", async (path) => {
+  it.each(MARKETING_GATED_PATHS)("lets an allowlisted session through to %s on the marketing host", async (path) => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
     const token = await seal(OPERATOR, 3600);
@@ -232,12 +279,70 @@ describe("the middleware refuses before the page or data route renders", () => {
     expect(res.headers.get("x-middleware-next")).toBe("1");
   });
 
+  /**
+   * #1068: the moved roots are private on the admin host before the page renders.
+   */
+  it.each(MOVED_PATHS)("refuses an unauthenticated %s on the admin host", async (path) => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    const res = await middleware(request(path, undefined, ADMIN_HOST));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    const body = await res.text();
+    expect(body).toContain("This page is private.");
+    expect(body).toContain("/signin");
+    expect(body).not.toMatch(/<html|<body/i);
+  });
+
+  it.each(MOVED_PATHS)("lets an allowlisted session through to %s on the admin host", async (path) => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(OPERATOR, 3600);
+
+    const res = await middleware(request(path, token, ADMIN_HOST));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  /**
+   * #1068: on every known public property host the moved path is 404 rather than 401 — a session
+   * does not change that, because the host does not serve the page at all.
+   */
+  it.each(MOVED_PATHS)("answers 404 for %s on the marketing host, signed in or not", async (path) => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(OPERATOR, 3600);
+
+    for (const host of ["paystage.xyz", "www.paystage.xyz"]) {
+      for (const cookie of [undefined, token]) {
+        const res = await middleware(request(path, cookie, host));
+        expect(res.status, `${host}${path} cookie=${cookie ? "yes" : "no"}`).toBe(404);
+        expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+        expect(await res.text()).toBe("");
+      }
+    }
+  });
+
+  it("answers 404 for a moved path on every other known property host", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    for (const host of ["402board.com", "the402pump.fun", "mint402.xyz", "intel402.xyz"]) {
+      for (const path of MOVED_PATHS) {
+        const res = await middleware(request(path, undefined, host));
+        expect(res.status, `${host}${path}`).toBe(404);
+      }
+    }
+  });
+
   it("refuses a signed-in wallet that is not on the allowlist", async () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
     const token = await seal(STRANGER, 3600);
 
-    const res = await middleware(request("/backlog", token));
+    const res = await middleware(request("/backlog", token, ADMIN_HOST));
     expect(res.status).toBe(401);
     expect(await res.text()).toContain("SIFT_OPERATOR_ADDRESSES");
   });
@@ -246,7 +351,7 @@ describe("the middleware refuses before the page or data route renders", () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", "");
 
-    const res = await middleware(request("/manifest"));
+    const res = await middleware(request("/manifest", undefined, ADMIN_HOST));
     expect(res.status).toBe(401);
     expect(await res.text()).toContain("SIFT_OPERATOR_ADDRESSES");
   });
@@ -257,7 +362,7 @@ describe("the middleware refuses before the page or data route renders", () => {
     const token = await seal(OPERATOR, 3600);
     vi.stubEnv("SIWE_SESSION_SECRET", "");
 
-    const res = await middleware(request("/mocks", token));
+    const res = await middleware(request("/mocks", token, ADMIN_HOST));
     expect(res.status).toBe(401);
     expect(await res.text()).toContain("SIWE_SESSION_SECRET");
   });
@@ -271,6 +376,99 @@ describe("the middleware refuses before the page or data route renders", () => {
       expect(res.status, path).toBe(200);
       expect(res.headers.get("x-middleware-next"), path).toBe("1");
     }
+  });
+
+  it("does not mirror the public site on the admin host", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(OPERATOR, 3600);
+
+    for (const path of ["/directory", "/lab", "/console", "/api/metrics", "/m/anything"]) {
+      const res = await middleware(request(path, token, ADMIN_HOST));
+      expect(res.status, path).toBe(404);
+    }
+  });
+
+  /**
+   * #1068: the admin shell's own logo and install icons are public files under `public/`. The host rule 404s
+   * every path it does not list, so without an explicit allow the sidebar's `<img src="/favicon.svg">` is a
+   * broken image on the host the moved pages now live on.
+   */
+  it("serves the admin shell's static files but no other public asset", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+    const token = await seal(OPERATOR, 3600);
+
+    for (const path of ["/favicon.svg", "/icon-512.png", "/apple-touch-icon.png"]) {
+      const res = await middleware(request(path, undefined, ADMIN_HOST));
+      expect(res.status, path).toBe(200);
+    }
+    // A public JSON map is not a shell asset: the admin name still refuses it.
+    expect((await middleware(request("/mocks/index.json", token, ADMIN_HOST))).status).toBe(200);
+    expect((await middleware(request("/settlements-feed.json", token, ADMIN_HOST))).status).toBe(404);
+  });
+});
+
+describe("the published maps name no moved path", () => {
+  it("llms.txt and llms-full.txt do not list a dev root that moved to admin", async () => {
+    for (const [label, route] of [
+      ["llms.txt", llmsTxt],
+      ["llms-full.txt", llmsFullTxt],
+    ] as const) {
+      const body = await route().text();
+      expect(movedRootIn(body), `${label} names ${movedRootIn(body).join(", ")}`).toEqual([]);
+    }
+  });
+
+  it("the live-pages target list does not fetch a dev root that moved to admin", () => {
+    const targets = JSON.parse(
+      readFileSync(join(HERE, "..", "..", "..", "docs", "state", "live-pages.json"), "utf8"),
+    ) as Array<{ url: string }>;
+    for (const target of targets) {
+      const pathname = new URL(target.url).pathname;
+      expect(movedPath(pathname), `${target.url} still targets a moved dev root`).toBe(false);
+    }
+  });
+
+  /**
+   * A public page that links `/backlog` is a dead link on `paystage.xyz` now that the page moved. The moved
+   * pages themselves may link within their own prefix; every other page must use the admin host (or nothing).
+   */
+  it("no public page links a relative moved dev root", () => {
+    const app = join(HERE, "..", "src", "app");
+    const offenders: string[] = [];
+
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+          continue;
+        }
+        if (entry.name !== "page.tsx") continue;
+        // Route groups are not URL segments: `(admin)/backlog/page.tsx` is `/backlog`, which is a moved page.
+        const route = full
+          .slice(app.length)
+          .replaceAll("\\", "/")
+          .split("/")
+          .filter((segment) => !/^\(.+\)$/.test(segment))
+          .join("/");
+        if (MOVED_ROOTS.some((root) => route === `${root}/page.tsx` || route.startsWith(`${root}/`))) continue;
+        const source = readFileSync(full, "utf8");
+        for (const root of MOVED_ROOTS) {
+          if (
+            source.includes(`href="${root}`) ||
+            source.includes(`href={\`${root}`) ||
+            source.includes(`https://paystage.xyz${root}`) ||
+            source.includes(`https://www.paystage.xyz${root}`)
+          ) {
+            offenders.push(`${route} -> ${root}`);
+          }
+        }
+      }
+    };
+    walk(app);
+    expect(offenders).toEqual([]);
   });
 });
 

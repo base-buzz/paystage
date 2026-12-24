@@ -2,13 +2,13 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import SetupStoryPage from "@/app/mocks/1-setup/page";
-import WorksStoryPage from "@/app/mocks/2-works/page";
-import AdjustStoryPage from "@/app/mocks/3-adjust/page";
-import StopsStoryPage from "@/app/mocks/4-stops/page";
-import ChecksStoryPage from "@/app/mocks/5-checks/page";
-import FailsStoryPage from "@/app/mocks/6-fails/page";
-import MocksIndexPage from "@/app/mocks/page";
+import SetupStoryPage from "@/app/(admin)/mocks/1-setup/page";
+import WorksStoryPage from "@/app/(admin)/mocks/2-works/page";
+import AdjustStoryPage from "@/app/(admin)/mocks/3-adjust/page";
+import StopsStoryPage from "@/app/(admin)/mocks/4-stops/page";
+import ChecksStoryPage from "@/app/(admin)/mocks/5-checks/page";
+import FailsStoryPage from "@/app/(admin)/mocks/6-fails/page";
+import MocksIndexPage from "@/app/(admin)/mocks/page";
 import { STORIES, storyHref, type MockStatus } from "@/lib/mocks";
 
 /**

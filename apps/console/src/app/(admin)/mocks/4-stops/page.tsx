@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
-import "../../landing.css";
+import "../../../landing.css";
 import "../mocks.css";
 
 import { MocksStoryPage } from "@/components/mocks/MocksStoryPage";
 import { storyFor } from "@/lib/mocks";
 
-const story = storyFor(5);
+const story = storyFor(4);
 
 export const metadata: Metadata = {
   title: `${story.n} · ${story.title}`,
@@ -14,6 +14,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default function ChecksStoryPage() {
+export default function StopsStoryPage() {
   return <MocksStoryPage story={story} />;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import "../landing.css";
+import "../../landing.css";
 import { ManifestTable, type ManifestRow } from "@/components/manifest-table";
 import { seedsQuery, type Seed } from "@/lib/seeds";
 import { selectRowsStrict } from "@/lib/supabase";
@@ -11,11 +11,12 @@ import { selectRowsStrict } from "@/lib/supabase";
  * **Not a JSON import.** The plan's rule is that a page rendering rows from a table reads the table, so
  * adding a seed through `POST /api/seeds` needs no deploy: the next request shows it.
  *
- * **Private by intent, no auth here.** `docs/plan/manifest-loop.md` puts the page behind the dev-page gate
- * (`/manifest*` via Cloudflare Access, or the middleware fallback) and says the *data* may be published
- * separately. This page deliberately does not add its own gate — one gate on every dev page is the plan,
- * and a second mechanism would leave a page that is private only where someone remembered. **The GET at
- * `/api/seeds` is the publishable half and may be opened deliberately when the list is worth showing.**
+ * **Private by intent, no auth here.** The page moved to `admin.paystage.xyz` in #1068 and is served behind
+ * the existing SIWE session and allowlist; `paystage.xyz` answers 404 for `/manifest*` rather than 401, so the
+ * marketing host does not announce it. This page deliberately does not add its own gate — one gate on every
+ * dev page is the plan, and a second mechanism would leave a page that is private only where someone
+ * remembered. **The GET at `/api/seeds` is the publishable half and may be opened deliberately when the list
+ * is worth showing.**
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -47,8 +48,9 @@ export default async function ManifestPage() {
         </p>
         <p className="lp-note">
           Read-only here. New seeds go in through <code>POST /api/seeds</code> with <code>x-manifest-key</code>, so an idea can be
-          captured from a phone without a checkout. <strong>This page is private by intent</strong> — it is one of the dev pages the
-          plan gates; the endpoint beneath it is the half that may be published later.
+          captured from a phone without a checkout. <strong>This page is private by intent</strong> — it is served on{" "}
+          <code>admin.paystage.xyz</code> behind the operator session, and <code>paystage.xyz/manifest</code> answers 404; the
+          endpoint beneath it is the half that may be published later.
         </p>
       </div>
 

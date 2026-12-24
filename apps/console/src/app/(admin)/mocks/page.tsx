@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import "../landing.css";
+import "../../landing.css";
 import "./mocks.css";
 
 import { StatusChip } from "@/components/mocks/StatusChip";
@@ -15,7 +15,8 @@ import { STORIES, storyHref, thumbnailFor } from "@/lib/mocks";
  * The old single scroll could not say either without a paragraph of apology.
  *
  * The machine-readable version is `/mocks/index.json`, generated from the same `mocks-stories.json` these cards render.
- * Unlisted: `robots` says noindex, and nothing in the nav links here. The URL is the invitation, same as `/backlog`.
+ * Operator-only on `admin.paystage.xyz` since #1068, behind the existing SIWE session and allowlist; the marketing
+ * host answers 404 for `/mocks*` rather than 401, so the URL is no longer discoverable from `paystage.xyz`.
  */
 export const metadata: Metadata = {
   title: "Mocks",

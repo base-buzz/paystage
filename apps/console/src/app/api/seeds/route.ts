@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 /**
  * `GET /api/seeds` — the manifest for the datatable. Public and cacheable, per `docs/plan/manifest-loop.md`.
  *
- * **Public on purpose.** The `/manifest` *page* is private by intent until the dev-page gate lands, but the
+ * **Public on purpose.** The `/manifest` *page* is private and lives on `admin.paystage.xyz` (#1068), but the
  * plan says the data "may be published later" and the endpoint can be opened deliberately when the list is
  * worth showing. This handler is that endpoint: it is read-only, it answers over the same table the page
  * renders, and it carries a short shared cache rather than `no-store`.
@@ -135,7 +135,13 @@ export async function POST(request: Request): Promise<Response> {
 
     if (result.ok) {
       return NextResponse.json(
-        { ok: true, id: result.row.id, seed: result.row, url: `/manifest#${encodeURIComponent(result.row.id)}` },
+        {
+          ok: true,
+          id: result.row.id,
+          seed: result.row,
+          /** #1068: the manifest page moved to the admin host; a relative URL here would 404 on the marketing host. */
+          url: `https://admin.paystage.xyz/manifest#${encodeURIComponent(result.row.id)}`,
+        },
         { status: 201 },
       );
     }
