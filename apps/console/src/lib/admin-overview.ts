@@ -871,14 +871,14 @@ async function readLoop(now: number): Promise<ReadState<LoopTelemetry>> {
       const hour = typeof row.hour === "string" ? row.hour : null;
       const closed = asCount(row.closed_total);
       const jam = asCount(row.jam);
-      const queue = typeof row.queue_waiting === "number" ? row.queue_waiting : Number(row.queue_waiting);
+      const queue = asCount(row.queue_waiting);
       if (!hour || closed === null) continue;
       hours.push({
         hour,
         closed_total: closed,
         jam: jam ?? 0,
         // Absent is null, never 0: a queue depth the API did not report is not an empty queue.
-        queue_waiting: Number.isFinite(queue) ? Math.max(0, queue) : null,
+        queue_waiting: queue === null ? null : Math.max(0, queue),
       });
     }
 

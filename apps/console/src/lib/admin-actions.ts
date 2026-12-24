@@ -2,6 +2,7 @@ import "server-only";
 
 import type { OverviewWindow } from "@/lib/admin-overview";
 import { selectRowsStrict } from "@/lib/supabase";
+import { asCount } from "@/lib/numeric";
 
 /**
  * The dashboard's Tier-3 actionable table (plan §3), from `backlog_rows`.
@@ -56,8 +57,10 @@ export async function readOpenBacklogRows(): Promise<BacklogRead> {
     );
     if (!result.ok) return { ok: false, reason: result.reason };
     for (const row of result.rows) {
+      const id = asCount(row.id);
+      if (id === null) continue;
       rows.push({
-        id: Number(row.id),
+        id,
         title: typeof row.title === "string" ? row.title : "",
         gate: typeof row.gate === "string" ? row.gate : null,
         claimed_by: typeof row.claimed_by === "string" ? row.claimed_by : null,
