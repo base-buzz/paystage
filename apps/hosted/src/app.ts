@@ -1,9 +1,22 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { healthRoutes } from "./routes/health.js";
-import { createEvaluateRoutes } from "./routes/evaluate.js";
-import { createIntel402Routes, intel402FreeMiddleware, intel402ReceiptMiddleware } from "./routes/intel402.js";
+import { createEvaluateRoutes, evaluatePrevalidationMiddleware } from "./routes/evaluate.js";
+import {
+  createIntel402Routes,
+  intel402FreeMiddleware,
+  intel402ReceiptMiddleware,
+  INTEL402_PRICES,
+  intel402SellerPrevalidationMiddleware,
+} from "./routes/intel402.js";
+import {
+  intel402PassMiddleware,
+  supabasePassSource,
+  type PassAuthorisation,
+  type PassSource,
+} from "./pass-authorisation.js";
 import { publicStatusRoutes } from "./routes/public-status.js";
+import { denyListRoutes } from "./routes/deny-list.js";
 import { receiptKeyRoutes } from "./routes/receipt-key.js";
 import { PROBLEMS } from "./problem.js";
 import { publicChainRoutes } from "./routes/public-chain.js";
@@ -28,6 +41,7 @@ import {
 import { createMandateRevokeRoutes, type MandateRevokeOptions } from "./routes/mandate-revoke.js";
 import { publishedReceiptJwks } from "./routes/receipt-key.js";
 import { supabaseMandateStore, type MandateStore } from "./mandate-store.js";
+import { supabaseVouchguardPassSource, type VouchguardPassSource } from "./vouchguard-pass-store.js";
 import { BUNDLE_STORE_VAR, supabaseBundleStore, type BundleStore } from "./bundle-store.js";
 import {
   supabasePayeeObservationStore,
@@ -37,6 +51,13 @@ import { clientFromHeaders, provenanceFromHeaders, provenanceKeyFrom, recordEven
 import { payerFromPaymentHeader } from "./paid-quota.js";
 import { channelMiddleware } from "./channel.js";
 import { consumeFreeTierCall, freeTierMiddleware, NZ_ENTITY_FREE_DAILY_LIMIT, secondsUntilFreeTierReset } from "./free-tier.js";
+import {
+  API_KEY_ACCOUNT_VAR,
+  apiKeyMiddleware,
+  supabaseApiKeyStore,
+  type ApiKeyAccount,
+  type ApiKeyStore,
+} from "./api-keys.js";
 import { paidQuotaMiddleware, paidQuotaState } from "./paid-quota.js";
 import { settlementCaptureMiddleware } from "./settlement.js";
 import { curatedOverCapBody, mcpHandler } from "./mcp.js";
@@ -48,6 +69,7 @@ import {
   type FacilitatorClient,
   type X402Config,
 } from "./x402.js";
+import type { ChannelStorage } from "@x402/evm/batch-settlement/server";
 import { legacyPaymentHeaderMiddleware } from "./legacy-headers.js";
 import {
   paymentReplayMiddleware,
@@ -78,7 +100,13 @@ import {
   type GleifVariables,
 } from "./routes/gleif.js";
 import { createPassWebServiceRoutes, type PassArtifactSource } from "./routes/pass-web-service.js";
+import { createIntel402AskRoutes } from "./routes/intel402-ask.js";
 import { supabasePassRegistrationStore, type PassRegistrationStore } from "./pass-registration-store.js";
+import { createPassCreateRoutes } from "./routes/pass-create.js";
+import { supabaseIssuerKeyStore, type IssuerKeyStore } from "./pass-issuers.js";
+import { supabasePassArtifactStore, type PassArtifactStore } from "./pass-artifact-store.js";
+import { base64ToPassBytes, createDefaultPassSigner, type PassSigner } from "./pass-signer.js";
+import { createHttpPassMailer, type PassMailer } from "./pass-mailer.js";
 
 export interface AppEnv {
   PAYSTAGE_PAYTO: string;
@@ -89,12 +117,24 @@ export interface AppEnv {
   FACILITATOR_MODE?: string;
   /** Gas-wallet private key for `FACILITATOR_MODE=self`. Worker secret; never logged. */
   FACILITATOR_GAS_PRIVATE_KEY?: string;
+  /** Optional RPC endpoint for the self-facilitator signer; defaults to Worker-reachable public Base RPCs. */
+  BASE_RPC_URL?: string;
   PAID_QUOTA_ENABLED?: string;
   PAID_QUOTA_DAILY_LIMIT?: string;
+  /** `false` disables the batch-settlement accept; default on. */
+  PAYSTAGE_BATCH_SETTLEMENT?: string;
+  /** Receiver-authorizer address embedded in batch-settlement channel configs; defaults to PAYSTAGE_PAYTO. */
+  PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER?: string;
   CDP_API_KEY_ID?: string;
   CDP_API_KEY_SECRET?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  /**
+   * #1079: the VouchGuard project's read-only pass state. Optional; when unset the evaluator skips the
+   * pass-revocation check rather than inventing a state. A service-role key is server-side only.
+   */
+  VOUCHGUARD_SUPABASE_URL?: string;
+  VOUCHGUARD_SUPABASE_SERVICE_ROLE_KEY?: string;
   /** PKCS#8 base64 ECDSA P-256 key. Unset = receipts are emitted unsigned. */
   RECEIPT_SIGNING_KEY_PKCS8?: string;
   /** Key id the active signing key stamps. Rotation is additive; see `receipt-key.ts`. */
@@ -117,6 +157,14 @@ export interface AppEnv {
   MANDATE_TENANT_ID?: string;
   /** #719: HMAC key for the per-pass Wallet web-service token. Unset = the pass web service answers 503. */
   PASS_AUTH_SECRET?: string;
+  /** #1069: the Pass Type ID certificate and password, base64 and plain text. */
+  APPLE_PASS_CERT_B64?: string;
+  APPLE_PASS_CERT_PASSWORD?: string;
+  /** #1069: the URL Wallet calls and the mail relay that delivers a minted pass. */
+  PASS_WEB_SERVICE_URL?: string;
+  PASS_MAIL_URL?: string;
+  PASS_MAIL_TOKEN?: string;
+  PASS_HOLDER_SALT?: string;
   /** Free tier for callers with no payment and no account. Default on. */
   FREE_TIER_ENABLED?: string;
   /** `1`/`true` makes the intel402 routes free and metered (#intel402-free); default off. */
@@ -147,6 +195,8 @@ type Variables = NzEntityVariables &
     bundleStore: BundleStore | undefined;
     /** Listing channel for this request (#326); null is unknown, never "direct". */
     channel: string | null;
+    /** Set by the pass layer (#667) when a VouchGuard pass authorises an intel402 call. */
+    intel402Pass: PassAuthorisation | undefined;
   };
 
 export interface CreateAppOptions {
@@ -172,6 +222,11 @@ export interface CreateAppOptions {
    * route uses; a test that injects a memory store gets both halves pointed at it.
    */
   mandateStore?: MandateStore;
+  /**
+   * Test/deployment seam for the VouchGuard pass state the evaluator consults (#1079). Defaults to a
+   * Supabase read when the VouchGuard bindings are set; with none the check is skipped.
+   */
+  vouchguardPassSource?: VouchguardPassSource;
   /**
    * Test seam for the mint route's owner, tenant and verification key set. Defaults to
    * `MANDATE_MINT_TOKEN`, `MANDATE_TENANT_ID` and the published receipt key set derived from
@@ -208,6 +263,15 @@ export interface CreateAppOptions {
   passAuthSecret?: string;
   passArtifacts?: PassArtifactSource;
   /**
+   * #1069 test/deployment seams for pass creation. The stores default to Supabase; the signer to the
+   * `APPLE_PASS_CERT_*` secrets; the mailer to the ops relay named by `PASS_MAIL_URL`. `null` forces
+   * the "not configured" 503 a deployment with no certificate or relay must answer.
+   */
+  passIssuerStore?: IssuerKeyStore;
+  passArtifactStore?: PassArtifactStore;
+  passSigner?: PassSigner | null;
+  passMailer?: PassMailer | null;
+  /**
    * Test seam for the GLEIF name resolver. Tests pass a fixture fetch (and clock) so the suite
    * never calls api.gleif.org; production uses the platform fetch.
    */
@@ -223,6 +287,20 @@ export interface CreateAppOptions {
    * store; a durable shared store is the follow-up, and this is the swap point.
    */
   paymentReplayStore?: PaymentReplayStore;
+  /**
+   * Test/deployment seam for the VouchGuard pass store (#667). `undefined` reads
+   * Supabase from the same bindings the other hosted stores use; `null` means
+   * "no store", and every pass call is refused by name rather than treated as valid.
+   */
+  passSource?: PassSource | null;
+  /** Test/deployment seam for the batch-settlement channel store. Defaults to per-app in-memory. */
+  channelStorage?: ChannelStorage;
+  /**
+   * Test/deployment seam for API-key accounts (#1631). `undefined` reads the same Supabase
+   * bindings the other hosted stores use; `null` means no key store, so any `Bearer psk_…`
+   * request answers 503 instead of being treated as anonymous.
+   */
+  apiKeyStore?: ApiKeyStore | null;
 }
 
 function nonEmpty(v: string | undefined): v is string {
@@ -234,6 +312,7 @@ function nonEmpty(v: string | undefined): v is string {
 const CORS_ALLOW_HEADERS = [
   "Content-Type",
   "Accept",
+  "Authorization",
   "Payment-Signature",
   "PAYMENT-SIGNATURE",
   "payment-signature",
@@ -245,11 +324,16 @@ const CORS_ALLOW_HEADERS = [
   "x-paystage-request-id",
   "X-Paystage-Source",
   "x-paystage-source",
+  "X-Paystage-Key-Prefix",
+  "x-paystage-key-prefix",
   // #430: a browser-based caller must be able to send its signed provenance without a failed preflight.
   "X-Paystage-Provenance",
   "x-paystage-provenance",
   "X-Paystage-Provenance-Sig",
   "x-paystage-provenance-sig",
+  // #667: a browser-based agent can send a VouchGuard pass on the data routes.
+  "X-VouchGuard-Pass",
+  "x-vouchguard-pass",
 ];
 
 const CORS_EXPOSE_HEADERS = [
@@ -281,6 +365,11 @@ export function toolFromPath(path: string): string | null {
     // it out of telemetry would make the one endpoint the thesis is built on invisible.
     case "/v1/nz/entity":
       return "nz_entity";
+    // #1162: a drip is a real call by a real client, and its `x-paystage-client` header is the attribution
+    // the faucet asks for. Before this the path was skipped by telemetry, so the header the MCP tool already
+    // sends was dropped on arrival.
+    case "/faucet":
+      return "request_testnet_funds";
     // #806: a sanctioned-name screen is a product call; leaving it out would make the one surface a
     // compliance buyer uses invisible in the funnel.
     case "/v1/screen":
@@ -344,6 +433,32 @@ export function facilitatorMode(env: AppEnv): "self" | "cdp" {
   return env.FACILITATOR_MODE === "self" ? "self" : "cdp";
 }
 
+/**
+ * A stable, unpredictable HMAC key for MPP challenge IDs (#1617).
+ *
+ * MPP binds each credential to the challenge the server issued, so the key must be identical
+ * across isolates and requests. A dedicated MPP secret is not configured yet, so derive it from
+ * a secret the deployment already has (receipt signing key on mainnet). With no secret at all
+ * — local tests — fall back to a random per-app key.
+ */
+function mppSecretKeyFor(env: AppEnv): string {
+  const stable = [
+    env.RECEIPT_SIGNING_KEY_PKCS8,
+    env.CDP_API_KEY_SECRET,
+    env.FACILITATOR_GAS_PRIVATE_KEY,
+    env.PASS_AUTH_SECRET,
+    env.SUPABASE_SERVICE_ROLE_KEY,
+  ].find((value): value is string => typeof value === "string" && value.length > 0);
+  if (stable !== undefined) {
+    let key = `paystage:mpp:v1:${stable}`;
+    while (new TextEncoder().encode(key).byteLength < 32) key += key;
+    return key;
+  }
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Variables: Variables }> {
   const mode = facilitatorMode(env);
   const facilitatorAuth: FacilitatorAuth | undefined =
@@ -359,6 +474,13 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // Only used when no CDP credentials are present (testnet).
     facilitatorUrl: env.FACILITATOR_URL ?? "https://x402.org/facilitator",
     facilitatorAuth,
+    /** Accept batch-settlement alongside exact by default; PAYSTAGE_BATCH_SETTLEMENT=false opts out. */
+    batchSettlement: env.PAYSTAGE_BATCH_SETTLEMENT !== "false",
+    ...(env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER
+      ? { channelReceiverAuthorizer: env.PAYSTAGE_CHANNEL_RECEIVER_AUTHORIZER }
+      : {}),
+    ...(opts.channelStorage ? { channelStorage: opts.channelStorage } : {}),
+    mppSecretKey: mppSecretKeyFor(env),
   };
 
   /**
@@ -373,7 +495,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     const signer =
       opts.facilitatorSigner ??
       (nonEmpty(env.FACILITATOR_GAS_PRIVATE_KEY)
-        ? signerFromPrivateKey(env.FACILITATOR_GAS_PRIVATE_KEY, cfg.network)
+        ? signerFromPrivateKey(env.FACILITATOR_GAS_PRIVATE_KEY, cfg.network, env.BASE_RPC_URL)
         : null);
     if (signer) {
       selfFacilitator = createSelfFacilitator({
@@ -459,6 +581,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // injected memory store in a test is read back by the same route the production store is.
   const mandateStore = opts.mandateStore ?? supabaseMandateStore(env);
   const mandateSource = opts.mandateSource ?? mandateStore;
+  // #1079: the pass-revocation read is its own seam; the hosted project is not necessarily the VouchGuard one.
+  const vouchguardPassSource = opts.vouchguardPassSource ?? supabaseVouchguardPassSource(env);
   // The roll-up (#471) reads the same table but a different column set; it gets its own seam so a test
   // can exercise subtree aggregation without a database.
   const rollupStore = opts.rollupStore ?? supabaseRollupStore(env);
@@ -482,6 +606,13 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
       ? { timeoutMs: Number(env.GLEIF_TIMEOUT_MS) }
       : {}),
   });
+  // #667: the pass store is the authorisation layer above the x402 rail. `undefined`
+  // means "read the same Supabase project the pass dashboard writes to"; `null` is an
+  // explicit no-store value that refuses every pass call rather than letting one through.
+  const passSource =
+    opts.passSource !== undefined ? opts.passSource : supabasePassSource(env);
+  // #1631: the key account store. `undefined` uses Supabase from env; `null` refuses keyed calls.
+  const apiKeyStore = opts.apiKeyStore !== undefined ? opts.apiKeyStore : supabaseApiKeyStore(env);
   app.use("*", async (c, next) => {
     c.set(BUNDLE_STORE_VAR, bundleStore);
     await next();
@@ -500,7 +631,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   );
 
   // Channel attribution must run before the request logger/telemetry: the event row records the channel
-  // resolved from this request's `?from=`, and the first touch is remembered in a session cookie.
+  // resolved from this request's `?channel=` (legacy `?from=`), and the first touch is remembered in a session cookie.
   app.use("*", channelMiddleware());
 
   // Echo correlating request id on every response (incl. 4xx/5xx).
@@ -516,7 +647,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     const start = Date.now();
     const method = c.req.method;
     const path = c.req.path;
-    const tool = toolFromPath(path);
+    // A faucet GET is the free description, not a drip: only the POST that asks for funds is a tool call.
+    const tool = path === "/faucet" && method !== "POST" ? null : toolFromPath(path);
     const source = sourceFromHeaders(c.req);
     // Provenance is proven by a signed header, never inferred. `unknown` is not "external" (#430).
     const callerProvenance = await provenanceFromHeaders(c.req, provenanceKeyFrom(env));
@@ -662,6 +794,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // Short-circuit OPTIONS in case payment middleware would otherwise run.
   app.options("*", (c) => c.body(null, 204));
 
+  /**
+   * API-key authentication (#1631). `Authorization: Bearer psk_…` identifies the account and
+   * records one usage row per keyed call. A request without a psk_ key passes through unchanged,
+   * so the per-IP free tier and x402 keep working exactly as before. Mounted before the routes so
+   * a malformed, unknown or revoked key answers 401 everywhere rather than falling back to an
+   * anonymous call.
+   */
+  app.use("*", apiKeyMiddleware({ store: apiKeyStore }));
+
   app.route("/", healthRoutes);
 
   // The public facilitator surface. Mounted before the payment gate and the free tier: these
@@ -684,6 +825,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
 
   // Public status feed — must be mounted BEFORE payment middleware.
   app.route("/", publicStatusRoutes);
+  // Free public deny list (#1161): no key, no payment, mounted before the gate with its own stated rate limit.
+  app.route("/", denyListRoutes);
   app.route("/", receiptKeyRoutes);
   app.route("/", publicChainRoutes);
   app.route("/", wellKnownRoutes);
@@ -697,6 +840,13 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
    * an unreadable index into `no-match`.
    */
   app.route("/", createScreenRoutes({ ...(opts.screenSource ? { source: opts.screenSource } : {}) }));
+  /**
+   * #1638: the free, keyed x402 data ask route. Mounted before the payment gate: it never asks for
+   * x402 and never settles, and its own handler requires `Authorization: Bearer psk_…` (401
+   * `api_key_required` without one). The shared api-key middleware above authenticates the key and
+   * records one usage row per keyed call; the handler marks the call free so that row says `free`.
+   */
+  app.route("/", createIntel402AskRoutes());
   // Public and read-only: checking a past decision is not a new payment.
   const runsRoutes = createRunsRoutes(bundleStore);
   app.route("/", runsRoutes);
@@ -746,12 +896,45 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
    * `pass.json`. Mounted before the payment middleware like the mandate reads.
    */
   const passRegistrationStore = opts.passRegistrationStore ?? supabasePassRegistrationStore(env);
+  /**
+   * #1069: the artifact store is the write half the web service was waiting for. A minted pass is
+   * stored once and served by the same `GET /v1/passes/:passTypeId/:serial` Apple Wallet calls, so
+   * "minted" and "retrievable" cannot drift apart. An injected `passArtifacts` still wins, which is
+   * how the #719 tests keep their fake source.
+   */
+  const passArtifactStore = opts.passArtifactStore ?? supabasePassArtifactStore(env);
+  const passArtifactSource: PassArtifactSource | undefined =
+    opts.passArtifacts ??
+    (passArtifactStore === undefined
+      ? undefined
+      : {
+          async get(passTypeIdentifier: string, serialNumber: string) {
+            const row = await passArtifactStore.get(passTypeIdentifier, serialNumber);
+            if (row === null) return null;
+            return {
+              bytes: base64ToPassBytes(row.bytesBase64),
+              lastModified: row.lastModified,
+              contentType: row.contentType,
+            };
+          },
+        });
   app.route(
     "/",
     createPassWebServiceRoutes({
       store: passRegistrationStore,
       secret: opts.passAuthSecret ?? env.PASS_AUTH_SECRET,
-      ...(opts.passArtifacts === undefined ? {} : { artifacts: opts.passArtifacts }),
+      ...(passArtifactSource === undefined ? {} : { artifacts: passArtifactSource }),
+    }),
+  );
+  app.route(
+    "/",
+    createPassCreateRoutes({
+      issuerStore: opts.passIssuerStore ?? supabaseIssuerKeyStore(env),
+      artifactStore: passArtifactStore,
+      signer: opts.passSigner === null ? undefined : (opts.passSigner ?? createDefaultPassSigner(env)),
+      mailer: opts.passMailer === null ? undefined : (opts.passMailer ?? createHttpPassMailer(env)),
+      verificationKeys: mandateVerificationKeys,
+      ...(env.PASS_HOLDER_SALT === undefined ? {} : { holderSalt: env.PASS_HOLDER_SALT }),
     }),
   );
 
@@ -867,6 +1050,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // free tier and the quota so both see the same `payment-signature` the gate will read.
     app.use("*", legacyPaymentHeaderMiddleware());
 
+    // #667: the VouchGuard pass authorises an intel402 call before x402 would ask for a
+    // payment. It only reads a pass row, checks the cap/expiry/revoke/allowlist and sets a
+    // context flag; it never moves money or touches the settlement rail.
+    app.use("/v1/intel402/*", intel402PassMiddleware({ source: passSource, prices: INTEL402_PRICES }));
+
     // Free tier first: a caller without a payment signature may still be served, up to a
     // daily per-IP allowance. Marked on the context so the payment middleware steps aside
     // instead of answering 402 to a caller we already agreed to serve.
@@ -883,6 +1071,16 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
      * one, receipt included, because the layers below have all run by the time it reads `c.res`.
      */
     app.use("*", paymentReplayMiddleware({ store: opts.paymentReplayStore }));
+
+    /**
+     * **Validate signed requests before the upfront settlement (#1525).** The side-effectful
+     * evaluate and intel402/seller routes settle before their handlers run, so a request that the
+     * handler would reject with 400/404 must be refused here first — otherwise the buyer would be
+     * charged for a rejected request. Registered inside the replay check so a recorded replay still
+     * answers before this validation. Unpaid requests pass through untouched and still get 402.
+     */
+    app.use("*", evaluatePrevalidationMiddleware());
+    app.use("*", intel402SellerPrevalidationMiddleware());
 
     // Before the payment middleware, because the quota must answer before any money moves. A limit that
     // fires after settlement would take the payment and refuse the work.
@@ -919,11 +1117,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     );
 
     app.use("*", (c, next) =>
-      c.get("paystageFree") === true || c.get("nzEntityFree") === true ? next() : payMw(c, next),
+      c.get("paystageFree") === true ||
+        c.get("nzEntityFree") === true ||
+        c.get("intel402Pass") !== undefined
+        ? next()
+        : payMw(c, next),
     );
   }
 
-  app.route("/", createEvaluateRoutes({ mandateSource }));
+  app.route("/", createEvaluateRoutes({ mandateSource, ...(vouchguardPassSource === undefined ? {} : { vouchguardPassSource }) }));
   app.route("/", createIntel402Routes({ network: cfg.network }));
   // Mounted after the payment middleware so an unpaid (and free-tier-exhausted) request reaches the
   // x402 challenge; its readiness middleware above already proved the record exists. UNPUBLISHED:
@@ -961,10 +1163,11 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // cannot pay in-chat and a bare 402 reads as an outage to its user.
   const curatedMcp = mcpHandler(env, { bundleStore, surface: "curated" });
   app.all("/mcp/chatgpt", async (c) => {
+    const account = (c.get(API_KEY_ACCOUNT_VAR as never) ?? null) as Pick<ApiKeyAccount, "id" | "owner_address"> | null;
     const gate = consumeFreeTierCall(c.req.raw, {
       enabled: env.FREE_TIER_ENABLED !== "false",
       dailyLimit: Number(env.FREE_TIER_DAILY_LIMIT ?? 1000),
-    });
+    }, account);
     if (!gate.allowed) {
       const retryAfter = secondsUntilFreeTierReset();
       c.header("retry-after", String(retryAfter));

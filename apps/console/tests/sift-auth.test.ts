@@ -24,7 +24,7 @@ function request(path: string, cookie?: string, host?: string): Request {
   const headers: Record<string, string> = {};
   if (cookie) headers.cookie = `${SIWE_SESSION_COOKIE}=${cookie}`;
   if (host) headers.host = host;
-  return new Request(`https://sift402.com${path}`, { headers });
+  return new Request(`https://admin.paystage.xyz${path}`, { headers });
 }
 
 afterEach(() => {
@@ -101,6 +101,12 @@ describe("the operator gate", () => {
     expect(isSiftPath("/products/anything")).toBe(true);
     expect(isSiftPath("/sellers")).toBe(true);
     expect(isSiftPath("/costs")).toBe(true);
+    expect(isSiftPath("/documents")).toBe(true);
+    expect(isSiftPath("/documents/docs/plan/loop-architecture.md")).toBe(true);
+    expect(isSiftPath("/plan")).toBe(true);
+    expect(isSiftPath("/improvements")).toBe(true);
+    expect(isSiftPath("/improvementsish")).toBe(false);
+    expect(isSiftPath("/documentsish")).toBe(false);
     expect(isSiftPath("/prospectsish")).toBe(false);
     expect(isSiftPath("/productsite")).toBe(false);
     expect(isSiftPath("/console")).toBe(false);
@@ -112,7 +118,7 @@ describe("the middleware refuses before the page renders", () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
-    const res = await middleware(new NextRequest("https://sift402.com/prospects"));
+    const res = await middleware(new NextRequest("https://admin.paystage.xyz/prospects"));
     expect(res.status).toBe(401);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
@@ -121,12 +127,12 @@ describe("the middleware refuses before the page renders", () => {
     expect(body).toContain("/signin");
   });
 
-  it("also gates the clean sift402.com URLs before the host rewrite", async () => {
+  it("also gates the clean dashboard URLs", async () => {
     vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
     vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
 
     const res = await middleware(
-      new NextRequest("https://sift402.com/costs", { headers: { host: "sift402.com" } }),
+      new NextRequest("https://admin.paystage.xyz/costs", { headers: { host: "admin.paystage.xyz" } }),
     );
     expect(res.status).toBe(401);
     expect(await res.text()).toContain("Sift is private");
@@ -138,8 +144,8 @@ describe("the middleware refuses before the page renders", () => {
     const token = await seal(OPERATOR, 3600);
 
     const res = await middleware(
-      new NextRequest("https://sift402.com/prospects", {
-        headers: { host: "sift402.com", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
+      new NextRequest("https://admin.paystage.xyz/prospects", {
+        headers: { host: "admin.paystage.xyz", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
       }),
     );
     expect(res.status).toBe(200);
@@ -164,5 +170,57 @@ describe("the middleware refuses before the page renders", () => {
     );
     expect(ok.status).toBe(200);
     expect(ok.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("gates the admin Documents and Plan pages before their store reads run", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    for (const path of ["/documents", "/documents/docs/plan/loop-architecture.md", "/plan"]) {
+      const unauth = await middleware(
+        new NextRequest(`https://admin.paystage.xyz${path}`, { headers: { host: "admin.paystage.xyz" } }),
+      );
+      expect(unauth.status).toBe(401);
+      expect(await unauth.text()).toContain("/signin");
+    }
+
+    const token = await seal(OPERATOR, 3600);
+    const ok = await middleware(
+      new NextRequest("https://admin.paystage.xyz/documents", {
+        headers: { host: "admin.paystage.xyz", cookie: `${SIWE_SESSION_COOKIE}=${token}` },
+      }),
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("x-middleware-next")).toBe("1");
+  });
+});
+
+describe("the board host's public seller list is not the private dashboard", () => {
+  it("lets 402board.com/sellers through while gating /sellers on every other host", async () => {
+    vi.stubEnv("SIWE_SESSION_SECRET", SECRET);
+    vi.stubEnv("SIFT_OPERATOR_ADDRESSES", OPERATOR);
+
+    const board = await middleware(
+      new NextRequest("https://402board.com/sellers", { headers: { host: "402board.com" } }),
+    );
+    expect(board.status).toBe(200);
+    expect(board.headers.get("x-middleware-next")).toBe("1");
+
+    const paystage = await middleware(
+      new NextRequest("https://paystage.xyz/sellers", { headers: { host: "paystage.xyz" } }),
+    );
+    expect(paystage.status).toBe(401);
+    const admin = await middleware(
+      new NextRequest("https://admin.paystage.xyz/sellers", { headers: { host: "admin.paystage.xyz" } }),
+    );
+    expect(admin.status).toBe(401);
+    const nested = await middleware(
+      new NextRequest("https://402board.com/sellers/anything", { headers: { host: "402board.com" } }),
+    );
+    expect(nested.status).toBe(401);
+    const prospects = await middleware(
+      new NextRequest("https://402board.com/prospects", { headers: { host: "402board.com" } }),
+    );
+    expect(prospects.status).toBe(401);
   });
 });

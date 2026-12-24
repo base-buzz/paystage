@@ -1,11 +1,32 @@
 import { paymentMiddleware } from "@x402/hono";
+import { mpp } from "mppx/x402/hono";
 import { x402ResourceServer } from "@x402/hono";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import type { FacilitatorClient as CoreFacilitatorClient } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
+import { BatchSettlementEvmScheme, InMemoryChannelStorage, type ChannelStorage } from "@x402/evm/batch-settlement/server";
+import { BATCH_SETTLEMENT_ADDRESS } from "@x402/evm";
 import { createFacilitatorConfig } from "@coinbase/x402";
-import { withStaticSupported } from "./facilitator-cache.js";
+import { withBatchSettlementKind, withStaticSupported } from "./facilitator-cache.js";
+import {
+  DERIVED_DATA_ROUTES,
+  INTEL402_PROVENANCE,
+  INTEL402_SNAPSHOT_PATH,
+  INTEL402_SNAPSHOT_SHA256,
+  PROVENANCE_EXTENSION_KEY,
+  provenanceDescription,
+  withProvenance,
+} from "./provenance-extension.js";
+
 import type { MiddlewareHandler } from "hono";
+
+export {
+  DERIVED_DATA_ROUTES,
+  INTEL402_PROVENANCE,
+  INTEL402_SNAPSHOT_PATH,
+  INTEL402_SNAPSHOT_SHA256,
+  PROVENANCE_EXTENSION_KEY,
+};
 
 export interface FacilitatorAuth {
   apiKeyId: string;
@@ -18,6 +39,24 @@ export interface X402Config {
   network: string;
   facilitatorUrl: string;
   facilitatorAuth?: FacilitatorAuth;
+  /**
+   * Accept x402 `batch-settlement` alongside `exact`: one ERC-3009 deposit opens a channel and
+   * each call presents a cumulative EIP-712 voucher. On by default in the hosted app; direct
+   * middleware callers that omit it keep the exact-only surface.
+   */
+  batchSettlement?: boolean;
+  /** Receiver-authorizer address embedded in the channel config. Defaults to `payTo`. */
+  channelReceiverAuthorizer?: string;
+  /** Durable channel storage. Defaults to the scheme's in-memory storage (per app/isolate). */
+  channelStorage?: ChannelStorage;
+  /** Seconds before an uncooperative withdrawal can finalise. Defaults to the scheme minimum. */
+  channelWithdrawDelay?: number;
+  /**
+   * HMAC secret (at least 32 bytes) binding MPP challenge IDs to their contents on the paid
+   * route. The app derives it from an existing deployment secret so it is stable across isolates;
+   * direct callers that omit it get a random per-middleware key.
+   */
+  mppSecretKey?: string;
 }
 
 export interface FacilitatorClient {
@@ -69,12 +108,30 @@ export function buildResourceServer(
   // The supported-kinds answer comes from config, not from the facilitator. A burst of
   // cold isolates used to queue behind a discovery round trip and hit the 5s guard;
   // paying is unaffected because verify/settle still delegate to the real client.
-  const routed = facilitatorClient
+  const batchSettlement = cfg.batchSettlement === true;
+  const receiverAuthorizer = cfg.channelReceiverAuthorizer ?? cfg.payTo;
+  let routed: object = facilitatorClient
     ? client
-    : withStaticSupported(client as object, { network: cfg.network, scheme: "exact" });
+    : withStaticSupported(client as object, {
+        network: cfg.network,
+        scheme: "exact",
+        ...(batchSettlement ? { batchSettlement: { receiverAuthorizer } } : {}),
+      });
+  if (batchSettlement) {
+    routed = withBatchSettlementKind(routed, { network: cfg.network, receiverAuthorizer });
+  }
 
   const server = new x402ResourceServer(routed as never);
   server.register(cfg.network as `${string}:${string}`, new ExactEvmScheme());
+  if (batchSettlement) {
+    server.register(
+      cfg.network as `${string}:${string}`,
+      new BatchSettlementEvmScheme(cfg.payTo as `0x${string}`, {
+        storage: cfg.channelStorage ?? new InMemoryChannelStorage(),
+        ...(cfg.channelWithdrawDelay === undefined ? {} : { withdrawDelay: cfg.channelWithdrawDelay }),
+      }),
+    );
+  }
   return server;
 }
 
@@ -87,7 +144,7 @@ export function buildResourceServer(
  */
 const schemaBase = process.env.PAYSTAGE_PUBLIC_BASE ?? "https://api.paystage.xyz";
 
-type BazaarOutputSchema = { name: string } & Record<string, unknown>;
+type BazaarOutputSchema = { name: string; example: Record<string, unknown> } & Record<string, unknown>;
 
 /**
  * The canonical Bazaar discovery extension, shaped for both the x402 facilitator and
@@ -103,87 +160,72 @@ type BazaarOutputSchema = { name: string } & Record<string, unknown>;
  * Kept compact on purpose: `PAYMENT-REQUIRED` is base64-encoded into a header, and the
  * header-size ceiling in `http.test.ts` (2,304 bytes) applies to every paid route. The
  * verbose descriptions live in OpenAPI and at the `outputSchemaUrl` the challenge carries.
+ *
+ * The CDP validator's preflight flags a missing `info.output.example` (#1542), so each
+ * output schema carries a small illustrative `example` and the extension publishes it.
+ * To keep the verdict routes under 2,304 bytes, two redundant schema pieces were dropped:
+ * the wrapper `type: "object"` on `schema.properties.output` (the `info.output`
+ * properties still apply) and the root `required: ["input"]` (every `info` already
+ * carries `input`). `schema.properties.output.properties.example` is kept because the
+ * x402scan audit reads the output schema from that exact path.
  */
 function bazaarExtension(input: {
   method: "GET" | "POST";
-  infoInput: Record<string, unknown>;
-  inputSchemaProperties: Record<string, unknown>;
-  inputSchemaRequired: string[];
   outputSchema?: BazaarOutputSchema;
 }) {
   const output = input.outputSchema;
+  const inputProperties: Record<string, Record<string, unknown>> =
+    input.method === "GET" ? { queryParams: {} } : { body: {} };
   return {
     info: {
-      input: input.infoInput,
-      ...(output ? { output: { type: "json", outputSchemaUrl: `${schemaBase}/schema/${output.name}` } } : {}),
+      input: {
+        type: "http",
+        method: input.method,
+        ...(input.method === "POST" ? { bodyType: "json" } : {}),
+      },
+      ...(output
+        ? { output: { outputSchemaUrl: `${schemaBase}/schema/${output.name}`, example: output.example } }
+        : {}),
     },
+    /**
+     * Only the properties the discovery audit reads are inlined. `PAYMENT-REQUIRED` is base64 in
+     * a header and #1283's second accept (batch-settlement) shares the 2,304-byte ceiling
+     * (#484/#494), so the request body lives at OpenAPI and the answer shape at `outputSchemaUrl`.
+     * The output example stays because the CDP validator's preflight requires it (#1542).
+     */
     schema: {
-      type: "object",
       properties: {
         input: {
-          type: "object",
-          properties: {
-            type: { const: "http" },
-            method: { enum: [input.method] },
-            ...input.inputSchemaProperties,
-          },
-          required: ["type", "method", ...input.inputSchemaRequired],
+          properties: inputProperties,
         },
         ...(output
           ? {
               output: {
-                type: "object",
                 properties: {
-                  example: { type: "object" },
+                  example: {},
                 },
               },
             }
           : {}),
       },
-      required: ["input"],
     },
   };
 }
 
 function bazaarInfo(
-  summary: string,
-  bodyExample: Record<string, unknown>,
-  bodySchema: Record<string, unknown>,
+  _summary: string,
+  _bodyExample: Record<string, unknown>,
+  _bodySchema: Record<string, unknown>,
   outputSchema?: BazaarOutputSchema,
 ) {
   return {
-    bazaar: bazaarExtension({
-      method: "POST",
-      infoInput: {
-        type: "http",
-        method: "POST",
-        bodyType: "json",
-        body: bodyExample,
-      },
-      inputSchemaProperties: {
-        bodyType: { const: "json" },
-        body: bodySchema,
-      },
-      inputSchemaRequired: ["bodyType", "body"],
-      outputSchema,
-    }),
+    bazaar: bazaarExtension({ method: "POST", outputSchema }),
     /**
-     * Idempotency, advertised so a buyer can actually use it.
-     *
-     * The dedup logic shipped on 2026-11-19 — `paymentIdentifier` in preflight, seven tests, LIMITS 6b — and no buyer could reach it, because a challenge that does not declare the
-     * extension tells a client not to bother sending an id. A capability nobody is told about is not a capability.
-     *
-     * The declaration follows the x402 payment-identifier extension: the server advertises support here, the client sends a stable id with the payload, and a repeat of an id we have
-     * already judged returns `review` rather than a second approval.
+     * The payment-identifier extension (#327), declared so a buyer knows a retry with the same
+     * id is safe. Kept to the minimum fields the protocol needs: the description and ttl live in
+     * the docs and are too large for the two-accept challenge budget.
      */
-    "payment-identifier": {
-      required: false,
-      description:
-        "Send a stable id with a payment and retries of it are deduplicated: a second verdict for the same id inside ten minutes is review, not a second pay.",
-      ttl_seconds: 600,
-    },
-    // Human-readable summary shown by explorers that render it.
-    summary,
+    "payment-identifier": { required: false },
   };
 }
 
@@ -216,6 +258,7 @@ const PAYMENT_BODY_SCHEMA = {
  */
 const VERDICT_OUTPUT_SCHEMA = {
   name: "verdict",
+  example: { v: 1 },
   type: "object",
   required: ["verdict", "reasons"],
   properties: {
@@ -229,6 +272,7 @@ const VERDICT_OUTPUT_SCHEMA = {
 
 const INTEL_OUTPUT_SCHEMA = {
   name: "intel402",
+  example: { notes: [] },
   type: "object",
   required: ["notes"],
   properties: {
@@ -261,6 +305,7 @@ const INTEL_OUTPUT_SCHEMA = {
  */
 const NZ_ENTITY_OUTPUT_SCHEMA = {
   name: "nz-entity",
+  example: { identity: {} },
   type: "object",
   required: ["identity", "freshness", "licence"],
   properties: {
@@ -287,6 +332,9 @@ const NZ_ENTITY_OUTPUT_SCHEMA = {
  */
 const GLEIF_ENTITY_OUTPUT_SCHEMA = {
   name: "gleif-entity",
+  example: {
+    lei: "00000000000000000000",
+  },
   type: "object",
   required: ["lei", "legalName", "jurisdiction", "registrationStatus", "ultimateParent", "source", "fetchedAt"],
   properties: {
@@ -314,6 +362,7 @@ const GLEIF_ENTITY_OUTPUT_SCHEMA = {
  */
 const OUTSTANDING_OUTPUT_SCHEMA = {
   name: "outstanding-auths",
+  example: { listed: {} },
   type: "object",
   required: ["listed", "evaluated"],
   properties: {
@@ -327,20 +376,13 @@ const OUTSTANDING_OUTPUT_SCHEMA = {
  * the indexer audit sees the query parameters instead of an empty schema.
  */
 function bazaarGetInfo(
-  summary: string,
-  queryExample: Record<string, unknown>,
-  querySchema: { properties: Record<string, unknown>; required?: string[] },
+  _summary: string,
+  _queryExample: Record<string, unknown>,
+  _querySchema: { properties: Record<string, unknown>; required?: string[] },
   outputSchema: BazaarOutputSchema,
 ) {
   return {
-    bazaar: bazaarExtension({
-      method: "GET",
-      infoInput: { type: "http", method: "GET", queryParams: queryExample },
-      inputSchemaProperties: { queryParams: { type: "object", ...querySchema } },
-      inputSchemaRequired: ["queryParams"],
-      outputSchema,
-    }),
-    summary,
+    bazaar: bazaarExtension({ method: "GET", outputSchema }),
   };
 }
 
@@ -394,7 +436,7 @@ export const VERIFIER_STATEMENT = {
   terms: "https://paystage.xyz/docs#verify",
   recheck: "https://api.paystage.xyz/runs/{id}?format=receipt",
   covers:
-    "authority, not delivery or quality: it checks the payment was authorised, not that what was bought was any good",
+    "authority not delivery or quality",
 } as const;
 
 /**
@@ -403,16 +445,69 @@ export const VERIFIER_STATEMENT = {
  * USDC rather than the default 2,000. The shape is deliberately identical: a client that already
  * parses one Payment-Required header parses these without a second code path.
  */
-function paymentOption(cfg: X402Config, price: string = cfg.price) {
+function paymentOption(cfg: X402Config, price: string = cfg.price, paymentFlow?: "upfront") {
   return {
     scheme: "exact",
     price,
     network: cfg.network,
     payTo: cfg.payTo,
-    extra: { verifier: VERIFIER_STATEMENT },
+    extra: {
+      verifier: VERIFIER_STATEMENT,
+      /**
+       * x402 v2's default `authorization` flow is verify -> resource -> settle. That lets a
+       * replayed or concurrent signature execute a side-effectful handler before the second
+       * settlement is refused on chain (#1525). Side-effectful routes opt into the protocol's
+       * `upfront` flow, which settles before the handler runs; a used signature is then
+       * rejected by the facilitator before the resource can execute a second time.
+       */
+      ...(paymentFlow === "upfront" ? { paymentFlow: "upfront" } : {}),
+    },
   };
 }
 
+/**
+ * The batch-settlement option: the same price paid per call, settled as a cumulative voucher
+ * against one deposit channel. `minDeposit`, `receiverAuthorizer` and `withdrawDelay` are filled
+ * by the server scheme; `channel` names the on-chain batch-settlement contract so the challenge
+ * itself tells a buyer where the deposit channel lives.
+ */
+function batchPaymentOption(cfg: X402Config, price: string = cfg.price) {
+  return {
+    scheme: "batch-settlement",
+    price,
+    network: cfg.network,
+    payTo: cfg.payTo,
+    extra: {
+      verifier: VERIFIER_STATEMENT,
+      channel: BATCH_SETTLEMENT_ADDRESS,
+    },
+  };
+}
+
+/**
+ * Every accept a paid route offers: the exact option, plus the batch-settlement option when the
+ * app accepts it. A route that must settle before its handler passes `paymentFlow: "upfront"`;
+ * the batch-settlement scheme advertises only the `authorization` flow, so its option keeps the
+ * scheme default (the cumulative voucher is what prevents a second charge for the same call).
+ */
+function paymentOptions(cfg: X402Config, price: string = cfg.price, paymentFlow?: "upfront") {
+  const exact = paymentOption(cfg, price, paymentFlow);
+  return cfg.batchSettlement === true ? [exact, batchPaymentOption(cfg, price)] : [exact];
+}
+
+/**
+ * Paid routes whose handler writes state or has an external effect. They settle before the
+ * handler runs (`extra.paymentFlow = "upfront"`), so a replay cannot repeat the effect even
+ * when it reaches another isolate that does not share the #978 in-memory replay store.
+ *
+ * `POST /v1/paid/evaluate_mcp_payment` forwards to the canonical evaluation and writes the same
+ * evidence bundle; `POST /v1/intel402/seller` records a paid-demand row.
+ */
+export const SIDE_EFFECTFUL_PAID_ROUTES = [
+  "POST /v1/paid/evaluate_mcp_payment",
+  "POST /v1/evaluate_mcp_payment",
+  "POST /v1/intel402/seller",
+] as const;
 /**
  * The paid-only alias (#150).
  *
@@ -425,9 +520,8 @@ export const PAID_ALIAS = "/v1/paid/evaluate_mcp_payment";
 export function buildRoutesConfig(cfg: X402Config) {
   return {
     [`POST ${PAID_ALIAS}`]: {
-      accepts: [paymentOption(cfg)],
+      accepts: paymentOptions(cfg, cfg.price, "upfront"),
       description: "Paid-only alias",
-      mimeType: "application/json",
       extensions: bazaarInfo(
         "Sign this payment?",
         { payment_required: {}, policy: {} },
@@ -436,9 +530,8 @@ export function buildRoutesConfig(cfg: X402Config) {
       ),
     },
     "POST /v1/evaluate_mcp_payment": {
-      accepts: [paymentOption(cfg)],
-      description: "Evaluate an MCP payment",
-      mimeType: "application/json",
+      accepts: paymentOptions(cfg, cfg.price, "upfront"),
+      description: "Evaluate MCP payment",
       extensions: bazaarInfo(
         "Sign this payment?",
         { payment_required: {}, policy: {} },
@@ -460,31 +553,34 @@ export function buildRoutesConfig(cfg: X402Config) {
      * through the gate, which is what lets a settled call index the route while the preview runs.
      */
     "POST /v1/intel402/seller": {
-      accepts: [paymentOption(cfg, "$0.02")],
-      description: "What is this seller?",
-      mimeType: "application/json",
-      extensions: bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      accepts: paymentOptions(cfg, "$0.02", "upfront"),
+      description: provenanceDescription("What is this seller?"),
+      extensions: withProvenance(
+        bazaarInfo("What is this seller?", QUERY_ONLY_BODY_EXAMPLE, QUERY_ONLY_BODY, INTEL_OUTPUT_SCHEMA),
+      ),
     },
     "POST /v1/intel402/category": {
-      accepts: [paymentOption(cfg, "$0.03")],
-      description: "What does this category cost?",
-      mimeType: "application/json",
-      extensions: bazaarInfo(
-        "What does this category cost, and is it alive?",
-        QUERY_ONLY_BODY_EXAMPLE,
-        QUERY_ONLY_BODY,
-        INTEL_OUTPUT_SCHEMA,
+      accepts: paymentOptions(cfg, "$0.03"),
+      description: provenanceDescription("What does this category cost?"),
+      extensions: withProvenance(
+        bazaarInfo(
+          "What does this category cost, and is it alive?",
+          QUERY_ONLY_BODY_EXAMPLE,
+          QUERY_ONLY_BODY,
+          INTEL_OUTPUT_SCHEMA,
+        ),
       ),
     },
     "POST /v1/intel402/cost": {
-      accepts: [paymentOption(cfg, "$0.01")],
-      description: "What will N calls cost versus the category median?",
-      mimeType: "application/json",
-      extensions: bazaarInfo(
-        "What will N calls cost here versus the category median?",
-        QUERY_ONLY_BODY_EXAMPLE,
-        QUERY_ONLY_BODY,
-        INTEL_OUTPUT_SCHEMA,
+      accepts: paymentOptions(cfg, "$0.01"),
+      description: provenanceDescription("What will N calls cost versus the category median?"),
+      extensions: withProvenance(
+        bazaarInfo(
+          "What will N calls cost here versus the category median?",
+          QUERY_ONLY_BODY_EXAMPLE,
+          QUERY_ONLY_BODY,
+          INTEL_OUTPUT_SCHEMA,
+        ),
       ),
     },
     /**
@@ -493,9 +589,8 @@ export function buildRoutesConfig(cfg: X402Config) {
      * middleware. The price is exactly $0.05, i.e. 50,000 atomic USDC.
      */
     "GET /v1/nz/entity": {
-      accepts: [paymentOption(cfg, "$0.05")],
+      accepts: paymentOptions(cfg, "$0.05"),
       description: "One MBIE-derived NZ business entity record",
-      mimeType: "application/json",
       extensions: bazaarGetInfo(
         "What is this NZ business?",
         NZ_ENTITY_QUERY_EXAMPLE,
@@ -511,9 +606,8 @@ export function buildRoutesConfig(cfg: X402Config) {
      * answered after the gate, so a bare unpaid probe still receives the 402 challenge.
      */
     "GET /v1/gleif/entity": {
-      accepts: [paymentOption(cfg, "$0.05")],
-      description: "Resolve a company name to its LEI, jurisdiction and ultimate parent",
-      mimeType: "application/json",
+      accepts: paymentOptions(cfg, "$0.05"),
+      description: "Resolve a company name to its LEI",
       extensions: bazaarGetInfo(
         "Who is this legal entity?",
         GLEIF_ENTITY_QUERY_EXAMPLE,
@@ -522,9 +616,8 @@ export function buildRoutesConfig(cfg: X402Config) {
       ),
     },
     "POST /v1/evaluate_outstanding_auths": {
-      accepts: [paymentOption(cfg)],
+      accepts: paymentOptions(cfg),
       description: "Evaluate EIP-3009 auths",
-      mimeType: "application/json",
       extensions: bazaarInfo(
         "Which outstanding EIP-3009 authorisations need attention?",
         { auths: [], policy: {} },
@@ -550,18 +643,92 @@ export function buildRoutesConfig(cfg: X402Config) {
  */
 export type PaymentFacilitatorClient = FacilitatorClient | CoreFacilitatorClient;
 
+/**
+ * The MPP `evm/charge` offer (#1617). mppx only offers its native rail on an extension-free
+ * EIP-3009 `exact` requirement, because x402 extensions change the semantics of the offer.
+ * The route is therefore handed to the mppx wrapper without its PayStage extensions, and those
+ * extensions are restored on the emitted `PAYMENT-REQUIRED` header below — so x402 discovery
+ * (`bazaar`, `payment-identifier`) stays intact while both credentials are accepted.
+ */
+function withPaymentRequiredExtensions(
+  res: Response,
+  extensions: Record<string, unknown>,
+): Response {
+  const raw = res.headers.get("payment-required");
+  if (!raw) return res;
+  try {
+    const decoded = JSON.parse(Buffer.from(raw, "base64").toString("utf8")) as Record<string, unknown>;
+    const existing =
+      typeof decoded.extensions === "object" && decoded.extensions !== null && !Array.isArray(decoded.extensions)
+        ? (decoded.extensions as Record<string, unknown>)
+        : {};
+    decoded.extensions = { ...existing, ...extensions };
+    // Mutate the existing response's headers rather than returning a new Response: Hono's
+    // `c.res` setter merges the previous response's headers back over a replacement.
+    res.headers.set("payment-required", Buffer.from(JSON.stringify(decoded), "utf8").toString("base64"));
+    return res;
+  } catch {
+    // Leave the challenge untouched if it is not the base64 JSON envelope we expect.
+    return res;
+  }
+}
+
+function randomMppSecretKey(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function buildPaymentMiddleware(
   cfg: X402Config,
   facilitatorClient?: PaymentFacilitatorClient,
 ): MiddlewareHandler {
   const server = buildResourceServer(cfg, facilitatorClient as FacilitatorClient | undefined);
   const routes = buildRoutesConfig(cfg);
+  // mppx initializes its own x402 HTTP server on each negotiation, and x402's
+  // initialize() clears the shared resource server's supported-kind map. Give the MPP
+  // wrapper its own resource server so concurrent initializations cannot blank each
+  // other's facilitator capabilities.
+  const mppServer = buildResourceServer(cfg, facilitatorClient as FacilitatorClient | undefined);
   // Workers: do not sync facilitator on start (no long-lived process).
-  return paymentMiddleware(
+  const x402 = paymentMiddleware(
     routes as unknown as Parameters<typeof paymentMiddleware>[0],
     server,
     undefined,
     undefined,
     true,
   );
+
+  const mppRouteKey = `POST ${PAID_ALIAS}`;
+  const mppRoute = routes[mppRouteKey as keyof typeof routes];
+  const routeExtensions = mppRoute.extensions as unknown as Record<string, unknown>;
+  const mppRoutes = {
+    [mppRouteKey]: {
+      ...mppRoute,
+      // Extension-free for mppx; restored on the emitted PAYMENT-REQUIRED challenge.
+      extensions: undefined,
+    },
+  };
+  const secretKey =
+    cfg.mppSecretKey !== undefined &&
+    new TextEncoder().encode(cfg.mppSecretKey).byteLength >= 32
+      ? cfg.mppSecretKey
+      : randomMppSecretKey();
+  const mppMiddleware = mpp(
+    mppRoutes as unknown as Parameters<typeof mpp>[0],
+    mppServer,
+    { secretKey },
+  );
+
+  return async (c, next) => {
+    if (c.req.method === "POST" && c.req.path === PAID_ALIAS) {
+      const returned = (await mppMiddleware(c, next)) as Response | void;
+      const res = returned ?? c.res;
+      if (res.status === 402 && routeExtensions) {
+        withPaymentRequiredExtensions(res, routeExtensions);
+      }
+      return returned;
+    }
+    return x402(c, next);
+  };
 }

@@ -1,5 +1,5 @@
 /**
- * The data path behind `sift402.com/prospects` (#668).
+ * The data path behind the prospects page (#668).
  *
  * Two committed snapshots, joined on the lower-cased host:
  *

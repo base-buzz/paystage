@@ -17,6 +17,20 @@
       "notes": "Re-ran 2026-11-21: the stdio handshake against the published package proved initialize and tools/list (10 tools). No named host was driven and no payment was gated, so enforcement is none and the host version is unknown. The Claude Desktop, Cursor and Claude Code snippets are documented in README.md only."
     },
     {
+      "id": "google-antigravity",
+      "name": "Google Antigravity",
+      "kind": "client",
+      "what_we_gate": "The Agent Plugins 1.1.0 PreToolUse hook (hooks/payment-guard.mjs) that denies direct signing/payment tool calls before they execute.",
+      "pre_action_enforcement": "experimental",
+      "receipt_support": "none",
+      "host_version_tested": "1.5.32",
+      "proof_class": "run-log",
+      "last_verified_at": "2026-12-17",
+      "evidence_ref": "docs/state/antigravity-validate-2026-12-17.txt",
+      "evidence_command": "antigravity plugin validate <plugin-root> --json",
+      "notes": "Ran 2026-12-17 on Antigravity CLI 1.5.32 (linux-x64). With a temporary plugin root carrying the shipped hooks.json and hooks/payment-guard.mjs plus a minimal 1.1.0 plugin.json, antigravity plugin validate --json exited 0 with agentPluginsSpec true, components.hooks 1, two notes (1.1.0 schema, no logo) and no errors; on the shipped packages/skill it exits 1 because plugin.json is absent (#1360). The guard on a spec-shaped PreToolUse event whose tool_input.command is 'cast send ...' exits 0 and prints {\"decision\":\"deny\",\"reason\":...}. No live PreToolUse event was run: antigravity -p requires Google sign-in ('Authentication required ... error: authentication failed or timed out'), so deny stopping a cast send in the client is unverified."
+    },
+    {
       "id": "ai-sdk",
       "name": "AI SDK",
       "kind": "framework",
@@ -110,7 +124,7 @@
       "host_version_tested": "unknown",
       "proof_class": "public-listing",
       "last_verified_at": "2026-11-20",
-      "evidence_ref": "https://github.com/PayMCP/paymcp/blob/main/README.md?from=paymcp",
+      "evidence_ref": "https://github.com/PayMCP/paymcp/blob/main/README.md?channel=paymcp",
       "evidence_command": "curl -fsSL https://raw.githubusercontent.com/PayMCP/paymcp/main/README.md",
       "notes": "Prose pairing only: the page maps PayMCP's documented 402 challenge to the evaluator input. No PayMCP server was run and no payment was made, so enforcement is none and the host version is unknown. Their API may move."
     },
@@ -124,7 +138,7 @@
       "host_version_tested": "0.8.17",
       "proof_class": "public-listing",
       "last_verified_at": "2026-11-21",
-      "evidence_ref": "https://registry.npmjs.org/@paystage%2Fmcp/latest?from=npm",
+      "evidence_ref": "https://registry.npmjs.org/@paystage%2Fmcp/latest?channel=npm",
       "evidence_command": "node scripts/check-listings.mjs --json",
       "notes": "Live probe on 2026-11-21: published version 0.8.17 matches the local package. A listing does not gate a payment, so pre-action enforcement is none even though the listing is current."
     },
@@ -138,7 +152,7 @@
       "host_version_tested": "unknown",
       "proof_class": "public-listing",
       "last_verified_at": "2026-11-20",
-      "evidence_ref": "https://glama.ai/mcp/servers/base-buzz/paystage?from=glama",
+      "evidence_ref": "https://glama.ai/mcp/servers/base-buzz/paystage?channel=glama",
       "evidence_command": "node scripts/check-listings.mjs --json",
       "notes": "Last successful probe 2026-11-20 found all 10 tool names. On 2026-11-21 the probe failed to fetch the page, so the date stays at the last success and the page version is unknown; this is not evidence that the page changed."
     },
@@ -152,9 +166,9 @@
       "host_version_tested": "0.8.19",
       "proof_class": "public-listing",
       "last_verified_at": "2026-12-15",
-      "evidence_ref": "https://registry.modelcontextprotocol.io/v0/servers?search=paystage&from=mcp-registry",
+      "evidence_ref": "https://registry.modelcontextprotocol.io/v0/servers?search=paystag&channel=mcp-registrye&channel=mcp-registry",
       "evidence_command": "node scripts/check-registry-remotes.mjs && node scripts/mcp-registry-playback.mjs",
-      "notes": "Live probe 2026-12-15: search=paystage returns xyz.paystage/mcp 0.8.19 with remotes streamable-http https://api.paystage.xyz/mcp — a remote-only compatibility entry republished 2026-12-15 via registry-xyz.yml using the MCP_REGISTRY_KEY repository secret (the key that published 0.3.2 on 2026-11-10). Canonical io.github.base-buzz/x402-payment-safety 0.8.19 (search=io.github.base-buzz) carries the same hosted remote; preflight 0.6.2 and x402-guard 0.5.2 are stdio-only with stated reasons in registry/mcp-servers.json. scripts/mcp-registry-playback.mjs calls the played-back xyz entry over raw Streamable HTTP with no package installed."
+      "notes": "Live probe 2026-12-15: search=paystage returns xyz.paystage/mcp 0.8.19 with remotes streamable-http https://api.paystage.xyz/mcp?channel=integrations — a remote-only compatibility entry republished 2026-12-15 via registry-xyz.yml using the MCP_REGISTRY_KEY repository secret (the key that published 0.3.2 on 2026-11-10). Canonical io.github.base-buzz/x402-payment-safety 0.8.19 (search=io.github.base-buzz) carries the same hosted remote; preflight 0.6.2 and x402-guard 0.5.2 are stdio-only with stated reasons in registry/mcp-servers.json. scripts/mcp-registry-playback.mjs calls the played-back xyz entry over raw Streamable HTTP with no package installed."
     },
     {
       "id": "mcp-so",
@@ -166,7 +180,7 @@
       "host_version_tested": "unknown",
       "proof_class": "public-listing",
       "last_verified_at": "2026-11-21",
-      "evidence_ref": "https://mcp.so/servers/paystage-6d8a8f?from=mcp.so",
+      "evidence_ref": "https://mcp.so/servers/paystage-6d8a8f?channel=mcp.so",
       "evidence_command": "node scripts/check-listings.mjs --json",
       "notes": "Live probe on 2026-11-21 found 3 of 10 tool names. The page is stale; updating it is the directory's crawl, not a repo change. A listing that is behind still does not gate a payment."
     },
@@ -180,7 +194,7 @@
       "host_version_tested": "unknown",
       "proof_class": "public-listing",
       "last_verified_at": "2026-11-14",
-      "evidence_ref": "https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0?from=x402scan",
+      "evidence_ref": "https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0?channel=x402scan",
       "evidence_command": "curl -fsSL 'https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0'",
       "notes": "Registered 2026-11-14 and owner-verified, per ops/docs/state/distribution.json. Not re-probed on 2026-11-21, so the date is the registration date, not a fresh check. An x402 resource listing does not gate a payment."
     },
@@ -194,7 +208,7 @@
       "host_version_tested": "unknown",
       "proof_class": "public-listing",
       "last_verified_at": "2026-11-21",
-      "evidence_ref": "https://github.com/base-buzz/paystage?from=github",
+      "evidence_ref": "https://github.com/base-buzz/paystage?channel=github",
       "evidence_command": "git rev-parse HEAD",
       "notes": "The checkout at 2026-11-21 is the repository this row points at; the URL is the canonical public copy. A source listing describes the project and does not gate a payment."
     }

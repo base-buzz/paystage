@@ -4,6 +4,7 @@ import {
   DRAINER_ENTRIES,
   isKnownDrainer,
   isNonReceivable,
+  isZeroPayee,
   KNOWN_DRAINERS,
   NON_RECEIVABLE,
   SOURCES,
@@ -70,9 +71,17 @@ describe("known-drainers", () => {
   it("recognises non-receivable sinks, case-insensitively", () => {
     expect(isNonReceivable(DEAD)).toBe(true);
     expect(isNonReceivable(DEAD.toLowerCase())).toBe(true);
-    expect(isNonReceivable("0x0000000000000000000000000000000000000000")).toBe(true);
     expect(isNonReceivable("")).toBe(false);
     expect(isNonReceivable(UNKNOWN)).toBe(false);
+  });
+
+  it("never matches the zero placeholder against a list: a zero payTo is unparsed, not on a list (#1709)", () => {
+    const zero = "0x0000000000000000000000000000000000000000";
+    expect(NON_RECEIVABLE).toContain(zero);
+    expect(isZeroPayee(zero)).toBe(true);
+    expect(isZeroPayee(zero.toUpperCase().replace("0X", "0x"))).toBe(true);
+    expect(isNonReceivable(zero)).toBe(false);
+    expect(isKnownDrainer(zero)).toBe(false);
   });
 
   it("rejects unknown addresses", () => {
@@ -91,6 +100,15 @@ describe("known-drainers", () => {
     expect(result.decision).toBe("do_not_pay");
     expect(result.reasons.join(" ")).toMatch(/non-receivable/i);
     expect(result.reasons.join(" ")).not.toMatch(/known drainer/i);
+  });
+
+  it("refuses an accepts[] entry whose payTo is the zero address as unparsed, never as a list match (#1709)", () => {
+    const result = evaluatePayment(req("0x0000000000000000000000000000000000000000"), policy);
+    expect(result.decision).toBe("do_not_pay");
+    expect(result.reasons.join(" ")).toMatch(/zero address|unparsed/i);
+    expect(result.reasons.join(" ")).not.toMatch(/non-receivable|known drainer|sanctioned/i);
+    expect(result.steps.some((s) => s.rule === "accept.payee_unparsed" && s.outcome === "fail")).toBe(true);
+    expect(result.steps.filter((s) => /non_receivable|known_drainer|accept\.sanctions/.test(s.rule))).toEqual([]);
   });
 });
 

@@ -27,7 +27,7 @@ import { selectRowsStrict } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 const SELECT =
-  "select=id,ts,decision,reason_codes,payer,amount_usdc,pay_to,tx_hash,source,tool" +
+  "select=id,ts,decision,reason_codes,payer,amount_usdc::text,pay_to,tx_hash,source,tool" +
   // `id` breaks ties so offset pagination cannot repeat or skip a row at a shared timestamp.
   "&order=ts.asc,id.asc";
 

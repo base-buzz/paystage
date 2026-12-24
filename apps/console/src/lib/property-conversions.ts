@@ -28,6 +28,8 @@
  * to `paystage.xyz`. The property allowlist is deliberately absent: a new property should not need a code change, but a
  * blank one must be refused rather than guessed.
  */
+import { asAmount } from "./numeric";
+
 export const CONVERSION_METRICS = ["installs", "external_citations", "passes_used"] as const;
 export type ConversionMetric = (typeof CONVERSION_METRICS)[number];
 
@@ -248,7 +250,7 @@ export async function readConversionCounts(
 
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const query =
-      `select=referrer,amount_usdc&decision=eq.${CONVERSION_DECISION}` +
+      `select=referrer,amount_usdc::text&decision=eq.${CONVERSION_DECISION}` +
       `&ts=gte.${encodeURIComponent(since)}&ts=lt.${encodeURIComponent(until)}` +
       `&order=ts.asc&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`;
 
@@ -269,8 +271,8 @@ export async function readConversionCounts(
     for (const row of rows) {
       if (typeof row.referrer !== "string" || row.referrer.trim() === "") continue;
       const property = row.referrer.trim().toLowerCase();
-      const numeric = typeof row.amount_usdc === "string" ? Number(row.amount_usdc) : row.amount_usdc;
-      const value = typeof numeric === "number" && Number.isFinite(numeric) ? numeric : 0;
+      const value = asAmount(row.amount_usdc);
+      if (value === null) continue;
       const current = counts.get(property) ?? { property, count: 0, value: 0 };
       current.count += 1;
       current.value += value;

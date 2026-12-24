@@ -24,6 +24,7 @@
  */
 
 import type { MarketDemandRow, MarketSupplyRow } from "@/lib/market-demand";
+import { asCount } from "@/lib/numeric";
 
 /** The number of consecutive days a line needs before it is drawn. */
 export const SERIES_WINDOW_DAYS = 7;
@@ -166,15 +167,6 @@ function calendarBetween(first: string, last: string): string[] {
   const out: string[] = [];
   for (let date = first; date <= last; date = addDays(date, 1)) out.push(date);
   return out;
-}
-
-function numeric(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
 }
 
 /**
@@ -340,13 +332,13 @@ export function topPayees(row: MarketSupplyRow | null | undefined): TopPayee[] {
     if (entry === null || typeof entry !== "object") continue;
     const record = entry as Record<string, unknown>;
     const payee = typeof record.payee === "string" ? record.payee.trim() : "";
-    const accepts = numeric(record.accepts);
+    const accepts = asCount(record.accepts);
     if (payee === "" || accepts === null || accepts < 0) continue;
     parsed.push({
       payee,
       accepts,
-      resources: numeric(record.resources) ?? 0,
-      hosts: numeric(record.hosts) ?? 0,
+      resources: asCount(record.resources) ?? 0,
+      hosts: asCount(record.hosts) ?? 0,
     });
   }
   return parsed.sort((a, b) => b.accepts - a.accepts || a.payee.localeCompare(b.payee)).slice(0, 10);
@@ -360,7 +352,7 @@ export function topPayees(row: MarketSupplyRow | null | undefined): TopPayee[] {
  */
 export function concentrationOf(row: MarketSupplyRow | null | undefined): number | null {
   if (row === null || row === undefined) return null;
-  const total = numeric(row.accepts);
+  const total = asCount(row.accepts);
   if (total === null || total <= 0) return null;
   const top = topPayees(row);
   // A row that counted accepts but stored no readable top_payees has an unknown share, not a zero share.
@@ -372,7 +364,7 @@ export function concentrationOf(row: MarketSupplyRow | null | undefined): number
 /** The numerator behind `concentrationOf`, so the sentence beside the share can cite it. */
 export function topTenAccepts(row: MarketSupplyRow | null | undefined): number | null {
   if (row === null || row === undefined) return null;
-  if (numeric(row.accepts) === null) return null;
+  if (asCount(row.accepts) === null) return null;
   const top = topPayees(row);
   if (top.length === 0) return null;
   return top.reduce((sum, payee) => sum + payee.accepts, 0);
@@ -426,7 +418,7 @@ export function payeeSetOf(row: MarketSupplyRow | null | undefined): string[] | 
 function readablePayeeSet(row: MarketSupplyRow | null | undefined): string[] | null {
   const set = payeeSetOf(row);
   if (set === null) return null;
-  const counted = numeric(row?.payees);
+  const counted = asCount(row?.payees);
   // An empty array beside a positive count is the pre-migration default, not a market that emptied.
   if (set.length === 0 && (counted === null || counted > 0)) return null;
   // If the row says how many payees it counted, the stored set must agree. A shorter set would silently make the
@@ -505,18 +497,230 @@ export function buildPayeeDelta(rows: MarketSupplyRow[], latestRow?: MarketSuppl
 }
 
 /**
- * The sentence the panel prints: "N new payees, M gone since <date>".
+ * The sentence the panel prints: "N added to the set, M dropped from it since <date>".
  *
- * Counts are the size of the set difference, not a stored count — a stored count cannot name the addresses a reader
- * might want to check. Not comparable renders the same cell text as every other delta.
+ * The words are deliberately about **the set**, not about payees arriving or leaving. A payee that misses one
+ * catalogue read is dropped from that day's set and is back the next day; calling it "gone" then "new" is the
+ * turnover reading #1124 exists to stop. Entry and exit are the observation block's job.
+ *
+ * Counts are the size of the set difference, not a stored count — a stored count cannot name the addresses a
+ * reader might want to check. Not comparable renders the same cell text as every other delta.
  */
 export function payeeDeltaSummary(delta: PayeeDelta): string {
   if (!delta.comparable) return NO_COMPARABLE_DAY;
   const added = delta.newPayees.length;
   const removed = delta.gonePayees.length;
-  return `${added.toLocaleString("en-US")} new payee${added === 1 ? "" : "s"}, ${removed.toLocaleString(
+  return `${added.toLocaleString("en-US")} added to the set, ${removed.toLocaleString(
     "en-US",
-  )} gone since ${delta.from}`;
+  )} dropped from it since ${delta.from}`;
+}
+
+/** How many calendar days a payee may be absent before the panel says "no observation". */
+export const PAYEE_OBSERVATION_DAYS = 7;
+
+/** One payee's observation history within the rows the page loaded. */
+export interface PayeeObservation {
+  payee: string;
+  /** Earliest readable day this address appeared. */
+  firstSeen: string;
+  /** Most recent readable day it appeared. */
+  lastSeen: string;
+  /** How many readable days in the loaded window contained it. */
+  daysSeen: number;
+  /** True when the latest readable day's set contains it. */
+  present: boolean;
+}
+
+/**
+ * Entry and exit, kept separate from window turnover (#1124).
+ *
+ * Turnover is one day's set against the previous day's; this is the record. A payee present at T,
+ * absent at T+1, and present at T+3 is "absent from window" at T+1 and "observed again after a gap" at
+ * T+3 — never "gone" then "new". `noObservation` is the only list that can honestly be read as an exit,
+ * and it is a window rule: no observation in `exitDays` calendar days, not proof the payee left.
+ */
+export interface PayeeEntryExit {
+  /** Latest day with a readable set, or null when there is none. */
+  asOf: string | null;
+  /** Earliest readable day in the loaded window; a first sighting here may predate the window. */
+  windowStart: string | null;
+  /** Number of readable days the classification used. */
+  observedDays: number;
+  /** The N in "no observation in N days". */
+  exitDays: number;
+  /** True only when at least two readable days can witness a first observation. */
+  entryReadable: boolean;
+  /** Payees in the latest set that appeared in none of the earlier readable days. */
+  firstObserved: PayeeObservation[];
+  /** Payees in the latest set that were seen before, with a readable absent day in between. */
+  returned: PayeeObservation[];
+  /** Payees out of the latest set whose last sighting is within `exitDays` days. */
+  absentFromWindow: PayeeObservation[];
+  /** Payees out of the latest set whose last sighting is older than `exitDays` days. */
+  noObservation: PayeeObservation[];
+  /** Payees first seen at `windowStart`, whose first observation cannot be dated from the window. */
+  censoredFirstSeen: number;
+  /** Why the lists are empty, phrased for a reader. Null when readable. */
+  reason: string | null;
+}
+
+function emptyPayeeEntryExit(reason: string, asOf: string | null = null, windowStart: string | null = null): PayeeEntryExit {
+  return {
+    asOf,
+    windowStart,
+    observedDays: 0,
+    exitDays: PAYEE_OBSERVATION_DAYS,
+    entryReadable: false,
+    firstObserved: [],
+    returned: [],
+    absentFromWindow: [],
+    noObservation: [],
+    censoredFirstSeen: 0,
+    reason,
+  };
+}
+
+function observationOf(
+  payees: string[],
+  present: Set<string>,
+  firstSeen: Map<string, string>,
+  lastSeen: Map<string, string>,
+  daysSeen: Map<string, number>,
+): PayeeObservation[] {
+  return payees
+    .map((payee) => ({
+      payee,
+      firstSeen: firstSeen.get(payee)!,
+      lastSeen: lastSeen.get(payee)!,
+      daysSeen: daysSeen.get(payee) ?? 0,
+      present: present.has(payee),
+    }))
+    .sort((a, b) => a.payee.localeCompare(b.payee));
+}
+
+/**
+ * Classify entry and exit from the rows the page already loaded.
+ *
+ * The catalogue rows are the per-day sets, so this needs no new column: a day's `payee_set` is exactly
+ * the observation that day. A day with no row, or a row whose set is unreadable, is a gap and is **not**
+ * an absence — only a readable day can say a payee was missing.
+ */
+export function buildPayeeEntryExit(
+  rows: MarketSupplyRow[],
+  latestRow?: MarketSupplyRow | null,
+  options: { exitDays?: number } = {},
+): PayeeEntryExit {
+  const exitDays = Number.isFinite(options.exitDays)
+    ? Math.max(0, Math.floor(options.exitDays!))
+    : PAYEE_OBSERVATION_DAYS;
+  const byDate = rowsByDate(rows);
+  if (latestRow !== null && latestRow !== undefined) {
+    const date = normalizeRunDate(latestRow.run_date);
+    if (date !== null) byDate.set(date, latestRow);
+  }
+  const dates = [...byDate.keys()].sort();
+  if (dates.length === 0) return emptyPayeeEntryExit("no measured day yet");
+
+  const to = normalizeRunDate(latestRow?.run_date) ?? dates[dates.length - 1]!;
+  const latest = latestRow ?? byDate.get(to) ?? null;
+  const current = readablePayeeSet(latest);
+  if (current === null) {
+    return emptyPayeeEntryExit(
+      `${to} has no readable payee set (the row predates the stored set, or its payee_set is malformed)`,
+      to,
+    );
+  }
+
+  // Only readable days at or before the day being described. A gap is not an absence.
+  const readable: Array<{ date: string; payees: string[] }> = [];
+  for (const date of dates) {
+    if (date > to) continue;
+    const row = date === to ? latest : byDate.get(date) ?? null;
+    const payees = readablePayeeSet(row);
+    if (payees !== null) readable.push({ date, payees });
+  }
+  const asOf = readable[readable.length - 1]?.date ?? to;
+  const windowStart = readable[0]?.date ?? to;
+
+  const firstSeen = new Map<string, string>();
+  const lastSeen = new Map<string, string>();
+  const daysSeen = new Map<string, number>();
+  const observedOn = new Map<string, Set<string>>();
+  for (const day of readable) {
+    for (const payee of day.payees) {
+      if (!firstSeen.has(payee)) firstSeen.set(payee, day.date);
+      lastSeen.set(payee, day.date);
+      daysSeen.set(payee, (daysSeen.get(payee) ?? 0) + 1);
+      let seen = observedOn.get(payee);
+      if (seen === undefined) {
+        seen = new Set();
+        observedOn.set(payee, seen);
+      }
+      seen.add(day.date);
+    }
+  }
+
+  const present = new Set(current);
+  const betweenDates = readable.slice(1, -1).map((day) => day.date);
+  const returnedAfterGap = (payee: string): boolean =>
+    betweenDates.some((date) => !observedOn.get(payee)?.has(date));
+
+  const firstObserved: string[] = [];
+  const returned: string[] = [];
+  const absentFromWindow: string[] = [];
+  const noObservation: string[] = [];
+  let censoredFirstSeen = 0;
+  const entryReadable = readable.length >= 2;
+
+  for (const payee of [...new Set([...firstSeen.keys(), ...present])].sort()) {
+    const first = firstSeen.get(payee)!;
+    const last = lastSeen.get(payee)!;
+    if (first === windowStart) censoredFirstSeen += 1;
+    if (present.has(payee)) {
+      if (first === asOf && entryReadable) firstObserved.push(payee);
+      else if (first !== asOf && returnedAfterGap(payee)) returned.push(payee);
+      continue;
+    }
+    const gap = Math.round((Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / DAY_MS);
+    if (gap <= exitDays) absentFromWindow.push(payee);
+    else noObservation.push(payee);
+  }
+
+  return {
+    asOf,
+    windowStart,
+    observedDays: readable.length,
+    exitDays,
+    entryReadable,
+    firstObserved: observationOf(firstObserved, present, firstSeen, lastSeen, daysSeen),
+    returned: observationOf(returned, present, firstSeen, lastSeen, daysSeen),
+    absentFromWindow: observationOf(absentFromWindow, present, firstSeen, lastSeen, daysSeen),
+    noObservation: observationOf(noObservation, present, firstSeen, lastSeen, daysSeen),
+    censoredFirstSeen,
+    reason: null,
+  };
+}
+
+/**
+ * The four metrics of the entry/exit block, separately.
+ *
+ * The panel renders them as nowrap items with a gap rather than joining them with a separator: a "·" at the end
+ * of a wrapped line reads as a trailing bullet, which is exactly how the 2026-12-14 screenshot review described
+ * it. A list of complete phrases cannot be misread that way.
+ */
+export function payeeEntryExitMetrics(entryExit: PayeeEntryExit): string[] {
+  if (entryExit.reason !== null) return [NO_COMPARABLE_DAY];
+  return [
+    `${entryExit.firstObserved.length.toLocaleString("en-US")} first observed`,
+    `${entryExit.returned.length.toLocaleString("en-US")} observed again after a gap`,
+    `${entryExit.absentFromWindow.length.toLocaleString("en-US")} absent from window`,
+    `${entryExit.noObservation.length.toLocaleString("en-US")} no observation in ${entryExit.exitDays} days`,
+  ];
+}
+
+/** The sentence beside the entry/exit block; "first observed" and "no observation", never "new"/"gone". */
+export function payeeEntryExitSummary(entryExit: PayeeEntryExit): string {
+  return payeeEntryExitMetrics(entryExit).join(" · ");
 }
 
 /** The first few addresses of one side, plus how many the panel is not printing. */
@@ -545,8 +749,8 @@ export function coverageOf(
   const demandDate = normalizeRunDate(demand.run_date);
   const supplyDate = normalizeRunDate(supply.run_date);
   if (demandDate === null || supplyDate === null || demandDate !== supplyDate) return null;
-  const paid = numeric(demand.distinct_payees_paid);
-  const listed = numeric(supply.payees);
+  const paid = asCount(demand.distinct_payees_paid);
+  const listed = asCount(supply.payees);
   if (paid === null || listed === null || listed <= 0) return null;
   return paid / listed;
 }
@@ -576,8 +780,8 @@ export function buildMarketSeries(input: MarketSeriesInput): MarketSeries {
             demandMissing: demand === null,
             supply,
             demand,
-            accepts: supply === null ? null : numeric(supply.accepts),
-            payeeTransfers: demand === null ? null : numeric(demand.payee_transfers),
+            accepts: supply === null ? null : asCount(supply.accepts),
+            payeeTransfers: demand === null ? null : asCount(demand.payee_transfers),
             coverage: coverageOf(demand, supply),
             concentration: concentrationOf(supply),
           };
@@ -585,8 +789,8 @@ export function buildMarketSeries(input: MarketSeriesInput): MarketSeries {
 
   const range = dates.length === 0 ? undefined : { first: dates[0]!, last: dates[dates.length - 1]! };
   const metrics: MarketMetrics = {
-    accepts: buildSeries(input.supply, (row) => numeric(row.accepts), range),
-    payeeTransfers: buildSeries(input.demand, (row) => numeric(row.payee_transfers), range),
+    accepts: buildSeries(input.supply, (row) => asCount(row.accepts), range),
+    payeeTransfers: buildSeries(input.demand, (row) => asCount(row.payee_transfers), range),
     coverage: buildSeries(
       input.demand,
       (row) => {
@@ -603,12 +807,12 @@ export function buildMarketSeries(input: MarketSeriesInput): MarketSeries {
           if (supplyRow === null) {
             return `no market_supply row for ${point.runDate}, so coverage has no payee denominator`;
           }
-          const listed = numeric(supplyRow.payees);
+          const listed = asCount(supplyRow.payees);
           if (listed === null) return `${point.runDate} has no readable market_supply.payees`;
           if (listed <= 0) {
             return `${point.runDate} has a zero payee count in market_supply, so coverage has no denominator`;
           }
-          const paid = numeric(point.row.distinct_payees_paid);
+          const paid = asCount(point.row.distinct_payees_paid);
           if (paid === null) return `${point.runDate} has no readable distinct_payees_paid`;
           return `${point.runDate} has no readable coverage value`;
         },
@@ -682,7 +886,7 @@ export function formatMetricDelta(metric: MarketMetric, value: number | null): s
  */
 export function concentrationNotice(row: MarketSupplyRow | null): string {
   const share = concentrationOf(row);
-  const accepts = numeric(row?.accepts);
+  const accepts = asCount(row?.accepts);
   const top = topTenAccepts(row);
   if (share === null || accepts === null || top === null) {
     return "Top-10 concentration unavailable — this catalogue row has no readable accepts total.";

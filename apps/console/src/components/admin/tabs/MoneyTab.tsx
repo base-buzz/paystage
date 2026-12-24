@@ -20,6 +20,7 @@ import {
   type MoneyData,
   type MoneyReadState,
 } from "@/lib/admin-money";
+import { UNREADABLE } from "@/lib/numeric";
 import { adminFixtureMode, fixtureMoney } from "@/lib/admin-fixtures";
 import { PROVENANCE_LABELS, emptyProvenanceCounts, normalizeSource } from "@/lib/provenance";
 
@@ -99,7 +100,7 @@ export function MoneyView({ data }: { data: MoneyData }) {
   const lastFiveUsdc = emptyProvenanceCounts();
   for (const row of data.lastFive) {
     const label = normalizeSource(row.source);
-    lastFiveUsdc[label] = Math.round((lastFiveUsdc[label] + row.amountUsdc) * 1_000_000) / 1_000_000;
+    if (row.amountUsdc !== null) lastFiveUsdc[label] = Math.round((lastFiveUsdc[label] + row.amountUsdc) * 1_000_000) / 1_000_000;
   }
   const paidNever = paidOk && paidSum === 0 && data.ever.paidCalls === false;
   const paidValue = paidOk ? (paidNever ? "never" : formatInteger(paidSum)) : "unknown";
@@ -117,7 +118,14 @@ export function MoneyView({ data }: { data: MoneyData }) {
         meaning="How many calls settled, the USDC value they moved, and who caused them."
         source={source}
         meta={{ asOf: data.read.asOf, window, n: data.read.n, nLabel: "settled rows" }}
-        note={data.read.truncated ? `the read hit its cap, so count and volume are floors over ${formatInteger(data.read.n ?? 0)} rows` : undefined}
+        note={[
+          data.read.truncated ? `the read hit its cap, so count and volume are floors over ${formatInteger(data.read.n ?? 0)} rows` : null,
+          data.unreadableAmounts > 0
+            ? `${formatInteger(data.unreadableAmounts)} settled row(s) carry an unreadable amount and are not in the volume`
+            : null,
+        ]
+          .filter(Boolean)
+          .join("; ") || undefined}
       >
         <FigureGrid>
           <MoneyFigure
@@ -128,7 +136,7 @@ export function MoneyView({ data }: { data: MoneyData }) {
           />
           <MoneyFigure
             id="money-settled-usdc"
-            value={`${formatUsdc(data.volumeUsdc ?? 0)} USDC`}
+            value={data.volumeUsdc === null ? UNREADABLE : `${formatUsdc(data.volumeUsdc)} USDC`}
             label="value settled"
             split={provenanceSplitRows(data.provenance.usdc, formatUsdc)}
           />
@@ -230,7 +238,7 @@ export function MoneyView({ data }: { data: MoneyData }) {
             return (
               <tr key={`${row.ts}-${row.txHash ?? row.payer ?? "row"}`}>
                 <TextCell label="When" value={formatNzt(row.ts)} />
-                <TextCell label="USDC" value={formatUsdc(row.amountUsdc)} mono num />
+                <TextCell label="USDC" value={row.amountUsdc === null ? UNREADABLE : formatUsdc(row.amountUsdc)} mono num />
                 <Cell label="Payer" title={row.payer ?? "the row carries no payer"}>
                   <span className="admin-cell-mono">{payer}</span>{" "}
                   <EnumChip kind="source" value={normalizeSource(row.source)} />
@@ -275,7 +283,7 @@ export function MoneyView({ data }: { data: MoneyData }) {
 }
 
 export async function MoneyTab({ window }: { window: OverviewWindow }) {
-  if (adminFixtureMode()) return <MoneyView data={{ ...fixtureMoney(), window }} />;
+  if (adminFixtureMode()) return <MoneyView data={fixtureMoney(window)} />;
   const data = await readMoney(window);
   return <MoneyView data={data} />;
 }

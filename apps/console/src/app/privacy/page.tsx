@@ -22,7 +22,7 @@ export default function PrivacyPage() {
       <p className="lp-lead">
         PayStage is a payment-safety tool used by agents. Nothing here requires an account: every tool, the free tier, the
         paid path and every receipt work signed out. There are no tracking cookies and no pixels. One first-party
-        session cookie can remember the listing token (<code>?from=</code>) you arrived from; it holds only that token
+        session cookie can remember the listing token (<code>?channel=</code>) you arrived from; it holds only that token
         and no identifier.
 
         Signing in is optional and exists for one reason — to remember your theme and language on another device. This
@@ -30,7 +30,11 @@ export default function PrivacyPage() {
       </p>
 
       <h2>What a call records</h2>
-      <p>One row per call, in our own database:</p>
+      <p>
+        One row per call, in our own database. A batch-settled call also records <code>channel_id</code>,{" "}
+        <code>settlement_kind</code> and <code>settlement_statement</code> — the channel the payment went through,
+        whether it settled by cumulative voucher, and the human-readable statement shown with the response:
+      </p>
       <ul>
         <li>
           <strong>when</strong> — a timestamp
@@ -51,7 +55,7 @@ export default function PrivacyPage() {
           so a release can be checked against what is actually installed.
         </li>
         <li>
-          <strong>channel</strong> — the listing token from <code>?from=</code> on a listing URL, lowercased and limited
+          <strong>channel</strong> — the listing token from <code>?channel=</code> (or the legacy <code>?from=</code>) on a listing URL, lowercased and limited
           to <code>[a-z0-9._-]</code> and 32 characters. Nothing else about the visit is read: no IP address, no
           referrer URL and no user-agent string. A missing or invalid token is stored as null (unknown), never as
           &quot;direct&quot;.
@@ -80,6 +84,12 @@ export default function PrivacyPage() {
           read from the payment receipt
         </li>
         <li>
+          <strong>batch settlement fields</strong> — <code>channel_id</code> (the batch-settlement channel id, bytes32),
+          <code>settlement_kind</code> (<code>voucher</code> for a batched call; absent on per-call payments) and{" "}
+          <code>settlement_statement</code> (a human-readable settlement statement for batch rows). These describe the
+          settlement on chain, not the person: no IP address or user-agent string is stored with them.
+        </li>
+        <li>
           <strong>caller provenance</strong> — one of <code>own-ci</code>, <code>own-loadgen</code>,{" "}
           <code>own-probe</code> or <code>unknown</code>. It says whether a caller proved it was our own test or probe
           traffic, by sending a header signed with our key; a caller that does not prove it is stored as{" "}
@@ -90,6 +100,12 @@ export default function PrivacyPage() {
         <li>
           <strong>request id</strong>, <strong>facilitator status</strong>, <strong>error class</strong> — for
           debugging a failure
+        </li>
+        <li>
+          <strong>channel id</strong>, <strong>settlement kind</strong> and <strong>settlement statement</strong>{" "}
+          (<code>channel_id</code>, <code>settlement_kind</code>, <code>settlement_statement</code>) — recorded for
+          batch-settlement calls only: the bytes32 channel the payment went through, whether it settled by cumulative
+          voucher or a per-call transaction, and the human-readable statement shown with the response
         </li>
       </ul>
 
@@ -143,7 +159,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>No referrer URL.</strong> The page that sent you is never read or logged. A publisher can attribute a
-          visit only by putting <code>?from=&lt;channel&gt;</code> on a URL that points at PayStage.
+          visit only by putting <code>?channel=&lt;channel&gt;</code> on a URL that points at PayStage.
         </li>
         <li>
           <strong>No request bodies.</strong> We record the payment being judged, never the content of your request
@@ -208,10 +224,13 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        App records you create add a row in <code>developer_apps</code>: an app id, the owning wallet address, the
-        property it belongs to, the app name you choose, the displayed key prefix, a SHA-256 hash of the full app
-        key (never the full key), a created timestamp and a revoke timestamp when you revoke it. There is no email
-        field, no password and no second account system; revoking an app keeps the record with its revoke date.
+        Creating an API key adds a row in <code>developer_accounts</code>: an account id, the optional wallet
+        address you later claim it with by signing a SIWE message, the property it belongs to, the name you
+        choose, the displayed key prefix, a SHA-256 hash of the full key (never the full key), and created,
+        claimed, rotated and revoked timestamps. Calls made with a key add a row in <code>developer_usage</code>
+        with the account id, the key prefix, the path, method, status, decision and time — never an IP address,
+        user agent or email. There is no email field, no password and no second account system; revoking keeps
+        the record with its revoke date.
       </p>
 
       <h2>On-chain data is public</h2>

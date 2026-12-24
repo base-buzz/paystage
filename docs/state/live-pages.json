@@ -50,6 +50,12 @@
     ]
   },
   {
+    "url": "https://402board.com/sellers",
+    "expect": [
+      "Every host listing in the probe"
+    ]
+  },
+  {
     "url": "https://awatere.pages.dev/",
     "expect": [
       "Awatere"

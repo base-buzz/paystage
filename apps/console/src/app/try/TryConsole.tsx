@@ -70,7 +70,7 @@ const SCENARIOS = [
   },
 ] as const;
 
-export function TryConsole({ from }: { from?: string }) {
+export function TryConsole({ channel }: { channel?: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
 
@@ -81,7 +81,7 @@ export function TryConsole({ from }: { from?: string }) {
       const res = await fetch("/api/try", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ scenario, from }),
+        body: JSON.stringify({ scenario, channel }),
       });
       setResult((await res.json()) as Result);
     } catch (error) {
