@@ -1,8 +1,8 @@
 ROW: #1721
-SHA: fb7803d8 (the fix, already on this branch and merged with origin/main in 9626e0d2; this commit restores and re-verifies RESULT.txt)
+SHA: fb7803d8 (the fix; branch also merges origin/main at ecc490bf and restores/re-verifies RESULT.txt in 87770c0b)
 CHANGED: 6 file(s) — packages/preflight/src/evaluate.ts, packages/preflight/tests/address-shape.test.ts, packages/preflight/tests/known-drainers.test.ts, packages/preflight/tests/fixtures/evm-verdict-baseline.json, packages/preflight/KNOWN_DRAINERS.md, docs/reason-codes.md
-TESTS: 850 pass, 0 fail (TMPDIR=/work/.wt/paystage-1721/.tmp npm test → 831 vitest + 19 node:test pass, 1 node:test skip; typecheck clean; package preflight 226 pass; row suites 19 pass)
+TESTS: 863 pass, 0 fail (TMPDIR=/work/.wt/paystage-1721/.lane-tmp npm test → 844 vitest + 19 node:test pass, 1 node:test skip; typecheck clean after npm run build; row suites 19 pass)
 FAILED: none
 UNVERIFIED: whether origin already has this branch pushed; push is the push identity's sweep
 DONE_WHEN: zero payee → do_not_pay/accept.payee_placeholder "zero-address placeholder (no payable payee was provided)"; 0x…dEaD → accept.non_receivable; empty/absent payTo → accept.payee_missing "payTo is missing"; shape reports own length; baseline updated; zero stays in NON_RECEIVABLE; gen-reason-codes --check green — proven NOW by `TMPDIR=$PWD/.tmp npx vitest run tests/address-shape.test.ts tests/known-drainers.test.ts` in packages/preflight (19 passed) and `node scripts/gen-reason-codes.mjs --check` (23 rule code(s) and 11 message(s), all documented and all still raised)
-ANOMALY: with the session TMPDIR=/work/tmp, vitest fails EACCES mkdir '/work/tmp/.../ssr'; rerunning with TMPDIR inside the worktree is green. The fix was already committed before this session (prior attempt fb7803d8/9626e0d2); this session restored the deleted RESULT.txt and re-verified.
+ANOMALY: with the session TMPDIR=/work/tmp, vitest fails EACCES mkdir '/work/tmp/.../ssr'; rerunning with TMPDIR inside the worktree is green. The fix was already committed before this session (prior attempt fb7803d8/9626e0d2); this session restored the deleted RESULT.txt and re-verified after merging origin/main (needed npm run build to refresh ignored dist/ for x402-guard before tests passed).
