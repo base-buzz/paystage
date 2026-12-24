@@ -1,0 +1,276 @@
+{
+ "measuredAt": "2026-12-18T06:27Z",
+ "source": "docs/state/other-chain-payees-2026-12-17.json hosts (chain=solana, 126)",
+ "probe": "each host at its recorded path/method; decoded payment-required; all accepts",
+ "counts": {
+  "hosts": 126,
+  "status402": 123,
+  "otherStatus": 3,
+  "evmAlso": 70,
+  "solanaOnly": 53,
+  "evmPayees": 55,
+  "evmPayeesSharedWithinCohort": 8,
+  "hostsOnSharedWithin": 25,
+  "evmPayeesInSweepEVM": 5,
+  "evmPayeesSharedWithOutside": 2,
+  "evmPayeesNew": 50
+ },
+ "sharedWithinCohort": [
+  {
+   "payee": "0x2E0f8B55F4a224a6017626BE5D862cb8eCb74f3b",
+   "hosts": [
+    "api.bentcrypto.com",
+    "bentcrypto-x402-production.up.railway.app"
+   ],
+   "hostCount": 2
+  },
+  {
+   "payee": "0xF6c6E2e530bb311c14a49C1a07C720fc232c07c5",
+   "hosts": [
+    "api.mekler.ai",
+    "static-page-extractor.mekler.ai"
+   ],
+   "hostCount": 2
+  },
+  {
+   "payee": "0x215a3729ad7685033e935e27ca6f4f8b985df876",
+   "hosts": [
+    "api.traverseengine.com",
+    "hdkp09cw9d.execute-api.us-east-1.amazonaws.com"
+   ],
+   "hostCount": 2
+  },
+  {
+   "payee": "0xa30f3C68f2F6067EE5b9d5f651426E44Ea8AdAE9",
+   "hosts": [
+    "falcon-docs.falcon-sol.workers.dev",
+    "deal-radar.falcon-sol.workers.dev",
+    "falcon-structures.falcon-sol.workers.dev",
+    "falcon-comps.falcon-sol.workers.dev",
+    "solana-wallet-intel.falcon-sol.workers.dev"
+   ],
+   "hostCount": 5
+  },
+  {
+   "payee": "0xa9c371e166229AAaA4C3999FB8a203e43c7329F8",
+   "hosts": [
+    "flows.xrpl-utilities.io",
+    "ledger.xrpl-utilities.io",
+    "pulse.xrpl-utilities.io",
+    "sentinel.xrpl-utilities.io",
+    "telemetry.xrpl-utilities.io",
+    "trust.xrpl-utilities.io",
+    "vault.xrpl-utilities.io"
+   ],
+   "hostCount": 7
+  },
+  {
+   "payee": "0xC751344Ee09B5159160173F77D4a1169bCd386A1",
+   "hosts": [
+    "glim.sh",
+    "surf.cascade.fyi",
+    "twitter.surf.cascade.fyi"
+   ],
+   "hostCount": 3
+  },
+  {
+   "payee": "0x3a4F2eA5E1a32a1af8716eDF089b74a28a68EbdA",
+   "hosts": [
+    "insider-radar-agent.insider-radar-agent.workers.dev",
+    "whodeployed.wtf"
+   ],
+   "hostCount": 2
+  },
+  {
+   "payee": "0x79e999e2f9d5417F2803f1d88602aB1EA4323881",
+   "hosts": [
+    "palmyr.ai",
+    "tiktok.palmyr.ai"
+   ],
+   "hostCount": 2
+  }
+ ],
+ "sharedOutside": [
+  {
+   "payee": "0x6B0F4651eD42893ab58139938175E4a69f175F25",
+   "sweepHosts": [
+    "presign-guard.fizzl.eu",
+    "x402-doctor.fizzl.eu",
+    "presign-guard.onrender.com",
+    "x402-doctor.onrender.com"
+   ]
+  },
+  {
+   "payee": "0xc87a06DEE4c0E85912296002617120BBfd5EF990",
+   "sweepHosts": [
+    "payable.nsgoods.org",
+    "regime.nsgoods.org",
+    "signals.nsgoods.org",
+    "solar.nsgoods.org",
+    "x402.nsgoods.org",
+    "schema.nsgoods.org",
+    "trust.nsgoods.org"
+   ]
+  }
+ ],
+ "sampleEVMHosts": [
+  {
+   "host": "agent402-check402.agent402-ebc.workers.dev",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453"
+   ],
+   "payees": [
+    "0x979fee791f0Af23210Df6fBd50BeA949188e6Fa6"
+   ]
+  },
+  {
+   "host": "47620.xyz",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453",
+    "eip155:137"
+   ],
+   "payees": [
+    "0x7f4ce6C23F851F13b386EFdb22fE0d09821B9d53"
+   ]
+  },
+  {
+   "host": "api.bentcrypto.com",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453"
+   ],
+   "payees": [
+    "0x2E0f8B55F4a224a6017626BE5D862cb8eCb74f3b"
+   ]
+  },
+  {
+   "host": "api.agentfuel.eu",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453",
+    "eip155:4663"
+   ],
+   "payees": [
+    "0x6B0F4651eD42893ab58139938175E4a69f175F25"
+   ]
+  },
+  {
+   "host": "api.mankatowebsolutions.com",
+   "networks": [
+    "eip155:8453",
+    "xrpl:0",
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+   ],
+   "payees": [
+    "0xe9834a23261cfc658322c5c560B3d2B97970C10f"
+   ]
+  },
+  {
+   "host": "api.mekler.ai",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453"
+   ],
+   "payees": [
+    "0xF6c6E2e530bb311c14a49C1a07C720fc232c07c5"
+   ]
+  },
+  {
+   "host": "api.milypay.xyz",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453"
+   ],
+   "payees": [
+    "0xCf7a926337018317F782916e82CAC1139d0dc3B5"
+   ]
+  },
+  {
+   "host": "api.odilelabs.com",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453"
+   ],
+   "payees": [
+    "0x7EDDA47eBbA72189D0c26B75728DAECb72cD10fF"
+   ]
+  },
+  {
+   "host": "api.solenrich.com",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453"
+   ],
+   "payees": [
+    "0x8EdE9eD2E6ACdd9B2BaFa42ff4078d3F3263607c"
+   ]
+  },
+  {
+   "host": "api.suverse.io",
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "eip155:8453"
+   ],
+   "payees": [
+    "0x260fbe1ec46968ee02e5b972507d7bb7f09f82b0"
+   ]
+  }
+ ],
+ "solanaOnlyHosts": [
+  "agenttollhub.onrender.com",
+  "agentnuma.com",
+  "api.accessvera.com",
+  "api.cookin.fun",
+  "api.deepnets.ai",
+  "api.deside.io",
+  "api.ruckerlabs.org",
+  "api.stillroach.com",
+  "api.solodyssey.io",
+  "api.xona-agent.com",
+  "api.wurk.fun",
+  "boomy-poems.peculiarboomy.workers.dev",
+  "coppice-ai.com",
+  "citable.run",
+  "claude-agentcash-solana-v2.contact-globalsell.workers.dev",
+  "canonsheet.kaneky.dev",
+  "cryptopulseapi.com",
+  "developer-pricing-facts.xiaog0055.workers.dev",
+  "contextaiagent.xyz",
+  "falcon-shield.falcon-sol.workers.dev",
+  "genesis-x402-oracle.onrender.com",
+  "gw.tolls.fun",
+  "humanshot.dev",
+  "job-bus.3dforge-qk.workers.dev",
+  "imagemeta.kaneky.dev",
+  "incomepilot.duckdns.org",
+  "loki.freedomlab.space",
+  "loopholetape.com",
+  "madeonsol.com",
+  "pay-green-alien.vercel.app",
+  "pumpdata.fun",
+  "mpp.hyreagent.fun",
+  "replay.loopholetape.com",
+  "rugradar-bgcm.onrender.com",
+  "preflight-agent.netlify.app",
+  "rtlpdf.com",
+  "rugsight.rugsight.workers.dev",
+  "sol.blockrun.ai",
+  "sol.mapleai.shop",
+  "solana-security-watchdog-scan.fly.dev",
+  "sol.onhub.ai",
+  "solsignal.cyou",
+  "solana-x402-data.netlify.app",
+  "tick.twzrd.xyz",
+  "token-safety.50to50k.workers.dev",
+  "till.davidlightlabs.io",
+  "tokensafe-production.up.railway.app",
+  "txwhy.vercel.app",
+  "x402-endpoint-factory-256825375703.asia-northeast1.run.app",
+  "x402-service.dshx402.workers.dev",
+  "x402.sniperx.fun",
+  "www.wattcoin.org",
+  "x402mailbox.vercel.app"
+ ]
+}

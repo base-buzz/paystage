@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
 import { PayeeLivePanel } from "@/components/board-site/PayeePanels";
+import { NonEvmCohortPayeeLine } from "@/components/NonEvmCohortPanel";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
 import {
   assertPayeeFigure,
@@ -173,6 +174,8 @@ export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; liv
           </ul>
         )}
       </section>
+
+      <NonEvmCohortPayeeLine address={profile.address} />
 
       <section className="bs-section bs-prose" aria-labelledby="reading-heading">
         <h2 id="reading-heading">What this page is and is not</h2>

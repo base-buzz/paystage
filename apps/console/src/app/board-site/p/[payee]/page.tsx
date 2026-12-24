@@ -5,6 +5,7 @@ import { BASESCAN_ADDRESS } from "@/lib/board-model";
 import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
 import { PayeeProfileView } from "@/components/board-site/PayeePageView";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { NonEvmCohortPayeeLine } from "@/components/NonEvmCohortPanel";
 import { sharedPayeeFor, sharedPayeeLabel } from "@/lib/shared-payee-attribution";
 import { boardUrl, payeePath } from "@/lib/board-site";
 import { readPayeeProfile, shortPayeeAddress } from "@/lib/payee-page";
@@ -127,6 +128,8 @@ export default async function PayeePage({ params }: PageProps) {
         <PayeeHeldPanel held={held} />
         <PayeeLivePanel lookup={live} />
       </div>
+
+      <NonEvmCohortPayeeLine address={clean} />
 
       <SharedPayeeAttributionCard address={clean} />
 
