@@ -39,6 +39,7 @@ import { PAYEE_SPLIT } from "@/lib/market-payee-split";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import { DIRECTORY } from "@/lib/directory";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
+import CENSUS from "@/lib/census.generated.json";
 import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
 import MARKET_CONCENTRATION_JSON from "@/lib/market-concentration.generated.json";
@@ -191,6 +192,92 @@ interface CountFixture {
 }
 
 const FIXTURE: readonly CountFixture[] = [
+  /* #1033 — the /lab supply figures now arrive as PopulationFigures; the fixtures are the census supply block they wrap. */
+  {
+    id: "lab.supply-resources",
+    surface: "/lab — supply census, resources listed",
+    module: "population-figure.ts",
+    value: 20088,
+    population: "resources listed in the 2026-12-05 catalogue snapshot",
+    captureDate: "2026-12-05",
+    exclusions: "unreadable catalogue pages are not counted; a resource is a listed item, not a seller",
+    artefact: "apps/console/src/lib/census.generated.json",
+    derivation: "CENSUS.supply.resources",
+    derive: () => CENSUS.supply.resources,
+  },
+  {
+    id: "lab.supply-accepts",
+    surface: "/lab — supply census, accepts listed",
+    module: "population-figure.ts",
+    value: 29085,
+    population: "accepts items in the 2026-12-05 catalogue snapshot",
+    captureDate: "2026-12-05",
+    exclusions: "a payee listing several accepts is counted once per accept, not once per payee",
+    artefact: "apps/console/src/lib/census.generated.json",
+    derivation: "CENSUS.supply.accepts",
+    derive: () => CENSUS.supply.accepts,
+  },
+  {
+    id: "lab.supply-hostnames",
+    surface: "/lab — supply census, distinct hostnames",
+    module: "population-figure.ts",
+    value: 2101,
+    population: "distinct resource hostnames with at least one accept in the 2026-12-05 catalogue snapshot",
+    captureDate: "2026-12-05",
+    exclusions: "hosts with no readable accept are not counted; a host is not a seller",
+    artefact: "apps/console/src/lib/census.generated.json",
+    derivation: "CENSUS.supply.hosts",
+    derive: () => CENSUS.supply.hosts,
+  },
+  {
+    id: "lab.listing-all",
+    surface: "/lab — listing totals, all networks",
+    module: "population-figure.ts",
+    value: 29085,
+    population: "accepts across every network in the 2026-12-05 catalogue snapshot",
+    captureDate: "2026-12-05",
+    exclusions: "nothing is excluded from the all-networks total; the 3 testnet and 66 unclassified accepts are also shown split out beside it",
+    artefact: "apps/console/src/lib/census.generated.json",
+    derivation: "CENSUS.supply.listingTotals.all",
+    derive: () => CENSUS.supply.listingTotals.all,
+  },
+  {
+    id: "lab.listing-mainnet",
+    surface: "/lab — listing totals, mainnet accepts",
+    module: "population-figure.ts",
+    value: 29016,
+    population: "accepts on networks classified mainnet in the 2026-12-05 catalogue snapshot",
+    captureDate: "2026-12-05",
+    exclusions: "the 3 testnet and 66 unclassified accepts are excluded",
+    artefact: "apps/console/src/lib/census.generated.json",
+    derivation: "CENSUS.supply.listingTotals.mainnet",
+    derive: () => CENSUS.supply.listingTotals.mainnet,
+  },
+  {
+    id: "lab.listing-testnet",
+    surface: "/lab — listing totals, testnet accepts",
+    module: "population-figure.ts",
+    value: 3,
+    population: "accepts on networks classified testnet in the 2026-12-05 catalogue snapshot",
+    captureDate: "2026-12-05",
+    exclusions: "not the published mainnet figure",
+    artefact: "apps/console/src/lib/census.generated.json",
+    derivation: "CENSUS.supply.listingTotals.testnet",
+    derive: () => CENSUS.supply.listingTotals.testnet,
+  },
+  {
+    id: "lab.listing-unclassified",
+    surface: "/lab — listing totals, unclassified accepts",
+    module: "population-figure.ts",
+    value: 66,
+    population: "accepts on networks with no classification in the 2026-12-05 catalogue snapshot",
+    captureDate: "2026-12-05",
+    exclusions: "an unclassified network is not counted as mainnet",
+    artefact: "apps/console/src/lib/census.generated.json",
+    derivation: "CENSUS.supply.listingTotals.unclassified",
+    derive: () => CENSUS.supply.listingTotals.unclassified,
+  },
+
   {
     id: "seller-count.distinct-payees",
     surface: "market seller count (payee-map copy and catalogue)",
