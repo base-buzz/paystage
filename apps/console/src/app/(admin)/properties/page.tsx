@@ -102,18 +102,22 @@ export default async function PropertiesPage() {
             {/* Each row's id is the anchor `/plan` links to, so a cross-page link lands on the property it names. */}
             {PROPERTIES.map((property) => (
               <tr key={property.domain} id={property.domain} data-property={property.domain}>
-                <td>
+                <td data-label="Property">
                   <strong>{property.domain}</strong>
                 </td>
-                <td>{property.state}</td>
-                <td style={{ maxWidth: "42ch" }}>{property.successSentence}</td>
+                <td data-label="State">{property.state}</td>
+                <td data-label="Success sentence" style={{ maxWidth: "42ch" }}>
+                  {property.successSentence}
+                </td>
                 {/* A blank cell is the honest value: no date is invented for a sentence that has never come true. */}
-                <td data-property-first-date={property.domain}>{property.firstDate ?? ""}</td>
-                <td>{property.revenue ? "yes" : "no"}</td>
-                <td>
+                <td data-label="First date" data-property-first-date={property.domain}>
+                  {property.firstDate ?? ""}
+                </td>
+                <td data-label="Revenue">{property.revenue ? "yes" : "no"}</td>
+                <td data-label="Rows closed (30d)">
                   <ClosedRowsCell loop={loop} property={property} />
                 </td>
-                <td>
+                <td data-label="Cost">
                   <span aria-hidden="true">—</span>
                   <span className="visually-hidden">not measured</span>
                   <div className="admin-cell-sub">{COST_NOTE}</div>
