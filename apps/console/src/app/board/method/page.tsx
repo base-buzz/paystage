@@ -161,8 +161,8 @@ export default async function BoardMethodPage() {
                 payments sampled from the active Solana payees on {SPONSOR_ABSENCE.measuredOn},{" "}
                 {SPONSOR_ABSENCE.withAdvertisedSponsor} of {SPONSOR_ABSENCE.settlements} contained either advertised
                 sponsor (the buyer paid the fee in {SPONSOR_ABSENCE.buyerPaidFee}, the payee in{" "}
-                {SPONSOR_ABSENCE.payeePaidFee}) — a small sample with the caveat that{" "}
-                {SPONSOR_ABSENCE.caveat}. Source: <code>{SPONSOR_ABSENCE.source}</code>. The address beside a
+                {SPONSOR_ABSENCE.payeePaidFee}) — {SPONSOR_ABSENCE.caveat}. Source:{" "}
+                <code>{SPONSOR_ABSENCE.source}</code>. The address beside a
                 facilitator on the board is {SETTLING_ADDRESS_KIND}. {observedDefinition()}
               </p>
               <p>
