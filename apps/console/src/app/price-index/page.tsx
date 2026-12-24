@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
+import { formatWindowSeconds } from "@/lib/market-organic";
 import pricing from "@/lib/pricing.generated.json";
 import {
   HOST_LISTING_DISTRIBUTION,
@@ -130,7 +131,11 @@ export default function PriceIndexPage() {
   const precision = row("ok-precision");
   const latest = captures.at(-1) ?? null;
   const earliest = captures[0] ?? null;
-  const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
+  const windowSeconds = (observatory as { window_seconds?: unknown }).window_seconds;
+  const windowPhrase =
+    typeof windowSeconds === "number" && Number.isFinite(windowSeconds) && windowSeconds > 0
+      ? formatWindowSeconds(windowSeconds)
+      : "window unknown";
   const pricesSentence = priceDateSentence();
   /**
    * #1097: the facilitator cost is derived from the dated inputs on every render. The one figure the page states as
@@ -165,7 +170,7 @@ export default function PriceIndexPage() {
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">The series</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          Captured daily from the observatory&apos;s {windowDays}-day window. <strong>{captures.length} capture{captures.length === 1 ? "" : "s"}</strong> so far
+          Captured daily from the observatory, whose measurement window is {windowPhrase}. <strong>{captures.length} capture{captures.length === 1 ? "" : "s"}</strong> so far
           {earliest && latest ? `, ${earliest.at} to ${latest.at}` : ""}
           {captures.length < 7 ? ` — the window is comparable after seven, so treat today's rows as a baseline rather than a trend.` : "."}
         </p>
