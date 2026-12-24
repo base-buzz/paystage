@@ -136,11 +136,15 @@ export function RaceStrip({ market }: { market: MarketView }) {
   );
 }
 
-/** The page's reported/organic pair, read from the committed capture — never fetched at request time (#671). */
-const COMMITTED_ORGANIC: OrganicFigures = organicForCommittedCapture(
-  (SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd,
-  Number((SNAPSHOT as { window?: string }).window?.match(/\d+/)?.[0] ?? 7),
-);
+/**
+ * The page's reported/organic pair, read from the committed capture — never fetched at request time (#671).
+ * The cut needs the typed window in seconds; a snapshot missing it renders "window unknown" (#1059).
+ */
+const SNAPSHOT_WINDOW_SECONDS = (SNAPSHOT as { window_seconds?: unknown }).window_seconds;
+const COMMITTED_ORGANIC: OrganicFigures | null =
+  typeof SNAPSHOT_WINDOW_SECONDS === "number" && Number.isFinite(SNAPSHOT_WINDOW_SECONDS) && SNAPSHOT_WINDOW_SECONDS > 0
+    ? organicForCommittedCapture((SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd, SNAPSHOT_WINDOW_SECONDS)
+    : null;
 
 export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
   const rows =
