@@ -204,15 +204,19 @@ describe("sorting by requests", () => {
       if (query.split("&")[0] === "select=host") return rows.map((row) => ({ host: row.host }));
       return rows;
     });
+    // `queryProspects` reads the window from the wall clock, so the fixtures are relative to now:
+    // fixed dates fall out of the 14-day window as the calendar moves and the test goes red without a code change.
+    const utcMidnight = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
+    const daysAgo = (days: number, hour = 1) => new Date(utcMidnight - days * 86_400_000 + hour * 3_600_000).toISOString();
     supabase.selectRowsStrict.mockResolvedValue({
       ok: true,
       rows: [
-        event("a.example", "2026-12-10T01:00:00Z"),
-        event("b.example", "2026-12-10T01:00:00Z"),
-        event("b.example", "2026-12-11T01:00:00Z"),
-        event("b.example", "2026-12-11T02:00:00Z"),
-        event("c.example", "2026-12-10T01:00:00Z"),
-        event("c.example", "2026-12-11T01:00:00Z"),
+        event("a.example", daysAgo(2)),
+        event("b.example", daysAgo(2)),
+        event("b.example", daysAgo(1)),
+        event("b.example", daysAgo(1, 2)),
+        event("c.example", daysAgo(2)),
+        event("c.example", daysAgo(1)),
       ],
     });
 
