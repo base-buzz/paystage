@@ -203,8 +203,7 @@ export function hostDemandView(read: UnservedDemandRead, host: string): HostDema
   };
 }
 
-/** Prospect row plus its joined demand. The base `ProspectRow` stays the table's shape. */
-export type ProspectListRow = ProspectRow & HostDemandView;
+// #1011: the joined demand is part of the list row (declared once, below, beside the conversion state).
 
 /** The join: one narrow read, grouped in memory because PostgREST's aggregate syntax is disabled on the deployed surface. */
 export function unservedQuery(now: Date = new Date(), windowDays: number = CHASE_WINDOW_DAYS): string {
@@ -235,7 +234,7 @@ export async function readUnservedDemand(now: Date = new Date(), windowDays: num
 }
 
 /** Requests first, largest first; ties by rank, then host. A failed read leaves every count null and falls back to rank. */
-export function sortProspectRowsByRequests(rows: readonly ProspectListRow[]): ProspectListRow[] {
+export function sortProspectRowsByRequests<T extends ProspectRow & HostDemandView>(rows: readonly T[]): T[] {
   return [...rows].sort((a, b) => {
     const ar = a.requests;
     const br = b.requests;
@@ -280,10 +279,15 @@ export interface ProspectQuery {
   sort?: ProspectSort;
   page?: number;
   pageSize?: number;
+  /** The clock the 14-day unserved window is measured from; defaults to now. Tests pin it. */
+  now?: Date;
 }
 
-/** A prospect row plus the mint-conversion state (#1244). Conversion is state, not a sort key: the tab does not rank by it. */
-export type ProspectListRow = ProspectRow & HostConversion;
+/**
+ * A prospect row plus the mint-conversion state (#1244) and the joined unserved demand (#1011).
+ * Conversion is state, not a sort key: the tab does not rank by it; only `requests` sorts, and only by count.
+ */
+export type ProspectListRow = ProspectRow & HostConversion & HostDemandView;
 
 export interface ProspectPage {
   rows: readonly ProspectListRow[];
@@ -345,8 +349,8 @@ export async function queryProspects(input: ProspectQuery = {}): Promise<Prospec
   const from = (page - 1) * pageSize;
 
   /** One demand read per list request, so every row and the sort see the same snapshot. */
-  const demand = await readUnservedDemand();
-  const decorate = (row: ProspectRow): ProspectListRow => ({ ...row, ...hostDemandView(demand, row.host) });
+  const demand = await readUnservedDemand(input.now ?? new Date());
+  const decorate = (row: ProspectRow): ProspectRow & HostDemandView => ({ ...row, ...hostDemandView(demand, row.host) });
   const filters = ["select=" + encodeURIComponent(SELECT), ...filtersFor(input)];
 
   if (sort === "requests") {

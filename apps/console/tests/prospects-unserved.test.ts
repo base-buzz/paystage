@@ -18,8 +18,8 @@ import {
   queryProspects,
   sortProspectRowsByRequests,
   summariseUnserved,
+  type HostDemandView,
   type ProspectRow,
-  type ProspectListRow,
   type UnservedEvent,
   type UnservedDemandRead,
 } from "@/lib/prospects-query";
@@ -30,7 +30,7 @@ function event(host: string, ts: string, source = "unknown-agent"): UnservedEven
   return { demand_host: host, ts, source };
 }
 
-function prospect(host: string, rank: number, requests: number | null): ProspectListRow {
+function prospect(host: string, rank: number, requests: number | null): ProspectRow & HostDemandView {
   const row: ProspectRow = {
     host,
     rank,
@@ -206,7 +206,7 @@ describe("sorting by requests", () => {
       ],
     });
 
-    const page = await queryProspects({ sort: "requests", pageSize: 2 });
+    const page = await queryProspects({ sort: "requests", pageSize: 2, now: NOW });
     expect(page.rows.map((row) => row.host)).toEqual(["b.example", "c.example"]);
     expect(page.rows[0]?.requests).toBe(3);
     expect(page.rows[0]?.chase_condition).toBe("chased");
