@@ -3,6 +3,7 @@ import "../landing.css";
 import Link from "next/link";
 import CENSUS from "@/lib/census.generated.json";
 import ORIGINS from "@/lib/origin-categories.generated.json";
+import REGISTRY from "@/lib/registry-census.generated.json";
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
 import { SUPPLY_TOTALS } from "@/lib/supply-totals";
@@ -11,9 +12,12 @@ import { NetworkVerdictChip } from "@/components/NetworkVerdictChip";
 /**
  * Issue 1 — the census, published with its method.
  *
- * Every number here comes from `ops/docs/state/census/2026-11.json`, generated 2026-11-15 from the official MCP Registry.
- * The liveness sample (#118) is deliberately **not** quoted: its own decision was to hold the claim until the series is
- * two or three months old, and a half-published number is exactly what this post exists to avoid.
+ * The registry figures are derived from `ops/docs/state/census/latest.json` (measured 2026-12-01) by
+ * `scripts/gen-registry-census.mjs` into `registry-census.generated.json`. `2026-11.json` is not in the ops tree, and
+ * the census it names (the official MCP Registry) is not the file that exists there (PayAI's discovery endpoint); the
+ * page now names the census it actually reads, including the fact that every row's version is null. The liveness
+ * sample (#118) is deliberately **not** quoted: its own decision was to hold the claim until the series is two or
+ * three months old, and a half-published number is exactly what this post exists to avoid.
  */
 /**
  * The supply side, from the newest inventory snapshot (`ops/docs/state/supply/YYYY-MM-DD.json`), through the single
@@ -24,12 +28,26 @@ import { NetworkVerdictChip } from "@/components/NetworkVerdictChip";
  * generated from the raw rows and `scripts/derive-census.mjs` fails the build when it stops matching them, so this page
  * cannot quote a second copy.
  *
- * Two different questions live on this page and must not blur: the registry tells you what *exists*, the catalogues tell
- * you what is *for sale*. A catalogue entry is a seller's claim, not something we probed, and zero flagged payees is the
- * absence of a match against the cited lists — not a clean bill of health.
+ * Two different questions live on this page and must not blur: the census counts the server rows that *exist*, and the
+ * catalogue counts the payment accepts those rows advertise. A catalogue entry is a seller's claim, not something we
+ * probed, and zero flagged payees is the absence of a match against the cited lists — not a clean bill of health.
  */
 const supply = CENSUS.supply;
 const origin = ORIGINS;
+const registry = REGISTRY.registry;
+const registryCopy = REGISTRY.copy;
+
+/**
+ * The one printed percentage on the registry half is recomputed from its inputs here. The generated manifest also
+ * records it; the guard makes a hand-edited manifest fail the page rather than publish two different numbers.
+ */
+const remoteShare = `${((registry.remote / registry.servers) * 100).toFixed(1)}%`;
+const declaredRemoteShare = registryCopy.percentages.find((entry) => entry.id === "remoteShare")?.text;
+if (declaredRemoteShare !== remoteShare) {
+  throw new Error(
+    `state-of-x402: remote share ${remoteShare} disagrees with registry-census.generated.json (${declaredRemoteShare ?? "missing"})`,
+  );
+}
 const spendControl =
   origin.byCategory.find((category) => category.slug === "agent-spend-control") ?? {
     slug: "agent-spend-control",
@@ -65,31 +83,23 @@ const SUPPLY = [
 ];
 
 export const metadata: Metadata = {
-  title: "State of x402 — November 2026",
-  description:
-    "348 distinct x402 servers in the MCP Registry, 69% with a remote endpoint, and 8 already using safety vocabulary. Method and snapshot included.",
+  title: "State of x402 — December 2026",
+  description: `${registry.servers.toLocaleString("en-US")} x402 servers in the discovery census, ${remoteShare} with a remote endpoint, and ${registry.safetyVocabulary.toLocaleString("en-US")} already using safety vocabulary. Method and snapshot included.`,
 };
-
-const STATS = [
-  { value: "348", label: "distinct servers in the registry", note: "683 rows, 335 duplicates collapsed by name" },
-  { value: "241", label: "with a remote endpoint", note: "69.3% — the rest are install-once packages" },
-  { value: "8", label: "using safety vocabulary", note: "preflight, guard, policy, spend limit, allowlist" },
-  { value: "133", label: "servers still on 1.0.0", note: "the most common version, then 0.1.0 at 63" },
-];
 
 export default function StateOfX402() {
   return (
     <main className="lp-wrap lp-prose">
-      <p className="lp-eyebrow">STATE OF X402 · ISSUE 1 · NOVEMBER 2026</p>
+      <p className="lp-eyebrow">STATE OF X402 · ISSUE 1 · DECEMBER 2026</p>
       <h1>The x402 registry, counted</h1>
       <p className="lp-lead">
         Every month we count what is actually listed for x402 agents, and publish the count with its method. Not a
         roundup of announcements — a census, so next month&apos;s number means something.
       </p>
 
-      <h2>What the registry holds today</h2>
+      <h2>What the discovery census holds today</h2>
       <div className="sx-stats">
-        {STATS.map((s) => (
+        {registryCopy.stats.map((s) => (
           <div className="sx-stat" key={s.label}>
             <div className="sx-stat-value">{s.value}</div>
             <div className="sx-stat-label">{s.label}</div>
@@ -100,8 +110,8 @@ export default function StateOfX402() {
 
       <h2>What the catalogues list</h2>
       <p>
-        The registry above counts what is <em>published</em>. This counts what is <em>for sale</em>: one walk of PayAI&apos;s
-        public discovery endpoint, screened against the same OFAC and drainer lists the evaluator ships.
+        The census above counts the server rows. This counts what is <em>for sale</em>: a separate walk of the same
+        PayAI discovery endpoint, screened against the same OFAC and drainer lists the evaluator ships.
       </p>
       <div className="sx-stats">
         {SUPPLY.map((s) => (
@@ -146,7 +156,7 @@ export default function StateOfX402() {
       </table>
       <p>
         <strong>Zero flagged is not a clean bill of health.</strong> It means no payee in this catalogue matches one of 24 curated, cited
-        addresses — a 2% hit rate would be the surprising number. The finding worth carrying is the coverage one:{" "}
+        addresses. The finding worth carrying is the coverage one:{" "}
         <strong>{count(supply.solanaAccepts)} accepts are on Solana</strong> and {count(supply.bareLabelAccepts)} use a bare <code>base</code> label instead of a CAIP-2 identifier, so a
         large share of this market sits outside what an EVM-and-CAIP-2 policy can express at all.
       </p>
@@ -230,9 +240,11 @@ export default function StateOfX402() {
         <strong>Request method.</strong> {supplyMethodSentence(supply, CHECKED_SELLERS.methodSplit)}
       </p>
       <p>
-        Source: the official MCP Registry, queried in full and deduplicated by server name — 683 rows collapse to 348
-        distinct servers, because a publisher with twenty versions otherwise takes twenty slots. Snapshot taken{" "}
-        <strong>2026-11-15</strong>.
+        Source: PayAI&apos;s public discovery endpoint, queried in full — {count(registry.rows)} rows, one per advertised
+        resource{registry.repeatedNames > 0 ? `, with ${count(registry.repeatedNames)} repeated endpoint names each counted as a separate listing` : ""}.{" "}
+        {registryCopy.versionNote} Snapshot measured <strong>{REGISTRY.source.measuredDate}</strong> (census sha256{" "}
+        <code>{REGISTRY.source.sha256.slice(0, 12)}…</code>). The remote share is computed from remote ÷ servers, not
+        typed.
       </p>
       <p>
         &ldquo;Safety vocabulary&rdquo; means the description contains one of: preflight, guard, policy, spend control,
