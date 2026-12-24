@@ -2,9 +2,10 @@
 /**
  * Render the "uncensored-inference" class segment on `/lists` from its measurement record.
  *
- * The segment is not prose about the class: it is 55 rows, each with a verdict and a date. The record is assembled by
- * `ops/bin/checked-sellers-segment.mjs` from the re-run keyword sweep, the documented one-GET/one-POST-retry probe
- * (`checked-sellers-probe.mjs`) and the shared payee-screening module. This script copies the pieces the page renders
+ * The segment is not prose about the class: it is one row per host, each with a verdict and a date. The record is assembled by
+ * `scripts/uncensored-inference-segment.mjs` (the repo-side rebuild of the deleted ops sweep/probe/segment pipeline:
+ * keyword sweep, the documented one-GET/one-POST-retry probe and the shipped payee-screening lists). This script copies
+ * the pieces the page renders
  * and refuses to write a row that has lost its verdict, its date or its method — the same rule as the top-of-catalogue
  * list (#372/#392).
  *
@@ -18,7 +19,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SOURCE = process.env.PAYSTAGE_CHECKED_SELLERS_SEGMENT ?? "/work/ops/docs/state/checked-sellers-segment.json";
+const LOCAL_SOURCE = join(ROOT, "docs/state/checked-sellers-segment.json");
+const SOURCE =
+  process.env.PAYSTAGE_CHECKED_SELLERS_SEGMENT ??
+  (existsSync(LOCAL_SOURCE) ? LOCAL_SOURCE : "/work/ops/docs/state/checked-sellers-segment.json");
 const OUT =
   process.env.PAYSTAGE_CHECKED_SELLERS_SEGMENT_OUT ??
   join(ROOT, "apps/console/src/lib/checked-sellers-segment.generated.json");
@@ -31,7 +35,7 @@ function fail(code, message) {
 if (!existsSync(SOURCE)) {
   fail(
     2,
-    `checked-sellers-segment: no measurement record at ${SOURCE} — run ops/bin/uncensored-inference-sweep.mjs, ops/bin/checked-sellers-probe.mjs and ops/bin/checked-sellers-segment.mjs first`,
+    `checked-sellers-segment: no measurement record at ${SOURCE} — run node scripts/uncensored-inference-segment.mjs first`,
   );
 }
 
@@ -77,7 +81,7 @@ if (!Array.isArray(data.rows) || data.rows.length === 0) {
 if (data.rows.length !== data.denominator.hosts) {
   fail(
     1,
-    `checked-sellers-segment: ${data.rows.length} rows for a denominator of ${data.denominator.hosts} hosts — a partial segment is not the 55-host answer`,
+    `checked-sellers-segment: ${data.rows.length} rows for a denominator of ${data.denominator.hosts} hosts — a partial segment is not the ${data.denominator.hosts}-host answer`,
   );
 }
 for (const row of data.rows) {
@@ -91,7 +95,7 @@ for (const row of data.rows) {
     fail(1, `checked-sellers-segment: ${row.host} names no probe method — refusing to emit a row with no method`);
   }
   if (typeof row.correct402 !== "boolean") {
-    fail(1, `checked-sellers-segment: ${row.host} has no boolean 402 verdict — 55/55 verdicts is the done-when`);
+    fail(1, `checked-sellers-segment: ${row.host} has no boolean 402 verdict — ${data.denominator.hosts}/${data.denominator.hosts} verdicts is the done-when`);
   }
   if (typeof row.screening !== "string" || row.screening.trim() === "") {
     fail(1, `checked-sellers-segment: ${row.host} has no screening verdict — the segment must say whether the payee screens`);
