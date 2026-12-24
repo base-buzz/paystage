@@ -13,7 +13,7 @@ import {
 import { formatCount } from "@/lib/market-demand";
 
 /**
- * The first named segment on `/lists` (#398): the 55 hosts whose listings describe uncensored/private inference.
+ * The first named segment on `/lists` (#398): the hosts whose listings describe uncensored/private inference.
  *
  * It sits **ahead of** the top-of-catalogue checked-seller list, because it is a named class with its own denominator,
  * not a slice of the call ranking. The table keeps the same columns as the general list; the asked price and the payee
