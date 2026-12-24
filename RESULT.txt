@@ -1,8 +1,8 @@
 ROW: #1051
-SHA: 784af67d10452501c04448366ec3d47d8799021c
+SHA: 190699c6b9ffbd4c7fe10266ca9457e7f1ece7e2
 CHANGED: 6 file(s) — packages/receipt-verify/src/lifecycle.ts, packages/receipt-verify/src/verify.ts, packages/receipt-verify/src/index.ts, packages/receipt-verify/README.md, packages/receipt-verify/tests/chain-check.test.ts, packages/receipt-verify/tests/lifecycle.test.ts
 TESTS: 872 pass, 0 fail, 2 skipped (TMPDIR=$PWD/.tmp-tests npm test exit 0; npm run typecheck exit 0; npm test -w @paystage/receipt-verify → 55 pass incl. 11 chain-check)
 FAILED: none
 UNVERIFIED: live RPC chain read not exercised — ChainReader is injected and tested with fixtures; README documents the explorer tx link for manual checking
-DONE_WHEN: unstated — title requires distinguishing issuer attestation from chain check; current check: TMPDIR=$PWD/.tmp-tests npm test -w @paystage/receipt-verify → 55 passed (6 files), chain-check.test.ts 11 passed (default issuer/unchecked, opt-in confirmed/mismatch/unverified)
-ANOMALY: branch carried prior-attempt commits from 89173d5f (on origin, bounced ci-failed 2026-12-24 06:33) plus local merges of origin/main through 5a1d369e; base main check-claims is red on 19 stale measurements (also blocks push-lanes pre-push CI and every paystage CI), so HEAD cannot reach origin without a base fix outside this row; spawned session session-893761b9-4a8d-4260-ba9b-da0793a71ef1 is not the lease-holder session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092 and is not registered in loop.sessions; no UI change so rule 42 does not apply
+DONE_WHEN: unstated — title requires distinguishing issuer attestation from chain check; current check: TMPDIR=$PWD/.tmp-tests npm test -w @paystage/receipt-verify → 55 passed (6 files), chain-check.test.ts 11 passed (default issuer/unchecked with no fetch, opt-in confirmed/mismatch/unverified)
+ANOMALY: branch carried prior-attempt commits from 89173d5f (still what origin's lane/1051-make-the-receipt-verifier-distinguish-issuer points at) plus local merges of origin/main through 5a1d369e; base main check-claims is red on 19 stale measurements outside this row; this session session-5007f578-2c5e-4bb7-88b8-63b5d7269249 differs from the row claim holder session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092; no UI change so rule 42 does not apply
