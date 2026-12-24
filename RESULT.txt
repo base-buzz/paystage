@@ -1,5 +1,5 @@
 ROW: #1000
-SHA: 93ebbfef6cde3eadcae6e4849c68d2fb1a7a2ea6
+SHA: c05901996ea571eb269e2f3765426cba9ab0aba0
 CHANGED: 10 file(s) — apps/console/src/components/admin/EffortConversionScatter.tsx, apps/console/src/components/admin/NowTab.tsx, apps/console/src/lib/property-value.ts, apps/console/src/app/api/admin/property-value/route.ts, apps/console/src/lib/admin-fixtures.ts, apps/console/tests/effort-conversion.test.ts
 TESTS: 2905 pass, 1 skipped (TMPDIR=artefacts/tmp npx vitest run in apps/console, 282 files) · 7 pass (npx vitest run tests/effort-conversion.test.ts) · root npm test exit 0 (TMPDIR=artefacts/tmp) · root npm run typecheck exit 0 · console npx tsc --noEmit exit 0
 FAILED: none
