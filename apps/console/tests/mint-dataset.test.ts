@@ -185,6 +185,11 @@ describe("the seller sets the price for the snapshot's tier", () => {
     expect(facts.challenged).toBe(true);
     expect(facts.amountAtomic).toBe(String(resolved.priceMicroUsd));
     expect(facts.amountAtomic).toBe("250000");
+
+    // The challenge itself tells the buyer how to advance through the snapshot, not just the operators listing.
+    expect(built.paymentRequired.resource.description).toContain("?offset=");
+    expect(built.paymentRequired.resource.description).toContain("?range=");
+    expect(built.paymentRequired.resource.description).toContain("snapshot stored at mint");
   });
 
   it("parses preview/dataset modes and defaults an absent mode to preview", () => {

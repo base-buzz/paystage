@@ -6,7 +6,13 @@ import {
   encodePaymentResponseHeader,
 } from "@x402/core/http";
 
-import { HOSTED_BY_LABEL, HOSTED_NETWORK, HOSTED_USDC, type HostedEndpoint } from "./hosted-endpoints";
+import {
+  HOSTED_BY_LABEL,
+  HOSTED_NETWORK,
+  HOSTED_USDC,
+  describeHandler,
+  type HostedEndpoint,
+} from "./hosted-endpoints";
 
 /**
  * The 402 challenge for a hosted endpoint — built with the same `@x402/core` resource server that
@@ -95,7 +101,7 @@ export async function buildHostedChallenge(endpoint: HostedEndpoint, resourceUrl
     [requirements],
     {
       url: resourceUrl,
-      description: `${endpoint.slug} — ${endpoint.handler} endpoint ${HOSTED_BY_LABEL}`,
+      description: `${endpoint.slug} — ${describeHandler(endpoint.handler)}; endpoint ${HOSTED_BY_LABEL}`,
       mimeType: "application/json",
       serviceName: "402board hosted endpoints",
     },
