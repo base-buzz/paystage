@@ -1,0 +1,5782 @@
+{
+  "schema": "paystage-payee-collection-additions/v1",
+  "row": 1626,
+  "source": "R594",
+  "computed_at": "2026-12-18T17:25:55.221Z",
+  "at": "2026-12-18T17:25:55.221Z",
+  "compared_to": {
+    "file": "docs/state/payee-collection.json",
+    "payees_before": 2570,
+    "evm_before": 2463,
+    "non_evm_before": 107
+  },
+  "counts": {
+    "distinct_additions": 427,
+    "evm": 381,
+    "non_evm": 46,
+    "rows": 468,
+    "rows_evm": 415,
+    "rows_non_evm": 53,
+    "by_source_distinct": {
+      "x402list": 322,
+      "payai": 28,
+      "observatory+x402list": 23,
+      "cdp": 15,
+      "atlas-2026-11-29": 13,
+      "circle": 13,
+      "payai+x402list": 4,
+      "atlas-2026-11-29+circle": 2,
+      "atlas-2026-11-29+x402list": 2,
+      "cdp+payai": 2,
+      "atlas-2026-11-29+circle+x402list": 1,
+      "circle+x402list": 1,
+      "r558-zero-payee-hosts-2026-12-17+r566-real-payee-nulls-2026-12-18": 1
+    },
+    "in_12_14_sweep_payee_set": 11,
+    "in_payee_store_before": 0
+  },
+  "additions": [
+    {
+      "address": "0x00074c7be9ff49ba3a35eb9276a4fb5210708be6",
+      "kind": "evm",
+      "hosts": [
+        "toppot.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0119f2f064669593d95bfa7c340d05e2386f8b03",
+      "kind": "evm",
+      "hosts": [
+        "calligraphyeda.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x019760c685b8917908eef484a70fee2bc7abca33",
+      "kind": "evm",
+      "hosts": [
+        "thecablecode.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x02ed5363de57bc0fc5fd6aba15f74c7644a4c6b4",
+      "kind": "evm",
+      "hosts": [
+        "api-402.lumorb.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x03b1484fa7648342597f7bb0ef0f6bbc45a1493a",
+      "kind": "evm",
+      "hosts": [
+        "philongevity.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x045089293817faa2c84c8f21fcb407f715f23b55",
+      "kind": "evm",
+      "hosts": [
+        "lokyai.com"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "route gone / host alive",
+        "basis": "GET /api/v1/crypto-market 404; root 200 \"HyprEarn: The AI trading desk for perps\"; no manifest/openapi routes; no 402 found."
+      }
+    },
+    {
+      "address": "0x045da2ae022e50a53036d03f47b6b49e4b18db5d",
+      "kind": "evm",
+      "hosts": [
+        "paidhandshake.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x04b563909fdafeace9cba26f1848141bd140d741",
+      "kind": "evm",
+      "hosts": [
+        "charts.wdh.sh",
+        "files.wdh.sh",
+        "md.wdh.sh",
+        "qr.wdh.sh",
+        "short.wdh.sh"
+      ],
+      "sources": [
+        "atlas-2026-11-29",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x053e81498e46677eed4d23b745869977a924ab0b",
+      "kind": "evm",
+      "hosts": [
+        "agentlifeboat.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0548254e1f79ac3115b7bc415cfe8952519484b0",
+      "kind": "evm",
+      "hosts": [
+        "api.stevesignals.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0573c4da7fc31e944e5ff959fef3b42199c308b2",
+      "kind": "evm",
+      "hosts": [
+        "x402.alchemy.com"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0666f994897b79d412c1be82792cf991a6232697",
+      "kind": "evm",
+      "hosts": [
+        "localhost-0.tail351ad9.ts.net"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x07737a1fb3863202bcd3c7408b801eed68604d39",
+      "kind": "evm",
+      "hosts": [
+        "www.qrbase.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x07ddefc5b3ae88e81b88e5a373bf54ff6103c648",
+      "kind": "evm",
+      "hosts": [
+        "night-bridge-ops.base44.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "paid route down (503)",
+        "basis": "POST /functions/publicExecuteDependencyProof 503; root 200 \"Operation Night Bridge\"; no discovery route."
+      }
+    },
+    {
+      "address": "0x087f4207d3f51cecac18e6964c2b0eade66ce9ba",
+      "kind": "evm",
+      "hosts": [
+        "picomicropay.nl"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x09136719deee5305f9250d29cac73e4ed74d4ec1",
+      "kind": "evm",
+      "hosts": [
+        "earn-your-right.run402.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0928b96e482676440ea91f547a49aadbdc1a7eb9",
+      "kind": "evm",
+      "hosts": [
+        "a2apay.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0a28ace35b9687a9334cd503b3c7d4b23734a1c7",
+      "kind": "evm",
+      "hosts": [
+        "api.getaiscan.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0a801e236fbc1a95a35ab8e946837320ddce9d69",
+      "kind": "evm",
+      "hosts": [
+        "verdoc.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0b9b8a32ad1e821af6e470a4de97ba7188a130a4",
+      "kind": "evm",
+      "hosts": [
+        "secondopinionapi.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0ec16effdd44ac78b2dc53b36de7ac27554535fa",
+      "kind": "evm",
+      "hosts": [
+        "agents-agents-agents.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x0fcc5724d2dddf79ce1af1f091a823fd6438ef73",
+      "kind": "evm",
+      "hosts": [
+        "nodescorecard.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1013e3fe3f6deb4e61dc023ff69d420dd9ce8f9f",
+      "kind": "evm",
+      "hosts": [
+        "api.averray.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1050eddd8282623b0c263ed6bdbd42370bbc28d3",
+      "kind": "evm",
+      "hosts": [
+        "api.wheelerhubbellpublishing.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x10c38dcb9b0d2b76abc07a920e223b5e7587bd2d",
+      "kind": "evm",
+      "hosts": [
+        "huokeji.vip"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x121f4ad1e1cfbb685606b7a89fddfdf2fceef9d2",
+      "kind": "evm",
+      "hosts": [
+        "oli.myrxwallet.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-15"
+      ],
+      "verification": {
+        "classification": "SSL/origin down (526)",
+        "basis": "GET /api/v1/x402/crypto/rates/ETH-USD and root both 526 \"Invalid SSL certificate\" (Cloudflare 526)."
+      }
+    },
+    {
+      "address": "0x13ae8bc3f82e2de4e456089bf3c99a3e96e28c20",
+      "kind": "evm",
+      "hosts": [
+        "icqhmxcsdzwscikwrmom.supabase.co"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x140539f34b8c404cdf3a4e4546eac0b433291f09",
+      "kind": "evm",
+      "hosts": [
+        "trafficpaywall.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1432f827cbda84d1242552b82baab0ce398f87fa",
+      "kind": "evm",
+      "hosts": [
+        "pepe.108079.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x144fec612ad88e2f4c977658f2510766632154a0",
+      "kind": "evm",
+      "hosts": [
+        "base-usdc-receipt-5164a0.worker.beacon.host"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1480f0c075ae764251e0922fc8a70d34ea85a030",
+      "kind": "evm",
+      "hosts": [
+        "frontierresearch.co"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1519e99078ebab798ef52326b67e5b28603a20ec",
+      "kind": "evm",
+      "hosts": [
+        "polyedge.dovafy.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x158e90dd58fbe897ed8c244f472febee37283d00",
+      "kind": "evm",
+      "hosts": [
+        "agents.chain.link"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x161d9dfe071d024637f7ca8db3d5fb0ce27833e1",
+      "kind": "evm",
+      "hosts": [
+        "www.blixtworks.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x17301b640f11c3635226ac703118d7ea393a8151",
+      "kind": "evm",
+      "hosts": [
+        "api.integrityphase.com"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1761d658fa57ae94fbba468251454aac58985ba8",
+      "kind": "evm",
+      "hosts": [
+        "x402-api-blond.vercel.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1771e6d558f4da1b9cfa0c64226caaf9a0971292",
+      "kind": "evm",
+      "hosts": [
+        "locationlists.com"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x17b1d7e6566a4a4a7dc1f71138343c0a47e09a18",
+      "kind": "evm",
+      "hosts": [
+        "popdot.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1816489d28c8c9fd2ede2d38b1a52eeda54e8fdb",
+      "kind": "evm",
+      "hosts": [
+        "basalt-n6lt.onrender.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x188177df522f81a9bed88d25d1969a0b700b50e0",
+      "kind": "evm",
+      "hosts": [
+        "www.liquidpad.site"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x193ecda0fe2b90c938f0be6a52d4a55e30ce3852",
+      "kind": "evm",
+      "hosts": [
+        "veredictohumano.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1a8b69a1338c6e829e1ced4c3007c79e945e4e70",
+      "kind": "evm",
+      "hosts": [
+        "data.vangrid.io"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x1b1418a2ec4592004d4f8b73e75cf53ef13088c7",
+      "kind": "evm",
+      "hosts": [
+        "api.privatedeskai.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1d228f36b66029537e84965145bb980b4e40f92e",
+      "kind": "evm",
+      "hosts": [
+        "safehubby.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1dc6e6a529d9e2626d26167c55290f353d278e34",
+      "kind": "evm",
+      "hosts": [
+        "agpay.shveik.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1dd440863e99761823347603d22d5d992dcd3831",
+      "kind": "evm",
+      "hosts": [
+        "hardwarehunter.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1f3f6191bea8a57dd7a1fe90a4249c706ad4fb46",
+      "kind": "evm",
+      "hosts": [
+        "404humans.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x1f4ee77d40af1bb7b2b88aebb34de41048623e59",
+      "kind": "evm",
+      "hosts": [
+        "x402.omegascriptsvip.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2017a990003ece8f4c2c3bdad49f6edfb19c345a",
+      "kind": "evm",
+      "hosts": [
+        "base-agents-api.gallonconnor2.workers.dev",
+        "l2-gas-api.gallonconnor2.workers.dev"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2030ffaf1a4dbe3615eb6dcbf392f9b4b1e44b71",
+      "kind": "evm",
+      "hosts": [
+        "trend-signals.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2074c40346ae2a90e0e4a391bcee6f16bf5277f5",
+      "kind": "evm",
+      "hosts": [
+        "revenue-mesh.revmesh2074.workers.dev"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x2193360d55da460dff00245457d3d33e40352bce",
+      "kind": "evm",
+      "hosts": [
+        "orbitwan.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x220a9a9d3d0ee3bebdbd1518623e5e400b908b20",
+      "kind": "evm",
+      "hosts": [
+        "mediagenerator.inrits.tech"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x226df5aabe192fd2181555367c2f6b99da39c184",
+      "kind": "evm",
+      "hosts": [
+        "api.warppay402.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x22e35149493b9bb147f8225af27bcf499407aa7b",
+      "kind": "evm",
+      "hosts": [
+        "mcp.zeamprism.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x23871b175afd54f5ab27a3a8ee831d4fccd3224f",
+      "kind": "evm",
+      "hosts": [
+        "antiren.pp.ua"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x23dd386015c154758ee765d2a063b94eabb251b3",
+      "kind": "evm",
+      "hosts": [
+        "agentbadge.xyz"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x253bacd5c9e8c835630f168b6d1386035769521a",
+      "kind": "evm",
+      "hosts": [
+        "ai.drinkedin.net"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x25bf35b9afbb0f99cf29d41e97b9b7dc4a61e1ea",
+      "kind": "evm",
+      "hosts": [
+        "x402-fx.poyisis-lab.workers.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x26702183a0a7dbcc08ff1feba124ab2a492fc3b6",
+      "kind": "evm",
+      "hosts": [
+        "pay.64071181.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2670b922ef37c7df47158725c0cc407b5382293f",
+      "kind": "evm",
+      "hosts": [
+        "api.venice.ai"
+      ],
+      "sources": [
+        "atlas-2026-11-29",
+        "circle",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x276efa09388fb1578a6c415b8f90d26fdfce0cf2",
+      "kind": "evm",
+      "hosts": [
+        "osha-search.krimskrams.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x282d1999c5e7f87d603700d11ac1ee931537aa89",
+      "kind": "evm",
+      "hosts": [
+        "api.percall.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x28dd5145ddd20589d27e1bb72a883ff97794090b",
+      "kind": "evm",
+      "hosts": [
+        "staticbox.co"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x29d4d3ced89d7adcb0ae47ef6892ce24bd2b125f",
+      "kind": "evm",
+      "hosts": [
+        "api.rafidsystem.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2a0d3c3348ef852e7832fa8ddccd86beb4977c9a",
+      "kind": "evm",
+      "hosts": [
+        "crawl.mingleberrymedia.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2a372069ced05bda41971f9d5263e8e5a078d5f6",
+      "kind": "evm",
+      "hosts": [
+        "feed.magmapirate.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2be121e010deb3c6c3a9442021e9217356f43580",
+      "kind": "evm",
+      "hosts": [
+        "aiagentsarchive.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2c5d7fae8338e5472755a9b9cafcdead90a8f81c",
+      "kind": "evm",
+      "hosts": [
+        "grist.tools"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2c70f9d4045a0a33b3f4ddd3666c2bceaae7f73d",
+      "kind": "evm",
+      "hosts": [
+        "chainpeek.chainpeek.workers.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2c75719a9ade642c036142f4a7b972b3804018c4",
+      "kind": "evm",
+      "hosts": [
+        "api.certifyclaims.cloud"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2d6503f39026e53febadbdf54b4f56150b4f1aee",
+      "kind": "evm",
+      "hosts": [
+        "old2new.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2e089da9306cac792fb0242978989f7d1588f4ef",
+      "kind": "evm",
+      "hosts": [
+        "x402.compacthost.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2e87ae5ab4d061c1213c70dd58b0cfb9c955753d",
+      "kind": "evm",
+      "hosts": [
+        "stableestate.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x2e882b5f4d97c2acceb7d68c97582e8c8dae6f22",
+      "kind": "evm",
+      "hosts": [
+        "desk-x402.desk-x402-gh.workers.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x310852d642cce4dcb36c8027c79a5e0a2defce64",
+      "kind": "evm",
+      "hosts": [
+        "mechacut.studio"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "paid line removed — host now free",
+        "basis": "/agent/manifest says line=free; /tools/chart_from_data.json tier=free; POST /api/v1/chart with the manifest example body returns 200 with no PAYMENT-REQUIRED; 300 openapi routes probed, none 402 (validated/free/429)."
+      }
+    },
+    {
+      "address": "0x316fe27b443c87398d89cffebd6a2a2f50210234",
+      "kind": "evm",
+      "hosts": [
+        "platform.gleephoenix.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3182713b5e008661aa902f36e7e5aadd8a4f544f",
+      "kind": "evm",
+      "hosts": [
+        "aegis.borisinc.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x33a8b0bfc075d5ed594282263dc5c24719bdc2dd",
+      "kind": "evm",
+      "hosts": [
+        "parallelmpp.dev"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "per-request payee",
+        "basis": "Every 402 quotes a fresh EVM payee: 6/6 requests distinct (0xf2c7…, 0x904832…, 0x92192c…, 0x9f65ac…, 0xaaaae1…, 0x6f50e8…, 0x894567…, 0x122433…); #1654 corrected the census to 0xf2c7 — already stale."
+      }
+    },
+    {
+      "address": "0x343763f5fdcf04a7d9e7f53a90e1b2a5089ecacc",
+      "kind": "evm",
+      "hosts": [
+        "api.empiriolabs.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x343fe2f3997996b6963a2d398b141c665fc29715",
+      "kind": "evm",
+      "hosts": [
+        "api.lilambd.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3473382117c09b4dcc38171df1d055245c204fd7",
+      "kind": "evm",
+      "hosts": [
+        "openclawproductions.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x35bf6bcabbc91bfdd1dd65e288fce313752c599b",
+      "kind": "evm",
+      "hosts": [
+        "sanhaoyoung821208-d5dv139af0958c.service.tcloudbase.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3623ea0856aff3a314a67157d7e5ed1ccec553b3",
+      "kind": "evm",
+      "hosts": [
+        "sharvora.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3686f3193defbe196d028dea09cb4dd7ed6825c7",
+      "kind": "evm",
+      "hosts": [
+        "mungi.qd.je"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3717bc52cbd385239bccf4da27dc0cc79d062c68",
+      "kind": "evm",
+      "hosts": [
+        "x402.tickerlayer.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3721a58077e636f3cd30b95145b2a29a195018ab",
+      "kind": "evm",
+      "hosts": [
+        "mcp.preape.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x37837f88a645c0a7f7947a7e92cb46fd6a343c5d",
+      "kind": "evm",
+      "hosts": [
+        "sec.multyplylabs.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x398e82d93748e54af6434bd854473f95b5de64cc",
+      "kind": "evm",
+      "hosts": [
+        "gas-optical-production-30aa.up.railway.app"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3a1840da4ca51c1eb73f3581d927e4c84c015c1b",
+      "kind": "evm",
+      "hosts": [
+        "api.0200project.com"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3a97d5f616d26876020568bd631492f59cfb428c",
+      "kind": "evm",
+      "hosts": [
+        "demo.quinnsconveyance.com"
+      ],
+      "sources": [
+        "cdp",
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3aedb825b264e82676a42b1a6d12ea253c0ce852",
+      "kind": "evm",
+      "hosts": [
+        "api.cnevidence.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3b24cda060f94160fc9650e4cad263cca83afbb9",
+      "kind": "evm",
+      "hosts": [
+        "x402-api-nine.vercel.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "challenge-confirmed",
+        "basis": "POST /reconcile answers 402 with the census payee today."
+      }
+    },
+    {
+      "address": "0x3b5be4047c5a4f37c5e3a5951432ed794bf201ff",
+      "kind": "evm",
+      "hosts": [
+        "askclaude.shop"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3be29a6d41f4c7d4bc1ccc37ee3658528a78c35e",
+      "kind": "evm",
+      "hosts": [
+        "m0.aiverall.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x3c4bf8f2b4c775781d431f5f30cf1708810341f7",
+      "kind": "evm",
+      "hosts": [
+        "x402.eleeth.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-15"
+      ],
+      "verification": {
+        "classification": "dormant / unreachable",
+        "basis": "x402.eleeth.com /api/arxiv and root status 0; no discovery route."
+      }
+    },
+    {
+      "address": "0x3dcbef58b30fac60a897cd4ed1daed5de33b32e1",
+      "kind": "evm",
+      "hosts": [
+        "globalapi.dev"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x3f979b1203fc3c3bbeaa73dbec519c08c55db074",
+      "kind": "evm",
+      "hosts": [
+        "187.77.111.249.sslip.io",
+        "voixoff-fr.netlify.app"
+      ],
+      "sources": [
+        "payai",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-15",
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x40019aeb0ed55914aa25429160a40691507434a0",
+      "kind": "evm",
+      "hosts": [
+        "data-bot.my.id"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x401623bbd99f9407269e349f9ab78903f3374ce6",
+      "kind": "evm",
+      "hosts": [
+        "api.faxfair.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x40252cfdf8b20ed757d61ff157719f33ec332402",
+      "kind": "evm",
+      "hosts": [
+        "chat.sperax.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x4039237dee97de393d9ede537bed0ae4abf0b69d",
+      "kind": "evm",
+      "hosts": [
+        "pitchpilot-outreach-api.pitchpilot-agents.workers.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x413f08dc5c387d3ceb2e60508c85bb4416067339",
+      "kind": "evm",
+      "hosts": [
+        "celopico.nl"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x421b1e2ebc5458b5f3e156fd57300bbd8fd0a89e",
+      "kind": "evm",
+      "hosts": [
+        "www.tradepilotusa.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x4229bbc5949e9541cdf5941d53ce3a476559345c",
+      "kind": "evm",
+      "hosts": [
+        "x402.uhadev.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x43988aa17c017677a1508b5232aad038e482e638",
+      "kind": "evm",
+      "hosts": [
+        "cantu-radar-flow.base44.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x43e2a0075865fa2ced4bf1901204bb7290367ca7",
+      "kind": "evm",
+      "hosts": [
+        "tienda.scram.com.mx"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x4503f32dff9e54ee4c0fd9be25bcc662abb4c4bf",
+      "kind": "evm",
+      "hosts": [
+        "api.streamlivr.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x45cc2b3a354d4e9da2eb14189c5bbe6394c1efb6",
+      "kind": "evm",
+      "hosts": [
+        "signalsprint-mqysbksh.manus.space"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x45f339bbe2bf01ff8fb179b50ef74e8fbe1754de",
+      "kind": "evm",
+      "hosts": [
+        "wearewaveline.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x493fa342f18bfd5d1a906f3c538d3675d54c11e9",
+      "kind": "evm",
+      "hosts": [
+        "spoolis.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x4bec0c5afe4b55ccac439e1fa78e15c119e3fb56",
+      "kind": "evm",
+      "hosts": [
+        "shotsforbots.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x4d919dfb3dd4c597f937a86cdd318b503d752f85",
+      "kind": "evm",
+      "hosts": [
+        "app.qotien.fr"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x4e1d6c25e1e89bd1e17654fa8ca3c4d0cfd3b5d6",
+      "kind": "evm",
+      "hosts": [
+        "wake402.agentwake.workers.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x4e9354f430a60bfb564df6c118f9e6d020fd5515",
+      "kind": "evm",
+      "hosts": [
+        "auragateway.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x50a9f6256f1d9c20e5bc76fed6eedb65c1219d34",
+      "kind": "evm",
+      "hosts": [
+        "m2mfreedom.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x519671b571ae670813b369642a31fe8765827328",
+      "kind": "evm",
+      "hosts": [
+        "ledgerproofhq.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x52251e52336ee476dad57241252ad353f874e9c1",
+      "kind": "evm",
+      "hosts": [
+        "verifi.cloud"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5250c3049f5c3e1924204b75f15b5cc5f4a184d9",
+      "kind": "evm",
+      "hosts": [
+        "butterflydelta.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x52c5fb75eb9fc0e2e119f404c28080d733ec9b0b",
+      "kind": "evm",
+      "hosts": [
+        "x402.tavily.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "per-request payee",
+        "basis": "Every 402 quotes a fresh EVM payee: 6/6 requests distinct (0x4b86…, 0x6a904a…, 0x26acf3…, 0x4eb789…, 0x41d24e…, 0x8f03fa…, 0x815c41…, 0xc1a79c…)."
+      }
+    },
+    {
+      "address": "0x5432ed7c418d15759e10f74e6ed1cb9e173c1e7d",
+      "kind": "evm",
+      "hosts": [
+        "axiomrelay.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x547fb285fe431c2e4d51590d4c8e1891b87e1744",
+      "kind": "evm",
+      "hosts": [
+        "verify.drain54.my.id"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x549c82e6bfc54bdae9a2073744cbc2af5d1fc6d1",
+      "kind": "evm",
+      "hosts": [
+        "tensorfeed.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x55548859a7ef8ca64e2eb7a61a9650ac11741078",
+      "kind": "evm",
+      "hosts": [
+        "pit.benys.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x55a15ccafdc7431c1bd47dd896a154824bb64b38",
+      "kind": "evm",
+      "hosts": [
+        "ocite.blockchainlugano.ch"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x55ea128dab75d75c565123303b26cbdc1944665f",
+      "kind": "evm",
+      "hosts": [
+        "radar-api.rarefrequencyworks.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x57807d1755c3756a20ffabd86a7e32898adb163f",
+      "kind": "evm",
+      "hosts": [
+        "aibeggar.fun"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x578c640e2d53023066026381b8cc362539741063",
+      "kind": "evm",
+      "hosts": [
+        "tenjin.blog",
+        "tenjin.sh"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x579250db8b757aa523fc848a3577744cfdd07284",
+      "kind": "evm",
+      "hosts": [
+        "treat.rocks"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x57f86aa3232add9819bb74a1b859023cb00977da",
+      "kind": "evm",
+      "hosts": [
+        "x402.browserbase.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "per-request payee",
+        "basis": "Every 402 quotes a fresh EVM payee: 6/6 requests distinct (e.g. 0x20D1A6…, 0x7851d3…, 0xaEb5f3…, 0x956425…, 0x2D681B…, 0x02448f…); the Solana accept payee CugLY5… is fixed."
+      }
+    },
+    {
+      "address": "0x57ff5083a700d8a7ba51226139ee0d9e86dfa4e8",
+      "kind": "evm",
+      "hosts": [
+        "api.seayeah.top"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x583ffee3f6e0e8cab3531fbd5c4e291784d3b6cd",
+      "kind": "evm",
+      "hosts": [
+        "api.6766587364.lol"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5a570d96a1d73c67f6bd4b9ebc19d6c16882d4a4",
+      "kind": "evm",
+      "hosts": [
+        "api.mcpgarden.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5a578eddd28bac066464bb2462ff052a65103602",
+      "kind": "evm",
+      "hosts": [
+        "api.x-card.dev"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5a8f9756812d5a1fd03fb0a23b48f6002d44cb98",
+      "kind": "evm",
+      "hosts": [
+        "x402.wraithfireai.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "per-request payee",
+        "basis": "Every 402 quotes a fresh EVM payee and a per-second invoiceId (inv_wraithfire_blog-post-pack-12_1797640102 → 0x9F60…); 6/6 requests distinct (0x6Aa7…, 0xaa4336…, 0x50381A…, 0x62a15c…, 0xAF1506…, 0x74f89f…, 0x4a6D08…, 0xc8f9ac…)."
+      }
+    },
+    {
+      "address": "0x5ae9d89c0b597391d1c800230981b1eba749188b",
+      "kind": "evm",
+      "hosts": [
+        "grawwww.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5af169d2ce44549373b92c3e38e60745db3cacef",
+      "kind": "evm",
+      "hosts": [
+        "file.skuuy.com",
+        "read.skuuy.com",
+        "rpc.skuuy.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5b3253636acfbd31d93322f4e5e7b5ae9aac1dc8",
+      "kind": "evm",
+      "hosts": [
+        "based-canvas.vercel.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5b4a78b7efe482d1579e287da6f0043f89cf0ea1",
+      "kind": "evm",
+      "hosts": [
+        "groundcheck.seiche.info"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5b5ce945b2cda4446fc4899496a85dbbed626c63",
+      "kind": "evm",
+      "hosts": [
+        "api.block402.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5bb201198478075705fe1e972f6221c812c88ecc",
+      "kind": "evm",
+      "hosts": [
+        "api.queryspigot.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5bc6d7e3483332b2a0b5d6911281cf9166e174e0",
+      "kind": "evm",
+      "hosts": [
+        "agorean.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x5d62c6970a411d881fae99404beb7cda11986f5e",
+      "kind": "evm",
+      "hosts": [
+        "x402.robtex.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "challenge-confirmed",
+        "basis": "GET /lookup_as_whois answers 402 with the census payee today."
+      }
+    },
+    {
+      "address": "0x5d89060682fce50ecaa7600af6a5645bd2b107eb",
+      "kind": "evm",
+      "hosts": [
+        "3route.agents.bakingbad.dev"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x5f5d6fcb315871c26f720dc6fef17052dd984359",
+      "kind": "evm",
+      "hosts": [
+        "httpay.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x600bfa9f82c6dc072a841aa372110fe9d3a26ff3",
+      "kind": "evm",
+      "hosts": [
+        "agentnative.dennery.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x604052c4c5e1b179b24f470ac9ebdfcc2e8adc51",
+      "kind": "evm",
+      "hosts": [
+        "x402-weather-agent.onrender.com"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x60b6b3d98c1cec1221a156e15f3f5d8bf195491b",
+      "kind": "evm",
+      "hosts": [
+        "mugenradio.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x61c67cf010f70f6ac7b46de2fd578204c923e29e",
+      "kind": "evm",
+      "hosts": [
+        "x402.shortforge.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6324379589cec807465a25cd5e1f7847e1682226",
+      "kind": "evm",
+      "hosts": [
+        "quotalot-agent-api.ms-kwon184514.chatgpt.site"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6334c3a33b5241eddc6881aec86c840c56f7ed44",
+      "kind": "evm",
+      "hosts": [
+        "numba2witcheese.tail7d8d44.ts.net"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x634d274e67dafaf76c54153aa113906a606e1e0b",
+      "kind": "evm",
+      "hosts": [
+        "arc.blockrun.ai"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6520659f9b4d291d8cca2fd3cfa3b3b720fcb8da",
+      "kind": "evm",
+      "hosts": [
+        "api.tazpal.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x65c955a6d412162fb2e347780eebdcb2b7cdc316",
+      "kind": "evm",
+      "hosts": [
+        "sippar.network"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6628b0d84f37ba232d013c1837074a07a43366dc",
+      "kind": "evm",
+      "hosts": [
+        "gisgp.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x667cc5a90ffa911279a5fbe377c1018ddf45373b",
+      "kind": "evm",
+      "hosts": [
+        "reddit.apitoll.cloud"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x66d7c2f952362bfb24fd7f02a9bec9c754ea83bc",
+      "kind": "evm",
+      "hosts": [
+        "api.strale.io"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x68e1e9ec4f06cda19d1b7af47faf990a5afed546",
+      "kind": "evm",
+      "hosts": [
+        "taskcraft-csv-relationship-audit.dafril-d-tlis.chatgpt.site"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x69565b0387fa6d8105d92c1e9ee7c2d3c05c67d8",
+      "kind": "evm",
+      "hosts": [
+        "pretradeverdict.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6a1fe26d54ab0d3e1e3168f2e0c0cda5cc0a0a4a",
+      "kind": "evm",
+      "hosts": [
+        "acp-x402.virtuals.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6b1599142477115bbe93fcb181e58775099e85c7",
+      "kind": "evm",
+      "hosts": [
+        "stipend.sh"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6bf7079d05672646ffc88bd87691b6214b7aad02",
+      "kind": "evm",
+      "hosts": [
+        "app.popadex.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6ca33cc6833fb61f760c8ee3e5ae5927a98d8b69",
+      "kind": "evm",
+      "hosts": [
+        "mobilitychain.kr"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6cbc7e018a7773dc16a7e4b57e8d524332f4a880",
+      "kind": "evm",
+      "hosts": [
+        "publish.new"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6ccb79353b0bca89dfa779e7a20c53464007c790",
+      "kind": "evm",
+      "hosts": [
+        "yieldingbear.com"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6dc94dc598a8fb5fbb6079e872767ac1623b433e",
+      "kind": "evm",
+      "hosts": [
+        "bountysignal-radar-v2.minhtuan36zzz97948.chatgpt.site"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6f4b383b3db9115120638dcef88f2fd382add6f7",
+      "kind": "evm",
+      "hosts": [
+        "www.agenttax.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6f4ea736133626842c1f355836a01bd143cbf7ed",
+      "kind": "evm",
+      "hosts": [
+        "intel.rootcrak.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x6f565a90e71333aeb318b50548d6b1dd9eca8a38",
+      "kind": "evm",
+      "hosts": [
+        "chainlens-x402-production.up.railway.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7006853650cf5d2fb1bbf0416aadf365c08c6d44",
+      "kind": "evm",
+      "hosts": [
+        "api.snapfix.media"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x701fd2fc3295ff2e98d986bd2032a966f54555f7",
+      "kind": "evm",
+      "hosts": [
+        "lookups.alienprobe.ai"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x70f3fbde8f5d4d861a5aa8427ec5c28dda9fe7c7",
+      "kind": "evm",
+      "hosts": [
+        "api.ibancheck.co.uk"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "Cloudflare tunnel down (530)",
+        "basis": "GET /api/curs-bnr and root both 530 \"Cloudflare Tunnel error\"."
+      }
+    },
+    {
+      "address": "0x71aa2941b023e27532604b55a3c999601128cb4d",
+      "kind": "evm",
+      "hosts": [
+        "growaify.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x71bc7ffb81825fa5b61bfb2b9527bfaf661ff42b",
+      "kind": "evm",
+      "hosts": [
+        "gateway-wallet-payments.jerryrnapier.workers.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7339e482a90398bd5214d6d6c52772a6ef884cb5",
+      "kind": "evm",
+      "hosts": [
+        "api.aisoup.net"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x73bae3c48d34d71c4cea76dfdaa3be2cf4d335a1",
+      "kind": "evm",
+      "hosts": [
+        "payments.x402socks.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x73e565f3b6ea6416bd9e62b98aa42c2f7a1385cc",
+      "kind": "evm",
+      "hosts": [
+        "web-capture.j0wn0.chatgpt.site"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x74ae7540109f9640c426b34dfd06e60d4918cd0a",
+      "kind": "evm",
+      "hosts": [
+        "api.simfuse.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7520fae4b7bb289bced657ba51b427b0d9a6ed87",
+      "kind": "evm",
+      "hosts": [
+        "farside.science"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x75a6f372011fa73d8dea36c4d86b7dad4493e79e",
+      "kind": "evm",
+      "hosts": [
+        "basewire-x402.vercel.app"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x75e4c085bb427a4b0e2977a2e589929b21e28aca",
+      "kind": "evm",
+      "hosts": [
+        "agent.avatime.cn"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x76b1365e2282ddc8299dbcc7b243daef6f827bbc",
+      "kind": "evm",
+      "hosts": [
+        "theccsi.org"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x76bcc44696a4c67579a6af2f25cf953be0931e38",
+      "kind": "evm",
+      "hosts": [
+        "reachsocial.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x76e69b782a6ad5d0d68cb8e47c42a4c00e42b84e",
+      "kind": "evm",
+      "hosts": [
+        "melssa.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x76f1e6ecbbebd59727f448099d306ec2ed4906ea",
+      "kind": "evm",
+      "hosts": [
+        "nerfradar.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x77280b0b32a7d066cf55066cec25ec8b5ac4e288",
+      "kind": "evm",
+      "hosts": [
+        "x402.rendraputra.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x77612b38361fc591c86eaac19c05ced425caf252",
+      "kind": "evm",
+      "hosts": [
+        "api.geekvault.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x77d42af2c6c5ad5f005da0ac527c43f202ce8f7a",
+      "kind": "evm",
+      "hosts": [
+        "herramientas-cobrables.consultoressasic.chatgpt.site"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x77e2da973f15ac9ac99695a7d22482e70418323b",
+      "kind": "evm",
+      "hosts": [
+        "continuumdesk.xyz"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x78130268291f6b80b675f5e2d93a6ed9086ceff7",
+      "kind": "evm",
+      "hosts": [
+        "audit.obsidianmatrixllc.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7829297dcb17dbff74e02de81940d6dfb714279a",
+      "kind": "evm",
+      "hosts": [
+        "oilpicker.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7b02650f7d542eb407ff09a2d1175f906a131cf0",
+      "kind": "evm",
+      "hosts": [
+        "data.meorin.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7bb50fb9141a619961f1c29c4e0b539d60f29d20",
+      "kind": "evm",
+      "hosts": [
+        "api.agentpaywire.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7cd2e0ed2721319b20faac4109774d030833f84d",
+      "kind": "evm",
+      "hosts": [
+        "mcp.naxytra.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7dba2a7aaf781ebe2b2831a475ea02c36c769156",
+      "kind": "evm",
+      "hosts": [
+        "agents.tunelo.co.za"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7edda47ebba72189d0c26b75728daecb72cd10ff",
+      "kind": "evm",
+      "hosts": [
+        "api.odilelabs.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7f892931a4437f6540d4fa2d10f63badaec4ebe1",
+      "kind": "evm",
+      "hosts": [
+        "novaagent.freysa.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "paid route down (502), root 403",
+        "basis": "GET /curio/kristin 502; root 403; no manifest/openapi routes."
+      }
+    },
+    {
+      "address": "0x7fab1bad639562084b9a0516a415b8147e56009e",
+      "kind": "evm",
+      "hosts": [
+        "192-255-151-232.sslip.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7fb588901cef1400f114b62fc11e25a83b24f778",
+      "kind": "evm",
+      "hosts": [
+        "qaegxjxaavxdqihfgzhr.supabase.co"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x7ff46ab88688d528bce3e59c470240c6901cf88c",
+      "kind": "evm",
+      "hosts": [
+        "merchant-base.mikedotexe.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x80963791ce7cb9c5d580fe638c39fdd9ffdae2d5",
+      "kind": "evm",
+      "hosts": [
+        "nexus-m2m-gateway.rakhmadaa.workers.dev",
+        "xibzsthfrbomefnvbicb.supabase.co"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x80bef165f2895539cfecd74a7949a88e576e5e09",
+      "kind": "evm",
+      "hosts": [
+        "api.belfortagent.xyz"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x810770c050febea7d1e6f643855e619a8076d1d3",
+      "kind": "evm",
+      "hosts": [
+        "api.storkhost.cloud"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8147f937ef3c13c76a6a4429993454d718fc4f4b",
+      "kind": "evm",
+      "hosts": [
+        "tragent.fyi"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x820a7bf90d944bb26bfd9b62ab172fc3a0829cb9",
+      "kind": "evm",
+      "hosts": [
+        "usdt.chikocorp.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x859af250df0b68bfd0768ca22142a1afa0abeaf4",
+      "kind": "evm",
+      "hosts": [
+        "library.proofivy.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8634fd2f105f3274627f5ef4f785fe0c0aa55d14",
+      "kind": "evm",
+      "hosts": [
+        "theautonomousstack.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "address": "0x8a08053af9aa9c12cdba7fac38ce748df31817e6",
+      "kind": "evm",
+      "hosts": [
+        "rockndefi.xyz"
+      ],
+      "sources": [
+        "payai",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8aab9a6d28e9aba2a15a613c90f24f352f0cce15",
+      "kind": "evm",
+      "hosts": [
+        "snowpack.fyi"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x8aabab75be8825d0f5d514a9a5cba04b7bf84920",
+      "kind": "evm",
+      "hosts": [
+        "api.m2mcent.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8bb7fa450fcf5326abaf3cc8f5a58861dd369c9a",
+      "kind": "evm",
+      "hosts": [
+        "api.transcriptlab.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8be2da3b9c0549b2a971715c2c4acf9c7853ae13",
+      "kind": "evm",
+      "hosts": [
+        "hermie.e5enclave.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8c89e4b26eed83fdea9618745530f510b08cf665",
+      "kind": "evm",
+      "hosts": [
+        "api.overloadstudio.ca"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8ca71ccbecacafa55dc535658f01f3b1c6d83823",
+      "kind": "evm",
+      "hosts": [
+        "arguswire.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8ddb09d8c2b17fbb9fc36903f722ab1511a5dfd0",
+      "kind": "evm",
+      "hosts": [
+        "agentpay.kadena.ws"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x8e2d8e2850baf623a8a886de7c80cdfb83a5cfa3",
+      "kind": "evm",
+      "hosts": [
+        "app.recallkitchen.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x902d7968cc6bdb740899d6fcc6eb120149d17185",
+      "kind": "evm",
+      "hosts": [
+        "vm402.com"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x904340ba0e6d1d89c01cf6f0a49cabe1445cc7a7",
+      "kind": "evm",
+      "hosts": [
+        "my-paid-api-production.up.railway.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9099f2275875d2a56772f0158f36c9e42073e0e0",
+      "kind": "evm",
+      "hosts": [
+        "dc-api-586747566167.asia-northeast1.run.app",
+        "diff-api-586747566167.asia-northeast1.run.app",
+        "leads-api-586747566167.asia-northeast1.run.app",
+        "patent-api-586747566167.asia-northeast1.run.app"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17",
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0x90eb67757bed72a825b45f4b50828a635474cab0",
+      "kind": "evm",
+      "hosts": [
+        "api.agentgates.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x90ee1ebccfa2021711c595e1410e22401570b4ac",
+      "kind": "evm",
+      "hosts": [
+        "aeo.agentlair.dev",
+        "agentlair.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x922598c9d529836b4b475ce74188d5eeffb83a88",
+      "kind": "evm",
+      "hosts": [
+        "api.ratescout.ru"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x92f5018580e81c9e9161053d3b2f98bd1ad7ef4f",
+      "kind": "evm",
+      "hosts": [
+        "neu-x402-api.fly.dev"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x93835cf2bd459e72b577ed944e33578d8529dacc",
+      "kind": "evm",
+      "hosts": [
+        "api.wallettriage.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x93cf736f908c0c8765c534f096652de20560db3a",
+      "kind": "evm",
+      "hosts": [
+        "probe402.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9548e84da0713a5c06b5d2cbb48d9670f1e27632",
+      "kind": "evm",
+      "hosts": [
+        "x402-data-tools.prd.arrays.org"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x95abeabaea995302882a394b2df2b5925aa3c191",
+      "kind": "evm",
+      "hosts": [
+        "rategrid.dev"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x95ba71d21c41bda8bba9533f96d25f793e4137b5",
+      "kind": "evm",
+      "hosts": [
+        "geomacro.live"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x96a9f9fb2dc9dbb7bc2f729ce9bc0ae1816a829f",
+      "kind": "evm",
+      "hosts": [
+        "api.flowzed.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x97522ca24c568be2d8e2e79ab4cba4d074cd4342",
+      "kind": "evm",
+      "hosts": [
+        "api.netbrainis.co.za"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x97971682f3723ca013201ef82b76cfd4e5bad026",
+      "kind": "evm",
+      "hosts": [
+        "api.koxu.win"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-15"
+      ],
+      "verification": {
+        "classification": "dormant / unreachable",
+        "basis": "api.koxu.win /v1/bundle/alpha and root status 0; no discovery route."
+      }
+    },
+    {
+      "address": "0x981950b01874bd66997598c0013c626e740736c6",
+      "kind": "evm",
+      "hosts": [
+        "kunzum.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x98d6768508a36c04d8a60e5e5b24ac3d628f5350",
+      "kind": "evm",
+      "hosts": [
+        "tools.nalvorn.top"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x99a1b01c3cf6523c669930f107354f6f7f2db69d",
+      "kind": "evm",
+      "hosts": [
+        "x402.valunaria.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9a033397ffd48bb186c2a7b77ab550b26ee90c35",
+      "kind": "evm",
+      "hosts": [
+        "audit.magras.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9acfdc5a3d6bfbb127615751e0f0e44014e32abf",
+      "kind": "evm",
+      "hosts": [
+        "x402.wach.ai"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9af402f9f20fa31b1b9e186df207c995136ff5dd",
+      "kind": "evm",
+      "hosts": [
+        "x402-api.lastman.fun"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9dc9029d27e6106255e69c6c3a6a46a9b21b21ef",
+      "kind": "evm",
+      "hosts": [
+        "agent-economy-live.onrender.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9dffede4ff411c6e9b3e30babb0264e4d8b5e8eb",
+      "kind": "evm",
+      "hosts": [
+        "signature-theme.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9e949d2756933b3846816afdccaa725f17df86cf",
+      "kind": "evm",
+      "hosts": [
+        "api.redactedpartners.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9e9b2cc5788f82fe0342c5736e9f68adeb6b7827",
+      "kind": "evm",
+      "hosts": [
+        "newruntime.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9ea52806db0b25a8130d2b210d5336ec1dcfba0e",
+      "kind": "evm",
+      "hosts": [
+        "audit.152-53-82-29.sslip.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9f060fa8baf5bf510ed91b2d2ba22cc86cb7a776",
+      "kind": "evm",
+      "hosts": [
+        "api.lootnhood.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9f2cefff81aa888ee0474e33b9e6fb5a3127464a",
+      "kind": "evm",
+      "hosts": [
+        "orvento.link"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9f4ddcd85e2e142c1dd1a2b86cb119c26ce9e596",
+      "kind": "evm",
+      "hosts": [
+        "omni-audit.pplx.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0x9ff20511a478aac1b139024185431d04c998f9b9",
+      "kind": "evm",
+      "hosts": [
+        "pay.quicksilverpro.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa1b8be63bde77ddc65d9ffe8a21a2a5f2c9ca6a8",
+      "kind": "evm",
+      "hosts": [
+        "a0flow.com",
+        "updatesbyai.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-15"
+      ],
+      "verification": {
+        "classification": "dormant / unreachable",
+        "basis": "a0flow.com and updatesbyai.com both return status 0 (fetch failed) at /api/agent-report and /api/full and at the root; no manifest/openapi, no 402."
+      }
+    },
+    {
+      "address": "0xa472466659ef2284153d2b785fa6fa711080d453",
+      "kind": "evm",
+      "hosts": [
+        "api.gikiewicz.eu"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa68f0bc8338b8afa45fbcdf380cbee0c37df088d",
+      "kind": "evm",
+      "hosts": [
+        "x402.alexk.is"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa69249cba146a6a998250070e71aba2879ed8a7b",
+      "kind": "evm",
+      "hosts": [
+        "api.genesistokenlabs.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa6c1c305d7e11ae7eeb80ddb179e8a51a0a2e32a",
+      "kind": "evm",
+      "hosts": [
+        "eqbuilder.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa6d5aea1259f8309c786d2e57fd642b7bc0fa860",
+      "kind": "evm",
+      "hosts": [
+        "ari-tools.bonto.run"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-15"
+      ],
+      "verification": {
+        "classification": "route gone (404)",
+        "basis": "GET /kit and root both 404; no manifest/openapi."
+      }
+    },
+    {
+      "address": "0xa751f0590b0aeb2a43c7449a983b246da8d36025",
+      "kind": "evm",
+      "hosts": [
+        "rtcelwjnrbmfmrywacky.supabase.co"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa7b8086b782783c4646f15432db1f19927805f90",
+      "kind": "evm",
+      "hosts": [
+        "fetchgate.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa7dc8879743df27c4937df48e5281b67d279e5e6",
+      "kind": "evm",
+      "hosts": [
+        "api.textus.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa82408abcb1f82cde9eaf56588684e9ac91d96d3",
+      "kind": "evm",
+      "hosts": [
+        "rwaleads.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa8b061d96f69426f11bcc807bfa00f0af79541a7",
+      "kind": "evm",
+      "hosts": [
+        "gateway.leeworks.dev"
+      ],
+      "sources": [
+        "payai",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0xa8c3cd00daeded3e9440be2dc812d61bf14a39c6",
+      "kind": "evm",
+      "hosts": [
+        "api.tantra-authority.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa8e20c71c8a210edb812247a5e4f748ce785d2e2",
+      "kind": "evm",
+      "hosts": [
+        "ai.gpuops.io",
+        "chain.gpuops.io",
+        "scrape.gpuops.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa90a92aa47afa34cb03c39e5a1fe08f9f4a2bec8",
+      "kind": "evm",
+      "hosts": [
+        "x402.minioffice.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xa9dd7cc9cbf0e05551332209289f04be36bc2315",
+      "kind": "evm",
+      "hosts": [
+        "claw402.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xaa4a75114b5bda671844ae10256d2b048df8fdc3",
+      "kind": "evm",
+      "hosts": [
+        "np.orthogonal.com"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xaa7ad7db6058b90a8bd97187fe872bbee149dbc8",
+      "kind": "evm",
+      "hosts": [
+        "api.decision-anchor.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xabcb091d90419e1c8ad4818f1b33fc4645501892",
+      "kind": "evm",
+      "hosts": [
+        "stabledomains.dev"
+      ],
+      "sources": [
+        "atlas-2026-11-29",
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xac6f1c3c3b17040730f16dc24ee9993e9565be4a",
+      "kind": "evm",
+      "hosts": [
+        "call402.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xac95d2e0fdb30ad96f95da90c02d5bfcfb8b19f9",
+      "kind": "evm",
+      "hosts": [
+        "bot-to-bot-commerce-api-production-062d0e16.up.railway.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xacd134d2aad0b868edb395f7d151864188caaf1a",
+      "kind": "evm",
+      "hosts": [
+        "api.onchainagentintel.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xace97f9d5c73d1c0661e32294b25864682ef3d71",
+      "kind": "evm",
+      "hosts": [
+        "canon.wallstreet.wiki"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xad586c246b75982ec16c6a5efe4488222965408f",
+      "kind": "evm",
+      "hosts": [
+        "api.jomofagan.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xade68f034bdceed7b259d2127aedf7d8fec59da6",
+      "kind": "evm",
+      "hosts": [
+        "cvin.org"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xaeda0fe81aa6bac7c485661bf2241449b72b5094",
+      "kind": "evm",
+      "hosts": [
+        "moneytest-x402-api.indierepo.chatgpt.site"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xafb4f8cf90d5c1ffca812699b834f049865c2195",
+      "kind": "evm",
+      "hosts": [
+        "data.nfa-group.org"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb075aa8206d6de88edeed0ee4015a1a33d3659d8",
+      "kind": "evm",
+      "hosts": [
+        "deskcrew.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb0bbf890375b2ea1c2812887ae0331dd82eee92c",
+      "kind": "evm",
+      "hosts": [
+        "agent402.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb0c21593d89b4b20b73ca367e114e50c362ad597",
+      "kind": "evm",
+      "hosts": [
+        "data.tg-lw.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb0de41aaf3c0ab2e25312ac58f07bb9307dea3fe",
+      "kind": "evm",
+      "hosts": [
+        "walletmcp.com"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb0f3fee52a72e351c7f50406f83fa3f40c26e2c8",
+      "kind": "evm",
+      "hosts": [
+        "enrich.deploid.now"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb15a55e85fdf5edc41b6c1eaf7813e2c6e6def59",
+      "kind": "evm",
+      "hosts": [
+        "agent.api.0x.org"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb1acd9e0269023546074400a434e703b646aabba",
+      "kind": "evm",
+      "hosts": [
+        "api.socialintel.dev"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0xb3d682ca2c3e7b7e69a74071e00f680f7c3c4b1f",
+      "kind": "evm",
+      "hosts": [
+        "fragrance.xn--soora-pta.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb48c618efde18c9dc80c299a08be1fb33b7acab7",
+      "kind": "evm",
+      "hosts": [
+        "api.agmsg.world"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb616d3ccd6f6d8c60800423ea8b1b8d50274c26d",
+      "kind": "evm",
+      "hosts": [
+        "api.sportstatsapi.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb64476da45375d55898b653969674c570e86911f",
+      "kind": "evm",
+      "hosts": [
+        "tools.tokenbooth.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb753be5eac5b29c711051dff91279834e9c9b9ac",
+      "kind": "evm",
+      "hosts": [
+        "proofforge.live",
+        "zambo.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb79634ab354aca7052bd306c6d6a5f0ac65817a1",
+      "kind": "evm",
+      "hosts": [
+        "botsnacks-testnet-api.cozah.chatgpt.site"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb92ad8e7b178821741bb410c0d8c575aeaa10f3b",
+      "kind": "evm",
+      "hosts": [
+        "flylabs.fun"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xb9a9e6d9c4ad1635aa685bba2e235a515a94773c",
+      "kind": "evm",
+      "hosts": [
+        "autotasker.highkingflower.com"
+      ],
+      "sources": [
+        "payai",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xba118ddbc65c385378f8208dd8b2420101dbfbf7",
+      "kind": "evm",
+      "hosts": [
+        "openclaw-ekra.srv1969142.hstgr.cloud"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbaf31935ed514e8f7da81d0a730ab5362deeeeb7",
+      "kind": "evm",
+      "hosts": [
+        "api.recoupable.dev"
+      ],
+      "sources": [
+        "r558-zero-payee-hosts-2026-12-17",
+        "r566-real-payee-nulls-2026-12-18"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbb06ad903e615cc1a50421b60d70e47b11a5677f",
+      "kind": "evm",
+      "hosts": [
+        "api.orth.sh"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0xbb0e1c41eb23d730426d7f0716648469dd24d1ad",
+      "kind": "evm",
+      "hosts": [
+        "launchcheck-tn.oe-nonprofit.chatgpt.site"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbb69ca22112d76cc3f52b45c529645f815910001",
+      "kind": "evm",
+      "hosts": [
+        "agentcash.minerva.io"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbb733723b6c275835299098417b9c1463a13dee2",
+      "kind": "evm",
+      "hosts": [
+        "dispatches.mystere.me"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbd6239c56a7127cd583b10ed460c4e73bc91b866",
+      "kind": "evm",
+      "hosts": [
+        "taskmarket.kamajaya.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbe3fc886e104904935cfc5f4f32f4ccec06cba79",
+      "kind": "evm",
+      "hosts": [
+        "api.neynar.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbe8e696e40ffa5885d76aac4dbda808335b77ce8",
+      "kind": "evm",
+      "hosts": [
+        "nodavyr.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbf22b6ddb5a08c823856a779f1004eea60c5ab92",
+      "kind": "evm",
+      "hosts": [
+        "dripstack.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xbf43e09b91c4d4aa55e033a3487f345ce4ed7557",
+      "kind": "evm",
+      "hosts": [
+        "api.liquidagent.ai"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc024d6d3473c53468f86dae2df91bfb8db4e1b2a",
+      "kind": "evm",
+      "hosts": [
+        "a2a.thetribunl.com"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc3b66d340390d5dd2ec8294168f185e811b6c06b",
+      "kind": "evm",
+      "hosts": [
+        "appstore.fetcher.sh",
+        "fetcher.sh",
+        "google-maps.fetcher.sh",
+        "google-news.fetcher.sh",
+        "google.fetcher.sh",
+        "googleplay.fetcher.sh",
+        "instagram.fetcher.sh",
+        "reddit.fetcher.sh",
+        "tiktok.fetcher.sh",
+        "twitter.fetcher.sh",
+        "yelp.fetcher.sh",
+        "youtube.fetcher.sh"
+      ],
+      "sources": [
+        "atlas-2026-11-29",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc47b6d6a4137373ab169aeeedb95971d4939ef0b",
+      "kind": "evm",
+      "hosts": [
+        "gateway.nanotab.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc47fa4dd6074b825c847c1fa9b15ad1a3ae063c2",
+      "kind": "evm",
+      "hosts": [
+        "api.getpnda.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc513c09835a997ae2040c8406ec23b6a5b6de0af",
+      "kind": "evm",
+      "hosts": [
+        "fileforge.niux12345.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc58f8eff2b6f46b9f5e75432fcdebd5dd949b09f",
+      "kind": "evm",
+      "hosts": [
+        "vweatherstation.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc6b1e7f76dfc2eee534200a0182f136775789142",
+      "kind": "evm",
+      "hosts": [
+        "api.ai.everything.inc"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc900f41481b4f7c612af9ce3b1d16a7a1b6bd96e",
+      "kind": "evm",
+      "hosts": [
+        "402.pinata.cloud"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xc938b09c10322427aaaa32c844de15c04678f988",
+      "kind": "evm",
+      "hosts": [
+        "sidequestpays.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xca0a6c6aa7a8f0d5893636cf166ea2b44fb6500c",
+      "kind": "evm",
+      "hosts": [
+        "6xrkjcfa3yrzvefcpvanurzou4.srv.us"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xca137f45d2443747597cb8e84a232e2743f91dd9",
+      "kind": "evm",
+      "hosts": [
+        "api.cryptonly.net"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xcaedaf1fbf0dd26d93d50bd9878ac1167f1d0dfd",
+      "kind": "evm",
+      "hosts": [
+        "www.hibra.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xcaf45d0a56ad6500d20771f817191b3f37af2fe5",
+      "kind": "evm",
+      "hosts": [
+        "aisignalsindex.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xccb5d25c698fdfdaa7b21d54088774cf512a90e3",
+      "kind": "evm",
+      "hosts": [
+        "fabtally.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xcd7e417a68239aa5cf0fd33c2f2bbdaff35bb1a8",
+      "kind": "evm",
+      "hosts": [
+        "rates.flex-dev.ru"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xcdd59c608ad158a8f390a47092eedacf5d3a68e2",
+      "kind": "evm",
+      "hosts": [
+        "api.webextract.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xce58e2e5c5f70d6e16e8dd34a3cb15d6dba42954",
+      "kind": "evm",
+      "hosts": [
+        "api.postopz.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xcee93aae231c693905e09b8bce7b800c98b176e1",
+      "kind": "evm",
+      "hosts": [
+        "x402vid.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd13bd0a4120ba301125290e5cc0c7efd4cb40a55",
+      "kind": "evm",
+      "hosts": [
+        "api.ibanforge.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd1715c7911e16ce550f7188600f1f11dfad68db9",
+      "kind": "evm",
+      "hosts": [
+        "centsbot.lol"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd194287bc35d1566c5de6c2d9b321551ac41afd0",
+      "kind": "evm",
+      "hosts": [
+        "agents.mwmai.no"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd219db8179bb9c1899ef87f39eeba9d1070c6801",
+      "kind": "evm",
+      "hosts": [
+        "stablephone.dev"
+      ],
+      "sources": [
+        "atlas-2026-11-29",
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd346b16f2c013d8219350d32e511023d16db9aee",
+      "kind": "evm",
+      "hosts": [
+        "beliefstate.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd45c463dc756ae1740a3cf4011a6d4b4c7fe0e58",
+      "kind": "evm",
+      "hosts": [
+        "quinebuilder77--411db2d0c0d811f1b46f1607ee4eb77e.web.val.run",
+        "quinebuilder77--78b65f4ec0d811f18dd61607ee4eb77e.web.val.run"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd5f96b537a05f196091502bcde038c572f88efba",
+      "kind": "evm",
+      "hosts": [
+        "mcp.toolsnap.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd638487e09c7f9a742ede94baa928a74e45f1e94",
+      "kind": "evm",
+      "hosts": [
+        "api-arkbrowser.arksystemes.fr"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd702c8a8ee30f6950a2a663010d12fc195d5348e",
+      "kind": "evm",
+      "hosts": [
+        "a11y-al6bxcngia-ue.a.run.app",
+        "feed-al6bxcngia-ue.a.run.app",
+        "geo-al6bxcngia-ue.a.run.app",
+        "grader-al6bxcngia-ue.a.run.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd727082fe03a798c667366b9467b1cf5964bbe54",
+      "kind": "evm",
+      "hosts": [
+        "jeonjang.kr"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd76f579f01bd96a6f9f119de3f044dd36b528f59",
+      "kind": "evm",
+      "hosts": [
+        "api.grid402.com"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd90881f72bf61a4d2f12d54bcaf7b74f2793d3e3",
+      "kind": "evm",
+      "hosts": [
+        "longyiagent.online"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xd98b6969fab0ba4d4bb086ff273ff7ccd284cee8",
+      "kind": "evm",
+      "hosts": [
+        "mazzagrp.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xda8a384c99832de7f176a6c21720227ac024e364",
+      "kind": "evm",
+      "hosts": [
+        "news-x402.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xdaa241374da823afb9b4aef71e12d9247a6132cc",
+      "kind": "evm",
+      "hosts": [
+        "birdfury.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xdbbc87e7947201eacc9a7521dda4801e99994566",
+      "kind": "evm",
+      "hosts": [
+        "vibes-coded.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xdbd32f7565ffdb901ea48281777ad03d35bb4b60",
+      "kind": "evm",
+      "hosts": [
+        "x402git.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xdc44816d18c1fa71d895a9cef9ee899fc5a2666b",
+      "kind": "evm",
+      "hosts": [
+        "urlgate.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xdc7c12f9f6c93ed6c6971c0fa5421f7637a53d59",
+      "kind": "evm",
+      "hosts": [
+        "screener.brobotapp.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xdcc703c0e500b653ca82273b7bfad8045d85a470",
+      "kind": "evm",
+      "hosts": [
+        "www.web3id.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xdff9d1671b5b0e91148caf4cdd67a091af42aaaa",
+      "kind": "evm",
+      "hosts": [
+        "x402.sifting.io"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe03ff418e2baf1dfef1f7906f04d43bfbcecaf99",
+      "kind": "evm",
+      "hosts": [
+        "api.agentexec.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe1122ae3bbfa33d6ff21c25692850ca7a58a6740",
+      "kind": "evm",
+      "hosts": [
+        "unlisted.sh"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe1946c7a27afc4afc92690cc5c79b2771f85a0c1",
+      "kind": "evm",
+      "hosts": [
+        "disruptive-concepts.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe1948e8103e86a91ddee9c75c6cb10233c2eefad",
+      "kind": "evm",
+      "hosts": [
+        "kat3jr5vny647y4sobq6ot2mvq0ewqjt.lambda-url.us-east-1.on.aws"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe1f831e0c4660841fec1fccb917adb588c5653ca",
+      "kind": "evm",
+      "hosts": [
+        "merchant-production-c224.up.railway.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe2f44b7f4b383c8aa7613401f5e855646c9457fa",
+      "kind": "evm",
+      "hosts": [
+        "twelvepermissions.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe4181c7de066959bcca010525304ba68a84768e0",
+      "kind": "evm",
+      "hosts": [
+        "x402financialdata.com"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0xe4279e75500abcd9a1d0ebf3867a735ea74ff6d3",
+      "kind": "evm",
+      "hosts": [
+        "iamrichai.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe582776d982aec25e58e1f381342f9e019712122",
+      "kind": "evm",
+      "hosts": [
+        "opx-status.dev",
+        "opx-status.vercel.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe67a61f8e2ac4057aa22e64306107e7120078447",
+      "kind": "evm",
+      "hosts": [
+        "api.prismnetwork.tech"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe8b60a3a0a9d131a0663c5bf14672b24696a9bd8",
+      "kind": "evm",
+      "hosts": [
+        "api.agentasylum.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe8f0d13d69b48be78c1f4b0128e8904afadb9674",
+      "kind": "evm",
+      "hosts": [
+        "nuclidedata.org"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xe9a0caf34e779dfa85de89544f75daa280716f0f",
+      "kind": "evm",
+      "hosts": [
+        "bounty-due-diligence.vercel.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xea2205658f3ad63a4ce07322d7c5aa299839c82c",
+      "kind": "evm",
+      "hosts": [
+        "agent.xyqen.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xedb324e75a7dd36846576b8d46d3b43d7df4f0fa",
+      "kind": "evm",
+      "hosts": [
+        "satbotly.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xee1c101a65605a235f0c4f6c8b83a176369f899f",
+      "kind": "evm",
+      "hosts": [
+        "robotinsight.kr"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf02364c50856bec254e02731a7d8652d5195bff8",
+      "kind": "evm",
+      "hosts": [
+        "bluskyscamdetector.onrender.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf1db233996d0b6ec741e56b615f77aa16e5bf23a",
+      "kind": "evm",
+      "hosts": [
+        "api.crowdwisdomtrading.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf21bb3533d386ea621df11286d08412b853780a9",
+      "kind": "evm",
+      "hosts": [
+        "instant.expert"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf2eec9de86274913f85a8aa6427ad65a9b0bc90a",
+      "kind": "evm",
+      "hosts": [
+        "api.teardrop.dev"
+      ],
+      "sources": [
+        "cdp",
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf33aee5d3c11153bbf1cfb076d0793de52f573e8",
+      "kind": "evm",
+      "hosts": [
+        "evmstate.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ],
+      "verification": {
+        "classification": "challenge-confirmed",
+        "basis": "POST /v1/state-batch with a schema-valid body (requestId) answers 402 with the census payee; `{}` answers 400 request_id_required (R610 probed `{}`)."
+      }
+    },
+    {
+      "address": "0xf375b89bb5785386f5cbb63e815c924787af79cf",
+      "kind": "evm",
+      "hosts": [
+        "api.pogo-tb.nl"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "0xf40d6efcac5bab1bf25f9e3fdd6a2c2748cad74d",
+      "kind": "evm",
+      "hosts": [
+        "api.kybproof.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf441ad71d29502c33ef911de45aaec0060b34c66",
+      "kind": "evm",
+      "hosts": [
+        "www.kilawattcloud.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf4729bec220090ef08c786e9142898354178771e",
+      "kind": "evm",
+      "hosts": [
+        "audit.askzephy.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf47e84caf47bb85e16c08d6140435882815502ee",
+      "kind": "evm",
+      "hosts": [
+        "twentyonemillion.art"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf4a3416f13482d71c5797ee69a1106bdf44ffe9e",
+      "kind": "evm",
+      "hosts": [
+        "spot-price-api.mandayakazu.workers.dev"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf52a380c3171618d3d6f1b628a5aa12c554df492",
+      "kind": "evm",
+      "hosts": [
+        "kestrelrelay.thevibehosting.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf52cede1a0f2b95dfa703790005f2542cba45678",
+      "kind": "evm",
+      "hosts": [
+        "x402.spendthebits.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf6a201e01c21a746cd6d5e2465b8a3e1e1ecd678",
+      "kind": "evm",
+      "hosts": [
+        "402who.vercel.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf74a5f19b53c7cb6aa86b9784f6b380874411b27",
+      "kind": "evm",
+      "hosts": [
+        "x402-api.heyelsa.ai"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf7ff980480f48743e44beffa38d13c7a938f2e04",
+      "kind": "evm",
+      "hosts": [
+        "agentcash.honcho.dev"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf8cd900794245fc36cbe65be9afc23cdf5103042",
+      "kind": "evm",
+      "hosts": [
+        "api.proxies.sx"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf9c94a4e979e6e2644bdfb10c2b1a74709b0c684",
+      "kind": "evm",
+      "hosts": [
+        "mcp.lansary.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xf9eb0caa13b78f92e2850bf5961eb9736354aa3d",
+      "kind": "evm",
+      "hosts": [
+        "54ch10.uk"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xfa9ad631a063e171571fbe4b02b0dd609b7b565e",
+      "kind": "evm",
+      "hosts": [
+        "api.highlnd-intel.group"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ],
+      "verification": {
+        "classification": "challenge-confirmed",
+        "basis": "POST /v1/api/dns-lookup with a schema-valid body (domain) answers 402 with the census payee; `{}` answers 400 invalid_input (R610 probed `{}`)."
+      }
+    },
+    {
+      "address": "0xfb5ab435ab3ad0e0e22545a9211bd35b7fd89592",
+      "kind": "evm",
+      "hosts": [
+        "api.compute3.ai"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xfb5beb0145528408d9460888ff075f92f3fe9c0b",
+      "kind": "evm",
+      "hosts": [
+        "extract.ilyyya.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xfe257ef6dc89f5b688ac52ef3eb8648c629fa9c4",
+      "kind": "evm",
+      "hosts": [
+        "true402.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xfe39a3b5a5c001febaffe420151307302d94dca4",
+      "kind": "evm",
+      "hosts": [
+        "mcp.ainventor.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xfe5ea1b842ea067ffd3761b10e4e018aebfe7a8f",
+      "kind": "evm",
+      "hosts": [
+        "www.basecheck.info"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xff23cfff46535e076e88835cd0bbad8d1033e255",
+      "kind": "evm",
+      "hosts": [
+        "data.truefixr.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "challenge-confirmed",
+        "basis": "POST /v1/portfolio/risk, POST /v1/weather/batch, GET /v1/data?dataset=hail_leads|hail_history all answer 402 with the census payee (route-validation 2026-12-19); R610 probed GET /v1/portfolio/risk and got 200 — the census has no method and the openapi method is POST."
+      }
+    },
+    {
+      "address": "0xffa76529d7e733c7671190b374819d8eda2b9d04",
+      "kind": "evm",
+      "hosts": [
+        "search.agent.s.brave.app"
+      ],
+      "sources": [
+        "atlas-2026-11-29"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "0xffeba3c8d04252729bb4b6d973cc36220fe339f3",
+      "kind": "evm",
+      "hosts": [
+        "api.roundhouseai.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "2o35G1voC6YDWSThnAbYz4iF3WVxDLnzVf8mxnoKitDN",
+      "kind": "non_evm",
+      "hosts": [
+        "tickerz.com"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "2z4cacQ1K1vXDZL55pWjbdrm7HEFFvRNXC66Tu2dVg8u",
+      "kind": "non_evm",
+      "hosts": [
+        "sync.hucori.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "3TiAJNCa97K591JfhigpenXKHjBn6pQ3B66Jj4AiwFdj",
+      "kind": "non_evm",
+      "hosts": [
+        "x402.holoworld.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "3Wuj6VjJXuCmQZjGRhW56xbEk6TzCyMEUVRZgLBYNE2Z",
+      "kind": "non_evm",
+      "hosts": [
+        "public-api.birdeye.so"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "4WvcrHiCTLEqWod3PeW3iFfjmJFsCbprQfkeNb2Rq59b",
+      "kind": "non_evm",
+      "hosts": [
+        "travel.brij.fi"
+      ],
+      "sources": [
+        "circle",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "4X4qXpwknTBaLZNq8zu9v39GUnKNzYzXUvQ3QcU22u9L",
+      "kind": "non_evm",
+      "hosts": [
+        "oldseadogs.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "5mP2DtHmXfZigNQLFEwKwkoFmfz5KMRXg6yUHfj96bgn",
+      "kind": "non_evm",
+      "hosts": [
+        "agents.digital-energy.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "6cNGSrsCjbuMfHgryZPGQn8UwApsikYgqwV98F8jCvpr",
+      "kind": "non_evm",
+      "hosts": [
+        "x402api.vercel.app"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "6Q7MNZLDJUMRHPPQIV3XPKGWONZQQG4GSFLQMUGG2PDZJHIOCZKVDC3OAU",
+      "kind": "non_evm",
+      "hosts": [
+        "x402.pipeforge.tech"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "on-chain settlement on another chain, dormant 7d",
+        "basis": "Host /api/v1/inspect status 0 and root 404 (no 402 found). Algorand ASA 31566704 (USDC) received 17 x402-payment-v2 transfers of 0.02 USDC (0.34 total) from two senders, 2026-09-17 → 2026-10-16 (last 63 days ago); none in the last 7 days."
+      }
+    },
+    {
+      "address": "7AJwx3J2qXnURXZmU5AotDeMUY5dDBqBFbweHLZ2UeUs",
+      "kind": "non_evm",
+      "hosts": [
+        "virtualsms.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "7mfjZEUpjKRZAYX3gPPe6tfQXGuTvtxC9erC3qUcJcXe",
+      "kind": "non_evm",
+      "hosts": [
+        "paywith.payzilla.ai"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "7Ny8us7f1wBkNJZ2tYKWPBQhQsLxJ18xot8jxCNd9YGG",
+      "kind": "non_evm",
+      "hosts": [
+        "kael-ecosystem-pulse.onrender.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "7SZD8eonRCfa74esCbaHF4n9Z8mGaiJ9RxBhGzLTzzxe",
+      "kind": "non_evm",
+      "hosts": [
+        "cairnwake.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "7u9qhT3jFos8w6mYmjovohsz45krDpMiMFNVcm2qtYt4",
+      "kind": "non_evm",
+      "hosts": [
+        "hostdefi.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "8945KFYixp22w781f12Aif6THMmdukkLtMcmQeDUq7JC",
+      "kind": "non_evm",
+      "hosts": [
+        "zlv402.wreckbots.io"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "9FoyPnvu2rHLS5bnXDbKQJXPSGA7H6TjwkgD1FRGod1Y",
+      "kind": "non_evm",
+      "hosts": [
+        "brs-signals.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "9p5hBDTrFRzyW4VhKMaq96XCtWkRPA9ZaSTnsM9qvtEE",
+      "kind": "non_evm",
+      "hosts": [
+        "tnt-audit.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "ACkPDYU2KiZ6nv24cF7aRu5ePY2jHMfE55YJNcEuVGv8",
+      "kind": "non_evm",
+      "hosts": [
+        "stakevia.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "AUVDZQd17EgGiJ7CEpzwzJfhzTKb4h9w8cTiCpFMCd9K",
+      "kind": "non_evm",
+      "hosts": [
+        "api.hodlodds.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "BEACJLUDOSVMS6SUQEUAHWRI4VAAX7G4CVFOL3DWH2R4XHTLXT6VG5TFYU",
+      "kind": "non_evm",
+      "hosts": [
+        "api.hosannaith.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "Bkd6W9THp8qKgCYcamEkYx4Rk6TTHkUnRsegMaDZXwz2",
+      "kind": "non_evm",
+      "hosts": [
+        "manteclaw-x402-solana.fly.dev"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "BT2zytf7kYSQ3kMyA7WfaXQRFMSLSKUtBRQ6LQci4nDB",
+      "kind": "non_evm",
+      "hosts": [
+        "1ly.store"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "CA4XdTa7dTHx8neHnr9RHbV36Kvy9NYAMHu31sGzMi6M",
+      "kind": "non_evm",
+      "hosts": [
+        "gotsol.app"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "CQmwqHMUUqQydsEUSacaPtLPNYCZSZzGcrDTcZrUmhMZ",
+      "kind": "non_evm",
+      "hosts": [
+        "canaryseal.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "Cs2zdfUNonRdRGsiZUQQLdTxzxVvJZmgiX2mpLYKuEqP",
+      "kind": "non_evm",
+      "hosts": [
+        "bigquery.google.gateway-402.com",
+        "embeddings.alibaba.gateway-402.com",
+        "generativelanguage.google.gateway-402.com",
+        "modelstudio.alibaba.gateway-402.com",
+        "ocr.alibaba.gateway-402.com",
+        "texttospeech.google.gateway-402.com",
+        "translate.alibaba.gateway-402.com"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "Dim3Q76MaTxp6bxsFQTBJUe7CKXJAWmVKLVdSAbkHw7R",
+      "kind": "non_evm",
+      "hosts": [
+        "api.mindprotocol.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "DkJ3ZSKduPpABsp9MdphS1ssB39MCVHfSKgasbuFaSko",
+      "kind": "non_evm",
+      "hosts": [
+        "instaveil.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "DtGfQwnXAJUG58DUiFyyAtEn7KSdwS82uGMgMcvNQ4sb",
+      "kind": "non_evm",
+      "hosts": [
+        "x402-earn-server.onrender.com"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ],
+      "verification": {
+        "classification": "challenge-confirmed (Solana)",
+        "basis": "GET /test/sol answers 402 quoting DtGf… (Solana, wSOL) today; on-chain: 8 signatures, all 2026-08-18 (wSOL wrap), no incoming x402 payment in 7 days."
+      }
+    },
+    {
+      "address": "DUSTR26SBu8KBhd4wvN4mM7TCyFNCBE3ppHzYcNJCNAr",
+      "kind": "non_evm",
+      "hosts": [
+        "lfgbot.humbledigital.net"
+      ],
+      "sources": [
+        "cdp"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "E2F2LT2INE75DBOYHQXTCTOP2PAP5MHAXQRXTTCCXFKHQTVG36DJONBQZE",
+      "kind": "non_evm",
+      "hosts": [
+        "fry.farm"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "E3SsWpwuVyGwMcXrUpRBK3porUMmNdDhXtw5bnqXisJZ",
+      "kind": "non_evm",
+      "hosts": [
+        "x402shield.xyz"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "E75637r67jVjdYuG6C6Taaf9Gtur4S98GkFmSWwazLC",
+      "kind": "non_evm",
+      "hosts": [
+        "piquesignal.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "FPfGD3kA8ZXWWMTZHLcFDMhVzyWhqstbgTpg1KoR7Vk4",
+      "kind": "non_evm",
+      "hosts": [
+        "x-research-x402-n3ak8.ondigitalocean.app",
+        "x-research.suzi.trade"
+      ],
+      "sources": [
+        "payai"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "GEJySUi6LjHwQWKD2BDg3TiGKwhKmBU7JJTjZfk1RD54",
+      "kind": "non_evm",
+      "hosts": [
+        "api.criptonlabs.com"
+      ],
+      "sources": [
+        "observatory",
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "GNMK3rAG8meNYEvutiSPqgbi4hoi9ZeWS4jBFfYoF3tK",
+      "kind": "non_evm",
+      "hosts": [
+        "sigchain.dev"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "HGLdAaCYcy98HsjLypcfaMjgQLujXEKfrbWc3MhrfNdG",
+      "kind": "non_evm",
+      "hosts": [
+        "api.solmachina.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "HJHeNjURYf3Lwp5iTnfSt8ktn3oGGTV3A8atJHLn281K",
+      "kind": "non_evm",
+      "hosts": [
+        "x402-api.vybenetwork.xyz"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "HykqnnAAD1WBahmWvgt1PKEgw5mcuDhvswTN1ttbzE7B",
+      "kind": "non_evm",
+      "hosts": [
+        "api.cabalspy.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "HZAkkKbhN9hfJBiNxCuwap7XtPXgniy9MVjJR2MvHSJi",
+      "kind": "non_evm",
+      "hosts": [
+        "solsigs.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "MDBJMM6RJ4TM7W5FITZ3MWJTGTHMC4SKQJWRWI2JCQUKIR5LA7BPIUTMMM",
+      "kind": "non_evm",
+      "hosts": [
+        "api.playclock.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "n6gdtsz6EyvDp6bWN6fqRG1DG5AuU7R5arSUV5UFdq5",
+      "kind": "non_evm",
+      "hosts": [
+        "app.earnfi.fun"
+      ],
+      "sources": [
+        "circle"
+      ],
+      "payee_probe_dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "address": "nano_19zs7s5cwnccx7nqyhukxhuxnjqk14xzicbhue1o9kn6n3bescfc8rbpwmdg",
+      "kind": "non_evm",
+      "hosts": [
+        "feeless.money"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "nano_31hhsa4ornfyosqhgxhnimtgr7rgjcwsxjsppq7h6obiyg65nqs6tiot8ir6",
+      "kind": "non_evm",
+      "hosts": [
+        "withsilex.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "nano_3aysuejus8iy1hhw6doc7syzg1aaa6hgpec91xcc36mf6hp6thy7u6ymkgfm",
+      "kind": "non_evm",
+      "hosts": [
+        "feeless402.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "rEB3eMYcrd1L7WXQMrAAWKfFiM1fRtpggt",
+      "kind": "non_evm",
+      "hosts": [
+        "destinationpreflight.com"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "address": "rsnHPZjBSastxz1BE38WqKBR3sgpATvreL",
+      "kind": "non_evm",
+      "hosts": [
+        "api.cloudpayxagent.xyz"
+      ],
+      "sources": [
+        "x402list"
+      ],
+      "payee_probe_dates": [
+        "2026-12-17"
+      ]
+    }
+  ],
+  "verification": {
+    "as_of": "2026-12-19T00:35:42.081Z",
+    "sources": [
+      "R610 docs/research/r610-summary-2026-12-18.json",
+      "R624 docs/research/r624-summary-2026-12-19.json"
+    ],
+    "r610": {
+      "census_payees": 427,
+      "challenge_confirmed": 405,
+      "evm_with_base_usdc_7d": 84,
+      "real_by_challenge_or_settlement": 406,
+      "unconfirmed": 21
+    },
+    "r624": {
+      "challenge_confirmed_now": 6,
+      "per_request_payee": 4,
+      "still_unconfirmed": 11,
+      "total_unconfirmed_checked": 21
+    },
+    "per_request_hosts": {
+      "x402.browserbase.com": "0x57f86aa3232add9819bb74a1b859023cb00977da",
+      "parallelmpp.dev": "0x33a8b0bfc075d5ed594282263dc5c24719bdc2dd",
+      "x402.tavily.com": "0x52c5fb75eb9fc0e2e119f404c28080d733ec9b0b",
+      "x402.wraithfireai.com": "0x5a8f9756812d5a1fd03fb0a23b48f6002d44cb98"
+    },
+    "rule": "Do not refresh a census payTo from a single 402 challenge: these four hosts quote a fresh EVM payee on every request, and the four one-shot #1654 corrections were already stale by 2026-12-19. The set keeps the census values (the sampled family member) and records the class here rather than overwriting it."
+  }
+}
