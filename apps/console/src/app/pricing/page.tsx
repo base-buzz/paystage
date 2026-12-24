@@ -4,8 +4,23 @@ import Link from "next/link";
 import "../landing.css";
 import { HolderPricingSection } from "@/components/HolderPricingSection";
 import { HumanServicesPricingSection } from "@/components/HumanServicesPricingSection";
+import { PerCallMarketSection } from "@/components/PerCallMarketSection";
 import { SPEND } from "@/lib/loadgen-spend";
 import { INCOMING, assertClassified, formatSentence } from "@/lib/payments-incoming";
+import {
+  X402_LIST,
+  x402ListAgreementSentence,
+  x402ListAttribution,
+  x402ListFetchDate,
+  x402ListGradeSentence,
+  x402ListImportSentence,
+  x402ListPaymentReadySentence,
+  x402ListPriceSentence,
+  x402ListReadSentence,
+  x402ListTractionDetailSentence,
+  x402ListTractionSentence,
+  x402ListTractionSplitSentence,
+} from "@/lib/x402-list";
 
 /** A build with an unclassified transfer is a build whose published count cannot be trusted. */
 assertClassified(INCOMING);
@@ -27,6 +42,37 @@ export const metadata: Metadata = {
  *  2. **say what is free beside it**, because most integrators should self-host and the honest answer is that the hosted
  *     endpoint exists for people who would rather not run anything.
  */
+/** Keep technical slugs (e.g. hibra-ai-swap) on one line so a hyphen never splits an identifier. */
+const auditSlugs = Array.from(
+  new Set([
+    X402_LIST.agreement?.bodyOnlyV1?.slug,
+    ...(X402_LIST.agreement?.priceAgreement?.higherAtProbe?.map((row) => row.slug) ?? []),
+    ...(X402_LIST.agreement?.priceAgreement?.unparsed?.map((row) => row.slug) ?? []),
+    ...(X402_LIST.traction
+      ? Object.values(X402_LIST.traction.topServices ?? {}).map((row) => row?.slug)
+      : []),
+    "facilitator-settled",
+    "self-payments",
+    "Base+Solana",
+    "Base-only",
+    "x402stats",
+  ].filter((slug): slug is string => typeof slug === "string" && slug.length > 0)),
+).sort((a, b) => b.length - a.length);
+
+function withNoWrap(text: string, slugs: string[]) {
+  if (!text || slugs.length === 0) return text;
+  const pattern = new RegExp(`(${slugs.map((slug) => slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
+  return text.split(pattern).map((part, index) =>
+    slugs.includes(part) ? (
+      <span key={index} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 export default function PricingPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-16">
@@ -126,11 +172,74 @@ export default function PricingPage() {
         </div>
       </div>
 
+      {/*
+        #1691: x402-list.com's directory is a third-party listing we compare against our own 402
+        census. The counts, agreement buckets, price sample, envelope-shape grade and body-only v1
+        example all come from the generated snapshot (apps/console/src/lib/x402-list.generated.json);
+        no audit figure is typed on this page. It is a second observation, not independent verification.
+      */}
+      <section
+        id="x402-list-audit"
+        className="mt-10 rounded-lg border border-ink/10 bg-ink/[0.02] p-6"
+        aria-labelledby="x402-list-audit-title"
+        data-x402-list-audit
+      >
+        <h2 id="x402-list-audit-title" className="text-base font-semibold text-ink">
+          What x402-list.com agrees with our census — and what it does not
+        </h2>
+        <div className="mt-3 space-y-3 text-sm leading-6 text-ink/80">
+          <p>
+            <strong className="text-ink/90">Counts.</strong> {x402ListReadSentence()}
+          </p>
+          <p>
+            <strong className="text-ink/90">Agreement audit.</strong> {x402ListAgreementSentence()}
+          </p>
+          <p>
+            <strong className="text-ink/90">Prices.</strong> {withNoWrap(x402ListPriceSentence(), auditSlugs)}
+          </p>
+          <p>
+            <strong className="text-ink/90">A grade.</strong> {x402ListGradeSentence()}
+          </p>
+          <p>
+            <strong className="text-ink/90">What ready means.</strong> {withNoWrap(x402ListPaymentReadySentence(), auditSlugs)}
+          </p>
+          <p>
+            <strong className="text-ink/90">Imports.</strong> {x402ListImportSentence()}
+          </p>
+          <p>
+            <strong className="text-ink/90">Traction reconciliation.</strong>{" "}
+            {withNoWrap(x402ListTractionSentence(), auditSlugs)}
+          </p>
+          <p>
+            <strong className="text-ink/90">Where the volume is.</strong>{" "}
+            {withNoWrap(x402ListTractionSplitSentence(), auditSlugs)}
+          </p>
+          <p>
+            <strong className="text-ink/90">What decides the total.</strong>{" "}
+            {withNoWrap(x402ListTractionDetailSentence(), auditSlugs)}
+          </p>
+        </div>
+        <p className="mt-4 text-xs leading-relaxed text-ink/60" data-x402-list-attribution>
+          {x402ListAttribution()} · read {x402ListFetchDate()} · source:{" "}
+          <a
+            className="underline decoration-ink/20 underline-offset-2"
+            href={X402_LIST.source.url}
+            rel="noopener noreferrer"
+          >
+            x402-list.com API
+          </a>{" "}
+          · second observation, not independent verification.
+        </p>
+      </section>
+
       {/* #741: the holder product's two halves, with their incumbent benchmarks and the USPS cost floor. */}
       <HolderPricingSection />
 
       {/* #965: three per-call services, each with its source cost, our price and a net margin — or the reason we may not resell it. */}
       <HumanServicesPricingSection />
+
+      {/* #1250: the measured per-call market band beside the human-services catalogue, with the resale wall quoted. */}
+      <PerCallMarketSection />
 
       <section className="mt-10 rounded-lg border border-ink/10 bg-ink/[0.02] p-5" aria-labelledby="paid-us">
         <h2 id="paid-us" className="text-lg font-semibold text-ink">

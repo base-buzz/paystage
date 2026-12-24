@@ -88,6 +88,28 @@ if (settlement.settlement === "confirmed") console.log("the chain agrees");
 If you have no keyless RPC for the chain, do not guess: print `https://basescan.org/tx/<tx>` (Base)
 or the matching explorer and check the three fields by hand.
 
+
+## Refund promise convention (#1163)
+
+A seller may publish a signed promise of what a buyer can ask for after an x402 payment at
+`https://<host>/.well-known/x402-refund`, with its key set at `/.well-known/x402-refund-keys.json`.
+`verifyRefundPromise()` checks the schema, ES256 signature, scope and clock and returns named failures
+(`unsigned`, `tampered`, `malformed`, `unverified`, `expired`, `scope-mismatch`) rather than throwing.
+It is a convention, not custody: nothing is held, and a verified signature proves who signed the promise,
+not that the seller will pay. The draft and schema are in
+[`docs/specs/refund-convention.md`](../../docs/specs/refund-convention.md) and
+[`docs/specs/refund-convention.schema.json`](../../docs/specs/refund-convention.schema.json); the CLI
+checker is `scripts/check-refund-convention.mjs`.
+
+```js
+import { verifyRefundPromise } from "@paystage/receipt-verify";
+const checked = await verifyRefundPromise(promise, {
+  keyUrl: "https://api.example.com/.well-known/x402-refund-keys.json",
+  expectedHost: "api.example.com",
+  expectedPayee: "0x…",
+});
+```
+
 ## Portable receipt artifact — `receipt.v1.json`
 
 A receipt that needs this package to read does not travel. `emitReceiptArtifact()` builds

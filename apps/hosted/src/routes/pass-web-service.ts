@@ -45,6 +45,8 @@ export interface PassArtifact {
   /** ISO 8601 in this implementation; Apple treats `Last-Modified` as an HTTP date. */
   lastModified: string;
   contentType?: string;
+  /** 1 when the pass is voided (revoked/expired pass or its linked mandate); 0 otherwise. */
+  voided?: 1 | 0;
 }
 
 /** The seam the issue path fills once a signer exists. */

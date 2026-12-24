@@ -77,7 +77,7 @@ export type ResaleStatus = "resellable" | "not-resellable";
 
 /** Anything that is not the exact word is not a resale right; it reads as `not-resellable`. */
 export function resaleStatus(row: ServiceRow): ResaleStatus {
-  return row.resale.status === "resellable" ? "resellable" : "not-resellable";
+  return row.resale?.status === "resellable" ? "resellable" : "not-resellable";
 }
 
 export interface MarginLine {
@@ -170,6 +170,8 @@ export function gapsFor(row: ServiceRow): string[] {
   }
 
   const resale = row.resale;
+  const hasPaidThirdParty = Array.isArray(row.thirdParty) && row.thirdParty.some((price) => (price?.priceUsd ?? 0) > 0);
+  if (hasPaidThirdParty && !resale) gaps.push("third-party price above zero without a resale basis");
   if (!resale?.url?.trim() || !HTTP.test(resale.url)) gaps.push("resale: no source URL");
   if (!resale?.quote?.trim()) gaps.push("resale: no quoted sentence");
   if (!resale?.readOn?.trim() || !ISO_DATE.test(resale.readOn)) gaps.push("resale: no read date");
@@ -187,6 +189,7 @@ export function gapsFor(row: ServiceRow): string[] {
   }
 
   if (!resale?.basis?.trim()) gaps.push("resale: no basis");
+  if (hasPaidThirdParty && !resale?.basis?.trim()) gaps.push("third-party price above zero without a resale basis");
   if (row.our === null) {
     gaps.push("resellable: no our price");
     return gaps;
