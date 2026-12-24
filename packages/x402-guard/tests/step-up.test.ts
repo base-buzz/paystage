@@ -227,11 +227,11 @@ describe("step-up reviews reach the client verdict", () => {
 });
 
 describe("resolveStepUp direct contract", () => {
-  it("treats an absent stepUp as refused, not as permission", () => {
-    expect(resolveStepUp(undefined, undefined, [instrument()])).toMatchObject({ ok: false, code: "stepup_absent" });
+  it("treats an absent stepUp as refused, not as permission", async () => {
+    expect(await resolveStepUp(undefined, undefined, [instrument()])).toMatchObject({ ok: false, code: "stepup_absent" });
   });
 
-  it("treats an absent instrument list as refusal, never as a default allowance", () => {
+  it("treats an absent instrument list as refusal, never as a default allowance", async () => {
     const stepUp = {
       schema: "paystage.step-up.v1" as const,
       trigger: "step_up.amount" as const,
@@ -248,6 +248,6 @@ describe("resolveStepUp direct contract", () => {
       not_checked: [],
       decision: { question: "Pay 0.60 USDC?", options: ["pay", "refuse"] as [string, string] },
     };
-    expect(resolveStepUp(stepUp, packet, undefined)).toMatchObject({ ok: false, code: "stepup_not_authorised" });
+    expect(await resolveStepUp(stepUp, packet, undefined)).toMatchObject({ ok: false, code: "stepup_not_authorised" });
   });
 });

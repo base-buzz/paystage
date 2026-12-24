@@ -16,6 +16,8 @@
  */
 
 import type { ReviewPacket, StepUpRequirement } from "@paystage/preflight";
+import { humanToAtomic } from "@paystage/policy";
+import { verify, type Mandate, type Revocation, type VerifyOptions } from "@paystage/mandate";
 
 /** The headless answers `@paystage/policy` names. Repeated structurally so this module needs no runtime import. */
 export type StepUpAnswer = "pre_signed_allowance" | "second_key" | "bounded_auto_approve";
@@ -42,10 +44,45 @@ export interface StepUpInstrument {
   expiresAt: string;
 }
 
+/**
+ * A `pre_signed_allowance` answer carried as a signed mandate (#1041).
+ *
+ * The plain `StepUpInstrument` is data the caller asserts; this one is an envelope the guard can
+ * check by itself. Every fact a scope check needs comes out of the verified mandate, never out of
+ * fields beside it: a payee or amount written next to an unverified envelope would be a claim the
+ * signature does not cover.
+ *
+ * `keys` / `jwk` are the published verification key(s), `revocations` are the signed statements the
+ * caller already holds. Omit `revocations` and the verdict says the revocation check is
+ * `unverified` rather than implying it ran.
+ */
+export interface StepUpMandateInstrument {
+  /** Stable id recorded on the verdict. */
+  id: string;
+  answer: "pre_signed_allowance";
+  /** The signed mandate envelope; verified with `@paystage/mandate` before anything is matched. */
+  mandate: unknown;
+  /** One pinned published key. */
+  jwk?: VerifyOptions["jwk"];
+  /** A published key set, selected by the mandate's `kid`. */
+  keys?: VerifyOptions["keys"];
+  /** Signed revocation statements. Their source is the issuer (or any channel it published them on). */
+  revocations?: readonly Revocation[];
+}
+
+/** Anything a caller can present as a step-up answer. */
+export type StepUpCredential = StepUpInstrument | StepUpMandateInstrument;
+
 /** Which instrument answered the step-up, recorded on the verdict. */
 export interface StepUpAuthorisation {
   answer: StepUpAnswer;
   instrumentId: string;
+  /** The verified mandate's serial, when the answer came from a signed mandate (#1041). */
+  mandateSerial?: string;
+  /** Scope checks that could not be performed locally; in v1 that is `scope.window_amount`. */
+  unchecked?: string[];
+  /** `checked` when the caller supplied revocation statements, `unverified` when it did not. */
+  revocation?: "checked" | "unverified";
 }
 
 /** The stable reason a step-up review was refused. */
@@ -58,7 +95,15 @@ export type StepUpRefusalCode =
   | "stepup_instrument_expired"
   | "stepup_instrument_payee_mismatch"
   | "stepup_instrument_amount_mismatch"
-  | "stepup_instrument_asset_mismatch";
+  | "stepup_instrument_asset_mismatch"
+  | "stepup_mandate_unreadable"
+  | "stepup_mandate_unsigned"
+  | "stepup_mandate_invalid"
+  | "stepup_mandate_expired"
+  | "stepup_mandate_revoked"
+  | "stepup_mandate_payee_mismatch"
+  | "stepup_mandate_decimals_unreadable"
+  | "stepup_mandate_per_payment_exceeded";
 
 export type StepUpResolution =
   | { ok: true; authorisation: StepUpAuthorisation; detail: string }
@@ -97,19 +142,143 @@ function packetIsUsable(packet: ReviewPacket | undefined): packet is ReviewPacke
   );
 }
 
+/** Decimals of the packet amount, derived from the atomic/human pair the evaluator produced. */
+function packetDecimals(packet: ReviewPacket): number | null {
+  const value = packet.amount.value;
+  const atomic = packet.amount.atomic;
+  if (!/^\d+(?:\.\d+)?$/.test(value) || !/^\d+$/.test(atomic)) return null;
+  const fraction = value.includes(".") ? value.split(".")[1]!.length : 0;
+  for (let decimals = fraction; decimals <= 18; decimals += 1) {
+    try {
+      if (humanToAtomic(value, decimals) === BigInt(atomic)) return decimals;
+    } catch {
+      // Too many decimal places for this reading; try the next one.
+    }
+  }
+  return null;
+}
+
+function isMandateCredential(instrument: StepUpCredential): instrument is StepUpMandateInstrument {
+  return typeof instrument === "object" && instrument !== null && "mandate" in instrument;
+}
+
+/**
+ * Verify a signed mandate and match it against the packet's payee and amount (#1041).
+ *
+ * The mandate is checked by `@paystage/mandate` first: signature against the supplied published
+ * key(s), the revocation statements the caller holds, and expiry. Only a verified mandate is scoped,
+ * and every scope value is read from the signed object, never from a field beside it.
+ */
+async function resolveMandate(
+  instrument: StepUpMandateInstrument,
+  offered: readonly StepUpAnswer[],
+  packet: ReviewPacket,
+  now: number,
+): Promise<{ ok: true; authorisation: StepUpAuthorisation } | { ok: false; code: StepUpRefusalCode; detail: string }> {
+  if (!offered.includes("pre_signed_allowance")) {
+    return {
+      ok: false,
+      code: "stepup_instrument_answer_not_offered",
+      detail: `instrument ${instrument.id} answers pre_signed_allowance, which this step_up does not offer (${offered.join(", ")})`,
+    };
+  }
+
+  const revocations = instrument.revocations;
+  const verification = await verify(instrument.mandate, {
+    ...(instrument.jwk === undefined ? {} : { jwk: instrument.jwk }),
+    ...(instrument.keys === undefined ? {} : { keys: instrument.keys }),
+    ...(revocations === undefined ? {} : { revocations }),
+    now: new Date(now),
+  });
+  if (!verification.ok) {
+    const serial =
+      typeof (instrument.mandate as { serial?: unknown } | null)?.serial === "string"
+        ? (instrument.mandate as { serial: string }).serial
+        : "<no serial>";
+    const code: StepUpRefusalCode =
+      verification.status === "unsigned"
+        ? "stepup_mandate_unsigned"
+        : verification.status === "expired"
+          ? "stepup_mandate_expired"
+          : verification.status === "revoked"
+            ? "stepup_mandate_revoked"
+            : verification.status === "malformed"
+              ? "stepup_mandate_unreadable"
+              : "stepup_mandate_invalid";
+    return {
+      ok: false,
+      code,
+      detail: `instrument ${instrument.id} mandate ${serial} is ${verification.status}: ${verification.reason}`,
+    };
+  }
+
+  const mandate: Mandate = verification.mandate;
+  const allowed = mandate.scope.allowed_payees;
+  if (allowed !== undefined && !allowed.some((payee) => sameAddress(payee, packet.payee.address))) {
+    return {
+      ok: false,
+      code: "stepup_mandate_payee_mismatch",
+      detail: `instrument ${instrument.id} mandate ${mandate.serial} allows payees [${allowed.join(", ")}], the packet names ${packet.payee.address}`,
+    };
+  }
+
+  const decimals = packetDecimals(packet);
+  if (decimals === null) {
+    return {
+      ok: false,
+      code: "stepup_mandate_decimals_unreadable",
+      detail: `instrument ${instrument.id} mandate ${mandate.serial} cannot be scoped: the packet's amount ${JSON.stringify(packet.amount.value)} and ${packet.amount.atomic} atomic do not agree at any decimals`,
+    };
+  }
+  let perPayment: bigint;
+  try {
+    perPayment = humanToAtomic(mandate.scope.per_payment, decimals);
+  } catch (error) {
+    return {
+      ok: false,
+      code: "stepup_mandate_unreadable",
+      detail: `instrument ${instrument.id} mandate ${mandate.serial} has an unreadable scope.per_payment ${JSON.stringify(mandate.scope.per_payment)} at ${decimals} decimals (${error instanceof Error ? error.message : String(error)})`,
+    };
+  }
+  const amount = BigInt(packet.amount.atomic);
+  if (amount > perPayment) {
+    return {
+      ok: false,
+      code: "stepup_mandate_per_payment_exceeded",
+      detail: `instrument ${instrument.id} mandate ${mandate.serial} has per_payment ${mandate.scope.per_payment}, the packet asks ${packet.amount.value} ${packet.amount.symbol} (${packet.amount.atomic} atomic)`,
+    };
+  }
+
+  return {
+    ok: true,
+    authorisation: {
+      answer: "pre_signed_allowance",
+      instrumentId: instrument.id,
+      mandateSerial: mandate.serial,
+      // window_amount is defined over settled history the client guard does not hold, so it is
+      // reported as unchecked rather than implied verified.
+      unchecked: ["scope.window_amount"],
+      revocation: revocations === undefined ? "unverified" : "checked",
+    },
+  };
+}
+
 /**
  * Decide whether a held instrument answers a step-up review.
  *
  * Fails closed at every branch: no `stepUp` means the review has no headless answer and is refused; a
  * missing, unreadable, expired, wrong-payee, wrong-amount or wrong-asset instrument is refused with the
  * field named. A valid instrument is the only allow.
+ *
+ * A `pre_signed_allowance` credential that carries a mandate is verified (`@paystage/mandate`) before
+ * it is matched; a plain instrument is caller-asserted data, matched as before.
  */
-export function resolveStepUp(
+export async function resolveStepUp(
   stepUp: StepUpRequirement | undefined,
   packet: ReviewPacket | undefined,
-  instruments: readonly StepUpInstrument[] | undefined,
+  instruments: readonly StepUpCredential[] | undefined,
   now: number = Date.now(),
-): StepUpResolution {
+): Promise<StepUpResolution> {
   if (stepUp === undefined) {
     return {
       ok: false,
@@ -162,6 +331,18 @@ export function resolveStepUp(
         code: "stepup_instrument_answer_not_offered",
         detail: `instrument ${instrument.id} answers ${instrument.answer}, which this step_up does not offer (${offered.join(", ")})`,
       };
+      continue;
+    }
+    if (isMandateCredential(instrument)) {
+      const mandateResult = await resolveMandate(instrument, offered, packet, now);
+      if (mandateResult.ok) {
+        return {
+          ok: true,
+          authorisation: mandateResult.authorisation,
+          detail: `step_up answered by pre_signed_allowance mandate ${mandateResult.authorisation.mandateSerial} (instrument ${instrument.id}); scope.window_amount unchecked, revocation ${mandateResult.authorisation.revocation}`,
+        };
+      }
+      firstFailure ??= { code: mandateResult.code, detail: mandateResult.detail };
       continue;
     }
     if (typeof instrument.payee !== "string" || !sameAddress(instrument.payee, packet.payee.address)) {
@@ -251,7 +432,16 @@ export function stepUpAuthorisationLine(
     asset: packet.payee.asset,
     expiresAt: "<ISO-8601 instant after now>",
   };
-  return `to authorise: pass stepUpInstruments: [${JSON.stringify(instrument)}] to guardFetch / paystageClientHook`;
+  const plain = `to authorise: pass stepUpInstruments: [${JSON.stringify(instrument)}] to guardFetch / paystageClientHook`;
+  if (answer !== "pre_signed_allowance") return plain;
+  const mandate = {
+    id: "<your-instrument-id>",
+    answer: "pre_signed_allowance",
+    mandate: "<the signed mandate envelope>",
+    keys: ["<the published ES256 key(s) for its kid>"],
+    revocations: ["<signed revocation statements you hold, if any>"],
+  };
+  return `${plain}\nor, with a signed mandate the guard verifies itself: stepUpInstruments: [${JSON.stringify(mandate)}]`;
 }
 
 /**
