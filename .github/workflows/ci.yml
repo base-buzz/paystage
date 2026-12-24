@@ -273,6 +273,10 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #1063: the registry half of /state-of-x402 is a generated manifest; the committed copy must match the census
+      # and every printed percentage must recompute from its stated numerator and denominator.
+      - run: node scripts/gen-registry-census.mjs --check
+      - run: node scripts/check-issue-figures.mjs
       # #1298: the daily x402-list.com capture — attribution, host source tag, outside-census diff
       # and third-party status re-derive from committed bytes; a licence change fails the guard.
       - run: node scripts/check-x402-list.mjs

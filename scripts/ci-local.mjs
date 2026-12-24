@@ -320,6 +320,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-soak-mesh.mjs",
     /* #498: the census page's figures are derived from the raw rows, not trusted from a JSON copy. */
     "derive-census.mjs",
+    /* #1063: the registry half of /state-of-x402 is generated from the census rows; the computed remote share and the
+       printed copy must still agree with those inputs. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     /* #1626: every census payTo host's address must be in the committed payee set; the additions list
        and the 441 uncovered merged hosts carry probe dates. Static, no network. */
     "check-census-payee-set.mjs",
@@ -1144,6 +1148,9 @@ try {
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
        median rule (3,140 + 3,144 = 3,142). The committed fixture makes it a clean-checkout check, not an ops-volume one. */
     "derive-census.mjs",
+    /* #1063: the registry manifest and its percentage are the same check in the full pass. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     "check-doc-links.mjs",
     "check-published-links.mjs",
     "check-badges.mjs",
