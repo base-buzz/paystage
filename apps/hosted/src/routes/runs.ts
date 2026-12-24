@@ -11,7 +11,9 @@
  *  - store throws         -> 503 storage_unavailable;
  *  - id not found         -> 404 run_not_found, which says the id is unknown;
  *  - no `format`          -> one markdown document containing all four artefacts;
- *  - `?format=json`       -> the four artefacts as structured JSON.
+ *  - `?format=json`       -> the four artefacts as structured JSON;
+ *  - `?format=receipt`    -> the receipt, or the receipt + signed lifecycle statements when the
+ *                            call settled (#1026).
  */
 
 import { Hono } from "hono";
@@ -129,10 +131,39 @@ export function createRunsRoutes(store: BundleStore | undefined): Hono {
       if (row.receipt === null) {
         return c.json(PROBLEMS.receiptNotIssued(id), 404);
       }
-      return c.body(row.receipt, 200, {
-        ...cacheHeaders,
-        "content-type": "application/json; charset=utf-8",
-      });
+      /**
+       * #1026: a settled call serves the chain — the receipt plus the signed `captured` statement
+       * that names the settled amount and tx hash. A bundle with no statement serves the receipt
+       * exactly as before, so old runs and old consumers keep working.
+       */
+      if (row.lifecycle === undefined || row.lifecycle === null || row.lifecycle === "") {
+        return c.body(row.receipt, 200, {
+          ...cacheHeaders,
+          "content-type": "application/json; charset=utf-8",
+        });
+      }
+      try {
+        const lifecycle = JSON.parse(row.lifecycle) as unknown;
+        if (!Array.isArray(lifecycle)) throw new Error("lifecycle is not an array");
+        return c.json(
+          {
+            schema: "paystage.receipt-chain.v1",
+            receipt: parseStoredJson(row.receipt),
+            lifecycle,
+          },
+          200,
+          cacheHeaders,
+        );
+      } catch (error) {
+        console.log(
+          JSON.stringify({
+            level: "error",
+            msg: "evidence_bundle_lifecycle_corrupt",
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+        return c.json(PROBLEMS.storageUnavailable(), 503);
+      }
     }
 
     if (format === JSON_FORMAT) {
