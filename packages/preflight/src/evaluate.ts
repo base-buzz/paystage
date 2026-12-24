@@ -7,6 +7,7 @@ import {
   type StepUpAnswer,
 } from "@paystage/policy";
 import { isKnownDrainer, isNonReceivable, isZeroPayee } from "./known-drainers.js";
+import { solanaNonPayeeFor } from "./solana-non-payee.js";
 import type { PayerAgeInput } from "./payer-first-seen.js";
 import { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
 import {
@@ -592,6 +593,16 @@ function evaluateAccept(
   // so a malformed Solana address is reported as `solana.asset`, not as "not in allowed_assets".
   const solana = isSolanaNetwork(accept.network);
   if (solana) {
+    // Rule 2.5a: on Solana a missing or empty payTo gets its own refusal, "payTo is missing…", before
+    // the SVM assertions. Without this the payee assertion interpolated the missing value and printed
+    // `undefined` as the address (#1726).
+    const payToValue = typeof accept.payTo === "string" ? accept.payTo.trim() : "";
+    if (payToValue.length === 0) {
+      return deny(
+        "accept.payee_missing",
+        "payTo is missing: the Solana challenge named no payee address",
+      );
+    }
     if (svmPeer) {
       pass("solana.peer", SVM_PEER_PRESENT_DETAIL);
     } else {
@@ -799,6 +810,16 @@ function evaluateAccept(
       "accept.payee_blacklisted_onchain",
       "the Circle USDC blacklist in this package holds Base (eip155:8453) EVM events; it was not applied to this Solana payee",
     );
+    // Rule 7a2-SVM: Solana programs and mints pass the 32-byte base58 shape check but are not payable
+    // wallets. Refused before the allowlist, so even a policy that lists one cannot turn it into `pay`.
+    const placeholder = solanaNonPayeeFor(accept.payTo);
+    if (placeholder) {
+      return deny(
+        "accept.payee_placeholder",
+        `payTo ${placeholder.address} is the ${placeholder.label} — a Solana ${placeholder.kind} address, not a payable wallet`,
+      );
+    }
+    pass("accept.payee_placeholder", "payee is not a known Solana program/mint placeholder");
   }
 
   // Rule 7: payee allowlist

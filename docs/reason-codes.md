@@ -19,6 +19,8 @@ max_amount {value} USDC` arrives as `amount 1.00 USDC exceeds max_amount 0.05 US
 | `accept.non_receivable` | `non-receivable payee {value} (funds are destroyed, not received)` | packages/preflight/src/evaluate.ts |
 | `accept.payee_allowlist` | `payTo {value} not in allowed_pay_to (deny)` | packages/preflight/src/evaluate.ts |
 | `accept.payee_blacklisted_onchain` | `Circle blacklisted this address on Base (eip155:8453 USDC Blacklisted event) — a contract-level freeze by the issuer, not an OFAC listing` | packages/preflight/src/evaluate.ts |
+| `accept.payee_missing` | `payTo is missing: the Solana challenge named no payee address` | packages/preflight/src/evaluate.ts |
+| `accept.payee_placeholder` | `payTo {value} is the {value} — a Solana {value} address, not a payable wallet` | packages/preflight/src/evaluate.ts |
 | `accept.payee_shape` | `<dynamic — assembled from values, see the source>` | packages/preflight/src/evaluate.ts |
 | `accept.payee_unparsed` | `payTo is the zero address — an unparsed placeholder, not a payee; it is treated as unparsed and matched against no list` | packages/preflight/src/evaluate.ts |
 | `accept.payer_age` | `payer_age not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
