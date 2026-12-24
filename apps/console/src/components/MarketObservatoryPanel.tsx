@@ -343,7 +343,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           ) : null}
           <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
             Each row is a <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> capture of the observatory&apos;s{" "}
-            <strong>{history[0]?.window ?? FIGURE_COPY.windowUnknown} day</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
+            <strong>{history[0]?.window ? `${history[0].window} day` : FIGURE_COPY.windowUnknown}</strong>{history[0]?.window ? " window" : ""} — the capture publishes no per-chain split — and every one excludes{" "}
             {history.flatMap((day) => day.excluded.map((x) => x.host)).filter((host, i, all) => all.indexOf(host) === i).join(", ")} under the same rule as
             the totals above — displayed, never summed. {history.length < 7 ? `${history.length} capture${history.length === 1 ? "" : "s"} so far; the window is comparable after seven.` : null}
           </p>
