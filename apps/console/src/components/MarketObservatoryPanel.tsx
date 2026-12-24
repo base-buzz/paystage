@@ -270,6 +270,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             rows; if `value` ever becomes a number this branch still refuses to print it until the source does,
             and the reason sentence is the evidence for the blank.
           */}
+          {/* The median is over the provider rows; the capture publishes no percentile, so the reason renders. */}
           <Figure
             value={snapshot.median.value}
             window="independent"
