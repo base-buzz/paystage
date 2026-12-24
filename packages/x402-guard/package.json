@@ -68,6 +68,7 @@
     "@paystage/policy": "0.4.1",
     "@paystage/preflight": "0.6.3",
     "@paystage/receipt-verify": "0.1.1",
+    "@x402/core": "^2.29.0",
     "@x402/extensions": "^2.29.0",
     "x402-trust-guard": "0.13.0"
   },
@@ -90,7 +91,6 @@
   "devDependencies": {
     "vitest": "^4.1.12",
     "x402-fetch": "^0.8.0",
-    "@x402/core": "^2.29.0",
     "@x402/evm": "^2.29.0",
     "viem": "^2.21.0"
   },

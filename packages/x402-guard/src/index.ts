@@ -660,6 +660,17 @@ export {
   type PaymentCreationContextLike,
 } from "./client-hook.js";
 
+export {
+  paystageHostedHook,
+  evaluateHostedCreation,
+  type HostedHook,
+  type HostedHookContext,
+  type HostedHookOptions,
+  type HostedHookOutcome,
+  type HostedHookVerdict,
+  type HostedRefusalCode,
+} from "./hosted-hook.js";
+
 export type { TrustGuardCheckOptions, TrustGuardContext, TrustGuardRefusal } from "./trust-guard.js";
 
 export {
