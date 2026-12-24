@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-24
+- `@paystage/x402-guard@0.5.3` — **the hosted-verdict hook.** `paystageHostedHook` fills `onBeforePaymentCreation` by posting the selected requirement to `https://api.paystage.xyz/v1/evaluate_mcp_payment` and verifying the returned receipt with `@paystage/receipt-verify` (signature, amount, payee, asset, network, expiry) before allowing the payment: a timeout, a 5xx, a malformed body or a mismatched receipt refuses with a named code (`gate_unreachable` / `receipt_mismatch`), `do_not_pay` carries the rule, `review` aborts unless `onReview: "pay"`, and the tests drive the real `x402Client` from `@x402/core` asserting the signer is never called on the two refusals. The version moves past the published 0.5.2; publishing the tag is the master's step.
+
 ## 2026-12-14
 - **`v2026.12.14-pass-0.1.1`** — `@paystage/pass@0.1.1` published. **0.1.0 shipped without the `wwdr` module it was given 90 minutes later**: the
   stable tag was cut at 19:56Z and `80427903` added `dist/wwdr.*` at 21:22Z, so the canary carried the module and the stable release did not.

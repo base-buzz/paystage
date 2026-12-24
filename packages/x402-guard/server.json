@@ -3,7 +3,7 @@
   "name": "io.github.base-buzz/x402-guard",
   "title": "PayStage x402 Guard \u2014 payment safety before the wallet signs",
   "description": "x402 payment safety: judge a payment against your policy before signing. Read-only, never signs.",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "websiteUrl": "https://paystage.xyz?channel=mcp-registry",
   "repository": {
     "url": "https://github.com/base-buzz/paystage?channel=github",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@paystage/x402-guard",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "transport": {
         "type": "stdio"
       }
