@@ -55,8 +55,9 @@ export const CHASE_RULE = "≥2 requests on ≥2 distinct UTC days in 14";
 export const CHASE_WINDOW_DAYS = 14;
 
 /**
- * Provenance we caused on purpose is not demand. `events.source` canonicalises to four labels; `normalizeSource` folds the legacy spellings
- * (`test`, `own-probe`, `own-ci`, `synthetic`) onto the same three so an old row cannot leak our own traffic into the count.
+ * Provenance we caused on purpose is not demand. `events.source` canonicalises to four labels; `normalizeSource` folds
+ * `LEGACY_SOURCE_LABELS` (listed and mapped in `provenance.ts`) onto the same vocabulary so an old row cannot leak our
+ * own traffic into the count.
  */
 export const EXCLUDED_DEMAND_SOURCES: ReadonlySet<ProvenanceLabel> = new Set<ProvenanceLabel>([
   "our-probe",
