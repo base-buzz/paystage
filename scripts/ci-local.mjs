@@ -777,6 +777,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     }
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
+  /* #1952: shipped-changes query/check fixtures — window boundary, tags/CHANGELOG join,
+     and the unrecorded user-surface feat/fix failure. */
+  runFast("test scripts/shipped-changes", "node", ["--test", "scripts/shipped-changes.test.mjs"], ROOT);
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
   /* #1136: the three market denominators and the share guard — a 5,113-denominator seller share fails
      while a 4,120 share passes, and the method page/dashboard shares name their denominator and window. */
@@ -1537,6 +1540,9 @@ try {
     "check-discovery-surface.mjs",
     "check-manifests.mjs",
     "check-changelog.mjs",
+    /* #1952: last week's user-visible feat/fix/perf rows from git log must be returned and no
+       user-surface change may be unrecorded. Needs full history, which ci-local's worktree has. */
+    "check-shipped-changes.mjs",
     "check-version-parity.mjs",
     "check-client-id.mjs",
     "check-env-vars.mjs",

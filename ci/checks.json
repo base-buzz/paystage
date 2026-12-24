@@ -143,6 +143,8 @@
           "host-state.test",
           "check-outage-class",
           "outage-class.test",
+          "check-shipped-changes",
+          "shipped-changes.test",
           "atlas-402-record.test",
           "check-fleet-sellers",
           "check-fleet-sellers.test",
@@ -901,6 +903,16 @@
     {
       "id": "outage-class.test",
       "run": "node --test scripts/outage-class.test.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-shipped-changes",
+      "run": "node scripts/check-shipped-changes.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "shipped-changes.test",
+      "run": "node --test scripts/shipped-changes.test.mjs",
       "cwd": "."
     },
     {
