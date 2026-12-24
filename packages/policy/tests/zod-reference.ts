@@ -151,6 +151,7 @@ const BasePolicySchema = z.object({
   time_window: timeWindowSchema.optional(),
   require_human_above: amountSpecSchema.optional(),
   allowed_categories: z.array(z.string().min(1)).min(1).optional(),
+  category_action: z.enum(["review", "deny"]).optional(),
   required_terms: z.array(z.string().min(1)).min(1).optional(),
   substitutes: z.record(z.string().min(1), z.array(vmAddressSchema).min(1)).optional(),
   valid_from: z

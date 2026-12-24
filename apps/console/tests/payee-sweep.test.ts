@@ -9,6 +9,7 @@ import {
   PAYEE_SWEEP,
   largestPayeeSentence,
   noAddressSentence,
+  noAnswerReprobeSentence,
   payeeCountDiscrepancySentence,
   payeeCoverageSentence,
   type PayeeSweepRecord,
@@ -106,6 +107,13 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
     expect(sentence.toLowerCase()).toContain("no address");
     expect(sentence).toContain(format.format(PAYEE_SWEEP.summary.noAddress));
     expect(sentence).not.toContain(`${PAYEE_SWEEP.summary.hostsSwept} distinct`);
+    // #1357: the no-answer count is dated and the re-probe answer rate is printed beside it.
+    expect(sentence.replace(/\u2011/g, "-")).toContain(`no answer on ${PAYEE_SWEEP.summary.noAnswerOn}`);
+    expect(sentence).not.toMatch(/\bunreachable\b/i);
+    const reprobe = noAnswerReprobeSentence();
+    expect(reprobe.replace(/\u2011/g, "-")).toContain(PAYEE_SWEEP.summary.noAnswerOn ?? PAYEE_SWEEP.sweepDate);
+    expect(reprobe).toContain(`${PAYEE_SWEEP.reprobe?.answered}`);
+    expect(reprobe).toContain(`${(PAYEE_SWEEP.reprobe!.answerRate * 100).toFixed(1)}%`);
     const largest = largestPayeeSentence();
     expect(largest).toContain(String(PAYEE_SWEEP.summary.largestPayee?.hosts ?? 0));
   });
@@ -121,7 +129,7 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
         distinctPayees: 1,
         noAddress: 1,
         closes: true,
-        noAddressCause: { unreachable: 1 },
+        noAddressCause: { no_answer: 1 },
         largestPayee: { address: "0xabc0000000000000000000000000000000000001", hosts: 1 },
         hostsPerPayee: 1,
         payees: [{ address: "0xabc0000000000000000000000000000000000001", hosts: 1 }],
@@ -144,7 +152,7 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
           payeeCount: 0,
           payTo: null,
           payToAll: [],
-          noAddressCause: "unreachable",
+          noAddressCause: "no_answer",
         },
       ],
     };
@@ -167,9 +175,12 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
     // The published count is the address count, and the raw count is never the number published.
     expect(PAYEE_SWEEP.summary.distinctPayees).toBeLessThanOrEqual(PAYEE_SWEEP.summary.distinctPayeeStrings);
     expect(PAYEE_SWEEP.summary.rawCloses).toBe(true);
-    expect(PAYEE_SWEEP.summary.distinctPayees + PAYEE_SWEEP.summary.caseOnlyDuplicates + PAYEE_SWEEP.summary.zeroAddressStrings).toBe(
-      PAYEE_SWEEP.summary.distinctPayeeStrings,
-    );
+    expect(
+      PAYEE_SWEEP.summary.distinctPayees +
+        PAYEE_SWEEP.summary.caseOnlyDuplicates +
+        PAYEE_SWEEP.summary.zeroAddressStrings +
+        PAYEE_SWEEP.summary.programOrMintStrings,
+    ).toBe(PAYEE_SWEEP.summary.distinctPayeeStrings);
   });
 
   it("retires the host-level seller figure from the advertised capture and the page", () => {

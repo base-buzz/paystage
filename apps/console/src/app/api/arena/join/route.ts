@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 
 import {
+  ARENA_KEY_IDENTITY_NOTE,
+  resolveArenaIdentity,
+  type ArenaKeyWindow,
+} from "@/lib/arena-key";
+import {
   createArenaEntry,
   derivePlayerStanding,
   normaliseJoinHandle,
@@ -9,7 +14,7 @@ import {
   type ArenaEntryPayload,
 } from "@/lib/arena-join";
 import { joinRateLimitKey, takeJoinToken } from "@/lib/arena-join-rate-limit";
-import { insertBeacon } from "@/lib/beacon-store";
+import { insertBeacon, readEntryCap } from "@/lib/beacon-store";
 import { OPENING_RULE } from "@/lib/arena-social";
 import { readBodyLimited } from "@/lib/hosted-handlers";
 import { selectRowsStrict } from "@/lib/supabase";
@@ -27,8 +32,36 @@ function signerDetail(source: "env" | "ephemeral"): string {
     : "signed with the deployment's ARENA_BEACON_SECRET";
 }
 
+/** The documented 429 body for the per-key entry cap (#1636): a machine code, the window and its end. */
+function capExceeded(window: ArenaKeyWindow, keyType: "key" | "source"): Response {
+  return NextResponse.json(
+    {
+      ok: false,
+      code: "entry_cap_reached",
+      error: "entry_cap_reached",
+      detail: `this ${keyType} identity has used all ${window.maxEntries} entries in the rolling window; the cap is per key and joining again does not reset it`,
+      retryAfter: window.retryAfterSeconds,
+      retryAfterSeconds: window.retryAfterSeconds,
+      window: {
+        maxEntries: window.maxEntries,
+        windowSeconds: window.windowSeconds,
+        used: window.used,
+        remaining: window.remaining,
+        resetsAt: new Date(window.resetsAt).toISOString(),
+      },
+      keyType,
+      counts: "entries",
+      identity_not_payment: ARENA_KEY_IDENTITY_NOTE,
+    },
+    {
+      status: 429,
+      headers: { ...NO_STORE, "retry-after": String(window.retryAfterSeconds) },
+    },
+  );
+}
+
 /**
- * `POST /api/arena/join` — a stranger becomes a player without an account.
+ * `POST /api/arena/join` — a stranger or a keyed agent becomes a player.
  *
  * The body is `{ handle }`, and that is all. The server, in order:
  *
@@ -37,10 +70,16 @@ function signerDetail(source: "env" | "ephemeral"): string {
  *  3. validates the handle with the same verifier the daily beacon uses (no email, wallet address or IP literal);
  *  4. **chooses** the entry: 10 points, today's UTC day, the season derived from that day, a deterministic
  *     `opening-<season>` nonce and a server timestamp — a client-supplied `points` is ignored;
- *  5. signs the canonical entry with HMAC-SHA256 and writes the same four beacon fields plus the signature and
- *     timestamp to `arena_beacons`, where `unique (player, nonce)` and `unique (player, day)` are the duplicate gate.
+ *  5. resolves the arena identity: `Authorization: Bearer psk_…` maps to `key:<account.id>` (#1636), and a browser
+ *     request with no bearer maps to `source:<sha256>`; a present-but-broken bearer is 401, never anonymous;
+ *  6. counts the identity's entries in the store and returns 429 `entry_cap_reached` when the rolling 24-hour cap
+ *     (5 credited entries) is spent;
+ *  7. signs the canonical entry with HMAC-SHA256 and writes the same four beacon fields plus the signature,
+ *     timestamp and cap identity to `arena_beacons`, where `unique (player, nonce)` and `unique (player, day)` are
+ *     the duplicate gate.
  *
  * A duplicate is a 409, not a second credit: that is what makes a reload a reload instead of a new opening action.
+ * The key is identity for the cap, not payment: entries are points only and x402 is reserved.
  */
 export async function POST(request: Request): Promise<Response> {
   const rate = takeJoinToken(joinRateLimitKey(request));
@@ -66,6 +105,14 @@ export async function POST(request: Request): Promise<Response> {
       { status: 503, headers: NO_STORE },
     );
   }
+
+  /**
+   * #1636: the API key is the agent's arena identity. A request with no Authorization header is
+   * the anonymous page path (source bucket); a present key is authenticated against the account
+   * store and a present-but-invalid key is 401 rather than a silent anonymous downgrade.
+   */
+  const auth = await resolveArenaIdentity(request);
+  if (!auth.ok) return auth.response;
 
   const body = await readBodyLimited(request);
   if (!body.ok) {
@@ -99,7 +146,21 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const entry: ArenaEntryPayload = createArenaEntry(handle, Date.now());
+  const now = Date.now();
+  const cap = await readEntryCap(auth.identity.id, now);
+  if (!cap.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: cap.reason === "not_configured" ? "store_not_configured" : "store_unavailable",
+        detail: "the per-key entry cap could not be counted, so no points were credited",
+      },
+      { status: 503, headers: NO_STORE },
+    );
+  }
+  if (cap.state.used >= cap.window.maxEntries) return capExceeded(cap.window, auth.identity.kind);
+
+  const entry: ArenaEntryPayload = createArenaEntry(handle, now);
   const signature = signArenaEntry(entry, signer.key);
   const stored = await insertBeacon({
     player: entry.player,
@@ -108,6 +169,8 @@ export async function POST(request: Request): Promise<Response> {
     nonce: entry.nonce,
     issuedAt: entry.issuedAt,
     signature,
+    agentKey: auth.identity.id,
+    ...(auth.identity.ownerAddress ? { agentAddress: auth.identity.ownerAddress } : {}),
   });
 
   if (!stored.ok) {
@@ -145,6 +208,19 @@ export async function POST(request: Request): Promise<Response> {
       signer: signer.source,
       signerDetail: signerDetail(signer.source),
       rule: OPENING_RULE,
+      keyType: auth.identity.kind,
+      key: {
+        ...(auth.identity.keyPrefix ? { prefix: auth.identity.keyPrefix } : {}),
+        identity_not_payment: ARENA_KEY_IDENTITY_NOTE,
+      },
+      entries: {
+        used: cap.state.used + 1,
+        max: cap.state.max,
+        remaining: Math.max(0, cap.state.max - (cap.state.used + 1)),
+        windowSeconds: cap.window.windowSeconds,
+        resetsAt: new Date(cap.window.resetsAt).toISOString(),
+      },
+      counts: "entries",
     },
     { status: 200, headers: NO_STORE },
   );

@@ -265,16 +265,29 @@ const POLICY_FIELDS: readonly Field[] = [
    */
   { key: "time_window", schema: timeWindow, optional: true },
   { key: "require_human_above", schema: amountSpec, optional: true },
-  {
-    key: "allowed_categories",
-    schema: { kind: "array", element: { kind: "string", min: 1 }, min: 1 },
-    optional: true,
-  },
+  /**
+   * Categories the principal allows a purchase to be in (#1325, #1323).
+   *
+   * The 402 challenge carries no category. A seller-declared category from a manifest or
+   * directory record is the only category input; a wallet's observed facts describe the payee
+   * rather than what the payment buys and are never substituted here.
+   */
+  { key: "allowed_categories", schema: { kind: "array", element: { kind: "string", min: 1 }, min: 1 }, optional: true },
+  /**
+   * What to do when the category is undeclared, unattested or outside `allowed_categories`
+   * (#1325): `deny` (default) refuses it; `review` sends it to a human. A seller declaration is
+   * never treated as a verification either way.
+   */
+  { key: "category_action", schema: { kind: "enum", values: ["review", "deny"] }, optional: true },
+  /**
+   * Terms the 402 resource description must contain (#1323).
+   */
   {
     key: "required_terms",
     schema: { kind: "array", element: { kind: "string", min: 1 }, min: 1 },
     optional: true,
   },
+  /** Allowed payee → stand-in addresses (#1323). */
   { key: "substitutes", schema: substitutes, optional: true },
   {
     key: "valid_from",

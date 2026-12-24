@@ -1,0 +1,359 @@
+{
+ "schema": "r1822-x402scan-seller-page/1",
+ "at": "2026-12-21T07:20:00Z",
+ "pageReadUtc": "2026-12-21T06:41:49Z..06:41:55Z",
+ "pages": {
+  "recipient": "https://www.x402scan.com/recipient/0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+  "server": "https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0"
+ },
+ "rendered": {
+  "recipient": {
+   "requests": 206,
+   "buyers": 2,
+   "volume_usd": "$0.42",
+   "latest": "~3h ago",
+   "activity_24h": {
+    "transactions": 1,
+    "volume": "$0.01",
+    "buyers": 1
+   }
+  },
+  "server": {
+   "resources": 2,
+   "tags": [
+    "Utility"
+   ],
+   "addresses": [
+    "0x1b22...e88fae"
+   ],
+   "activity_30d": {
+    "transactions": 28,
+    "volume": "$0.06",
+    "buyers": 1
+   },
+   "version_badge": "v2"
+  }
+ },
+ "pageFields": {
+  "recipientAllTime": {
+   "total_transactions": 206,
+   "total_amount_micro_usdc": 420000,
+   "unique_buyers": 2,
+   "unique_sellers": 1,
+   "latest_block_timestamp": "2026-12-21T03:40:46.000Z"
+  },
+  "recipient30d": {
+   "total_transactions": 28,
+   "total_amount_micro_usdc": 64000,
+   "unique_buyers": 1
+  },
+  "recipient24h": {
+   "total_transactions": 1,
+   "total_amount_micro_usdc": 10000,
+   "unique_buyers": 1
+  },
+  "serverAllTime": {
+   "total_transactions": 206,
+   "total_amount_micro_usdc": 420000,
+   "unique_buyers": 2,
+   "unique_sellers": 1
+  },
+  "server30d": {
+   "total_transactions": 28,
+   "total_amount_micro_usdc": 64000,
+   "unique_buyers": 1
+  },
+  "server24h": {
+   "total_transactions": 1,
+   "total_amount_micro_usdc": 10000,
+   "unique_buyers": 1
+  },
+  "server30dBuckets": {
+   "count": 10,
+   "sum_transactions": 28,
+   "sum_amount_micro_usdc": 64000,
+   "buckets": [
+    {
+     "bucket_start": "2026-11-21T09:00:00.000Z",
+     "total_transactions": 3,
+     "total_amount": 6000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-11-22T15:00:00.000Z",
+     "total_transactions": 4,
+     "total_amount": 8000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-11-23T06:00:00.000Z",
+     "total_transactions": 2,
+     "total_amount": 4000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-11-23T21:00:00.000Z",
+     "total_transactions": 2,
+     "total_amount": 4000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-11-24T12:00:00.000Z",
+     "total_transactions": 4,
+     "total_amount": 8000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-11-25T03:00:00.000Z",
+     "total_transactions": 1,
+     "total_amount": 2000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-11-25T18:00:00.000Z",
+     "total_transactions": 3,
+     "total_amount": 6000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-11-26T09:00:00.000Z",
+     "total_transactions": 4,
+     "total_amount": 8000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-11-27T15:00:00.000Z",
+     "total_transactions": 4,
+     "total_amount": 8000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    },
+    {
+     "bucket_start": "2026-12-20T18:00:00.000Z",
+     "total_transactions": 1,
+     "total_amount": 10000,
+     "unique_buyers": 1,
+     "unique_sellers": 1
+    }
+   ]
+  },
+  "verification": {
+   "origin": {
+    "verified": 0,
+    "total": 2,
+    "allVerified": false,
+    "partiallyVerified": false,
+    "unverified": true
+   },
+   "resources": [
+    {
+     "resourceId": "7d355243-49a6-4b82-8ccc-137a1a4ff8c2",
+     "verified": 0,
+     "total": 1,
+     "unverified": true
+    },
+    {
+     "resourceId": "638e7d1c-3504-4e86-b77f-5d58c4275ce5",
+     "verified": 0,
+     "total": 1,
+     "unverified": true
+    }
+   ],
+   "serverPageText": "archived HTML: verified=false, verifiedAddress=null, verificationProof=null, verifiedAt=null x2; rendered page shows 'v2' badge and no ownership/verified mark; recipient page HTML contains no 'verified' or 'ownership' string"
+  }
+ },
+ "sellerRank": {
+  "allTime": {
+   "by_tx_count": {
+    "rank": 4294,
+    "of": 316230
+   },
+   "by_total_amount": {
+    "rank": 60497,
+    "of": 316230
+   }
+  },
+  "thirtyDay": {
+   "by_tx_count": {
+    "rank": 1665,
+    "of": 11546
+   },
+   "by_total_amount": {
+    "rank": 6230,
+    "of": 11546
+   }
+  },
+  "note": "x402scan public.sellers.all.list sorted by tx_count / total_amount desc; rank read 2026-12-21T07:00Z"
+ },
+ "sellerListRowAllTime": {
+  "recipient": "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae",
+  "facilitator_ids": [
+   "coinbase"
+  ],
+  "tx_count": 206,
+  "total_amount_micro_usdc": 420000,
+  "unique_buyers": 2,
+  "chains": [
+   "base"
+  ],
+  "latest_block_timestamp": "2026-12-21T03:40:46.000Z"
+ },
+ "sellerListRow30d": {
+  "tx_count": 28,
+  "total_amount_micro_usdc": 64000,
+  "unique_buyers": 1
+ },
+ "x402scanTransfersWalk": {
+  "recipient": {
+   "walked": 206,
+   "sum_micro_usdc": 420000,
+   "senders": {
+    "0xb85d5a03d3467fb95866d7966834cc780e364e05": 145,
+    "0xc64a71e150cd21ebc4b12695850bed6b067743bc": 61
+   },
+   "amounts": {
+    "2000": 205,
+    "10000": 1
+   },
+   "facilitators": {
+    "coinbase": 206
+   },
+   "first": "2026-11-01T06:33:53.000Z",
+   "last": "2026-12-21T03:40:46.000Z",
+   "pages": 3
+  },
+  "origin": {
+   "walked": 2000,
+   "note": "public.transfers.list origins:[server] pages 0..19 held none of our 206 tx hashes; all rows are other recipients (0x7284\u2026299c 1042, 0x589a\u20263d8 538, \u2026); the server's Activity cards (28 tx, $0.06, 1 buyer) come from stats.overallByOrigin"
+  }
+ },
+ "onChain": {
+  "source": "eth_getLogs over 2026-10-22..2026-12-21 blocks 52,930,000..73,230,706 on Base USDC Transfer to 0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE (tenderly public gateway, 10,000-block windows; script artefacts/r1822/fetch-logs-fast.mjs; result artefacts/r1822/base-logs.json)",
+  "transfers": 228,
+  "total_micro_usdc": 770000,
+  "senders": {
+   "0xb85d5a03d3467fb95866d7966834cc780e364e05": {
+    "label": "loadgen-1-retired",
+    "transfers": 145,
+    "micro_usdc": 290000
+   },
+   "0xc64a71e150cd21ebc4b12695850bed6b067743bc": {
+    "label": "loadgen-key-1",
+    "transfers": 83,
+    "micro_usdc": 480000
+   }
+  },
+  "by_usdc": {
+   "2000": 215,
+   "50000": 3,
+   "20000": 3,
+   "30000": 3,
+   "10000": 4
+  },
+  "after_snapshot_end_2026-11-28T00:26:44Z": {
+   "transfers": 23,
+   "micro_usdc": 360000,
+   "senders": {
+    "loadgen-key-1": 23
+   }
+  },
+  "since_2026-12-01": {
+   "transfers": 22,
+   "micro_usdc": 358000,
+   "senders": {
+    "loadgen-key-1": 22
+   }
+  },
+  "read_at": "2026-12-21T07:14Z (head 73,230,706; all 228 logs, none after 2026-12-21T03:40:46Z)"
+ },
+ "snapshot": {
+  "file": "apps/console/src/lib/payments-incoming.generated.json",
+  "generatedAt": "2026-11-28T00:28:25.584Z",
+  "window": {
+   "days": 30,
+   "start": "2026-10-29T00:26:45.000Z",
+   "end": "2026-11-28T00:26:44.000Z",
+   "label": "2026-10-29..2026-11-28",
+   "fromBlock": 53222129,
+   "toBlock": 63176146
+  },
+  "counts": {
+   "transfers30d": 205,
+   "ours": 205,
+   "external": 0,
+   "unattributed": 0,
+   "distinctPayers": 2
+  },
+  "totals": {
+   "amountAtomic": "410000",
+   "amountUsdc": "0.410000"
+  },
+  "inX402scanNotSnapshot": [
+   "0xab7c955818d4ebf8cd5c710d27c606b7c7628be8fffedd6aea98eb8da9c491ba (2026-12-21T03:40:46Z, loadgen-key-1, 10,000 micro-USDC)"
+  ],
+  "onChainNotSnapshot": 23
+ },
+ "reconciliation": {
+  "allTime_recipient_vs_chain": {
+   "page_total_transactions": 206,
+   "chain_transfers": 228,
+   "page_total_amount_micro": 420000,
+   "chain_total_micro": 770000,
+   "explain": "x402scan's TransferEvent index ends at 2026-12-21T03:40:46.000Z; chain has 228 transfers (770,000 micro) of which x402scan holds 206 (420,000): the 205 snapshot rows (145 loadgen-1-retired + 60 loadgen-key-1, all 2,000) + the 2026-12-21T03:40:46Z 10,000-micro row (loadgen-key-1). Absent: the 21 transfers on 2026-12-20 (348,000 micro, loadgen-key-1) and the 2026-11-28T01:52Z transfer (2,000 micro, loadgen-key-1): 206 + 22 = 228; 420,000 + 350,000 = 770,000."
+  },
+  "thirtyDay_server_vs_chain": {
+   "page_total_transactions": 28,
+   "chain_transfers_since_2026-11-21T03:40:46Z": 51,
+   "page_unique_buyers": 1,
+   "chain_distinct": 2,
+   "explain": "x402scan 30d: 28 tx / 64,000 micro overall; its 10 buckets sum 28 tx / 54,000 micro (the Dec 20:18Z bucket holds 10,000 for the single 2026-12-21T03:40:46Z row; 22 Nov buckets rows = 22 tx / 44,000). Chain since 2026-11-21T09:00Z: 50 tx / 414,000 micro = 22 Nov (44,000) + 1 Nov-28T01:52 (2,000) + 21 Dec-20 (348,000) + 1 Dec-21 (10,000). Omitted from the window: the 21 Dec-20 + the Nov-28 01:52 row = 22 tx / 350,000 micro."
+  },
+  "pageCountsWhetherSenderIsOperator": "no field distinguishes; page counts every sender as unique_buyer, and both 2 buyers (all time) and 1 buyer (30d) are operator loadgen wallets",
+  "operatorShare": {
+   "of_pageAllTimeTransactions": "206/206 = 100% (145 loadgen-1-retired + 61 loadgen-key-1)",
+   "of_pageAllTimeBuyers": "2/2 = 100%",
+   "ofChainTransfers": "228/228 = 100%"
+  },
+  "externalPaymentsOnChain": "0 (lastExternal null; full 2026-10-22..2026-12-21 chain read and snapshot 30d window agree)"
+ },
+ "x402scan_source_read": {
+  "repo": "https://github.com/Merit-Systems/x402scan",
+  "commit": "306ec1717e8d6ece0eee4795a9dda40ab1bb1b (local clone /tmp/x402scan)",
+  "recipient_stats": "apps/scan/src/services/transfers/sellers/list-mv.ts groups TransferEvent rows by recipient and SUMs COUNT(DISTINCT sender) as unique_buyers; no operator/excluded-sender concept; apps/scan/src/services/verification/accepts-verification.ts verifyOwnershipProofMultichain is the only verified field and is per accept (payTo signature), not per sender or payment"
+ },
+ "notes": {
+  "recipientPageRendered": [
+   "Requests 206",
+   "Buyers 2",
+   "Volume $0.42",
+   "Latest ~3h ago",
+   "Activity Past 24 Hours: Transactions 1, Volume $0.01, Buyers 1"
+  ],
+  "serverPageRendered": [
+   "Resources 2",
+   "Tags Utility",
+   "Addresses 0x1b22...e88fae",
+   "Activity Past 30 Days: Transactions 28, Volume $0.06, Buyers 1",
+   "no verified mark; v2 badge"
+  ],
+  "verifiedCalls": {
+   "public.resources.verificationStatus originId 71d358eb-0ef8-4d6d-8356-91c5bc237fb0": "verified 0 / total 2, unverified true"
+  },
+  "serverTransferListOriginWalk": 2000,
+  "serverTransferListOursMatchedByTxHash": 0,
+  "largestOmittedBatch": "2026-12-20 batch: 21 transfers by loadgen-key-1, 348,000 micro-USDC (03:48-10:07Z); plus the 2026-11-28T01:52Z row, 2,000 micro (both absent from x402scan); the 2026-12-21T03:40:46Z 10,000-micro row is indexed",
+  "why": "x402scan TransferEvent index latest 2026-12-21T03:40:46.000Z; the 22 tx from Dec 20 are absent from all-time 206 and from the 30d window and buckets",
+  "chainSince_2026-11-21T09:00Z": {
+   "transfers": 50,
+   "micro_usdc": 414000
+  }
+ }
+}

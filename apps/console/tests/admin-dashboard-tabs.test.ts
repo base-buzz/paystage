@@ -15,9 +15,9 @@ import { TrafficView } from "@/components/admin/tabs/TrafficTab";
 import { SpendView } from "@/components/admin/tabs/SpendTab";
 import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOutTab";
 import { NowTab, NowView } from "@/components/admin/NowTab";
-import { fixtureOverview, fixtureProspects, fixtureSpend, fixtureTraffic } from "@/lib/admin-fixtures";
+import { fixtureMergeHealth, fixtureOldestClaim, fixtureOverview, fixtureProspects, fixtureSpend, fixtureTelemetryManager, fixtureTraffic } from "@/lib/admin-fixtures";
 import { buildMarket } from "@/lib/admin-market";
-import { summariseMoney, type MoneyData } from "@/lib/admin-money";
+import { summariseMoney, type MoneyData, type Settlement } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
 import type { QueueData } from "@/lib/admin-queue";
 import type { MachineData } from "@/lib/admin-machine";
@@ -84,6 +84,9 @@ function machineData(overrides: Partial<MachineData> = {}): MachineData {
     },
     canary: { version: "0.4.0-canary.93", publishedAt: "2026-12-13T09:00:00.000Z", state: "ok" },
     scheduler: { state: "ok", newestHour: "2026-12-13T17:00:00.000Z", generatedAt: "2026-12-13T17:56:00.000Z", sessionCount: 3 },
+    mergeHealth: fixtureMergeHealth(),
+    oldestClaim: fixtureOldestClaim(),
+    telemetryManager: fixtureTelemetryManager(),
     ...overrides,
   };
 }
@@ -108,7 +111,11 @@ function seed(overrides: Partial<Seed> = {}): Seed {
 
 const researchData = (seeds: Seed[]): ResearchData => buildResearch({ state: "ok", seeds }, "7d", NOW);
 
-function moneyData(rows = [{ ts: "2026-12-13T12:00:00.000Z", amountUsdc: 0.002, payer: "0xabc", network: "eip155:8453", txHash: "0xdef", source: "real" }]): MoneyData {
+function moneyData(
+  rows: Settlement[] = [
+    { ts: "2026-12-13T12:00:00.000Z", amountUsdc: 0.002, payer: "0xabc", network: "eip155:8453", txHash: "0xdef", source: "real" },
+  ],
+): MoneyData {
   return summariseMoney(
     {
       state: "ok",
@@ -218,6 +225,30 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(unread).not.toContain('data-value="0"');
   });
 
+  it("money: an unreadable amount is named in the volume note and renders unreadable", () => {
+    const data = moneyData([
+      { ts: "2026-12-14T06:12:00.000Z", amountUsdc: 0.5, payer: "0xabc", network: "eip155:8453", txHash: null, source: "our-probe" },
+      { ts: "2026-12-14T05:00:00.000Z", amountUsdc: null, payer: "0xdef", network: "eip155:8453", txHash: null, source: "unknown-agent" },
+    ]);
+    expect(data.unreadableAmounts).toBe(1);
+    expect(data.volumeUsdc).toBe(0.5);
+
+    const markup = renderToStaticMarkup(createElement(MoneyView, { data }));
+    expect(markup).toContain("unreadable");
+    expect(markup).toContain("not in the volume");
+    expect(markup).not.toContain("NaN");
+  });
+
+  it("money: no readable amount is an unreadable volume, not zero", () => {
+    const data = moneyData([
+      { ts: "2026-12-14T06:12:00.000Z", amountUsdc: null, payer: null, network: null, txHash: null, source: null },
+    ]);
+    expect(data.volumeUsdc).toBeNull();
+    const markup = renderToStaticMarkup(createElement(MoneyView, { data }));
+    expect(markup).toContain("unreadable");
+    expect(markup).not.toContain("NaN");
+  });
+
   it("traffic: an unread events source is one banner and an unavailable npm read is a second", () => {
     const traffic = fixtureTraffic();
     const missing = {
@@ -234,17 +265,19 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(markup).not.toContain('data-value="0"');
   });
 
-  it("machine: a rate-limited CI read and an unconfigured scheduler are named, never counted as zero", () => {
+  it("machine: a rate-limited CI read, an unconfigured scheduler and an unrecorded TM snapshot are named, never counted as zero", () => {
     const data = machineData({
       ci: { state: "rate_limited", token: false, note: "the unauthenticated GitHub allowance is exhausted" },
       canary: { version: null, publishedAt: null, state: "no_canary_tag" },
       scheduler: { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null },
+      telemetryManager: { state: "not_configured", snapshot: null },
     });
     const markup = renderToStaticMarkup(createElement(MachineView, { data }));
     expect(markup).toContain("GitHub allowance is exhausted");
     expect(markup).toContain("dist-tag for @paystage/mcp");
     expect(markup.match(/LOOP_API_URL/g)).toHaveLength(1);
-    expect(markup.match(/data-absence-banner=/g)).toHaveLength(2);
+    expect(markup.match(/data-absence-banner=/g)).toHaveLength(3);
+    expect(markup).toContain("docs/state/telemetry/latest.json + docs/state/schedule-health.json");
     expect(markup).not.toContain('data-value="0"');
   });
 });

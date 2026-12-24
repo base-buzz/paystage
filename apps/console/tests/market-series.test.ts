@@ -475,7 +475,7 @@ describe("input normalisation", () => {
 });
 
 
-describe("payee turnover: new and gone against the previous consecutive day", () => {
+describe("payee turnover: set changes against the previous consecutive day", () => {
   it("counts new and gone payees between two consecutive days", () => {
     const rows = [
       supply("2026-11-20", { payees: 3, payee_set: ["0xa", "0xb", "0xc"] }),
@@ -487,7 +487,7 @@ describe("payee turnover: new and gone against the previous consecutive day", ()
     expect(delta.to).toBe("2026-11-21");
     expect(delta.newPayees).toEqual(["0xd", "0xe"]);
     expect(delta.gonePayees).toEqual(["0xa"]);
-    expect(payeeDeltaSummary(delta)).toBe("2 new payees, 1 gone since 2026-11-20");
+    expect(payeeDeltaSummary(delta)).toBe("2 added to the set, 1 dropped from it since 2026-11-20");
   });
 
   it("refuses a payee delta across a gap instead of borrowing the older day", () => {
@@ -521,7 +521,7 @@ describe("payee turnover: new and gone against the previous consecutive day", ()
     ]);
     expect(identical.newPayees).toEqual([]);
     expect(identical.gonePayees).toEqual([]);
-    expect(payeeDeltaSummary(identical)).toBe("0 new payees, 0 gone since 2026-11-20");
+    expect(payeeDeltaSummary(identical)).toBe("0 added to the set, 0 dropped from it since 2026-11-20");
   });
 
   it("does not read a pre-column empty set on a populated row as every payee gone", () => {
@@ -548,7 +548,7 @@ describe("payee turnover: new and gone against the previous consecutive day", ()
     expect(more).toBe(4995);
 
     const markup = renderToStaticMarkup(createElement(MarketSupplyPanel, { rows, reason: null }));
-    expect(markup).toContain("5,000 new payees, 0 gone since 2026-11-20");
+    expect(markup).toContain("5,000 added to the set, 0 dropped from it since 2026-11-20");
     expect(markup).toContain("+4,995 more");
     expect(markup).not.toContain(many[many.length - 1]!);
   });
@@ -559,7 +559,7 @@ describe("payee turnover: new and gone against the previous consecutive day", ()
       supply("2026-11-20", { payees: 2, payee_set: ["0xkeep", "0xgone1"] }),
     ];
     const markup = renderToStaticMarkup(createElement(MarketSupplyPanel, { rows, reason: null }));
-    expect(markup).toContain("2 new payees, 1 gone since 2026-11-20");
+    expect(markup).toContain("2 added to the set, 1 dropped from it since 2026-11-20");
     expect(markup).toContain("0xnew1");
     expect(markup).toContain("0xgone1");
   });

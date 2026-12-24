@@ -166,6 +166,24 @@ describe("parsePolicy", () => {
       }),
     ).toThrow(/step_up\.amount_above\.value/);
   });
+
+  it("parses allowed_categories and category_action (#1325)", () => {
+    const policy = parsePolicy({
+      ...validPolicy,
+      allowed_categories: ["data", "verification"],
+      category_action: "review",
+    });
+    expect(policy.allowed_categories).toEqual(["data", "verification"]);
+    expect(policy.category_action).toBe("review");
+  });
+
+  it("rejects an empty allowed_categories list and an unknown category_action", () => {
+    expect(() => parsePolicy({ ...validPolicy, allowed_categories: [] })).toThrow(/too_small/);
+    expect(() => parsePolicy({ ...validPolicy, allowed_categories: [""] })).toThrow(/too_small/);
+    expect(() =>
+      parsePolicy({ ...validPolicy, allowed_categories: ["data"], category_action: "verified" }),
+    ).toThrow(/Invalid option/);
+  });
 });
 
 describe("amount conversion", () => {

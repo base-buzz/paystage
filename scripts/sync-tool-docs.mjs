@@ -72,17 +72,16 @@ const PACKAGE_ROLES = {
   "@paystage/session-key": "the policy an ERC-4337 session key carries, and its refusal rules",
   "@paystage/agentkit-provider": "guarded x402 action provider for @coinbase/agentkit",
   "@paystage/x402-guarded-client": "the gate installed in @x402/fetch and @x402/axios, fail-closed before signing",
+  "@paystage/ask": "one importable approval card — web component, no framework, no custody",
 };
 
 /**
- * Packages that exist in the repo but not yet on npm. Emptying this list is the publish step for #88 and #89.
+ * Packages that exist in the repo but not yet on npm. Every pre-existing name now exists on npm (empty as of
+ * 2026-12-13); `@paystage/ask` is new in #1181 and is awaiting its manual bootstrap, so its row says first publish
+ * pending until that lands. A name added here must be staged first, or the table will claim a package a reader
+ * cannot install.
  */
-/**
- * Empty as of 2026-12-13: every name in this repo now exists on npm. `n8n` and `eliza-plugin` were bootstrapped by
- * `npm stage publish` plus an operator approval, and `mandate` and `x402-guarded-client` followed the same path the
- * same night. A name re-added here must be staged first, or the table will claim a package a reader cannot install.
- */
-const PENDING_PUBLISH = new Set();
+const PENDING_PUBLISH = new Set(["@paystage/ask"]);
 
 const PKG_START = "<!-- packages:table:start -->";
 const PKG_END = "<!-- packages:table:end -->";
@@ -114,7 +113,7 @@ function packagesTable() {
      * would 404 for anyone who followed it — the claim outrunning the artefact, which is the one thing this project refuses to ship.
      */
     const pending = PENDING_PUBLISH.has(manifest.name);
-    rows.push(`| \`${manifest.name}\` | ${role} | ${pending ? "in this repo — first publish pending" : `[npm](https://www.npmjs.com/package/${manifest.name})`} |`);
+    rows.push(`| \`${manifest.name}\` | ${role} | ${pending ? "in this repo — first publish pending" : `[npm](https://www.npmjs.com/package/${manifest.name}?channel=npm)`} |`);
   }
   // Umbrella first, then the gate, then the rest alphabetically — the order a reader needs them in.
   rows.sort((a, b) => {

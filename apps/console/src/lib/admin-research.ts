@@ -1,6 +1,6 @@
 import "server-only";
 
-import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
+import { bucketIndexFor, seriesBuckets, windowBounds, type OverviewWindow } from "@/lib/admin-overview";
 import type { Bucket } from "@/lib/admin-format";
 import { SEED_SELECT, type Seed, type SeedStatus } from "@/lib/seeds";
 import { selectRowsStrict } from "@/lib/supabase";
@@ -26,6 +26,15 @@ export type ResearchReadState =
   | { state: "ok"; seeds: Seed[] }
   | { state: "not_configured" | "no_service_key" | "forbidden" | "unreachable" };
 
+/** One bucket of the Research tab's per-day series. */
+export interface ResearchDailyPoint {
+  key: string;
+  closed: number;
+  rowsFiled: number;
+  /** Open subjects created by the end of this bucket; the latest bucket equals the status mix's `open` count. */
+  queueDepth: number;
+}
+
 export interface ResearchData {
   window: OverviewWindow;
   readAt: string;
@@ -43,6 +52,8 @@ export interface ResearchData {
   rowsFiled: number | null;
   /** The oldest subject still `open`, across all time — not limited to the window. */
   oldestOpen: { id: string; question: string; createdAt: string; ageDays: number } | null;
+  /** Per-bucket closed subjects, rows filed and queue depth, derived from the same seed rows. */
+  daily: ResearchDailyPoint[];
 }
 
 const DAY_MS = 86_400_000;
@@ -96,6 +107,7 @@ export function buildResearch(read: ResearchReadState, window: OverviewWindow, n
       findingsWithRows: null,
       rowsFiled: null,
       oldestOpen: null,
+      daily: [],
     };
   }
 
@@ -135,6 +147,25 @@ export function buildResearch(read: ResearchReadState, window: OverviewWindow, n
     }
   }
 
+  const buckets = seriesBuckets(window, now);
+  const daily: ResearchDailyPoint[] = buckets.map((entry) => ({
+    key: entry.key,
+    closed: 0,
+    rowsFiled: 0,
+    queueDepth: seeds.filter((seed) => {
+      if (seed.status !== "open") return false;
+      const at = Date.parse(seed.created_at);
+      return Number.isFinite(at) && at <= entry.end;
+    }).length,
+  }));
+  for (const entry of closed) {
+    const index = bucketIndexFor(entry.at, buckets);
+    if (index < 0) continue;
+    const day = daily[index]!;
+    day.closed += 1;
+    day.rowsFiled += Array.isArray(entry.seed.produced_rows) ? entry.seed.produced_rows.length : 0;
+  }
+
   return {
     window,
     readAt: new Date(now).toISOString(),
@@ -155,6 +186,7 @@ export function buildResearch(read: ResearchReadState, window: OverviewWindow, n
           ageDays: Math.max(0, Math.floor((now - oldest.at) / DAY_MS)),
         }
       : null,
+    daily,
   };
 }
 

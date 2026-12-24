@@ -1,5 +1,8 @@
 export type UnknownPayee = "review" | "deny";
 
+/** The configured outcome when a category is undeclared, unattested or not allowed (#1325). */
+export type CategoryAction = "review" | "deny";
+
 export interface AmountSpec {
   value: string;
   asset: string;
@@ -112,13 +115,15 @@ export interface Policy {
   max_timeout_seconds: number;
   require_human_above?: AmountSpec;
   /**
-   * Categories the principal allows the purchase to be in (#1323).
+   * Categories the principal allows a purchase to be in (#1325, #1323), e.g. `["data", "verification"]`.
    *
-   * The 402 challenge carries no category, and a wallet's observed facts are not the category of
-   * what a payment buys. The caller must supply a category *attestation* (seller-declared or
-   * third-party) at evaluation time; an unknown or unattested category is refused.
+   * The 402 challenge carries no category, so a category only exists when a party attests it —
+   * in this project a seller-declared category from a manifest or directory record, recorded
+   * as `seller-declared` and never labelled verified.
    */
   allowed_categories?: string[];
+  /** `deny` (default) or `review` for an undeclared, unattested or disallowed category (#1325). */
+  category_action?: CategoryAction;
   /**
    * Terms the 402 resource description must contain (#1323).
    *

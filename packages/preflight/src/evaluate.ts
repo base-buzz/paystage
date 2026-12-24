@@ -6,7 +6,7 @@ import {
   type Asset,
   type StepUpAnswer,
 } from "@paystage/policy";
-import { isKnownDrainer, isNonReceivable } from "./known-drainers.js";
+import { isKnownDrainer, isNonReceivable, isZeroPayee } from "./known-drainers.js";
 import type { PayerAgeInput } from "./payer-first-seen.js";
 import { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
 import {
@@ -17,6 +17,12 @@ import {
 import { circleBlacklistVerdict } from "./circle-blacklist.js";
 import { verifiedPayeeFor } from "./verified-payees.js";
 import {
+  categoryProvenanceText,
+  validateCategoryAttestation,
+  type CategoryAttestation,
+  type CategorySource,
+} from "./category.js";
+import {
   currentSvmPeer,
   isSolanaNetwork,
   SVM_PEER_ABSENT_DETAIL,
@@ -25,6 +31,8 @@ import {
   validateSolanaAccept,
   type SvmValidationPeer,
 } from "./solana.js";
+
+export type { CategoryAttestation, CategorySource } from "./category.js";
 
 /** Base mainnet — the chain Circle's USDC contract, and therefore this corpus, covers. */
 const CIRCLE_BLACKLIST_NETWORK = `eip155:${CIRCLE_BLACKLIST_CHAIN_ID}`;
@@ -88,27 +96,6 @@ export interface ExpectedClaim {
   amount?: string;
   network?: string;
   asset?: string;
-}
-
-/**
- * Who attests the category of the purchase (#1323).
- *
- * The 402 challenge carries no category, and `@paystage/policy`'s payee-category facts describe
- * a wallet, not what a payment buys. A category is therefore only usable when a party attests
- * it. `seller-declared` is the seller's own claim; `third-party` names an outside attester. A
- * seller's declaration is a useful label, not a verification.
- */
-export type CategorySource = "seller-declared" | "third-party";
-
-export interface CategoryAttestation {
-  /** The category of the resource or purchase, e.g. "data". */
-  category: string;
-  /** Who attested it: a seller identity or a third-party attester. */
-  attested_by: string;
-  /** Provenance of the attestation. */
-  source: CategorySource;
-  /** Optional ISO 8601 date/time the attestation was made. */
-  at?: string;
 }
 
 export type Decision = "pay" | "review" | "do_not_pay";
@@ -256,9 +243,12 @@ export interface EvaluateResult {
    */
   stepUp?: StepUpRequirement;
   /**
-   * The category attestation that satisfied `policy.allowed_categories` (#1323), including its
-   * provenance. Present only when the policy declares allowed categories and the attestation
-   * passed; the evaluator never infers a category from the payee's wallet.
+   * The category attestation that matched `policy.allowed_categories` (#1325, #1323), with its
+   * provenance.
+   *
+   * `source` is `seller-declared` for a seller's manifest/directory field (or `third-party` for
+   * a named outside attester) and the category is never labelled verified. Present only when the
+   * policy declares allowed categories and the attestation passed.
    */
   category?: CategoryAttestation;
   /**
@@ -513,6 +503,49 @@ function findAsset(
 
 type RecordStep = (step: Omit<EvaluationStep, "seq">) => void;
 
+/**
+ * The channel a `batch-settlement` accept names, if any, and the deposit hint it carries.
+ * The x402 batch-settlement scheme settles per call with a cumulative EIP-712 voucher against
+ * one deposit channel rather than a per-call transaction; the verdict has to say so and name
+ * the channel instead of treating it as an exact transfer.
+ */
+function batchSettlementTerms(accept: AcceptOption): { channel: string | null; deposit: string | null } {
+  const extra = accept.extra ?? {};
+  const pick = (value: unknown): string | null =>
+    typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+  return {
+    channel:
+      pick(extra.channel) ??
+      pick(extra.channelContract) ??
+      pick(extra.channelId) ??
+      pick(extra.contract) ??
+      null,
+    deposit: pick(extra.minDeposit) ?? pick(extra.depositAmount) ?? null,
+  };
+}
+
+/**
+ * The deposit a `batch-settlement` call moves out of the wallet, in atomic units.
+ *
+ * The challenge's `amount` is the per-call price, but the payer signs one ERC-3009 deposit for the
+ * channel before any call is served. A policy ceiling applied to the per-call price would let a
+ * $0.002 call debit a $0.02 deposit under a $0.005 cap. Return the announced deposit when it is
+ * valid and at least the per-call amount; otherwise null (the per-call amount stays the policy base).
+ */
+function batchDepositAtomic(accept: AcceptOption): bigint | null {
+  if (accept.scheme !== "batch-settlement") return null;
+  const { deposit } = batchSettlementTerms(accept);
+  if (deposit === null || !/^[0-9]+$/.test(deposit)) return null;
+  const value = BigInt(deposit);
+  if (value <= 0n) return null;
+  try {
+    if (value < BigInt(accept.amount)) return null;
+  } catch {
+    return null;
+  }
+  return value;
+}
+
 function evaluateAccept(
   accept: AcceptOption,
   policy: Policy,
@@ -611,6 +644,20 @@ function evaluateAccept(
   }
   pass("accept.amount", `atomic amount ${accept.amount} parsed`);
 
+  if (accept.scheme === "batch-settlement") {
+    const { channel, deposit } = batchSettlementTerms(accept);
+    pass(
+      "accept.scheme.batch_settlement",
+      `batch-settlement names channel ${channel ?? "unstated"}` +
+        `${deposit === null ? "" : ` with minimum deposit ${deposit} atomic`}; ` +
+        "settlement is a cumulative voucher against the channel, not a per-call transaction",
+    );
+  }
+
+  // The policy ceiling applies to what leaves the wallet: the channel deposit for batch-settlement,
+  // otherwise the per-call amount. Every rule below compares `policyAmount`.
+  const policyAmount = batchDepositAtomic(accept) ?? amount;
+
   /**
    * Rule 4.5: the mandate (#412). A scoped authority is checked before the policy's own ceiling so a
    * refusal names the mandate rule that failed rather than the looser policy cap behind it. The
@@ -624,7 +671,7 @@ function evaluateAccept(
         ...(mandate.revocations === undefined ? {} : { revocations: mandate.revocations }),
       },
       {
-        amount: accept.amount,
+        amount: policyAmount.toString(),
         payee: accept.payTo,
         decimals: asset.decimals,
         ...(asset.symbol === undefined ? {} : { symbol: asset.symbol }),
@@ -646,15 +693,15 @@ function evaluateAccept(
     // an amount in another fails open: 400 tokens read as 0.04 against a 0.05 cap.
     // `max_amount.decimals` remains a parse-time cross-check; it must not define the unit.
     const maxAtomic = humanToAtomic(policy.max_amount.value, asset.decimals);
-    if (amount > maxAtomic) {
+    if (policyAmount > maxAtomic) {
       return deny(
         "accept.max_amount",
-        `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds max_amount ${policy.max_amount.value} ${policy.max_amount.asset}`,
+        `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds max_amount ${policy.max_amount.value} ${policy.max_amount.asset}`,
       );
     }
     pass(
       "accept.max_amount",
-      `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} is at or under max_amount ${policy.max_amount.value} ${policy.max_amount.asset}`,
+      `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under max_amount ${policy.max_amount.value} ${policy.max_amount.asset}`,
     );
   } else {
     skip(
@@ -688,6 +735,16 @@ function evaluateAccept(
       );
     }
     pass("accept.payee_shape", `payTo ${accept.payTo} is a 20-byte hex address`);
+
+    // #1709: the zero address is a placeholder, not a payee. It is in the nonReceivable list as a structural entry,
+    // so a naive membership check "matches" an unparsed payTo (api.cleave.fi, the top reported-income row, and
+    // witan.markets both quote payTo = 0x000…0000). A zero payTo is "unparsed", never "on a list".
+    if (isZeroPayee(accept.payTo)) {
+      return deny(
+        "accept.payee_unparsed",
+        "payTo is the zero address — an unparsed placeholder, not a payee; it is treated as unparsed and matched against no list",
+      );
+    }
 
     // Rule 7a: known drainers — hard deny before unknown_payee review
     if (isKnownDrainer(accept.payTo)) {
@@ -910,16 +967,16 @@ function evaluateAccept(
         );
       } else {
         const threshold = humanToAtomic(spec.value, spec.decimals);
-        if (amount > threshold) {
+        if (policyAmount > threshold) {
           return holdStepUp(
             "accept.step_up.amount",
-            `step_up.amount: amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds step_up.amount_above ${spec.value} ${spec.asset}`,
+            `step_up.amount: amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds step_up.amount_above ${spec.value} ${spec.asset}`,
             requirement("step_up.amount", `${spec.value} ${spec.asset}`),
           );
         }
         pass(
           "accept.step_up.amount",
-          `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} is at or under step_up.amount_above ${spec.value} ${spec.asset}`,
+          `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under step_up.amount_above ${spec.value} ${spec.asset}`,
         );
       }
     } else {
@@ -991,20 +1048,20 @@ function evaluateAccept(
       // different decimals, and a threshold computed in the wrong unit fails open (a 0.50 cap read
       // at 18 decimals never fires). `amount_above.decimals` remains a parse-time precision check.
       const threshold = humanToAtomic(spec.amount_above.value, asset.decimals);
-      if (amount <= threshold) {
+      if (policyAmount <= threshold) {
         pass(
           "accept.payer_age",
-          `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} is at or under payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset}, so the payer's age does not change the verdict`,
+          `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset}, so the payer's age does not change the verdict`,
         );
       } else if (payerAge.ageDays < spec.younger_than_days) {
         return hold(
           "accept.payer_age",
-          `payer_age: payer first seen fewer than ${spec.younger_than_days} days ago and amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset} — a new payer over the threshold needs review`,
+          `payer_age: payer first seen fewer than ${spec.younger_than_days} days ago and amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset} — a new payer over the threshold needs review`,
         );
       } else {
         pass(
           "accept.payer_age",
-          `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset} but the payer is not younger than ${spec.younger_than_days} days, so it is not downgraded`,
+          `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds payer_age.amount_above ${spec.amount_above.value} ${spec.amount_above.asset} but the payer is not younger than ${spec.younger_than_days} days, so it is not downgraded`,
         );
       }
     }
@@ -1025,15 +1082,15 @@ function evaluateAccept(
       );
     } else {
       const threshold = humanToAtomic(spec.value, asset.decimals);
-      if (amount > threshold) {
+      if (policyAmount > threshold) {
         return hold(
           "accept.require_human_above",
-          `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} exceeds require_human_above ${spec.value} ${spec.asset}`,
+          `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds require_human_above ${spec.value} ${spec.asset}`,
         );
       }
       pass(
         "accept.require_human_above",
-        `amount ${atomicToHuman(amount, asset.decimals)} ${asset.symbol} is at or under require_human_above ${spec.value} ${spec.asset}`,
+        `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under require_human_above ${spec.value} ${spec.asset}`,
       );
     }
   } else {
@@ -1614,11 +1671,13 @@ export interface EvaluateOptions {
    */
   paymentHistory?: PaymentHistory;
   /**
-   * The seller-declared or third-party category attestation for this payment (#1323).
+   * The category attestation for this payment (#1325, K-01; #1323).
    *
-   * Required in practice when `policy.allowed_categories` is configured: without an attestation
-   * the category is unknown and the payment is refused. A wallet's observed facts are never
-   * substituted for this — they describe the payee, not what the payment buys.
+   * The 402 challenge carries no category. A seller-declared category from a manifest or
+   * directory record (or a named third-party attestation) is the attestation; a wallet's
+   * observed facts are never substituted for it. Required when `policy.allowed_categories` is
+   * configured: absent or unattested means the category is unknown, which the policy's
+   * `category_action` sends to `review` or `deny`.
    */
   category?: CategoryAttestation;
   /**
@@ -1699,7 +1758,6 @@ export function evaluatePayment(
     steps.push({ seq: steps.length + 1, ...step });
   };
   const evaluationTime = options.now ?? new Date();
-  let attestedCategory: CategoryAttestation | undefined;
 
   // Rule 0: per-agent budgets. Resolve first — every later rule must run against the
   // narrowed policy, not the global one, or a cheap agent could be judged by the
@@ -1883,56 +1941,60 @@ export function evaluatePayment(
     });
   }
 
-  // Rule 1.6: allowed_categories (#1323, K). The category must be attested by the seller or a
-  // third party; the evaluator never infers it from the payee's wallet facts.
+  // Rule 1.6: allowed_categories (#1325, K-01; #1323). The category must be a seller-declared (or
+  // explicitly third-party) attestation; the evaluator never infers it from the payee's wallet.
+  // `category_action` decides whether an undeclared, unattested or disallowed category is
+  // `deny` (default) or `review`.
+  let attestedCategory: CategoryAttestation | undefined;
+  let categoryReviewReason: string | undefined;
   if (effective.allowed_categories !== undefined) {
-    const allowedCategories = effective.allowed_categories;
-    const raw = options.category as unknown;
-    const refusal = (detail: string): EvaluateResult => {
-      record({ rule: "request.category", scope: "request", outcome: "fail", detail });
-      return {
-        decision: "do_not_pay",
-        acceptResults: [],
-        reasons: [detail],
-        summary: "Payment refused: the category is unknown or unattested.",
-        steps,
-      };
+    const allowed = effective.allowed_categories;
+    const action = effective.category_action ?? "deny";
+    const rejectCategory = (detail: string): EvaluateResult | undefined => {
+      record({
+        rule: "request.category",
+        scope: "request",
+        outcome: action === "deny" ? "fail" : "review",
+        detail,
+      });
+      if (action === "deny") {
+        return {
+          decision: "do_not_pay",
+          acceptResults: [],
+          reasons: [detail],
+          summary: "Payment refused: the category is undeclared or not allowed.",
+          steps,
+        };
+      }
+      categoryReviewReason = detail;
+      return undefined;
     };
-    if (raw === undefined || raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-      return refusal(
-        `category unattested: policy allowed_categories (${allowedCategories.join(", ")}) requires an attested category, and none was supplied — a wallet's observed facts are not the category of the purchase`,
-      );
+
+    const checked = validateCategoryAttestation(options.category);
+    if (!checked.ok) {
+      const detail =
+        options.category === undefined
+          ? `category unattested: policy allowed_categories (${allowed.join(", ")}) requires an attested category and none was supplied — a wallet's observed facts are not the category of the purchase`
+          : `category unattested: ${checked.reason} — a wallet's observed facts are not the category of the purchase`;
+      const early = rejectCategory(detail);
+      if (early !== undefined) return early;
+    } else if (!allowed.some((entry) => eq(entry, checked.attestation.category))) {
+      const detail =
+        `category "${checked.attestation.category}" is ${categoryProvenanceText(checked.attestation)} ` +
+        `and is not in allowed_categories (${allowed.join(", ")})`;
+      const early = rejectCategory(detail);
+      if (early !== undefined) return early;
+    } else {
+      attestedCategory = checked.attestation;
+      record({
+        rule: "request.category",
+        scope: "request",
+        outcome: "pass",
+        detail:
+          `category "${checked.attestation.category}" is ${categoryProvenanceText(checked.attestation)} ` +
+          `and matches allowed_categories (${allowed.join(", ")})`,
+      });
     }
-    const input = raw as Record<string, unknown>;
-    const category = typeof input.category === "string" ? input.category.trim() : "";
-    const attestedBy = typeof input.attested_by === "string" ? input.attested_by.trim() : "";
-    const source = input.source;
-    if (
-      category.length === 0 ||
-      attestedBy.length === 0 ||
-      (source !== "seller-declared" && source !== "third-party")
-    ) {
-      return refusal(
-        `category unattested: the attestation must name a category, attested_by and source (seller-declared or third-party) — a wallet category is not the category of the purchase`,
-      );
-    }
-    if (!allowedCategories.some((allowed) => eq(allowed, category))) {
-      return refusal(
-        `category "${category}" attested by ${attestedBy} (${source}) is not in allowed_categories (${allowedCategories.join(", ")})`,
-      );
-    }
-    attestedCategory = {
-      category,
-      attested_by: attestedBy,
-      source,
-      ...(typeof input.at === "string" ? { at: input.at } : {}),
-    };
-    record({
-      rule: "request.category",
-      scope: "request",
-      outcome: "pass",
-      detail: `category "${category}" attested by ${attestedBy} (${source}) is in allowed_categories — recorded as a declaration, not a verification`,
-    });
   }
 
   const svmPeer =
@@ -1974,6 +2036,15 @@ export function evaluatePayment(
   } else {
     decision = "do_not_pay";
   }
+  // A category review is a policy instruction: it turns a would-be `pay` into `review`, while a
+  // hard `do_not_pay` from an accept rule is not weakened.
+  if (categoryReviewReason !== undefined) {
+    if (decision === "pay") {
+      decision = "review";
+      selectedAccept = cheapest(payAccepts);
+    }
+    if (decision !== "do_not_pay") reviewReason = categoryReviewReason;
+  }
   const selectedIndex = selectedAccept
     ? acceptResults.findIndex((r) => r.accept === selectedAccept)
     : -1;
@@ -1994,6 +2065,7 @@ export function evaluatePayment(
   });
 
   const reasons: string[] = [];
+  if (categoryReviewReason !== undefined) reasons.push(categoryReviewReason);
   for (const r of acceptResults) {
     for (const reason of r.reasons) reasons.push(reason);
   }
@@ -2093,7 +2165,16 @@ export function evaluatePayment(
     const decimals = asset?.decimals ?? policy.max_amount.decimals;
     const human = atomicToHuman(BigInt(selectedAccept.amount), decimals);
     const symbol = asset?.symbol ?? policy.max_amount.asset;
-    summary = `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo}.`;
+    if (selectedAccept.scheme === "batch-settlement") {
+      const { channel, deposit } = batchSettlementTerms(selectedAccept);
+      summary =
+        `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo} ` +
+        `via batch-settlement channel ${channel ?? "unstated"}` +
+        `${deposit === null ? "" : ` (minimum deposit ${deposit} atomic)`}; ` +
+        "settlement is a cumulative voucher, not a per-call transaction.";
+    } else {
+      summary = `Decision: ${decision}. Selected ${human} ${symbol} on ${selectedAccept.network} to ${selectedAccept.payTo}.`;
+    }
   } else {
     summary = `Decision: ${decision}. No acceptable payment option.`;
   }
