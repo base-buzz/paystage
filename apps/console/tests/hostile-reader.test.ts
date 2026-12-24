@@ -34,19 +34,36 @@ import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
+import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
+import { PAYEE_SPLIT } from "@/lib/market-payee-split";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
+import { DIRECTORY } from "@/lib/directory";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
 import WATCHLIST_JSON from "@/lib/payto-watchlist.generated.json";
 import OBSERVATORY_JSON from "@/lib/market-observatory.generated.json";
+import MARKET_CONCENTRATION_JSON from "@/lib/market-concentration.generated.json";
+import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generated.json";
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
+import { HOST_CENSUS } from "@/lib/host-census";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
-import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
+import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
+import { ROUTE_LEADERBOARD } from "@/lib/route-leaderboard";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
 import { PAYER_CONCENTRATION } from "@/lib/market-payer-concentration";
 import { splitListingTotals } from "@/lib/network-classification";
+import { PAYEE_MAP_COVERAGE } from "@/lib/payee-coverage";
+import { latestShape, thresholdCount } from "@/lib/market-shape";
+import { DEMAND_GAPS } from "@/lib/demand-gaps";
 import MARKET_COUNTS_RECORD from "@/lib/market-counts.record.json";
 import { FLEET_SELLERS } from "@/lib/fleet-sellers";
+import { HOST_LIVENESS } from "@/lib/host-liveness";
+import { BUYER_CLASS } from "@/lib/buyer-class";
+import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
+import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
+import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
+import { OPERATOR_LABELS } from "@/lib/operator-labels";
+import { X402_LIST } from "@/lib/x402-list";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -99,6 +116,17 @@ const CHECKED_FIXTURE = "scripts/fixtures/checked-sellers-probe-2026-11-27.json.
 const supplyCensus = deriveSupplyCensus(JSON.parse(readArtefact(SUPPLY_FIXTURE)));
 const checkedCensus = deriveCheckedSellersCensus(JSON.parse(readArtefact(CHECKED_FIXTURE)));
 const observatory = OBSERVATORY_JSON as unknown as ObservatoryArtefact;
+const marketConcentration = MARKET_CONCENTRATION_JSON as unknown as {
+  at: string;
+  providers: number;
+  top10Share: number;
+};
+const x402statsConcentration = X402STATS_CONCENTRATION_JSON as unknown as {
+  readOn: string;
+  reported: { sellers: number };
+  organic: { sellers: number };
+  weekly: { organicSellers: number }[];
+};
 
 /** The x402 share's first window; the second reproduces it and is not a separate published count. */
 const share = readX402Share(X402_SHARE_JSON);
@@ -263,6 +291,20 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => population().hostnames,
   },
   {
+    id: "population.operators",
+    surface: "market population, counted three ways — operators",
+    module: "population.ts",
+    value: 4276,
+    population:
+      "distinct operators under the shipped rule: 2,289 platform hosts over 9 multi-tenant roots plus 1,987 non-platform operators, over 5,705 hostnames",
+    captureDate: "2026-11-30",
+    exclusions:
+      "the count overcounts a team with several platform deployments (2,289 platform hosts each count as an operator), and six two-label public suffixes (com.br 17, co.uk 9, com.au 5, co.za 2, com.tr 1, com.mx 1) mis-group 35 hosts on 29 three-label domains — 0.14% of 4,276; the 1,996 two-label collapse is not this rule",
+    artefact: "apps/console/src/lib/listings.generated.json",
+    derivation: "population().operators",
+    derive: () => population().operators,
+  },
+  {
     id: "population.payout-addresses",
     surface: "market population, counted three ways — payout addresses",
     module: "population.ts",
@@ -383,6 +425,78 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => DISCOVERY_INDEX.census.payees,
   },
   {
+    id: "host-census.hosts",
+    surface: "402board census host payees — census hostnames",
+    module: "host-census.ts",
+    value: 5711,
+    population: "hostnames in the 2026-12-15 observatory census host list",
+    captureDate: "2026-12-15",
+    exclusions: "one observatory host cut, not the market size; a host with no CDP or Circle address is still a host row with unknown payees",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.hosts",
+    derive: () => HOST_CENSUS.summary.hosts,
+  },
+  {
+    id: "host-census.hosts-with-payee-set",
+    surface: "402board census host payees — hostnames carrying a payee set",
+    module: "host-census.ts",
+    value: 3902,
+    population: "census hostnames with at least one lower-cased payTo in the 2026-12-15 CDP/Circle snapshot",
+    captureDate: "2026-12-15",
+    exclusions: "1,809 census hostnames with no CDP or Circle address are in the unknown line, never counted as zero payees; the observatory payoutAddressShared boolean is not used as a payee set",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.hosts_with_payee_set",
+    derive: () => HOST_CENSUS.summary.hosts_with_payee_set,
+  },
+  {
+    id: "host-census.hosts-with-multiple-payees",
+    surface: "402board census host payees — hostnames listing more than one payee",
+    module: "host-census.ts",
+    value: 1019,
+    population: "census hostnames whose payee_set has more than one distinct lower-cased payTo",
+    captureDate: "2026-12-15",
+    exclusions: "hostnames with one or no payee are not in this count; a multi-payee host is not a multi-seller claim",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.hosts_with_multiple_payees",
+    derive: () => HOST_CENSUS.summary.hosts_with_multiple_payees,
+  },
+  {
+    id: "host-census.distinct-payees",
+    surface: "402board census host payees — distinct payees on census hosts",
+    module: "host-census.ts",
+    value: 2910,
+    population: "distinct lower-cased payTo addresses CDP and Circle publish for the 5,711 census hostnames",
+    captureDate: "2026-12-15",
+    exclusions: "payees on hosts outside the census are not in this count; a payee is a shared settlement address, not proof of one company",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.distinct_payees",
+    derive: () => HOST_CENSUS.summary.distinct_payees,
+  },
+  {
+    id: "host-census.shared-payees",
+    surface: "402board census host payees — payees shared across hostnames",
+    module: "host-census.ts",
+    value: 428,
+    population: "distinct lower-cased payees that appear on more than one of the 5,711 census hostnames",
+    captureDate: "2026-12-15",
+    exclusions: "payees on one hostname are not in this count; a shared payee is a shared settlement address, not proof of one company",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.shared_payees",
+    derive: () => HOST_CENSUS.summary.shared_payees,
+  },
+  {
+    id: "host-census.hosts-without-payee-set",
+    surface: "402board census host payees — hostnames with no payee address in either index",
+    module: "host-census.ts",
+    value: 1809,
+    population: "census hostnames with no CDP or Circle payTo address",
+    captureDate: "2026-12-15",
+    exclusions: "this is unknown, not zero payees; the observatory payoutAddressShared boolean does not supply an address",
+    artefact: "apps/console/src/lib/host-census.generated.json",
+    derivation: "HOST_CENSUS.summary.hosts_without_payee_set",
+    derive: () => HOST_CENSUS.summary.hosts_without_payee_set,
+  },
+  {
     id: "tail.never-checked",
     surface: "tail population — never checked",
     module: "tail-populations.ts",
@@ -479,29 +593,111 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => PAYEE_MARKET.payees.length,
   },
   {
+    id: "payee-clusters.sellers",
+    surface: "market payees — income by payee cluster",
+    module: "payee-clusters.ts",
+    value: 2813,
+    population: "seller clusters (connected components of co-occurring payees) over the 4,752 hosts with a receivable payee in the 2026-12-20 host sweep joined to the 2026-12-20 observatory capture",
+    captureDate: "2026-12-20",
+    exclusions: "3 hosts naming a non-receivable address (the zero address or the burn sentinel) are excluded whole, and 1,326 hosts with no payable address are not clusters",
+    artefact: "apps/console/src/lib/payee-clusters.generated.json",
+    derivation: "population.clusters recorded by the derivation and re-derived by its own guard",
+    derive: () => PAYEE_CLUSTERS.population.clusters,
+  },
+  {
+    id: "market-payee-split.outside-paid",
+    surface: "market payees — outside-cohort Base-EVM payees with a Base-USDC receipt",
+    module: "market-payee-split.ts",
+    value: 1251,
+    population:
+      "the 1,932 Base-EVM payees outside the 275-payee shipping cohort (sweep 2026-12-14 joined to the 2026-12-16 volume capture)",
+    captureDate: "2026-12-16",
+    exclusions:
+      "the 275 shipping-cohort payees are outside this split; the 7-day field is Base-USDC scoped, so an other-chain receipt is not counted as paid here",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "population.outsidePaid",
+    derive: () => PAYEE_SPLIT.population.outsidePaid,
+  },
+  {
+    id: "market-payee-split.outside-unpaid",
+    surface: "market payees — outside-cohort Base-EVM payees with no Base-USDC receipt in the 7-day field",
+    module: "market-payee-split.ts",
+    value: 681,
+    population:
+      "the 1,932 Base-EVM payees outside the 275-payee shipping cohort (sweep 2026-12-14 joined to the 2026-12-16 volume capture)",
+    captureDate: "2026-12-16",
+    exclusions:
+      "Ethereum, eip155:5042, eip155:4663 and Solana were not read; the zero field is a Base-USDC receipt statement, not an all-chain zero",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "population.outsideUnpaid",
+    derive: () => PAYEE_SPLIT.population.outsideUnpaid,
+  },
+  {
+    id: "market-payee-split.non-base-evm-exposure",
+    surface: "market payees — unpaid-tail payees advertising any non-Base EVM chain",
+    module: "market-payee-split.ts",
+    value: 37,
+    population: "the 681 outside-cohort Base-EVM payees with no Base-USDC receipt in the observatory's 7-day field",
+    captureDate: "2026-12-16",
+    exclusions: "advertised networks are what each host lists, not a filter for the other-chain read (three of four receipts advertise Base only)",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "exposure.advertiseAnyNonBaseEvm",
+    derive: () => PAYEE_SPLIT.exposure.advertiseAnyNonBaseEvm,
+  },
+  {
+    id: "market-payee-split.other-chain-receipts",
+    surface: "market payees — unpaid-tail payees with a USDC receipt on Arbitrum, Polygon or Optimism",
+    module: "market-payee-split.ts",
+    value: 4,
+    population: "the 681 outside-cohort Base-EVM payees with no Base-USDC receipt in the observatory's 7-day field",
+    captureDate: "2026-12-16",
+    exclusions:
+      "Ethereum, eip155:5042, eip155:4663 and Solana were not read; only api.blackforge.so's two EIP-3009 transfers match a listed price, the other three are address inflows",
+    artefact: "apps/console/src/lib/market-payee-split.generated.json",
+    derivation: "otherChainRead.payeesWithReceipt",
+    derive: () => PAYEE_SPLIT.otherChainRead.payeesWithReceipt,
+  },
+  {
     id: "x402-share.known-payees",
     surface: "x402 share — known-address coverage",
     module: "x402-share.ts",
-    value: 805,
-    population: "known x402 payTo addresses on the committed watchlist",
-    captureDate: "2026-12-02",
+    value: 826,
+    population: "known x402 payTo addresses on the committed watchlist plus the verified 402board directory",
+    captureDate: "2026-12-15",
     exclusions: "none in the count; the map is a floor on the true x402 population, and that caveat is stated on the share",
     artefact: "apps/console/src/lib/x402-share.generated.json",
-    derivation: "knownAddressSet(watchlist).size",
-    derive: () => knownAddressSet(watchlist).size,
+    derivation: "union of knownAddressSet(watchlist) and the directory's payTo addresses",
+    derive: () =>
+      new Set([
+        ...knownAddressSet(watchlist),
+        ...DIRECTORY.rows.map((row) => row.payTo.trim().toLowerCase()).filter(Boolean),
+      ]).size,
   },
   {
     id: "x402-share.share-by-count",
     surface: "x402 share — count share for window A",
     module: "x402-share.ts",
-    value: 0.0017507002801120449,
-    population: "all USDC transfers in window A (2026-12-03 14:00–15:00Z): 294,168 transfers to 22,241 distinct recipients",
-    captureDate: "2026-12-03",
+    value: 0.10387830615321365,
+    population: "all USDC transfers in window A (2026-12-15 07:00–08:00Z): 153,237 transfers to 22,392 distinct recipients",
+    captureDate: "2026-12-15",
     exclusions:
-      "the 805-address map is a floor — transfers to unlisted x402 sellers are counted as other, and a known payTo can also receive non-x402 USDC",
+      "the 826-address map is a floor — transfers to unlisted x402 sellers are counted as other, and a known payTo can also receive non-x402 USDC",
     artefact: "apps/console/src/lib/x402-share.generated.json",
     derivation: "window.known.count ÷ window.total.count",
     derive: () => shareWindow.known.count / shareWindow.total.count,
+    tolerance: 1e-15,
+  },
+  {
+    id: "x402-share.top-seller-share",
+    surface: "x402 share — top-seller concentration for window A",
+    module: "x402-share.ts",
+    value: 0.8354064580977509,
+    population: "15,918 known x402 transfers in window A (2026-12-15 07:00–08:00Z); the largest single known payTo is 13,298 of them",
+    captureDate: "2026-12-15",
+    exclusions: "none among known transfers; this is the largest single payTo's share of the x402 side, not of all Base transfers",
+    artefact: "apps/console/src/lib/x402-share.generated.json",
+    derivation: "concentration.topSeller.count ÷ known.count",
+    derive: () => (shareWindow.concentration.topSeller?.count ?? Number.NaN) / shareWindow.known.count,
     tolerance: 1e-15,
   },
   {
@@ -519,6 +715,84 @@ const FIXTURE: readonly CountFixture[] = [
       if (figures === null) throw new Error("deriveMarketFigures returned null");
       return figures.transactions;
     },
+  },
+  {
+    id: "market-shape.sellers",
+    surface: "market shape curve — seller population",
+    module: "market-shape.ts",
+    value: 5800,
+    population: "host listings in the observatory's 2026-12-16 capture with the named outlier api.cleave.fi excluded",
+    captureDate: "2026-12-16",
+    exclusions:
+      "api.cleave.fi is excluded from the count and the population as the named outlier; one row per provider host listing, not distinct payout addresses",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "latestShape().population.sellers",
+    derive: () => latestShape()!.population.sellers,
+  },
+  {
+    id: "market-shape.above-0.14",
+    surface: "market shape curve — sellers clearing $0.14 per week",
+    module: "market-shape.ts",
+    value: 2462,
+    population: "host listings earning at or above $0.14 per 7-day window in the 2026-12-16 capture, outlier excluded",
+    captureDate: "2026-12-16",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 0.14)",
+    derive: () => thresholdCount(latestShape()!, 0.14),
+  },
+  {
+    id: "market-shape.above-1",
+    surface: "market shape curve — sellers clearing $1 per week",
+    module: "market-shape.ts",
+    value: 1487,
+    population: "host listings earning at or above $1 per 7-day window in the 2026-12-16 capture, outlier excluded",
+    captureDate: "2026-12-16",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 1)",
+    derive: () => thresholdCount(latestShape()!, 1),
+  },
+  {
+    id: "market-shape.above-10",
+    surface: "market shape curve — sellers clearing $10 per week",
+    module: "market-shape.ts",
+    value: 704,
+    population: "host listings earning at or above $10 per 7-day window in the 2026-12-16 capture, outlier excluded",
+    captureDate: "2026-12-16",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 10)",
+    derive: () => thresholdCount(latestShape()!, 10),
+  },
+  {
+    id: "market-shape.above-100",
+    surface: "market shape curve — sellers clearing $100 per week",
+    module: "market-shape.ts",
+    value: 55,
+    population: "host listings earning at or above $100 per 7-day window in the 2026-12-16 capture, outlier excluded",
+    captureDate: "2026-12-16",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 100)",
+    derive: () => thresholdCount(latestShape()!, 100),
+  },
+  {
+    id: "market-shape.above-1000",
+    surface: "market shape curve — sellers clearing $1,000 per week",
+    module: "market-shape.ts",
+    value: 19,
+    population: "host listings earning at or above $1,000 per 7-day window in the 2026-12-16 capture, outlier excluded",
+    captureDate: "2026-12-16",
+    exclusions:
+      "the named outlier api.cleave.fi is excluded from both the count and the population; host listings are not distinct payees",
+    artefact: "apps/console/src/lib/market-shape.generated.jsonl",
+    derivation: "thresholdCount(latestShape(), 1000)",
+    derive: () => thresholdCount(latestShape()!, 1000),
   },
   {
     id: "checked-sellers.header-median",
@@ -545,6 +819,66 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => PROVIDER_VISITS.providers.length,
   },
   {
+    id: "route-leaderboard.route-entries",
+    surface: "402board route leaderboard — atlas route entries",
+    module: "route-leaderboard.ts",
+    value: 399638,
+    population: "tool entries across every origin record in the tools atlas captured 2026-11-29",
+    captureDate: "2026-11-29",
+    exclusions: "none — every atlas tool entry is counted; duplicate host/method/path keys collapse to 276,551 distinct routes separately",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.routeEntries",
+    derive: () => ROUTE_LEADERBOARD.population.routeEntries,
+  },
+  {
+    id: "route-leaderboard.priced-entries",
+    surface: "402board route leaderboard — priced route entries",
+    module: "route-leaderboard.ts",
+    value: 149860,
+    population: "atlas route entries whose advertised value is a positive decimal",
+    captureDate: "2026-11-29",
+    exclusions: "entries with no advertised value or a malformed value are excluded from this count and kept visible in the malformed table",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.pricedEntries",
+    derive: () => ROUTE_LEADERBOARD.population.pricedEntries,
+  },
+  {
+    id: "route-leaderboard.clean-routes",
+    surface: "402board route leaderboard — clean distinct routes",
+    module: "route-leaderboard.ts",
+    value: 93614,
+    population: "distinct advertised routes that pass the sanity rule at the 2026-11-29 atlas snapshot",
+    captureDate: "2026-11-29",
+    exclusions: "2,073 routes above 100× their host median and 2,330 malformed routes are flagged and excluded from this count, not dropped from the view",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.cleanRoutes",
+    derive: () => ROUTE_LEADERBOARD.population.cleanRoutes,
+  },
+  {
+    id: "route-leaderboard.flagged-routes",
+    surface: "402board route leaderboard — flagged outlier routes",
+    module: "route-leaderboard.ts",
+    value: 2073,
+    population: "distinct positive-decimal advertised routes above 100× their own host median advertised price",
+    captureDate: "2026-11-29",
+    exclusions: "malformed advertised values are excluded and counted separately; all 2,073 flagged routes stay visible with their flag",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.flaggedRoutes",
+    derive: () => ROUTE_LEADERBOARD.population.flaggedRoutes,
+  },
+  {
+    id: "route-leaderboard.malformed-routes",
+    surface: "402board route leaderboard — malformed advertised values",
+    module: "route-leaderboard.ts",
+    value: 2330,
+    population: "distinct atlas routes whose advertised value is not a positive decimal",
+    captureDate: "2026-11-29",
+    exclusions: "valid positive-decimal routes are excluded from this count and counted in clean or flagged instead; every malformed value is grouped and kept visible",
+    artefact: "apps/console/src/lib/route-leaderboard.generated.json",
+    derivation: "ROUTE_LEADERBOARD.population.malformedRoutes",
+    derive: () => ROUTE_LEADERBOARD.population.malformedRoutes,
+  },
+  {
     id: "unvisited-probe.host-count",
     surface: "unvisited probe — priced hosts with a listed path",
     module: "unvisited-probe.ts",
@@ -557,6 +891,56 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => UNVISITED_PROBE.rows.length,
   },
   {
+    id: "provider-resources.host-listings",
+    surface: "price index — priced host listings",
+    module: "provider-resources.ts",
+    value: 4723,
+    population: "priced providers (host listings) with at least one priced endpoint",
+    captureDate: "2026-12-04",
+    exclusions: "350 providers with no priced path are counted in unresolved, never in the host-listing distribution; host listings are not payees",
+    artefact: "apps/console/src/lib/provider-resources.generated.json",
+    derivation: "PROVIDER_RESOURCES.distribution.pricedSellers",
+    derive: () => PROVIDER_RESOURCES.distribution.pricedSellers,
+  },
+  {
+    id: "provider-resources.payee-groups",
+    surface: "price index — payee-de-duplicated distribution (identical-figures proxy)",
+    module: "provider-resources.ts",
+    value: 1310,
+    population:
+      "identical-figures payee groups collapsing 4,529 matched hosts to 1,116 groups and keeping the 194 unmatched hosts as singletons",
+    captureDate: "2026-12-13",
+    exclusions:
+      "the identical-figures grouping is a proxy, not an address census: the capture carries payoutAddressShared as a boolean and no payout address",
+    artefact: "apps/console/src/lib/provider-payee-groups.generated.json",
+    derivation: "PROVIDER_PAYEE_GROUPS.payeeGroups.population",
+    derive: () => PROVIDER_PAYEE_GROUPS.payeeGroups.population,
+  },
+  {
+    id: "price-tiers.host-listings",
+    surface: "price index — price-tier histogram host-listing population",
+    module: "provider-resources.ts",
+    value: 4723,
+    population: "priced host listings in the committed provider-resource record, each in exactly one price tier",
+    captureDate: "2026-12-01",
+    exclusions: "none — every priced host listing is counted once, in the tier its cheapest quoted price falls in",
+    artefact: "apps/console/src/lib/price-tiers.generated.json",
+    derivation: "sum of PRICE_TIERS.tiers[].hostListings",
+    derive: () => PRICE_TIERS.tiers.reduce((sum, tier) => sum + tier.hostListings, 0),
+  },
+  {
+    id: "price-tiers.payee-groups",
+    surface: "price index — price-tier histogram payee-group population",
+    module: "provider-resources.ts",
+    value: 1310,
+    population: "identical-figure payee groups behind the priced host listings on the 2026-12-13 observatory capture",
+    captureDate: "2026-12-13",
+    exclusions: "194 host listings unmatched in the capture stay as inactive singleton groups instead of being dropped; the identical-figure grouping is a price de-duplication, not a seller count",
+    artefact: "apps/console/src/lib/price-tiers.generated.json",
+    derivation: "sum of PRICE_TIERS.tiers[].payeeGroups",
+    derive: () => PRICE_TIERS.tiers.reduce((sum, tier) => sum + tier.payeeGroups, 0),
+  },
+  {
     id: "payer-concentration.distinct-payers",
     surface: "market payer concentration — distinct payers",
     module: "market-payer-concentration.ts",
@@ -567,6 +951,111 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payer-concentration.generated.json",
     derivation: "union of payer keys across measured apps",
     derive: deriveDistinctPayers,
+  },
+  /**
+   * #967's demand-gap section prints `matched of total` for three catalogue populations. The totals are the
+   * population sizes; `demand-gaps.test.ts` re-derives every `matched` from the same artefacts and the page
+   * states the name-scan limitation beside them. These three entries register the published population
+   * totals with the hostile reader; the zeros are checked by that unit test, not retyped here.
+   */
+  {
+    id: "demand-gaps.listings-population",
+    surface: "402board market tab — demand-gap supply scan, host listings",
+    module: "demand-gaps.ts",
+    value: 5705,
+    population: "host listings in the committed catalogue capture, scanned by advertised host and name",
+    captureDate: "2026-11-30",
+    exclusions:
+      "none — every listing row is scanned; a capability implemented under a name that does not say what it does is not matched, and the page states that limitation",
+    artefact: "apps/console/src/lib/demand-gaps.generated.json",
+    derivation: "DEMAND_GAPS.entries[0].supply.find(s => s.id === 'listings').total",
+    derive: () => DEMAND_GAPS.entries[0]!.supply.find((scan) => scan.id === "listings")!.total,
+  },
+  {
+    id: "demand-gaps.providers-population",
+    surface: "402board market tab — demand-gap supply scan, observatory providers",
+    module: "demand-gaps.ts",
+    value: 4723,
+    population: "observatory provider resources, one endpoint per provider, scanned by host, advertised name and path",
+    captureDate: "2026-12-04",
+    exclusions:
+      "none — every provider resource is scanned; a capability implemented under a name that does not say what it does is not matched, and the page states that limitation",
+    artefact: "apps/console/src/lib/demand-gaps.generated.json",
+    derivation: "DEMAND_GAPS.entries[0].supply.find(s => s.id === 'providers').total",
+    derive: () => DEMAND_GAPS.entries[0]!.supply.find((scan) => scan.id === "providers")!.total,
+  },
+  {
+    id: "demand-gaps.directory-population",
+    surface: "402board market tab — demand-gap supply scan, directory census",
+    module: "demand-gaps.ts",
+    value: 96,
+    population: "resources in the published directory census, scanned by host and resource name",
+    captureDate: "2026-11-27",
+    exclusions:
+      "none — every directory resource is scanned; a capability implemented under a name that does not say what it does is not matched, and the page states that limitation",
+    artefact: "apps/console/src/lib/demand-gaps.generated.json",
+    derivation: "DEMAND_GAPS.entries[0].supply.find(s => s.id === 'directory').total",
+    derive: () => DEMAND_GAPS.entries[0]!.supply.find((scan) => scan.id === "directory")!.total,
+  },
+  {
+    id: "market-concentration.providers",
+    surface: "lab concentration block — our top-10 share denominator",
+    module: "market-concentration.ts",
+    value: 5801,
+    population: "providers in the 2026-12-16 7-day observatory market-series capture",
+    captureDate: "2026-12-16",
+    exclusions: "none — every provider in the capture is in the denominator; the top 10's share is transfers7d over all 5,801 providers",
+    artefact: "apps/console/src/lib/market-concentration.generated.json",
+    derivation: "providers in the committed market-concentration snapshot",
+    derive: () => marketConcentration.providers,
+  },
+  {
+    id: "x402stats.reported-sellers",
+    surface: "lab concentration block — x402stats seller population",
+    module: "market-concentration.ts",
+    value: 12594,
+    population: "sellers with any revenue in x402stats' 30-day reported-volume snapshot",
+    captureDate: "2026-12-16",
+    exclusions: "none — every seller with any revenue is counted; organic sellers (81) are a stricter subset that does meet the organic filter",
+    artefact: "apps/console/src/lib/x402stats-concentration.generated.json",
+    derivation: "reported.sellers in the committed x402stats snapshot",
+    derive: () => x402statsConcentration.reported.sellers,
+  },
+  {
+    id: "x402stats.organic-sellers",
+    surface: "lab concentration block — falling organic-seller line",
+    module: "market-concentration.ts",
+    value: 81,
+    population: "sellers meeting x402stats' organic filter (>= $100, >= 3 buyers, non-dust, non-settlement) in the 30-day snapshot",
+    captureDate: "2026-12-16",
+    exclusions: "12,513 of 12,594 sellers with any revenue are excluded because they fail the organic filter; the line starts at 173 on 2026-07-01",
+    artefact: "apps/console/src/lib/x402stats-concentration.generated.json",
+    derivation: "last weekly[].organicSellers in the committed x402stats history",
+    derive: () => x402statsConcentration.weekly.at(-1)?.organicSellers ?? Number.NaN,
+  },
+  {
+    id: "payee-page.addressable-challenges",
+    surface: "payee page — addressable challenge denominator",
+    module: "payee-page.ts",
+    value: 4172,
+    population: "402-answering host listings whose challenge names a payee after the 2026-12-13 redirect re-probe",
+    captureDate: "2026-12-06",
+    exclusions: "the 27 still 402 without a payee and 51 no longer serving a 402 are excluded; the 50 recovered are added from the re-probe record",
+    artefact: "docs/state/host-sweep-2026-12-06.json",
+    derivation: "PAYEE_MAP_COVERAGE.withPayee + PAYEE_MAP_COVERAGE.recoverable",
+    derive: () => PAYEE_MAP_COVERAGE.withPayee + PAYEE_MAP_COVERAGE.recoverable,
+  },
+  {
+    id: "payee-page.raw-payee-records",
+    surface: "payee page — raw payee records in the host sweep",
+    module: "payee-page.ts",
+    value: 2361,
+    population: "distinct raw payTo strings on the host listings with a payee in the 2026-12-06 sweep",
+    captureDate: "2026-12-06",
+    exclusions: "8 case-only duplicates and the zero address are excluded from the 2,350 case-normalised non-zero payees; the raw count keeps them because the row cites it",
+    artefact: "docs/state/host-sweep-2026-12-06.json",
+    derivation: "PAYEE_MAP_COVERAGE.payeeRecordsRaw",
+    derive: () => PAYEE_MAP_COVERAGE.payeeRecordsRaw,
   },
   {
     id: "market-counts.host-listings",
@@ -657,6 +1146,432 @@ const FIXTURE: readonly CountFixture[] = [
           ?.value,
       ),
   },
+  {
+    id: "host-liveness.root-404",
+    surface: "402board /liveness — root-404 host count",
+    module: "host-liveness.ts",
+    value: 698,
+    population: "hosts whose root https://<host>/ answered 404 in the 2026-12-16 host-liveness probe sample of the market capture",
+    captureDate: "2026-12-16",
+    exclusions:
+      "not the full market capture — hosts that did not answer 404 at the root are outside this view; the probe is one dated sample, not a market verdict",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where rootStatus === 404",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.rootStatus === 404).length,
+  },
+  {
+    id: "host-liveness.live",
+    surface: "402board /liveness — live root-404 hosts with a 402 resource",
+    module: "host-liveness.ts",
+    value: 74,
+    population:
+      "root-404 hosts whose .well-known/x402 discovery file lists a resource that answered 402 to GET in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "a discovery file alone is not live: discovery-only, discovery-unprobed, dead and unknown hosts are not in this count; resources outside the 400-URL sample are not probed",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'live'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "live").length,
+  },
+  {
+    id: "host-liveness.discovery-only",
+    surface: "402board /liveness — discovery-only hosts",
+    module: "host-liveness.ts",
+    value: 120,
+    population:
+      "root-404 hosts whose discovery file answered 200 but whose probed resources all answered non-402, or whose file lists no resources",
+    captureDate: "2026-12-16",
+    exclusions:
+      "never counted live; hosts with no probed resource are either discovery-only (no resources listed) or discovery-unprobed (resources listed), not mixed into live",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'discovery-only'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "discovery-only").length,
+  },
+  {
+    id: "host-liveness.discovery-unprobed",
+    surface: "402board /liveness — discovery-unprobed hosts",
+    module: "host-liveness.ts",
+    value: 148,
+    population: "root-404 hosts whose discovery file lists resources, none of which fell in the 2026-12-16 resource sample",
+    captureDate: "2026-12-16",
+    exclusions: "not counted live and not counted dead; the resources are listed but were not probed in this sample",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'discovery-unprobed'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "discovery-unprobed").length,
+  },
+  {
+    id: "host-liveness.dead",
+    surface: "402board /liveness — dead hosts with no discovery file",
+    module: "host-liveness.ts",
+    value: 350,
+    population: "root-404 hosts whose https://<host>/.well-known/x402 discovery file also answered 404 in the 2026-12-16 probe",
+    captureDate: "2026-12-16",
+    exclusions:
+      "root-404 hosts with a discovery file that answered something other than 404 are not dead; a root 404 alone is never counted dead",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'dead'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "dead").length,
+  },
+  {
+    id: "host-liveness.unknown",
+    surface: "402board /liveness — unknown hosts",
+    module: "host-liveness.ts",
+    value: 6,
+    population:
+      "root-404 hosts whose discovery file answered something other than 200 or 404, or did not answer, in the 2026-12-16 probe",
+    captureDate: "2026-12-16",
+    exclusions: "not counted live and not counted dead; unknown hosts are reported apart from both",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'unknown'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "unknown").length,
+  },
+  {
+    id: "host-liveness.resources-402",
+    surface: "402board /liveness — sampled resources that answered 402",
+    module: "host-liveness.ts",
+    value: 355,
+    population:
+      "resource URLs sampled from root-404 discovery files that answered 402 to GET in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "a 402 is a challenge, not a payment; listed resources outside the 400-URL sample are not probed and are excluded from this count",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "sum of resourceCount across rows",
+    derive: () => HOST_LIVENESS.rows.reduce((sum, row) => sum + row.resourceCount, 0),
+  },
+  {
+    id: "host-liveness.resources-probed",
+    surface: "402board /liveness — sampled resources probed",
+    module: "host-liveness.ts",
+    value: 400,
+    population: "resource URLs from root-404 discovery files in the deterministic 400-resource GET sample on 2026-12-16",
+    captureDate: "2026-12-16",
+    exclusions: "the remaining listed resources are not in this sample; a resource is one URL, not a paid call",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "sum of resourcesProbed across rows",
+    derive: () => HOST_LIVENESS.rows.reduce((sum, row) => sum + row.resourcesProbed, 0),
+  },
+  {
+    id: "host-liveness.sample-hosts",
+    surface: "402board /liveness — hosts in the resource sample",
+    module: "host-liveness.ts",
+    value: 98,
+    population: "root-404 hosts with at least one listed discovery-file resource in the 2026-12-16 probe sample",
+    captureDate: "2026-12-16",
+    exclusions:
+      "hosts whose resources are all outside the sample, or whose discovery file lists no resources, are not in this count",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where resourcesProbed > 0",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.resourcesProbed > 0).length,
+  },
+  {
+    id: "payee-cohorts.payees",
+    surface: "402board /market/payees — payee cohort panel, payees in the 7-day Base window",
+    module: "payee-cohorts.ts",
+    value: 59,
+    population: "distinct payees in the 7-day Base USDC transfer window, blocks 68091960-71115960",
+    captureDate: "2026-12-16",
+    exclusions:
+      "payees with no Base USDC transfer in the window are not counted; other chains are outside this window",
+    artefact: "apps/console/src/lib/payee-cohorts.generated.json",
+    derivation: "PAYEE_COHORTS.summary.payees",
+    derive: () => PAYEE_COHORTS.summary.payees,
+  },
+  {
+    id: "buyer-class.wallets",
+    surface: "402board seller page — buyer-class panel, monitored wallets classified",
+    module: "buyer-class.ts",
+    value: 9,
+    population: "monitored wallet rows in the 2026-12-18 buyer-class capture",
+    captureDate: "2026-12-18",
+    exclusions: "wallets without a buyer class are unlabelled and not counted; this is a monitor list, not all payers",
+    artefact: "apps/console/src/lib/buyer-class.generated.json",
+    derivation: "BUYER_CLASS.wallets.length",
+    derive: () => BUYER_CLASS.wallets.length,
+  },
+  {
+    id: "fleet-endpoint-expansion.endpoint-lines",
+    surface: "402board /method — the fleet's 1,513 documented endpoint lines",
+    module: "fleet-endpoint-expansion.ts",
+    value: 1513,
+    population: "documented endpoint lines in the fleet's own product list, 2026-12-18 capture",
+    captureDate: "2026-12-18",
+    exclusions:
+      "parameterised template lines are counted once, not expanded; the 2,144 concrete paths are a separate count",
+    artefact: "apps/console/src/lib/fleet-endpoint-expansion.generated.json",
+    derivation: "FLEET_ENDPOINT_EXPANSION.catalog.endpointLines",
+    derive: () => FLEET_ENDPOINT_EXPANSION.catalog.endpointLines,
+  },
+  {
+    id: "shared-payee-attribution.payees",
+    surface: "/market/payees and 402board payee card — shared EVM payees behind the 126 Solana-first hosts",
+    module: "shared-payee-attribution.ts",
+    value: 10,
+    population: "shared EVM payees with candidate host listings in the R604 7-day Base USDC capture",
+    captureDate: "2026-12-19",
+    exclusions:
+      "dedicated payees and payees with no Base USDC transfer in the window are not counted; 2 of the 10 received nothing in the window",
+    artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.shared_payees",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.shared_payees,
+  },
+  {
+    id: "shared-payee-attribution.transfers",
+    surface: "/market/payees — shared-payee attribution, total transfers",
+    module: "shared-payee-attribution.ts",
+    value: 2006,
+    population: "Base USDC transfers to the 10 shared EVM payees, 7-day R604 window ending 2026-12-18 14:22 UTC",
+    captureDate: "2026-12-19",
+    exclusions: "dedicated payee transfers are not in the 10-shared-payee total; transfers are inbound only",
+    artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.transfers",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.transfers,
+  },
+  {
+    id: "shared-payee-attribution.unique",
+    surface: "/market/payees — shared-payee attribution, unique-price matches",
+    module: "shared-payee-attribution.ts",
+    value: 390,
+    population: "transfers to the 10 shared EVM payees matching exactly one candidate host's recorded-path Base USDC price",
+    captureDate: "2026-12-19",
+    exclusions:
+      "transfers matched by two or more candidate hosts are ambiguous and not counted; transfers matching no recorded-path price are unmatched",
+    artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unique.transfers",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unique.transfers,
+  },
+  {
+    id: "shared-payee-attribution.ambiguous",
+    surface: "/market/payees — shared-payee attribution, ambiguous shared-price matches",
+    module: "shared-payee-attribution.ts",
+    value: 287,
+    population: "transfers to the 10 shared EVM payees matching a recorded-path Base USDC price two or more candidate hosts share",
+    captureDate: "2026-12-19",
+    exclusions:
+      "a shared price is a necessary condition, not attribution to one host; unique-price and unmatched transfers are separate classes",
+    artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.ambiguous.transfers",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.ambiguous.transfers,
+  },
+  {
+    id: "shared-payee-attribution.unmatched",
+    surface: "/market/payees — shared-payee attribution, unmatched transfers",
+    module: "shared-payee-attribution.ts",
+    value: 1329,
+    population: "transfers to the 10 shared EVM payees matching no candidate host's recorded-path Base USDC price",
+    captureDate: "2026-12-19",
+    exclusions:
+      "for the 9 payees other than agentfuel/fizzl, other routes were not enumerated; the all-routes correction is recorded only for 0x6B0F",
+    artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unmatched.transfers",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unmatched.transfers,
+  },
+  {
+    id: "shared-payee-attribution.agentfuel-all-routes-matched",
+    surface: "/market/payees and 402board payee card — 0x6B0F agentfuel/fizzl, all probed routes matched",
+    module: "shared-payee-attribution.ts",
+    value: 42,
+    population: "transfers to 0x6B0F matching some advertised price on the three live hosts' probed routes (2026-12-19)",
+    captureDate: "2026-12-19",
+    exclusions: "the 16 unmatched transfers including the five large transfers and dust are not counted as matched; not x402 at advertised prices",
+    artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.matched.transfers",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.matched.transfers,
+  },
+  {
+    id: "shared-payee-attribution.agentfuel-all-routes-unmatched",
+    surface: "/market/payees and 402board payee card — 0x6B0F agentfuel/fizzl, all probed routes unmatched",
+    module: "shared-payee-attribution.ts",
+    value: 16,
+    population: "transfers to 0x6B0F matching no advertised price on the three live hosts' probed routes (2026-12-19)",
+    captureDate: "2026-12-19",
+    exclusions: "the 42 matched transfers are not in this count; the 49 USDC self-transfer is one of the 16",
+    artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers,
+  },
+  {
+    id: "operator-labels.host-listings",
+    surface: "402board seller card and payee view — Grokzilla operator label, host listings",
+    module: "operator-labels.ts",
+    value: 84,
+    population: "host listings on payee 0xc22f9C… (the x402-v2-mint fleet plus the two operator sites), 2026-12-18 label capture",
+    captureDate: "2026-12-18",
+    exclusions: "one seller by distinct payee; host listings are not sellers; 84 host listings are 1 seller, never 80 sellers",
+    artefact: "apps/console/src/lib/operator-labels.generated.json",
+    derivation: "OPERATOR_LABELS.clusters[payee].hostListings",
+    derive: () => OPERATOR_LABELS.clusters.find((cluster) => cluster.payee === "0xc22f9CAEBAc37fE72D5142f35f21f6696Ea9Ef69")!.hostListings,
+  },
+  {
+    id: "operator-labels.seller-count",
+    surface: "402board seller card and payee view — Grokzilla operator label, sellers",
+    module: "operator-labels.ts",
+    value: 1,
+    population: "seller by distinct payee behind the 84 Grokzilla host listings, 2026-12-18 label capture",
+    captureDate: "2026-12-18",
+    exclusions: "hosts are not sellers; the fleet has one payee",
+    artefact: "apps/console/src/lib/operator-labels.generated.json",
+    derivation: "OPERATOR_LABELS.clusters[payee].sellerCount",
+    derive: () => OPERATOR_LABELS.clusters.find((cluster) => cluster.payee === "0xc22f9CAEBAc37fE72D5142f35f21f6696Ea9Ef69")!.sellerCount,
+  },
+  {
+    id: "operator-labels.sweep-1214",
+    surface: "402board seller card — the Grokzilla 12-14 sweep set size",
+    module: "operator-labels.ts",
+    value: 84,
+    population: "hosts in the 2026-12-14 sweep attributed to the Grokzilla payee (83 x402-v2-mint + 1 grokzilla.shop)",
+    captureDate: "2026-12-14",
+    exclusions: "none — every host attributed to the payee in the 2026-12-14 sweep; the 12-15 census and 12-18 manifests are separate dated sets",
+    artefact: "apps/console/src/lib/operator-labels.generated.json",
+    derivation: "OPERATOR_LABELS.clusters[payee].sets.sweep1214.total",
+    derive: () => OPERATOR_LABELS.clusters.find((cluster) => cluster.payee === "0xc22f9CAEBAc37fE72D5142f35f21f6696Ea9Ef69")!.sets.sweep1214.total,
+  },
+  {
+    id: "operator-labels.census-1215",
+    surface: "402board seller card — the Grokzilla 12-15 census set size",
+    module: "operator-labels.ts",
+    value: 81,
+    population: "hosts in the 2026-12-15 census attributed to the Grokzilla payee",
+    captureDate: "2026-12-15",
+    exclusions: "none — every host attributed to the payee in the 2026-12-15 census; the 12-14 sweep and 12-18 manifests are separate dated sets",
+    artefact: "apps/console/src/lib/operator-labels.generated.json",
+    derivation: "OPERATOR_LABELS.clusters[payee].sets.census1215.total",
+    derive: () => OPERATOR_LABELS.clusters.find((cluster) => cluster.payee === "0xc22f9CAEBAc37fE72D5142f35f21f6696Ea9Ef69")!.sets.census1215.total,
+  },
+  {
+    id: "operator-labels.manifests-1218",
+    surface: "402board seller card — the Grokzilla 12-18 manifests set size",
+    module: "operator-labels.ts",
+    value: 80,
+    population: "hosts in the 2026-12-18 manifests capture attributed to the Grokzilla payee",
+    captureDate: "2026-12-18",
+    exclusions: "none — every host attributed to the payee in the 2026-12-18 manifests capture; the 12-14 sweep and 12-15 census are separate dated sets",
+    artefact: "apps/console/src/lib/operator-labels.generated.json",
+    derivation: "OPERATOR_LABELS.clusters[payee].sets.manifests1218.total",
+    derive: () => OPERATOR_LABELS.clusters.find((cluster) => cluster.payee === "0xc22f9CAEBAc37fE72D5142f35f21f6696Ea9Ef69")!.sets.manifests1218.total,
+  },
+  // #1691: the pricing page's x402-list.com agreement/grade/traction audit. The whole block is one
+  // generated snapshot (x402-list.generated.json); these are its headline counts and shares.
+  {
+    id: "x402-list.services",
+    surface: "pricing / x402-list audit — 1,854 listed services",
+    module: "x402-list.ts",
+    value: 1854,
+    population: "services in the 2026-12-19 x402-list.com directory capture",
+    captureDate: "2026-12-19",
+    exclusions: "none — the captured directory is the whole published set; it is x402-list.com's listing, not a PayStage liveness claim",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.counts.services",
+    derive: () => X402_LIST.counts.services,
+  },
+  {
+    id: "x402-list.payment-ready",
+    surface: "pricing / x402-list audit — 1,763 marked payment_ready",
+    module: "x402-list.ts",
+    value: 1763,
+    population: "the 1,854 listed services, as x402-list.com's own payment_ready field",
+    captureDate: "2026-12-19",
+    exclusions: "x402-list.com's field is third-party and includes body-only v1 services; it is not a PayStage verdict",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.counts.paymentReady",
+    derive: () => X402_LIST.counts.paymentReady,
+  },
+  {
+    id: "x402-list.verified",
+    surface: "pricing / x402-list audit — 18 paid-call verified",
+    module: "x402-list.ts",
+    value: 18,
+    population: "the 1,854 listed services with x402-list.com's paid-call verified badge",
+    captureDate: "2026-12-19",
+    exclusions: "none in the count; the badge is x402-list.com's own field and is named as such on the page",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.counts.verified",
+    derive: () => X402_LIST.counts.verified,
+  },
+  {
+    id: "x402-list.import-share",
+    surface: "pricing / x402-list audit — 20.3% imports",
+    module: "x402-list.ts",
+    value: 20.3,
+    population: "the 1,854 listed services whose listedSources starts with imported:",
+    captureDate: "2026-12-19",
+    exclusions: "submitted listings are not imports; the split is x402-list.com's listedSources field",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.counts.importSharePct",
+    derive: () => X402_LIST.counts.importSharePct ?? 0,
+  },
+  {
+    id: "x402-list.agreement-overlap",
+    surface: "pricing / x402-list audit — 1,169-service 402 overlap",
+    module: "x402-list.ts",
+    value: 1169,
+    population: "x402-list.com services that are in our census and 402-ready, the shared 402 denominator",
+    captureDate: "2026-12-19",
+    exclusions: "services outside the census or not 402-ready at the census date are in other buckets, stated on the page",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.overlap",
+    derive: () => X402_LIST.agreement?.overlap ?? 0,
+  },
+  {
+    id: "x402-list.agreement-share",
+    surface: "pricing / x402-list audit — 99.0% payment_ready on the 402 overlap",
+    module: "x402-list.ts",
+    value: 99,
+    population: "the 1,169-service 402 overlap between x402-list.com and our census",
+    captureDate: "2026-12-19",
+    exclusions: "none in the share; the 12 disagreeing and 487 never-checked services are counted beside it",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.agreeSharePct",
+    derive: () => X402_LIST.agreement?.agreeSharePct ?? 0,
+  },
+  {
+    id: "x402-list.agreement-never-checked",
+    surface: "pricing / x402-list audit — 487 on never-checked hosts",
+    module: "x402-list.ts",
+    value: 487,
+    population: "x402-list.com payment_ready services whose census host was never 402-checked",
+    captureDate: "2026-12-19",
+    exclusions: "these are unknown, not disagreed: a null census check is kept out of the agree and disagree buckets",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.buckets.nullCheckedReady",
+    derive: () => X402_LIST.agreement?.buckets?.nullCheckedReady ?? 0,
+  },
+  {
+    id: "x402-list.agreement-disagree",
+    surface: "pricing / x402-list audit — 52 disagree",
+    module: "x402-list.ts",
+    value: 52,
+    population: "x402-list.com payment_ready services our census reads as not 402-ready",
+    captureDate: "2026-12-19",
+    exclusions: "none in the count; the census check is the second observation, not independent verification",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.buckets.not402Ready",
+    derive: () => X402_LIST.agreement?.buckets?.not402Ready ?? 0,
+  },
+  {
+    id: "x402-list.price-exact",
+    surface: "pricing / x402-list audit — prices 18/20 exact",
+    module: "x402-list.ts",
+    value: 18,
+    population: "20 payment_ready grade-A x402-list.com services price-probed on 2026-12-19",
+    captureDate: "2026-12-19",
+    exclusions: "none excluded from the 20-service sample; one was higher at probe and one is unparsed — both are named on the page and not called exact",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.priceAgreement.exact",
+    derive: () => X402_LIST.agreement?.priceAgreement?.exact ?? 0,
+  },
+  {
+    id: "x402-list.grade-a-share",
+    surface: "pricing / x402-list audit — 97.8% grade A, 48 with a failed check",
+    module: "x402-list.ts",
+    value: 1809,
+    population: "1,849 graded services in the 2026-12-19 x402-list.com compliance capture",
+    captureDate: "2026-12-19",
+    exclusions: "5 services are ungraded and 48 grade-A services carry a failed check; the page labels A as an envelope-shape check, not a quality grade",
+    artefact: "apps/console/src/lib/x402-list.generated.json",
+    derivation: "X402_LIST.agreement.assessments.gradeA",
+    derive: () => X402_LIST.agreement?.assessments?.gradeA ?? 0,
+  },
 ];
 
 /**
@@ -684,6 +1599,8 @@ const EXCLUDED: Record<string, string> = {
   "board-model.ts": "labels the probed-host population the directory capture already registers under population.ts; the count re-derives from DIRECTORY.verifiedOn bytes rather than introducing a second source",
   "market-repeat-payers.ts": "a cohort split of the payer rows already covered by payee-transfers.wallets and market-payer-concentration (#720); it re-derives repeat vs one-off from the same committed bytes rather than introducing a new published count",
   "unclaimed-hit-rate.ts": "sample counts for a municipal-portal experiment, outside the market-count fixture",
+  "scan.ts":
+    "per-result facts read from payee-sweep.generated.json and market-payees.generated.json, whose aggregates are registered under payee-sweep.ts and market-payees.ts; the scan module adds no new market-wide count, and every result prints its own source and capture date",
   "arena-live.ts":
     "formats the committed arena capture's own totals for the degraded live strip (hosts and the sum of the observatory's reported transfers7d); the bytes are arena-capture.generated.json and the capture date is printed beside them, so no new market count is published",
 };
@@ -886,5 +1803,21 @@ describe("#977 one hostile reader covers every published count", () => {
 
     // A sanity check that the fixture actually walked the counts; a silently empty fixture would pass above.
     expect(FIXTURE.length).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe("#1347 the operator fixture states the shipped rule, not the two-label collapse", () => {
+  it("asserts 4,276 under the shipped rule and rejects the 1,996 collapse", () => {
+    const entry = FIXTURE.find((candidate) => candidate.id === "population.operators");
+    expect(entry).toBeDefined();
+    expect(entry?.value).toBe(4276);
+    expect(entry?.derive()).toBe(4276);
+    expect(entry?.population).toMatch(/2,289 platform hosts over 9 multi-tenant roots/);
+    expect(entry?.population).toMatch(/1,987 non-platform operators/);
+    expect(entry?.exclusions).toMatch(/six two-label public suffixes/);
+    expect(entry?.exclusions).toMatch(/35 hosts on 29 three-label domains/);
+    expect(entry?.exclusions).toMatch(/0\.14% of 4,276/);
+    expect(entry?.exclusions).not.toMatch(/2,237 platform hosts collapse into 7/);
+    expect(entry?.exclusions).not.toMatch(/value 1,996/);
   });
 });

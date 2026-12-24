@@ -1,0 +1,116 @@
+{
+  "schema": "paystage-price-tiers/v1",
+  "source": {
+    "providerRecord": "apps/console/src/lib/provider-resources.generated.json",
+    "priceField": "priceUsd — the cheapest priced endpoint per host listing",
+    "providerCaptureDate": "2026-12-01",
+    "priceDetailReadOn": "2026-12-04",
+    "snapshot": "docs/state/market-snapshots/2026-12-13-3cea1eb790a4337e.json.gz",
+    "snapshotDate": "2026-12-13",
+    "snapshotSha256": "3cea1eb790a4337e",
+    "snapshotRows": 5635
+  },
+  "activity": {
+    "definition": "active = ≥1 transfer in 7 days",
+    "windowDays": 7,
+    "field": "transfers7d",
+    "note": "Active means at least one transfer in the 7-day window; it measures breadth, not depth."
+  },
+  "method": {
+    "join": "Provider-resource host listings joined by host to the dated observatory capture.",
+    "grouping": "Matched host listings are de-duplicated into payee groups by identical (payers7d, income7dUsd, transfers7d) 7-day figures — an identical-figure proxy for a shared payee, a lower bound on sharing and not a seller count. A group's price is its cheapest priced listing.",
+    "unmatched": "A host listing with no record in the capture is kept as its own payee group with no recorded transfer, so it is counted in the tier and not counted active.",
+    "tiers": [
+      {
+        "id": "le-0.001",
+        "label": "≤ $0.001",
+        "range": "price ≤ $0.001"
+      },
+      {
+        "id": "0.001-0.005",
+        "label": "$0.001–$0.005",
+        "range": "price > $0.001 and ≤ $0.005"
+      },
+      {
+        "id": "0.005-0.01",
+        "label": "$0.005–$0.01",
+        "range": "price > $0.005 and < $0.01"
+      },
+      {
+        "id": "0.01-0.05",
+        "label": "$0.01–$0.05",
+        "range": "price ≥ $0.01 and ≤ $0.05"
+      },
+      {
+        "id": "gt-0.05",
+        "label": "> $0.05",
+        "range": "price > $0.05"
+      }
+    ]
+  },
+  "population": {
+    "pricedHostListings": 4723,
+    "matchedHostListings": 4529,
+    "unmatchedHostListings": 194,
+    "payeeGroups": 1310,
+    "matchedPayeeGroups": 1116,
+    "unmatchedPayeeGroups": 194
+  },
+  "tiers": [
+    {
+      "id": "le-0.001",
+      "label": "≤ $0.001",
+      "range": "price ≤ $0.001",
+      "hostListings": 1227,
+      "hostListingShare": 0.25979250476392124,
+      "payeeGroups": 416,
+      "payeeGroupShare": 0.31755725190839695,
+      "activePayeeGroups": 390,
+      "activeShare": 0.9375
+    },
+    {
+      "id": "0.001-0.005",
+      "label": "$0.001–$0.005",
+      "range": "price > $0.001 and ≤ $0.005",
+      "hostListings": 1286,
+      "hostListingShare": 0.27228456489519376,
+      "payeeGroups": 424,
+      "payeeGroupShare": 0.3236641221374046,
+      "activePayeeGroups": 384,
+      "activeShare": 0.9056603773584906
+    },
+    {
+      "id": "0.005-0.01",
+      "label": "$0.005–$0.01",
+      "range": "price > $0.005 and < $0.01",
+      "hostListings": 80,
+      "hostListingShare": 0.01693838661867457,
+      "payeeGroups": 15,
+      "payeeGroupShare": 0.011450381679389313,
+      "activePayeeGroups": 14,
+      "activeShare": 0.9333333333333333
+    },
+    {
+      "id": "0.01-0.05",
+      "label": "$0.01–$0.05",
+      "range": "price ≥ $0.01 and ≤ $0.05",
+      "hostListings": 1756,
+      "hostListingShare": 0.37179758627990683,
+      "payeeGroups": 376,
+      "payeeGroupShare": 0.2870229007633588,
+      "activePayeeGroups": 280,
+      "activeShare": 0.7446808510638298
+    },
+    {
+      "id": "gt-0.05",
+      "label": "> $0.05",
+      "range": "price > $0.05",
+      "hostListings": 374,
+      "hostListingShare": 0.07918695744230363,
+      "payeeGroups": 79,
+      "payeeGroupShare": 0.06030534351145038,
+      "activePayeeGroups": 47,
+      "activeShare": 0.5949367088607594
+    }
+  ]
+}

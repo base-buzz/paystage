@@ -47,6 +47,7 @@ ${m.access.map((row) => `- ${row.kind}: ${row.detail}`).join("\n")}
 ## More
 
 - /llms.txt — short map for agents
+- /agents.md — drop-in AGENTS.md block for agents about to sign an x402 payment
 - /llms-full.txt — schemas, verdict semantics, policy shape
 - /.well-known/paystage.json — machine manifest
 - https://github.com/base-buzz/paystage — source, tests and CI

@@ -11,11 +11,13 @@
   "files": [
     "plugin.json",
     "mcp.json",
-    "hooks.json",
-    "hooks",
-    "skills",
+    "AGENTS.md",
     "SKILL.md",
     "README.md",
+    "skills",
+    "hooks.json",
+    "client-hooks",
+    "hooks",
     "schemas"
   ],
   "keywords": [
@@ -28,6 +30,6 @@
   ],
   "scripts": {
     "build": "node -e \"process.exit(0)\"",
-    "test": "node --test tests/conformance.test.mjs"
+    "test": "node --test tests/pre-tool-use-hook.test.mjs tests/conformance.test.mjs"
   }
 }

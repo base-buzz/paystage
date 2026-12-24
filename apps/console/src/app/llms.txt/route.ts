@@ -105,6 +105,10 @@ ${m.tools.length} for callers that want the whole gate.
   \`/v1/intel402/cost\` (1¢)** — one seller's certificate, a category's price distribution, and the cost of N calls,
   paid per call over x402 like the evaluation routes. The pages are at https://intel402.xyz; the API is on this host
   because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`).
+- **Free keyed x402 data ask: \`https://api.paystage.xyz/v1/intel402/ask\`** — POST \`{ "question": "What does api.exa.ai charge?" }\`
+  with \`Authorization: Bearer psk_…\` (a free API key; create one with \`POST /api/developers/apps\`). It answers one seller
+  or endpoint from the measured snapshot with facts, citations and dates, never invents a seller or price, is free to key
+  holders, and records usage per key; an unknown host answers 404 \`seller_not_in_snapshot\`.
 - **GLEIF entity resolver: \`https://api.paystage.xyz/v1/gleif/entity?name=<legal name>\`** — $0.05 per resolved
   entity: the LEI, legal name, jurisdiction, registration status and ultimate parent (or a named reason there is
   none), from GLEIF's CC0 Global LEI Index. A name that resolves to no single entity answers \`404 not_found\`,
@@ -145,8 +149,15 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 
 ## Machine-readable
 
+- \`/agents.md\` — a drop-in \`AGENTS.md\` block: before any HTTP 402, call the evaluator; sign only on \`pay\`, stop and ask the human on \`review\`. A routing instruction, not a guarantee.
 - \`/directory\` — a dated catalogue of x402 sellers: what each sells, its price, method, chain and when we last checked. A listing
-  means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines.
+  means the host answered a payment challenge; it does not mean anybody paid it. \`/directory.json\` is the same data for machines,
+  free and searchable over HTTP: \`/directory.json?q=<text>\` (also \`?host=\`, \`?category=\`, \`?method=\`, \`?minPrice=\`,
+  \`?maxPrice=\`). No payment challenge.
+- \`/lists\` — the deny lists the preflight evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain
+  Base blacklist), with per-address sources and retrieval dates. Send \`Accept: application/json\` (or \`?format=json\`) to the
+  same URL for the rows as JSON; \`/lists.json\` also serves it directly.
+- \`/.well-known/api-catalog\` — RFC 9727 API catalog linking the spec, docs and liveness (\`/api/health\`) on this host.
 - \`/.well-known/paystage.json\` — manifest: tools, verdicts, dependencies, env
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.
@@ -159,6 +170,9 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
   host is not settling; the \`x-paystage-facilitator\` header says \`self\`, \`self-unconfigured\` or \`cdp\`, and \`/verify\` and
   \`/settle\` return 503 unless a local facilitator is loaded.
 - \`/v1/public/chain.json\` — the on-chain settlement summary.
+- \`GET /v1/deny-list\` — the public deny list as JSON, free and with no key: one entry per address per list
+  with \`list\`, \`source\`, \`retrievedAt\` and \`lastChangedAt\`, plus \`generatedAt\`; the same rows and provenance
+  as https://paystage.xyz/lists. Stated limit: 120 requests per 60 seconds per IP per Worker instance (headers and body).
 - \`GET /v1/public/rollup?unit=…\` — a unit's totals including every descendant. Mandate counts and the
   descendant list are real; spend and refusals carry an explicit \`*_unavailable_reason\` when the event rows
   cannot be attributed, so a zero is never read as a measured total.
@@ -222,9 +236,10 @@ An agent that reads only the API misses the pages a person reads. These are cano
 - https://paystage.xyz/glossary — the AP2 vocabulary (mandate, trusted surface, verifier), with attribution
 - https://paystage.xyz/lab — the seller categories, and our caveat that these are endpoints, not categories
 - https://paystage.xyz/state-of-x402 — the measured state of the ecosystem, with a source per cell
-- https://paystage.xyz/lists — where we appear, and where we are not listed
+- https://paystage.xyz/lists — the deny lists we enforce, with sources and retrieval dates; \`Accept: application/json\` returns the same rows as JSON
 - https://paystage.xyz/try — the five-minute first call
 - https://paystage.xyz/writing — the four-article series on checking a payment before it is signed
+- https://paystage.xyz/notes — measurements and buyer checklists, newest first, with every claim bound to a file or a check; follow it at https://paystage.xyz/notes/feed.xml
 - https://paystage.xyz/llms-full.txt — this file with the full text instead of the map
 - https://paystage.xyz/docs — quickstart: evaluate, the hosted endpoint, verify a receipt
 - https://paystage.xyz/pricing — 0.002 USDC per hosted evaluation, and the free self-hosted path

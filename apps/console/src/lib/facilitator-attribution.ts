@@ -1,24 +1,26 @@
 /**
- * **Facilitator attribution from the on-chain payer-of-record (#673).**
+ * **Facilitator attribution from the transaction sender (#673, #1698).**
  *
  * The facilitator split cannot come from our side: the 402 responses carry no facilitator field,
  * and the one published split has a defective per-facilitator history. It is derivable from the
- * chain instead. A facilitator settles through its own address, so the **payer-of-record** on a
- * USDC `Transfer` — topic `from`, not `payTo` — identifies the facilitator. `payTo` identifies the
- * seller, and a transfer to a known seller is only *attributed* when its `from` is one of the
- * sourced settler addresses. Everything else is **unattributed**, never "probably X".
+ * chain instead. A facilitator settles through its own address, so the **transaction sender**
+ * (`tx.from`, the EIP-3009 submitter) identifies the facilitator. The USDC `Transfer` `from` is the
+ * buyer/authoriser, not the settler: a transfer whose `tx.from` equals the Transfer `from` was sent
+ * directly by the buyer and is labelled **self-settled**; a transfer whose `tx.from` is on the map
+ * is attributed to that operator; anything else is **unattributed**, never "probably X".
  *
  * Pure: decode a log, join an address map, sum. No network, no clock, no React. The fetcher
- * (`bin/facilitator-attribution.mjs`) supplies the logs and the two committed inputs:
+ * (`bin/facilitator-attribution.mjs`) supplies the logs, the resolved senders and the two committed
+ * inputs:
  *
- *  - `data/exclusions/facilitator-addresses.json` — the 9 settler addresses / 3 operators (#671);
+ *  - `data/exclusions/facilitator-addresses.json` — the 81 sourced settler addresses / 11 operators (read 2026-12-19);
  *  - `apps/console/src/lib/payto-watchlist.generated.json` — the 805 known seller payTo addresses.
  *
- * The unit of the output is a transfer count and a USDC value per facilitator, then the remainder.
- * The output is a **floor** on facilitator attribution, not a census: the map is 9 addresses of a
- * market with more operators, and a router/relayer/smart-account payer is not the published settler
- * even when a facilitator caused the payment. `attributionStatement` says all of that in one place
- * so the published copy cannot omit it.
+ * The unit of the output is a transfer count and a USDC value per facilitator, then the self-settled
+ * remainder and the unattributed remainder. The output is a **floor** on facilitator attribution,
+ * not a census: the map is 81 addresses of a market with more operators, and a router/relayer/
+ * smart-account submitter is not the published settler even when a facilitator caused the payment.
+ * `attributionStatement` says all of that in one place so the published copy cannot omit it.
  */
 
 /** USDC on Base mainnet — the only asset this module reads. */
@@ -36,8 +38,9 @@ export const USDC_DECIMALS = 6;
 export const SECONDS_PER_DAY = 86_400;
 export const WINDOW_DAYS = 7;
 
-export const ATTRIBUTION_SCHEMA = "paystage-facilitator-attribution/v1";
-export const ATTRIBUTION_REMAINDER_LABEL = "unattributed — payer not on the facilitator map";
+export const ATTRIBUTION_SCHEMA = "paystage-facilitator-attribution/v2";
+export const ATTRIBUTION_REMAINDER_LABEL = "unattributed — transaction sender not on the facilitator map";
+export const SELF_SETTLED_LABEL = "self-settled — transaction sender is the buyer (USDC Transfer from)";
 
 /** The subset of an `eth_getLogs` log this module reads. */
 export interface RawLog {
@@ -54,12 +57,18 @@ export interface DecodedTransfer {
   tx: string;
   logIndex: number;
   block: number;
-  /** Lowercase payer-of-record — the facilitator signal. */
+  /** Lowercase USDC Transfer `from` — the buyer/authoriser, not the facilitator. */
   from: string;
-  /** Lowercase payTo — the seller signal. */
+  /** Lowercase `To` — the seller signal. */
   to: string;
   amountAtomic: string;
   amountUsdc: number;
+}
+
+/** A decoded transfer joined to its transaction sender (`tx.from`, the EIP-3009 submitter). */
+export interface SubmittedTransfer extends DecodedTransfer {
+  /** Lowercase transaction sender, or `null` when the sender lookup failed. */
+  txFrom: string | null;
 }
 
 /** One row of `data/exclusions/facilitator-addresses.json`, as the attributor consumes it. */
@@ -75,7 +84,13 @@ export interface FacilitatorMap {
   schema: string;
   version: number;
   readOn: string;
-  checked?: { facilitators?: string[]; publishedSettlerAddresses?: number; note?: string };
+  checked?: {
+    facilitators?: string[];
+    publishedSettlerAddresses?: number;
+    attributed?: number;
+    unattributed?: number;
+    note?: string;
+  };
   entries: FacilitatorEntry[];
 }
 
@@ -101,6 +116,16 @@ export interface UnattributedSplit {
   shareOfUsdc: number | null;
 }
 
+/** Counts and values for direct buyer sends (tx.from = the Transfer `from`). */
+export interface SelfSettledSplit {
+  label: string;
+  transfers7d: number;
+  usdc: number;
+  atomic: string;
+  shareOfTransfers: number | null;
+  shareOfUsdc: number | null;
+}
+
 export interface AttributionTotals {
   transfers7d: number;
   usdc: number;
@@ -113,14 +138,23 @@ export interface AttributionSummary {
   totals: AttributionTotals;
   /** One row per operator in the map, including an operator with zero transfers. */
   split: FacilitatorSplit[];
+  /** Transfers whose transaction sender is the buyer (`tx.from` = USDC Transfer `from`). */
+  selfSettled: SelfSettledSplit;
+  /** Transfers whose transaction sender is neither on the map nor the buyer. */
   unattributed: UnattributedSplit;
   coverage: {
     sellerAddresses: number;
     facilitatorAddresses: number;
     facilitatorOperators: number;
+    /** Transfers whose tx.from lookup resolved / was missing. */
+    transactionSendersResolved: number;
+    transactionSendersMissing: number;
     /** attributed transfers / scanned transfers — "what share of transfers the map could address". */
     attributedShareOfTransfers: number | null;
     attributedShareOfUsdc: number | null;
+    /** self-settled transfers / scanned transfers. */
+    selfSettledShareOfTransfers: number | null;
+    selfSettledShareOfUsdc: number | null;
     /** Always true: the split is a lower bound for the reasons in `COVERAGE_LIMITS`. */
     floorNotCensus: true;
   };
@@ -141,10 +175,18 @@ export interface AttributionRpc {
   primaryEndpoint: string | null;
   chunks: number;
   failedChunks: number;
-  /** False when every block in the window was covered; true names the gaps. */
+  /** False when every block in the window was covered and every tx sender resolved; true names the gaps. */
   partial: boolean;
   /** Block ranges no endpoint returned, so a "full" window is never claimed. */
   uncovered: Array<{ fromBlock: number; toBlock: number; reason: string }>;
+  transactionSenders?: {
+    uniqueTransactions: number;
+    resolvedTransactions: number;
+    unresolvedTransactions: number;
+    unresolvedSample: string[];
+    batches: number;
+    failedBatches: number;
+  };
 }
 
 /**
@@ -153,10 +195,11 @@ export interface AttributionRpc {
  */
 export const COVERAGE_LIMITS = [
   "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-  "The facilitator map is 9 sourced settler addresses across 3 operators; the exclusion file's own note says the other facilitators on x402-trust were not checked, so their settlements land in the remainder.",
-  "A router, relayer, smart account or batching contract is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
+  "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
+  "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
+  "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
   "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",
-  "Reorgs and failed chunks are bounded by the recorded head and named as uncovered ranges; nothing is filled in from another source.",
+  "Reorgs, failed chunks and unresolved transaction-sender lookups are bounded by the recorded head and named as gaps; nothing is filled in from another source.",
 ] as const;
 
 const ADDRESS_TOPIC = /^0x[0-9a-f]{64}$/;
@@ -216,7 +259,7 @@ export function decodeAttributionLogs(logs: RawLog[]): DecodedTransfer[] {
   return decoded;
 }
 
-/** Lowercased payer → operator lookup. Only the map's own entries are in it. */
+/** Lowercased submitter → operator lookup. Only the map's own entries are in it. */
 export function facilitatorIndex(map: FacilitatorMap): Map<string, string> {
   const index = new Map<string, string>();
   for (const entry of map.entries) {
@@ -229,15 +272,58 @@ export function facilitatorIndex(map: FacilitatorMap): Map<string, string> {
 }
 
 /**
- * The attribution rule, in one function: the payer-of-record is on the map → that operator;
- * anything else → `null`, which the caller reports as unattributed. No fuzzy match, no `payTo`.
+ * Join each decoded transfer to its transaction sender (`tx.from`) from the fetched hash → sender
+ * map. A missing hash stays `null` and is counted in coverage, never filled with the buyer.
  */
+export function withTransactionSenders(
+  transfers: DecodedTransfer[],
+  senders: ReadonlyMap<string, string>,
+): SubmittedTransfer[] {
+  return transfers.map((transfer) => {
+    const raw = senders.get(transfer.tx.toLowerCase());
+    const txFrom = typeof raw === "string" && EVM_ADDRESS.test(raw) ? normalizeAddress(raw) : null;
+    return { ...transfer, txFrom };
+  });
+}
+
+/**
+ * The attribution rule for one transfer:
+ *  - transaction sender on the map → that operator (`facilitator`);
+ *  - transaction sender equals the USDC Transfer `from` → `self-settled`;
+ *  - otherwise → `unattributed` (no fuzzy match, no `payTo`).
+ */
+export interface TransferAttribution {
+  tx: string;
+  /** USDC Transfer `from` — the buyer/authoriser. */
+  buyer: string;
+  /** Transaction sender — the EIP-3009 submitter, or null when unresolved. */
+  txFrom: string | null;
+  kind: "facilitator" | "self-settled" | "unattributed";
+  operator: string | null;
+}
+
+export function labelTransfer(
+  transfer: SubmittedTransfer,
+  mapOrIndex: FacilitatorMap | Map<string, string>,
+): TransferAttribution {
+  const index = mapOrIndex instanceof Map ? mapOrIndex : facilitatorIndex(mapOrIndex);
+  const buyer = normalizeAddress(transfer.from);
+  const txFrom = transfer.txFrom === null ? null : normalizeAddress(transfer.txFrom);
+  const base = { tx: transfer.tx, buyer, txFrom };
+  if (txFrom === null) return { ...base, kind: "unattributed", operator: null };
+  const operator = index.get(txFrom) ?? null;
+  if (operator) return { ...base, kind: "facilitator", operator };
+  if (txFrom === buyer) return { ...base, kind: "self-settled", operator: null };
+  return { ...base, kind: "unattributed", operator: null };
+}
+
+/** The attribution rule for a submitter address in a lookup context. */
 export function facilitatorFor(
-  payer: string,
+  submitter: string,
   mapOrIndex: FacilitatorMap | Map<string, string>,
 ): string | null {
   const index = mapOrIndex instanceof Map ? mapOrIndex : facilitatorIndex(mapOrIndex);
-  return index.get(normalizeAddress(payer)) ?? null;
+  return index.get(normalizeAddress(submitter)) ?? null;
 }
 
 function addAtomic(total: bigint, transfer: DecodedTransfer): bigint {
@@ -245,13 +331,14 @@ function addAtomic(total: bigint, transfer: DecodedTransfer): bigint {
 }
 
 /**
- * Aggregate transfers into a per-operator split plus the named remainder.
+ * Aggregate transfers into a per-operator split, the self-settled remainder and the unattributed
+ * remainder.
  *
  * Every operator in the map appears in `split`, even at zero, so "no transfers" is a visible row
- * rather than an absent one. The remainder is always present, even at zero, because a split that
+ * rather than an absent one. Both remainders are always present, even at zero, because a split that
  * only shows what it explained is the defect this row exists to fix.
  */
-export function summariseAttribution(transfers: DecodedTransfer[], map: FacilitatorMap): AttributionSummary {
+export function summariseAttribution(transfers: SubmittedTransfer[], map: FacilitatorMap): AttributionSummary {
   const index = facilitatorIndex(map);
   const operators = new Map<string, { addresses: Set<string>; transfers7d: number; atomic: bigint }>();
   for (const entry of map.entries) {
@@ -262,8 +349,11 @@ export function summariseAttribution(transfers: DecodedTransfer[], map: Facilita
   }
 
   let totalAtomic = 0n;
+  let selfSettledTransfers = 0;
+  let selfSettledAtomic = 0n;
   let unattributedTransfers = 0;
   let unattributedAtomic = 0n;
+  let missingSenders = 0;
   const payers = new Set<string>();
   const payees = new Set<string>();
 
@@ -271,26 +361,33 @@ export function summariseAttribution(transfers: DecodedTransfer[], map: Facilita
     totalAtomic = addAtomic(totalAtomic, transfer);
     payers.add(transfer.from);
     payees.add(transfer.to);
-    const operator = index.get(transfer.from);
-    if (!operator) {
-      unattributedTransfers += 1;
-      unattributedAtomic += BigInt(transfer.amountAtomic);
+    if (transfer.txFrom === null) missingSenders += 1;
+    const label = labelTransfer(transfer, index);
+    if (label.kind === "facilitator" && label.operator) {
+      const row = operators.get(label.operator);
+      /* `facilitatorIndex` only holds addresses from `map.entries`, so the row always exists. */
+      if (!row) continue;
+      row.transfers7d += 1;
+      row.atomic += BigInt(transfer.amountAtomic);
       continue;
     }
-    const row = operators.get(operator);
-    /* `facilitatorIndex` only holds addresses from `map.entries`, so the row always exists. */
-    if (!row) continue;
-    row.transfers7d += 1;
-    row.atomic += BigInt(transfer.amountAtomic);
+    if (label.kind === "self-settled") {
+      selfSettledTransfers += 1;
+      selfSettledAtomic += BigInt(transfer.amountAtomic);
+      continue;
+    }
+    unattributedTransfers += 1;
+    unattributedAtomic += BigInt(transfer.amountAtomic);
   }
 
   const split: FacilitatorSplit[] = [...operators.entries()]
-    .map(([operator, row]) => ({
+    .map(([operator, entry]) => ({
       operator,
-      addresses: row.addresses.size,
-      transfers7d: row.transfers7d,
-      usdc: Number(row.atomic) / 10 ** USDC_DECIMALS,
-      atomic: row.atomic.toString(),
+      addresses: entry.addresses.size,
+      transfers7d: entry.transfers7d,
+      /* `entry.atomic` is a bigint this module summed itself, not a database row; no decode boundary applies. */
+      usdc: Number(entry.atomic) / 10 ** USDC_DECIMALS,
+      atomic: entry.atomic.toString(),
     }))
     .sort((a, b) => {
       if (b.atomic.length !== a.atomic.length) return b.atomic.length - a.atomic.length;
@@ -299,10 +396,12 @@ export function summariseAttribution(transfers: DecodedTransfer[], map: Facilita
     });
 
   const totalUsdc = Number(totalAtomic) / 10 ** USDC_DECIMALS;
+  const selfSettledUsdc = Number(selfSettledAtomic) / 10 ** USDC_DECIMALS;
   const unattributedUsdc = Number(unattributedAtomic) / 10 ** USDC_DECIMALS;
-  const attributedTransfers = transfers.length - unattributedTransfers;
-  const attributedAtomic = totalAtomic - unattributedAtomic;
+  const attributedTransfers = transfers.length - selfSettledTransfers - unattributedTransfers;
+  const attributedAtomic = totalAtomic - selfSettledAtomic - unattributedAtomic;
   const attributedUsdc = Number(attributedAtomic) / 10 ** USDC_DECIMALS;
+  const share = (part: number, whole: number) => (whole > 0 ? part / whole : null);
 
   return {
     totals: {
@@ -313,20 +412,32 @@ export function summariseAttribution(transfers: DecodedTransfer[], map: Facilita
       payers7d: payers.size,
     },
     split,
+    selfSettled: {
+      label: SELF_SETTLED_LABEL,
+      transfers7d: selfSettledTransfers,
+      usdc: selfSettledUsdc,
+      atomic: selfSettledAtomic.toString(),
+      shareOfTransfers: share(selfSettledTransfers, transfers.length),
+      shareOfUsdc: share(selfSettledUsdc, totalUsdc),
+    },
     unattributed: {
       label: ATTRIBUTION_REMAINDER_LABEL,
       transfers7d: unattributedTransfers,
       usdc: unattributedUsdc,
       atomic: unattributedAtomic.toString(),
-      shareOfTransfers: transfers.length > 0 ? unattributedTransfers / transfers.length : null,
-      shareOfUsdc: totalUsdc > 0 ? unattributedUsdc / totalUsdc : null,
+      shareOfTransfers: share(unattributedTransfers, transfers.length),
+      shareOfUsdc: share(unattributedUsdc, totalUsdc),
     },
     coverage: {
       sellerAddresses: payees.size,
       facilitatorAddresses: index.size,
       facilitatorOperators: operators.size,
-      attributedShareOfTransfers: transfers.length > 0 ? attributedTransfers / transfers.length : null,
-      attributedShareOfUsdc: totalUsdc > 0 ? attributedUsdc / totalUsdc : null,
+      transactionSendersResolved: transfers.length - missingSenders,
+      transactionSendersMissing: missingSenders,
+      attributedShareOfTransfers: share(attributedTransfers, transfers.length),
+      attributedShareOfUsdc: share(attributedUsdc, totalUsdc),
+      selfSettledShareOfTransfers: share(selfSettledTransfers, transfers.length),
+      selfSettledShareOfUsdc: share(selfSettledUsdc, totalUsdc),
       floorNotCensus: true,
     },
   };
@@ -342,8 +453,8 @@ function usd(value: number): string {
 }
 
 /**
- * The published copy. One function so the split, the remainder and the coverage statement are
- * written together; a caller cannot print the volume without the remainder and the floor caveat.
+ * The published copy. One function so the split, both remainders and the coverage statement are
+ * written together; a caller cannot print the volume without the remainders and the floor caveat.
  */
 export function attributionStatement(summary: AttributionSummary, context: {
   fromBlock: number;
@@ -356,16 +467,19 @@ export function attributionStatement(summary: AttributionSummary, context: {
 }): string[] {
   const window = `${context.fromBlock.toLocaleString("en-US")}–${context.toBlock.toLocaleString("en-US")}`;
   const lines: string[] = [
-    `Volume scanned: ${summary.totals.transfers7d.toLocaleString("en-US")} USDC transfers (${usd(summary.totals.usdc)}) to ${context.sellerAddresses} known seller payTo addresses in Base blocks ${window}${context.partial ? " (partial — uncovered ranges are listed in the JSON)" : ""}.`,
+    `Volume scanned: ${summary.totals.transfers7d.toLocaleString("en-US")} USDC transfers (${usd(summary.totals.usdc)}) to ${context.sellerAddresses} known seller payTo addresses in Base blocks ${window}${context.partial ? " (partial — uncovered ranges and unresolved transaction senders are listed in the JSON)" : ""}.`,
   ];
   for (const row of summary.split) {
     lines.push(`${row.operator}: ${row.transfers7d.toLocaleString("en-US")} transfers, ${usd(row.usdc)} (${row.addresses} settler address${row.addresses === 1 ? "" : "es"} on the map).`);
   }
   lines.push(
+    `Self-settled — ${summary.selfSettled.label}: ${summary.selfSettled.transfers7d.toLocaleString("en-US")} transfers, ${usd(summary.selfSettled.usdc)} (${pct(summary.selfSettled.shareOfTransfers)} of transfers, ${pct(summary.selfSettled.shareOfUsdc)} of value). The buyer sent the transfer directly, so no facilitator is visible on it.`,
+  );
+  lines.push(
     `Remainder — ${summary.unattributed.label}: ${summary.unattributed.transfers7d.toLocaleString("en-US")} transfers, ${usd(summary.unattributed.usdc)} (${pct(summary.unattributed.shareOfTransfers)} of transfers, ${pct(summary.unattributed.shareOfUsdc)} of value). It is named, not dropped.`,
   );
   lines.push(
-    `Coverage: the map (${summary.coverage.facilitatorAddresses} settler addresses, ${summary.coverage.facilitatorOperators} operators, read ${context.mapReadOn}) could address ${pct(summary.coverage.attributedShareOfTransfers)} of scanned transfers. That is a floor on facilitator attribution, not a census — the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as unattributed.`,
+    `Coverage: the map (${summary.coverage.facilitatorAddresses} settler addresses, ${summary.coverage.facilitatorOperators} operators, read ${context.mapReadOn}) could address ${pct(summary.coverage.attributedShareOfTransfers)} of scanned transfers through the transaction sender (\`tx.from\`, the EIP-3009 submitter), and ${pct(summary.coverage.selfSettledShareOfTransfers)} are self-settled (tx.from = buyer). That is a floor on facilitator attribution, not a census — the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as unattributed.`,
   );
   lines.push(...COVERAGE_LIMITS);
   return lines;
@@ -400,12 +514,14 @@ export function attributionProblems(file: unknown): string[] {
 
   const totals = candidate.totals as Partial<AttributionTotals> | undefined;
   const split = candidate.split as unknown;
+  const selfSettled = candidate.selfSettled as Partial<SelfSettledSplit> | undefined;
   const unattributed = candidate.unattributed as Partial<UnattributedSplit> | undefined;
   if (!Array.isArray(split)) problems.push("`split` is not an array");
   if (!totals || typeof totals !== "object") problems.push("`totals` is missing");
+  if (!selfSettled || typeof selfSettled !== "object") problems.push("`selfSettled` is missing — the self-settled remainder must be visible");
   if (!unattributed || typeof unattributed !== "object") problems.push("`unattributed` is missing — the remainder must be visible");
 
-  if (Array.isArray(split) && totals && unattributed) {
+  if (Array.isArray(split) && totals && selfSettled && unattributed) {
     let transfers = 0;
     let atomic = 0n;
     const operators = new Set<string>();
@@ -419,59 +535,28 @@ export function attributionProblems(file: unknown): string[] {
       if (typeof row.atomic !== "string" || !/^\d+$/.test(row.atomic)) problems.push(`split[${index}].atomic is not an integer string`);
       else atomic += BigInt(row.atomic);
     }
-    const remainderTransfers = unattributed.transfers7d as number;
-    if (!Number.isSafeInteger(remainderTransfers) || remainderTransfers < 0) problems.push("`unattributed.transfers7d` is not a count");
-    else transfers += remainderTransfers;
-    if (typeof unattributed.atomic === "string" && /^\d+$/.test(unattributed.atomic)) atomic += BigInt(unattributed.atomic);
-    else problems.push("`unattributed.atomic` is not an integer string");
-    if (transfers !== totals.transfers7d) problems.push(`split + remainder = ${transfers}, but totals.transfers7d = ${String(totals.transfers7d)}`);
-    if (atomic.toString() !== totals.atomic) problems.push(`split + remainder atomic = ${atomic.toString()}, but totals.atomic = ${String(totals.atomic)}`);
+    for (const [name, bucket] of [
+      ["selfSettled", selfSettled],
+      ["unattributed", unattributed],
+    ] as const) {
+      const bucketTransfers = bucket.transfers7d as number;
+      if (!Number.isSafeInteger(bucketTransfers) || bucketTransfers < 0) problems.push(`\`${name}.transfers7d\` is not a count`);
+      else transfers += bucketTransfers;
+      if (typeof bucket.atomic === "string" && /^\d+$/.test(bucket.atomic)) atomic += BigInt(bucket.atomic);
+      else problems.push(`\`${name}.atomic\` is not an integer string`);
+    }
+    if (transfers !== totals.transfers7d) problems.push(`split + selfSettled + remainder = ${transfers}, but totals.transfers7d = ${String(totals.transfers7d)}`);
+    if (atomic.toString() !== totals.atomic) problems.push(`split + selfSettled + remainder atomic = ${atomic.toString()}, but totals.atomic = ${String(totals.atomic)}`);
+    if (selfSettled.label !== SELF_SETTLED_LABEL) problems.push("`selfSettled.label` does not name the self-settled remainder");
     if (unattributed.label !== ATTRIBUTION_REMAINDER_LABEL) problems.push("`unattributed.label` does not name the remainder");
   }
 
   const coverage = candidate.coverage as Record<string, unknown> | undefined;
   if (!coverage || coverage.floorNotCensus !== true) problems.push("`coverage.floorNotCensus` is not true — the split must be published as a floor");
 
-  const activity = candidate.facilitatorActivity as
-    | {
-        totals?: { transfers7d?: number; atomic?: string };
-        toKnownSellers?: { transfers7d?: number; atomic?: string };
-        outsideSellerSet?: { transfers7d?: number; atomic?: string };
-        perOperator?: Array<{ operator?: string; transfers7d?: number; atomic?: string; toKnownSellerTransfers?: number; toKnownSellerAtomic?: string }>;
-      }
-    | undefined;
-  if (activity !== undefined) {
-    if (!Array.isArray(activity.perOperator)) problems.push("`facilitatorActivity.perOperator` is not an array");
-    else {
-      let transfers = 0;
-      let atomic = 0n;
-      let known = 0;
-      let knownAtomic = 0n;
-      for (const [index, row] of activity.perOperator.entries()) {
-        if (!Number.isSafeInteger(row.transfers7d) || (row.transfers7d as number) < 0) problems.push(`facilitatorActivity.perOperator[${index}].transfers7d is not a count`);
-        else transfers += row.transfers7d as number;
-        if (typeof row.atomic !== "string" || !/^\d+$/.test(row.atomic)) problems.push(`facilitatorActivity.perOperator[${index}].atomic is not an integer string`);
-        else atomic += BigInt(row.atomic);
-        if (!Number.isSafeInteger(row.toKnownSellerTransfers) || (row.toKnownSellerTransfers as number) < 0) {
-          problems.push(`facilitatorActivity.perOperator[${index}].toKnownSellerTransfers is not a count`);
-        } else known += row.toKnownSellerTransfers as number;
-        if (typeof row.toKnownSellerAtomic === "string" && /^\d+$/.test(row.toKnownSellerAtomic)) knownAtomic += BigInt(row.toKnownSellerAtomic);
-        else problems.push(`facilitatorActivity.perOperator[${index}].toKnownSellerAtomic is not an integer string`);
-      }
-      if (transfers !== activity.totals?.transfers7d) problems.push("facilitatorActivity perOperator transfers do not add up to its totals");
-      if (atomic.toString() !== activity.totals?.atomic) problems.push("facilitatorActivity perOperator atomic does not add up to its totals");
-      if (known !== activity.toKnownSellers?.transfers7d) problems.push("facilitatorActivity toKnownSellerTransfers do not add up to toKnownSellers");
-      if (knownAtomic.toString() !== activity.toKnownSellers?.atomic) problems.push("facilitatorActivity toKnownSellerAtomic does not add up to toKnownSellers");
-      if (transfers !== (activity.toKnownSellers?.transfers7d ?? 0) + (activity.outsideSellerSet?.transfers7d ?? 0)) {
-        problems.push("facilitatorActivity toKnownSellers + outsideSellerSet does not equal its totals");
-      }
-      /* Both passes cover the same window, so the settler pass's known-seller count must equal the
-         attributed count whenever neither pass has a gap. A mismatch is a bug, not a rounding note. */
-      if (rpc?.partial === false && totals && unattributed && Number.isSafeInteger(totals.transfers7d) && Number.isSafeInteger(unattributed.transfers7d)) {
-        const attributed = (totals.transfers7d as number) - (unattributed.transfers7d as number);
-        if (known !== attributed) problems.push(`facilitatorActivity toKnownSellers = ${known}, but the split attributes ${attributed}`);
-      }
-    }
+  const txLookup = rpc?.transactionSenders;
+  if (txLookup !== undefined && (!Number.isSafeInteger(txLookup.unresolvedTransactions) || txLookup.unresolvedTransactions < 0)) {
+    problems.push("`rpc.transactionSenders.unresolvedTransactions` is not a count");
   }
 
   return problems;

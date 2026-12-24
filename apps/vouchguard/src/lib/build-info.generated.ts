@@ -4,7 +4,7 @@
  * What commit built this deployment. Read by /api/build so a green deploy of the wrong commit is visible.
  */
 export const BUILD_INFO = {
-  "sha": "844b5af8e972c9d0de56bfc7879bc4775ed8721b",
-  "built_at": "2026-12-05T03:14:19.833Z",
+  "sha": "e2655dff9be693b4f669ebf8af7ae40067aecb4c",
+  "built_at": "2026-12-18T20:13:29.893Z",
   "source": "local"
 } as const;

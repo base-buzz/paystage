@@ -46,6 +46,7 @@ const EXTERNAL_UNAVAILABLE: Record<"not_configured" | "unreadable", string> = {
  */
 export default async function OperatorsPage() {
   const [result, external] = await Promise.all([listHostedEndpoints(), listExternalEndpoints()]);
+  const readAt = new Date().toISOString();
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -61,6 +62,19 @@ export default async function OperatorsPage() {
         Every hosted listing says <strong>{HOSTED_BY_LABEL}</strong>. That is not a byline: when a payment to a hosted
         endpoint settles, 402board is the merchant of record for that settlement, and a listing that did not say so
         would hide the counterparty.
+      </p>
+      <p className="mt-3 text-sm leading-relaxed text-ink/70">
+        Each listing names its source as <strong>source: seller-declared</strong> with the URL the seller supplied. We
+        do not verify that URL, the data behind it, or the seller&rsquo;s right to resell it — that is the
+        seller&rsquo;s claim. Read{" "}
+        <Link className="underline" href="/mint/policy">
+          what mint402 does and does not verify
+        </Link>{" "}
+        or{" "}
+        <Link className="underline" href="/mint/report">
+          report an endpoint
+        </Link>
+        .
       </p>
 
       <section aria-labelledby="hosted-heading">
@@ -79,7 +93,7 @@ export default async function OperatorsPage() {
                 : `${result.rows.length} hosted endpoint${result.rows.length === 1 ? "" : "s"} registered`}
               {result.source === "file" ? " · read from a local registry file, not the production database" : ""}
             </p>
-            <OperatorsView rows={result.rows} />
+            <OperatorsView rows={result.rows} readAt={readAt} />
           </>
         ) : (
           <p className="mt-6 rounded-lg border border-amber-400/40 p-4 text-sm text-ink/80">{UNAVAILABLE[result.reason]}</p>
@@ -105,19 +119,21 @@ export default async function OperatorsPage() {
                 : `${external.rows.length} external endpoint${external.rows.length === 1 ? "" : "s"} registered`}
               {external.source === "file" ? " · read from a local registry file, not the production database" : ""}
             </p>
-            <ExternalEndpointsView rows={external.rows} />
+            <ExternalEndpointsView rows={external.rows} readAt={readAt} />
           </>
         ) : (
           <p className="mt-6 rounded-lg border border-amber-400/40 p-4 text-sm text-ink/80">
             {EXTERNAL_UNAVAILABLE[external.reason]}
           </p>
         )}
-        <p className="mt-4 text-sm">
-          <Link className="underline" href="/mint/register">
-            Register your own external endpoint
-          </Link>
-          .
-        </p>
+        {!external.ok || external.rows.length > 0 ? (
+          <p className="mt-4 text-sm">
+            <Link className="underline" href="/mint/register">
+              Register your own external endpoint
+            </Link>
+            .
+          </p>
+        ) : null}
       </section>
 
       <section className="mt-12 rounded-lg border border-white/10 p-4 text-sm leading-relaxed text-ink/70">

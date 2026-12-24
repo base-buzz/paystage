@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { X402_BASE, buildX402Discovery } from "../x402-discovery.js";
+import { PROVENANCE_JSON_SCHEMA } from "../provenance-extension.js";
 
 /**
  * `/.well-known/x402` — the compatibility discovery document.
@@ -225,6 +226,12 @@ wellKnownRoutes.get("/.well-known/agent-registration.json", (c) =>
  * find out what it returns.
  */
 const OUTPUT_SCHEMAS: Record<string, unknown> = {
+  /**
+   * #1824: the JSON Schema for `extensions["paystage.provenance"]`, the four-field provenance
+   * object every derived-data 402 challenge carries. Served here as `/schema/paystage-provenance-1`
+   * and at the canonical `$id` on the apex host.
+   */
+  "paystage-provenance-1": PROVENANCE_JSON_SCHEMA,
   verdict: {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     title: "PayStage verdict",
@@ -236,6 +243,16 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
       reason_codes: { type: "array", items: { type: "string" }, description: "Machine-readable rule names alongside the prose." },
       steps: { type: "array", items: { type: "object" }, description: "Each check and its outcome." },
       receipt: { type: "object", description: "Signed receipt: what was checked, against which lists, at when." },
+    },
+  },
+  "outstanding-auths": {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "Outstanding EIP-3009 authorisations",
+    type: "object",
+    required: ["listed", "evaluated"],
+    properties: {
+      listed: { type: "object", description: "The outstanding authorisations found on chain." },
+      evaluated: { type: "object", description: "Each authorisation judged against the spend policy." },
     },
   },
   intel402: {

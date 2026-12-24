@@ -21,13 +21,41 @@
  * with the requirement itself and names the field that failed.
  */
 
-import { evaluatePayment } from "@paystage/preflight";
+import {
+  evaluatePayment,
+  resolveCategoryAttestation,
+  type CategoryAttestation,
+  type ReviewPacket,
+  type StepUpRequirement,
+} from "@paystage/preflight";
+import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type VouchPassSpec } from "./pass.js";
+import {
+  resolveStepUp,
+  stepUpRefusalText,
+  type StepUpAuthorisation,
+  type StepUpInstrument,
+} from "./step-up.js";
 import {
   createTrustGuardCheck,
   type TrustGuardCheckOptions,
   type TrustGuardContext,
   type TrustGuardRefusal,
 } from "./trust-guard.js";
+import { batchSettlementDepositAmount } from "./batch-settlement.js";
+
+/** The verdict a hook reports, with the step-up fields when the evaluator produced a review. */
+export interface ClientHookVerdict {
+  verdict: string;
+  reasonCodes: string[];
+  payTo?: string;
+  /** The category attestation that matched allowed_categories, when one was supplied (#1325). */
+  category?: CategoryAttestation;
+  at: string;
+  stepUp?: StepUpRequirement;
+  packet?: ReviewPacket;
+  stepUpAnswer?: StepUpAuthorisation;
+  refusal?: string;
+}
 
 export interface PaymentRequirementsLike {
   scheme?: string;
@@ -73,7 +101,11 @@ export interface PaymentPayloadLike {
 }
 
 export interface PaymentCreationContextLike {
-  paymentRequired?: { x402Version?: number; accepts?: PaymentRequirementsLike[]; resource?: { url?: string } };
+  paymentRequired?: {
+    x402Version?: number;
+    accepts?: PaymentRequirementsLike[];
+    resource?: { url?: string } | string;
+  };
   selectedRequirements?: PaymentRequirementsLike;
   /**
    * The signed object, when the caller is checking one that already exists. `onBeforePaymentCreation`
@@ -85,11 +117,34 @@ export interface PaymentCreationContextLike {
 }
 
 export interface ClientHookOptions {
-  policy: unknown;
-  /** `pay` lets a `review` verdict proceed; anything else treats it as a refusal. Default `pay`. */
+  /** Policy document or pre-parsed policy. Optional when a pass is supplied. */
+  policy?: unknown;
+  /**
+   * The VouchGuard pass read before anything is signed (#1319). A pass row/object, a resolver
+   * function, or `{ get() }` returning one. When present its limits are enforced as an
+   * additional restriction beside the policy, and a refusal happens before payload creation.
+   */
+  pass?: VouchPassSpec;
+  /** Per-pass spend ledger. Use `createFilePassLedger` for a budget that survives a restart. */
+  ledger?: PassLedger;
+  /** Injectable clock for expiry, W-03 and the fixed UTC day window. */
+  now?: Date | (() => Date);
+  /** Decimals of the challenge asset for the pass caps. Defaults to 6 (USDC). */
+  decimals?: number;
+  requestId?: string;
+  /** Direct category attestation for the payment (#1325). */
+  category?: CategoryAttestation;
+  /** Seller manifest or directory record to resolve the route's seller-declared category from. */
+  categorySource?: unknown;
+  /**
+   * Retained for source compatibility; a blanket `"pay"` no longer authorises a `review` (#1032).
+   * A step-up review proceeds only through a matching `stepUpInstruments` entry.
+   */
   onReview?: "pay" | "refuse";
+  /** Pre-authorised answers for a step-up review; the only way a `review` proceeds (#1032). */
+  stepUpInstruments?: readonly StepUpInstrument[];
   /** Called with every decision, mirroring guardFetch's `onVerdict`. */
-  onVerdict?: (v: { verdict: string; reasonCodes: string[]; payTo?: string; at: string }) => void;
+  onVerdict?: (v: ClientHookVerdict) => void;
   /**
    * Optional payout-proof identity check (`x402-trust-guard`, free mode). **Off by default.** When
    * set, the selected requirement's seller is checked for a signed `_x402-payto` DNS proof that
@@ -113,7 +168,14 @@ function trustCheckFor(options: ClientHookOptions) {
   return check;
 }
 
-export type ClientHookOutcome = void | { abort: true; reason: string };
+/**
+ * `proceed` is explicit on purpose: the fail-closed adapter around this hook must not infer permission from
+ * `void`, and a `review` that was answered by an instrument has to say so rather than look like a `pay`.
+ */
+export type ClientHookOutcome =
+  | void
+  | { abort: true; reason: string }
+  | { proceed: true; stepUpAnswer: StepUpAuthorisation };
 
 /**
  * The settlement proxies an x402 Permit2 requirement names. `@x402/evm` uses these fixed addresses: the
@@ -282,10 +344,12 @@ export async function evaluateBeforeCreation(
   // for this check, so a context that cannot name the resource URL fails closed rather than skipping.
   const trustCheck = trustCheckFor(options);
   if (trustCheck) {
+    const trustResource = context.paymentRequired?.resource;
+    const trustUrl = typeof trustResource === "string" ? trustResource : trustResource?.url ?? "";
     let refusal: TrustGuardRefusal;
     try {
       refusal = await trustCheck({
-        url: context.paymentRequired?.resource?.url ?? "",
+        url: trustUrl,
         requirements,
       } satisfies TrustGuardContext);
     } catch (error) {
@@ -369,44 +433,190 @@ export async function evaluateBeforeCreation(
   }
 
   const amount = requirements.amount ?? requirements.maxAmountRequired;
-  const value = amount && /^\d+$/.test(amount) ? (Number(amount) / 1e6).toFixed(6) : null;
+  // For batch-settlement, the policy base is the deposit that leaves the wallet, not the per-call price.
+  const policyAmount = batchSettlementDepositAmount(requirements) ?? amount;
+  const value = policyAmount && /^\d+$/.test(policyAmount) ? (Number(policyAmount) / 1e6).toFixed(6) : null;
   if (value === null) {
     // Unpriceable is not permission. A payment we cannot read is a payment we cannot judge.
     options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["unreadable_amount"], at: new Date().toISOString() });
     return { abort: true, reason: "paystage_unreadable_amount" };
   }
 
-  try {
-    const result = evaluatePayment(
-      {
-        x402Version: 2,
-        accepts: [
-          {
-            scheme: requirements.scheme ?? "exact",
-            network: requirements.network ?? "",
-            amount,
-            asset: requirements.asset ?? "",
-            payTo: requirements.payTo ?? "",
-            maxTimeoutSeconds: requirements.maxTimeoutSeconds ?? 300,
-          },
-        ],
-      } as never,
-      options.policy as never,
-    ) as { decision: string; reasons?: string[] };
+  const at = new Date().toISOString();
+  let policyVerdict: string | undefined;
+  let policyReasonCodes: string[] = [];
+  let attested: CategoryAttestation | undefined;
+  let stepUp: StepUpRequirement | undefined;
+  let packet: ReviewPacket | undefined;
+  let stepUpAnswer: StepUpAuthorisation | undefined;
 
-    const verdict = result.decision;
-    const reasonCodes = result.reasons ?? [];
-    options.onVerdict?.({ verdict, reasonCodes, payTo: requirements.payTo, at: new Date().toISOString() });
+  if (options.policy !== undefined) {
+    try {
+      const resource = context.paymentRequired?.resource;
+      const resourceUrl = typeof resource === "string" ? resource : resource?.url;
+      let category = options.category;
+      if (category === undefined && options.categorySource !== undefined) {
+        try {
+          category = resolveCategoryAttestation(options.categorySource, resourceUrl);
+        } catch {
+          category = undefined;
+        }
+      }
+      const result = evaluatePayment(
+        {
+          x402Version: 2,
+          accepts: [
+            {
+              scheme: requirements.scheme ?? "exact",
+              network: requirements.network ?? "",
+              amount: policyAmount,
+              asset: requirements.asset ?? "",
+              payTo: requirements.payTo ?? "",
+              maxTimeoutSeconds: requirements.maxTimeoutSeconds ?? 300,
+              ...(requirements.extra === undefined ? {} : { extra: requirements.extra }),
+            },
+          ],
+          ...(resourceUrl === undefined ? {} : { resource: { url: resourceUrl } }),
+        } as never,
+        options.policy as never,
+        category === undefined ? {} : { category },
+      ) as {
+        decision: string;
+        reasons?: string[];
+        stepUp?: StepUpRequirement;
+        packet?: ReviewPacket;
+        category?: CategoryAttestation;
+      };
 
-    const refuse = verdict === "do_not_pay" || (verdict === "review" && options.onReview === "refuse");
-    if (!refuse) return;
-    return { abort: true, reason: reasonCodes[0] ?? `paystage_${verdict}` };
-  } catch (error) {
-    // Fail closed, and name why.
-    const message = error instanceof Error ? error.message : String(error);
-    options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["evaluation_failed"], at: new Date().toISOString() });
-    return { abort: true, reason: `paystage_evaluation_failed: ${message}` };
+      policyVerdict = result.decision;
+      policyReasonCodes = result.reasons ?? [];
+      attested = result.category;
+      stepUp = result.stepUp;
+      packet = result.packet;
+
+      if (policyVerdict === "do_not_pay") {
+        options.onVerdict?.({
+          verdict: policyVerdict,
+          reasonCodes: policyReasonCodes,
+          payTo: requirements.payTo,
+          at,
+          ...(attested !== undefined ? { category: attested } : {}),
+        });
+        return { abort: true, reason: policyReasonCodes[0] ?? "paystage_do_not_pay" };
+      }
+
+      if (policyVerdict === "review") {
+        const resolution = resolveStepUp(stepUp, packet, options.stepUpInstruments);
+        if (!resolution.ok) {
+          const refusal = stepUpRefusalText(resolution.code, resolution.detail, packet, stepUp);
+          const refusalCodes = [resolution.code, ...policyReasonCodes];
+          options.onVerdict?.({
+            verdict: "review",
+            reasonCodes: refusalCodes,
+            payTo: requirements.payTo,
+            at,
+            ...(attested !== undefined ? { category: attested } : {}),
+            ...(stepUp !== undefined ? { stepUp } : {}),
+            ...(packet !== undefined ? { packet } : {}),
+            refusal,
+          });
+          return { abort: true, reason: refusal };
+        }
+        stepUpAnswer = resolution.authorisation;
+      }
+    } catch (error) {
+      // Fail closed, and name why.
+      const message = error instanceof Error ? error.message : String(error);
+      options.onVerdict?.({ verdict: "do_not_pay", reasonCodes: ["evaluation_failed"], at });
+      return { abort: true, reason: `paystage_evaluation_failed: ${message}` };
+    }
   }
+
+  if (options.pass !== undefined) {
+    const now =
+      options.now === undefined
+        ? undefined
+        : typeof options.now === "function"
+          ? options.now()
+          : options.now;
+    // #1826: when the client has not chosen an option yet, the pass must be judged against every
+    // accept the challenge named. Judging accepts[0] alone refused payments a sibling would allow.
+    const passRequirements =
+      context.selectedRequirements !== undefined
+        ? [requirements]
+        : (context.paymentRequired?.accepts ?? []).length > 0
+          ? (context.paymentRequired?.accepts ?? [])
+          : [requirements];
+    let passResult: Awaited<ReturnType<typeof evaluatePassOptions>>;
+    try {
+      passResult = await evaluatePassOptions({
+        pass: options.pass,
+        requirements: passRequirements.map((option) => ({
+          ...(option.amount === undefined ? {} : { amount: option.amount }),
+          ...(option.maxAmountRequired === undefined ? {} : { maxAmountRequired: option.maxAmountRequired }),
+          ...(option.payTo === undefined ? {} : { payTo: option.payTo, payee: option.payTo }),
+          ...(option.network === undefined ? {} : { network: option.network }),
+          ...(option.asset === undefined ? {} : { asset: option.asset }),
+          ...(option.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: option.maxTimeoutSeconds }),
+        })),
+        ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
+        ...(now === undefined ? {} : { now }),
+        ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
+        ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
+      });
+    } catch (error) {
+      passResult = {
+        verdict: "do_not_pay" as const,
+        allowed: false,
+        reasonCodes: [PASS_RULES.malformed],
+        reasons: [`pass evaluation failed: ${error instanceof Error ? error.message : String(error)}`],
+      };
+    }
+
+    if (!passResult.allowed) {
+      const codes = passResult.reasonCodes.length > 0 ? passResult.reasonCodes : [PASS_RULES.malformed];
+      options.onVerdict?.({
+        verdict: "do_not_pay",
+        reasonCodes: codes,
+        payTo: requirements.payTo,
+        at,
+      });
+      return { abort: true, reason: `${codes[0]}: ${passResult.reasons[0] ?? "the pass refused this payment"}` };
+    }
+  }
+
+  if (options.policy === undefined && options.pass === undefined) {
+    options.onVerdict?.({
+      verdict: "do_not_pay",
+      reasonCodes: ["no_policy_or_pass"],
+      payTo: requirements.payTo,
+      at,
+    });
+    return { abort: true, reason: "paystage_no_policy_or_pass" };
+  }
+
+  if (policyVerdict === "review") {
+    options.onVerdict?.({
+      verdict: "review",
+      reasonCodes: policyReasonCodes,
+      payTo: requirements.payTo,
+      at,
+      ...(attested !== undefined ? { category: attested } : {}),
+      ...(stepUp !== undefined ? { stepUp } : {}),
+      ...(packet !== undefined ? { packet } : {}),
+      ...(stepUpAnswer === undefined ? {} : { stepUpAnswer }),
+    });
+    return { proceed: true, stepUpAnswer: stepUpAnswer as StepUpAuthorisation };
+  }
+
+  options.onVerdict?.({
+    verdict: policyVerdict ?? "pay",
+    reasonCodes: policyReasonCodes,
+    payTo: requirements.payTo,
+    at,
+    ...(attested !== undefined ? { category: attested } : {}),
+  });
+  return;
 }
 
 /** The hook object to hand to `client.onBeforePaymentCreation(...)`. */

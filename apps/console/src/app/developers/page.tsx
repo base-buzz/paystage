@@ -7,7 +7,7 @@ import { DEVELOPER_PROPERTIES } from "@/lib/developer-program";
 export const metadata: Metadata = {
   title: "Developer program",
   description:
-    "Join the PayStage developer program with one wallet signature — no form, no password. Membership is stored server-side against your address, and every resource is in one list.",
+    "Create a PayStage API key with no sign-in from + Create Key in the top nav, then optionally claim it with one wallet signature. Membership is stored server-side against your address, and every resource is in one list.",
   alternates: { canonical: "https://paystage.xyz/developers" },
 };
 
@@ -21,9 +21,25 @@ export default function DeveloperJoinPage() {
       <p className="dev-eyebrow">Developer program</p>
       <h1 className="dev-title">One wallet signature. Every resource in one list.</h1>
       <p className="dev-lead">
-        Join once with a wallet, then read every endpoint we serve with its price, its free allowance and a
-        copy-paste curl. Manage the apps you build across our properties from one place.
+        Create an API key from <strong>+ Create Key</strong> in the top-right of any property with no sign-in, then read
+        every endpoint we serve with its price, its free allowance and a copy-paste curl. Join once with a wallet only
+        when you want to claim that key and manage apps across our properties.
       </p>
+
+      <section className="dev-section" aria-label="Create a key">
+        <div className="dev-card">
+          <h2>Get a key first, claim it later</h2>
+          <p>
+            <strong>+ Create Key</strong> in the top nav creates an anonymous key in one click and shows it once, with a
+            copy button. No session is required: the key is the account. SIWE is the optional claim — sign in with
+            Ethereum to bind a wallet to the key and manage it from the dashboard.
+          </p>
+          <p>
+            Send the key as <code className="dev-mono">Authorization: Bearer psk_…</code> on the API. Only its SHA-256
+            hash is stored; the full key is shown once and is never shown again after navigation.
+          </p>
+        </div>
+      </section>
 
       <section className="dev-section" aria-label="Join">
         <DeveloperJoin />

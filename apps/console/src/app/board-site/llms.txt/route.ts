@@ -1,4 +1,5 @@
 import { BOARD_PAGES, BOARD_SITE, boardUrl } from "@/lib/board-site";
+import { X402SCAN_TOLL, formatTollUsd } from "@/lib/x402scan-toll";
 
 export const dynamic = "force-static";
 
@@ -24,9 +25,20 @@ not match is still counted as a settlement but is not attributed. A seller with 
 
 The method, the populations and the limits: ${boardUrl("/method")}
 
+## Our index is free; a paid read is a toll on the discovery step
+
+Our index is free to read — no account and no per-read payment; /directory.json is free. x402scan's paid API charges ${formatTollUsd(X402SCAN_TOLL.pricePerReadUsd)} a read (${formatTollUsd(X402SCAN_TOLL.searchPriceUsd)} on \`resources/search\`). Measured ${X402SCAN_TOLL.measuredOn} with \`eth_getLogs\` on Base USDC \`Transfer\` logs over ${X402SCAN_TOLL.windowDays} days to one payTo (\`${X402SCAN_TOLL.payTo}\`): ${X402SCAN_TOLL.transfers.toLocaleString("en-US")} payments from ${X402SCAN_TOLL.distinctWallets.toLocaleString("en-US")} wallets, ${formatTollUsd(X402SCAN_TOLL.totalUsdc)}. A dated level on one payee, not a verdict on the paid-read model, and not a measure of x402scan's business. The chain cannot split a payment by path.
+
 ## Pages
 
 ${pages}
+
+## Machine-readable
+
+- ${boardUrl("/.well-known/api-catalog")} — RFC 9727 API catalog linking this site's spec, docs and health.
+- ${boardUrl("/directory.json")} — the free x402 merchant directory; search over HTTP with \`?q=<text>\` (also \`?host=\`, \`?category=\`, \`?method=\`, \`?minPrice=\`, \`?maxPrice=\`). No payment challenge.
+- ${boardUrl("/lists")} — the deny lists the evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain Base blacklist): every address with its source and retrieval date. Send \`Accept: application/json\` (or \`?format=json\`) for the same rows as JSON.
+
 
 ## Add a project
 

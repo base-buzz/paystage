@@ -1,6 +1,9 @@
 import { readBoard } from "@/lib/board";
-import { BOARD_PAGES, BOARD_SITE, boardUrl, sellerPath } from "@/lib/board-site";
+import { BOARD_PAGES, BOARD_SITE, boardUrl, payerPath, sellerPath } from "@/lib/board-site";
 import { FLEET_SELLERS } from "@/lib/fleet-sellers";
+import { sellersFromDirectory } from "@/lib/board-model";
+import { payerTypeSnapshot } from "@/lib/payer-types";
+import SITEMAP_CENSUS from "@/lib/sitemap-census.generated.json";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -14,9 +17,11 @@ export const revalidate = 0;
 export async function GET() {
   const read = await readBoard();
   /**
-   * **A page behind auth is not a page a crawler should be invited to (2026-12-14).** `/sellers` answers 401 — it is the private Sift
-   * surface — while the sitemap listed it, so a search engine was handed a login wall and the one page the plan's audience needs sat
-   * behind it. `indexable: false` in `board-site.json` is the switch, and the same flag now drives `robots` per page.
+   * **A page behind auth is not a page a crawler should be invited to.** `indexable: false` in `board-site.json` is the switch,
+   * and the same flag drives the per-page `Disallow` in `robots.txt`.
+   *
+   * `/sellers` is public now (#1159): `middleware.ts` exempts `/sellers` on the board hosts and `next.config.ts` rewrites it
+   * to the public seller table, so it is advertised again. A `check-board-sitemap` run fails if any sitemap URL answers 401/404.
    */
   const entries: Array<{ loc: string; lastmod?: string; changefreq: string; priority: string }> = BOARD_PAGES.filter((page) => page.indexable !== false).map(
     (page) => ({
@@ -40,15 +45,27 @@ export async function GET() {
 
   /* A fleet seller card carries a dated snapshot, so the sitemap can list it even when no board row ranks it. */
   const listed = new Set(entries.map((entry) => entry.loc));
-  for (const fleet of FLEET_SELLERS.fleets) {
-    const loc = boardUrl(sellerPath(fleet.payee));
+  const addSeller = (payee: string, lastmod: string | null, changefreq: string) => {
+    const loc = boardUrl(sellerPath(payee));
+    if (listed.has(loc)) return;
+    listed.add(loc);
+    entries.push({ loc, ...(lastmod ? { lastmod } : {}), changefreq, priority: "0.7" });
+  };
+  /** Every payee the board can render a seller card for: the probed directory, the fleet, and the census. */
+  const boardLastmod = read.ok ? new Date(read.board.now).toISOString().slice(0, 10) : null;
+  const directoryLastmod = sellersFromDirectory().sellers[0]?.verifiedOn ?? boardLastmod;
+  for (const seller of sellersFromDirectory().sellers) {
+    for (const payee of seller.payees) addSeller(payee, directoryLastmod, "daily");
+  }
+  for (const fleet of FLEET_SELLERS.fleets) addSeller(fleet.payee, fleet.census.measuredOn, "daily");
+  for (const payee of SITEMAP_CENSUS.payees) addSeller(payee, SITEMAP_CENSUS.at, "daily");
+
+  /* The payer cards the /payers page links to carry a typed record; only those are worth a crawler's visit. */
+  for (const payer of payerTypeSnapshot().payers) {
+    const loc = boardUrl(payerPath(payer.address));
     if (listed.has(loc)) continue;
-    entries.push({
-      loc,
-      lastmod: fleet.census.measuredOn,
-      changefreq: "daily",
-      priority: "0.7",
-    });
+    listed.add(loc);
+    entries.push({ loc, ...(payerTypeSnapshot().measuredAt ? { lastmod: payerTypeSnapshot().measuredAt.slice(0, 10) } : {}), changefreq: "weekly", priority: "0.6" });
   }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

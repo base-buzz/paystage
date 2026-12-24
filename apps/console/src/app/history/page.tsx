@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../landing.css";
 import projection from "@/lib/socrata-history.generated.json";
 import { PRODUCT_CLASSES, PRODUCT_NAME, PRODUCT_RULE } from "@/lib/product-names";
 
@@ -19,10 +20,6 @@ export const metadata: Metadata = {
   description:
     "A dated, hashed weekly capture of public Socrata datasets: what the row said, what changed, and which capture a record came from.",
 };
-
-function shortHash(hash: string | null) {
-  return hash ? `${hash.slice(0, 18)}…` : "—";
-}
 
 export default function HistoryPage() {
   return (
@@ -57,7 +54,7 @@ export default function HistoryPage() {
                 <th className="py-2 pr-4 font-medium">captured / source rows</th>
                 <th className="py-2 pr-4 font-medium">captures</th>
                 <th className="py-2 pr-4 font-medium">latest hash</th>
-                <th className="py-2 font-medium">diff</th>
+                <th className="min-w-[14rem] py-2 font-medium">diff</th>
               </tr>
             </thead>
             <tbody>
@@ -78,8 +75,10 @@ export default function HistoryPage() {
                     {dataset.capturedRows.toLocaleString("en-US")} / {dataset.sourceRowCount?.toLocaleString("en-US") ?? "—"}
                   </td>
                   <td className="py-3 pr-4 text-xs text-ink/70">{dataset.captures}</td>
-                  <td className="py-3 pr-4 font-mono text-[11px] text-ink/60">{shortHash(dataset.latestHash)}</td>
-                  <td className="py-3 text-xs text-ink/70">
+                  <td className="py-3 pr-4 font-mono text-[10px] leading-snug text-ink/60">
+                    <span className="block max-w-[10rem] break-all">{dataset.latestHash ?? "—"}</span>
+                  </td>
+                  <td className="min-w-[14rem] py-3 text-xs leading-relaxed text-ink/70">
                     {dataset.diff.status === "baseline" ? (
                       <span>baseline — empty until the next capture</span>
                     ) : (

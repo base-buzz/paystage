@@ -64,12 +64,14 @@ const ADDRESS = (argValue("--address") ?? "").trim().toLowerCase();
 const OUT = argValue("--out");
 const INGEST = argv.includes("--ingest");
 const CONFLICT = argv.includes("--conflict-fixture");
-const KNOWN_FLAGS = new Set(["--address", "--out", "--ingest", "--conflict-fixture", "--help", "-h"]);
+const QUIET = argv.includes("--quiet");
+const KNOWN_FLAGS = new Set(["--address", "--out", "--ingest", "--conflict-fixture", "--quiet", "--help", "-h"]);
 
 if (argv.includes("--help") || argv.includes("-h")) {
   console.log(
-    "usage: payee-collect.mjs --address 0x<40 hex> [--out <file>] [--ingest] [--conflict-fixture]\n" +
+    "usage: payee-collect.mjs --address 0x<40 hex> [--out <file>] [--ingest] [--quiet] [--conflict-fixture]\n" +
       "  --ingest            POST the observations to payee_observations (needs SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)\n" +
+      "  --quiet             suppress per-row human output (errors and the final summary still print)\n" +
       "  --conflict-fixture  append a clearly labelled synthetic first_seen pair and print the disagreement; never ingested",
   );
   process.exit(0);
@@ -327,14 +329,21 @@ const listSources = [
   ["PayStage known-drainers list", "drainer", new Set(KNOWN_DRAINERS.map((a) => a.toLowerCase())), "curated payees"],
   ["PayStage non-receivable list", "non_receivable", new Set(NON_RECEIVABLE.map((a) => a.toLowerCase())), "burn/sink addresses"],
 ];
+// A zero payTo is an unparsed placeholder, not a payee: it never matches a list (#1709). The zero address stays in
+// the shipped non-receivable list as a structural entry (counted in its size), but no observation may say it matched.
+const ZERO_PAYEE = "0x0000000000000000000000000000000000000000";
+const isZeroPayee = ADDRESS === ZERO_PAYEE;
 for (const [source, field, set, description] of listSources) {
   await collect({
     source,
     observed_at: collectedAt,
     fields: [field],
-    read: async () => set.has(ADDRESS),
+    read: async () => !isZeroPayee && set.has(ADDRESS),
     toObservations: (listed) => [{ source, observed_at: collectedAt, field, value: listed }],
-    describe: (listed) => `${listed ? "on" : "not on"} the ${description} (${set.size} entries)`,
+    describe: (listed) =>
+      isZeroPayee
+        ? `unparsed zero payee — matched against no list (${set.size} entries)`
+        : `${listed ? "on" : "not on"} the ${description} (${set.size} entries)`,
   });
 }
 
@@ -391,30 +400,32 @@ if (CONFLICT) {
 }
 
 // Human-readable summary. The JSON is the artifact; this is what a person reads.
-console.log(`payee-collect: ${ADDRESS} (Base 8453), read ${collectedAt}`);
-console.log("source | field | value | observed_at");
-for (const row of observations) {
-  console.log(`${row.source} | ${row.field} | ${JSON.stringify(row.value)} | ${row.observed_at}`);
-}
-for (const report of reports.filter((r) => r.status === "unknown")) {
-  console.log(`UNKNOWN | ${report.source} | ${report.detail}`);
-}
-for (const warning of warnings) console.log(`WARNING | ${warning}`);
-if (classified.disagreements.length > 0) {
-  console.log(`disagreements: ${JSON.stringify(classified.disagreements, null, 1)}`);
-} else {
-  console.log("disagreements: none between sources for this address");
-}
-if (CONFLICT) {
-  console.log("synthetic conflict fixture:");
-  console.log(JSON.stringify(output.fixture, null, 1));
+if (!QUIET) {
+  console.log(`payee-collect: ${ADDRESS} (Base 8453), read ${collectedAt}`);
+  console.log("source | field | value | observed_at");
+  for (const row of observations) {
+    console.log(`${row.source} | ${row.field} | ${JSON.stringify(row.value)} | ${row.observed_at}`);
+  }
+  for (const report of reports.filter((r) => r.status === "unknown")) {
+    console.log(`UNKNOWN | ${report.source} | ${report.detail}`);
+  }
+  for (const warning of warnings) console.log(`WARNING | ${warning}`);
+  if (classified.disagreements.length > 0) {
+    console.log(`disagreements: ${JSON.stringify(classified.disagreements, null, 1)}`);
+  } else {
+    console.log("disagreements: none between sources for this address");
+  }
+  if (CONFLICT) {
+    console.log("synthetic conflict fixture:");
+    console.log(JSON.stringify(output.fixture, null, 1));
+  }
 }
 
 if (OUT) {
   try {
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, JSON.stringify(output, null, 2) + "\n");
-    console.log(`wrote ${OUT}`);
+    if (!QUIET) console.log(`wrote ${OUT}`);
   } catch (error) {
     console.error(`payee-collect: could not write ${OUT}: ${error instanceof Error ? error.message : error}`);
     process.exit(1);
@@ -465,7 +476,8 @@ if (INGEST) {
     console.error(`payee-collect: ingest rejected with HTTP ${res.status}: ${text}`);
     process.exit(1);
   }
-  console.log(`ingested ${rows.length} observation row(s) into payee_observations`);
+  if (!QUIET) console.log(`ingested ${rows.length} observation row(s) into payee_observations`);
+  else console.log(`payee-collect: ${ADDRESS} ingested ${rows.length} observation row(s)`);
 }
 
 process.exit(0);
