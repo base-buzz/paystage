@@ -3159,6 +3159,20 @@ html {
   background: color-mix(in srgb, var(--lp-red) 7%, var(--lp-panel));
 }
 
+/* #1903 (R829): the payee-quiet flag sits BESIDE the liveness state, never inside it — a quiet payee is not a 5xx. */
+.bs-liveness-payee-quiet {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--lp-amber) 45%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-amber) 6%, var(--lp-panel));
+  color: var(--lp-amber);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 .bs-liveness-state-unknown {
   color: var(--lp-dim);
 }
