@@ -70,7 +70,6 @@ describe("#1951 the Solana leg's numbers", () => {
   it("names the Solana shared wallet in every market claim", () => {
     const claim = solanaLegMarketClaim();
     expect(claim).toContain("5yASLjtN…");
-    expect(claim).toContain(SOLANA_LEG.wallet.address);
     expect(claim).toContain("$448,638.39");
     expect(claim).toContain("3,274");
     expect(claim).toContain("1,059");

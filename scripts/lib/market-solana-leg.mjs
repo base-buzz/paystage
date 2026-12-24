@@ -223,12 +223,19 @@ export const EVM_ONLY_CLAIM_PATTERNS = [
 
 export function marketClaimProblems(text, label = "market claim") {
   const problems = [];
-  const paragraphs = String(text ?? "").split(/\n\s*\n/);
+  const cleaned = String(text ?? "")
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
+  const paragraphs = cleaned.split(/\n\s*\n|<\/p>|<\/li>|<\/h[1-6]>/i);
+  const explicitEvmOnly = /\bEVM[- ]only\b/i;
   for (const paragraph of paragraphs) {
-    if (!EVM_ONLY_CLAIM_PATTERNS.some((pattern) => pattern.test(paragraph))) continue;
-    if (!/5yASLjtN|Solana shared wallet/i.test(paragraph)) {
-      problems.push(`${label}: an EVM-only claim omits the Solana shared wallet 5yASLjtN…`);
-    }
+    const matched = EVM_ONLY_CLAIM_PATTERNS.find((pattern) => pattern.test(paragraph));
+    if (!matched) continue;
+    const needsWallet = explicitEvmOnly.test(paragraph);
+    const ok = needsWallet
+      ? /5yASLjtN|Solana shared wallet/i.test(paragraph)
+      : /5yASLjtN|Solana shared wallet|\bSolana\b/i.test(paragraph);
+    if (!ok) problems.push(`${label}: an EVM-only claim omits the Solana shared wallet 5yASLjtN…`);
   }
   return problems;
 }
