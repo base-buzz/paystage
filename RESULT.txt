@@ -1,9 +1,8 @@
-ROW: #1021
-SHA: 30e2cb2b298e2f0d97cd80ebc242cff317e8fc4d
-CHANGED: 11 row file(s) + RESULT.txt — packages/x402-guard/src/amounts.ts, packages/x402-guard/src/client-hook.ts, packages/x402-guard/src/index.ts, packages/x402-guard/tests/settlement.test.ts, packages/x402-guard/README.md, packages/x402-guarded-client/src/fetch.ts, packages/x402-guarded-client/src/hook.ts, packages/x402-guarded-client/src/index.ts, packages/x402-guarded-client/tests/settled.test.ts, packages/x402-guarded-client/README.md, scripts/payment-roundtrip.mjs
-AREA: packages/x402-guard/src/index.ts, packages/x402-guard/src/client-hook.ts (hot: 40 commits on index.ts)
-TESTS: 874 pass, 0 fail, 2 skipped (TMPDIR=$PWD/.tmp npm test); 122 pass @paystage/x402-guard + 35 pass @paystage/x402-guarded-client; npm run typecheck exit 0
+ROW: #1101
+SHA: 64194320
+CHANGED: 1 file(s) — RESULT.txt only (no code change: the row already ships on main via 74d73815, extended by #1103 fff4e801 and #1917 a8baa030; HEAD tree is identical to origin/main)
+TESTS: 861 pass, 0 fail, 2 skipped (npm test; plus vitest figure-register 13 pass + figure-units 15 pass; gen-figure-register --check, check-figure-labels, check-figure-units all exit 0; npm run typecheck exit 0)
 FAILED: none
-UNVERIFIED: no live x402 payment was run — settlement decoding is verified against fixtures only
-DONE_WHEN: unstated on the row; the title's claim is shown by packages/x402-guard/tests/settlement.test.ts (9/9 pass: ceiling 10,000 settled 1,000 reports "respected, 9,000 under"; missing header gives settledAtomic null, never ceiling or 0; client hook carries ceiling from selectedRequirements) and packages/x402-guarded-client/tests/settled.test.ts (4/4 pass) — TMPDIR=$PWD/.tmp npm test -w @paystage/x402-guard -w @paystage/x402-guarded-client (122 pass x402-guard, 35 pass x402-guarded-client)
-ANOMALY: DSH_SESSION_ID is session-c557b2f6-128c-4153-9fa4-551b7e56d70f, unassigned per /work/.wt/ops-run/bin/check-role.mjs (exit 2), while row #1021 is claimed by session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092; branch carried prior attempt's implementation commits with RESULT.txt deleted and was 22 commits behind origin/main (merged cleanly via rebase-before-propose, no code conflict); no push performed; no UI files changed so rule 42 does not apply
+UNVERIFIED: none — the row is a no-op because the generated figures register and the duplicate-label failure check are already on main; no UI changed in this lane
+DONE_WHEN: row predates done-when (unstated); title holds NOW — `node scripts/check-figure-labels.mjs` exits 0 (30 figures, 30 distinct labels, every label one definition and every figure placed) and `node scripts/gen-figure-register.mjs --check` exits 0 (30 figures, 30 placements, 10 data files); figure-register.test.ts fails a label with two differing tuples (13/13 pass)
+ANOMALY: working tree arrived with RESULT.txt deleted (main's tracked RESULT.txt held #1305's contract, archived at artefacts/RESULT.prev-2026-12-24T06-41-48-703Z.txt) — this commit replaces it with row #1101's RESULT; git history shows the lane already had a no-op commit 79af62ee plus a merge of origin/main 64194320
