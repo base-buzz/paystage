@@ -130,7 +130,7 @@ describe("the checker fails where the registry would rot", () => {
     });
     const result = run(file);
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain("DemandSourcesPanel.tsx renders totalCalls30d = 1114606");
+    expect(result.stdout).toContain("DemandSourcesPanel.tsx renders totalCalls30d = 5651598");
   });
 });
 
@@ -151,7 +151,7 @@ describe("research files need a registry entry for every table/bold figure", () 
   });
 
   it("passes when the table/bold number has a registry entry", () => {
-    const file = researchFile("| Figure | Value |\n|---|---|\n| Base-USDC resources | **37,316** |\n");
+    const file = researchFile("| Figure | Value |\n|---|---|\n| Base-USDC resources | **52,402** |\n");
     const result = run(undefined, file);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("research numbers covered (1 table/bold figures");
