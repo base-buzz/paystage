@@ -67,6 +67,7 @@ import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
 import { OPERATOR_LABELS } from "@/lib/operator-labels";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
+import { ORTHOGONAL_COUNTS } from "@/lib/orthogonal-supply";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -1793,6 +1794,42 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/foundation-members.json",
     derivation: "FOUNDATION_COUNTS.discoveryFiles",
     derive: () => FOUNDATION_COUNTS.discoveryFiles,
+  },
+  {
+    id: "orthogonal-supply.prefixes",
+    surface: "402board /members Orthogonal card — provider prefixes with a live x402 offer",
+    module: "orthogonal-supply.ts",
+    value: 72,
+    population: "provider prefixes in Orthogonal's OpenAPI carrying an x402/Base offer, one representative probed each on 2026-12-25",
+    captureDate: "2026-12-25",
+    exclusions: "a prefix whose first representative answered HTTP 400 UNPRICED_REQUEST is retried up to three offers; the 502 (openfunnel) is counted as a prefix and not as a 402",
+    artefact: "apps/console/src/lib/orthogonal-supply.json",
+    derivation: "ORTHOGONAL_COUNTS.prefixes",
+    derive: () => ORTHOGONAL_COUNTS.prefixes,
+  },
+  {
+    id: "orthogonal-supply.answered-402",
+    surface: "402board /members Orthogonal card — prefixes answering HTTP 402",
+    module: "orthogonal-supply.ts",
+    value: 71,
+    population: "the 72 probed provider prefixes that answered HTTP 402 with a base64 payment-required header on 2026-12-25",
+    captureDate: "2026-12-25",
+    exclusions: "one prefix answered HTTP 502 (openfunnel) and is not counted; no 402 answered without the payment-required header",
+    artefact: "apps/console/src/lib/orthogonal-supply.json",
+    derivation: "ORTHOGONAL_COUNTS.answered402",
+    derive: () => ORTHOGONAL_COUNTS.answered402,
+  },
+  {
+    id: "orthogonal-supply.distinct-payees",
+    surface: "402board /members Orthogonal card — distinct gateway payees",
+    module: "orthogonal-supply.ts",
+    value: 59,
+    population: "distinct accepts[0].payTo addresses named in the payment-required header of the 71 402s, read 2026-12-25",
+    captureDate: "2026-12-25",
+    exclusions: "13 prefixes share an address over six groups and collapse into one payee each; the 502 prefix names no payee and is excluded",
+    artefact: "apps/console/src/lib/orthogonal-supply.json",
+    derivation: "ORTHOGONAL_COUNTS.distinctPayees",
+    derive: () => ORTHOGONAL_COUNTS.distinctPayees,
   },
 ];
 

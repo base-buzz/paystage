@@ -1,0 +1,1614 @@
+{
+ "schema": "orthogonal-supply/1",
+ "spec": {
+  "url": "https://api.orthogonal.com/openapi.json",
+  "readAt": "2026-12-25T18:40:33.182Z",
+  "readOn": "2026-12-25",
+  "bytes": 5665773,
+  "sha256": "5e5ea17757012b3ed46c855a21863bfd0f0f9286ea1e94917455c04bb7f75189",
+  "openapi": "3.1.0",
+  "title": "Orthogonal API Marketplace",
+  "version": "1.0.0",
+  "paths": 1773,
+  "paymentInfoOperations": 1616,
+  "paymentInfoPaths": 1609,
+  "providerPrefixes": 72,
+  "offers": {
+   "x402Base": 1616,
+   "x402Monad": 1613,
+   "mpp": 1616,
+   "np": 1616
+  },
+  "payToStrings": {
+   "payTo": 0,
+   "pay_to": 0,
+   "payee": 0
+  }
+ },
+ "challenge": {
+  "transport": "header",
+  "header": "payment-required",
+  "encoding": "base64 x402 v2 JSON",
+  "payToLocation": "accepts[0].payTo",
+  "note": "The OpenAPI carries price and offers but no payTo; the live 402 carries the payee in the base64 payment-required header. The payee is Orthogonal's gateway address, not the upstream provider's."
+ },
+ "prefixProbe": {
+  "probedAt": "2026-12-25T18:40:53.428Z",
+  "probedOn": "2026-12-25",
+  "prefixes": 72,
+  "statuses": {
+   "402": 71,
+   "502": 1
+  },
+  "answered402": 71,
+  "distinctPayees": 59,
+  "sharedPayeeGroups": [
+   [
+    "brand-dev",
+    "context-dev"
+   ],
+   [
+    "captaindata",
+    "edges"
+   ],
+   [
+    "company-enrichment",
+    "email-reputation",
+    "exchange-rates",
+    "iban-validation",
+    "ip-intelligence",
+    "phone-intelligence",
+    "timezone",
+    "vat-validation"
+   ],
+   [
+    "serper",
+    "serper-scrape"
+   ],
+   [
+    "tinyfish-agent",
+    "tinyfish-fetch"
+   ],
+   [
+    "you-com-research",
+    "you-com-search"
+   ]
+  ],
+  "challengeHeaders": {
+   "payment-required": 71
+  },
+  "example": {
+   "prefix": "sixtyfour",
+   "priceUsd": 0.1,
+   "amount": "100000",
+   "network": "eip155:8453",
+   "payTo": "0xbB06ad903e615Cc1A50421b60D70e47b11A5677F"
+  },
+  "rows": [
+   {
+    "prefix": "airscale",
+    "method": "POST",
+    "path": "/airscale/v1/airsearch",
+    "offerUrl": "https://api.orthogonal.com/pay/airscale/v1/airsearch",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x78f3Ef45e423D317fD4F5424708C5dB9581f3B4b",
+    "amount": "2044",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/airscale/v1/airsearch",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "akta-pro",
+    "method": "GET",
+    "path": "/akta-pro/v1/company/employee-reviews/",
+    "offerUrl": "https://api.orthogonal.com/pay/akta-pro/v1/company/employee-reviews/",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x2A2559B7b5528f265646C227880479130b2a76e1",
+    "amount": "65400",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/akta-pro/v1/company/employee-reviews/",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "andi",
+    "method": "GET",
+    "path": "/andi/v1/search",
+    "offerUrl": "https://api.orthogonal.com/pay/andi/v1/search",
+    "priceUsd": 0.01,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x09CBbB451Ca48ed511c7fc07eD921d539CdE1227",
+    "amount": "10000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/andi/v1/search",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "anyapi",
+    "method": "POST",
+    "path": "/anyapi/v1/run/ahrefs.backlinks",
+    "offerUrl": "https://api.orthogonal.com/pay/anyapi/v1/run/ahrefs.backlinks",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x12A36EA39c0dd72E26F0fE481eaC640C8F6B4955",
+    "amount": "5461",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/anyapi/v1/run/ahrefs.backlinks",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "apollo",
+    "method": "POST",
+    "path": "/apollo/api/v1/mixed_companies/search",
+    "offerUrl": "https://api.orthogonal.com/pay/apollo/api/v1/mixed_companies/search",
+    "priceUsd": 0.026,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xcCD231829E24B42195B500028F8779b8F8B1131A",
+    "amount": "26000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/apollo/api/v1/mixed_companies/search",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "aviato",
+    "method": "GET",
+    "path": "/aviato/company/acquisitions",
+    "offerUrl": "https://api.orthogonal.com/pay/aviato/company/acquisitions",
+    "priceUsd": 0.12,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3078368e0740fa5F8d9B900ea428C946a1006cb7",
+    "amount": "120000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/aviato/company/acquisitions",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "brand-dev",
+    "method": "POST",
+    "path": "/brand-dev/v1/brand/ai/products",
+    "offerUrl": "https://api.orthogonal.com/pay/brand-dev/v1/brand/ai/products",
+    "priceUsd": 0.03,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x9f7556c65392E5cBCB342010618C2b407E64A8EA",
+    "amount": "30000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/brand-dev/v1/brand/ai/products",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "bytecheck",
+    "method": "POST",
+    "path": "/bytecheck/email/find",
+    "offerUrl": "https://api.orthogonal.com/pay/bytecheck/email/find",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x702010B5780cAD779cE70B418f89E40FBF51b23b",
+    "amount": "9810",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/bytecheck/bulk",
+      "status": 400,
+      "payTo": null
+     },
+     {
+      "method": "POST",
+      "path": "/bytecheck/email/find",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "bytemine",
+    "method": "POST",
+    "path": "/bytemine/b2b-enrich",
+    "offerUrl": "https://api.orthogonal.com/pay/bytemine/b2b-enrich",
+    "priceUsd": 0.02725,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xDA8651829C8f31379442c802025FB18d5b7AabDF",
+    "amount": "27250",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/bytemine/b2b-enrich",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "captaindata",
+    "method": "GET",
+    "path": "/captaindata/companies/enrich",
+    "offerUrl": "https://api.orthogonal.com/pay/captaindata/companies/enrich",
+    "priceUsd": 0.09,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x99028BFD259985A90F529bCA081504AB737240c6",
+    "amount": "90000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/captaindata/companies/enrich",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "company-enrich",
+    "method": "GET",
+    "path": "/company-enrich/companies",
+    "offerUrl": "https://api.orthogonal.com/pay/company-enrich/companies",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xDb1f6cd28092aAb07d9f2Ab830Af8d3A9E532902",
+    "amount": "9800",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/company-enrich/companies",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "company-enrichment",
+    "method": "GET",
+    "path": "/company-enrichment/v2",
+    "offerUrl": "https://api.orthogonal.com/pay/company-enrichment/v2",
+    "priceUsd": 0.003,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
+    "amount": "3000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/company-enrichment/v2",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "contactout",
+    "method": "POST",
+    "path": "/contactout/v1/domain/enrich",
+    "offerUrl": "https://api.orthogonal.com/pay/contactout/v1/domain/enrich",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x6D559efA8a65F5c73CC5d17CBbCDA58ec4fD64c9",
+    "amount": "30000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/contactout/v1/domain/enrich",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "context-dev",
+    "method": "POST",
+    "path": "/context-dev/brand/ai/product",
+    "offerUrl": "https://api.orthogonal.com/pay/context-dev/brand/ai/product",
+    "priceUsd": 0.03,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x9f7556c65392E5cBCB342010618C2b407E64A8EA",
+    "amount": "30000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/context-dev/brand/ai/product",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "coresignal",
+    "method": "GET",
+    "path": "/coresignal/v2/company_base/collect/{company_id}",
+    "offerUrl": "https://api.orthogonal.com/pay/coresignal/v2/company_base/collect/{company_id}",
+    "priceUsd": 0.042,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x12E8DE0712aEbe6579A9E16deE2AE9FfCc4E7dC2",
+    "amount": "42000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/coresignal/v2/company_base/collect/{company_id}",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "crustdata",
+    "method": "POST",
+    "path": "/crustdata/company/enrich",
+    "offerUrl": "https://api.orthogonal.com/pay/crustdata/company/enrich",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x68E8bCC127cd079a79A48e9B7Fa3934DE40a2443",
+    "amount": "625000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/crustdata/company/enrich",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "data-legion-company-base",
+    "method": "POST",
+    "path": "/data-legion-company-base/company/discover",
+    "offerUrl": "https://api.orthogonal.com/pay/data-legion-company-base/company/discover",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x4E1c4e6ee6CaeAC2529F5ac3FBD2B6db959C5D78",
+    "amount": "10900",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/data-legion-company-base/company/discover",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "data-legion-company-premium",
+    "method": "POST",
+    "path": "/data-legion-company-premium/company/discover",
+    "offerUrl": "https://api.orthogonal.com/pay/data-legion-company-premium/company/discover",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x31c6e6D6E2c6c41FcE25D24526bAb4C44257C1CF",
+    "amount": "43600",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/data-legion-company-premium/company/discover",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "data-legion-person-base-no-contact-data",
+    "method": "POST",
+    "path": "/data-legion-person-base-no-contact-data/person/discover",
+    "offerUrl": "https://api.orthogonal.com/pay/data-legion-person-base-no-contact-data/person/discover",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x86ca21F98258bB74479c5a68871435C1FCC6d2CC",
+    "amount": "10900",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/data-legion-person-base-no-contact-data/person/discover",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "data-legion-person-data-base-with-contact-data",
+    "method": "POST",
+    "path": "/data-legion-person-data-base-with-contact-data/person/discover",
+    "offerUrl": "https://api.orthogonal.com/pay/data-legion-person-data-base-with-contact-data/person/discover",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x0234d259f81a024Fe4CCd83867ce15bAbE2C6809",
+    "amount": "54500",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/data-legion-person-data-base-with-contact-data/person/discover",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "data-legion-person-premium-no-contact-data",
+    "method": "POST",
+    "path": "/data-legion-person-premium-no-contact-data/person/discover",
+    "offerUrl": "https://api.orthogonal.com/pay/data-legion-person-premium-no-contact-data/person/discover",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x266AACa096435074c451152c312302c9Da4322ed",
+    "amount": "43600",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/data-legion-person-premium-no-contact-data/person/discover",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "data-legion-person-premium-with-contact-data",
+    "method": "POST",
+    "path": "/data-legion-person-premium-with-contact-data/person/discover",
+    "offerUrl": "https://api.orthogonal.com/pay/data-legion-person-premium-with-contact-data/person/discover",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x0cF8eC8228892F44169589dF461D51626C54c51E",
+    "amount": "87200",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/data-legion-person-premium-with-contact-data/person/discover",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "edges",
+    "method": "POST",
+    "path": "/edges/actions/linkedin-extract-company-affiliates/run/live",
+    "offerUrl": "https://api.orthogonal.com/pay/edges/actions/linkedin-extract-company-affiliates/run/live",
+    "priceUsd": 0.18,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x99028BFD259985A90F529bCA081504AB737240c6",
+    "amount": "180000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/edges/actions/linkedin-extract-company-affiliates/run/live",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "email-reputation",
+    "method": "GET",
+    "path": "/email-reputation/v1",
+    "offerUrl": "https://api.orthogonal.com/pay/email-reputation/v1",
+    "priceUsd": 0.005,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
+    "amount": "5000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/email-reputation/v1",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "exchange-rates",
+    "method": "GET",
+    "path": "/exchange-rates/v1/convert",
+    "offerUrl": "https://api.orthogonal.com/pay/exchange-rates/v1/convert",
+    "priceUsd": 0.001,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
+    "amount": "1000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/exchange-rates/v1/convert",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "extruct-ai",
+    "method": "GET",
+    "path": "/extruct-ai/v1/companies/search",
+    "offerUrl": "https://api.orthogonal.com/pay/extruct-ai/v1/companies/search",
+    "priceUsd": 0.09,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xd022d01B740049c62516C187634521f74dd1EF88",
+    "amount": "90000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/extruct-ai/v1/companies/search",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "fantastic-jobs",
+    "method": "GET",
+    "path": "/fantastic-jobs/v1/active-ats",
+    "offerUrl": "https://api.orthogonal.com/pay/fantastic-jobs/v1/active-ats",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x7A26B06a3E80a7013d5D10F36e40324266A14da5",
+    "amount": "750000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/fantastic-jobs/v1/active-ats",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "fiber",
+    "method": "POST",
+    "path": "/fiber/v1/blue-collar-jobs/resolve-company",
+    "offerUrl": "https://api.orthogonal.com/pay/fiber/v1/blue-collar-jobs/resolve-company",
+    "priceUsd": 0.0436,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x996DA76545431C14C1e8D3eCaf3122F3B7DcAD07",
+    "amount": "43600",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/fiber/v1/blue-collar-jobs/resolve-company",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "financial-datasets",
+    "method": "GET",
+    "path": "/financial-datasets/activist-ownership",
+    "offerUrl": "https://api.orthogonal.com/pay/financial-datasets/activist-ownership",
+    "priceUsd": 0.025,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xCa82340A657dF005743FF5eb2474729Ae80924B9",
+    "amount": "25000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/financial-datasets/activist-ownership",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "findymail",
+    "method": "GET",
+    "path": "/findymail/api/intellimatch/data",
+    "offerUrl": "https://api.orthogonal.com/pay/findymail/api/intellimatch/data",
+    "priceUsd": 0.01,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x24a5Ec14De5DBf0eD1e27784D63D22DC9451998F",
+    "amount": "10000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/findymail/api/intellimatch/data",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "fullenrich",
+    "method": "POST",
+    "path": "/fullenrich/company/lookup",
+    "offerUrl": "https://api.orthogonal.com/pay/fullenrich/company/lookup",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x97f07042051f47249F6FD5cD180008A27887E6B6",
+    "amount": "15000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/fullenrich/company/lookup",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "fundable",
+    "method": "POST",
+    "path": "/fundable/companies",
+    "offerUrl": "https://api.orthogonal.com/pay/fundable/companies",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xf97d9AC4bbE3854409AbCf7eaa2Ae7F60c694C1f",
+    "amount": "600001",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/fundable/companies",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "happenstance",
+    "method": "POST",
+    "path": "/happenstance/v1/research",
+    "offerUrl": "https://api.orthogonal.com/pay/happenstance/v1/research",
+    "priceUsd": 0.3,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xe1Bb76ACf3dD35cb171D4b084a6d8F2D2F56F6df",
+    "amount": "300000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/happenstance/v1/research",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "hunter",
+    "method": "GET",
+    "path": "/hunter/v2/combined/find",
+    "offerUrl": "https://api.orthogonal.com/pay/hunter/v2/combined/find",
+    "priceUsd": 0.01,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xb08759dd16756db5e6B8E3CA45588c7B98C7F809",
+    "amount": "10000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/hunter/v2/combined/find",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "iban-validation",
+    "method": "GET",
+    "path": "/iban-validation/v1",
+    "offerUrl": "https://api.orthogonal.com/pay/iban-validation/v1",
+    "priceUsd": 0.002,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
+    "amount": "2000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/iban-validation/v1",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "icypeas",
+    "method": "POST",
+    "path": "/icypeas/api/bulk-search",
+    "offerUrl": "https://api.orthogonal.com/pay/icypeas/api/bulk-search",
+    "priceUsd": 0.01,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x32a1ef342b5D6A82bC53208602341474d623E5c3",
+    "amount": "10000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/icypeas/api/bulk-search",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "influencers-club",
+    "method": "POST",
+    "path": "/influencers-club/public/v1/creators/audience/overlap/",
+    "offerUrl": "https://api.orthogonal.com/pay/influencers-club/public/v1/creators/audience/overlap/",
+    "priceUsd": 0.66,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x28FCd44aD4757e868C9cc9Af9f48F38b6a9e4272",
+    "amount": "660000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/influencers-club/public/v1/creators/audience/overlap/",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "ip-intelligence",
+    "method": "GET",
+    "path": "/ip-intelligence/v1",
+    "offerUrl": "https://api.orthogonal.com/pay/ip-intelligence/v1",
+    "priceUsd": 0.003,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
+    "amount": "3000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/ip-intelligence/v1",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "joinmassive",
+    "method": "GET",
+    "path": "/joinmassive/ai",
+    "offerUrl": "https://api.orthogonal.com/pay/joinmassive/ai",
+    "priceUsd": 0.0625,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xA049EBF67b048ebCd76Db2063ff68e500CE96a94",
+    "amount": "62500",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/joinmassive/ai",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "leadsforge",
+    "method": "GET",
+    "path": "/leadsforge/company-followers/filters/countries",
+    "offerUrl": "https://api.orthogonal.com/pay/leadsforge/company-followers/filters/countries",
+    "priceUsd": 0,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xEfcd28BB1BF3a80C26C7195AF15C47fF3B815669",
+    "amount": "0",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/leadsforge/company-followers/filters/countries",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "linkup",
+    "method": "POST",
+    "path": "/linkup/fetch",
+    "offerUrl": "https://api.orthogonal.com/pay/linkup/fetch",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x1A93eD3B59ead051de453Aec3bF16957F4A2266f",
+    "amount": "1000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/linkup/fetch",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "litescrape",
+    "method": "GET",
+    "path": "/litescrape/api/airbnb/search",
+    "offerUrl": "https://api.orthogonal.com/pay/litescrape/api/airbnb/search",
+    "priceUsd": 0.000164,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x8dA0B46168ea0243FBA96581A491D93f1fe47d7D",
+    "amount": "164",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/litescrape/api/airbnb/search",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "notte",
+    "method": "POST",
+    "path": "/notte/agents/start",
+    "offerUrl": "https://api.orthogonal.com/pay/notte/agents/start",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x4616EFD1a55C4415D42CceCFFe254965acEb8FEB",
+    "amount": "70000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/notte/agents/start",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "nyne",
+    "method": "POST",
+    "path": "/nyne/company/checkseller",
+    "offerUrl": "https://api.orthogonal.com/pay/nyne/company/checkseller",
+    "priceUsd": 0.148,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xd8b2797E90336721A69b5685D5F6A9Ca52b6e8eF",
+    "amount": "148000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/nyne/company/checkseller",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "olostep",
+    "method": "POST",
+    "path": "/olostep/v1/answers",
+    "offerUrl": "https://api.orthogonal.com/pay/olostep/v1/answers",
+    "priceUsd": 0.05,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x67cD43fcfce8ab2d6477a1f6bf8dFf67aA5E86e1",
+    "amount": "50000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/olostep/v1/answers",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "openfunnel",
+    "method": "POST",
+    "path": "/openfunnel/api/v1/enrich/deep-enrich",
+    "offerUrl": "https://api.orthogonal.com/pay/openfunnel/api/v1/enrich/deep-enrich",
+    "priceUsd": 0.132,
+    "status": 502,
+    "header": null,
+    "payTo": null,
+    "amount": null,
+    "network": null,
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/openfunnel/api/v1/enrich/deep-enrich",
+      "status": 502,
+      "payTo": null
+     }
+    ]
+   },
+   {
+    "prefix": "peopledatalabs",
+    "method": "GET",
+    "path": "/peopledatalabs/v5/company/enrich",
+    "offerUrl": "https://api.orthogonal.com/pay/peopledatalabs/v5/company/enrich",
+    "priceUsd": 0.1,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x19a09691d0A9c4fB80Cc40694704a15858C6A454",
+    "amount": "100000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/peopledatalabs/v5/company/enrich",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "phone-intelligence",
+    "method": "GET",
+    "path": "/phone-intelligence/v1",
+    "offerUrl": "https://api.orthogonal.com/pay/phone-intelligence/v1",
+    "priceUsd": 0.005,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
+    "amount": "5000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/phone-intelligence/v1",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "ploid",
+    "method": "GET",
+    "path": "/ploid/linkedin/companies/get",
+    "offerUrl": "https://api.orthogonal.com/pay/ploid/linkedin/companies/get",
+    "priceUsd": 0.131,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xFBf9D23B92Dc72c60c6a344F0B9C223eeA6e09DC",
+    "amount": "131000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/ploid/linkedin/companies/get",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "precip",
+    "method": "GET",
+    "path": "/precip/api/v1/cloud-cover-hourly",
+    "offerUrl": "https://api.orthogonal.com/pay/precip/api/v1/cloud-cover-hourly",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x6013D764502369012dF405A21C7DCBb6eFD1507b",
+    "amount": "2000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/precip/api/v1/cloud-cover-hourly",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "riveter",
+    "method": "POST",
+    "path": "/riveter/v1/run",
+    "offerUrl": "https://api.orthogonal.com/pay/riveter/v1/run",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x2FEc2ABBA84d6BFA9250DE9F0d6fCB656375A6Ee",
+    "amount": "4000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/riveter/v1/run",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "rocketreach",
+    "method": "GET",
+    "path": "/rocketreach/company/lookup/",
+    "offerUrl": "https://api.orthogonal.com/pay/rocketreach/company/lookup/",
+    "priceUsd": 0.5,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x8666a0796297de08364E0C8CDA235463A79De43c",
+    "amount": "500000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/rocketreach/company/lookup/",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "scalelist",
+    "method": "POST",
+    "path": "/scalelist/api/v1/email/find/domain",
+    "offerUrl": "https://api.orthogonal.com/pay/scalelist/api/v1/email/find/domain",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x17b9eD6FE6401ff4a613f9a93386ACeF8cef5dF7",
+    "amount": "109000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/scalelist/api/v1/email/find/bulk",
+      "status": 400,
+      "payTo": null
+     },
+     {
+      "method": "POST",
+      "path": "/scalelist/api/v1/email/find/domain",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "scrapecreators",
+    "method": "GET",
+    "path": "/scrapecreators/v1/amazon/shop",
+    "offerUrl": "https://api.orthogonal.com/pay/scrapecreators/v1/amazon/shop",
+    "priceUsd": 0.00188,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x9EdC06E69FBf71B191510CA9446Fe09caa95668d",
+    "amount": "1880",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/scrapecreators/v1/amazon/shop",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "scrapegraphai",
+    "method": "POST",
+    "path": "/scrapegraphai/api/crawl",
+    "offerUrl": "https://api.orthogonal.com/pay/scrapegraphai/api/crawl",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x8Ee7C76fcb175dD0F9e7FC240F6828ecB226e90C",
+    "amount": "260000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/scrapegraphai/api/crawl",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "seltz",
+    "method": "POST",
+    "path": "/seltz/v1/search",
+    "offerUrl": "https://api.orthogonal.com/pay/seltz/v1/search",
+    "priceUsd": 0.00625,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x059a69c76CEA4D2b319cc05021A093ab3FD9bAFb",
+    "amount": "6250",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/seltz/v1/search",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "serper",
+    "method": "POST",
+    "path": "/serper/autocomplete",
+    "offerUrl": "https://api.orthogonal.com/pay/serper/autocomplete",
+    "priceUsd": 0.001,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x1563CdE0042d17F53b23d91Fd9B73ACE9Da26a09",
+    "amount": "1000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/serper/autocomplete",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "serper-scrape",
+    "method": "POST",
+    "path": "/serper-scrape/",
+    "offerUrl": "https://api.orthogonal.com/pay/serper-scrape/",
+    "priceUsd": 0.02,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x1563CdE0042d17F53b23d91Fd9B73ACE9Da26a09",
+    "amount": "20000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/serper-scrape/",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "signalbase",
+    "method": "GET",
+    "path": "/signalbase/companies",
+    "offerUrl": "https://api.orthogonal.com/pay/signalbase/companies",
+    "priceUsd": 0.08,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xDD51Ae794F2cBBC69EF791bE8Aa4476d6D48C7ce",
+    "amount": "80000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/signalbase/companies",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "sixtyfour",
+    "method": "POST",
+    "path": "/sixtyfour/enrich-company",
+    "offerUrl": "https://api.orthogonal.com/pay/sixtyfour/enrich-company",
+    "priceUsd": 0.1,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xbB06ad903e615Cc1A50421b60D70e47b11A5677F",
+    "amount": "100000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/sixtyfour/enrich-company",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "surf",
+    "method": "GET",
+    "path": "/surf/gateway/v1/dex/token/price",
+    "offerUrl": "https://api.orthogonal.com/pay/surf/gateway/v1/dex/token/price",
+    "priceUsd": 0.00654,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xEd584b3DbA6c84c833A199E1600708ACb7E1779A",
+    "amount": "6540",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/surf/gateway/v1/dex/token/price",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "tako",
+    "method": "GET",
+    "path": "/tako/v1/beta/chart_insights",
+    "offerUrl": "https://api.orthogonal.com/pay/tako/v1/beta/chart_insights",
+    "priceUsd": 0.023,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x8e4A08ac4A195FA8BFd9d4573D4859A9C9882145",
+    "amount": "23000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/tako/v1/beta/chart_insights",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "tavily",
+    "method": "POST",
+    "path": "/tavily/crawl",
+    "offerUrl": "https://api.orthogonal.com/pay/tavily/crawl",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x7f1E8AdA9F03B292865dDF4D9737319aF6963a86",
+    "amount": "150000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/tavily/crawl",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "timezone",
+    "method": "GET",
+    "path": "/timezone/v1/convert_time",
+    "offerUrl": "https://api.orthogonal.com/pay/timezone/v1/convert_time",
+    "priceUsd": 0.002,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
+    "amount": "2000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/timezone/v1/convert_time",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "tinyfish-agent",
+    "method": "POST",
+    "path": "/tinyfish-agent/v1/automation/run-async",
+    "offerUrl": "https://api.orthogonal.com/pay/tinyfish-agent/v1/automation/run-async",
+    "priceUsd": 0,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x2b21ed3826aD286EE0e1aF918f68a635F3ee38A9",
+    "amount": "0",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/tinyfish-agent/v1/automation/run-async",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "tinyfish-fetch",
+    "method": "POST",
+    "path": "/tinyfish-fetch/",
+    "offerUrl": "https://api.orthogonal.com/pay/tinyfish-fetch/",
+    "priceUsd": 0,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x2b21ed3826aD286EE0e1aF918f68a635F3ee38A9",
+    "amount": "0",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/tinyfish-fetch/",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "tomba",
+    "method": "GET",
+    "path": "/tomba/v1/author-finder",
+    "offerUrl": "https://api.orthogonal.com/pay/tomba/v1/author-finder",
+    "priceUsd": 0.01,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0xaC9ad2609466fB92C69640fa2b9Ee7B22a76E8fe",
+    "amount": "10000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/tomba/v1/author-finder",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "trestle",
+    "method": "GET",
+    "path": "/trestle/2.0/real_contact",
+    "offerUrl": "https://api.orthogonal.com/pay/trestle/2.0/real_contact",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x7076e17d21D4C861c65502DB91191184707dccCA",
+    "amount": "32700",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/trestle/2.0/real_contact",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "vat-validation",
+    "method": "GET",
+    "path": "/vat-validation/v1/calculate",
+    "offerUrl": "https://api.orthogonal.com/pay/vat-validation/v1/calculate",
+    "priceUsd": 0.002,
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
+    "amount": "2000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "GET",
+      "path": "/vat-validation/v1/calculate",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "voygr",
+    "method": "POST",
+    "path": "/voygr/v1/enrich",
+    "offerUrl": "https://api.orthogonal.com/pay/voygr/v1/enrich",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x748aef0d7d13842d9569C609fdBAB2E23cE48590",
+    "amount": "10900",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/voygr/v1/enrich",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "you-com-research",
+    "method": "POST",
+    "path": "/you-com-research/v1/research",
+    "offerUrl": "https://api.orthogonal.com/pay/you-com-research/v1/research",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x728b5eA36Fa0b63514c49EC07bee49D62174896d",
+    "amount": "100000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/you-com-research/v1/research",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   },
+   {
+    "prefix": "you-com-search",
+    "method": "POST",
+    "path": "/you-com-search/v1/contents",
+    "offerUrl": "https://api.orthogonal.com/pay/you-com-search/v1/contents",
+    "priceUsd": "dynamic",
+    "status": 402,
+    "header": "payment-required",
+    "payTo": "0x728b5eA36Fa0b63514c49EC07bee49D62174896d",
+    "amount": "1000",
+    "network": "eip155:8453",
+    "error": null,
+    "attempts": [
+     {
+      "method": "POST",
+      "path": "/you-com-search/v1/contents",
+      "status": 402,
+      "payTo": "named"
+     }
+    ]
+   }
+  ]
+ }
+}

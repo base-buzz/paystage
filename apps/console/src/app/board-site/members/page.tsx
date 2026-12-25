@@ -10,6 +10,12 @@ import {
   FOUNDATION_UNREACHABLE_MEMBERS,
   type FoundationMember,
 } from "@/lib/foundation-members";
+import {
+  ORTHOGONAL_COUNTS,
+  ORTHOGONAL_SPEC,
+  orthogonalShapeLine,
+  orthogonalSpecLine,
+} from "@/lib/orthogonal-supply";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 
 const page = BOARD_PAGES.find((entry) => entry.path === "/members")!;
@@ -146,31 +152,60 @@ export default function FoundationMembersPage() {
           </section>
 
           {lead ? (
-            <section className="bs-member-card bs-member-lead-card" aria-labelledby="lead-heading">
-              <h2 id="lead-heading">The one payable lead</h2>
+            <section className="bs-member-card bs-member-lead-card" aria-labelledby="orthogonal-heading">
+              <h2 id="orthogonal-heading">Orthogonal — Foundation member with live x402 sellers</h2>
               <p>
                 <a href={`https://${lead.host}`} rel="nofollow noopener">
                   {lead.host}
                 </a>{" "}
-                — its <code>{lead.path}</code> ({lead.paths?.toLocaleString("en-US")} paths) is titled{" "}
-                <strong>{lead.title}</strong> and carries{" "}
-                <code>x-service-info.protocols</code> ={" "}
-                <code className="bs-member-code-nowrap">[{lead.protocols?.map((p) => `"${p}"`).join(", ")}]</code>. The
-                spec describes its APIs as payable over MPP (Machine Payments Protocol / Tempo), x402, and np.
-                The path count is an API count; APIs and hosts are different units — one host can publish many
-                paths, so the two numbers are never added.
+                is a member of the x402 Foundation and it really sells: {orthogonalShapeLine()}. Each prefix is one
+                upstream provider; the payee is the gateway address in the 402, not the provider&apos;s own.
+              </p>
+              <dl className="bs-member-facts">
+                <div>
+                  <dt>Provider prefixes</dt>
+                  <dd>{ORTHOGONAL_COUNTS.prefixes}</dd>
+                </div>
+                <div>
+                  <dt>Answering 402</dt>
+                  <dd>
+                    {ORTHOGONAL_COUNTS.answered402} of {ORTHOGONAL_COUNTS.prefixes} ({ORTHOGONAL_COUNTS.not402} answered
+                    something else)
+                  </dd>
+                </div>
+                <div>
+                  <dt>Gateway payees</dt>
+                  <dd>
+                    {ORTHOGONAL_COUNTS.distinctPayees} distinct — {ORTHOGONAL_COUNTS.prefixesSharingAPayee} prefixes
+                    share an address with another
+                  </dd>
+                </div>
+                <div>
+                  <dt>Spec</dt>
+                  <dd>
+                    <span>{orthogonalSpecLine()}</span>
+                  </dd>
+                </div>
+              </dl>
+              <p>
+                The OpenAPI carries price and offers but {ORTHOGONAL_COUNTS.specPayToStrings} payTo strings; the payee
+                is in the live 402&apos;s base64 <code>payment-required</code> header, at <code>accepts[0].payTo</code>.
               </p>
               <p>
-                <strong>A lead, not a seller.</strong> No payment address (<code>payTo</code>) was observed from
-                Orthogonal in this scan — no 402 challenge and no attributed settlement. It is named here as a lead,
-                not as a seller on the board.
+                <strong>Refetch and count.</strong> Fetch{" "}
+                <a href={ORTHOGONAL_SPEC.url} target="_blank" rel="noopener noreferrer">
+                  {ORTHOGONAL_SPEC.url}
+                </a>{" "}
+                and count <code>paths</code> and the operations carrying <code>x-payment-info</code>; then probe one{" "}
+                <code>x402</code>/<code>base</code> offer per prefix and decode the <code>payment-required</code> header.
+                In this repo: <code>node scripts/orthogonal-supply.mjs</code> prints the counts, and{" "}
+                <code>--probe</code> reads the live 402s.
               </p>
-              {lead.recheckPaths != null && lead.recheckPaths !== lead.paths ? (
-                <p className="bs-member-card-note">
-                  A later re-read the same day returned {lead.recheckPaths.toLocaleString("en-US")} paths; the spec is
-                  a live file.
-                </p>
-              ) : null}
+              <p className="bs-member-card-note">
+                A dated level, not a verdict: the spec is a live file and the numbers move between reads (an earlier
+                read saw {lead.paths?.toLocaleString("en-US")} paths). This names Orthogonal as one member with live
+                sellers; the all-member probe was not re-run, so it does not say no other member sells.
+              </p>
             </section>
           ) : null}
 

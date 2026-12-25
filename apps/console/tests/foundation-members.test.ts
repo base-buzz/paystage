@@ -14,6 +14,15 @@ import {
   FOUNDATION_UNREACHABLE_MEMBERS,
   memberDiscoveryPublishesPayTo,
 } from "@/lib/foundation-members";
+import {
+  ORTHOGONAL_CHALLENGE,
+  ORTHOGONAL_COUNTS,
+  ORTHOGONAL_PROBE,
+  ORTHOGONAL_SPEC,
+  orthogonalPayToLine,
+  orthogonalShapeLine,
+  orthogonalSpecLine,
+} from "@/lib/orthogonal-supply";
 
 /**
  * #1282 — the Foundation member-discovery count is a published number, so it is re-derived from the rows.
@@ -98,13 +107,15 @@ describe("Foundation member discovery — the payable lead is a lead, not a sell
     expect(FOUNDATION_DISCOVERY_FILES.filter((file) => file.payableLead)).toHaveLength(1);
   });
 
-  it("labels it a lead, not a seller, and does not turn the dated level into a verdict", () => {
-    expect(PAGE).toContain("A lead, not a seller.");
-    expect(PAGE).toMatch(/no attributed/);
+  it("labels it a member with live sellers, not the only one, and does not turn the dated level into a verdict", () => {
+    expect(PAGE).toContain("Foundation member with live x402 sellers");
+    expect(PAGE).toMatch(/all-member probe was not re-run/);
     expect(PAGE).toContain("A dated level, not a verdict");
     expect(PAGE).toMatch(/Leading indicator/);
     const publicCopy = `${PAGE}\n${FOUNDATION_DISCOVERY_HEADLINE}\n${FOUNDATION_MEMBER_SCAN.payToNote}\n${FOUNDATION_MEMBER_SCAN.correctionNote}`;
     expect(publicCopy.toLowerCase()).not.toContain("members do not sell");
+    expect(publicCopy.toLowerCase()).not.toContain("the only one");
+    expect(publicCopy.toLowerCase()).not.toContain("the one payable");
   });
 
   it("keeps the member list complete and the unreachable explicitly named", () => {
@@ -122,5 +133,44 @@ describe("Foundation member discovery — the payable lead is a lead, not a sell
     expect(FOUNDATION_UNREACHABLE_MEMBERS.every((member) => (member.unreachableStatus ?? "").length > 0)).toBe(true);
     expect(FOUNDATION_UNREACHABLE_MEMBERS.every((member) => member.discovery.length === 0)).toBe(true);
     expect(FOUNDATION_MEMBERS.filter((member) => member.kind === "page-link")).toHaveLength(4);
+  });
+});
+
+describe("Orthogonal supply (#1530) — the spec is counted, the 402 header is the payee", () => {
+  it("derives every number the card prints from the committed snapshot", () => {
+    expect(ORTHOGONAL_SPEC.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(ORTHOGONAL_COUNTS.prefixes).toBe(ORTHOGONAL_PROBE.rows.length);
+    expect(ORTHOGONAL_COUNTS.answered402).toBe(ORTHOGONAL_PROBE.rows.filter((row) => row.status === 402).length);
+    expect(ORTHOGONAL_COUNTS.distinctPayees).toBe(
+      new Set(ORTHOGONAL_PROBE.rows.map((row) => row.payTo).filter(Boolean)).size,
+    );
+    expect(ORTHOGONAL_COUNTS.prefixesSharingAPayee).toBe(
+      ORTHOGONAL_PROBE.sharedPayeeGroups.reduce((sum, group) => sum + group.length - 1, 0) +
+        (ORTHOGONAL_COUNTS.prefixes - ORTHOGONAL_COUNTS.answered402),
+    );
+    expect(orthogonalShapeLine()).toContain(`${ORTHOGONAL_COUNTS.prefixes} provider prefixes`);
+    expect(orthogonalShapeLine()).toContain(`${ORTHOGONAL_COUNTS.answered402} answering HTTP 402`);
+    expect(orthogonalShapeLine()).toContain(`${ORTHOGONAL_COUNTS.distinctPayees} gateway payees`);
+    expect(orthogonalSpecLine()).toContain(ORTHOGONAL_SPEC.readOn);
+    expect(orthogonalSpecLine()).toContain(`${ORTHOGONAL_SPEC.paths.toLocaleString("en-US")} paths`);
+    expect(orthogonalSpecLine()).toContain(`${ORTHOGONAL_SPEC.paymentInfoOperations.toLocaleString("en-US")} operations`);
+  });
+
+  it("says the payTo is in the payment-required header and not the OpenAPI", () => {
+    expect(ORTHOGONAL_SPEC.payToStrings).toEqual({ payTo: 0, pay_to: 0, payee: 0 });
+    expect(ORTHOGONAL_CHALLENGE.header).toBe("payment-required");
+    expect(ORTHOGONAL_CHALLENGE.payToLocation).toBe("accepts[0].payTo");
+    expect(orthogonalPayToLine()).toContain("0 payTo strings");
+    expect(orthogonalPayToLine()).toContain("payment-required");
+    expect(ORTHOGONAL_PROBE.rows.filter((row) => row.status === 402).every((row) => row.header === "payment-required")).toBe(true);
+    // The page prints the header and the spec URL from the snapshot, and tells a reader how to recount.
+    expect(PAGE).toContain("ORTHOGONAL_SPEC.url");
+    expect(PAGE).toContain("payment-required");
+    expect(PAGE).toContain("orthogonal-supply.mjs");
+  });
+
+  it("names Orthogonal a member with live sellers, never the only selling member", () => {
+    expect(PAGE).toContain("Orthogonal — Foundation member with live x402 sellers");
+    expect(PAGE).not.toMatch(/the (?:one|only) (?:payable|selling) member/i);
   });
 });
