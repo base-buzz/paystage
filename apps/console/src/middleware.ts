@@ -214,6 +214,19 @@ export async function middleware(request: NextRequest) {
     return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
 
+  /**
+   * `/mcp` on the PayStage hosts is the MCP endpoint, and the endpoint is on the API host (#1857).
+   *
+   * This path used to answer 200 HTML (the MCP manifest page), so a discovery client that found the endpoint
+   * convention here was handed a page instead of JSON-RPC. The page moved to `/mcp-manifest`; this path now
+   * permanently redirects to the real endpoint, preserving the method and body for a POST. It runs before the
+   * `www` canonicalisation so `www.paystage.xyz/mcp` lands on the endpoint in one hop, not two. The board host
+   * keeps its own `/mcp` page (`402board.com/mcp`), which is a published list, not an endpoint claim.
+   */
+  if (request.nextUrl.pathname === "/mcp" && (host === "paystage.xyz" || host === "www.paystage.xyz")) {
+    return NextResponse.redirect("https://api.paystage.xyz/mcp", 308);
+  }
+
   if (host === "www.paystage.xyz") {
     const url = request.nextUrl.clone();
     url.host = "paystage.xyz";

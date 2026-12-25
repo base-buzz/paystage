@@ -69,6 +69,7 @@ const CHAIN_LABELS: Record<string, string> = {
   "eip155:42161": "Arbitrum",
   "eip155:137": "Polygon",
   "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "Solana",
+  "lnbtc:000000000019d6689c085ae165831e93": "Lightning (BTC)",
 };
 
 function chainCellClass(value: string): string {
@@ -350,9 +351,10 @@ export default function ChainSplitPage() {
         <section className="chain-split-panel" data-payer-concentration data-figure="market.chainSplit.payerConcentration">
           <h2>Payer concentration per app — {PAYER_CONCENTRATION.window.label} on-chain sample</h2>
           <p className="chain-split-note" data-payer-sample>
-            <strong>What the sample is:</strong> a {PAYER_CONCENTRATION.window.label} <span className="chain-split-code">eth_getLogs</span>{" "}
-            count of the <span className="chain-split-code">Transfer</span> payers into each top app&apos;s committed payout
-            address (requested {PAYER_CONCENTRATION.requestedWindow.label}; window{" "}
+            <strong>What the sample is:</strong> a {PAYER_CONCENTRATION.window.label} on-chain count of the paying
+            wallets into each top app&apos;s committed payout address — <span className="chain-split-code">eth_getLogs</span>{" "}
+            <span className="chain-split-code">Transfer</span> logs on EVM chains, and parsed SPL token transfers on Solana
+            (requested {PAYER_CONCENTRATION.requestedWindow.label}; window{" "}
             {PAYER_CONCENTRATION.window.fromIso.slice(0, 16).replace("T", " ")}Z to{" "}
             {PAYER_CONCENTRATION.window.toIso.slice(0, 16).replace("T", " ")}Z). A payer is a wallet, not a buyer: the
             chain shows who sent, never who was behind it. <strong>{PAYER_CONCENTRATION.sample.measuredApps} of{" "}
