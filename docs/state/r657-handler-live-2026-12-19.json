@@ -1,0 +1,530 @@
+{
+ "id": "R657",
+ "at": "2026-12-19T23:41\u201300:00Z",
+ "measured_nzdt": "2026-12-20 12:41\u201313:00 NZDT",
+ "question": "The handler-live class beyond Polymarket: how many census hosts have a free/sample surface that answers 5xx/410 while the 402 challenge passes \u2014 a census-wide handler probe, and where the \"challenge live \u00b7 handler broken\" label belongs on 402board?",
+ "population": {
+  "hosts": 4671,
+  "basis": "2026-12-19 census sweep, status 402"
+ },
+ "probe": {
+  "paths": [
+   "/try",
+   "/api/try",
+   "/api/try/status",
+   "/sample",
+   "/v1/sample",
+   "/v1/try",
+   "/sandbox",
+   "/v1/sandbox",
+   "/demo"
+  ],
+  "method": "GET each path on every 402 host (9 x 4,671 = 42,039 requests), 2026-12-19 23:41\u201323:50Z; a response is counted when not 404/400/0",
+  "hostsWithAnyPathResponse": 799,
+  "pathResponses": 3641,
+  "statuses": {
+   "307": 82,
+   "200": 1152,
+   "402": 635,
+   "302": 91,
+   "401": 262,
+   "410": 33,
+   "403": 151,
+   "308": 159,
+   "301": 121,
+   "503": 40,
+   "405": 61,
+   "429": 774,
+   "530": 29,
+   "523": 3,
+   "522": 3,
+   "501": 4,
+   "202": 1,
+   "502": 3,
+   "422": 9,
+   "406": 9,
+   "303": 4,
+   "500": 6,
+   "409": 9
+  },
+  "hostsAnsweringAllNine": 242,
+  "hostsWithA200Sample": 400,
+  "hostsWithA402Sample": 93,
+  "hostsWith5xxOr410": 23
+ },
+ "reprobe": {
+  "at": "2026-12-19T23:52:20.406Z",
+  "hosts": 23,
+  "classification": {
+   "strictChallengeLiveHandlerBroken": [
+    {
+     "host": "trader.rigoblock.com",
+     "kind": "strict",
+     "sweepStatus": 402,
+     "sweepPath": "trader.rigoblock.com/api/quote",
+     "samplePaths": {
+      "/api/try": 503,
+      "/api/try/status": 503
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 404,
+     "sampleNow": 503,
+     "sampleBody": "{\"error\":\"Route not configured for access\",\"detail\":\"The endpoint GET /api/try is not registered in the payment or public route configuration. This is a server "
+    },
+    {
+     "host": "agentx.sale",
+     "kind": "strict",
+     "sweepStatus": 402,
+     "sweepPath": "agentx.sale/x402/agent-card",
+     "samplePaths": {
+      "/api/try": 410,
+      "/api/try/status": 410
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 404,
+     "sampleNow": 410,
+     "sampleBody": "{\"error\":\"gone\",\"message\":\"Legacy API routes are retired - use https://agentx.sale/x402/catalogue\"}"
+    },
+    {
+     "host": "suprsonic.ai",
+     "kind": "strict",
+     "sweepStatus": 402,
+     "sweepPath": "suprsonic.ai/api/pay/domains",
+     "samplePaths": {
+      "/demo": 410
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 404,
+     "sampleNow": 410,
+     "sampleBody": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Page removed</title></head><body><h1>This page no longer"
+    },
+    {
+     "host": "poorboyai.com",
+     "kind": "strict",
+     "sweepStatus": 402,
+     "sweepPath": "poorboyai.com/api/x402/safety-check",
+     "samplePaths": {
+      "/api/try": 501,
+      "/api/try/status": 501
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 404,
+     "sampleNow": 501,
+     "sampleBody": "{\"error\":\"not_implemented\",\"stage\":\"A\",\"path\":\"/api/try\"}"
+    },
+    {
+     "host": "pool.linkrra.com",
+     "kind": "strict",
+     "sweepStatus": 402,
+     "sweepPath": "pool.linkrra.com/api/billing/x402/chat/completions",
+     "samplePaths": {
+      "/api/try": 502,
+      "/api/try/status": 502,
+      "/v1/sample": 401,
+      "/v1/try": 401,
+      "/sandbox": 200,
+      "/v1/sandbox": 401
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 404,
+     "sampleNow": 502,
+     "sampleBody": "{\"error\":\"no upstream served this route\",\"path\":\"/api/try\"}"
+    }
+   ],
+   "challengeLiveWholeHostBroken": [
+    {
+     "host": "x402-zak.zakx402.workers.dev",
+     "kind": "host-wide",
+     "sweepStatus": 402,
+     "sweepPath": "x402-zak.zakx402.workers.dev/v1/base/gas",
+     "samplePaths": {
+      "/try": 503,
+      "/api/try": 503,
+      "/api/try/status": 503,
+      "/sample": 503,
+      "/v1/sample": 503,
+      "/v1/try": 503,
+      "/sandbox": 503,
+      "/v1/sandbox": 503,
+      "/demo": 503
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 503,
+     "sampleNow": 503,
+     "sampleBody": "{\"error\":\"origin_unavailable\",\"detail\":\"Upstream temporarily unavailable, retry shortly\"}"
+    },
+    {
+     "host": "clawpay.ai",
+     "kind": "host-wide",
+     "sweepStatus": 402,
+     "sweepPath": "clawpay.ai/pay/00d430e2-ea65-4a42-ae23-7e32e33020b9",
+     "samplePaths": {
+      "/try": 523,
+      "/api/try": 522,
+      "/api/try/status": 522,
+      "/sample": 523,
+      "/sandbox": 523,
+      "/demo": 522
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 523,
+     "sampleNow": 523,
+     "sampleBody": "<!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endi"
+    },
+    {
+     "host": "api.carredge.com",
+     "kind": "host-wide",
+     "sweepStatus": 402,
+     "sweepPath": "api.carredge.com/v1/funding",
+     "samplePaths": {
+      "/try": 503,
+      "/api/try": 503,
+      "/api/try/status": 503,
+      "/sample": 503,
+      "/sandbox": 503,
+      "/demo": 503
+     },
+     "paidNow": 402,
+     "rootNow": 503,
+     "controlPathNow": 503,
+     "sampleNow": 503,
+     "sampleBody": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"robots\" content="
+    },
+    {
+     "host": "api.aforgethic.com",
+     "kind": "host-wide",
+     "sweepStatus": 402,
+     "sweepPath": "api.aforgethic.com/commerce/v1/paid/arbitrum-one/forensic-snapshot",
+     "samplePaths": {
+      "/try": 503,
+      "/api/try": 503,
+      "/api/try/status": 503,
+      "/sample": 503,
+      "/v1/sample": 503,
+      "/v1/try": 503,
+      "/sandbox": 503,
+      "/v1/sandbox": 503,
+      "/demo": 503
+     },
+     "paidNow": 402,
+     "rootNow": 503,
+     "controlPathNow": 503,
+     "sampleNow": 503,
+     "sampleBody": "{\"status\":\"NOT_OPEN\",\"production\":\"BLOCKED\"}"
+    },
+    {
+     "host": "api.aetherforgeagent.com",
+     "kind": "host-wide",
+     "sweepStatus": 402,
+     "sweepPath": "api.aetherforgeagent.com/commerce/v1/paid/arbitrum-one/forensic-snapshot",
+     "samplePaths": {
+      "/try": 503,
+      "/api/try": 503,
+      "/api/try/status": 503,
+      "/sample": 503,
+      "/v1/sample": 503,
+      "/v1/try": 503,
+      "/sandbox": 503,
+      "/v1/sandbox": 503,
+      "/demo": 503
+     },
+     "paidNow": 402,
+     "rootNow": 503,
+     "controlPathNow": 503,
+     "sampleNow": 503,
+     "sampleBody": "{\"status\":\"NOT_OPEN\",\"production\":\"BLOCKED\"}"
+    },
+    {
+     "host": "gw.tolls.fun",
+     "kind": "host-wide",
+     "sweepStatus": 402,
+     "sweepPath": "gw.tolls.fun/v1/data/tx/explain",
+     "samplePaths": {
+      "/try": 500,
+      "/api/try": 500,
+      "/api/try/status": 500,
+      "/sample": 500,
+      "/sandbox": 500,
+      "/demo": 500
+     },
+     "paidNow": 402,
+     "rootNow": 404,
+     "controlPathNow": 500,
+     "sampleNow": 500,
+     "sampleBody": "{\"error\":\"internal_error\"}"
+    }
+   ],
+   "notChallengeLiveNow": [
+    {
+     "host": "api.twitterapi.io",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "api.twitterapi.io/x402/twitter/tweets",
+     "samplePaths": {
+      "/try": 410,
+      "/api/try": 410,
+      "/api/try/status": 410,
+      "/sample": 410,
+      "/v1/sample": 410,
+      "/v1/try": 410,
+      "/sandbox": 410,
+      "/v1/sandbox": 410,
+      "/demo": 410
+     },
+     "paidNow": 410,
+     "rootNow": 410,
+     "controlPathNow": 410,
+     "sampleNow": 410,
+     "sampleBody": "{\"status\":\"error\",\"code\":\"service_discontinued\",\"message\":\"Our API service has been permanently discontinued effective December 19, 2026. All renewals and auto-"
+    },
+    {
+     "host": "trader.staging.rigoblock.com",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "trader.staging.rigoblock.com/api/delegation/execute",
+     "samplePaths": {
+      "/api/try": 503,
+      "/api/try/status": 503
+     },
+     "paidNow": 404,
+     "rootNow": 200,
+     "controlPathNow": 404,
+     "sampleNow": 503,
+     "sampleBody": "{\"error\":\"Route not configured for access\",\"detail\":\"The endpoint GET /api/try is not registered in the payment or public route configuration. This is a server "
+    },
+    {
+     "host": "api.cheapxapi.com",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "api.cheapxapi.com/twitter/tweet/advanced_search",
+     "samplePaths": {
+      "/try": 410,
+      "/api/try": 410,
+      "/api/try/status": 410,
+      "/sample": 410,
+      "/v1/sample": 410,
+      "/v1/try": 410,
+      "/sandbox": 410,
+      "/v1/sandbox": 410,
+      "/demo": 410
+     },
+     "paidNow": 410,
+     "rootNow": 410,
+     "controlPathNow": 410,
+     "sampleNow": 410,
+     "sampleBody": "{\"status\":\"gone\",\"code\":410,\"message\":\"Service permanently discontinued.\"}"
+    },
+    {
+     "host": "slfguardian.com",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "slfguardian.com/v1/package",
+     "samplePaths": {
+      "/api/try": 530,
+      "/api/try/status": 530,
+      "/v1/sample": 401,
+      "/v1/try": 401,
+      "/v1/sandbox": 401
+     },
+     "paidNow": 405,
+     "rootNow": 200,
+     "controlPathNow": 404,
+     "sampleNow": 530,
+     "sampleBody": "<!doctype html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endi"
+    },
+    {
+     "host": "x402.nz1labs.com",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "x402.nz1labs.com/v1/query",
+     "samplePaths": {
+      "/try": 530,
+      "/api/try": 530,
+      "/api/try/status": 530,
+      "/sample": 530,
+      "/v1/sample": 530,
+      "/v1/try": 530,
+      "/sandbox": 530,
+      "/v1/sandbox": 530,
+      "/demo": 530
+     },
+     "paidNow": 530,
+     "rootNow": 530,
+     "controlPathNow": 530,
+     "sampleNow": 530,
+     "sampleBody": "<!doctype html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endi"
+    },
+    {
+     "host": "c2-x402-data-v2.onrender.com",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "c2-x402-data-v2.onrender.com/mcp/paid",
+     "samplePaths": {
+      "/try": 503,
+      "/api/try": 503,
+      "/api/try/status": 503,
+      "/sample": 429,
+      "/v1/sample": 429,
+      "/v1/try": 429,
+      "/sandbox": 429,
+      "/v1/sandbox": 429,
+      "/demo": 429
+     },
+     "paidNow": 503,
+     "rootNow": 503,
+     "controlPathNow": 503,
+     "sampleNow": 429,
+     "sampleBody": "<!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"><meta http-equiv=\"X-UA"
+    },
+    {
+     "host": "kyt.4212345.xyz",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "kyt.4212345.xyz/x402/tether-blacklist",
+     "samplePaths": {
+      "/try": 530,
+      "/api/try": 530,
+      "/api/try/status": 530,
+      "/sample": 530,
+      "/v1/sample": 530,
+      "/v1/try": 530,
+      "/sandbox": 530,
+      "/v1/sandbox": 530,
+      "/demo": 530
+     },
+     "paidNow": 530,
+     "rootNow": 530,
+     "controlPathNow": 530,
+     "sampleNow": 530,
+     "sampleBody": "<!doctype html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endi"
+    },
+    {
+     "host": "www.quartertrace.com",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "www.quartertrace.com/api/financials/",
+     "samplePaths": {
+      "/api/try": 502,
+      "/api/try/status": 402
+     },
+     "paidNow": 308,
+     "rootNow": 200,
+     "controlPathNow": 404,
+     "sampleNow": 402,
+     "sampleBody": "{}"
+    },
+    {
+     "host": "loopholetape.com",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "loopholetape.com/wallet-report/full",
+     "samplePaths": {
+      "/try": 410,
+      "/api/try": 410,
+      "/api/try/status": 410,
+      "/sample": 410,
+      "/v1/sample": 410,
+      "/v1/try": 410,
+      "/sandbox": 410,
+      "/v1/sandbox": 410,
+      "/demo": 410
+     },
+     "paidNow": 405,
+     "rootNow": 200,
+     "controlPathNow": 410,
+     "sampleNow": 410,
+     "sampleBody": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"canonical\" href=\"https:"
+    },
+    {
+     "host": "api.alaserver.com.br",
+     "kind": "not-live",
+     "sweepStatus": 402,
+     "sweepPath": "api.alaserver.com.br/api/v1/x402/deals",
+     "samplePaths": {
+      "/try": 530,
+      "/api/try": 530,
+      "/api/try/status": 530,
+      "/sample": 530,
+      "/v1/sample": 530,
+      "/v1/try": 530,
+      "/sandbox": 530,
+      "/v1/sandbox": 530,
+      "/demo": 530
+     },
+     "paidNow": 530,
+     "rootNow": 530,
+     "controlPathNow": 530,
+     "sampleNow": 530,
+     "sampleBody": "<!doctype html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endi"
+    }
+   ],
+   "recovered": [
+    {
+     "host": "systematicinvestments.co",
+     "kind": "recovered",
+     "sweepStatus": 402,
+     "sweepPath": "systematicinvestments.co/x402/regime-check",
+     "samplePaths": {
+      "/try": 200,
+      "/api/try": 501,
+      "/api/try/status": 501,
+      "/sample": 200,
+      "/v1/sample": 200,
+      "/v1/try": 200,
+      "/sandbox": 200,
+      "/v1/sandbox": 200,
+      "/demo": 200
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 200,
+     "sampleNow": 200,
+     "sampleBody": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Systematic Investme"
+    },
+    {
+     "host": "hypurrclaw.xyz",
+     "kind": "recovered",
+     "sweepStatus": 402,
+     "sweepPath": "hypurrclaw.xyz/x402/tools/getHyperliquidMarketSnapshot",
+     "samplePaths": {
+      "/try": 200,
+      "/api/try": 200,
+      "/api/try/status": 200,
+      "/sample": 200,
+      "/v1/sample": 410,
+      "/v1/try": 410,
+      "/sandbox": 200,
+      "/v1/sandbox": 410,
+      "/demo": 200
+     },
+     "paidNow": 402,
+     "rootNow": 200,
+     "controlPathNow": 200,
+     "sampleNow": 200,
+     "sampleBody": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" href=\"/favicon.ico\" />\n    <link rel=\"apple-touch-icon\" href=\"/apple"
+    }
+   ]
+  },
+  "counts": {
+   "strict": 5,
+   "hostWide": 6,
+   "notLive": 10,
+   "recovered": 2
+  }
+ },
+ "boardLabel": {
+  "surface": "apps/console/src/app/board-site/liveness/page.tsx and apps/console/src/lib/host-liveness.ts",
+  "current": "HostState = live | discovery-only | discovery-unprobed | dead | unknown; a host is live when a resource URL answered 402; the page prints the probed URL and the reason",
+  "whereTheLabelBelongs": "beside the live state on /liveness: a handler sub-state (handler-broken / challenge-only) on the live row plus a sentence in HOST_STATE_DEFINITIONS that live = the 402 challenge answered, not the handler; the observatory provider page keeps its lastCheck note which is challenge-only",
+  "x402pulseNote": "R632: x402pulse www.x402pulse.dev answers 402 on /v1/* (sweep route /v1/attention/topic) while its free /api/try/lookup 502s on the upstream 410; /api/try/lookup is not in the 9 paths probed here, so the class is a lower bound"
+ },
+ "answer": "Across the 4,671 census 402 hosts, probing nine conventional free/sample paths (42,039 requests) gave 799 hosts with at least one non-404/400 response: 1,152 responses 200, 774 429, 635 402, 262 401, 159 308, 151 403, 121 301, 91 302, 82 307, 61 405, 40 503, 33 410; 242 hosts answered on all nine paths (catch-alls), 400 hosts had a 200 on some sample path, 93 had a 402 on one. 23 hosts had at least one sample path answering 5xx/410 while the census-paid route was 402. Re-probing those 23 (12 minutes later): 5 are strict challenge-live/handler-broken (paid route 402, a sample path 5xx/410, a control random path 404) \u2014 trader.rigoblock.com /api/try 503, agentx.sale /api/try 410 (legacy API retired), suprsonic.ai /demo 410, poorboyai.com /api/try 501, pool.linkrra.com /api/try 502; 6 are challenge-402 but the whole host is now broken (root/control also 5xx: x402-zak, clawpay.ai, api.carredge.com, api.aforgethic.com, api.aetherforgeagent.com, gw.tolls.fun); 10 no longer answer 402 on the paid route (twitterapi 410, cheapxapi 410, nz1labs 530, kyt 530, alaserver 530, onrender 503, slfguardian 405, loopholetape 405, staging.rigoblock 404, quartertrace 308); 2 recovered (sample now 200). So the class is small \u2014 11 challenge-live-with-broken-handler at re-probe (5 path-specific + 6 host-wide), 23 at first pass \u2014 and the 9-path probe is a lower bound: x402pulse's /api/try/lookup (R632) is not among the paths. The label belongs on 402board's /liveness page beside the live state (a handler sub-state / sentence: live = the 402 challenge answered, not the handler), because that page's live is defined as a resource that answered 402.",
+ "row": "add the handler-live sub-state to 402board /liveness (live = challenge answered; handler-broken when a free/sample path answers 5xx/410); record the census count"
+}

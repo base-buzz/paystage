@@ -186,16 +186,16 @@ the right amount sent to the wrong address is still a drained wallet.
   does after settlement.
 - The receipt is a verdict header (`x-paystage-verdict`, `x-paystage-reason-codes`). It is
   not yet a signed, independently verifiable receipt — that is what
-  [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp) `paystage-verify` and the
+  [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp?channel=npm) `paystage-verify` and the
   hosted API produce.
 - No evaluation has been run against a live adversary. See `docs/why-preflight.md` in the
   repository.
 
 ## Related
 
-- [`@paystage/preflight`](https://www.npmjs.com/package/@paystage/preflight) — the evaluator
-- [`@paystage/policy`](https://www.npmjs.com/package/@paystage/policy) — the policy schema
-- [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp) — the same gate as an MCP server
+- [`@paystage/preflight`](https://www.npmjs.com/package/@paystage/preflight?channel=npm) — the evaluator
+- [`@paystage/policy`](https://www.npmjs.com/package/@paystage/policy?channel=npm) — the policy schema
+- [`@paystage/mcp`](https://www.npmjs.com/package/@paystage/mcp?channel=npm) — the same gate as an MCP server
 
 ## The seller's side: refuse before verification
 
@@ -321,8 +321,15 @@ guardFetch(fetch, {
 })
 ```
 
-The record is `{ verdict, reasonCodes, payTo, at }` — **no wallet address, no signature, no request
-body.** Telemetry is fire-and-forget and never on the payment path: a failed POST cannot fail the call,
+The record is `{ verdict, reasonCodes, payTo, at, ceilingAtomic, settledAtomic, deltaAtomic }` —
+**no wallet address, no signature, no request body.** `ceilingAtomic` is the signed maximum in atomic
+units. `settledAtomic` is decoded from the final response's `PAYMENT-RESPONSE`; if the header is absent,
+unreadable or carries no amount it is `null`, never `0` and never the ceiling. `deltaAtomic` is
+`ceilingAtomic - settledAtomic` only when both are known; otherwise it is `null`. `formatSettlementLine`
+renders one line with both numbers, e.g. `ceiling 10,000 atomic, settled 1,000 atomic — respected,
+9,000 under` (unknown settlement prints `settled: unknown`).
+
+Telemetry is fire-and-forget and never on the payment path: a failed POST cannot fail the call,
 and a throwing logger cannot change whether a payment is allowed.
 
 ## Circle's batched client

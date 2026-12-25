@@ -34,8 +34,8 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list"];
-const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/mcp-x402.json"];
+const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list", "/market"];
+const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/market.json", "/mcp-x402.json"];
 /**
  * The free APIs the row names (#1173): the directory JSON (linked on the board and named in llms.txt) and /lists
  * (named in llms.txt and served as JSON on Accept; the board redirects /lists to paystage.xyz since #1157).
@@ -45,6 +45,11 @@ const FREE_APIS = ["/directory.json", "/lists"];
 const BOARD_LINKED_APIS = ["/directory.json"];
 const BRAND = ["favicon.svg", "wordmark.svg", "mark-square.svg"];
 const ISSUE_TEMPLATE = "https://github.com/base-buzz/paystage/issues/new?template=list-a-project.yml";
+
+/** The canonical check accepts the metadata form used by dynamic pages. */
+function sourceUsesCanonical(source) {
+  return source.includes("canonical: boardUrl(");
+}
 
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
@@ -190,6 +195,17 @@ export function evaluate(site) {
     );
   }
 
+  // #1164: the payee page is a second dynamic card, addressed by payee rather than by host.
+  if (inventory.payeePattern && inventory.payeeFile) {
+    const full = join(APP, inventory.payeeFile);
+    if (!existsSync(full)) fail(`payee page ${inventory.payeePattern} has no route file at ${inventory.payeeFile}`);
+    else {
+      const payeeSource = readFileSync(full, "utf8");
+      if (!sourceUsesCanonical(payeeSource)) fail(`payee page ${inventory.payeePattern} does not set a canonical boardUrl()`);
+      if (!/readPayeeProfile/.test(payeeSource)) fail("the payee page does not read the committed payee profile");
+    }
+  }
+
   // #606: every seller's page advertises a share card, and the card route really serves a PNG.
   const cardRoute = join(site.root, "apps/console/src/app/s/[host]/route.tsx");
   if (!existsSync(cardRoute)) {
@@ -208,6 +224,7 @@ export function evaluate(site) {
     "sitemap.xml/route.ts",
     "robots.txt/route.ts",
     "llms.txt/route.ts",
+    "market.json/route.ts",
     ".well-known/security.txt/route.ts",
     "mcp-x402.json/route.ts",
   ]) {
@@ -344,6 +361,26 @@ export function evaluate(site) {
     fail("the public seller list /sellers is hidden from the sitemap/robots — it answers anonymously on 402board.com (#1159)");
   }
 
+  // 5d. The data marketplace (#1172): the directory states who takes the money, the gate, and each
+  // discovery file's state; the JSON endpoint is served from the same reader.
+  const marketPage = page("market/page.tsx") ?? "";
+  const marketView = page("MarketplaceListings.tsx") ?? "";
+  const marketRoute = readFileSync(join(site.root, "apps/console/src/app/board-site/market.json/route.ts"), "utf8");
+  if (!/CUSTODY_STATEMENT/.test(marketPage) || !/LISTING_MEANING/.test(marketPage)) {
+    fail("/market does not carry the listing meaning and the custody statement");
+  }
+  if (!/Who takes the money/.test(marketView)) fail("MarketplaceListings.tsx does not state who takes the money");
+  if (!/000 board|402board takes no custody/.test(marketPage) && !/402board takes no custody/.test(marketView)) {
+    fail("the marketplace rows do not say 402board takes no custody");
+  }
+  if (!/discovery/.test(marketView) || !/not published/.test(marketView)) {
+    fail("the marketplace rows do not show each discovery file with its not-published state");
+  }
+  if (!/readMarketListings/.test(marketRoute) || !/marketplacePayload/.test(marketRoute)) {
+    fail("/market.json does not read the directory and serve marketplacePayload()");
+  }
+  if (!/readMarketListings/.test(marketPage)) fail("/market does not read the marketplace directory");
+
   // 6. Machine files agree on one host and one page inventory.
   const robot = page("robots.txt/route.ts") ?? "";
   const sitemap = page("sitemap.xml/route.ts") ?? "";
@@ -426,8 +463,11 @@ export function evaluate(site) {
   for (const token of ["BOARD_METHOD_SUMMARY", "formatDuration(king.reignMs)", "board-bar-fill"]) {
     if (!sections.includes(token)) fail(`BoardSections.tsx is missing ${token}`);
   }
+  // #1093 moved the probe tab's figures into ProbeTabContent (BoardSections.tsx) so the tab can carry its
+  // source legend above them; the page must render that content and the content must render every figure.
+  if (!home.includes("<ProbeTabContent")) fail("the board page does not render the probe tab content");
   for (const token of ["KingCard", "SprintCard", "BoardTable", "Ticker", "BoardMethodNote", "Coverage"]) {
-    if (!home.includes(token)) fail(`the board page does not render ${token}`);
+    if (!sections.includes(token)) fail(`ProbeTabContent does not render ${token}`);
   }
   // #1278: our free index and x402scan's measured paid toll are published together, dated and with the method.
   if (!home.includes("<DiscoveryToll")) fail("the board page does not render DiscoveryToll beside the free-index line");
@@ -475,10 +515,11 @@ export function evaluate(site) {
   if (!headline) fail("the board-site HeadlineFigure component is missing");
   for (const token of [
     "data-headline-figure",
-    "income7dUsd.countedUsd",
+    "PAYEE_CLUSTERS",
+    "income.totalUsd",
     "snapshot.at",
     "snapshot.window",
-    "snapshot.withTransfer",
+    "snapshot.withPayee",
     "snapshot.providers",
     "market.summary.withKnownPayee",
     "market.summary.ranked",

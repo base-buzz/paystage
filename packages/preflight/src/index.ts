@@ -13,10 +13,10 @@ export type {
   StepUpRequirement,
   StepUpTrigger,
   PaymentHistory,
-  MandateEvaluationInput,
-  RepeatCheck,
   CategoryAttestation,
   CategorySource,
+  MandateEvaluationInput,
+  RepeatCheck,
 } from "./evaluate.js";
 export {
   SELLER_MANIFEST_SCHEMA,
@@ -104,6 +104,8 @@ export type {
 } from "./types.js";
 export {
   isKnownDrainer,
+  isZeroPayee,
+  ZERO_PAYEE,
   isNonReceivable,
   DRAINER_ENTRIES,
   KNOWN_DRAINERS,
@@ -111,6 +113,12 @@ export {
   SOURCES,
 } from "./known-drainers.js";
 export type { KnownDrainerCitation, KnownDrainerSource } from "./known-drainers.js";
+export {
+  SOLANA_NON_PAYEES,
+  isSolanaNonPayee,
+  solanaNonPayeeFor,
+} from "./solana-non-payee.js";
+export type { SolanaNonPayeeEntry, SolanaNonPayeeKind } from "./solana-non-payee.js";
 export { SANCTIONED_ADDRESSES, SANCTIONED_SOLANA_ADDRESSES } from "./sanctioned-addresses.js";
 // The verified host → payee registry, generated from `registry/services.json`. Exported because a
 // surface that names a business counterparty must reuse a recorded mapping rather than invent a name

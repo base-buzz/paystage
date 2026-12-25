@@ -232,6 +232,13 @@ export const DRAINER_ENTRIES: readonly KnownDrainerCitation[] = Object.freeze([
   },
 ]);
 
+/** The zero address. A payTo of zero is an unparsed placeholder, never a payee; it cannot match any list (#1709). */
+export const ZERO_PAYEE = "0x0000000000000000000000000000000000000000";
+
+export function isZeroPayee(addr: unknown): boolean {
+  return typeof addr === "string" && addr.toLowerCase() === ZERO_PAYEE;
+}
+
 /** The deny set itself, derived from the cited entries so an address cannot exist without a citation slot. */
 export const KNOWN_DRAINERS: readonly string[] = Object.freeze(DRAINER_ENTRIES.map((entry) => entry.address));
 
@@ -256,6 +263,9 @@ const NON_RECEIVABLE_SET: ReadonlySet<string> = new Set(NON_RECEIVABLE.map((a) =
 
 export function isNonReceivable(addr: string): boolean {
   if (typeof addr !== "string" || addr.length === 0) return false;
+  // The zero entry is a structural placeholder in the list, not a payee: a zero payTo is "unparsed" and never
+  // "on a list" (#1709). The list keeps its 230 unique addresses; the rule is that zero cannot match.
+  if (isZeroPayee(addr)) return false;
   return NON_RECEIVABLE_SET.has(addr.toLowerCase());
 }
 
@@ -265,5 +275,6 @@ const SET: ReadonlySet<string> = new Set(
 
 export function isKnownDrainer(addr: string): boolean {
   if (typeof addr !== "string" || addr.length === 0) return false;
+  if (isZeroPayee(addr)) return false;
   return SET.has(addr.toLowerCase());
 }

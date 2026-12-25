@@ -100,9 +100,9 @@ It never places an order and never signs. Not financial advice. Full table:
 
 ## Links
 
-- Website: [paystage.xyz](https://paystage.xyz)
+- Website: [paystage.xyz](https://paystage.xyz?channel=npm)
 - HIP-3 context: [docs.trade.xyz](https://docs.trade.xyz)
-- Source: [github.com/base-buzz/paystage](https://github.com/base-buzz/paystage) (`packages/trade-preflight`)
+- Source: [github.com/base-buzz/paystage](https://github.com/base-buzz/paystage?channel=github) (`packages/trade-preflight`)
 - X: [x.com/paystage_xyz](https://x.com/paystage_xyz)
 
 ## License

@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Payee categories",
   description:
-    "What named sources observed about an EVM payee, with the source and the date each observation was read.",
+    "What named sources observed about an EVM, Solana or Stellar payee, with the source and the date each observation was read.",
   robots: { index: false, follow: false },
 };
 
@@ -246,7 +246,7 @@ function AddressForm({ address }: { address: string }) {
   return (
     <form method="get" action="/wallets" style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "16px 0" }}>
       <label htmlFor="address" style={{ flexBasis: "100%" }}>
-        EVM payee address
+        Payee address (EVM, Solana or Stellar)
       </label>
       <input
         id="address"
