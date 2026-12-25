@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { APPLE_TRADEMARK_LINE, AddToAppleWallet } from "@/components/add-to-apple-wallet";
 import { Brand } from "@/components/brand";
 import { CreateKeyButton } from "@/components/create-key-button";
 import { Badge } from "@/components/ui/badge";
@@ -174,14 +175,14 @@ export default function HomePage() {
                 The demo archive is a real Apple-signed .pkpass, served at /demo/vouch-demo.pkpass with the correct MIME type — so an
                 iPhone that taps this gets the Add to Wallet sheet, not a download. It carries the example limits and no live mandate,
                 which is why the label says demo and the caption above has always said illustrative.
+
+                The control is Apple's badge (#2010), not a button we drew: the guidelines allow only the provided artwork, and a
+                black pill with a Wallet glyph beside the real badge is two marks for one action. Apple-only is the point of the
+                row, so there is no Google Wallet badge beside it.
               */}
-              <a
-                href="/demo/vouch-demo.pkpass"
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-ink/15 bg-ink px-4 py-3 text-sm font-semibold text-paper transition hover:bg-ink/90"
-              >
-                <Wallet aria-hidden="true" className="h-4 w-4" />
-                Add the demo pass to Apple Wallet
-              </a>
+              <div className="mt-4 flex justify-center">
+                <AddToAppleWallet href="/demo/vouch-demo.pkpass" height={44} />
+              </div>
               <p className="mt-2 text-center text-[11px] text-ink/80">
                 A signed demo pass with the example limits above — no live mandate, nothing to pay.
               </p>
@@ -396,6 +397,8 @@ export default function HomePage() {
               © 2026 {brand.name}. Demo screens say so; no live tenants are shown. Built as a separate app at{" "}
               <span className="font-mono">apps/vouchguard</span>.
             </p>
+            {/* Apple's badge guidelines ask for this credit line wherever legal information is shown (#2010). */}
+            <p className="mt-2 text-xs text-ink/80">{APPLE_TRADEMARK_LINE}</p>
           </div>
         </div>
       </footer>
