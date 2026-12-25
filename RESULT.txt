@@ -1,5 +1,5 @@
 ROW: #1533
-SHA: <filled after commit>
+SHA: 13a19536
 CHANGED: 5 file(s) — apps/console/src/app/board-site/board-site.css (pricing block merged onto main, display on its own row, date in a nowrap span, head baseline-aligned), apps/console/src/app/board-site/liveness/page.tsx (split the display at the read date), apps/console/src/lib/manifest-pricing.ts (pricingDisplayParts), apps/console/tests/manifest-pricing.test.ts (new, 5 tests), RESULT.txt
 TESTS: console vitest 3,217 pass / 1 skip / 0 fail (317 files, TMPDIR in the worktree); apps/console tsc --noEmit exit 0; next build exit 0; node --test scripts/manifest-pricing.test.mjs 15 pass; node scripts/check-manifest-pricing.mjs exit 0; scripts/check-board-site.mjs exit 0; scripts/check-host-state.mjs exit 0
 FAILED: none in row scope; the root `npm test`/`npm run typecheck` fail in packages this lane does not touch (payment-policy required_terms round-trip, pass networkLine, preflight, x402-guarded-client ceilingAtomic) — identical on origin/main
