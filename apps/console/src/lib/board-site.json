@@ -147,7 +147,7 @@
       "description": "Each probed route's OpenAPI x-payment-info price beside its 402 challenge price, with disagreements flagged and raw-unit amounts converted by their asset's decimals. The challenge is the authority.",
       "priority": "0.7",
       "changeFrequency": "weekly",
-      "navLabel": "Prices"
+      "navLabel": null
     },
     {
       "path": "/about",
