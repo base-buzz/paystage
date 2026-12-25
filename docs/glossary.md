@@ -103,3 +103,38 @@ HTTP; the npm package speaks stdio.
 produced it. Our builder code is `bc_f7k4qn7g`.
 
 **Bazaar** — an index of paid x402 endpoints. Being listed there is discovery, not endorsement.
+
+## Demand units
+
+**registered account** — a free sign-up on a platform. **It is not a buyer** and not evidence of paid demand. vAPI's
+2026-12-14 post claims **200,000 registered accounts**; that is a registration count, not a customer count.
+
+**paid call** — a **settled x402 USDC** payment to a listed API (the response carries `PAYMENT-RESPONSE` and the
+client writes a receipt; search and inspect are free and need no wallet). **A paid call is not by itself demand**: a
+count can be produced by quests or by one wallet repeating a cheap API. A paid-call figure carries its concentration —
+**unique paying wallets**, **top-payer share**, **median payer spend** and **top-listing share** — and its paid
+volume. The vAPI example: the vAPI-routed subset was **218,556 transactions / $467.77 over 30
+days ($0.00214 per call)**; in 7 days it was **4.7% of Call transactions but 0.18% of volume**. One listing —
+**LI.FI** at $0.001 — was **29,517 of 69,926 vAPI-routed 7-day calls (42.2%)** and 10.0% of the routed volume; a
+sample of 5,000 LI.FI settlement rows had **112 payers, top-10 79.8% of the calls, top payer 16.2%, median payer spend $0.002**
+(the public routed unique-payer count is not published; 318 LI.FI 7-day buyers is a lower bound).
+
+**inference token** — a unit of Router model inference billed to **Compute** (a daily USD limit from active vAPI
+stake, treasury-funded and free to the user) or to a prepaid Router balance. **It is not a paid Call.** vAPI's **1B
+inference tokens** and 178K inference requests are Router usage, not x402 paid demand.
+
+**seller milestone** — a claim that a seller has reached a demand number. The milestone post must name its **unit**
+(registered account vs paid call vs inference token), its **paid volume** and its **distinct paying buyers**. A
+seller-milestone post that cites an account or token count without its unit, paid volume and distinct paying buyers is
+a campaign metric, not demand.
+
+### The vAPI campaign as the worked example
+
+vAPI's 2026-12-14 post claims **200,000 registered accounts**, **1B inference tokens** and **+188K paid API calls**
+in two weeks. All three are **platform/campaign usage**, not buyer demand. The Earn campaign has a **1M vAPI reward
+pool**, separate from the launch allocation (25% unlock, the rest linearly over six months), and no points-to-token
+rate, distribution formula or date is published. It pays points for paid-call **count** — monthly quests at 100, 500
+or 2,000 eligible paid Calls and badges at 10 and 50 — and **repeated paid Calls to the same API count, also when
+sent from a script**; calls to an API you listed yourself do not count. The public Call data **cannot separate the
+188K from Earn quest participation**. The 1M vAPI pool and the repeated-script-call rule are campaign mechanics, not
+a buyer measure.

@@ -309,6 +309,79 @@ export default async function MethodPage() {
         </div>
       </section>
 
+      {/* demand-units:start */}
+      <section className="bs-section" aria-labelledby="demand-units" data-demand-units>
+        <h2 id="demand-units">Demand units: account, call, token</h2>
+        <p className="bs-prose">
+          A demand figure is only as good as its unit. These are three different things and they must not be added
+          together or read as one buyer count.
+        </p>
+        <dl className="bs-kv">
+          <div>
+            <dt>Registered account</dt>
+            <dd>
+              A free sign-up on a platform. <strong>It is not a buyer</strong> and not evidence of paid demand.
+              vAPI&apos;s 2026-12-14 post claims <strong>200,000 registered accounts</strong>; that is a registration
+              count, not a customer count.
+            </dd>
+          </div>
+          <div>
+            <dt>Paid call</dt>
+            <dd>
+              A settled x402 <strong>USDC</strong> payment to a listed API — the response carries{" "}
+              <code>PAYMENT-RESPONSE</code> and the client writes a receipt; search and inspect are free.{" "}
+              <strong>A paid call is not by itself demand</strong>: a count can be produced by quests or by one wallet
+              repeating a cheap API. A paid-call figure carries its concentration —{" "}
+              <strong>unique paying wallets</strong>, <strong>top-payer share</strong>,{" "}
+              <strong>median payer spend</strong> and <strong>top-listing share</strong> — and its paid volume.
+            </dd>
+          </div>
+          <div>
+            <dt>Inference token</dt>
+            <dd>
+              A unit of Router model inference billed to <strong>Compute</strong> (a daily USD limit from active vAPI
+              stake, treasury-funded and free to the user) or to a prepaid Router balance.{" "}
+              <strong>It is not a paid Call.</strong> vAPI&apos;s <strong>1B inference tokens</strong> and 178K
+              inference requests are Router usage, not x402 paid demand.
+            </dd>
+          </div>
+        </dl>
+
+        <div className="bs-callout">
+          <p>
+            <strong>The vAPI campaign as the worked example.</strong> The 2026-12-14 post claims{" "}
+            <strong>200,000 registered accounts</strong>, <strong>1B inference tokens</strong> and{" "}
+            <strong>+188K paid API calls</strong> in two weeks. All three are{" "}
+            <strong>platform/campaign usage</strong>, not buyer demand.
+          </p>
+          <p>
+            The Earn campaign has a <strong>1M vAPI reward pool</strong>, separate from the launch allocation (25%
+            unlock, the rest linearly over six months), and no points-to-token rate, distribution formula or date is
+            published. It pays points for paid-call <strong>count</strong> — monthly quests at 100, 500 or 2,000
+            eligible paid Calls and badges at 10 and 50 — and{" "}
+            <strong>repeated paid Calls to the same API count, also when sent from a script</strong>; calls to an API
+            you listed yourself do not count.
+          </p>
+          <p>
+            The public Call stats (2026-12-16) put the vAPI-routed subset at{" "}
+            <strong>218,556 transactions / $467.77 over 30 days ($0.00214 per call)</strong>; in 7 days that is{" "}
+            <strong>4.7% of Call transactions but 0.18% of volume</strong>. One listing — <strong>LI.FI</strong> at
+            $0.001 — is <strong>29,517 of 69,926 vAPI-routed 7-day calls (42.2%)</strong> and 10.0% of the routed
+            volume. A sample of 5,000 LI.FI settlement rows has <strong>112 payers</strong>,{" "}
+            <strong>top-10 79.8% of the calls</strong>, <strong>top payer 16.2%</strong> and{" "}
+            <strong>median payer spend $0.002</strong>; the public routed unique-payer count is not published (318
+            LI.FI 7-day buyers is a lower bound).{" "}
+            <strong>The public Call data cannot separate the 188K from Earn quest participation.</strong>
+          </p>
+          <p>
+            <strong>A seller-milestone post must name its unit, paid volume and distinct paying buyers.</strong> A
+            registered-account or inference-token count is not a demand figure, and the 1M vAPI pool plus the
+            repeated-script-call rule are campaign mechanics, not a buyer measure.
+          </p>
+        </div>
+      </section>
+      {/* demand-units:end */}
+
       <section className="bs-section" aria-labelledby="vocabulary">
         <h2 id="vocabulary">The three status words</h2>
         <dl className="board-vocab">
