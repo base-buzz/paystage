@@ -274,8 +274,9 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         transfers rewards the cheapest price tier — the three cheapest hosts price at exactly <strong>$0.001 a call</strong>{" "}
         — so the top of this table can be a metered utility rather than a large business. <strong>$0.001</strong> is a
         metered utility, <strong>$0.02</strong> a normal API, <strong>$1.15</strong> a product; the column says which kind
-        of business a row looks like, not how big it is. A row with no transfers has no value per transfer and says{" "}
-        <strong>unknown</strong> rather than <strong>$0.00</strong>.
+        of business a row looks like, not how big it is. APIs and hosts are different units — a host's price is what one
+        caller pays per request, and a host count is how many sellers we probed; they are not the same measure. A row with
+        no transfers has no value per transfer and says <strong>unknown</strong> rather than <strong>$0.00</strong>.
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
