@@ -1,5 +1,5 @@
 ROW: #1535
-SHA: 3383fba6ba46c085574f414d540ad6b14119ae62
+SHA: ac240a8e (the work commit; this RESULT commit follows it)
 CHANGED: 6 file(s) — apps/console/src/lib/host-paid-free.ts, apps/console/src/lib/host-paid-free.generated.json, apps/console/src/components/board-site/PaidFreePanel.tsx, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/board-site/board-site.css, apps/console/tests/paid-free.test.ts
 TESTS: 3220 pass, 0 fail (TMPDIR=artefacts/tmp npx vitest run apps/console; root: TMPDIR=artefacts/tmp npm test; npm run typecheck)
 FAILED: none
