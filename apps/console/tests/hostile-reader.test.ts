@@ -1882,6 +1882,8 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/foundation-members.json",
     derivation: "FOUNDATION_COUNTS.discoveryFiles",
     derive: () => FOUNDATION_COUNTS.discoveryFiles,
+  },
+  {
     id: "host-coverage.union-hosts",
     surface: "402board coverage line — union host count",
     module: "host-coverage.ts",
