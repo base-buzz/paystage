@@ -120,6 +120,17 @@ than 404, because a scanner needs an answer and "unknown" is one. The response i
 source configured, every serial answers \`unknown\`; the route reports that rather than inventing an
 active mandate.
 
+\`POST /v1/mandate/request\` turns a described purchase into a one-tap standing approval: the body carries
+\`counterparty\` (a host, URL or 0x payee), \`amount\` (whole-USDC decimal string) and \`purpose\` (one sentence), with
+optional \`cap\` (default 100 × amount), \`period_seconds\` (default 86400) and \`payee\`. The response is a pending request
+with an \`approval_url\` and the seller board row — \`verified_payee\` from the shipped registry and \`deny_list\` state from
+the shipped drainer, sink and sanctions lists — so the person's decision is informed. \`GET /v1/mandate/request/:id\`
+reads the same card and status; \`POST /v1/mandate/request/:id/approve\` signs the mandate with that cap and period and
+one allowed payee; \`POST /v1/mandate/request/:id/revoke\` signs a revocation and flips it to revoked immediately. Once
+approved, \`POST /v1/mandate/:serial/spend\` settles an identical purchase with no prompt against the rolling spend
+ledger: a revoked mandate refuses at once, and the purchase that would push the window over the cap is refused with its
+rule and not recorded. The route issues permissions, never a balance.
+
 \`POST /v1/passes/register\` and \`DELETE /v1/passes/register\` are Apple Wallet's pass web service.
 A device posts \`{ deviceLibraryIdentifier, passTypeIdentifier, serialNumber, pushToken }\` to register, and the
 same identity as query parameters to unregister. Registration answers 201 for a new row and 200 for a

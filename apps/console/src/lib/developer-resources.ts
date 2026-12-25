@@ -423,6 +423,72 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
   -d '{"v":1,"serial":"<serial>","revoked_at":"2026-12-14T00:00:00Z","kid":"<kid>","signature":"<signature>"}'`,
   }),
   api({
+    id: "mandate-request",
+    method: "POST",
+    path: "/v1/mandate/request",
+    title: "Request a standing approval",
+    description:
+      "Turn a described purchase into a one-tap standing approval: the body names the counterparty, the amount and the purpose; the answer is a pending request with an approval URL and the seller's board row (verified payee, deny-list state) so the person's decision is informed. The approval signs the mandate; the request never moves money.",
+    price: "Free",
+    freeAllowance: "Free and unauthenticated",
+    category: "mandate",
+    curl: `curl -s -X POST ${API}/v1/mandate/request \\
+  -H 'content-type: application/json' \\
+  -d '{"counterparty":"0x0000000000000000000000000000000000000001","amount_usdc":"2.00","purpose":"2c of data"}'`,
+  }),
+  api({
+    id: "mandate-request-read",
+    method: "GET",
+    path: "/v1/mandate/request/:id",
+    title: "Read a standing-approval card",
+    description:
+      "The approval card and its status. The seller row is re-read from the shipped lists on every read, so the verified-payee and deny-list state shown is the current one, not the state captured at request time.",
+    price: "Free",
+    freeAllowance: "Free and unauthenticated",
+    category: "mandate",
+    curl: `curl -s ${API}/v1/mandate/request/<id>`,
+  }),
+  api({
+    id: "mandate-request-approve",
+    method: "POST",
+    path: "/v1/mandate/request/:id/approve",
+    title: "Approve a standing approval in one tap",
+    description:
+      "Signs the mandate with the request's stored cap and period and one allowed payee. Idempotent: a repeat approve returns the same mandate rather than a second one.",
+    price: "Free",
+    freeAllowance: "Free and unauthenticated — the approval link is the capability",
+    category: "mandate",
+    curl: `curl -s -X POST ${API}/v1/mandate/request/<id>/approve \\
+  -H 'content-type: application/json' \\
+  -d '{"approve":true}'`,
+  }),
+  api({
+    id: "mandate-request-revoke",
+    method: "POST",
+    path: "/v1/mandate/request/:id/revoke",
+    title: "Revoke a standing approval",
+    description:
+      "Signs a revocation and flips the request immediately: the next spend is refused with the revoked rule, the public read is do_not_trust and the card says the mandate can no longer pay. Idempotent.",
+    price: "Free",
+    freeAllowance: "Free and unauthenticated — the approval link is the capability",
+    category: "mandate",
+    curl: `curl -s -X POST ${API}/v1/mandate/request/<id>/revoke`,
+  }),
+  api({
+    id: "mandate-spend",
+    method: "POST",
+    path: "/v1/mandate/:serial/spend",
+    title: "Settle a purchase against a standing approval",
+    description:
+      "Settles an identical purchase and records the spend against the rolling window, with no prompt. Revoked is checked first, then the policy: a spend past the cap answers 403 with the rule and the reason, and nothing is recorded.",
+    price: "Free",
+    freeAllowance: "Free and unauthenticated — the mandate is the authority",
+    category: "mandate",
+    curl: `curl -s -X POST ${API}/v1/mandate/<serial>/spend \\
+  -H 'content-type: application/json' \\
+  -d '{"counterparty":"0x0000000000000000000000000000000000000001","amount_usdc":"0.02","purpose":"2c of data"}'`,
+  }),
+  api({
     id: "pass-create",
     method: "POST",
     path: "/v1/passes",
