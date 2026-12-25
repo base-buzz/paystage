@@ -70,7 +70,7 @@ export interface PayerTypesSnapshot {
   chain: string;
   rpc?: string;
   source?: string;
-  payers: PayerTypeRecord[];
+  payerRecords: PayerTypeRecord[];
 }
 
 export const PAYER_TYPES = generated as unknown as PayerTypesSnapshot;
@@ -110,7 +110,7 @@ export function payerTypeSnapshot(useFixtures = false): PayerTypesSnapshot {
 
 export function findPayer(address: string, useFixtures = false): PayerTypeRecord | null {
   const clean = address.toLowerCase();
-  return payerTypeSnapshot(useFixtures).payers.find((payer) => payer.address.toLowerCase() === clean) ?? null;
+  return payerTypeSnapshot(useFixtures).payerRecords.find((payer) => payer.address.toLowerCase() === clean) ?? null;
 }
 
 export function shortAddress(address: string): string {
