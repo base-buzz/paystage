@@ -17,7 +17,7 @@ import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationP
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
 import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
-import { ACCESS_BARRIERS, ACCESS_BARRIER_NOTE, ACCESS_BARRIER_READ_AT } from "@/lib/access-barriers";
+import { ACCESS_BARRIERS, ACCESS_BARRIER_NOTE, ACCESS_BARRIER_READ_AT } from "@/lib/access-barriers-r361";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
