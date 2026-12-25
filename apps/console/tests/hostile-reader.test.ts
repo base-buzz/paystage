@@ -68,6 +68,7 @@ import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
 import { OPERATOR_LABELS } from "@/lib/operator-labels";
+import { OPERATOR_PAYEE_VIEW, halowerkRow } from "@/lib/operator-payee-view";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
 import { BOARD_CATEGORIES, STOCK_EQUITY_RWA } from "@/lib/board-categories";
@@ -2194,6 +2195,54 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/board-categories.generated.json",
     derivation: "sum of STOCK_EQUITY_RWA.hosts[].payers7d",
     derive: () => STOCK_EQUITY_RWA.hosts.reduce((sum, row) => sum + row.payers7d, 0),
+  },
+  {
+    id: "operator-payee-view.shared-payees",
+    surface: "402board operator view — payees shared across census host rows",
+    module: "operator-payee-view.ts",
+    value: 428,
+    population: "payees carried by more than one of the 5,711 host rows in the 2026-12-15 census payee sets (CDP and Circle)",
+    captureDate: "2026-12-15",
+    exclusions: "single-host payees and the 1,809 census host rows with no payee set are not in this view",
+    artefact: "apps/console/src/lib/operator-payee-view.generated.json",
+    derivation: "rows.length",
+    derive: () => OPERATOR_PAYEE_VIEW.rows.length,
+  },
+  {
+    id: "operator-payee-view.shared-host-rows",
+    surface: "402board operator view — host rows under shared payees",
+    module: "operator-payee-view.ts",
+    value: 2975,
+    population: "host-row references across the 428 shared payees in the 2026-12-15 census payee sets",
+    captureDate: "2026-12-15",
+    exclusions: "a host naming several shared payees appears once per payee; hosts with no payee set are excluded",
+    artefact: "apps/console/src/lib/operator-payee-view.generated.json",
+    derivation: "summary.shared_host_rows",
+    derive: () => OPERATOR_PAYEE_VIEW.summary.shared_host_rows,
+  },
+  {
+    id: "operator-payee-view.halowerk-hosts",
+    surface: "402board operator view — HALOWERK shared-payee host rows",
+    module: "operator-payee-view.ts",
+    value: 126,
+    population: "census host rows carrying the HALOWERK payee 0x2880…4e5e in the 2026-12-15 census payee set (124 halowerk.com + 2 netzhandwerker.de)",
+    captureDate: "2026-12-15",
+    exclusions: "a shared settlement wallet is not proof of one company; the row is one payee, 126 hosts, not 126 sellers",
+    artefact: "apps/console/src/lib/operator-payee-view.generated.json",
+    derivation: "halowerkRow(OPERATOR_PAYEE_VIEW).host_count",
+    derive: () => halowerkRow().host_count,
+  },
+  {
+    id: "operator-payee-view.halowerk-resources",
+    surface: "402board operator view — HALOWERK CDP resources",
+    module: "operator-payee-view.ts",
+    value: 17732,
+    population: "advertised CDP discovery resources carrying the HALOWERK payee in the 2026-12-15 R400/R411 CDP read (51,159 resources)",
+    captureDate: "2026-12-15",
+    exclusions: "the committed 09:37 discovery snapshot (51,140 deduped) lists 17,729 instead; resources are advertised URLs, not sellers",
+    artefact: "apps/console/src/lib/operator-payee-view.generated.json",
+    derivation: "halowerkRow(OPERATOR_PAYEE_VIEW).resources_cdp",
+    derive: () => halowerkRow().resources_cdp,
   },
 ];
 

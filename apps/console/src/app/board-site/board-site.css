@@ -6565,6 +6565,7 @@ a.bs-member-host:hover {
   }
 }
 
+<<<<<<< HEAD
 /* ---------- coverage line (#1299) ---------- */
 
 .board-coverage-line {
@@ -6892,3 +6893,5 @@ a.bs-member-host:hover {
     font-size: 15px;
   }
 }
+=======
+>>>>>>> 7d01fdc1c (feat(402board): operator/payee view — one row per shared payee, income counted once (#1318))
