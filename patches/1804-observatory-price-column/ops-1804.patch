@@ -1,8 +1,11 @@
-From 0ecbff688dcee8201ef6212d3d8af540d88500ec Mon Sep 17 00:00:00 2001
+From ccc992e97129ba34eb1a5aa210f3ec5fe6fcebf2 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Tue, 22 Dec 2026 09:07:40 +0000
 Subject: [PATCH] fix(#1804): parse the price column, and never normalise an
  unsourced asset
+
+Rebased onto ops main 30aeab062; resolves the sweep-probe import conflict with
+challenge-archive (#1200) by keeping both imports.
 
 - bin/lib/observatory-page.mjs: parse the Paid endpoints table cells; the price is
   the price column (the figure before the networks cell), with the matched span
@@ -12,13 +15,19 @@ Subject: [PATCH] fix(#1804): parse the price column, and never normalise an
   with no source is un-normalised, never divided at a guess. World Chain USDC is 6
   (eth_call 0x313ce567 on 480.rpc.thirdweb.com).
 - page-vs-accept re-derived at sourced decimals: both 4430, differ 426, network-
-  varying 56 (was 246 with guessed units). The api.exa.ai 10x pair is gone.
+  varying 56 (was 246 with guessed units). The api.exa.ai 10x pair is gone, and a
+  test asserts no World Chain host shows an exact 10x pair and that an unsourced
+  asset returns null rather than a guessed unit.
+- The done-when's 117 network-varying does not reproduce. R671 wrote 246->117, but
+  fixing World Chain USDC alone drops 246 to 125 (not 117; 117 was 246-129), and
+  fully sourced decimals with no guessed fallback reads 56. The record publishes
+  the measured 56 and keeps R647's 246 as history.
 
 Tests: node --test test/observatory-page.test.mjs test/page-vs-accept.test.mjs
-       -> 13 pass, 0 fail
+       -> 15 pass, 0 fail
        node bin/check-page-vs-accept.mjs -> ok
 ---
- bin/check-page-vs-accept.mjs                  |    30 +-
+ bin/check-page-vs-accept.mjs                  |    41 +-
  bin/lib/asset-decimals.mjs                    |   106 +
  bin/lib/observatory-page.mjs                  |   167 +
  bin/lib/page-vs-accept.mjs                    |   141 +-
@@ -29,18 +38,40 @@ Tests: node --test test/observatory-page.test.mjs test/page-vs-accept.test.mjs
  .../observatory-page/description-dollar.html  |     9 +
  test/fixtures/page-vs-accept/cases.json       |    95 +-
  test/observatory-page.test.mjs                |    91 +
- test/page-vs-accept.test.mjs                  |    59 +-
- 12 files changed, 12451 insertions(+), 72573 deletions(-)
+ test/page-vs-accept.test.mjs                  |    92 +-
+ 12 files changed, 12490 insertions(+), 72578 deletions(-)
  create mode 100644 bin/lib/asset-decimals.mjs
  create mode 100644 bin/lib/observatory-page.mjs
  create mode 100644 test/fixtures/observatory-page/description-dollar.html
  create mode 100644 test/observatory-page.test.mjs
 
 diff --git a/bin/check-page-vs-accept.mjs b/bin/check-page-vs-accept.mjs
-index 5ab9b211..a3140f45 100755
+index 5ab9b211..fdcf105a 100755
 --- a/bin/check-page-vs-accept.mjs
 +++ b/bin/check-page-vs-accept.mjs
-@@ -37,6 +37,7 @@ import {
+@@ -9,15 +9,16 @@
+  *
+  * What it answers:
+  *   1. Does docs/state/page-vs-accept-2026-12-19.json re-derive from the 2026-12-19 census sweep
+- *      (4,432 both; 4,005 match; 427 differ: 85 page higher, 263 page lower / 106 pagePrice 0,
+- *      79 mixed; 246 network-varying), matching R647?
++ *      at sourced decimals (#1804): 4,430 both; 4,004 match; 426 differ: 86 page higher, 338 page
++ *      lower / 106 pagePrice 0, 2 mixed; 56 network-varying (R647's guessed-unit record, 246, is
++ *      kept as history beside it)?
+  *   2. Does every differing host carry the 402 accept amount (network/asset) beside the advertised
+  *      pagePrice, with pagePrice labelled advertised/cheapest and not a quote, and whichIsQuote
+  *      saying the accept is the quote?
+  *   3. Does the fixture where pagePrice != accept label which is the quote?
+- *   4. Do the 85 page-higher outliers (polynews.news, x402.monis.dpdns.org) and 106 page-zero hosts
+- *      (mpp.hyreagent.fun) appear, and do the 246 network-varying hosts show per-network prices
+- *      (api.exa.ai, x402.telnyx.com, api.sitecheck-api.workers.dev)?
++ *   4. Do the 86 page-higher outliers (polynews.news, x402.monis.dpdns.org) and 106 page-zero hosts
++ *      (mpp.hyreagent.fun) appear, and do the 56 network-varying hosts show per-network prices
++ *      (x402.telnyx.com, next.moonbeam.network, coord.taifoon.dev), with the World Chain 10x pair gone?
+  *   5. Does patches/1705-page-vs-accept.patch mirror the artifact byte-for-byte, render the section on
+  *      /sellers with per-row quote lines, and label the observatory price table advertised/cheapest —
+  *      and does the preview contain the same counts and rows?
+@@ -37,6 +38,7 @@ import {
    PAGE_VS_ACCEPT_R647_FILE,
    PAGE_VS_ACCEPT_SOURCE_FILE,
    derivePageVsAccept,
@@ -48,7 +79,7 @@ index 5ab9b211..a3140f45 100755
    fixtureCaseProblems,
    pageVsAcceptCopyProblems,
    pageVsAcceptProblems,
-@@ -114,7 +115,7 @@ check(artifact.measuredOn === PAGE_VS_ACCEPT_DATE, `measuredOn is ${artifact.mea
+@@ -114,7 +116,7 @@ check(artifact.measuredOn === PAGE_VS_ACCEPT_DATE, `measuredOn is ${artifact.mea
  check(/advertised\/cheapest/i.test(artifact.labels?.advertised ?? ""), "artifact labels.advertised is not advertised/cheapest");
  check(/not a quote/i.test(artifact.labels?.advertised ?? ""), "artifact labels.advertised does not say not a quote");
  for (const problem of pageVsAcceptCopyProblems(artifact.labels?.statement ?? "")) problems.push(problem);
@@ -57,7 +88,7 @@ index 5ab9b211..a3140f45 100755
  
  // 3 · fixture where pagePrice != accept labels which is the quote.
  check(fixture.schema === "page-vs-accept-fixture/v1", "fixture schema is wrong");
-@@ -138,14 +139,23 @@ const hostsOf = (list) => new Set((list ?? []).map((row) => row.host));
+@@ -138,14 +140,23 @@ const hostsOf = (list) => new Set((list ?? []).map((row) => row.host));
  check(hostsOf(artifact.pageHigherOutliers).has("polynews.news"), "polynews.news missing from page-higher outliers");
  check(hostsOf(artifact.pageHigherOutliers).has("x402.monis.dpdns.org"), "x402.monis.dpdns.org missing from page-higher outliers");
  check(hostsOf(artifact.pageZeroHosts).has("mpp.hyreagent.fun"), "mpp.hyreagent.fun missing from page-zero hosts");
@@ -85,7 +116,7 @@ index 5ab9b211..a3140f45 100755
  
  // 5 · patch + preview mirror the artifact and render the field.
  if (!existsSync(PATCH)) fail(2, `patch missing: ${PATCH}`);
-@@ -193,19 +203,19 @@ check(sellers.includes("<PageVsAcceptSample />"), "sellers page does not render
+@@ -193,19 +204,19 @@ check(sellers.includes("<PageVsAcceptSample />"), "sellers page does not render
  check(sellers.includes("pageVsAcceptFor(seller.host)") && sellers.includes("data-seller-price-quote"), "sellers rows do not carry the per-host quote field");
  check(/advertised\/cheapest/.test(priced) && /not a quote/.test(priced), "PricedHostsTable does not label the observatory price advertised/cheapest, not a quote");
  check(/427|5,?432|4432/.test(testFile) || testFile.includes("toMatchObject"), "console test does not assert the price-field counts");
@@ -396,7 +427,7 @@ index 00000000..4bc63173
 +  return { found: true, rows };
 +}
 diff --git a/bin/lib/page-vs-accept.mjs b/bin/lib/page-vs-accept.mjs
-index abd91a22..82409fd8 100644
+index abd91a22..ae18b8c0 100644
 --- a/bin/lib/page-vs-accept.mjs
 +++ b/bin/lib/page-vs-accept.mjs
 @@ -15,6 +15,7 @@
@@ -479,9 +510,9 @@ index abd91a22..82409fd8 100644
 + * The counts at sourced decimals (#1804), re-derived from the 2026-12-19 sweep on 2026-12-22.
 + * They are not R647's 246/79/263 any more: R647's figures normalised unsourced assets at a guessed
 + * unit (unknown 0x assets at 6, everything else at 0), and the World Chain USDC unit was 7 where the
-+ * contract says 6. `networkVarying` here is the number of hosts whose accepts ARE normalised and
-+ * still differ; 38 hosts carry at least one unsourced asset and are excluded from it by
-+ * `unNormalised`, never converted to make them fit.
++ * contract says 6. `networkVarying` here is the number of hosts whose normalised accepts still
++ * differ; accepts whose asset is unsourced keep `usd: null` and `decimals: null` and are named in
++ * each field's `unNormalised` list, never converted to make them fit.
 + */
  export const EXPECTED_COUNTS = Object.freeze({
 -  both: 4432,
@@ -608,18 +639,18 @@ index abd91a22..82409fd8 100644
    if (record.matchingHosts?.length !== EXPECTED_COUNTS.match) push(`matchingHosts has ${record.matchingHosts?.length}, expected ${EXPECTED_COUNTS.match}`);
    return problems;
 diff --git a/bin/lib/sweep-probe.mjs b/bin/lib/sweep-probe.mjs
-index fcd66e03..a05d1114 100644
+index 11bf0046..599b0a4e 100644
 --- a/bin/lib/sweep-probe.mjs
 +++ b/bin/lib/sweep-probe.mjs
-@@ -16,6 +16,7 @@ import { probeRootFallback } from './root-fallback.mjs';
- import { attachProbeState, hasPaymentRequiredHeader } from './probe-state.mjs';
+@@ -17,6 +17,7 @@ import { attachProbeState, hasPaymentRequiredHeader } from './probe-state.mjs';
  import { recoverDeadPath, shouldRecoverDeadPath } from './dead-path.mjs';
  import { recheckInvalidPath, shouldRecheckInvalidPath } from './path-retry.mjs';
+ import { createChallengeArchive, readCappedBody } from './challenge-archive.mjs';
 +import { parseObservatoryEndpointPage } from './observatory-page.mjs';
  
  const UA = 'PayStage-Research/1.0 (+https://paystage.dev; ops sweep)';
  
-@@ -167,9 +168,14 @@ const probe = async (r) => {
+@@ -164,9 +165,14 @@ const probe = async (r) => {
    }
    const html = await page.response.text();
    if (!html) return attachProbeState({ host: r.host, checkedAt, alive: false, why: 'page-unreachable' });
@@ -637,7 +668,7 @@ index fcd66e03..a05d1114 100644
      // #1781 / R719: the page listed no path, so read the host's own published surfaces instead
      // of giving up: `/.well-known/x402`, the root JSON's `paid` array, then `/openapi.json`.
      // A listed path is only a recovery when it answers 402; otherwise the row stays no-path
-@@ -183,7 +189,9 @@ const probe = async (r) => {
+@@ -180,7 +186,9 @@ const probe = async (r) => {
      );
      return attachProbeState(fallback);
    }
@@ -648,7 +679,7 @@ index fcd66e03..a05d1114 100644
    // the payout address is the seller identity, and it is only in the challenge header — fetch it, do not infer it (R144)
    const primaryMethod = normaliseMethod(advertisedMethod) ?? String(advertisedMethod).toUpperCase();
    const primary = await probeMethod(path, primaryMethod);
-@@ -195,7 +203,19 @@ const probe = async (r) => {
+@@ -192,7 +200,19 @@ const probe = async (r) => {
      ? await probeMethod(path, alternateMethod)
      : null;
    const resolved = resolveMethodProbe({
@@ -111732,10 +111763,10 @@ index 00000000..1b89da70
 +  assert.equal(rows[1].price, null, "a row with no figure is null, never 0");
 +});
 diff --git a/test/page-vs-accept.test.mjs b/test/page-vs-accept.test.mjs
-index 064514f2..803cfb25 100644
+index 064514f2..374d20be 100644
 --- a/test/page-vs-accept.test.mjs
 +++ b/test/page-vs-accept.test.mjs
-@@ -10,6 +10,7 @@ import {
+@@ -10,11 +10,13 @@ import {
    PAGE_VS_ACCEPT_SOURCE_FILE,
    classifyPriceRow,
    derivePageVsAccept,
@@ -111743,7 +111774,13 @@ index 064514f2..803cfb25 100644
    fixtureCaseProblems,
    pageVsAcceptCopyProblems,
    pageVsAcceptProblems,
-@@ -22,18 +23,21 @@ const artifact = readJson(PAGE_VS_ACCEPT_ARTIFACT_FILE);
+   whichIsQuote,
+ } from "../bin/lib/page-vs-accept.mjs";
++import { ASSET_DECIMALS, normaliseSourced, sourcedDecimals } from "../bin/lib/asset-decimals.mjs";
+ 
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+ const readJson = (path) => JSON.parse(readFileSync(join(ROOT, path), "utf8"));
+@@ -22,18 +24,21 @@ const artifact = readJson(PAGE_VS_ACCEPT_ARTIFACT_FILE);
  const sweep = readJson(PAGE_VS_ACCEPT_SOURCE_FILE);
  const r647 = readJson(PAGE_VS_ACCEPT_R647_FILE);
  const fixture = readJson("test/fixtures/page-vs-accept/cases.json");
@@ -111773,7 +111810,7 @@ index 064514f2..803cfb25 100644
    assert.equal(r647.counts.both, 4432);
    assert.equal(r647.counts.differ, 427);
    assert.equal(r647.counts.acceptPriceDiffersByNetwork, 246);
-@@ -68,9 +72,9 @@ test("a fixture where pagePrice differs from the accept labels which figure is t
+@@ -68,9 +73,9 @@ test("a fixture where pagePrice differs from the accept labels which figure is t
    assert.match(labelled.advertisedLabel, /not a quote/);
  });
  
@@ -111786,7 +111823,7 @@ index 064514f2..803cfb25 100644
    assert.equal(artifact.pageZeroHosts.length, 106);
    assert.ok(artifact.pageHigherOutliers.every((row) => row.outlier === true && row.advertisedUsd > row.acceptMaxUsd));
    assert.ok(artifact.pageZeroHosts.every((row) => row.advertisedUsd === 0 && row.acceptMinUsd > 0));
-@@ -92,19 +96,28 @@ test("the 427 differing hosts carry the accept beside the advertised pagePrice,
+@@ -92,19 +97,60 @@ test("the 427 differing hosts carry the accept beside the advertised pagePrice,
    }
  });
  
@@ -111797,6 +111834,38 @@ index 064514f2..803cfb25 100644
 -  assert.equal(exa.networkVarying, true);
 -  assert.ok(exa.quote.byNetwork.some((net) => net.network === "eip155:8453" && net.pricesUsd.includes(0.001)));
 -  assert.ok(exa.quote.byNetwork.some((net) => net.network === "eip155:480" && net.pricesUsd.includes(0.0001)));
++test("every asset in the decimals table carries a source, and an unsourced asset is un-normalised, never guessed", () => {
++  for (const [asset, entry] of Object.entries(ASSET_DECIMALS)) {
++    assert.ok(Number.isInteger(entry.decimals) && entry.decimals >= 0, `${asset}: no integer decimals`);
++    assert.ok(["eth_decimals", "registry", "file"].includes(entry.source), `${asset}: no source kind`);
++    assert.ok(typeof entry.url === "string" && entry.url.length > 0, `${asset}: no URL`);
++    assert.match(entry.readAt, /^\d{4}-\d{2}-\d{2}$/, `${asset}: no read date`);
++  }
++  /** An asset absent from the table has no source and must return null, not a guessed 0 or 6. */
++  const unsourced = "0x3600000000000000000000000000000000000000";
++  assert.equal(sourcedDecimals(unsourced), null);
++  assert.equal(normaliseAccept({ network: "eip155:5042", asset: unsourced, amount: "185" }), null);
++  assert.equal(normaliseSourced("185", unsourced), null);
++  const field = classifyPriceRow({
++    host: "unsourced.example",
++    method: "GET",
++    path: "unsourced.example/x",
++    pagePrice: 0.00185,
++    accepts: [
++      { network: "eip155:8453", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", amount: "1850" },
++      { network: "eip155:5042", asset: unsourced, amount: "185" },
++    ],
++  });
++  assert.deepEqual(field.unNormalised, [unsourced]);
++  const kept = field.quote.accepts.find((accept) => accept.asset === unsourced);
++  assert.equal(kept.usd, null);
++  assert.equal(kept.decimals, null);
++  assert.equal(kept.amount, "185", "the atomic amount is kept beside the null USD");
++  const artifactRow = artifact.differingHosts.find((row) => row.quote.accepts.some((accept) => accept.asset === unsourced));
++  assert.ok(artifactRow, "a differing host with an unsourced accept is in the record");
++  assert.ok(artifactRow.quote.accepts.some((accept) => accept.asset === unsourced && accept.usd === null && accept.decimals === null));
++});
++
 +test("the 56 network-varying hosts show per-network accept prices, and the World Chain 10x pair is gone", () => {
 +  assert.equal(artifact.networkVaryingHosts.length, 56);
    const telnyx = artifact.networkVaryingHosts.find((row) => row.host === "x402.telnyx.com");
@@ -111825,7 +111894,7 @@ index 064514f2..803cfb25 100644
  });
  
  test("the guard refuses a pagePrice called the quote, a missing outlier, a wrong count and a varying host without per-network prices", () => {
-@@ -119,11 +132,11 @@ test("the guard refuses a pagePrice called the quote, a missing outlier, a wrong
+@@ -119,11 +165,11 @@ test("the guard refuses a pagePrice called the quote, a missing outlier, a wrong
    assert.ok(pageVsAcceptProblems(missingOutlier).some((problem) => /pageHigherOutliers has 84|named page-higher outlier polynews/.test(problem)));
  
    const wrongCount = structuredClone(artifact);

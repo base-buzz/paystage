@@ -12,7 +12,7 @@ write `/work/.wt/ops-run`, so the patch is the durable delivery (the same conven
 |---|---|
 | Row | #1804, from the store (`backlog_rows` body), filed by R671, child R732 |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | `origin/main` `549135f6` (the ops tree this lane could read) |
+| Patch base | ops `origin/main` `30aeab062` (rebased 2026-12-25 from `549135f6`; the only drift was the `sweep-probe.mjs` import added by #1200, resolved by keeping both imports) |
 | Patch | `patches/1804-observatory-price-column/ops-1804.patch` (`git format-patch` mbox over one commit) |
 | Built in | a scratch clone under the lane's ignored `artefacts/` directory |
 | Row state | `taken` by the dispatcher session; this lane session is not the claimant, so it cannot tick or release |
@@ -48,7 +48,8 @@ test fails on a missing input rather than a wrong answer.
    URL and date (56 assets read on 2026-12-22, `eth_call 0x313ce567` for ERC-20, the parsed SPL mint for
    Solana), a registry entry, or a file. An asset with none of those is reported in `unNormalised` and
    its USD is `null`; it is never divided at a guess. The old fallback ("unknown 0x asset → 6, anything
-   else → 0") is gone.
+   else → 0") is gone. A test asserts every table entry carries `decimals`, a `source` kind, a URL and
+   a read date, and that an unsourced asset normalises to `null` (never 0 or 6).
 3. **World Chain USDC is 6.** `0x79A02482A880bCE3F13e09Da970dC34db4CD24D1` was in the map at 7; the
    contract answers `0x…06` (`eth_call 0x313ce567` on `480.rpc.thirdweb.com`, re-read 2026-12-22). The
    `api.exa.ai` accept that read 0.0001 now reads 0.001, and a test asserts no World Chain host shows
@@ -68,25 +69,25 @@ test fails on a missing input rather than a wrong answer.
 | network-varying | 246 | 56 |
 
 R647's record is kept as history and its 246 is still asserted where it is cited; the new record is
-the sourced reading. The `networkVarying` figure counts hosts whose accepts are all normalised and
-still differ; a host with any unsourced asset is excluded from it and named in `unNormalised`, never
-converted to fit.
+the sourced reading. The `networkVarying` figure counts hosts whose normalised accepts still differ;
+an accept whose asset is unsourced keeps its atomic amount with `usd: null` and `decimals: null` and is
+named in the field's `unNormalised` list, never converted to fit.
 
 ## Verification
 
-Run in the scratch clone at `origin/main` `549135f6` with the patch's commit applied:
+Run in the scratch clone at ops `origin/main` `30aeab062` with the patch's commit applied:
 
-- `node --test test/observatory-page.test.mjs test/page-vs-accept.test.mjs` → **13 pass, 0 fail**;
+- `node --test test/observatory-page.test.mjs test/page-vs-accept.test.mjs` → **15 pass, 0 fail**;
 - `node bin/check-page-vs-accept.mjs` → **ok** (re-derives the record, the patch mirror and the preview counts);
 - `node --check bin/lib/sweep-probe.mjs` → clean;
 - the rest of the ops suite fails on this clone for pre-existing reasons (missing git-ignored state files, unbuilt local deps); those failures reproduce with the patch stashed.
 
 ## Notes
 
-- The row's done-when says the network-varying count is 117. At fully sourced decimals over the same
-  sweep it is **56** (95 when the 38 hosts holding an unsourced asset are counted at R647's map where
-  it covers them). 117 was R671's figure from correcting only World Chain USDC and keeping the guessed
-  fallback for everything else; it does not reproduce exactly, and the patch publishes the measured
-  number rather than the remembered one.
+- The row's done-when says the network-varying count is 117. That number does not reproduce:
+  R671's 246 → 117 was written as 246 − 129, but 121 of the 129 exact-10× hosts stop varying (129 → 8),
+  so correcting only World Chain USDC on R647's map gives **125**. At fully sourced decimals with no
+  guessed fallback over the same sweep it is **56** (123 if R647's map is still used wherever it covers
+  an unsourced asset). The patch publishes the measured 56 rather than the remembered 117.
 - The patch's own `patches/1705-page-vs-accept.patch` mirror and its preview were regenerated from the
   new record, so the two records cannot disagree.
