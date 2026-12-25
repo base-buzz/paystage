@@ -11,7 +11,6 @@ import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
-import { OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
