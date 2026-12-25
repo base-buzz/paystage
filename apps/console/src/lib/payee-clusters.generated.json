@@ -12,7 +12,7 @@
   "singleHostClusters": 2359,
   "clustersOverHostThreshold": 16
  },
- "income": {
+ "income7dUsd": {
   "totalUsd": 705049.51,
   "topTenUsd": 694859.72,
   "topTenShare": 0.9855

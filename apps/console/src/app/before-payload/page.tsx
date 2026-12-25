@@ -478,9 +478,9 @@ export default function BeforePayloadPage() {
             <p>
               <strong>The hour:</strong> {mapHour.from.replace("T", " ").replace("Z", " UTC")} to{" "}
               {mapHour.to.replace("T", " ").replace("Z", " UTC")} (blocks {count(mapHour.fromBlock)}–{count(mapHour.toBlock)}
-              , {count(mapHour.transfers)} Base USDC transfers). The 826 map found {count(mapHour.mapped826.transfers)}{" "}
+              , {count(mapHour.transfers1h)} Base USDC transfers). The 826 map found {count(mapHour.mapped826.transfers1h)}{" "}
               transfers ({mapHour.mapped826.shareByCountPct.toFixed(4)}%); the extended set of{" "}
-              {count(mapHour.extended2414.payees)} payees found {count(mapHour.extended2414.transfers)} (
+              {count(mapHour.extended2414.payees)} payees found {count(mapHour.extended2414.transfers1h)} (
               {mapHour.extended2414.shareByCountPct.toFixed(4)}%). The 1,588 beyond add{" "}
               {count(mapHour.recovered1588.transfersAdded)} transfers ({mapHour.recovered1588.shareOfExtendedCountPct}% of
               the known count, +{mapHour.recovered1588.shareOfAllTransfersPp} pp of all Base USDC).
@@ -488,7 +488,7 @@ export default function BeforePayloadPage() {
             <p>
               <strong>Not a seller value:</strong> the ${NUMBER.format(Math.round(mapHour.extended2414.usdIncludingZeroAddress))}{" "}
               value is the zero address <code>{mapHour.zeroAddress.address}</code> (
-              {mapHour.zeroAddress.label}): {count(mapHour.zeroAddress.transfers)} transfers,{" "}
+              {mapHour.zeroAddress.label}): {count(mapHour.zeroAddress.transfers1h)} transfers,{" "}
               {usdWhole(mapHour.zeroAddress.usd)} (hosts{" "}
               {mapHour.zeroAddress.hosts.map((host, index) => (
                 <span key={host}>
