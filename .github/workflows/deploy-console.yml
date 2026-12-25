@@ -133,6 +133,18 @@ jobs:
           KEY: ${{ secrets.MANIFEST_KEY }}
         run: printf '%s' "$KEY" | npx wrangler secret put MANIFEST_KEY
 
+      # #1099: the scheduled conversion-producer workflow authenticates to `/api/property-sync` with this bearer
+      # token. Same pattern as MANIFEST_KEY: piped from a repository secret into wrangler's stdin, never echoed, and
+      # a secret-less environment leaves the route answering 503 instead of opening it.
+      - name: Set property-conversion token (scheduled producers)
+        if: env.KEY != ''
+        working-directory: apps/console
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KEY: ${{ secrets.PROPERTY_CONVERSION_TOKEN }}
+        run: printf '%s' "$KEY" | npx wrangler secret put PROPERTY_CONVERSION_TOKEN
+
       - name: Smoke test the live apex
         run: |
           set -euo pipefail
