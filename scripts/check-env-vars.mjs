@@ -92,12 +92,6 @@ const INTERNAL = new Set([
    */
   "DEVELOPER_FIXTURES",
   /**
-   * #1731 intel402 site check override: points `check-intel402-site.mjs` at a different wrangler.toml (the
-   * `--wrangler` flag's env form) so the check can compare a fixture or another deployment's config. Read only by
-   * that script; nothing deployed reads it and a reader cannot supply it to a production process.
-   */
-  "INTEL402_WRANGLER",
-  /**
    * #1293 MCP x402 superset generator/guard overrides: point the builder and its check at the ops artefacts, a
    * fixture directory or a narrower sweep. Read only by `scripts/gen-mcp-x402-superset.mjs` and
    * `scripts/check-mcp-x402-superset.mjs`; nothing deployed reads them and a reader cannot set them.
