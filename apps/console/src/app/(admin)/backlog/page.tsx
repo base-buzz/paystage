@@ -59,8 +59,8 @@ export default async function BacklogPage() {
     return (
       <main className="lp-wide">
         <div className="lp-wide-head">
-          <h1>Backlog</h1>
-          <p>
+          <h1 className="admin-title">Backlog</h1>
+          <p className="admin-lead">
             The backlog could not be read from the database ({read.reason}). This page deliberately does not fall back to a
             committed file: a stale list that looks current is worse than an honest outage.
           </p>
@@ -73,8 +73,8 @@ export default async function BacklogPage() {
   return (
     <main className="lp-wide">
       <div className="lp-wide-head">
-        <h1>Backlog</h1>
-        <p className="lp-lead">
+        <h1 className="admin-title">Backlog</h1>
+        <p className="admin-lead lp-lead">
           {rows.filter((row) => !row.done).length} open, {rows.filter((row) => row.done).length} done — {rows.length} entries, read
           from the queue&apos;s own table at request time.
         </p>

@@ -41,8 +41,8 @@ export default async function ManifestPage() {
   return (
     <main className="lp-wide">
       <div className="lp-wide-head">
-        <h1>Manifest</h1>
-        <p className="lp-lead">
+        <h1 className="admin-title">Manifest</h1>
+        <p className="admin-lead lp-lead">
           The questions a research run can answer, each with the lever it pulls, what would settle it, and the backlog rows it produced.
           Sourced from <code>research_seeds</code> at request time, not from a committed export.
         </p>

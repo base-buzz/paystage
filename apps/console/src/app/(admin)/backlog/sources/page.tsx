@@ -30,8 +30,8 @@ export default function SourcesPage() {
       <p>
         <Link href="/backlog">← Back to the backlog</Link>
       </p>
-      <h1>Business-idea sources</h1>
-      <p>
+      <h1 className="admin-title">Business-idea sources</h1>
+      <p className="admin-lead">
         The asset register behind the per-idea pages: {SOURCES.length} sources. Each row says what the
         source is, where it came from, and the date it was read. A field the record does not establish
         says <em>not recorded</em>; it is not filled in from memory.
