@@ -106,6 +106,14 @@ describe("resolveStepUp — a pre_signed_allowance mandate (#1041)", () => {
     if (!result.ok) expect(result.detail).toMatch(/expired/);
   });
 
+  it("refuses a mandate at the exact expires_at instant (now < expires_at is strict)", async () => {
+    const { mandate, keys } = await signed();
+    const result = await resolveStepUp(stepUp, packet, [credential(mandate, keys)], Date.parse(EXPIRES));
+
+    expect(result).toMatchObject({ ok: false, code: "stepup_mandate_expired" });
+    if (!result.ok) expect(result.detail).toMatch(/expires_at/);
+  });
+
   it("refuses an unsigned mandate rather than reading it as an allowance", async () => {
     const { mandate, keys } = await signed();
     const { signature: _signature, ...unsigned } = mandate;
