@@ -34,7 +34,7 @@ import {
   resolveStepUp,
   stepUpRefusalText,
   type StepUpAuthorisation,
-  type StepUpInstrument,
+  type StepUpCredential,
 } from "./step-up.js";
 import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type VouchPassSpec } from "./pass.js";
 import { createTrustGuardCheck, type TrustGuardCheckOptions, type TrustGuardContext } from "./trust-guard.js";
@@ -64,7 +64,9 @@ export {
   stepUpRefusalText,
   type StepUpAnswer,
   type StepUpAuthorisation,
+  type StepUpCredential,
   type StepUpInstrument,
+  type StepUpMandateInstrument,
   type StepUpRefusalCode,
   type StepUpResolution,
 } from "./step-up.js";
@@ -122,7 +124,7 @@ export interface GuardOptions {
    * verdict records `stepUpAnswer` (which answer, which instrument). No instrument, an expired one, or one
    * scoped to a different payee/amount/asset is a refusal whose reason names the field.
    */
-  stepUpInstruments?: readonly StepUpInstrument[];
+  stepUpInstruments?: readonly StepUpCredential[];
   /**
    * Maximum value in base units, passed as `x402-fetch`'s third argument. **v1 only** — `@x402/fetch@2`
    * removed the parameter, so on v2 this is dropped silently and the ceiling is the policy's job.
@@ -478,7 +480,13 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       // step-up has no headless answer and refuses. Both refusals name the reason and print the packet plus
       // the line that would authorise it.
       if (verdict === "review") {
-        const resolution = resolveStepUp(stepUp, packet, options.stepUpInstruments);
+        const stepUpNow =
+          options.now === undefined
+            ? Date.now()
+            : typeof options.now === "function"
+              ? options.now().getTime()
+              : options.now.getTime();
+        const resolution = await resolveStepUp(stepUp, packet, options.stepUpInstruments, stepUpNow);
         if (!resolution.ok) {
           const refusal = stepUpRefusalText(resolution.code, resolution.detail, packet, stepUp);
           const refusalCodes = [resolution.code, ...codes];

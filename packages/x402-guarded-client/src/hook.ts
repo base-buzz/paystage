@@ -23,7 +23,7 @@ import {
   paystageClientHook,
   type PassLedger,
   type SettlementAmounts,
-  type StepUpInstrument,
+  type StepUpCredential,
   type VouchPassSpec,
 } from "@paystage/x402-guard";
 
@@ -87,7 +87,7 @@ export interface GuardDecisionOptions {
    */
   onReview?: "pay" | "refuse";
   /** Pre-authorised answers for a step-up review; the only way a `review` proceeds (#1032). */
-  stepUpInstruments?: readonly StepUpInstrument[];
+  stepUpInstruments?: readonly StepUpCredential[];
   /** Called with every decision. A throw from this callback never changes the verdict. */
   onVerdict?: (verdict: VerdictLike) => void;
   /**
@@ -142,7 +142,7 @@ export function failClosedHook(options: GuardDecisionOptions) {
   // The last verdict the check reported. Used to validate an "allow": `paystageClientHook` reports every
   // decision through `onVerdict`, so an allow with no verdict is a check that did not run.
   let lastVerdict: string | undefined;
-  let lastStepUpAnswer: { answer: string; instrumentId: string } | undefined;
+  let lastStepUpAnswer: { answer: string; instrumentId: string; mandateSerial?: string; unchecked?: string[]; revocation?: "checked" | "unverified" } | undefined;
 
   const check =
     options.check ??
@@ -230,7 +230,7 @@ export function failClosedHook(options: GuardDecisionOptions) {
 export function interpretOutcome(
   outcome: unknown,
   lastVerdict: string | undefined,
-  lastStepUpAnswer: { answer: string; instrumentId: string } | undefined,
+  lastStepUpAnswer: { answer: string; instrumentId: string; mandateSerial?: string; unchecked?: string[]; revocation?: "checked" | "unverified" } | undefined,
   onReview: "pay" | "refuse",
 ): GuardOutcome {
   void onReview; // Kept for signature compatibility; a blanket opinion cannot authorise a review.

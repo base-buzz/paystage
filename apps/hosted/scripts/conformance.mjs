@@ -112,12 +112,18 @@ async function checkSite() {
     `HTTP ${llms.res.status}`);
 
   const llmsFull = await get(`${SITE}/llms-full.txt`);
-  // The two files must say different things, not merely exist. A near-duplicate
-  // is the failure mode this catches (they were byte-identical until 8 Nov).
-  const divergence = llms.text.length === 0 ? 0 : llmsFull.text.length / llms.text.length;
+  // The two files must say different things, not merely exist. A byte-ratio proxy
+  // misread the files once the short map gained the Chinese and page lists while the
+  // full reference stayed structurally different; compare their H2 sections instead.
+  const sections = (text) => new Set([...text.matchAll(/^## (.+)$/gm)].map((match) => match[1].trim()));
+  const shortSections = sections(llms.text);
+  const fullSections = sections(llmsFull.text);
+  const fullOnly = [...fullSections].filter((heading) => !shortSections.has(heading));
+  const shortOnly = [...shortSections].filter((heading) => !fullSections.has(heading));
   record("site: /llms-full.txt is distinct from llms.txt",
-    llmsFull.res.ok && divergence > 1.2,
-    `${llmsFull.text.length} vs ${llms.text.length} bytes (${divergence.toFixed(1)}x)`);
+    llmsFull.res.ok && llms.res.ok && llms.text.length > 0 && llmsFull.text !== llms.text &&
+      fullOnly.length >= 2 && shortOnly.length >= 2,
+    `${llmsFull.text.length} vs ${llms.text.length} bytes; ${fullOnly.length} full-only section(s), ${shortOnly.length} short-only`);
 
   // The cadence endpoint is how an agent checks the project is alive. If it stops
   // answering, that claim silently rots.
@@ -299,15 +305,13 @@ async function checkUnpaidChallenge() {
 }
 
 /**
- * The intel402 free allowance (#1173): 20 calls per window with no key, labelled and metered.
+ * The intel402 certificate routes are paid-only since #1731 (2026-12-20): an unpaid call answers 402 with an x402
+ * challenge, and the free door is the keyed `POST /v1/intel402/ask`, which asks for a key when one is absent.
  *
- * This probes the live route without a payment header, so it measures the allowance itself: the response must carry
- * `x-intel402-mode: free` and `x-intel402-cap: 20`. A 200 must carry the real record (the snapshot's host and answer
- * shape), not a teaser; a 429 is the cap doing its job and is still labelled free. A 402 means the free allowance is
- * off on production, which is the drift this check exists to catch.
+ * This probes both without a key or payment header, so it measures the current split: certificate 402, keyed ask 401.
  */
 async function checkIntel402Free() {
-  const { res, text } = await attempt(`${API}/v1/intel402/seller?host=api.exa.ai`, {
+  const seller = await attempt(`${API}/v1/intel402/seller?host=api.exa.ai`, {
     method: "POST",
     headers: {
       accept: "application/json",
@@ -317,27 +321,31 @@ async function checkIntel402Free() {
     },
     body: "{}",
   }, Date.now());
-  const mode = res.headers?.get?.("x-intel402-mode") ?? null;
-  const cap = res.headers?.get?.("x-intel402-cap") ?? null;
-  let body = null;
-  try {
-    body = JSON.parse(text);
-  } catch {}
-  const labelled = mode === "free" && cap === "20";
-  const capped = res.status === 429;
-  const realRecord =
-    res.status === 200 &&
-    body?.host === "api.exa.ai" &&
-    body?.answer?.live === true &&
-    typeof body?.answer?.price_usd?.min === "number" &&
-    body?.free_preview?.mode === "free" &&
-    body?.free_preview?.limit_per_day === 20;
+  const sellerChallenge = seller.res.headers?.get?.("payment-required") ?? null;
   record(
-    "intel402: free preview answers with a real record and a 20-call cap, no key",
-    labelled && (capped || realRecord),
-    `HTTP ${res.status} mode=${mode ?? "absent"} cap=${cap ?? "absent"}${
-      res.status === 200 ? ` host=${body?.host ?? "?"} free_preview=${body?.free_preview ? "present" : "missing"}` : ""
-    }`,
+    "intel402: unpaid certificate call answers 402 with an x402 challenge",
+    seller.res.status === 402 && Boolean(sellerChallenge),
+    `HTTP ${seller.res.status} challenge=${sellerChallenge ? "present" : "absent"}`,
+  );
+
+  const ask = await attempt(`${API}/v1/intel402/ask`, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "x-paystage-source": "our-probe",
+      ...PROVENANCE,
+    },
+    body: JSON.stringify({ question: "What does api.exa.ai charge?" }),
+  }, Date.now());
+  let askBody = null;
+  try {
+    askBody = JSON.parse(ask.text);
+  } catch {}
+  record(
+    "intel402: keyed free ask route asks for a key when one is absent",
+    ask.res.status === 401 && askBody?.key_required === true && askBody?.free === true,
+    `HTTP ${ask.res.status} key_required=${askBody?.key_required ?? "absent"} free=${askBody?.free ?? "absent"}`,
   );
 }
 

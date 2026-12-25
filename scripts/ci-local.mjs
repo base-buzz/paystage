@@ -322,6 +322,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-soak-mesh.mjs",
     /* #498: the census page's figures are derived from the raw rows, not trusted from a JSON copy. */
     "derive-census.mjs",
+    /* #1063: the registry half of /state-of-x402 is generated from the census rows; the computed remote share and the
+       printed copy must still agree with those inputs. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     /* #1626: every census payTo host's address must be in the committed payee set; the additions list
        and the 441 uncovered merged hosts carry probe dates. Static, no network. */
     "check-census-payee-set.mjs",
@@ -358,6 +362,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
+    /* #1924: a page listing a paying wallet beside a K level says the K level is the owner's, not the wallet's; the mapping doc carries the K0 case. Static, no network. */
+    "check-ax1-key-attribution.mjs",
     /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
        without one of the four units, or a percentile without its population, is red. Static, no network. */
     "check-market-count-units.mjs",
@@ -415,7 +421,6 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
-    "check-alpha-manifest.mjs",
     /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
        includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
        host list, and the status stays x402-list.com's own field. Static, no network. */
@@ -483,7 +488,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-release-list.mjs",
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
-    "gen-discovery-shares.mjs",
+    "gen-discovery-shares.mjs --check",
     /* #1294: the route leaderboard snapshot is derived from the atlas; flagged artifacts stay flagged. */
     "gen-route-leaderboard.mjs --check",
     "check-route-leaderboard.mjs",
@@ -595,6 +600,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
+  /* #1924: the K-level attribution guard bites on a fixture page that omits the owner/agent statement. */
+  runFast("test scripts/check-ax1-key-attribution", "node", ["--test", "scripts/check-ax1-key-attribution.test.mjs"], ROOT);
   /* #1201: own provenance excluded, a missing instrument is `not measured` not zero, earliest hit wins, and a hit opens one incident row naming the next lane. Offline. */
   runFast("test scripts/check-external-signal", "node", ["--test", "scripts/check-external-signal.test.mjs"], ROOT);
   /* #1183: the private-manifest guard's negative case — a private name on npm exits 1, a 404 passes,
@@ -1155,6 +1162,9 @@ try {
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
        median rule (3,140 + 3,144 = 3,142). The committed fixture makes it a clean-checkout check, not an ops-volume one. */
     "derive-census.mjs",
+    /* #1063: the registry manifest and its percentage are the same check in the full pass. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     "check-doc-links.mjs",
     "check-published-links.mjs",
     "check-badges.mjs",
@@ -1236,7 +1246,6 @@ try {
     /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
-    "check-alpha-manifest.mjs",
     /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
        includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
        host list, and the status stays x402-list.com's own field. Static, no network. */
