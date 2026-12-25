@@ -1,5 +1,5 @@
 ROW: #1318
-SHA: 86af691c
+SHA: c2b519afdca4ec80eb28b917cc544f563ed15d4b
 CHANGED: 3 files — apps/console/src/components/board-site/OperatorPayeeView.tsx (new),
   apps/console/src/components/board-site/MarketSections.tsx (MarketTabContent +
   OperatorPayeeView import),
@@ -42,3 +42,5 @@ ANOMALY: origin/main had refactored MarketSections.tsx (MarketTabContent wrapper
   brief's known failure modes). Code conflict on page.tsx and MarketSections.tsx resolved by
   taking main's structure and adding OperatorPayeeView inside MarketTabContent. Not a defect
   in the row's implementation; the conflict was expected given the branch's age.
+  Push status: c2b519af is not on origin/main — the push identity's bin/push-lanes.mjs sweep
+  has not pushed this branch yet. The row stays taken; do not force.
