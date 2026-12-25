@@ -21,8 +21,9 @@ import { assertMergeHealthRecord, type MergeHealthRecord } from "@/lib/merge-hea
  *    there is no `deploys` table. That is a gap, and the panel says so instead of inventing a sha.
  *  - **Canary version** — npm's `dist-tags.canary` for the umbrella package, with the publish time.
  *    The release workflow publishes `x.y.z-canary.<run>` under the `canary` tag.
- *  - **Loop scheduler** — the loop API exposes hourly rollups and live sessions, **not a scheduler
- *    tick**. The newest hourly row is printed as the closest fact, and the missing tick is named.
+ *  - **Loop scheduler** — `last_tick` is `max(loop.events.at)` where `kind='tick'`, printed as NZ time.
+ *    A missing tick is null and prints "not recorded", never a zero or the epoch; the newest hourly
+ *    rollup and live-session count are printed beside it.
  */
 
 const TIMEOUT_MS = 5_000;
@@ -51,7 +52,9 @@ export interface CanaryRead {
 
 export interface SchedulerRead {
   state: "ok" | "not_configured" | "forbidden" | "unreachable";
-  /** The newest hourly rollup the loop API reported — the closest fact to "it ran". */
+  /** The scheduler's own heartbeat: max(loop.events.at) where kind='tick', null when not recorded. */
+  lastTick: string | null;
+  /** The newest hourly rollup the loop API reported — an aggregate, not a tick. */
   newestHour: string | null;
   generatedAt: string | null;
   sessionCount: number | null;
@@ -173,8 +176,8 @@ export function summariseScheduler(
 ): SchedulerRead {
   if (!read.ok) {
     // The loop API tunnel was retired (#1639); the TM snapshot's loop mirror is the reachable source.
-    if (mirror && mirror.at) return { state: "ok", newestHour: mirror.at, generatedAt: mirror.at, sessionCount: null, mirror };
-    return { state: read.reason, newestHour: null, generatedAt: null, sessionCount: null };
+    if (mirror && mirror.at) return { state: "ok", lastTick: null, newestHour: mirror.at, generatedAt: mirror.at, sessionCount: null, mirror };
+    return { state: read.reason, lastTick: null, newestHour: null, generatedAt: null, sessionCount: null };
   }
   const dated = read.hours
     .map((row) => ({ row, at: Date.parse(row.hour) }))
@@ -182,6 +185,7 @@ export function summariseScheduler(
     .sort((a, b) => b.at - a.at);
   return {
     state: "ok",
+    lastTick: read.lastTick,
     newestHour: dated.length > 0 ? new Date(dated[0].at).toISOString() : null,
     generatedAt: read.generatedAt,
     sessionCount: read.sessions.length,

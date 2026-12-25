@@ -94,7 +94,7 @@ function machineData(overrides: Partial<MachineData> = {}): MachineData {
       absent: "no deploy ledger is reachable from the Worker",
     },
     canary: { version: "0.4.0-canary.93", publishedAt: "2026-12-13T09:00:00.000Z", state: "ok" },
-    scheduler: { state: "ok", newestHour: "2026-12-13T17:00:00.000Z", generatedAt: "2026-12-13T17:56:00.000Z", sessionCount: 3 },
+    scheduler: { state: "ok", lastTick: "2026-12-13T16:55:00.000Z", newestHour: "2026-12-13T17:00:00.000Z", generatedAt: "2026-12-13T17:56:00.000Z", sessionCount: 3 },
     mergeHealth: fixtureMergeHealth(),
     oldestClaim: fixtureOldestClaim(),
     telemetryManager: fixtureTelemetryManager(),
@@ -336,7 +336,7 @@ describe("an empty or unread source renders words, not zeros", () => {
     const data = machineData({
       ci: { state: "rate_limited", token: false, note: "the unauthenticated GitHub allowance is exhausted" },
       canary: { version: null, publishedAt: null, state: "no_canary_tag" },
-      scheduler: { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null },
+      scheduler: { state: "not_configured", lastTick: null, newestHour: null, generatedAt: null, sessionCount: null },
       telemetryManager: { state: "not_configured", snapshot: null },
     });
     const markup = renderToStaticMarkup(createElement(MachineView, { data }));

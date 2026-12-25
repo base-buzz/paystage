@@ -7,7 +7,7 @@ import "server-only";
  * Worker reads the host's loop API with a bearer token. The contract is two endpoints on
  * `bin/loop-api.mjs`:
  *
- *   `GET ${LOOP_API_URL}/telemetry` → `{ generated_at, hours, sessions, queue, properties, properties_basis }`
+ *   `GET ${LOOP_API_URL}/telemetry` → `{ generated_at, last_tick, hours, sessions, queue, properties, properties_basis }`
  *   `GET ${LOOP_API_URL}/items`     → `{ generated_at, count, items: [{ id, title, state, gate, created_at, closed_at }] }`
  *
  * The Queue tab reads `/items` for row age and a true percentile_cont(0.5) over closed rows.
@@ -17,8 +17,9 @@ import "server-only";
  *  - **a missing token is `not_configured`, never an empty array** — an unconfigured deployment and a
  *    quiet loop are different facts, and rendering the first as the second is the bug this exists to stop;
  *  - **a field that is absent stays absent** (`null`), never `0`, so a panel can say "not reported";
- *  - **`generated_at` is the API's answer time, not the loop's last tick.** The newest hourly row is the
- *    closest fact to a tick, and the scheduler's own heartbeat is a gap (see the Machine tab).
+ *  - **`last_tick` is the scheduler's own heartbeat** — `max(loop.events.at)` where `kind='tick'`. It is
+ *    `null` when no tick is recorded, never a zero or the epoch; `generated_at` is the API's answer time,
+ *    and the newest hourly row is an aggregate, neither of which is a tick (see the Machine tab).
  */
 
 const LOOP_TIMEOUT_MS = 5_000;
@@ -85,6 +86,8 @@ export type LoopTelemetryRead =
       ok: true;
       /** The API's own answer time (`generated_at`), or null when it did not state one. */
       generatedAt: string | null;
+      /** The newest `loop.events.at` with `kind='tick'`, or null when no tick is recorded. */
+      lastTick: string | null;
       hours: LoopHourRow[];
       sessions: LoopSession[];
       queue: LoopQueueCount[];
@@ -241,9 +244,12 @@ export async function readLoopTelemetry(): Promise<LoopTelemetryRead> {
     const record = payload as Record<string, unknown>;
     const generatedAt = textOrNull(record.generated_at);
     const answeredAt = generatedAt && Number.isFinite(Date.parse(generatedAt)) ? new Date(Date.parse(generatedAt)).toISOString() : null;
+    const lastTickRaw = textOrNull(record.last_tick);
+    const lastTick = lastTickRaw && Number.isFinite(Date.parse(lastTickRaw)) ? new Date(Date.parse(lastTickRaw)).toISOString() : null;
     return {
       ok: true,
       generatedAt: answeredAt,
+      lastTick,
       hours: parseHours(record.hours),
       sessions: parseSessions(record.sessions),
       queue: parseQueue(record.queue),

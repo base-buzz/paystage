@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { TableFilter } from "@/components/admin/TableFilter";
 
@@ -257,6 +257,7 @@ export function Figure({
   children,
   state,
   id,
+  style,
 }: {
   value: string;
   label?: string;
@@ -264,9 +265,10 @@ export function Figure({
   /** For the `0` vs `never` distinction: `zero`, `never`, `positive` or `unknown`, in words beside the value. */
   state?: "positive" | "zero" | "never" | "unknown";
   id?: string;
+  style?: CSSProperties;
 }) {
   return (
-    <div className="admin-figure" data-count-id={id}>
+    <div className="admin-figure" data-count-id={id} style={style}>
       <strong data-figure data-value={value} data-count-state={state} className="admin-figure-value">
         {children ?? value}
       </strong>

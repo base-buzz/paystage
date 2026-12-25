@@ -841,8 +841,14 @@ export function fixtureMachine(): MachineData {
     },
     canary: { version: "0.4.0-canary.93", publishedAt: "2026-12-14T09:00:00.000Z", state: "ok" },
     scheduler: loopMissing
-      ? { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null }
-      : { state: "ok", newestHour: "2026-12-14T08:00:00.000Z", generatedAt: "2026-12-14T08:52:00.000Z", sessionCount: 3 },
+      ? { state: "not_configured", lastTick: null, newestHour: null, generatedAt: null, sessionCount: null }
+      : {
+          state: "ok",
+          lastTick: "2026-12-14T08:45:00.000Z",
+          newestHour: "2026-12-14T08:00:00.000Z",
+          generatedAt: "2026-12-14T08:52:00.000Z",
+          sessionCount: 3,
+        },
     mergeHealth: fixtureMergeHealth(),
     oldestClaim: loopMissing
       ? { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null }
