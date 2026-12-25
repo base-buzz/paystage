@@ -61,7 +61,7 @@ export async function GET() {
   for (const payee of SITEMAP_CENSUS.payees) addSeller(payee, SITEMAP_CENSUS.at, "daily");
 
   /* The payer cards the /payers page links to carry a typed record; only those are worth a crawler's visit. */
-  for (const payer of payerTypeSnapshot().payers) {
+  for (const payer of payerTypeSnapshot().payerRecords) {
     const loc = boardUrl(payerPath(payer.address));
     if (listed.has(loc)) continue;
     listed.add(loc);

@@ -23,7 +23,7 @@ const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 type PageProps = { params: Promise<{ address: string }> };
 
 function findRecord(address: string, fixture: boolean): PayerTypeRecord | null {
-  return payerTypeSnapshot(fixture).payers.find((payer) => payer.address.toLowerCase() === address.toLowerCase()) ?? null;
+  return payerTypeSnapshot(fixture).payerRecords.find((payer) => payer.address.toLowerCase() === address.toLowerCase()) ?? null;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

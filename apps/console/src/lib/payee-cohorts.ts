@@ -239,3 +239,81 @@ export function payeeCohortSummary(rows: readonly PayeeCohortRow[], artifact: Pa
   if (artifact.summary.payees !== rows.length) throw new Error("payee-cohorts: summary.payees does not reconcile to rows");
   return artifact.summary;
 }
+
+/** A payee whose Base wallets are at least this share one-off is the retail-shaped end (#1808). */
+export const RETAIL_ONE_OFF_SHARE = 0.7;
+export const CONCENTRATION_TOP_PAYEES = 10;
+
+export type PayeeCohortConcentration = {
+  totalTransfers: number;
+  topPayees: number;
+  topTransfers: number;
+  topShare: number;
+  topPayee: {
+    payee: string;
+    hosts: number;
+    transfers: number;
+    share: number;
+    wallets: number;
+    transfersPerWallet: number | null;
+  } | null;
+  retail: {
+    oneOffShareThreshold: number;
+    payees: number;
+    wallets: number;
+    transfers: number;
+    share: number;
+  };
+};
+
+/**
+ * Derive the #1808 concentration read from the same 7-day Base rows: the top ten payees' share
+ * of all transfers, the single largest payee's share and transfers-per-wallet, and the
+ * retail-shaped tail (payees whose wallets are at least 70% one-off). Works on the artifact's
+ * rows only, so the figures cannot drift from the table they sit above.
+ */
+export function payeeCohortConcentration(
+  rows: readonly PayeeCohortRow[],
+  artifact: PayeeCohortArtifact = PAYEE_COHORTS,
+): PayeeCohortConcentration {
+  assertPayeeCohortTraceable(rows, artifact);
+  const totalTransfers = rows.reduce((sum, row) => sum + row.baseTransfers, 0);
+  const ranked = [...rows].sort((a, b) => b.baseTransfers - a.baseTransfers || a.payee.localeCompare(b.payee));
+  const topPayees = Math.min(CONCENTRATION_TOP_PAYEES, ranked.length);
+  const topTransfers = ranked.slice(0, topPayees).reduce((sum, row) => sum + row.baseTransfers, 0);
+  const first = ranked[0] ?? null;
+  const topPayee = first && totalTransfers > 0
+    ? {
+        payee: first.payee,
+        hosts: first.hosts,
+        transfers: first.baseTransfers,
+        share: first.baseTransfers / totalTransfers,
+        wallets: first.basePayers,
+        transfersPerWallet: first.basePayers > 0 ? first.baseTransfers / first.basePayers : null,
+      }
+    : null;
+  const retailRows = rows.filter(
+    (row) => row.baseTransfers > 0 && row.basePayers > 0 && row.oneOff * 10 >= row.basePayers * 7,
+  );
+  const retailTransfers = retailRows.reduce((sum, row) => sum + row.baseTransfers, 0);
+  return {
+    totalTransfers,
+    topPayees,
+    topTransfers,
+    topShare: totalTransfers > 0 ? topTransfers / totalTransfers : 0,
+    topPayee,
+    retail: {
+      oneOffShareThreshold: RETAIL_ONE_OFF_SHARE,
+      payees: retailRows.length,
+      wallets: retailRows.reduce((sum, row) => sum + row.basePayers, 0),
+      transfers: retailTransfers,
+      share: totalTransfers > 0 ? retailTransfers / totalTransfers : 0,
+    },
+  };
+}
+
+export function formatTransfersPerWallet(transfers: number, wallets: number): string {
+  if (!Number.isFinite(transfers) || !Number.isFinite(wallets) || wallets <= 0) return "—";
+  const value = transfers / wallets;
+  return value >= 100 ? formatCohortCount(Math.round(value)) : value.toFixed(1);
+}

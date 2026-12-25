@@ -115,7 +115,7 @@ export function derivePayeeSplit(research) {
       name,
       payeesRead: source.payeesRead,
       payeesWithReceipt: payees.size,
-      transfers: chainHits.length,
+      transfers7d: chainHits.length,
     };
   });
 
@@ -143,7 +143,7 @@ export function derivePayeeSplit(research) {
         reportedTransfers7d: hostRow.transfers7d ?? null,
         listedPriceUsd,
         chains,
-        transfers: payeeHits.length,
+        transfers7d: payeeHits.length,
         amountUsd: Number((atomic / 1e6).toFixed(6)),
         atListedPrice,
         shape,
@@ -272,7 +272,7 @@ export function splitProblems(record) {
   }
   for (const chain of chains) {
     if (chain.payeesRead !== p.outsideUnpaid) problems.push(`${chain.name} read ${chain.payeesRead} payees, expected all ${p.outsideUnpaid} of the unpaid tail`);
-    if (!Number.isInteger(chain.payeesWithReceipt) || !Number.isInteger(chain.transfers)) problems.push(`${chain.name} has no receipt/transfer count`);
+    if (!Number.isInteger(chain.payeesWithReceipt) || !Number.isInteger(chain.transfers7d)) problems.push(`${chain.name} has no receipt/transfer count`);
   }
   const unread = Array.isArray(o.unreadChains) ? o.unreadChains : [];
   const unreadText = unread.map((row) => `${row.label ?? ""} ${row.chain ?? ""} ${row.reason ?? ""}`).join(" | ");

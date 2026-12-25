@@ -18,7 +18,7 @@ export interface PayeeSplitReceipt {
   reportedTransfers7d: number | null;
   listedPriceUsd: number;
   chains: string[];
-  transfers: number;
+  transfers7d: number;
   amountUsd: number;
   atListedPrice: boolean;
   shape: string;
@@ -29,7 +29,7 @@ export interface PayeeSplitChainRead {
   name: string;
   payeesRead: number;
   payeesWithReceipt: number;
-  transfers: number;
+  transfers7d: number;
 }
 
 export interface PayeeSplitUnreadChain {
@@ -173,7 +173,7 @@ export function splitReceiptsSentence(record: PayeeSplitRecord = PAYEE_SPLIT): s
   const priced = receipts.find((row) => row.atListedPrice);
   const others = receipts.filter((row) => !row.atListedPrice).length;
   const pricedText = priced
-    ? `${priced.host} received ${formatSplitCount(priced.transfers)} transfers of ${formatSplitUsd(priced.amountUsd)} at its listed ${formatSplitUsd(priced.listedPriceUsd)} price on ${priced.chains.join(", ")} (${priced.shape})`
+    ? `${priced.host} received ${formatSplitCount(priced.transfers7d)} transfers of ${formatSplitUsd(priced.amountUsd)} at its listed ${formatSplitUsd(priced.listedPriceUsd)} price on ${priced.chains.join(", ")} (${priced.shape})`
     : "no receipt matches a listed price";
   return (
     `${pricedText}. The other ${others} receipts are address inflows, not x402 revenue: ${record.labels.caveat} ` +

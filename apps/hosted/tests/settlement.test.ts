@@ -143,6 +143,34 @@ describe("settlementEvent", () => {
       expect.arrayContaining(["payer_unavailable", "amount_unavailable", "payee_unavailable"]),
     );
   });
+
+  /**
+   * #1046: a settlement belongs to the mandate the call carried — and a payment with no mandate stays
+   * unattributed. `null` is the only honest value; `""` would be a serial that joins to nothing.
+   */
+  it("writes the mandate serial it was given", () => {
+    const row = settlementEvent({
+      receipt: { success: true, payer: "0xABCDEF0123456789ABCDEF0123456789ABCDEF01", amount: "2000" },
+      paymentHeader,
+      tool: "evaluate_mcp_payment",
+      source: "dev-loadgen",
+      mandateSerial: "vch_abc123",
+    });
+    expect(row.mandate_serial).toBe("vch_abc123");
+  });
+
+  it("records null for a payment with no mandate, never an empty string", () => {
+    for (const mandateSerial of [undefined, null, "", "   "]) {
+      const row = settlementEvent({
+        receipt: { success: true, payer: "0xABCDEF0123456789ABCDEF0123456789ABCDEF01", amount: "2000" },
+        paymentHeader,
+        tool: "evaluate_mcp_payment",
+        source: "unknown-agent",
+        mandateSerial,
+      });
+      expect(row.mandate_serial).toBeNull();
+    }
+  });
 });
 
 describe("batch-settlement statement (#1283)", () => {

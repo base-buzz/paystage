@@ -1,0 +1,122 @@
+[
+  {
+    "schema": "402board-marketplace-listing/v1",
+    "host": "data.example.test",
+    "resource": "https://data.example.test/v1/forecast",
+    "origin": "https://data.example.test",
+    "method": "GET",
+    "payee": "0x7a3f0c2d9b4e1a6f8c5d2e0b9a4c7f1d3e6b8a20",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "scheme": "exact",
+    "priceAtomic": "2500",
+    "priceUsd": "0.0025",
+    "priceUnit": "request",
+    "challengeBytes": 412,
+    "probedAt": "2026-12-14T21:10:00.000Z",
+    "discovery": [
+      {
+        "id": "openapi",
+        "label": "/openapi.json",
+        "path": "/openapi.json",
+        "url": "https://data.example.test/openapi.json",
+        "status": 200,
+        "published": true,
+        "statesPrice": true,
+        "statesPayee": "0x7a3f0c2d9b4e1a6f8c5d2e0b9a4c7f1d3e6b8a20",
+        "bytes": 1840,
+        "contentType": "application/json"
+      },
+      {
+        "id": "x402",
+        "label": "/.well-known/x402",
+        "path": "/.well-known/x402",
+        "url": "https://data.example.test/.well-known/x402",
+        "status": 200,
+        "published": true,
+        "statesPrice": true,
+        "statesPayee": null,
+        "bytes": 640,
+        "contentType": "application/json"
+      },
+      {
+        "id": "llms",
+        "label": "/llms.txt",
+        "path": "/llms.txt",
+        "url": "https://data.example.test/llms.txt",
+        "status": 404,
+        "published": false,
+        "statesPrice": false,
+        "statesPayee": null,
+        "bytes": 0,
+        "contentType": "text/html"
+      }
+    ],
+    "custody": {
+      "takesCustody": false,
+      "whoTakesTheMoney": "the seller's own payee",
+      "recipient": "0x7a3f0c2d9b4e1a6f8c5d2e0b9a4c7f1d3e6b8a20",
+      "statement": "The seller's own payee receives each x402 payment directly. 402board lists the resource and takes no custody, no escrow, no float and no cut of the payment."
+    }
+  },
+  {
+    "schema": "402board-marketplace-listing/v1",
+    "host": "meters.example.test",
+    "resource": "https://meters.example.test/api/v2/usage",
+    "origin": "https://meters.example.test",
+    "method": "GET",
+    "payee": "0x9b2d5f1a4c8e3b7d0a6f2c9e5b1d4f8a3c7e2b60",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "scheme": "exact",
+    "priceAtomic": "10000",
+    "priceUsd": "0.01",
+    "priceUnit": "request",
+    "challengeBytes": 286,
+    "probedAt": "2026-12-14T20:45:00.000Z",
+    "discovery": [
+      {
+        "id": "openapi",
+        "label": "/openapi.json",
+        "path": "/openapi.json",
+        "url": "https://meters.example.test/openapi.json",
+        "status": 404,
+        "published": false,
+        "statesPrice": false,
+        "statesPayee": null,
+        "bytes": 0,
+        "contentType": "text/html"
+      },
+      {
+        "id": "x402",
+        "label": "/.well-known/x402",
+        "path": "/.well-known/x402",
+        "url": "https://meters.example.test/.well-known/x402",
+        "status": 200,
+        "published": true,
+        "statesPrice": true,
+        "statesPayee": "0x9b2d5f1a4c8e3b7d0a6f2c9e5b1d4f8a3c7e2b60",
+        "bytes": 520,
+        "contentType": "application/json"
+      },
+      {
+        "id": "llms",
+        "label": "/llms.txt",
+        "path": "/llms.txt",
+        "url": "https://meters.example.test/llms.txt",
+        "status": 200,
+        "published": true,
+        "statesPrice": false,
+        "statesPayee": null,
+        "bytes": 310,
+        "contentType": "text/plain; charset=utf-8"
+      }
+    ],
+    "custody": {
+      "takesCustody": false,
+      "whoTakesTheMoney": "the seller's own payee",
+      "recipient": "0x9b2d5f1a4c8e3b7d0a6f2c9e5b1d4f8a3c7e2b60",
+      "statement": "The seller's own payee receives each x402 payment directly. 402board lists the resource and takes no custody, no escrow, no float and no cut of the payment."
+    }
+  }
+]
