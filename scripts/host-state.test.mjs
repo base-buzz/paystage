@@ -17,6 +17,7 @@ import {
   classifyHostState,
   extractManifestResources,
   manifestRouteLists,
+  summarizeManifestlessAlternates,
 } from "./lib/host-state.mjs";
 import { createHostGate, parseHostList, probeHost, probeSnapshot, sampleResources } from "./atlas-probe.mjs";
 import { evaluateHostState, loadHostStateSite } from "./check-host-state.mjs";
@@ -98,6 +99,116 @@ test("a discovery file without a resource sample is not live and not dead", () =
   assert.equal(row.state, HOST_STATES.DISCOVERY_UNPROBED);
   assert.equal(row.live, false);
   assert.equal(row.resourceCount, 0);
+});
+
+test("a host with no .well-known/x402 but /openapi.json 200 is alternate discovery, never no discovery", () => {
+  const row = classifyHostState({
+    host: "alt-openapi.example",
+    rootStatus: 404,
+    discoveryStatus: 404,
+    discoveryJsonStatus: 404,
+    openapiStatus: 200,
+    resources: [],
+  });
+  assert.equal(row.state, HOST_STATES.ALTERNATE_DISCOVERY);
+  assert.equal(row.live, false);
+  assert.equal(row.discoverySource, "openapi");
+  assert.equal(row.discoveryPath, "/openapi.json");
+  assert.equal(row.probedUrl, "https://alt-openapi.example/openapi.json");
+  assert.doesNotMatch(row.reason, /no documented paid path/i);
+});
+
+test("when /openapi.json is 404 the probe reads /llms.txt as the second alternate", () => {
+  const row = classifyHostState({
+    host: "alt-llms.example",
+    rootStatus: 404,
+    discoveryStatus: 404,
+    discoveryJsonStatus: 404,
+    openapiStatus: 404,
+    llmsStatus: 200,
+    resources: [],
+  });
+  assert.equal(row.state, HOST_STATES.ALTERNATE_DISCOVERY);
+  assert.equal(row.discoverySource, "llms");
+  assert.equal(row.discoveryPath, "/llms.txt");
+  assert.equal(row.probedUrl, "https://alt-llms.example/llms.txt");
+});
+
+test("all four discovery files 404 is labelled no documented paid path, not dead", () => {
+  const row = classifyHostState({
+    host: "none.example",
+    rootStatus: 404,
+    discoveryStatus: 404,
+    discoveryJsonStatus: 404,
+    openapiStatus: 404,
+    llmsStatus: 404,
+    resources: [],
+  });
+  assert.equal(row.state, HOST_STATES.DEAD);
+  assert.match(row.reason, /no documented paid path/i);
+  assert.match(row.reason, /not a dead seller/i);
+});
+
+test("probeHost reads openapi.json then llms.txt when /.well-known/x402 is absent", async () => {
+  const routes = new Map([
+    ["https://alt.example/", new Response("not found", { status: 404 })],
+    ["https://alt.example/.well-known/x402", new Response("missing", { status: 404 })],
+    ["https://alt.example/.well-known/x402.json", new Response("missing", { status: 404 })],
+    ["https://alt.example/openapi.json", new Response(JSON.stringify({ openapi: "3.1.0", paths: {} }), { status: 200 })],
+    ["https://alt.example/llms.txt", new Response("never reached", { status: 200 })],
+  ]);
+  const fetchImpl = async (url) => routes.get(String(url)) ?? new Response("missing", { status: 404 });
+  const row = await probeHost("alt.example", { fetchImpl });
+  assert.equal(row.discoveryStatus, 404);
+  assert.equal(row.openapiStatus, 200);
+  assert.equal(row.llmsStatus, null);
+  assert.equal(row.discoverySource, "openapi");
+  assert.equal(row.discoverySourceUrl, "https://alt.example/openapi.json");
+
+  const llmsRoutes = new Map(routes);
+  llmsRoutes.set("https://alt.example/openapi.json", new Response("missing", { status: 404 }));
+  const llmsRow = await probeHost("alt.example", {
+    fetchImpl: async (url) => llmsRoutes.get(String(url)) ?? new Response("missing", { status: 404 }),
+  });
+  assert.equal(llmsRow.openapiStatus, 404);
+  assert.equal(llmsRow.llmsStatus, 200);
+  assert.equal(llmsRow.discoverySource, "llms");
+  assert.equal(llmsRow.discoverySourceUrl, "https://alt.example/llms.txt");
+});
+
+test("the string no discovery fails when openapi.json or llms.txt answers 200", () => {
+  // The guard's rule is the classifier: a 404 x402 file with a 200 alternate is alternate-discovery,
+  // so no generated row can be labelled dead/no documented paid path while openapi/llms answers 200.
+  for (const input of [
+    { host: "a.example", rootStatus: 404, discoveryStatus: 404, openapiStatus: 200, resources: [] },
+    { host: "b.example", rootStatus: 404, discoveryStatus: 404, openapiStatus: 404, llmsStatus: 200, resources: [] },
+  ]) {
+    const row = classifyHostState(input);
+    assert.notEqual(row.state, HOST_STATES.DEAD);
+    assert.equal(row.state, HOST_STATES.ALTERNATE_DISCOVERY);
+    assert.equal(row.discoverySource !== null, true);
+  }
+});
+
+test("the manifestless alternates record re-derives 1,393 manifestless, 737 alternate, 656 none", () => {
+  const summary = summarizeManifestlessAlternates({
+    at: "2026-12-24T23:19:55.896514+00:00",
+    schema: "manifestless-sellers/1",
+    population: { non_vercel_sellers: 4982, manifest_at_well_known_x402: 3589, manifestless: 1393 },
+    alternates: {
+      counts: { "/agent.json": 12, "/llms.txt": 445, "/openapi.json": 659, "/mcp.json": 27 },
+      openapi_or_llms: 735,
+      any_of_four: 737,
+      none: 656,
+    },
+  });
+  assert.equal(summary.manifestless, 1393);
+  assert.equal(summary.alternates.openapi, 659);
+  assert.equal(summary.alternates.llms, 445);
+  assert.equal(summary.alternates.mcp, 27);
+  assert.equal(summary.alternates.agent, 12);
+  assert.equal(summary.alternates.any, 737);
+  assert.equal(summary.alternates.none, 656);
 });
 
 test("the manifest reader extracts URL strings, relative paths, METHOD /path and object shapes", () => {
@@ -436,6 +547,17 @@ test("the guard catches a dead row called live", () => {
   row.resourceCount = 1;
   const problems = evaluateHostState(site).join("\n");
   assert.match(problems, /dead row is flagged live|generated view disagrees/);
+});
+
+test("the guard fails a no-discovery claim when openapi/llms answers 200", () => {
+  const site = loadHostStateSite();
+  const row = site.generated.rows.find((entry) => entry.state === "dead");
+  assert.ok(row, "the snapshot must contain a no-documented-paid-path row");
+  const source = site.snapshot.hosts.find((entry) => entry.host === row.host);
+  assert.ok(source, "the dead row must come from the snapshot");
+  source.openapiStatus = 200;
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /openapi\.json answered 200|disagrees with the snapshot/);
 });
 
 test("the guard catches a page that stops stating the probed URL", () => {

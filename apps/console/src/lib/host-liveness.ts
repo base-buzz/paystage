@@ -34,6 +34,7 @@ export const NOT_A_CHALLENGE_EVIDENCE =
   "On 2026-12-16, a re-probe of 20 sellers selected from an outage list (10 previously returning 402/no payTo, 10 previously 5xx) found 10 returned a platform 402 with no PAYMENT-REQUIRED header and no payTo.";
 
 export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "dead" | "unknown";
+export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "alternate-discovery" | "dead" | "unknown";
 export type HandlerState = "handler-broken" | "challenge-only";
 export type HandlerKind = "strict" | "host-wide";
 
@@ -76,6 +77,26 @@ export interface ManifestSampleSummary {
   counts: Record<SampleClass, number>;
 }
 
+/** The 12-24 manifestless alternates record (#1967/R832), derived from the committed 12-22 sweep. */
+export interface ManifestlessAlternatesSummary {
+  at: string | null;
+  sweep: string | null;
+  nonVercelSellers: number;
+  withManifest: number;
+  manifestless: number;
+  alternates: {
+    openapi: number;
+    llms: number;
+    mcp: number;
+    agent: number;
+    any: number;
+    openapiOrLlms: number;
+    none: number;
+  };
+  workersDev: { manifestless: number; withOpenapi: number; withLlms: number };
+  sample: { n: number; openapiMentionsPayment: number; llmsMentionsPayment: number };
+}
+
 export interface HandlerProbeEntry {
   host: string;
   handlerKind: HandlerKind | null;
@@ -109,6 +130,10 @@ export interface HostLivenessRow {
   host: string;
   rootStatus: number | null;
   discoveryStatus: number | null;
+  /** Which discovery file answered 200, in read order x402 -> x402.json -> openapi -> llms. */
+  discoverySource: string | null;
+  discoveryPath: string | null;
+  discoverySourceUrl: string | null;
   resourcesProbed: number;
   resourcesTotal: number;
   rootUrl: string;
@@ -179,6 +204,7 @@ export interface HostLivenessRecord {
   payeeRule: string;
   handlerProbe: HandlerProbeSummary | null;
   manifestSample: ManifestSampleSummary | null;
+  manifestlessAlternates: ManifestlessAlternatesSummary | null;
   sources: Record<string, unknown> | null;
   summary: HostLivenessSummary;
   rows: HostLivenessRow[];
@@ -186,13 +212,21 @@ export interface HostLivenessRecord {
 
 export const HOST_LIVENESS = generated as unknown as HostLivenessRecord;
 
-export const HOST_STATE_ORDER: HostState[] = ["live", "discovery-only", "discovery-unprobed", "dead", "unknown"];
+export const HOST_STATE_ORDER: HostState[] = [
+  "live",
+  "discovery-only",
+  "discovery-unprobed",
+  "alternate-discovery",
+  "dead",
+  "unknown",
+];
 
 export const HOST_STATE_LABELS: Record<HostState, string> = {
   live: "Live",
   "discovery-only": "Discovery-only",
   "discovery-unprobed": "Discovery unprobed",
-  dead: "Dead",
+  "alternate-discovery": "Alternate discovery",
+  dead: "No documented paid path",
   unknown: "Unknown",
 };
 
@@ -200,8 +234,9 @@ export const HOST_STATE_DEFINITIONS: Record<HostState, string> = {
   live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410. A platform 402 with no PAYMENT-REQUIRED header and no payTo is not a challenge and is not counted live.",
   "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer; a platform 402 with no PAYMENT-REQUIRED/payTo is not a challenge), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of those resources were in the dated probe sample. Not counted live and not counted dead.",
-  dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
-  unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
+  "alternate-discovery": "Root 404 and no /.well-known/x402 manifest, but an alternate discovery file (/openapi.json, then /llms.txt, or /.well-known/x402.json) answered 200. Has a discovery surface, not counted live because no resource in it was probed for 402, and not counted as no documented paid path.",
+  dead: "Root 404 and none of the discovery files answered 200: no documented paid path. Not a dead seller; the label is the absence of a documented path, not a verdict on the host.",
+  unknown: "Root 404 and a discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
 };
 
 export const HANDLER_STATE_ORDER: HandlerState[] = ["handler-broken", "challenge-only"];
@@ -295,7 +330,8 @@ export function livenessSummarySentence(record: HostLivenessRecord = HOST_LIVENE
     `${hosts(s.counts.live)} live (at least one 402 resource), ` +
     `${hosts(s.counts["discovery-only"])} discovery-only, ` +
     `${hosts(s.counts["discovery-unprobed"])} discovery-unprobed, ` +
-    `${hosts(s.counts.dead)} dead (no discovery file), and ` +
+    `${hosts(s.counts["alternate-discovery"])} alternate-discovery, ` +
+    `${hosts(s.counts.dead)} with no documented paid path, and ` +
     `${hosts(s.counts.unknown)} unknown.`
   );
 }
@@ -356,5 +392,30 @@ export function manifestSampleSentence(record: HostLivenessRecord = HOST_LIVENES
     `${n(sample.counts.neither)} on neither. On the manifest paths, ${n(sample.hostsWith200)} hosts answered 200, ` +
     `${n(sample.hostsWith402)} answered 402 (a paid route advertised among free ones) and ` +
     `${n(sample.hostsWith5xxOr410)} answered 5xx/410. A nine-path probe is a lower bound on the paths, not on the hosts.`
+  );
+}
+
+/** The discovery read order (#1967): x402 -> .json -> openapi.json -> llms.txt. */
+export function discoveryChainSentence(): string {
+  return (
+    "Discovery is read in order: /.well-known/x402, then /.well-known/x402.json, then /openapi.json, then /llms.txt; " +
+    "the first file answering 200 is the host's discovery surface. When /.well-known/x402 is absent and openapi.json " +
+    "or llms.txt answers 200, the host has an alternate discovery path and is not labelled no documented paid path."
+  );
+}
+
+/** The 12-24 manifestless alternates sentence (#1967/R832): 1,393 lack a manifest, 737 have an alternate, 656 none. */
+export function manifestlessAlternatesSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const m = record.manifestlessAlternates;
+  if (!m) return "";
+  const n = formatLivenessCount;
+  const date = m.at ? String(m.at).slice(0, 10) : "an unrecorded date";
+  return (
+    `On ${date}, of ${n(m.nonVercelSellers)} non-Vercel 402 sellers on the 12-22 sweep, ` +
+    `${n(m.manifestless)} publish no /.well-known/x402 manifest. ` +
+    `${n(m.alternates.any)} of those ${n(m.manifestless)} have an alternate discovery file: ` +
+    `openapi.json ${n(m.alternates.openapi)}, llms.txt ${n(m.alternates.llms)}, mcp.json ${n(m.alternates.mcp)}, ` +
+    `agent.json ${n(m.alternates.agent)}; ${n(m.alternates.openapiOrLlms)} publish openapi.json or llms.txt. ` +
+    `${n(m.alternates.none)} publish none of the four and are labelled "no documented paid path", not dead.`
   );
 }

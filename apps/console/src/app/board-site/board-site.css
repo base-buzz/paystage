@@ -3489,7 +3489,8 @@ html {
 }
 
 .bs-liveness-state-discovery-only,
-.bs-liveness-state-discovery-unprobed {
+.bs-liveness-state-discovery-unprobed,
+.bs-liveness-state-alternate-discovery {
   color: var(--lp-amber);
   border-color: color-mix(in srgb, var(--lp-amber) 40%, var(--lp-line));
   background: color-mix(in srgb, var(--lp-amber) 8%, var(--lp-panel));

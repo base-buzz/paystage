@@ -1,0 +1,35 @@
+{
+ "at": "2026-12-24T23:19:55.896514+00:00",
+ "schema": "manifestless-sellers/1",
+ "question": "R832 \u2014 the non-Vercel manifestless sellers and their discovery surface: do they publish agent.json, mcp endpoints, or a 402 discovery page instead of /.well-known/x402, and would one alternate discovery path recover them?",
+ "population": {
+  "sweep": "docs/state/host-sweep-2026-12-22.json (6,081 hosts; 5,217 402 challenge sellers)",
+  "non_vercel_sellers": 4982,
+  "manifest_at_well_known_x402": 3589,
+  "manifestless": 1393
+ },
+ "method": "GET https://host/.well-known/x402 then .well-known/x402.json per non-Vercel seller (10s timeout, probe-fetch); a 200 body parsed as JSON with resources/services/x402Version or endpoints/paths/tools/openapi counted as a manifest. Then GET per manifestless host: /agent.json, /llms.txt, /openapi.json, /mcp.json (200 = present).",
+ "alternates": {
+  "counts": {
+   "/agent.json": 12,
+   "/llms.txt": 445,
+   "/openapi.json": 659,
+   "/mcp.json": 27
+  },
+  "openapi_or_llms": 735,
+  "any_of_four": 737,
+  "none": 656
+ },
+ "workers_dev": {
+  "manifestless": 556,
+  "with_openapi": 91,
+  "with_llms": 46
+ },
+ "sample": {
+  "n": 60,
+  "openapi_mentions_payment": 60,
+  "llms_mentions_payment": 5,
+  "note": "60 of 60 sampled openapi.json bodies mention x402/payment/price; llms.txt rarely (5 of the 60 that had it)"
+ },
+ "answer": "today 1,393 of the 4,982 non-Vercel 402 sellers publish no /.well-known/x402 manifest (the seed said 1,123 \u2014 a different/older snapshot). Of those, 737 (52.9%) publish at least one alternate discovery file: openapi.json 659, llms.txt 445, mcp.json 27, agent.json 12; 343 publish both openapi and llms, 289 openapi alone, 74 llms alone; 656 (47.1%) publish none of the four. So one alternate path \u2014 openapi.json \u2014 recovers 47.3% of the manifestless, and openapi+llms 52.8%; the rest need another route. workers.dev: 556 of the 1,393 manifestless, 91 with openapi, 46 with llms. A 60-host sample: 60/60 openapi bodies name x402/payment/price \u2014 it is a paid-path surface, not a generic doc."
+}

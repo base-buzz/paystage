@@ -26,7 +26,10 @@ function countText(row: HostLivenessRow): string {
   if (row.state === "discovery-unprobed") {
     return `0 402 resources · ${formatLivenessCount(row.resourcesTotal)} listed, none probed`;
   }
-  if (row.state === "dead") return "0 402 resources · no discovery file";
+  if (row.state === "alternate-discovery") {
+    return `0 402 resources · alternate discovery (${row.discoveryPath ?? "openapi.json / llms.txt"})`;
+  }
+  if (row.state === "dead") return "0 402 resources · no documented paid path";
   return "0 402 resources · unknown";
 }
 

@@ -6,7 +6,8 @@
  *   node scripts/gen-host-liveness.mjs --check    # offline: fail when the committed view disagrees with the snapshot
  *
  * The classifier lives in scripts/lib/host-state.mjs; this script reads the snapshot, reads the recorded
- * census handler probe (#1720, docs/state/r657-handler-live-2026-12-19.json), classifies every host,
+ * census handler probe (#1720, docs/state/r657-handler-live-2026-12-19.json), the 12-20 manifest
+ * sample (#1767) and the 12-24 manifestless alternates record (#1967), classifies every host,
  * annotates the handler sub-state on live rows, sorts the rows and writes
  * apps/console/src/lib/host-liveness.generated.json.
  * Exit 0 written/in step · 1 drift · 2 an input is unreadable.
@@ -40,6 +41,9 @@ const HANDLER_PROBE = resolve(
 const MANIFEST_SAMPLE = resolve(
   flag("--manifest-sample") ?? join(ROOT, "data/host-liveness/manifest-sample-2026-12-20.json"),
 );
+const MANIFESTLESS_ALTERNATES = resolve(
+  flag("--manifestless-alternates") ?? join(ROOT, "data/host-liveness/manifestless-alternates-2026-12-24.json"),
+);
 const OUT = resolve(flag("--out") ?? join(ROOT, "apps/console/src/lib/host-liveness.generated.json"));
 
 const fail = (code, message) => {
@@ -68,9 +72,16 @@ try {
 } catch (error) {
   fail(2, `cannot parse ${MANIFEST_SAMPLE}: ${error instanceof Error ? error.message : String(error)}`);
 }
+if (!existsSync(MANIFESTLESS_ALTERNATES)) fail(2, `no manifestless alternates record at ${MANIFESTLESS_ALTERNATES}`);
+let manifestlessAlternates;
+try {
+  manifestlessAlternates = JSON.parse(readFileSync(MANIFESTLESS_ALTERNATES, "utf8"));
+} catch (error) {
+  fail(2, `cannot parse ${MANIFESTLESS_ALTERNATES}: ${error instanceof Error ? error.message : String(error)}`);
+}
 let view;
 try {
-  view = buildHostLiveness(snapshot, handlerProbe, manifestSample);
+  view = buildHostLiveness(snapshot, handlerProbe, manifestSample, manifestlessAlternates);
 } catch (error) {
   fail(2, error instanceof Error ? error.message : String(error));
 }
@@ -89,7 +100,8 @@ if (CHECK) {
   const s = view.summary;
   console.log(
     `host-liveness: in step — ${s.hosts} root-404 hosts: ${s.counts.live} live, ${s.counts["discovery-only"]} discovery-only, ` +
-      `${s.counts["discovery-unprobed"]} discovery-unprobed, ${s.counts.dead} dead, ${s.counts.unknown} unknown; ` +
+      `${s.counts["discovery-unprobed"]} discovery-unprobed, ${s.counts["alternate-discovery"]} alternate-discovery, ` +
+      `${s.counts.dead} no documented paid path, ${s.counts.unknown} unknown; ` +
       `${s.resources402} of ${s.resourcesProbed} sampled resources answered 402 across ${s.sampleHosts} hosts`,
   );
   process.exit(0);
@@ -99,5 +111,6 @@ writeFileSync(OUT, `${JSON.stringify(view, null, 2)}\n`);
 const s = view.summary;
 console.log(
   `host-liveness: wrote ${OUT} — ${s.hosts} root-404 hosts: ${s.counts.live} live, ${s.counts["discovery-only"]} discovery-only, ` +
-    `${s.counts["discovery-unprobed"]} discovery-unprobed, ${s.counts.dead} dead, ${s.counts.unknown} unknown`,
+    `${s.counts["discovery-unprobed"]} discovery-unprobed, ${s.counts["alternate-discovery"]} alternate-discovery, ` +
+    `${s.counts.dead} no documented paid path, ${s.counts.unknown} unknown`,
 );

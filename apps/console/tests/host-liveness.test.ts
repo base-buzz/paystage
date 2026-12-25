@@ -7,8 +7,10 @@ import {
   NOT_A_CHALLENGE_EVIDENCE,
   NOT_A_CHALLENGE_RULE,
   SAMPLE_CLASS_ORDER,
+  discoveryChainSentence,
   livenessSummarySentence,
   liveResourceSentence,
+  manifestlessAlternatesSentence,
   manifestSampleSentence,
   probedUrlSentence,
   rowsInState,
@@ -98,12 +100,40 @@ describe("the 402board host-liveness view", () => {
   });
 
   it("has a label and definition for every state in display order", () => {
-    expect(HOST_STATE_ORDER).toHaveLength(5);
+    expect(HOST_STATE_ORDER).toHaveLength(6);
+    expect(HOST_STATE_ORDER).toContain("alternate-discovery");
     for (const state of HOST_STATE_ORDER) {
       expect(HOST_STATE_LABELS[state]).toBeTruthy();
       expect(HOST_STATE_DEFINITIONS[state]).toBeTruthy();
       expect(stateLabel(state)).toBe(HOST_STATE_LABELS[state]);
     }
+    expect(stateLabel("dead")).toBe("No documented paid path");
+    expect(stateLabel("dead")).not.toBe("Dead");
+    expect(HOST_STATE_DEFINITIONS.dead.toLowerCase()).toContain("not a dead seller");
+  });
+
+  it("states the discovery read order and the 12-24 manifestless alternates counts", () => {
+    const chain = discoveryChainSentence();
+    expect(chain).toContain("/.well-known/x402");
+    expect(chain).toContain("/openapi.json");
+    expect(chain).toContain("/llms.txt");
+    expect(chain).toContain("not labelled no documented paid path");
+
+    const alt = HOST_LIVENESS.manifestlessAlternates;
+    expect(alt).not.toBeNull();
+    expect(alt?.nonVercelSellers).toBe(4982);
+    expect(alt?.manifestless).toBe(1393);
+    expect(alt?.alternates.openapi).toBe(659);
+    expect(alt?.alternates.llms).toBe(445);
+    expect(alt?.alternates.mcp).toBe(27);
+    expect(alt?.alternates.agent).toBe(12);
+    expect(alt?.alternates.any).toBe(737);
+    expect(alt?.alternates.none).toBe(656);
+    const sentence = manifestlessAlternatesSentence();
+    for (const figure of ["1,393", "737", "659", "445", "27", "12", "656", "4,982"]) {
+      expect(sentence).toContain(figure);
+    }
+    expect(sentence).toContain('"no documented paid path", not dead');
   });
 
   it("labels a 402 as a challenge only when PAYMENT-REQUIRED/payTo is present", () => {

@@ -39,10 +39,28 @@ export const DISCOVERY_PATH = "/.well-known/x402";
 export const ROOT_URL_TEMPLATE = "https://<host>/";
 export const DISCOVERY_URL_TEMPLATE = "https://<host>/.well-known/x402";
 
+/**
+ * The discovery read order (#1967 / R832): the x402 manifest first, then its `.json` spelling,
+ * then `/openapi.json`, then `/llms.txt`. A host is not called "no discovery" when any of the
+ * later files answers 200.
+ */
+export const DISCOVERY_CHAIN = Object.freeze([
+  Object.freeze({ id: "x402", path: "/.well-known/x402", input: "discoveryStatus" }),
+  Object.freeze({ id: "x402-json", path: "/.well-known/x402.json", input: "discoveryJsonStatus" }),
+  Object.freeze({ id: "openapi", path: "/openapi.json", input: "openapiStatus" }),
+  Object.freeze({ id: "llms", path: "/llms.txt", input: "llmsStatus" }),
+]);
+export const DISCOVERY_CHAIN_PATHS = Object.freeze(DISCOVERY_CHAIN.map((entry) => entry.path));
+
+/** The two manifest-shaped files carry resources; openapi/llms are alternate discovery presence only. */
+export const MANIFEST_DISCOVERY_SOURCES = Object.freeze(["x402", "x402-json"]);
+export const ALTERNATE_DISCOVERY_SOURCES = Object.freeze(["openapi", "llms"]);
+
 export const HOST_STATES = Object.freeze({
   LIVE: "live",
   DISCOVERY_ONLY: "discovery-only",
   DISCOVERY_UNPROBED: "discovery-unprobed",
+  ALTERNATE_DISCOVERY: "alternate-discovery",
   DEAD: "dead",
   UNKNOWN: "unknown",
 });
@@ -52,6 +70,7 @@ export const HOST_STATE_ORDER = Object.freeze([
   HOST_STATES.LIVE,
   HOST_STATES.DISCOVERY_ONLY,
   HOST_STATES.DISCOVERY_UNPROBED,
+  HOST_STATES.ALTERNATE_DISCOVERY,
   HOST_STATES.DEAD,
   HOST_STATES.UNKNOWN,
 ]);
@@ -60,8 +79,19 @@ export const HOST_STATE_DEFINITIONS = Object.freeze({
   live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
   "discovery-only": "Root 404 and the discovery file answered 200, but none of its probed resources answered 402 (404/405 or other non-402 answers), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of its resources were in the dated probe sample. Not counted live and not counted dead.",
-  dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
-  unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
+  "alternate-discovery": "Root 404 and no /.well-known/x402 manifest, but an alternate discovery file (/openapi.json, then /llms.txt, or /.well-known/x402.json) answered 200. Has a discovery surface, not counted live because no resource in it was probed for 402, and not counted as no documented paid path.",
+  dead: "Root 404 and none of the discovery files answered 200: no documented paid path. Not a dead seller; the label is the absence of a documented path, not a verdict on the host.",
+  unknown: "Root 404 and a discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
+});
+
+/** The human labels (the `dead` key is kept for row data; the label is never "dead"). */
+export const HOST_STATE_LABELS = Object.freeze({
+  live: "Live",
+  "discovery-only": "Discovery-only",
+  "discovery-unprobed": "Discovery unprobed",
+  "alternate-discovery": "Alternate discovery",
+  dead: "No documented paid path",
+  unknown: "Unknown",
 });
 
 /** The live-row sub-state (#1720): a host stays live on a 402, and separately says whether its handler was seen broken. */
@@ -263,10 +293,87 @@ export function annotateManifestSample(rows, record) {
   return { rows: annotated, sampleRows, summary: summarizeManifestSample(record) };
 }
 
+/**
+ * The 12-24 manifestless alternates record (#1967 / R832): of the 4,982 non-Vercel 402 sellers on the
+ * 12-22 sweep, 1,393 publish no /.well-known/x402 manifest; 737 publish at least one alternate
+ * discovery file (openapi.json 659, llms.txt 445, mcp.json 27, agent.json 12); 656 publish none of
+ * the four and are labelled "no documented paid path", never dead.
+ */
+export const MANIFESTLESS_ALTERNATES_SCHEMA = "manifestless-sellers/1";
+
+/** Re-derive the manifestless and alternate counts from the committed R832 record, never retyped. */
+export function summarizeManifestlessAlternates(record) {
+  if (!record || typeof record !== "object") return null;
+  const population = record.population ?? {};
+  const alternates = record.alternates ?? {};
+  const counts = alternates.counts ?? {};
+  const num = (value) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const nonVercelSellers = num(population.non_vercel_sellers);
+  const withManifest = num(population.manifest_at_well_known_x402);
+  const manifestless = num(population.manifestless);
+  const openapi = num(counts["/openapi.json"]);
+  const llms = num(counts["/llms.txt"]);
+  const mcp = num(counts["/mcp.json"]);
+  const agent = num(counts["/agent.json"]);
+  const anyAlternate = num(alternates.any_of_four);
+  const openapiOrLlms = num(alternates.openapi_or_llms);
+  const none = num(alternates.none);
+  const workers = record.workers_dev ?? {};
+  const sample = record.sample ?? {};
+  return {
+    at: record.at ?? null,
+    sweep: population.sweep ?? null,
+    nonVercelSellers,
+    withManifest,
+    manifestless,
+    alternates: {
+      openapi,
+      llms,
+      mcp,
+      agent,
+      any: anyAlternate,
+      openapiOrLlms,
+      none,
+    },
+    workersDev: {
+      manifestless: num(workers.manifestless),
+      withOpenapi: num(workers.with_openapi),
+      withLlms: num(workers.with_llms),
+    },
+    sample: {
+      n: num(sample.n),
+      openapiMentionsPayment: num(sample.openapi_mentions_payment),
+      llmsMentionsPayment: num(sample.llms_mentions_payment),
+    },
+  };
+}
+
+/** Resolve the discovery chain for one host, in read order: x402 -> x402.json -> openapi.json -> llms.txt. */
+export function resolveDiscoveryChain(input = {}) {
+  const host = normalizeHost(input.host);
+  const statuses = {};
+  for (const entry of DISCOVERY_CHAIN) {
+    statuses[entry.id] = statusOf(input[entry.input]);
+  }
+  const found = DISCOVERY_CHAIN.find((entry) => statuses[entry.id] === 200) ?? null;
+  return {
+    statuses,
+    source: found?.id ?? null,
+    path: found?.path ?? null,
+    url: found ? `https://${host}${found.path}` : null,
+    manifestSource: found ? MANIFEST_DISCOVERY_SOURCES.includes(found.id) : false,
+    alternateSource: found ? ALTERNATE_DISCOVERY_SOURCES.includes(found.id) : false,
+  };
+}
+
 /** The sentence every page of this view repeats: the exact URLs measured, and that no payment was made. */
 export const PROBED_URL_SENTENCE =
-  "Each host's root was probed at https://<host>/, its discovery file at https://<host>/.well-known/x402, " +
-  "and the resource URLs that file lists with GET; no payment was made.";
+  "Each host's root was probed at https://<host>/, its discovery files at https://<host>/.well-known/x402, " +
+  "https://<host>/.well-known/x402.json, https://<host>/openapi.json (then https://<host>/llms.txt when " +
+  "the manifest is absent), and the resource URLs the manifest lists with GET; no payment was made.";
 
 const RESOURCE_FIELD_NAMES = ["url", "resource", "endpoint", "path", "route", "href", "uri"];
 const METHOD_FIELD_NAMES = ["method", "httpMethod", "http_method"];
@@ -599,6 +706,7 @@ export function classifyHostState(input = {}) {
   if (host === "") throw new Error("host-state: a row needs a host");
   const rootStatus = statusOf(input.rootStatus);
   const discoveryStatus = statusOf(input.discoveryStatus);
+  const resolution = resolveDiscoveryChain({ ...input, host });
   const resources = Array.isArray(input.resources)
     ? input.resources
         .filter((row) => row && typeof row === "object")
@@ -631,6 +739,7 @@ export function classifyHostState(input = {}) {
     : resourcesProbed;
   const root = rootUrl(host);
   const discovery = discoveryUrl(host);
+  const manifestUrl = resolution.url ?? discovery;
   const payeeRecord = aggregateHostPayee(resources);
   const observedHandler = input.handler ? classifyHandlerLive(input.handler) : null;
   const liveHandler =
@@ -643,6 +752,9 @@ export function classifyHostState(input = {}) {
     host,
     rootStatus,
     discoveryStatus,
+    discoverySource: resolution.source,
+    discoveryPath: resolution.path,
+    discoverySourceUrl: resolution.url,
     resourcesProbed,
     resourcesTotal,
     rootUrl: root,
@@ -679,7 +791,7 @@ export function classifyHostState(input = {}) {
     };
   }
 
-  if (rootStatus === 404 && discoveryStatus === 200) {
+  if (rootStatus === 404 && resolution.manifestSource) {
     const paid = resources.filter((resource) => resource.status === 402);
     if (paid.length > 0) {
       const probedUrls = paid.map((resource) => resource.url).filter(Boolean);
@@ -689,10 +801,10 @@ export function classifyHostState(input = {}) {
         state: HOST_STATES.LIVE,
         live: true,
         resourceCount: paid.length,
-        probedUrl: probedUrls[0] ?? discovery,
+        probedUrl: probedUrls[0] ?? manifestUrl,
         probedUrls,
         reason:
-          `root 404; discovery file answered 200; ${paid.length} of ${resourcesProbed} probed ` +
+          `root 404; ${resolution.path} discovery file answered 200; ${paid.length} of ${resourcesProbed} probed ` +
           `resource${resourcesProbed === 1 ? "" : "s"} answered 402${handlerReason(liveHandler)}`,
       };
     }
@@ -703,10 +815,10 @@ export function classifyHostState(input = {}) {
         state: HOST_STATES.DISCOVERY_ONLY,
         live: false,
         resourceCount: 0,
-        probedUrl: resources[0]?.url || discovery,
+        probedUrl: resources[0]?.url || manifestUrl,
         probedUrls: [],
         reason:
-          `root 404; discovery file answered 200; its ${resourcesProbed} probed ` +
+          `root 404; ${resolution.path} discovery file answered 200; its ${resourcesProbed} probed ` +
           `resource${resourcesProbed === 1 ? "" : "s"} answered ${statusList(resources)} — none answered 402` +
           (rateLimited.length > 0
             ? `; ${rateLimited.length} rate-limited (HTTP 429)${rateLimitNote(rateLimited)} — the challenge sits behind the limiter, so this is not "no x402"`
@@ -719,9 +831,9 @@ export function classifyHostState(input = {}) {
         state: HOST_STATES.DISCOVERY_UNPROBED,
         live: false,
         resourceCount: 0,
-        probedUrl: discovery,
+        probedUrl: manifestUrl,
         probedUrls: [],
-        reason: `root 404; discovery file lists ${resourcesTotal} resource${resourcesTotal === 1 ? "" : "s"}; none probed in this sample — not counted live`,
+        reason: `root 404; ${resolution.path} discovery file lists ${resourcesTotal} resource${resourcesTotal === 1 ? "" : "s"}; none probed in this sample — not counted live`,
       };
     }
     return {
@@ -729,21 +841,60 @@ export function classifyHostState(input = {}) {
       state: HOST_STATES.DISCOVERY_ONLY,
       live: false,
       resourceCount: 0,
-      probedUrl: discovery,
+      probedUrl: manifestUrl,
       probedUrls: [],
-      reason: "root 404; discovery file answered 200 and lists no resources — discovery-only, not live",
+      reason: `root 404; ${resolution.path} discovery file answered 200 and lists no resources — discovery-only, not live`,
     };
   }
 
-  if (discoveryStatus === 404) {
+  if (rootStatus === 404 && resolution.alternateSource) {
     return {
       ...base,
-      state: HOST_STATES.DEAD,
+      state: HOST_STATES.ALTERNATE_DISCOVERY,
       live: false,
       resourceCount: 0,
-      probedUrl: discovery,
+      probedUrl: resolution.url,
       probedUrls: [],
-      reason: "root 404 and no discovery file: /.well-known/x402 answered 404",
+      reason:
+        `root 404; no /.well-known/x402 manifest; alternate discovery ${resolution.path} answered 200 — ` +
+        `not counted live and not a no-documented-paid-path host`,
+    };
+  }
+
+  if (rootStatus === 404) {
+    const unsettled = DISCOVERY_CHAIN.filter((entry) => {
+      const status = resolution.statuses[entry.id];
+      return status !== null && status !== 0 && status !== 404;
+    });
+    if (unsettled.length === 0 && resolution.statuses.x402 === 404) {
+      const checkedAlternates = DISCOVERY_CHAIN.slice(1).some((entry) => resolution.statuses[entry.id] !== null);
+      const files = checkedAlternates
+        ? DISCOVERY_CHAIN.map((entry) => entry.path).join(", ")
+        : DISCOVERY_CHAIN[0].path;
+      return {
+        ...base,
+        state: HOST_STATES.DEAD,
+        live: false,
+        resourceCount: 0,
+        probedUrl: discovery,
+        probedUrls: [],
+        reason: `root 404 and no discovery file answered 200 (${files}) — no documented paid path, not a dead seller`,
+      };
+    }
+    const firstUnsettled = unsettled[0];
+    return {
+      ...base,
+      state: HOST_STATES.UNKNOWN,
+      live: false,
+      resourceCount: 0,
+      probedUrl: resolution.url ?? discovery,
+      probedUrls: [],
+      reason:
+        resolution.statuses.x402 === null || resolution.statuses.x402 === 0
+          ? "root 404 and the discovery file did not answer — not confirmed as no documented paid path"
+          : firstUnsettled
+            ? `root 404 and ${firstUnsettled.path} answered ${resolution.statuses[firstUnsettled.id]} — not confirmed as no documented paid path`
+            : `root 404 and the discovery file answered ${resolution.statuses.x402} — not confirmed as no documented paid path`,
     };
   }
 
@@ -754,10 +905,7 @@ export function classifyHostState(input = {}) {
     resourceCount: 0,
     probedUrl: discovery,
     probedUrls: [],
-    reason:
-      discoveryStatus === null || discoveryStatus === 0
-        ? "root 404 and the discovery file did not answer — not confirmed dead"
-        : `root 404 and the discovery file answered ${discoveryStatus} — not confirmed dead`,
+    reason: "root 404 state could not be classified",
   };
 }
 
@@ -828,7 +976,7 @@ export function summarizeHostStates(rows) {
 }
 
 /** Build the committed view record from a probe snapshot and the recorded handler probe (#1720). Pure. */
-export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample = null) {
+export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample = null, manifestlessAlternates = null) {
   if (!snapshot || typeof snapshot !== "object") throw new Error("host-state: snapshot is not an object");
   if (snapshot.schema !== HOST_LIVENESS_SCHEMA) {
     throw new Error(`host-state: snapshot schema is ${JSON.stringify(snapshot.schema)}, expected ${HOST_LIVENESS_SCHEMA}`);
@@ -864,11 +1012,12 @@ export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample 
       "A root-404 host is live when its discovery file lists a resource that answered 402 — live means the 402 challenge " +
       "answered, not the handler. A live row carries a handler sub-state: challenge-only by default, or handler-broken when a " +
       "free/sample path answered 5xx/410 (strict when a control path answered 404, host-wide when root/control also 5xx). " +
-      "A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead.",
+      "A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with an openapi.json or llms.txt alternate is alternate-discovery, and one with none of the four discovery files is no documented paid path, not dead. Discovery is read in order: /.well-known/x402 -> /.well-known/x402.json -> /openapi.json -> /llms.txt.",
     probedUrlSentence: PROBED_URL_SENTENCE,
     payeeRule: PAYEE_RECORD_DEFINITION,
     handlerProbe: summarizeHandlerProbe(handlerProbe),
     manifestSample: sample ? sample.summary : null,
+    manifestlessAlternates: summarizeManifestlessAlternates(manifestlessAlternates),
     sources: snapshot.sources ?? null,
     summary,
     rows,

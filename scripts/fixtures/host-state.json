@@ -401,6 +401,96 @@
         "handlerSamplePath": null,
         "handlerSampleStatus": null
       }
+    },
+    {
+      "name": "a root-404 host with no /.well-known/x402 but openapi.json 200 is alternate discovery, not no discovery",
+      "input": {
+        "host": "alt-openapi.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "discoveryJsonStatus": 404,
+        "openapiStatus": 200,
+        "llmsStatus": null,
+        "resourcesTotal": 0,
+        "resources": []
+      },
+      "expect": {
+        "state": "alternate-discovery",
+        "live": false,
+        "resourceCount": 0,
+        "discoverySource": "openapi",
+        "discoveryPath": "/openapi.json",
+        "discoverySourceUrl": "https://alt-openapi.example/openapi.json",
+        "probedUrl": "https://alt-openapi.example/openapi.json"
+      }
+    },
+    {
+      "name": "a root-404 host with openapi.json 404 and llms.txt 200 is alternate discovery",
+      "input": {
+        "host": "alt-llms.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "discoveryJsonStatus": 404,
+        "openapiStatus": 404,
+        "llmsStatus": 200,
+        "resourcesTotal": 0,
+        "resources": []
+      },
+      "expect": {
+        "state": "alternate-discovery",
+        "live": false,
+        "resourceCount": 0,
+        "discoverySource": "llms",
+        "discoveryPath": "/llms.txt",
+        "discoverySourceUrl": "https://alt-llms.example/llms.txt",
+        "probedUrl": "https://alt-llms.example/llms.txt"
+      }
+    },
+    {
+      "name": "a root-404 host with a /.well-known/x402.json manifest uses it as discovery",
+      "input": {
+        "host": "json-manifest.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "discoveryJsonStatus": 200,
+        "openapiStatus": null,
+        "llmsStatus": null,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://json-manifest.example/paid",
+            "status": 402
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 1,
+        "discoverySource": "x402-json",
+        "discoveryPath": "/.well-known/x402.json",
+        "probedUrl": "https://json-manifest.example/paid"
+      }
+    },
+    {
+      "name": "a root-404 host whose four discovery files all 404 is no documented paid path, not dead",
+      "input": {
+        "host": "none.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "discoveryJsonStatus": 404,
+        "openapiStatus": 404,
+        "llmsStatus": 404,
+        "resourcesTotal": 0,
+        "resources": []
+      },
+      "expect": {
+        "state": "dead",
+        "live": false,
+        "resourceCount": 0,
+        "discoverySource": null,
+        "probedUrl": "https://none.example/.well-known/x402"
+      }
     }
   ],
   "manifestSample": {

@@ -11,11 +11,13 @@ import {
   SAMPLE_CLASS_DEFINITIONS,
   SAMPLE_CLASS_LABELS,
   SAMPLE_CLASS_ORDER,
+  discoveryChainSentence,
   formatLivenessCount,
   handlerLabel,
   handlerProbeSentence,
   livenessSummarySentence,
   liveResourceSentence,
+  manifestlessAlternatesSentence,
   manifestSampleSentence,
   probeDateLine,
   probedUrlSentence,
@@ -79,7 +81,7 @@ export default async function LivenessPage() {
         <strong>Probed URLs.</strong> {probedUrlSentence(record)}{" "}
         The root URL is <code>https://&lt;host&gt;/</code>, the discovery file is{" "}
         <code>https://&lt;host&gt;/.well-known/x402</code>, and each row below prints the exact URL its state was
-        decided from (for a live host, a resource URL that answered a 402 challenge). No payment was made; a 402 is a
+        decided from (for a live host, a resource URL that answered a 402 challenge). {discoveryChainSentence()} No payment was made; a 402 is a
         challenge only when its PAYMENT-REQUIRED header decodes and names a payTo, and a 402 is never a sale.
       </p>
 
@@ -102,6 +104,53 @@ export default async function LivenessPage() {
       <p className="bs-prose" data-liveness-live-resources>
         {liveResourceSentence(record)}
       </p>
+
+      {record.manifestlessAlternates ? (
+        <section
+          className="bs-section"
+          id="manifestless-alternates"
+          aria-labelledby="manifestless-alternates-heading"
+          data-manifestless-alternates
+        >
+          <h2 id="manifestless-alternates-heading">
+            Manifestless sellers · {formatLivenessCount(record.manifestlessAlternates.alternates.none)} have no documented
+            paid path
+          </h2>
+          <p className="bs-prose" data-manifestless-alternates-summary>
+            {manifestlessAlternatesSentence(record)}
+          </p>
+          <dl className="bs-liveness-states" data-manifestless-alternates-counts>
+            <div>
+              <dt>No /.well-known/x402 manifest · {formatLivenessCount(record.manifestlessAlternates.manifestless)} hosts</dt>
+              <dd>
+                Of {formatLivenessCount(record.manifestlessAlternates.nonVercelSellers)} non-Vercel 402 sellers,{" "}
+                {formatLivenessCount(record.manifestlessAlternates.withManifest)} publish a manifest and{" "}
+                {formatLivenessCount(record.manifestlessAlternates.manifestless)} do not.
+              </dd>
+            </div>
+            <div>
+              <dt>
+                Alternate discovery · {formatLivenessCount(record.manifestlessAlternates.alternates.any)} hosts
+              </dt>
+              <dd>
+                openapi.json {formatLivenessCount(record.manifestlessAlternates.alternates.openapi)} · llms.txt{" "}
+                {formatLivenessCount(record.manifestlessAlternates.alternates.llms)} · mcp.json{" "}
+                {formatLivenessCount(record.manifestlessAlternates.alternates.mcp)} · agent.json{" "}
+                {formatLivenessCount(record.manifestlessAlternates.alternates.agent)}.
+              </dd>
+            </div>
+            <div>
+              <dt>
+                No documented paid path · {formatLivenessCount(record.manifestlessAlternates.alternates.none)} hosts
+              </dt>
+              <dd>
+                None of the four discovery files answered 200. Labelled no documented paid path, not dead — the absence
+                of a documented path is not a verdict on the seller.
+              </dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
 
       {record.manifestSample ? (
         <section className="bs-section" id="manifest-sample" aria-labelledby="manifest-sample-heading" data-manifest-sample>
@@ -164,12 +213,21 @@ export default async function LivenessPage() {
           </dd>
         </div>
         <div>
-          <dt>Dead (no discovery file)</dt>
+          <dt>Alternate discovery</dt>
+          <dd>
+            <a href="#state-alternate-discovery">
+              <strong>{formatLivenessCount(summary.counts["alternate-discovery"])}</strong> hosts
+            </a>{" "}
+            — no <code>/.well-known/x402</code> manifest, but <code>/openapi.json</code> or <code>/llms.txt</code> answered 200
+          </dd>
+        </div>
+        <div>
+          <dt>No documented paid path (no discovery file)</dt>
           <dd>
             <a href="#state-dead">
               <strong>{formatLivenessCount(summary.counts.dead)}</strong> hosts
             </a>{" "}
-            — the root and <code>/.well-known/x402</code> both answered 404
+            — the root and the four discovery files answered 404; not a verdict on the seller
           </dd>
         </div>
         <div>

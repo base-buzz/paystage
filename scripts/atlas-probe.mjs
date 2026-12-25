@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * The host-liveness atlas probe: probe a host's root, its `/.well-known/x402` discovery file, and
- * the resources that file lists (#1379).
+ * The host-liveness atlas probe: probe a host's root, its discovery files, and the resources the
+ * manifest lists (#1379, #1967).
  *
  *   node scripts/atlas-probe.mjs --input data/host-liveness/2026-12-16.json --out data/host-liveness/2026-12-17.json
  *   node scripts/atlas-probe.mjs --hosts api.cleave.fi,detect.halowerk.com --sample 50 --out /tmp/hosts.json
@@ -9,9 +9,10 @@
  * Input hosts come from `--hosts` (comma-separated) or `--input` (a host-liveness snapshot with a
  * `hosts[]` array, the root-dead recovery snapshot with a `discovery[]` array, a capture with a
  * `rows[]` or `results[]` array, a JSON list of hosts, or JSONL rows carrying `host` or `origin`).
- * The root and discovery file are fetched with GET, redirects followed; the discovery file's
- * resources are resolved against the origin and a deterministic every-nth sample (default 400 of
- * the unique URLs, sorted) is fetched with GET. No payment is made.
+ * The root is fetched with GET, then the discovery chain in read order: `/.well-known/x402` ->
+ * `/.well-known/x402.json` -> `/openapi.json` -> `/llms.txt`, stopping at the first 200 (#1967/R832).
+ * The manifest's resources are resolved against the origin and a deterministic every-nth sample
+ * (default 400 of the unique URLs, sorted) is fetched with GET. No payment is made.
  *
  * Each probed resource that answers 402 also carries its atlas 402 record: the challenge's valid
  * `payTo` addresses, or the `payTo: zero` label when the challenge names the zero address. The host
@@ -28,13 +29,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
+  DISCOVERY_CHAIN,
   DISCOVERY_PATH,
   HOST_LIVENESS_SCHEMA,
+  MANIFEST_DISCOVERY_SOURCES,
   ROOT_PATH,
   buildHostLiveness,
   discoveryUrl,
   extractManifestResources,
   normalizeHost,
+  resolveDiscoveryChain,
   rootUrl,
 } from "./lib/host-state.mjs";
 import { aggregateHostPayee, recordRoute402 } from "./lib/atlas-402-record.mjs";
@@ -144,26 +148,46 @@ function parseDiscoveryBody(body) {
   }
 }
 
-/** Probe one host's root and discovery file. Returns the listed resources; it does not probe them yet. */
+/** Probe one host's root and discovery chain. Returns the listed manifest resources; it does not probe them yet. */
 export async function probeHost(host, options = {}) {
   const clean = normalizeHost(host);
   const root = rootUrl(clean);
   const discovery = discoveryUrl(clean);
   const rootResult = await fetchGet(root, options);
-  const discoveryResult = await fetchGet(discovery, options);
+  /** @type {Record<string, {status: number | null, error: string | null, body: string}>} */
+  const responses = {};
   let resources = [];
-  if (discoveryResult.status === 200) {
-    const manifest = parseDiscoveryBody(discoveryResult.body);
-    if (manifest) resources = extractManifestResources(manifest, clean);
+  for (const entry of DISCOVERY_CHAIN) {
+    const result = await fetchGet(`https://${clean}${entry.path}`, options);
+    responses[entry.id] = result;
+    if (result.status !== 200) continue;
+    if (MANIFEST_DISCOVERY_SOURCES.includes(entry.id)) {
+      const manifest = parseDiscoveryBody(result.body);
+      if (manifest) resources = extractManifestResources(manifest, clean);
+    }
+    break;
   }
+  const resolution = resolveDiscoveryChain({
+    host: clean,
+    discoveryStatus: responses.x402?.status ?? null,
+    discoveryJsonStatus: responses["x402-json"]?.status ?? null,
+    openapiStatus: responses.openapi?.status ?? null,
+    llmsStatus: responses.llms?.status ?? null,
+  });
   return {
     host: clean,
     rootUrl: root,
     discoveryUrl: discovery,
     rootStatus: rootResult.status,
     rootError: rootResult.error,
-    discoveryStatus: discoveryResult.status,
-    discoveryError: discoveryResult.error,
+    discoveryStatus: responses.x402?.status ?? null,
+    discoveryError: responses.x402?.error ?? null,
+    discoveryJsonStatus: responses["x402-json"]?.status ?? null,
+    openapiStatus: responses.openapi?.status ?? null,
+    llmsStatus: responses.llms?.status ?? null,
+    discoverySource: resolution.source,
+    discoveryPath: resolution.path,
+    discoverySourceUrl: resolution.url,
     resourcesTotal: resources.length,
     resources: resources.map((resource) => ({ url: resource.url, method: resource.method ?? null, status: null, error: null })),
   };
@@ -327,6 +351,12 @@ export async function probeSnapshot(hosts, options = {}) {
       host: row.host,
       rootStatus: row.rootStatus,
       discoveryStatus: row.discoveryStatus,
+      discoveryJsonStatus: row.discoveryJsonStatus,
+      openapiStatus: row.openapiStatus,
+      llmsStatus: row.llmsStatus,
+      discoverySource: row.discoverySource,
+      discoveryPath: row.discoveryPath,
+      discoverySourceUrl: row.discoverySourceUrl,
       resourcesTotal: row.resourcesTotal,
       resourcesProbed: resources.length,
       resources,
@@ -342,7 +372,8 @@ export async function probeSnapshot(hosts, options = {}) {
     rootPath: ROOT_PATH,
     discoveryPath: DISCOVERY_PATH,
     method:
-      `GET; root https://<host>/, discovery file https://<host>/.well-known/x402, then a deterministic ` +
+      `GET; root https://<host>/, discovery in order https://<host>/.well-known/x402 -> /.well-known/x402.json -> ` +
+      `/openapi.json -> /llms.txt (first 200 wins), then a deterministic ` +
       `${sample.length}/${allResources.length} sample of the listed resource URLs; ${options.timeoutMs ?? 10_000} ms timeout; ` +
       `${hostCap} requests in flight per host at most (#1508); no payment was made. ` +
       "A 402's payTo is recorded per route; the zero address is labelled payTo: zero and is never a payee; a host's payee is recorded once with its sample count and multiPayee flips only on a second distinct payTo across routes.",
@@ -392,9 +423,10 @@ async function main() {
     console.log(`usage: node scripts/atlas-probe.mjs [--hosts host1,host2] [--input file] [--out file]
        [--sample 400] [--concurrency 8] [--timeout-ms 10000]
 
-Probes root https://<host>/, discovery https://<host>/.well-known/x402, and a deterministic
-sample of the listed resources with GET, keeping at most 8 requests in flight to any one host
-(#1508). Writes a paystage-host-liveness-probe/v1 snapshot.
+Probes root https://<host>/, discovery in order https://<host>/.well-known/x402 ->
+/.well-known/x402.json -> /openapi.json -> /llms.txt, and a deterministic sample of the listed
+resources with GET, keeping at most 8 requests in flight to any one host (#1508). Writes a
+paystage-host-liveness-probe/v1 snapshot.
 Exit 0 wrote · 1 no hosts · 2 unreadable input or bad arguments.`);
     return;
   }
@@ -438,7 +470,7 @@ Exit 0 wrote · 1 no hosts · 2 unreadable input or bad arguments.`);
     `atlas-probe: probed ${hosts.length} host(s), ${snapshot.summary.resourcesProbed} resource(s) at ${concurrency}-parallel, ` +
       `${snapshot.summary.perHostConcurrency} per host at most; ` +
       `states live ${states.live} · discovery-only ${states["discovery-only"]} · discovery-unprobed ${states["discovery-unprobed"]} · ` +
-      `dead ${states.dead} · unknown ${states.unknown}` +
+      `alternate-discovery ${states["alternate-discovery"]} · no documented paid path ${states.dead} · unknown ${states.unknown},` +
       (snapshot.summary.rateLimitedHosts.length > 0
         ? ` · rate-limited ${snapshot.summary.rateLimitedHosts.length} host(s): ${snapshot.summary.rateLimitedHosts.join(", ")}`
         : " · no host rate-limited") +

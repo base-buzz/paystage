@@ -25,9 +25,12 @@ import {
   HANDLER_KINDS,
   HANDLER_SAMPLE_PATHS,
   HANDLER_STATES,
+  DISCOVERY_CHAIN,
   HOST_LIVENESS_SCHEMA,
   HOST_LIVENESS_VIEW_SCHEMA,
+  HOST_STATE_LABELS,
   HOST_STATES,
+  MANIFESTLESS_ALTERNATES_SCHEMA,
   MANIFEST_SAMPLE_SCHEMA,
   MANIFEST_SAMPLE_SOURCE,
   SAMPLE_CLASSES,
@@ -40,6 +43,7 @@ import {
   rootUrl,
   summarizeHandlerProbe,
   summarizeManifestSample,
+  summarizeManifestlessAlternates,
 } from "./lib/host-state.mjs";
 import { assertHostPayeeRecord } from "./lib/atlas-402-record.mjs";
 
@@ -74,6 +78,7 @@ export function loadHostStateSite(root = ROOT) {
     snapshot: snapshotPath ? parse(snapshotRelative) : null,
     handlerProbe: parse("docs/state/r657-handler-live-2026-12-19.json"),
     manifestSample: parse("data/host-liveness/manifest-sample-2026-12-20.json"),
+    manifestlessAlternates: parse("data/host-liveness/manifestless-alternates-2026-12-24.json"),
     censusSweep: parse("docs/state/host-sweep-2026-12-19.json"),
     generated: parse("apps/console/src/lib/host-liveness.generated.json"),
     pageSource: read("apps/console/src/app/board-site/liveness/page.tsx"),
@@ -90,7 +95,7 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-  const { fixture, snapshot, handlerProbe, manifestSample, censusSweep, generated, pageSource, rowsSource, libSource, buyerGuide, inventory, config } = site;
+  const { fixture, snapshot, handlerProbe, manifestSample, manifestlessAlternates, censusSweep, generated, pageSource, rowsSource, libSource, buyerGuide, inventory, config } = site;
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
@@ -134,6 +139,43 @@ export function evaluateHostState(site) {
       (c) => c.expect?.state === HOST_STATES.DEAD && c.expect?.live === false && c.input?.discoveryStatus === 404,
     );
     if (!hasDead) fail("the fixture has no root-404 host with no discovery file that expects dead");
+    const hasAlternateOpenapi = cases.some(
+      (c) =>
+        c.expect?.state === HOST_STATES.ALTERNATE_DISCOVERY &&
+        c.expect?.live === false &&
+        c.input?.discoveryStatus === 404 &&
+        c.input?.openapiStatus === 200 &&
+        c.expect?.discoverySource === "openapi",
+    );
+    if (!hasAlternateOpenapi) {
+      fail("the fixture has no case where /.well-known/x402 is 404 and /openapi.json answers 200 — a 'no discovery' claim must fail");
+    }
+    const hasAlternateLlms = cases.some(
+      (c) =>
+        c.expect?.state === HOST_STATES.ALTERNATE_DISCOVERY &&
+        c.expect?.live === false &&
+        c.input?.discoveryStatus === 404 &&
+        c.input?.openapiStatus === 404 &&
+        c.input?.llmsStatus === 200 &&
+        c.expect?.discoverySource === "llms",
+    );
+    if (!hasAlternateLlms) {
+      fail("the fixture has no case where openapi.json is 404 and /llms.txt answers 200 — the second alternate must be read");
+    }
+    const hasNoDocumentedPath = cases.some(
+      (c) =>
+        c.expect?.state === HOST_STATES.DEAD &&
+        c.input?.discoveryStatus === 404 &&
+        c.input?.openapiStatus === 404 &&
+        c.input?.llmsStatus === 404 &&
+        /no documented paid path/i.test(String(classifyHostState(c.input).reason ?? "")),
+    );
+    if (!hasNoDocumentedPath) {
+      fail("the fixture has no case pinning that all four 404s are 'no documented paid path', not dead");
+    }
+    if (HOST_STATE_LABELS.dead !== "No documented paid path") {
+      fail(`HOST_STATE_LABELS.dead is ${JSON.stringify(HOST_STATE_LABELS.dead)}, expected "No documented paid path"`);
+    }
     const hasZeroLabel = cases.some(
       (c) => c.expect?.payToLabels?.some?.((entry) => entry.label === "payTo: zero") && c.expect?.payee === null,
     );
@@ -320,6 +362,59 @@ export function evaluateHostState(site) {
     if (!shown) fail("no live row shows a sample path from the manifest");
   }
 
+  // 1d. The 12-24 manifestless alternates record (#1967/R832) re-derives its counts and the page states them.
+  if (!manifestlessAlternates) {
+    fail("the manifestless alternates record data/host-liveness/manifestless-alternates-2026-12-24.json is missing or unreadable");
+  } else {
+    if (manifestlessAlternates.schema !== MANIFESTLESS_ALTERNATES_SCHEMA) {
+      fail(
+        `the manifestless alternates schema is ${JSON.stringify(manifestlessAlternates.schema)}, expected ${MANIFESTLESS_ALTERNATES_SCHEMA}`,
+      );
+    }
+    const derived = summarizeManifestlessAlternates(manifestlessAlternates);
+    const expected = {
+      nonVercelSellers: 4982,
+      withManifest: 3589,
+      manifestless: 1393,
+      openapi: 659,
+      llms: 445,
+      mcp: 27,
+      agent: 12,
+      any: 737,
+      openapiOrLlms: 735,
+      none: 656,
+    };
+    for (const [key, value] of Object.entries(expected)) {
+      const actual = key in derived.alternates ? derived.alternates[key] : derived[key];
+      if (actual !== value) fail(`the manifestless alternates record derives ${key}=${actual}, expected ${value}`);
+    }
+    if (derived.manifestless !== derived.nonVercelSellers - derived.withManifest) {
+      fail("the manifestless count does not equal non-Vercel sellers minus sellers with a manifest");
+    }
+    if (derived.alternates.any !== derived.manifestless - derived.alternates.none) {
+      fail("the any-alternate count does not equal manifestless minus none");
+    }
+    if (derived.alternates.openapiOrLlms > derived.alternates.any) {
+      fail("openapi-or-llms exceeds any alternate");
+    }
+    const view = generated?.manifestlessAlternates;
+    if (!view) {
+      fail("the generated view does not carry the manifestless alternates summary");
+    } else {
+      if (view.manifestless !== derived.manifestless) fail("the generated manifestless count disagrees with the record");
+      if (view.alternates?.none !== derived.alternates.none) fail("the generated none count disagrees with the record");
+      if (view.alternates?.openapi !== derived.alternates.openapi) fail("the generated openapi count disagrees with the record");
+      if (view.alternates?.any !== derived.alternates.any) fail("the generated alternate count disagrees with the record");
+    }
+    const sentence = pageSource ?? "";
+    if (!sentence.includes("manifestlessAlternatesSentence")) {
+      fail("the liveness page does not print the manifestless alternates sentence");
+    }
+    if (!sentence.includes("discoveryChainSentence")) {
+      fail("the liveness page does not print the discovery read-order sentence");
+    }
+  }
+
   // 2. The committed snapshot re-derives the generated view, and every row obeys the classifier rule.
   if (!snapshot) {
     fail("no host-liveness snapshot in data/host-liveness/");
@@ -332,7 +427,7 @@ export function evaluateHostState(site) {
   } else {
     let derived = null;
     try {
-      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample);
+      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample, manifestlessAlternates);
     } catch (error) {
       fail(`the snapshot does not build a view — ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -432,10 +527,28 @@ export function evaluateHostState(site) {
         if (row.live !== false) fail(`${host}: discovery-only row is flagged live`);
         if (row.resourceCount !== 0) fail(`${host}: discovery-only row has resourceCount ${row.resourceCount}, expected 0`);
         if (source402 !== 0) fail(`${host}: discovery-only row has ${source402} 402 probes in the snapshot`);
+      } else if (row.state === HOST_STATES.ALTERNATE_DISCOVERY) {
+        if (row.live !== false) fail(`${host}: alternate-discovery row is flagged live`);
+        if (row.resourceCount !== 0) fail(`${host}: alternate-discovery row has resourceCount ${row.resourceCount}, expected 0`);
+        if (!["openapi", "llms", "x402-json"].includes(row.discoverySource)) {
+          fail(`${host}: alternate-discovery row has discoverySource ${JSON.stringify(row.discoverySource)}`);
+        }
+        if (typeof row.probedUrl !== "string" || !row.probedUrl.endsWith(`/${row.discoveryPath ?? ""}`)) {
+          fail(`${host}: alternate-discovery probedUrl ${JSON.stringify(row.probedUrl)} is not the alternate file`);
+        }
       } else if (row.state === HOST_STATES.DEAD) {
         if (row.live !== false) fail(`${host}: dead row is flagged live`);
         if (row.discoveryStatus !== 404) fail(`${host}: dead row's discoveryStatus is ${row.discoveryStatus}, expected 404`);
         if (row.resourceCount !== 0) fail(`${host}: dead row has resourceCount ${row.resourceCount}, expected 0`);
+        if (!/no documented paid path/i.test(String(row.reason ?? ""))) {
+          fail(`${host}: dead-state row is not labelled no documented paid path`);
+        }
+        for (const entry of DISCOVERY_CHAIN) {
+          const status = source?.[entry.input] ?? null;
+          if (Number(status) === 200) {
+            fail(`${host}: claimed no discovery but ${entry.path} answered 200`);
+          }
+        }
       } else if (row.state === HOST_STATES.DISCOVERY_UNPROBED) {
         if (row.live !== false) fail(`${host}: discovery-unprobed row is flagged live`);
         if (row.resourceCount !== 0 || row.resourcesProbed !== 0 || !(row.resourcesTotal > 0)) {
@@ -491,6 +604,9 @@ export function evaluateHostState(site) {
     }
     if (!pageSource.includes("sampleSetSentence")) fail("the liveness page does not say the sample set is the manifest's paths plus the nine");
     if (!pageSource.includes("manifestSampleSentence")) fail("the liveness page does not print the manifest-only summary");
+    if (!pageSource.includes("manifestlessAlternatesSentence")) fail("the liveness page does not print the manifestless alternates summary");
+    if (!pageSource.includes("discoveryChainSentence")) fail("the liveness page does not print the discovery read order");
+    if (/Dead \(no discovery file\)/.test(pageSource)) fail("the liveness page still calls the no-discovery state Dead");
     if (!pageSource.includes("handlerProbe") || !pageSource.includes("HANDLER_STATE_DEFINITIONS")) {
       fail("the liveness page does not print the handler sub-state definitions and the recorded census handler probe");
     }
@@ -569,8 +685,9 @@ export function main() {
   const s = site.generated?.summary;
   console.log(
     `check-host-state: ok — ${site.fixture.cases.length} fixture case(s) and ${s?.hosts ?? 0} root-404 host(s): ` +
-      `${s?.counts?.live ?? 0} live, ${s?.counts?.["discovery-only"] ?? 0} discovery-only, ${s?.counts?.dead ?? 0} dead; ` +
-      `the page states https://<host>/ and https://<host>/.well-known/x402`,
+      `${s?.counts?.live ?? 0} live, ${s?.counts?.["discovery-only"] ?? 0} discovery-only, ` +
+      `${s?.counts?.["alternate-discovery"] ?? 0} alternate-discovery, ${s?.counts?.dead ?? 0} no documented paid path; ` +
+      `the page states https://<host>/ and the four-file discovery chain`,
   );
 }
 
