@@ -1,9 +1,8 @@
-ROW: #1228
-SHA: e9c0b8d9c5dc8c629798e9cdd11d39a681537a5b
-CHANGED: 3 file(s) — bin/demand-supply-gap.mjs, bin/check-demand-supply.mjs, bin/check-demand-supply.test.mjs
-TESTS: 5 pass, 0 fail (node --test bin/check-demand-supply.test.mjs); 18 pass, 0 fail (npx vitest run tests/demand-supply.test.ts tests/demand-gaps.test.ts)
+ROW: #1166
+SHA: 94e59c51a1fc861fcbcd19fb0e28aee5acbb9b9a
+CHANGED: 9 file(s) — apps/console/src/lib/admin-loop.ts, apps/console/src/lib/admin-queue.ts, apps/console/src/components/admin/tabs/QueueTab.tsx, apps/console/src/components/admin/tabs/SignedOutTab.tsx, apps/console/src/lib/admin-fixtures.ts, apps/console/src/app/globals.css, apps/console/tests/admin-queue-items.test.ts, apps/console/tests/admin-dashboard-tabs.test.ts, apps/console/tests/admin-tab-layout.test.ts (AREA: apps/console/src/components/admin/tabs/QueueTab.tsx, apps/console/src/lib/admin-queue.ts, apps/console/src/lib/admin-loop.ts)
+TESTS: 67 pass, 0 fail (apps/console `npx vitest run --config vitest.config.ts tests/admin-queue-items.test.ts tests/admin-dashboard-tabs.test.ts tests/admin-tab-layout.test.ts` — 11 + 20 + 36); `npx tsc --noEmit` exit 0
 FAILED: none
-UNVERIFIED: none
-DONE_WHEN: bin/demand-supply-gap.mjs reads open x402 feature/proposal issues, classifies by category, counts providers per category, writes docs/state/demand-supply.json; market page renders ratio with both populations, classification rule, and "name match undercounts" caveat; check-demand-supply.mjs fails on missing counts or >7-day date gap.
-  Check: node bin/demand-supply-gap.mjs --check → "in sync · issues 2026-12-21 (55/100) · capture 2026-12-20 (6081 providers)"; node bin/check-demand-supply.mjs → "pass · asOf 2026-12-21 · capture 2026-12-20 · 7 categories"
-ANOMALY: lane-propose exit 4 — SHA e9c0b8d9 not on origin; push identity has not pushed this branch yet. Row stays taken; do not force.
+UNVERIFIED: live production loop-api /items response and deployed console were not probed from this lane; ops /items source and mapper are already on ops main and pass bin/check-loop-api-items.mjs
+DONE_WHEN: GET /items returns id,title,state,gate,created_at,closed_at behind the bearer token; Queue tab reads it for age and computes percentile_cont(0.5) over closed rows in the window; proxy label gone — admin-loop `readLoopItems` parses all six fields and sorts by id (test passes); QueueTab panel `queue-time-to-close` titled "Time to close p50" with value 120 (percentile_cont(0.5) over 5 closed fixture rows); SignedOutTab queue panels read "Time to close p50" not "proxy"; globals.css adds text-wrap: pretty for source/meaning lines — ops `node bin/check-loop-api-items.mjs` not run from this lane (/work/ops absent); console tests 67 pass/0 fail; fixture SSR audit: QueueTab panel id `queue-time-to-close` title "Time to close p50" with p50Close {minutes:120,n:5}, SignedOutTab queue panel "Time to close p50" confirmed in PANELS record
+ANOMALY: lane-propose exit 4 — SHA 94e59c51 not on origin; push identity's bin/push-lanes.mjs sweep has not pushed this branch yet. Row stays taken; do not force.
