@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OperatorClusterCard } from "@/components/board-site/OperatorClusterCard";
+import { Ax1PartnerAppCard } from "@/components/board-site/Ax1PartnerAppCard";
+import { AX1_PARTNER_APPS } from "@/lib/ax1-partner-apps";
 import { operatorClusterForPayee, operatorClusterLabel } from "@/lib/operator-labels";
 import { readBoard } from "@/lib/board";
 import {
@@ -271,6 +273,12 @@ export default async function SellerPage({ params }: PageProps) {
       ) : null}
 
       {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
+
+      {AX1_PARTNER_APPS.apps
+        .filter((app) => app.payees.some((payee) => payee.toLowerCase() === clean))
+        .map((app) => (
+          <Ax1PartnerAppCard key={app.name} app={app} />
+        ))}
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
 

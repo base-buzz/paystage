@@ -75,6 +75,7 @@ import { OPERATOR_PAYEE_VIEW, halowerkRow } from "@/lib/operator-payee-view";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
 import { BOARD_CATEGORIES, STOCK_EQUITY_RWA } from "@/lib/board-categories";
+import { AX1_PARTNER_APPS } from "@/lib/ax1-partner-apps";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -954,6 +955,30 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/payee-clusters.generated.json",
     derivation: "population.clusters recorded by the derivation and re-derived by its own guard",
     derive: () => PAYEE_CLUSTERS.population.clusters,
+  },
+  {
+    id: "ax1-partner-apps.clash-payers",
+    surface: "402board seller card — Clash of Coins as an AX1 Console partner app",
+    module: "ax1-partner-apps.ts",
+    value: 478,
+    population: "Base USDC payers of the Clash of Coins payee in the 7-day window 2026-12-09T03:28:23Z → 2026-12-16T03:28:23Z, one distinct Base payee per provider",
+    captureDate: "2026-12-16",
+    exclusions: "not a buyer count: a payer is a wallet address, and wallets that paid only AX1 or another provider are not Clash payers; sport.fun and Upshot are not measured because no x402 host or payee of theirs is in our data",
+    artefact: "apps/console/src/lib/ax1-partner-apps.generated.json",
+    derivation: "apps[Clash of Coins].payers, re-derived by scripts/check-ax1-partner-apps.mjs against its share",
+    derive: () => AX1_PARTNER_APPS.apps.find((app) => app.name === "Clash of Coins")!.payers!,
+  },
+  {
+    id: "ax1-partner-apps.clash-shared-payers",
+    surface: "402board seller card — Clash payers that also pay the AX1 Console",
+    module: "ax1-partner-apps.ts",
+    value: 449,
+    population: "the 478 Base USDC Clash of Coins payers above, of which 449 also paid the AX1 Console payee in the same window",
+    captureDate: "2026-12-16",
+    exclusions: "the Clash payers that did not pay AX1 are not in this count, and a shared wallet is not proof of a shared owner — the quest is the observed link",
+    artefact: "apps/console/src/lib/ax1-partner-apps.generated.json",
+    derivation: "apps[Clash of Coins].payersAlsoPayingConsole; 449 / 478 = 93.9%",
+    derive: () => AX1_PARTNER_APPS.apps.find((app) => app.name === "Clash of Coins")!.payersAlsoPayingConsole!,
   },
   {
     id: "market-payee-split.outside-paid",
