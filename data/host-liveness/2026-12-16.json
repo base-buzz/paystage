@@ -3945,12 +3945,7 @@
       "discoveryStatus": 200,
       "resourcesTotal": 0,
       "resourcesProbed": 0,
-      "resources": [],
-      "mcp": {
-        "status": 201,
-        "toolsCount": 37,
-        "error": null
-      }
+      "resources": []
     },
     {
       "host": "eu-business-validator.marcoricheu.workers.dev",

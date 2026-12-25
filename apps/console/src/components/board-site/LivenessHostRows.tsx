@@ -1,6 +1,9 @@
 import {
+  enabledLabel,
   formatLivenessCount,
   handlerLabel,
+  mcpCatalogue,
+  mcpCatalogueLabel,
   sampleText,
   stateLabel,
   type HostLivenessRow,
@@ -26,6 +29,7 @@ function countText(row: HostLivenessRow): string {
   if (row.state === "discovery-unprobed") {
     return `0 402 resources · ${formatLivenessCount(row.resourcesTotal)} listed, none probed`;
   }
+  if (row.state === "mcp-only") return "0 402 resources · no discovery file · MCP catalogue";
   if (row.state === "dead") return "0 402 resources · no discovery file";
   return "0 402 resources · unknown";
 }
@@ -42,14 +46,9 @@ function shortAddress(address: string): string {
  *
  * A host with a live `/mcp` but a dead x402 probe prints its MCP tool count beside the state
  * (`disabled · MCP N tools`), so a disabled manifest is not the last word on whether the host
- * still serves an MCP catalogue (R1386).
+ * still serves an MCP catalogue (R1386). The manifest's enabled flag is printed as its own label
+ * beside the catalogue, never folded into it.
  */
-function mcpBadge(row: LivenessHostRow): string | null {
-  if (row.mcp?.status !== null && row.mcp?.status !== 404 && row.mcp?.toolsCount != null && row.mcp.toolsCount !== 0) {
-    return `disabled · MCP ${row.mcp.toolsCount} tool${row.mcp.toolsCount === 1 ? "" : "s"}`;
-  }
-  return null;
-}
 
 export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
   return (
@@ -72,10 +71,22 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
                   {row.handlerKind ? ` · ${row.handlerKind === "strict" ? "strict" : "host-wide"}` : ""}
                 </span>
               ) : null}
-              {mcpBadge(row) ? (
-                <span className="bs-liveness-mcp" data-mcp="true" data-mcp-tools={row.mcp?.toolsCount}>
-                  {mcpBadge(row)}
-                </span>
+              {mcpCatalogueLabel(row) ? (
+                <>
+                  <span
+                    className="bs-liveness-mcp"
+                    data-mcp="true"
+                    data-mcp-tools={mcpCatalogue(row)?.toolsCount}
+                    data-mcp-only={row.mcpOnly === true ? "true" : "false"}
+                  >
+                    {mcpCatalogueLabel(row)}
+                  </span>
+                  {enabledLabel(row) ? (
+                    <span className="bs-liveness-enabled" data-enabled={row.enabled === true ? "true" : "false"}>
+                      {enabledLabel(row)}
+                    </span>
+                  ) : null}
+                </>
               ) : null}
               {row.payeeQuiet?.quiet ? (
                 <span
@@ -92,7 +103,7 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
           </div>
           <div className="bs-liveness-count" data-live={row.live ? "true" : "false"}>
             {countText(row)}
-            {row.mcp?.status !== null && row.mcp?.status !== 404 && row.mcp?.toolsCount != null && row.mcp.toolsCount === 0 ? (
+            {row.mcp && row.mcp.status !== null && row.mcp.status !== 404 && row.mcp.toolsCount === 0 ? (
               <span className="bs-liveness-mcp bs-liveness-mcp-empty">MCP endpoint answered — no tools listed</span>
             ) : null}
           </div>
@@ -103,11 +114,10 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
           <div className="bs-liveness-probed">
             <span>
               <span className="bs-liveness-label">Probed URL</span> <code>{row.probedUrl}</code>
-              {row.mcp?.status !== null && row.mcp?.status !== 404 ? (
-                <>
-                  {" "}
-                  <span className="bs-liveness-label">MCP</span> <code>https://${row.host}/mcp</code>
-                </>
+              {row.mcp && row.mcp.status !== null && row.mcp.status !== 404 ? (
+                <span className="bs-liveness-mcp-url">
+                  <span className="bs-liveness-label">MCP</span> <code>{`https://${row.host}/mcp`}</code>
+                </span>
               ) : null}
             </span>
           </div>

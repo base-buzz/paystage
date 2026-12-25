@@ -3197,7 +3197,8 @@ html {
 }
 
 .bs-liveness-state-discovery-only,
-.bs-liveness-state-discovery-unprobed {
+.bs-liveness-state-discovery-unprobed,
+.bs-liveness-state-mcp-only {
   color: var(--lp-amber);
   border-color: color-mix(in srgb, var(--lp-amber) 40%, var(--lp-line));
   background: color-mix(in srgb, var(--lp-amber) 8%, var(--lp-panel));
@@ -3207,6 +3208,41 @@ html {
   color: var(--lp-red);
   border-color: color-mix(in srgb, var(--lp-red) 36%, var(--lp-line));
   background: color-mix(in srgb, var(--lp-red) 7%, var(--lp-panel));
+}
+
+/* #1386: the MCP catalogue and the manifest's enabled flag sit beside the x402 state, never inside it. */
+.bs-liveness-mcp,
+.bs-liveness-enabled {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--lp-mint) 35%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-mint) 7%, var(--lp-panel));
+  color: var(--lp-mint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.bs-liveness-enabled[data-enabled="false"] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--lp-amber) 45%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-amber) 6%, var(--lp-panel));
+  color: var(--lp-amber);
+}
+
+/* The MCP URL is its own line under the probed URL: two URLs run together read as one truncated string. */
+.bs-liveness-mcp-url {
+  display: block;
+  margin-top: 3px;
+}
+
+.bs-liveness-mcp-empty {
+  margin-left: 6px;
+  border-color: var(--lp-line);
+  background: transparent;
+  color: var(--lp-dim);
 }
 
 /* #1903 (R829): the payee-quiet flag sits BESIDE the liveness state, never inside it — a quiet payee is not a 5xx. */

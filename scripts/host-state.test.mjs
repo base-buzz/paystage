@@ -257,6 +257,63 @@ test("the probe records the host payee once with its sample count and multi-paye
   assert.equal(oneRoute.hosts[0].multiPayee, false);
 });
 
+test("#1386 the probe records a disabled manifest and a live /mcp, and the classifier keeps that host out of dead", async () => {
+  const makeFetch = (byUrl) => async (url, init) => {
+    const target = String(url);
+    const hit = byUrl[target];
+    if (hit) return hit(init);
+    return new Response("missing", { status: 404 });
+  };
+  const snapshot = await probeSnapshot(["disabled.example"], {
+    sample: 0,
+    concurrency: 2,
+    timeoutMs: 1000,
+    fetchImpl: makeFetch({
+      "https://disabled.example/": () => new Response("not found", { status: 404 }),
+      "https://disabled.example/.well-known/x402": () =>
+        new Response(JSON.stringify({ x402Version: 1, enabled: false, resources: [] }), { status: 200 }),
+      "https://disabled.example/mcp": (init) => {
+        assert.equal(init?.method, "POST");
+        assert.match(String(init?.body), /tools\/list/);
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { tools: [{ name: "a" }, { name: "b" }] } }), {
+          status: 201,
+        });
+      },
+    }),
+  });
+  assert.equal(snapshot.hosts[0].enabled, false);
+  assert.equal(snapshot.hosts[0].mcp.toolsCount, 2);
+
+  const view = buildHostLiveness(snapshot);
+  const row = view.rows[0];
+  assert.equal(row.state, HOST_STATES.DISCOVERY_ONLY);
+  assert.equal(row.enabled, false);
+  assert.equal(row.mcp.toolsCount, 2);
+  assert.equal(row.mcpOnly, false);
+
+  const only = buildHostLiveness({
+    schema: HOST_LIVENESS_SCHEMA,
+    probeDate: "2026-12-25",
+    hosts: [
+      {
+        host: "mcp-only.example",
+        rootStatus: 404,
+        discoveryStatus: 404,
+        resourcesTotal: 0,
+        resources: [],
+        enabled: false,
+        mcp: { status: 201, toolsCount: 37, error: null },
+      },
+    ],
+  });
+  assert.equal(only.rows[0].state, HOST_STATES.MCP_ONLY);
+  assert.equal(only.rows[0].live, false);
+  assert.equal(only.rows[0].mcpOnly, true);
+  assert.equal(only.summary.counts.dead, 0);
+  assert.equal(only.summary.mcpCatalogueHosts, 1);
+  assert.equal(only.summary.disabledManifestHosts, 1);
+});
+
 test("the handler sub-state treats 410 as broken (strict) and a healthy 200 sample as challenge-only", () => {
   const strict410 = classifyHandlerLive({
     paidNow: 402,

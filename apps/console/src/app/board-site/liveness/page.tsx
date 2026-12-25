@@ -15,6 +15,7 @@ import {
   livenessSummarySentence,
   liveResourceSentence,
   manifestSampleSentence,
+  mcpCatalogueSentence,
   probeDateLine,
   probedUrlSentence,
   rowsInState,
@@ -77,6 +78,10 @@ export default async function LivenessPage() {
         <code>https://&lt;host&gt;/.well-known/x402</code>, and each row below prints the exact URL its state was
         decided from (for a live host, a resource URL that answered 402). No payment was made; a 402 is a challenge,
         not a sale.
+      </p>
+
+      <p className="bs-callout" data-mcp-catalogue>
+        <strong>A disabled manifest is not the last word.</strong> {mcpCatalogueSentence(record)}
       </p>
 
       <p className="bs-callout" data-payee-quiet-note>
@@ -159,7 +164,7 @@ export default async function LivenessPage() {
             <a href="#state-dead">
               <strong>{formatLivenessCount(summary.counts.dead)}</strong> hosts
             </a>{" "}
-            — the root and <code>/.well-known/x402</code> both answered 404
+            — the root and <code>/.well-known/x402</code> both answered 404 and no MCP catalogue answered
           </dd>
         </div>
         <div>
@@ -189,8 +194,16 @@ export default async function LivenessPage() {
         <div>
           <dt>Source</dt>
           <dd>
-            Committed probe snapshot <code>data/host-liveness/{record.probeDate ?? "undated"}.json</code>, classified
-            by <code>scripts/lib/host-state.mjs</code>
+            Committed probe snapshot <code>data/host-liveness/{record.probeDate ?? "undated"}.json</code>
+            {record.mcpProbe ? (
+              <>
+                {" "}
+                and the MCP probe <code>{record.mcpProbe.readAt ?? "undated"}</code> (
+                {formatLivenessCount(record.mcpProbe.catalogueHosts)} of {formatLivenessCount(record.mcpProbe.hosts)} hosts
+                served a catalogue)
+              </>
+            ) : null}
+            , classified by <code>scripts/lib/host-state.mjs</code>
           </dd>
         </div>
       </dl>

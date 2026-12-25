@@ -72,6 +72,7 @@ export function loadHostStateSite(root = ROOT) {
     root,
     fixture: parse("scripts/fixtures/host-state.json"),
     snapshot: snapshotPath ? parse(snapshotRelative) : null,
+    mcpRecord: parse("data/host-liveness/mcp-2026-12-25.json"),
     handlerProbe: parse("docs/state/r657-handler-live-2026-12-19.json"),
     manifestSample: parse("data/host-liveness/manifest-sample-2026-12-20.json"),
     censusSweep: parse("docs/state/host-sweep-2026-12-19.json"),
@@ -89,7 +90,7 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-  const { fixture, snapshot, handlerProbe, manifestSample, censusSweep, generated, pageSource, rowsSource, libSource, inventory, config } = site;
+  const { fixture, snapshot, handlerProbe, manifestSample, censusSweep, generated, pageSource, rowsSource, libSource, inventory, config, mcpRecord } = site;
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
@@ -331,7 +332,7 @@ export function evaluateHostState(site) {
   } else {
     let derived = null;
     try {
-      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample);
+      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample, mcpRecord);
     } catch (error) {
       fail(`the snapshot does not build a view — ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -435,7 +436,14 @@ export function evaluateHostState(site) {
         if (row.live !== false) fail(`${host}: dead row is flagged live`);
         if (row.discoveryStatus !== 404) fail(`${host}: dead row's discoveryStatus is ${row.discoveryStatus}, expected 404`);
         if (row.resourceCount !== 0) fail(`${host}: dead row has resourceCount ${row.resourceCount}, expected 0`);
-      } else if (row.state === HOST_STATES.DISCOVERY_UNPROBED) {
+        if (row.mcp?.toolsCount > 0) fail(`${host}: dead row has a live MCP catalogue (${row.mcp.toolsCount} tools) — it is mcp-only`);
+      } else if (row.state === HOST_STATES.MCP_ONLY) {
+      // #1386: a host whose only answer is an MCP catalogue is not dead, and it is not live on x402 either.
+      if (row.live !== false) fail(`${host}: mcp-only row is flagged live`);
+      if (row.resourceCount !== 0) fail(`${host}: mcp-only row has resourceCount ${row.resourceCount}, expected 0`);
+      if (!(row.mcp?.toolsCount > 0)) fail(`${host}: mcp-only row has no MCP tools count`);
+      if (row.discoveryStatus !== 404) fail(`${host}: mcp-only row's discoveryStatus is ${row.discoveryStatus}, expected 404`);
+    } else if (row.state === HOST_STATES.DISCOVERY_UNPROBED) {
         if (row.live !== false) fail(`${host}: discovery-unprobed row is flagged live`);
         if (row.resourceCount !== 0 || row.resourcesProbed !== 0 || !(row.resourcesTotal > 0)) {
           fail(`${host}: discovery-unprobed row has inconsistent counts`);
@@ -544,7 +552,8 @@ export function main() {
   const s = site.generated?.summary;
   console.log(
     `check-host-state: ok — ${site.fixture.cases.length} fixture case(s) and ${s?.hosts ?? 0} root-404 host(s): ` +
-      `${s?.counts?.live ?? 0} live, ${s?.counts?.["discovery-only"] ?? 0} discovery-only, ${s?.counts?.dead ?? 0} dead; ` +
+      `${s?.counts?.live ?? 0} live, ${s?.counts?.["discovery-only"] ?? 0} discovery-only, ${s?.counts?.dead ?? 0} dead, ` +
+      `${s?.counts?.["mcp-only"] ?? 0} mcp-only (${s?.mcpCatalogueHosts ?? 0} MCP catalogues, ${s?.disabledManifestHosts ?? 0} disabled manifest); ` +
       `the page states https://<host>/ and https://<host>/.well-known/x402`,
   );
 }

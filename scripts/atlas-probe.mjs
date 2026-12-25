@@ -185,12 +185,19 @@ export async function probeHost(host, options = {}) {
   const rootResult = await fetchGet(root, options);
   const discoveryResult = await fetchGet(discovery, options);
   let resources = [];
+  let enabled = null;
   if (discoveryResult.status === 200) {
     const manifest = parseDiscoveryBody(discoveryResult.body);
-    if (manifest) resources = extractManifestResources(manifest, clean);
+    if (manifest) {
+      resources = extractManifestResources(manifest, clean);
+      // The manifest's own `enabled` flag (#1386): false is a claim about the x402 surface, not a
+      // verdict on the host. null when the manifest does not state one.
+      if (typeof manifest.enabled === "boolean") enabled = manifest.enabled;
+    }
   }
-  // Probe the MCP endpoint only when the root is 404 — a live root means the host is already
-  // classified live by the x402 probe, and an MCP probe would be redundant noise in the snapshot.
+  // Probe the MCP endpoint only when the root is 404 (#1386). A root that answers is already a live
+  // x402 surface, so an MCP probe there is redundant; a root 404 host may still serve an MCP
+  // catalogue, and a disabled manifest is not the last word on whether it does.
   let mcp = null;
   if (rootResult.status === 404) {
     mcp = await probeMcp(clean, options);
@@ -203,6 +210,7 @@ export async function probeHost(host, options = {}) {
     rootError: rootResult.error,
     discoveryStatus: discoveryResult.status,
     discoveryError: discoveryResult.error,
+    enabled,
     resourcesTotal: resources.length,
     resources: resources.map((resource) => ({ url: resource.url, method: resource.method ?? null, status: null, error: null })),
     mcp,
@@ -294,6 +302,7 @@ export async function probeSnapshot(hosts, options = {}) {
       resourcesTotal: row.resourcesTotal,
       resourcesProbed: resources.length,
       resources,
+      enabled: row.enabled,
       mcp: row.mcp,
       ...payeeRecord,
     };
@@ -309,10 +318,11 @@ export async function probeSnapshot(hosts, options = {}) {
     method:
       `GET; root https://<host>/, discovery file https://<host>/.well-known/x402, then a deterministic ` +
       `${sample.length}/${allResources.length} sample of the listed resource URLs; ${options.timeoutMs ?? 10_000} ms timeout; no payment was made. ` +
+      "A root-404 host is also probed at /mcp (JSON-RPC tools/list over POST) and its manifest's enabled flag is recorded; a live MCP catalogue is recorded even when the manifest is disabled. " +
       "A 402's payTo is recorded per route; the zero address is labelled payTo: zero and is never a payee; a host's payee is recorded once with its sample count and multiPayee flips only on a second distinct payTo across routes.",
     sources: {
       generatedBy: "scripts/atlas-probe.mjs",
-      probe: "root + discovery file + listed resources",
+      probe: "root + discovery file + listed resources + /mcp",
     },
     summary: {},
     hosts: snapshotHosts,
@@ -334,6 +344,7 @@ export async function probeSnapshot(hosts, options = {}) {
     hostsWithPayee: snapshotHosts.filter((row) => row.payee !== null).length,
     multiPayeeHosts: snapshotHosts.filter((row) => row.multiPayee).length,
     zeroPayToRoutes: snapshotHosts.reduce((n, row) => n + row.zeroPayToRoutes, 0),
+    mcpHosts: snapshotHosts.filter((row) => row.mcp?.toolsCount > 0).length,
     states: view.summary.counts,
   };
   return snapshot;

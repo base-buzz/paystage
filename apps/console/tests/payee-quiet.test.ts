@@ -39,6 +39,7 @@ const LIVE_HOST = {
   multiPayee: false,
   zeroPayToRoutes: 0,
   payToLabels: [],
+  mcp: null,
   state: "live" as const,
   live: true,
   resourceCount: 1,

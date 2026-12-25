@@ -13,6 +13,11 @@
  *   dead               root 404 and no discovery file (`/.well-known/x402` answered 404)
  *   unknown            root 404 and the discovery file answered something else or did not answer
  *
+ * A dead row is not the last word either (#1386): when the host's `/mcp` answered with a tools list,
+ * the row keeps its x402 state but is flagged `mcpOnly` and is never counted in the dead total. The
+ * manifest's own `enabled` flag is carried beside the MCP catalogue, because a disabled manifest is a
+ * claim about the x402 surface, not a verdict on the host.
+ *
  * Live means the 402 challenge answered, not the handler (#1720). A live row also carries a handler
  * sub-state: `challenge-only` by default, or `handler-broken` when a free/sample path answered 5xx/410.
  * The handler probe's re-probe tells strict (control path 404) from host-wide (root/control also 5xx).
@@ -43,6 +48,7 @@ export const HOST_STATES = Object.freeze({
   LIVE: "live",
   DISCOVERY_ONLY: "discovery-only",
   DISCOVERY_UNPROBED: "discovery-unprobed",
+  MCP_ONLY: "mcp-only",
   DEAD: "dead",
   UNKNOWN: "unknown",
 });
@@ -52,6 +58,7 @@ export const HOST_STATE_ORDER = Object.freeze([
   HOST_STATES.LIVE,
   HOST_STATES.DISCOVERY_ONLY,
   HOST_STATES.DISCOVERY_UNPROBED,
+  HOST_STATES.MCP_ONLY,
   HOST_STATES.DEAD,
   HOST_STATES.UNKNOWN,
 ]);
@@ -60,7 +67,8 @@ export const HOST_STATE_DEFINITIONS = Object.freeze({
   live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
   "discovery-only": "Root 404 and the discovery file answered 200, but none of its probed resources answered 402 (404/405 or other non-402 answers), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of its resources were in the dated probe sample. Not counted live and not counted dead.",
-  dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
+  "mcp-only": "Root 404 and no discovery file, but /mcp answered with a tools catalogue: the x402 surface is absent, the host is not. Kept out of the dead total; the manifest's enabled flag is reported beside the tool count.",
+  dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404, and no MCP catalogue answered at /mcp.",
   unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
 });
 
@@ -261,6 +269,25 @@ export function annotateManifestSample(rows, record) {
     };
   });
   return { rows: annotated, sampleRows, summary: summarizeManifestSample(record) };
+}
+
+/**
+ * Fold a dated MCP/enabled probe record (#1386) into the snapshot inputs before classification:
+ * each host gets its `/mcp` result and its manifest's `enabled` flag. A host whose only answer is a live
+ * MCP catalogue then classifies as `mcp-only`, never `dead`.
+ */
+export function mergeMcpCatalogue(hosts, record) {
+  const entries = Array.isArray(record?.hosts) ? record.hosts : [];
+  const byHost = new Map(entries.map((entry) => [normalizeHost(entry?.host), entry]));
+  return (Array.isArray(hosts) ? hosts : []).map((row) => {
+    const entry = byHost.get(normalizeHost(row?.host));
+    if (!entry) return row;
+    return {
+      ...row,
+      mcp: entry.mcp ?? row.mcp ?? null,
+      enabled: typeof entry.enabled === "boolean" ? entry.enabled : (row.enabled ?? null),
+    };
+  });
 }
 
 /** The sentence every page of this view repeats: the exact URLs measured, and that no payment was made. */
@@ -502,6 +529,21 @@ function statusList(resources) {
     .join(", ");
 }
 
+/** A live MCP catalogue: the `/mcp` probe answered and a `tools/list` returned at least one tool. */
+export function mcpCatalogue(input) {
+  const mcp = input && typeof input === "object" ? input : null;
+  if (!mcp) return null;
+  const status = statusOf(mcp.status);
+  const toolsCount = Number.isFinite(mcp.toolsCount) ? Math.max(0, Number(mcp.toolsCount)) : null;
+  const error = typeof mcp.error === "string" ? mcp.error : null;
+  return {
+    status,
+    toolsCount,
+    error,
+    live: status !== null && status !== 404 && toolsCount !== null && toolsCount > 0,
+  };
+}
+
 /**
  * Classify one host from its root status, discovery status and resource probes. The row's `live` flag is
  * true only when a 402 was observed (root or a resource in the discovery file); a discovery file alone is
@@ -542,6 +584,11 @@ export function classifyHostState(input = {}) {
   const root = rootUrl(host);
   const discovery = discoveryUrl(host);
   const payeeRecord = aggregateHostPayee(resources);
+  const mcpProbe = mcpCatalogue(input.mcp);
+  const enabled = typeof input.enabled === "boolean" ? input.enabled : null;
+  // #1386: the MCP probe sits BESIDE the x402 state, never inside it. A host whose /mcp lists tools
+  // keeps its x402 state (a disabled manifest is still disabled) but is never counted dead.
+  const mcpFields = { mcp: mcpProbe, enabled, mcpOnly: false };
   const observedHandler = input.handler ? classifyHandlerLive(input.handler) : null;
   const liveHandler =
     observedHandler && observedHandler.handlerState ? observedHandler : { ...CHALLENGE_ONLY_SUBSTATE };
@@ -559,12 +606,12 @@ export function classifyHostState(input = {}) {
     discoveryUrl: discovery,
     ...NO_HANDLER_SUBSTATE,
     ...payeeRecord,
+    ...mcpFields,
   };
 
   if (rootStatus === null) {
     return {
       ...base,
-      mcp: input.mcp ?? null,
       state: HOST_STATES.UNKNOWN,
       live: false,
       resourceCount: 0,
@@ -579,7 +626,6 @@ export function classifyHostState(input = {}) {
     return {
       ...base,
       ...(rootAlive ? liveHandler : {}),
-      mcp: input.mcp ?? null,
       state: rootAlive ? HOST_STATES.LIVE : HOST_STATES.UNKNOWN,
       live: rootAlive,
       resourceCount: 0,
@@ -598,8 +644,7 @@ export function classifyHostState(input = {}) {
       return {
         ...base,
         ...liveHandler,
-        mcp: input.mcp ?? null,
-        state: HOST_STATES.LIVE,
+          state: HOST_STATES.LIVE,
         live: true,
         resourceCount: paid.length,
         probedUrl: probedUrls[0] ?? discovery,
@@ -612,8 +657,7 @@ export function classifyHostState(input = {}) {
     if (resourcesProbed > 0) {
       return {
         ...base,
-        mcp: input.mcp ?? null,
-        state: HOST_STATES.DISCOVERY_ONLY,
+          state: HOST_STATES.DISCOVERY_ONLY,
         live: false,
         resourceCount: 0,
         probedUrl: resources[0]?.url || discovery,
@@ -626,8 +670,7 @@ export function classifyHostState(input = {}) {
     if (resourcesTotal > 0) {
       return {
         ...base,
-        mcp: input.mcp ?? null,
-        state: HOST_STATES.DISCOVERY_UNPROBED,
+          state: HOST_STATES.DISCOVERY_UNPROBED,
         live: false,
         resourceCount: 0,
         probedUrl: discovery,
@@ -637,7 +680,6 @@ export function classifyHostState(input = {}) {
     }
     return {
       ...base,
-      mcp: input.mcp ?? null,
       state: HOST_STATES.DISCOVERY_ONLY,
       live: false,
       resourceCount: 0,
@@ -648,9 +690,23 @@ export function classifyHostState(input = {}) {
   }
 
   if (discoveryStatus === 404) {
+    if (mcpProbe?.live === true) {
+      return {
+        ...base,
+        mcpOnly: true,
+        state: HOST_STATES.MCP_ONLY,
+        live: false,
+        resourceCount: 0,
+        probedUrl: discovery,
+        probedUrls: [],
+        reason:
+          `root 404 and no discovery file: /.well-known/x402 answered 404; /mcp answered ${mcpFields.mcp.status} ` +
+          `with ${mcpFields.mcp.toolsCount} tool${mcpFields.mcp.toolsCount === 1 ? "" : "s"}` +
+          `${enabled === false ? " beside a manifest that says enabled: false" : ""} — not counted dead`,
+      };
+    }
     return {
       ...base,
-      mcp: input.mcp ?? null,
       state: HOST_STATES.DEAD,
       live: false,
       resourceCount: 0,
@@ -662,7 +718,6 @@ export function classifyHostState(input = {}) {
 
   return {
     ...base,
-    mcp: input.mcp ?? null,
     state: HOST_STATES.UNKNOWN,
     live: false,
     resourceCount: 0,
@@ -693,12 +748,18 @@ export function summarizeHostStates(rows) {
   let challengeOnlyHosts = 0;
   let sampleRows = 0;
   let manifestOnlyRows = 0;
+  let mcpCatalogueHosts = 0;
+  let mcpOnlyHosts = 0;
+  let disabledManifestHosts = 0;
   for (const row of list) {
     if (!row || !Object.prototype.hasOwnProperty.call(counts, row.state)) {
       throw new Error(`host-state: unknown state ${JSON.stringify(row?.state)}`);
     }
     if (row.sample && row.sample.sampleSource !== null) sampleRows += 1;
     if (row.sample?.sampleClass === SAMPLE_CLASSES.MANIFEST_ONLY) manifestOnlyRows += 1;
+    if (row.mcp?.toolsCount > 0) mcpCatalogueHosts += 1;
+    if (row.mcpOnly === true) mcpOnlyHosts += 1;
+    if (row.enabled === false) disabledManifestHosts += 1;
     counts[row.state] += 1;
     resourcesProbed += row.resourcesProbed ?? 0;
     resources402 += row.resourceCount ?? 0;
@@ -738,18 +799,22 @@ export function summarizeHostStates(rows) {
     challengeOnlyHosts,
     sampleRows,
     manifestOnlyRows,
+    mcpCatalogueHosts,
+    mcpOnlyHosts,
+    disabledManifestHosts,
   };
 }
 
 /** Build the committed view record from a probe snapshot and the recorded handler probe (#1720). Pure. */
-export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample = null) {
+export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample = null, mcpRecord = null) {
   if (!snapshot || typeof snapshot !== "object") throw new Error("host-state: snapshot is not an object");
   if (snapshot.schema !== HOST_LIVENESS_SCHEMA) {
     throw new Error(`host-state: snapshot schema is ${JSON.stringify(snapshot.schema)}, expected ${HOST_LIVENESS_SCHEMA}`);
   }
   if (!Array.isArray(snapshot.hosts)) throw new Error("host-state: snapshot has no hosts[]");
   const handlerObservations = handlerProbe ? handlerObservationsFromProbe(handlerProbe) : new Map();
-  const classified = snapshot.hosts.map((input) => {
+  const inputs = mcpRecord ? mergeMcpCatalogue(snapshot.hosts, mcpRecord) : snapshot.hosts;
+  const classified = inputs.map((input) => {
     const host = normalizeHost(input?.host);
     const handler = handlerObservations.get(host);
     return classifyHostState(handler ? { ...input, handler } : input);
@@ -783,6 +848,17 @@ export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample 
     payeeRule: PAYEE_RECORD_DEFINITION,
     handlerProbe: summarizeHandlerProbe(handlerProbe),
     manifestSample: sample ? sample.summary : null,
+    mcpProbe: mcpRecord
+      ? {
+          schema: mcpRecord.schema ?? null,
+          at: mcpRecord.at ?? null,
+          readAt: mcpRecord.readAt ?? null,
+          snapshot: mcpRecord.snapshot ?? null,
+          method: mcpRecord.method ?? null,
+          hosts: Array.isArray(mcpRecord.hosts) ? mcpRecord.hosts.length : 0,
+          catalogueHosts: rows.filter((row) => row.mcp?.live === true).length,
+        }
+      : null,
     sources: snapshot.sources ?? null,
     summary,
     rows,

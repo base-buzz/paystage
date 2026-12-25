@@ -1365,11 +1365,12 @@ const FIXTURE: readonly CountFixture[] = [
     id: "host-liveness.dead",
     surface: "402board /liveness — dead hosts with no discovery file",
     module: "host-liveness.ts",
-    value: 350,
-    population: "root-404 hosts whose https://<host>/.well-known/x402 discovery file also answered 404 in the 2026-12-16 probe",
+    value: 334,
+    population:
+      "root-404 hosts whose https://<host>/.well-known/x402 discovery file also answered 404, and whose /mcp served no tools catalogue, in the 2026-12-16 probe",
     captureDate: "2026-12-16",
     exclusions:
-      "root-404 hosts with a discovery file that answered something other than 404 are not dead; a root 404 alone is never counted dead",
+      "root-404 hosts with a discovery file that answered something other than 404 are not dead; a root 404 alone is never counted dead; a host whose /mcp lists tools is mcp-only and not dead",
     artefact: "apps/console/src/lib/host-liveness.generated.json",
     derivation: "rows where state === 'dead'",
     derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "dead").length,
@@ -1386,6 +1387,46 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/host-liveness.generated.json",
     derivation: "rows where state === 'unknown'",
     derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "unknown").length,
+  },
+  {
+    id: "host-liveness.mcp-only",
+    surface: "402board /liveness — MCP-only hosts kept out of the dead count",
+    module: "host-liveness.ts",
+    value: 16,
+    population:
+      "root-404 hosts with no discovery file whose https://<host>/mcp answered a JSON-RPC tools/list with at least one tool in the 2026-12-25 MCP probe",
+    captureDate: "2026-12-25",
+    exclusions:
+      "a /mcp that 404s, times out or answers no tools array is not a catalogue; an MCP catalogue never makes a host live on x402, and it is not counted dead either",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where state === 'mcp-only'",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.state === "mcp-only").length,
+  },
+  {
+    id: "host-liveness.mcp-catalogues",
+    surface: "402board /liveness — hosts serving an MCP tool catalogue",
+    module: "host-liveness.ts",
+    value: 41,
+    population: "hosts whose /mcp answered a tools/list with at least one tool in the 2026-12-25 MCP probe",
+    captureDate: "2026-12-25",
+    exclusions:
+      "a tools array is a catalogue, not a paid call and not an x402 surface; hosts outside the probe are not counted",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "summary.mcpCatalogueHosts",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.mcp && row.mcp.toolsCount > 0 && row.mcp.status !== null && row.mcp.status !== 404).length,
+  },
+  {
+    id: "host-liveness.disabled-manifests",
+    surface: "402board /liveness — manifests that say enabled: false",
+    module: "host-liveness.ts",
+    value: 1,
+    population: "hosts whose /.well-known/x402 manifest carried enabled: false in the 2026-12-25 MCP probe",
+    captureDate: "2026-12-25",
+    exclusions:
+      "a manifest that does not state enabled is not counted; a disabled manifest is a claim about the x402 surface, not a verdict on the host",
+    artefact: "apps/console/src/lib/host-liveness.generated.json",
+    derivation: "rows where enabled === false",
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.enabled === false).length,
   },
   {
     id: "host-liveness.resources-402",
