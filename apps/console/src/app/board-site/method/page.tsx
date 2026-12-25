@@ -51,6 +51,88 @@ export default async function MethodPage() {
 
       <MarketCountsPanel className="bs-section market-counts-wide" />
 
+      <section className="bs-section" aria-labelledby="first-read">
+        <h2 id="first-read">What an agent reads first</h2>
+        <p className="bs-prose">
+          There is no single discovery file every client fetches. The first read depends on the client family, and the
+          client that actually pays does not fetch a discovery file at all.
+        </p>
+        <div className="board-table-wrap board-method-table-wrap">
+          <table className="board-table board-client-family-table" data-client-family-table>
+            <thead>
+              <tr>
+                <th scope="col">Client family</th>
+                <th scope="col">First read</th>
+                <th scope="col">What it gets</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Client family">Payment client (<code>@x402/fetch</code>)</td>
+                <td data-label="First read">
+                  <code>the resource URL&rsquo;s 402 challenge</code>
+                </td>
+                <td data-label="What it gets">scheme, network, asset, amount and payTo; it reads no discovery file</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">MCP-native crawler</td>
+                <td data-label="First read">
+                  <code>/.well-known/mcp.json</code>
+                </td>
+                <td data-label="What it gets">the server card: name and transports</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">OpenAPI tooling / API agents</td>
+                <td data-label="First read">
+                  <code>/openapi.json</code>
+                </td>
+                <td data-label="What it gets">operations and schemas, not the x402 prices</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">LLM-agent crawlers</td>
+                <td data-label="First read">
+                  <code>/llms.txt</code>
+                </td>
+                <td data-label="What it gets">prose guidance and a question-to-call map</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">x402-native indexers</td>
+                <td data-label="First read">
+                  <code>/.well-known/x402</code>
+                </td>
+                <td data-label="What it gets">the protocol-native resource and price manifest</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">Search / site crawlers</td>
+                <td data-label="First read">
+                  <code>/sitemap.xml</code>
+                </td>
+                <td data-label="What it gets">pages, not endpoints</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">Agent registries / standards completeness</td>
+                <td data-label="First read">
+                  <code>/.well-known/agent-registration.json</code>
+                </td>
+                <td data-label="What it gets">operator identity; published for completeness, not a measured discovery channel</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="bs-prose">
+          <strong>The payment client reads the 402, not a discovery file.</strong> A grep of the canonical{" "}
+          <code>@x402/fetch</code> distribution finds no request for <code>.well-known</code>, <code>llms.txt</code> or{" "}
+          <code>openapi.json</code>: it calls the resource URL and parses the 402. The files above are for crawlers and
+          agents still choosing a seller, and no single one of them is universal.
+        </p>
+        <p className="bs-prose">
+          R344 measured four of these files on the top 20 host listings on 13 December 2026: <code>/openapi.json</code> was
+          the most common, followed by <code>/llms.txt</code>, <code>/.well-known/x402</code> and{" "}
+          <code>/sitemap.xml</code>. The dated <code>discovery-probe</code> snapshot now records all six, including the
+          MCP card and agent registration.
+        </p>
+      </section>
+
       <section className="bs-section" aria-labelledby="rule">
         <h2 id="rule">The rule</h2>
         <p className="bs-prose">{ATTRIBUTION_RULE}</p>
