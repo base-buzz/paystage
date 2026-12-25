@@ -84,12 +84,14 @@ describe("#1288 the directory-income table carries six paid x402 directories", (
   });
 
   it("is rendered by the 402board home page on the market tab", () => {
-    const page = readFileSync(
-      new URL("../src/app/board-site/page.tsx", import.meta.url),
+    // The market tab's figures moved into MarketSections' MarketTabContent so the tab can carry its source
+    // legend above them (#1093); the table must still sit directly below the market table in that tab.
+    const tab = readFileSync(
+      new URL("../src/components/board-site/MarketSections.tsx", import.meta.url),
       "utf8",
     );
-    expect(page).toContain("DirectoryIncomeTable");
-    expect(page).toMatch(/<MarketTable[^>]*\/>\s*<DirectoryIncomeTable\s*\/>/);
+    expect(tab).toContain("DirectoryIncomeTable");
+    expect(tab).toMatch(/<MarketTable[^>]*\/>\s*<DirectoryIncomeTable\s*\/>/);
   });
 });
 

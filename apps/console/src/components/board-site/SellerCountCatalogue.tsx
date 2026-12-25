@@ -69,16 +69,20 @@ export function SellerCountCatalogue() {
           <tbody>
             {rows.map((row, index) => (
               <tr key={row.payee}>
-                <td className="board-rank">{index + 1}</td>
-                <td>
+                <td className="board-rank" data-source="observatory" data-captured-at={PAYEE_CAPTURE_DATE}>
+                  {index + 1}
+                </td>
+                <td data-source="observatory" data-captured-at={PAYEE_CAPTURE_DATE}>
                   <span className="board-seller" title={row.payee}>
                     {shortPayee(row.payee)}
                   </span>
                 </td>
-                <td>
+                <td data-source="observatory" data-captured-at={PAYEE_CAPTURE_DATE}>
                   <strong>{formatCount(row.hosts)}</strong>
                 </td>
-                <td className="board-dim">{formatCount(row.accepts)}</td>
+                <td className="board-dim" data-source="observatory" data-captured-at={PAYEE_CAPTURE_DATE}>
+                  {formatCount(row.accepts)}
+                </td>
               </tr>
             ))}
           </tbody>

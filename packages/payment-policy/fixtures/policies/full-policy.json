@@ -56,6 +56,16 @@
     "verification"
   ],
   "category_action": "review",
+  "required_terms": [
+    "dataset",
+    "invoice"
+  ],
+  "substitutes": {
+    "0x209693Bc6afc0C5328bA36FaF03C514EF312287C": [
+      "0x0000000000000000000000000000000000000001"
+    ]
+  },
+  "valid_from": "2026-01-01T00:00:00Z",
   "step_up": {
     "amount_above": {
       "value": "0.02",
