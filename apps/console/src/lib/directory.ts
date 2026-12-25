@@ -189,11 +189,14 @@ export const DYNAMIC_PRICE_LABEL = "live price varies — check the 402";
  */
 export function priceCell(row: DirectoryRow): { text: string; note: string | null } {
   const quotedOn = String(row.quotedAt ?? "undated").slice(0, 10);
-  if (row.dynamic) return { text: DYNAMIC_PRICE_LABEL, note: `last quote $${Number(row.priceUsd).toFixed(4)} on ${quotedOn}` };
+  // priceUsd is the snapshot's already-validated JSON number (see hasEvidence); do not re-coerce a row field here,
+  // the numeric-decode guard reserves column decoding for lib/numeric.ts.
+  const quotedPrice = typeof row.priceUsd === "number" && Number.isFinite(row.priceUsd) ? `$${row.priceUsd.toFixed(4)}` : "quote unreadable";
+  if (row.dynamic) return { text: DYNAMIC_PRICE_LABEL, note: `last quote ${quotedPrice} on ${quotedOn}` };
   if (row.live?.verdict === "unreadable") {
-    return { text: `$${Number(row.priceUsd).toFixed(4)}`, note: `quoted ${quotedOn}; live 402 unreadable (${row.live.cause ?? "no cause recorded"})` };
+    return { text: quotedPrice, note: `quoted ${quotedOn}; live 402 unreadable (${row.live.cause ?? "no cause recorded"})` };
   }
-  return { text: `$${Number(row.priceUsd).toFixed(4)}`, note: `quoted ${quotedOn}` };
+  return { text: quotedPrice, note: `quoted ${quotedOn}` };
 }
 
 /** Counts the page states: how many rows are dynamic and how many live reads are unreadable. */
