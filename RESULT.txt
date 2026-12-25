@@ -1,5 +1,5 @@
 ROW: #1097
-SHA: 15239f91c01238cfd8bc178d46d7a136748d014e (merge of origin/main 6e7626bd into this lane; the RESULT commit sits on top and changes only RESULT.txt)
+SHA: d0d2bbb2769f65a21c8a919783fe9b1e48352108 (chore(1097): record lane RESULT; merged tree is origin/main 6e7626bd via a8ede233)
 CHANGED: 1 file(s) — RESULT.txt only (no code change: the done-when already ships on origin/main via a08f9877 and #1198; feature files apps/console/src/lib/facilitator-costs.ts, apps/console/src/lib/facilitator-costs.generated.json, apps/console/src/app/price-index/page.tsx, apps/console/src/app/price-index/facilitator-costs.test.ts, scripts/gen-facilitator-costs.mjs, scripts/lib/facilitator-costs.mjs, .github/workflows/facilitator-costs.yml are byte-identical to origin/main)
 TESTS: 13 pass, 0 fail (cd apps/console && TMPDIR=/work/.wt/paystage-1097/.tmp npx vitest run src/app/price-index/facilitator-costs.test.ts); root npm test 19 pass, 1 skipped, 0 fail with TMPDIR=.tmp; npm run typecheck exit 0 after building the gitignored packages/x402-guard/dist from merged src; node scripts/gen-facilitator-costs.mjs --check exit 0
 FAILED: none
