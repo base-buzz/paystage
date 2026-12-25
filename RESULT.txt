@@ -1,8 +1,8 @@
 ROW: #1395
-SHA: 86786417
+SHA: e5e2a502 (merge of origin/main; feature commits 86786417, 454e99c1, ecd233ec)
 CHANGED: 7 file(s) — apps/console/src/lib/market-series.ts, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/state-of-x402/page.tsx, apps/console/src/lib/networks.json, apps/console/tests/price-band-activity.test.ts, apps/console/tests/hostile-reader.test.ts
 AREA: apps/console/src/lib/market-series.ts, apps/console/src/components/board-site/MarketSections.tsx
-TESTS: 3179 pass, 0 fail (TMPDIR=<worktree>/tmp npx vitest run in apps/console); 8 pass, 0 fail (npx vitest run tests/price-band-activity.test.ts tests/hostile-reader.test.ts)
+TESTS: 3187 pass, 1 skipped, 0 fail (TMPDIR=<worktree>/tmp npx vitest run in apps/console); 8 pass, 0 fail (npx vitest run tests/price-band-activity.test.ts tests/hostile-reader.test.ts); console tsc --noEmit exit 0
 FAILED: none in the console app; the root `npm run typecheck`/`npm test` fail in @paystage/x402-guarded-client (missing exports from @paystage/x402-guard), a pre-existing breakage this lane does not touch and which origin/main also carries
 UNVERIFIED: vision check on the screenshot is single-model: gemini-3-flash-preview says "no defects" at both widths; z-ai/glm-5.3-flash-ultrafast 404s on our key and deepseek-v4.1-flash-ultrafast returned empty content
 DONE_WHEN: unstated (row predates the requirement); the row title's three facts are checked NOW by the rendered copy on /state-of-x402: "Band 0.25 < cheapestUsd ≤ 1.0: 45 of 108 hosts have any payer (41.7%), 207 payers; the top 10 hosts hold 131 of 207 payers (63.3%). Excluded from this band: 2 testnet-only listings (Base Sepolia); the full band is 45 of 110 hosts with any payer (40.9%)." plus a snapshot line with its denominator
