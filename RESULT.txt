@@ -1,5 +1,5 @@
 ROW: #1518
-SHA: deeb111f9a2660999d2e95d19b3ff8ffad423590
+SHA: d18d1566aa60c1a614e9a3c0f1a516b52b1e3385
 CHANGED: 1 file — apps/console/src/app/board-site/method/page.tsx
 TESTS: 2865 pass, 3 fail (npm test — failures are pre-existing package resolution issues, not from this change)
 FAILED: none — the 3 failing tests (board-feed, directory, lists-api) fail on @paystage/preflight package resolution, unrelated to this change
