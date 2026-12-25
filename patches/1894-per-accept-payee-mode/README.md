@@ -14,7 +14,7 @@ the durable delivery (same convention as `patches/1701-lane-collect-mid-work/` a
 |---|---|
 | Row source | `loop.backlog_rows` #1894 (subjects: R835) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | `origin/main` `ae19c4c9` in the scratch clone of the ops repo |
+| Patch base | `origin/main` `1c2099e63` in the scratch clone of the ops repo |
 | Patch | `patches/1894-per-accept-payee-mode/per-accept-payee-mode.patch` (`git format-patch` mbox) |
 | Row state before delivery | `taken`, labelled `repo=paystage` |
 | Findings | `/work/.wt/ops-run/docs/research/r835-no-other-host-rotates-a-non-evm-accept.md` |
@@ -62,11 +62,16 @@ with it.
 ## Fixture and tests
 
 `test/fixtures/census-payee-verification/repeat-gaents-non-evm.json` is the gaents pair with
-row-level `payees` carrying only the EVM accept; the new test asserts the host is per-request, that
-the BSV accept is `per-request` with 4 sampled payees and the EVM accept is stable.
+row-level `payees` carrying only the EVM accept. Two new tests assert:
+
+1. `summarizeRepeat()` marks the host per-request, the EVM accept stable (1 payee) and the
+   `bsv:mainnet` accept `per-request` with 4 sampled payees, and counts 1 EVM + 4 non-EVM payees;
+2. `verifyPayeeVerification()` records `payeeMode: "mixed"` with `bsv:mainnet` per-request, and
+   fails the guard (exit 1) when that `payeeMode` is unset, naming the 5 distinct payees and the
+   missing explicit mode.
 
 ```sh
-node --test test/census-payee-verification.test.mjs   # 11 pass, 0 fail
+node --test test/census-payee-verification.test.mjs   # 12 pass, 0 fail
 node bin/check-census-payee-verification.mjs           # exit 0
 ```
 

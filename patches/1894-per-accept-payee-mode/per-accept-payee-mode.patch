@@ -1,4 +1,4 @@
-From 74dfe1954e62fe1073040fd034f5596faf989049 Mon Sep 17 00:00:00 2001
+From 4ff35387cb96f55299d23a22defe9bc763a4f110 Mon Sep 17 00:00:00 2001
 From: project team <ops@paystage>
 Date: Tue, 22 Dec 2026 12:46:14 +0000
 Subject: [PATCH] #1894: decide payeeMode from the accept, so a rotating
@@ -7,7 +7,7 @@ Subject: [PATCH] #1894: decide payeeMode from the accept, so a rotating
 summarizeRepeat() decided perRequest from the row-level payee list
 (payees.length > 1) and counted distinctEvmPayees. api.gaents.com answers
 the same POST with a stable EVM payee and a fresh 34-char base58 BSV P2PKH
-address, but its row-level payees field carries only the EVM accept, so the
+address, but its row-level payees field can carry only the EVM accept, so the
 host summarized as stable and the guard passed it.
 
 - perRequest is now true when any explicit accept rotates, even if the
@@ -15,20 +15,23 @@ host summarized as stable and the guard passed it.
 - a payee seen only inside accepts joins the host's payee families, so
   distinctNonEvmPayees and the display count the BSV accept;
 - the accepts[] per-accept classification (network x payee) is unchanged and
-  remains the unit that flags the BSV accept per-request.
+  remains the unit that flags the BSV accept per-request;
+- tests cover both the summary (EVM stable, BSV per-request, 1 EVM + 4 non-EVM)
+  and the guard (a rotating non-EVM accept fails when payeeMode is unset).
 
 Fixture: repeat-gaents-non-evm.json (the R696 gaents pair, row-level payees
-EVM only). Test: node --test test/census-payee-verification.test.mjs
--> 11 tests, 11 pass (with the ignored docs/state inputs present).
+EVM only). Test: node --test test/census-payee-verification.test.mjs -> 12
+tests, 12 pass (with the ignored docs/state inputs present).
 ---
- bin/lib/census-payee-verification.mjs         | 34 ++++++++++---
- test/census-payee-verification.test.mjs       | 25 ++++++++++
- .../repeat-gaents-non-evm.json                | 49 +++++++++++++++++++
- 3 files changed, 101 insertions(+), 7 deletions(-)
+---
+ bin/lib/census-payee-verification.mjs         | 34 ++++++++--
+ test/census-payee-verification.test.mjs       | 67 +++++++++++++++++++
+ .../repeat-gaents-non-evm.json                | 49 ++++++++++++++
+ 3 files changed, 143 insertions(+), 7 deletions(-)
  create mode 100644 test/fixtures/census-payee-verification/repeat-gaents-non-evm.json
 
 diff --git a/bin/lib/census-payee-verification.mjs b/bin/lib/census-payee-verification.mjs
-index a29c6fdc..e90282ff 100644
+index a29c6fd..e90282f 100644
 --- a/bin/lib/census-payee-verification.mjs
 +++ b/bin/lib/census-payee-verification.mjs
 @@ -206,6 +206,13 @@ function payeeKey(value) {
@@ -107,10 +110,10 @@ index a29c6fdc..e90282ff 100644
    }
    return out;
 diff --git a/test/census-payee-verification.test.mjs b/test/census-payee-verification.test.mjs
-index 8f1c9ae0..640510a4 100644
+index 8f1c9ae..2390d3f 100644
 --- a/test/census-payee-verification.test.mjs
 +++ b/test/census-payee-verification.test.mjs
-@@ -105,6 +105,31 @@ test('the R696 gaents probe summarizes as an EVM stable accept plus a per-reques
+@@ -105,6 +105,73 @@ test('the R696 gaents probe summarizes as an EVM stable accept plus a per-reques
    assert.equal(summary.accepts[1].samplePayees.length, 4);
  });
  
@@ -139,12 +142,54 @@ index 8f1c9ae0..640510a4 100644
 +  ]);
 +});
 +
++/**
++ * #1894: the guard-level half of the same rule. With the gaents pair in the repeat probe and a
++ * census host carrying only its stable EVM payTo, an unset payeeMode must fail the guard and the
++ * BSV accept must be recorded per-request (not lost behind the EVM-only distinct count).
++ */
++test('a rotating non-EVM accept fails the guard when payeeMode is unset', () => {
++  const dir = mkdtempSync(join(ROOT, '.tmp-census-payee-verification-'));
++  try {
++    const sources = fixtureSources();
++    sources.repeat.rows.push(...readFixture('repeat-gaents-non-evm.json').rows);
++    sources.census.hosts.push({
++      host: 'api.gaents.com',
++      payTo: '0xdc2F6ADd2f30ec398E8bf8ee748C438cE59ED610',
++    });
++    const merged = applyPayeeVerification(sources);
++    assert.equal(merged.ok, true, merged.problems?.join(' | '));
++    const gaents = merged.census.hosts.find((host) => host.host === 'api.gaents.com');
++    assert.equal(gaents.payeeMode, 'mixed');
++    assert.deepEqual(gaents.payeeAccepts.map((accept) => [accept.network, accept.mode, accept.distinctPayees]), [
++      ['eip155:8453', 'stable', 1],
++      ['bsv:mainnet', 'per-request', 4],
++    ]);
++    for (const [key, name] of Object.entries(FIXTURE_FILES)) {
++      const value = key === 'census' ? merged.census : key === 'state' ? merged.state : sources[key];
++      writeFileSync(join(dir, name), JSON.stringify(value));
++    }
++    const censusPath = join(dir, 'census.json');
++    const census = JSON.parse(readFileSync(censusPath, 'utf8'));
++    delete census.hosts.find((host) => host.host === 'api.gaents.com').payeeMode;
++    writeFileSync(censusPath, JSON.stringify(census));
++    const res = runCheck(['--fixture', dir]);
++    assert.equal(res.status, 1, res.stdout + res.stderr);
++    assert.match(res.stderr, /api\.gaents\.com: census payee host is missing explicit payeeMode \(expected "mixed"\)/);
++    assert.match(
++      res.stderr,
++      /api\.gaents\.com: 4 identical 402 requests quoted 5 different payees \(1 distinct EVM, 4 distinct non-EVM\) without payeeMode "per-request" or "mixed"/,
++    );
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
  test('the fixture with a matching payee, a mismatched payee and no payee passes the guard', () => {
    const { dir, result } = mergedFixture();
    try {
 diff --git a/test/fixtures/census-payee-verification/repeat-gaents-non-evm.json b/test/fixtures/census-payee-verification/repeat-gaents-non-evm.json
 new file mode 100644
-index 00000000..8491811c
+index 0000000..8491811
 --- /dev/null
 +++ b/test/fixtures/census-payee-verification/repeat-gaents-non-evm.json
 @@ -0,0 +1,49 @@
