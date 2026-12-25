@@ -17,10 +17,11 @@
  *   7. no external font, CDN or third-party script is loaded (only the first-party /key-cta.js Create
  *      Key script, #1632), and the CSS is responsive at the widths
  *      the row names (fluid grids plus a narrow-screen block);
- *   8. the missing-API page (#1018) lists all 106 rows, every rendered row carries the date it
- *      was read and one of `found` / `not found at these paths on <date>` / `unknown`, every
- *      401/403 row says `unknown`, a zero demand is printed as `0`, and "no API" never appears
- *      without the four-path qualifier.
+ *   8. the missing-API page (#1018, #1067) renders every row from the ops report when the report
+ *      is mounted (`MISSING_API_JSON`), each row names the paths its own `detection` recorded,
+ *      every rendered row carries the date it was read and one of `found` / `not found at ... on
+ *      <date>` / `unknown`, every gate row says `unknown`, a zero demand is printed as `0`, and a
+ *      row that recorded fewer than four paths never answers "at these paths".
  *
  *   node scripts/check-intel402-site.mjs [--site <dir>]
  *
@@ -83,6 +84,13 @@ const PRICE_PATTERN = /\$0\.0[123]\b|\b[123]¢/;
 
 /** The host that serves the routes (the 402board lesson: intel402.xyz is a Pages project). */
 const API_HOST = "https://api.paystage.xyz/v1/intel402";
+
+/**
+ * #1067: the missing-API page's rows are compared to the ops report, not hardcoded to 106.
+ * On a runner without the ops volume the file is absent and the row-by-row comparison is skipped;
+ * the page still has to pass the structural per-row checks below.
+ */
+const MISSING_API_JSON = process.env.MISSING_API_JSON ?? "/work/ops/docs/state/missing-api.json";
 
 /** A page must name where the API lives, and a priced page must show how to call it. */
 const LIVE_LINE = /api\.paystage\.xyz\/v1\/intel402/;
@@ -430,58 +438,187 @@ if (!existsSync(cssPath)) {
   }
 }
 
-// 9. The missing-API page (#1018). Static HTML, so these are properties of the rendered page:
-//    the row count, a date on every row, an answer in the allowed set, unknown on a 401/403 row,
-//    a printed zero, and no unqualified "no API".
+// 9. The missing-API page (#1018, #1067). Static HTML, so these are properties of the rendered
+//    page: the row set and per-row paths/answers/status/date/demand are compared to the ops JSON
+//    when it is mounted, and the structural invariants hold without it.
 const MISSING_API_FILE = "missing-api.html";
 const MISSING_API_URL = `${HOST}/missing-api`;
 const FOUR_PATHS = ["/api", "/api/v1", "/openapi.json", "/swagger.json"];
-const ANSWER_RE = /^(?:found|unknown|not found at these paths on \d{4}-\d{2}-\d{2})$/;
+const PROBE_FIELDS = [
+  ["api", "/api"],
+  ["apiV1", "/api/v1"],
+  ["openapi", "/openapi.json"],
+  ["swagger", "/swagger.json"],
+];
+const hasKey = (object, key) => Object.prototype.hasOwnProperty.call(object ?? {}, key);
+const splitProbeString = (value) => {
+  const head = String(value).split(/\s+[—–-]\s+/)[0] ?? String(value);
+  return head
+    .split(",")
+    .map((path) => path.trim())
+    .filter((path) => path.startsWith("/"));
+};
+function probeRecord(detection) {
+  if (!detection) return { kind: "unrecorded", paths: [] };
+  if (hasKey(detection, "apiProbe")) {
+    const raw = detection.apiProbe;
+    if (Array.isArray(raw)) {
+      const paths = raw.map((path) => String(path).trim()).filter((path) => path.startsWith("/"));
+      return paths.length > 0 ? { kind: "paths", paths } : { kind: "unrecorded", paths: [] };
+    }
+    const value = String(raw ?? "").trim();
+    if (value === "") return { kind: "unrecorded", paths: [] };
+    if (/^not probed/i.test(value)) return { kind: "gate", paths: [] };
+    const paths = splitProbeString(value);
+    return paths.length > 0 ? { kind: "paths", paths } : { kind: "other", paths: [] };
+  }
+  const fields = PROBE_FIELDS.filter(([key]) => hasKey(detection, key)).map(([, path]) => path);
+  return fields.length > 0 ? { kind: "paths", paths: fields } : { kind: "unrecorded", paths: [] };
+}
+const readDateOf = (detection) => {
+  const raw = detection?.freshCheckAt ?? detection?.observedAt;
+  return typeof raw === "string" && /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : "";
+};
+function isGated(row, record) {
+  const detection = row?.detection ?? {};
+  if (detection.httpStatus === 401 || detection.httpStatus === 403) return true;
+  if (detection.gate) return true;
+  if (record.kind === "gate") return true;
+  return ["api", "apiV1", "openapi", "swagger"].some((key) => {
+    const value = detection[key];
+    return typeof value === "string" && /^(?:401|403)\b/.test(value.trim());
+  });
+}
+function answerOf(row) {
+  const record = probeRecord(row?.detection);
+  const date = readDateOf(row?.detection);
+  if (isGated(row, record) || record.kind !== "paths") return "unknown";
+  if (record.paths.length === 4) return `not found at these paths on ${date}`;
+  return `not found at ${record.paths.join(", ")} on ${date}`;
+}
+const pathTokens = (text) => [
+  ...new Set(
+    [...String(text).matchAll(/(?:^|[\s,(])(\/[a-z0-9][a-z0-9._~!$&'()*+,;=:@%/-]*)/gi)].map((match) =>
+      match[1].replace(/[.,;:]+$/, ""),
+    ),
+  ),
+];
+const stripText = (value) => value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const ANSWER_RE = /^(?:found|unknown|not found at (?:these paths|\/[^\s]+(?:, \/[^\s]+)*) on \d{4}-\d{2}-\d{2})$/;
+
+let missingApiReport = null;
+if (existsSync(MISSING_API_JSON)) {
+  try {
+    missingApiReport = JSON.parse(readFileSync(MISSING_API_JSON, "utf8"));
+  } catch (error) {
+    fail(`missing-api.html: cannot read ${MISSING_API_JSON} (${error instanceof Error ? error.message : String(error)})`);
+  }
+}
 
 if (html.has(MISSING_API_FILE)) {
   const source = html.get(MISSING_API_FILE);
-  const renderedRows = [
-    ...source.matchAll(/<tr class="missing-api-row"([^>]*)>([\s\S]*?)<\/tr>/g),
-  ];
-  if (renderedRows.length !== 106) {
-    fail(`${MISSING_API_FILE}: renders ${renderedRows.length} rows, expected all 106`);
-  }
-  for (const [, attrs, body] of renderedRows) {
-    const rank = attrs.match(/data-rank="(\d+)"/)?.[1] ?? "?";
-    const label = `${MISSING_API_FILE} row ${rank}`;
-    const date = attrs.match(/data-read-date="([^"]+)"/)?.[1];
-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      fail(`${label}: rendered row lacks its date read`);
-    } else if (!body.includes(`datetime="${date}"`) || !body.includes(`>${date}<`)) {
-      fail(`${label}: date ${date} is in an attribute but not rendered in the row`);
+  const renderedRows = [...source.matchAll(/<tr class="missing-api-row"([^>]*)>([\s\S]*?)<\/tr>/g)].map((match) => {
+    const attrs = match[1];
+    const body = match[2];
+    const attr = (name) => {
+      const found = new RegExp(`${name}="([^"]*)"`).exec(attrs);
+      return found ? found[1] : null;
+    };
+    const probeCell = /<td data-label="Paths probed"[^>]*>([\s\S]*?)<\/td>/.exec(body);
+    const hostCell = /<td data-label="Host"><a [^>]*>([\s\S]*?)<\/a><\/td>/.exec(body);
+    return {
+      rank: Number(attr("data-rank")),
+      host: attr("data-host") ?? (hostCell ? stripText(hostCell[1]) : null),
+      status: attr("data-status"),
+      readDate: attr("data-read-date"),
+      answer: attr("data-answer"),
+      demand: attr("data-demand"),
+      probe: probeCell ? stripText(probeCell[1]) : null,
+    };
+  });
+
+  if (missingApiReport) {
+    const expectedRows = Array.isArray(missingApiReport.rows) ? missingApiReport.rows : [];
+    if (renderedRows.length !== expectedRows.length) {
+      fail(`${MISSING_API_FILE}: renders ${renderedRows.length} rows but the JSON has ${expectedRows.length}`);
     }
-    const answer = attrs.match(/data-answer="([^"]*)"/)?.[1];
-    if (!answer || !ANSWER_RE.test(answer)) {
-      fail(`${label}: answer "${answer ?? ""}" is not found / not found at these paths on <date> / unknown`);
+    const expectedByRank = new Map(expectedRows.map((row) => [Number(row.rank), row]));
+    const seenRanks = new Set();
+    for (const row of renderedRows) {
+      const label = `${MISSING_API_FILE} row ${row.rank}`;
+      const data = expectedByRank.get(row.rank);
+      if (!data) {
+        fail(`${label}: rendered on the page but not in the JSON`);
+        continue;
+      }
+      seenRanks.add(Number(row.rank));
+      if (row.host !== data.host) fail(`${label}: host ${row.host ?? "missing"} does not match JSON host ${data.host}`);
+      const detection = data.detection ?? {};
+      if (row.status !== String(detection.httpStatus)) fail(`${label}: data-status ${row.status ?? "missing"} does not match JSON ${detection.httpStatus}`);
+      const date = readDateOf(detection);
+      if (row.readDate !== date) fail(`${label}: data-read-date ${row.readDate ?? "missing"} does not match JSON ${date}`);
+      if (row.demand !== String(data.demand?.hits)) fail(`${label}: data-demand ${row.demand ?? "missing"} does not match JSON ${data.demand?.hits}`);
+      const answer = answerOf(data);
+      if (row.answer !== answer) fail(`${label}: data-answer "${row.answer ?? ""}" does not match JSON-derived "${answer}"`);
+      if (row.probe === null) {
+        fail(`${label}: page has no Paths probed cell`);
+        continue;
+      }
+      const record = probeRecord(detection);
+      if (record.kind === "paths") {
+        const expectedPaths = [...new Set(record.paths)].sort();
+        const pagePaths = pathTokens(row.probe).sort();
+        if (pagePaths.length !== expectedPaths.length || pagePaths.some((path, index) => path !== expectedPaths[index])) {
+          fail(`${label}: page paths [${pagePaths.join(", ")}] do not match JSON [${expectedPaths.join(", ")}]`);
+        }
+        if (record.paths.length < 4 && /\bat these paths\b/i.test(row.answer ?? "")) {
+          fail(`${label}: JSON records ${record.paths.length} probed path(s), so the answer cannot say "at these paths"`);
+        }
+      } else if (record.kind === "gate") {
+        if (!/not probed/i.test(row.probe) || pathTokens(row.probe).length > 0) fail(`${label}: gate-only row must say "not probed" and claim no path`);
+      } else if (record.kind === "unrecorded") {
+        if (!/not recorded/i.test(row.probe) || pathTokens(row.probe).length > 0) fail(`${label}: row with no probe record must say "not recorded" and claim no path`);
+      }
     }
-    const status = attrs.match(/data-status="(\d+)"/)?.[1] ?? "";
-    if ((status === "401" || status === "403") && answer !== "unknown") {
-      fail(`${label}: HTTP ${status} gate must render unknown, not "${answer ?? ""}"`);
+    for (const data of expectedRows) {
+      if (!seenRanks.has(Number(data.rank))) fail(`${MISSING_API_FILE}: row #${data.rank} (${data.host}) is in the JSON but not on the page`);
     }
-    for (const path of FOUR_PATHS) {
-      if (!body.includes(`<code>${path}</code>`)) fail(`${label}: does not name the probed path ${path}`);
+    const allFour = expectedRows.length > 0 && expectedRows.every((row) => probeRecord(row.detection).paths.length === 4);
+    if (!allFour && /four\s+(?:probed\s+)?paths/i.test(source)) {
+      fail(`${MISSING_API_FILE}: claims "four probed paths" but the JSON does not record four paths on every row`);
     }
-    const demand = attrs.match(/data-demand="(\d+)"/)?.[1];
-    if (demand === undefined) fail(`${label}: demand is not a number`);
-    else if (!body.includes(`>${demand}<`)) fail(`${label}: demand ${demand} is not printed as ${demand}`);
+  } else {
+    if (renderedRows.length === 0) fail(`${MISSING_API_FILE}: renders no rows`);
+    for (const row of renderedRows) {
+      const label = `${MISSING_API_FILE} row ${row.rank}`;
+      if (!row.readDate || !/^\d{4}-\d{2}-\d{2}$/.test(row.readDate)) fail(`${label}: rendered row lacks its date read`);
+      if (!row.answer || !ANSWER_RE.test(row.answer)) {
+        fail(`${label}: answer "${row.answer ?? ""}" is not found / not found at <paths> on <date> / unknown`);
+      }
+      if ((row.status === "401" || row.status === "403") && row.answer !== "unknown") {
+        fail(`${label}: HTTP ${row.status} gate must render unknown, not "${row.answer ?? ""}"`);
+      }
+      if (row.probe === null || row.probe.length === 0) fail(`${label}: rendered row has no Paths probed cell`);
+      if (row.demand === undefined || row.demand === null) fail(`${label}: demand is not a number`);
+      const paths = pathTokens(row.probe);
+      if (/\bat these paths\b/i.test(row.answer ?? "") && paths.length !== 4) {
+        fail(`${label}: answer says "at these paths" but the row names ${paths.length} path(s)`);
+      }
+    }
+    const everyRowFour = renderedRows.length > 0 && renderedRows.every((row) => pathTokens(row.probe ?? "").length === 4);
+    if (!everyRowFour && /four\s+(?:probed\s+)?paths/i.test(source)) {
+      fail(`${MISSING_API_FILE}: claims "four probed paths" but at least one row does not render four paths`);
+    }
   }
   if (!/domain-payer proxy/i.test(source)) fail(`${MISSING_API_FILE}: demand column is not labelled a domain-payer proxy`);
   if (/\bno demand\b/i.test(source)) fail(`${MISSING_API_FILE}: says "no demand"; a zero must be printed as zero`);
 
-  // "no API" must be qualified in the same block (paragraph, list item, table cell or meta
-  // value) by the word "four" and all four paths. A row answer or a sentence that drops the
-  // qualifier fails; "no API key" is a different phrase and is not a claim of absence.
-  const stripText = (value) => value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  // "no API" must name the probe/detection basis and at least one path in the same block.
   const checkNoApi = (blockText, where) => {
     for (const match of blockText.matchAll(/\bno\s+API\b(?!\s+key)/gi)) {
-      const qualified = /\bfour\b/i.test(blockText) && FOUR_PATHS.every((path) => blockText.includes(path));
+      const qualified = /\b(?:paths?|detection|probes?|probed)\b/i.test(blockText) && /\/[a-z]/i.test(blockText);
       if (!qualified) {
-        fail(`${MISSING_API_FILE}: ${where} says "no API" without the four-path qualifier near "${blockText.slice(match.index, match.index + 80).trim()}..."`);
+        fail(`${MISSING_API_FILE}: ${where} says "no API" without naming the probed paths near "${blockText.slice(match.index, match.index + 80).trim()}..."`);
       }
     }
   };

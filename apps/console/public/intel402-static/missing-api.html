@@ -8,10 +8,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Missing-API list — intel402</title>
-<meta name="description" content="All 106 public-data candidates, the four API paths probed on each, the date each was read, and whether an API was found. Gate rows are unknown, never an absence.">
+<meta name="description" content="All 106 public-data candidates, the paths each row's detection records, the date each was read, and whether an API was found. Gate rows are unknown, never an absence.">
 <link rel="canonical" href="https://intel402.xyz/missing-api">
 <meta property="og:title" content="Missing-API list — intel402">
-<meta property="og:description" content="All 106 public-data candidates, the four API paths probed on each, the date each was read, and whether an API was found.">
+<meta property="og:description" content="All 106 public-data candidates, the paths each row's detection records, the date each was read, and whether an API was found. Gate rows are unknown, never an absence.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://intel402.xyz/missing-api">
 <link rel="stylesheet" href="/tokens.css">
@@ -40,19 +40,19 @@
 <main id="main" class="wrap">
 <section class="page-head">
   <p class="eyebrow">Missing-API list</p>
-  <h1>106 public datasets, four paths probed, and the date we read each one.</h1>
-  <p class="lead">Every row below names the host, the dataset, the four API paths we probed, the date the probe was read, and one answer: <code>found</code>, <code>not found at these paths on &lt;date&gt;</code>, or <code>unknown</code>. 24 of 106 rows are <code>unknown</code> because the host answered 401/403 at the page or at a probed path — a gate is not evidence of absence.</p>
+  <h1>106 public datasets, the paths recorded for each, and the date we read each one.</h1>
+  <p class="lead">Every row below names the host, the dataset, the paths probed (or why none were), the date the probe was read, and one answer: <code>found</code>, <code>not found at &lt;paths&gt; on &lt;date&gt;</code>, or <code>unknown</code>. 24 of 106 rows are <code>unknown</code> because the host answered 401/403 at the page or at a probed path — a gate is not evidence of absence.</p>
 </section>
 
 <div class="note">
-  <p><strong>This is a dated list, not a live check.</strong> The newest detection is <time datetime="2026-12-02">2026-12-02</time>. The page is regenerated from <code>docs/state/missing-api.json</code>; <code>bin/check-missing-api.mjs</code> exits 10 when the newest detection is more than 30 days old, so a stale list fails instead of quietly looking current.</p>
+  <p><strong>This is a dated list, not a live check.</strong> The newest detection is <time datetime="2026-12-02">2026-12-02</time>. The page is regenerated from <code>docs/state/missing-api.json</code> by <code>scripts/gen-missing-api-page.mjs</code>; <code>--check</code> fails when the page and the data disagree, so a stale or hand-edited page fails instead of quietly looking current.</p>
 </div>
 
 <h2>How to read an answer</h2>
 <ul>
-  <li><code>found</code> — a probe returned a JSON API description or response at one of the four paths. No row in this snapshot is <code>found</code>.</li>
-  <li><code>not found at these paths on &lt;date&gt;</code> — none of the four paths returned JSON on that date. This is a statement about the four paths, not about the whole host.</li>
-  <li><code>unknown</code> — the host or one of the probed paths answered 401 or 403. A gate says the page was not read; it says nothing about whether an API exists.</li>
+  <li><code>found</code> — a probe returned a JSON API description or response at one of the paths that row records. No row in this snapshot is <code>found</code>.</li>
+  <li><code>not found at &lt;paths&gt; on &lt;date&gt;</code> — none of the paths that row's detection records returned JSON on that date. Four-path rows say <code>not found at these paths on &lt;date&gt;</code>; a row that recorded only <code>/openapi.json</code> says <code>not found at /openapi.json on &lt;date&gt;</code>. This is a statement about the recorded paths, not about the whole host.</li>
+  <li><code>unknown</code> — the host or one of the probed paths answered 401 or 403, or the row was behind a gate and not probed. A gate says the page was not read; it says nothing about whether an API exists.</li>
 </ul>
 
 <h2>Method</h2>
@@ -61,10 +61,10 @@
       <li>docs/state/alpha-sources.jsonl (153 probed URLs, 2026-12-02)</li>
       <li>live fetches by this session (48 total, polite UA, 1 req/s)</li>
 </ul>
-<p><strong>Detection.</strong> A candidate is kept only if a probe recorded HTTP 200 with no JSON response on /api, /api/v1, /openapi.json or /swagger.json, or recorded a 401/403 gate. Known public APIs (SEC EDGAR, Census, USPTO, FDA, EIA, BLS, NOAA, PACER, regulations.gov) were dropped. The four probed paths are <code>/api</code>, <code>/api/v1</code>, <code>/openapi.json</code> and <code>/swagger.json</code>. A 404 or an HTML page at those paths is not proof that an API does not exist elsewhere.</p>
+<p><strong>Detection.</strong> A candidate is kept only if a probe recorded HTTP 200 with no JSON response on /api, /api/v1, /openapi.json or /swagger.json, or recorded a 401/403 gate. Known public APIs (SEC EDGAR, Census, USPTO, FDA, EIA, BLS, NOAA, PACER, regulations.gov) were dropped. The probe paths rendered per row are the paths that row's own detection record names (<code>detection.apiProbe</code>, or <code>detection.openapi</code> when that is the only path recorded). A row records only the paths its probe actually ran.</p>
 <p><strong>Ranking.</strong> domainPayers7d desc, then ease (S&lt;M&lt;L), then domain fit desc, then host. Ties inside one domain share the same demand number.</p>
 <p><strong>Demand column.</strong> The column labelled <strong>domain-payer proxy</strong> is not a request count. For the candidate data domain, the number of distinct agents that paid an x402 seller serving that same domain in the 7 days ending 2026-12-01 (largest single seller), plus the whole-seller 7d USDC income as an upper bound and the count of matching x402 endpoints.</p>
-<p>The window is 7 days ending 2026-12-01 (observatory snapshot), and the value is a proxy (not a request count). `demand.hits` is an alias for `demand.domainPayers7d`; it is a proxy hit, never a request count.</p>
+<p>The window is 7 days ending 2026-12-01 (observatory snapshot), and the value is a proxy (not a request count). <code>demand.hits</code> is an alias for <code>demand.domainPayers7d</code>; it is a proxy hit, never a request count.</p>
 <p><strong>Proxy limits.</strong></p>
 <ul>
       <li>A seller may earn from products outside the domain; its whole income is attributed to the domain.</li>
@@ -76,16 +76,17 @@
 
 <h2>Caveats</h2>
 <ol>
+      <li>`demand.hits` is an alias for `demand.domainPayers7d`; it is a proxy hit, never a request count.</li>
       <li>The ranking is thin: 55 of 106 rows are unclaimed-property registries and every one scores 0 on the proxy. The largest candidate cluster has the weakest demand evidence.</li>
       <li>Only 7 of 12 domains have any observed paid wrapper; the proxy is carried by a handful of small x402 sellers (largest single income $636.35/7d).</li>
-      <li>Absence of /openapi.json is not proof that no API exists; it is proof that none was found at the four probed paths. The four paths are <code>/api</code>, <code>/api/v1</code>, <code>/openapi.json</code> and <code>/swagger.json</code>.</li>
+      <li>Absence of /openapi.json is not proof that no API exists; it is proof that none was found at the paths that row's own detection records. A row with no probe record says `probed: not recorded`, and a gate-only row says `not probed`; neither supports a claim about paths it did not probe.</li>
       <li>23 rows are gate-only (HTTP 401/403): the dataset is documented but the page was not read.</li>
       <li>Within a domain, ties are broken by ease and then host name, not by registry size — a low rank is not a judgement of a registry's value.</li>
       <li>No per-request demand log exists today. Populating public.events.demand_host would replace every proxy number with a real hit count.</li>
 </ol>
 
 <h2>The 106 rows</h2>
-<p>82 rows are <code>not found at these paths</code>, 24 are <code>unknown</code>, and 60 rows score <code>0</code> on the domain-payer proxy. A low rank or a zero is not a statement about the value of the dataset.</p>
+<p>82 rows are a dated <code>not found</code> answer, 24 are <code>unknown</code>, and 60 rows score <code>0</code> on the domain-payer proxy. Of the 106 rows, 86 record probe paths (72 with all four, 14 with fewer), 20 gate-only (not probed), and 0 with no probe record (not recorded). A low rank or a zero is not a statement about the value of the dataset.</p>
 <div class="table-wrap">
 <table class="missing-api-table">
   <colgroup>
@@ -102,14 +103,14 @@
       <th class="num" scope="col">#</th>
       <th scope="col">Host</th>
       <th scope="col">Dataset</th>
-      <th scope="col">Four paths probed</th>
+      <th scope="col">Paths probed</th>
       <th scope="col">Date read</th>
       <th scope="col">Answer</th>
       <th class="num" scope="col">Domain-payer proxy<br><span class="muted">distinct paying agents / 7d</span></th>
     </tr>
   </thead>
   <tbody>
-        <tr class="missing-api-row" data-rank="1" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="1" data-host="www.cookcountyclerk.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">1</td>
           <td data-label="Host"><a href="https://www.cookcountyclerk.com/">www.cookcountyclerk.com</a></td>
           <td data-label="Dataset">County property and tax record search</td>
@@ -118,16 +119,16 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="2" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="2" data-host="www.hcad.org" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">2</td>
           <td data-label="Host"><a href="https://www.hcad.org/">www.hcad.org</a></td>
           <td data-label="Dataset">County property and tax record search</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="3" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="3" data-host="www.hctax.net" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">3</td>
           <td data-label="Host"><a href="https://www.hctax.net/">www.hctax.net</a></td>
           <td data-label="Dataset">County property and tax record search</td>
@@ -136,7 +137,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="4" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="4" data-host="www.lavote.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">4</td>
           <td data-label="Host"><a href="https://www.lavote.gov/home/recorder">www.lavote.gov</a></td>
           <td data-label="Dataset">County property and tax record search</td>
@@ -145,7 +146,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="5" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="5" data-host="bizfileonline.sos.ca.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">5</td>
           <td data-label="Host"><a href="https://bizfileonline.sos.ca.gov/">bizfileonline.sos.ca.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
@@ -154,7 +155,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="6" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="6" data-host="icis.corp.delaware.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">6</td>
           <td data-label="Host"><a href="https://icis.corp.delaware.gov/ecorp/entitysearch/NameSearch.aspx">icis.corp.delaware.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
@@ -163,115 +164,115 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="7" data-status="200" data-read-date="2026-12-02" data-answer="unknown" data-demand="97">
+        <tr class="missing-api-row" data-rank="7" data-host="www.nvsos.gov" data-status="200" data-read-date="2026-12-02" data-answer="unknown" data-demand="97">
           <td data-label="#" class="num">7</td>
           <td data-label="Host"><a href="https://www.nvsos.gov/sos">www.nvsos.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="8" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="8" data-host="www.sos.mo.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">8</td>
           <td data-label="Host"><a href="https://www.sos.mo.gov/">www.sos.mo.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="9" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="9" data-host="www.sos.nh.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">9</td>
           <td data-label="Host"><a href="https://www.sos.nh.gov/">www.sos.nh.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="10" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="10" data-host="www.sos.nm.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">10</td>
           <td data-label="Host"><a href="https://www.sos.nm.gov/">www.sos.nm.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="11" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="11" data-host="www.sos.ri.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">11</td>
           <td data-label="Host"><a href="https://www.sos.ri.gov/">www.sos.ri.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="12" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="12" data-host="www.sos.state.mn.us" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">12</td>
           <td data-label="Host"><a href="https://www.sos.state.mn.us/">www.sos.state.mn.us</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="13" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="13" data-host="www.sos.state.tx.us" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">13</td>
           <td data-label="Host"><a href="https://www.sos.state.tx.us/">www.sos.state.tx.us</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="14" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="97">
+        <tr class="missing-api-row" data-rank="14" data-host="www.sos.wa.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="97">
           <td data-label="#" class="num">14</td>
           <td data-label="Host"><a href="https://www.sos.wa.gov/corps">www.sos.wa.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="15" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="97" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="15" data-host="recorder.maricopa.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="97" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">15</td>
           <td data-label="Host"><a href="https://recorder.maricopa.gov/">recorder.maricopa.gov</a></td>
           <td data-label="Dataset">County property and tax record search</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="16" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="97" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="16" data-host="www.miamidade.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="97" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">16</td>
           <td data-label="Host"><a href="https://www.miamidade.gov/global/records/recording.page">www.miamidade.gov</a></td>
           <td data-label="Dataset">County property and tax record search</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="17" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="97" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="17" data-host="www.sos.iowa.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="97" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">17</td>
           <td data-label="Host"><a href="https://www.sos.iowa.gov/">www.sos.iowa.gov</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="18" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="97" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="18" data-host="www.sunbiz.org" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="97" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">18</td>
           <td data-label="Host"><a href="https://www.sunbiz.org/">www.sunbiz.org</a></td>
           <td data-label="Dataset">Business entity registry (name/number search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">97</td>
         </tr>
-        <tr class="missing-api-row" data-rank="19" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="84">
+        <tr class="missing-api-row" data-rank="19" data-host="echo.epa.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="84">
           <td data-label="#" class="num">19</td>
           <td data-label="Host"><a href="https://echo.epa.gov/">echo.epa.gov</a></td>
           <td data-label="Dataset">Regulatory enforcement and violation records</td>
@@ -280,7 +281,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">84</td>
         </tr>
-        <tr class="missing-api-row" data-rank="20" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="84">
+        <tr class="missing-api-row" data-rank="20" data-host="sanctionssearch.ofac.treas.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="84">
           <td data-label="#" class="num">20</td>
           <td data-label="Host"><a href="https://sanctionssearch.ofac.treas.gov/">sanctionssearch.ofac.treas.gov</a></td>
           <td data-label="Dataset">Sanctions and watchlist search</td>
@@ -289,7 +290,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">84</td>
         </tr>
-        <tr class="missing-api-row" data-rank="21" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="84">
+        <tr class="missing-api-row" data-rank="21" data-host="www.epa.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="84">
           <td data-label="#" class="num">21</td>
           <td data-label="Host"><a href="https://www.epa.gov/enforcement">www.epa.gov</a></td>
           <td data-label="Dataset">Regulatory enforcement and violation records</td>
@@ -298,16 +299,16 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">84</td>
         </tr>
-        <tr class="missing-api-row" data-rank="22" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="84" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="22" data-host="www.osha.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="84" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">22</td>
           <td data-label="Host"><a href="https://www.osha.gov/data">www.osha.gov</a></td>
           <td data-label="Dataset">Regulatory enforcement and violation records</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">84</td>
         </tr>
-        <tr class="missing-api-row" data-rank="23" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="23" data-host="mycpa.cpa.state.tx.us" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">23</td>
           <td data-label="Host"><a href="https://mycpa.cpa.state.tx.us/coa/">mycpa.cpa.state.tx.us</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -316,7 +317,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="24" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="24" data-host="www.flhealthsource.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">24</td>
           <td data-label="Host"><a href="https://www.flhealthsource.gov/">www.flhealthsource.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -325,7 +326,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="25" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="25" data-host="www.tdlr.texas.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">25</td>
           <td data-label="Host"><a href="https://www.tdlr.texas.gov/LicenseSearch/">www.tdlr.texas.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -334,7 +335,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="26" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="26" data-host="www.trec.texas.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">26</td>
           <td data-label="Host"><a href="https://www.trec.texas.gov/">www.trec.texas.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -343,7 +344,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="27" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="27" data-host="www.gasupreme.us" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">27</td>
           <td data-label="Host"><a href="https://www.gasupreme.us/">www.gasupreme.us</a></td>
           <td data-label="Dataset">Court dockets and filings search</td>
@@ -352,7 +353,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="28" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="28" data-host="www.faa.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">28</td>
           <td data-label="Host"><a href="https://www.faa.gov/licenses_certificates/aircraft_certification/aircraft_registry">www.faa.gov</a></td>
           <td data-label="Dataset">Vehicle or aircraft registry lookup</td>
@@ -361,7 +362,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="29" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="29" data-host="elicense.ohio.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">29</td>
           <td data-label="Host"><a href="https://elicense.ohio.gov/">elicense.ohio.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -370,7 +371,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="30" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="30" data-host="idfpr.illinois.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">30</td>
           <td data-label="Host"><a href="https://idfpr.illinois.gov/">idfpr.illinois.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -379,7 +380,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="31" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="31" data-host="www.cslb.ca.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">31</td>
           <td data-label="Host"><a href="https://www.cslb.ca.gov/OnlineServices/CheckLicenseII/CheckLicense.aspx">www.cslb.ca.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -388,7 +389,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="32" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="32" data-host="www.dca.ca.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">32</td>
           <td data-label="Host"><a href="https://www.dca.ca.gov/">www.dca.ca.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -397,7 +398,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="33" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="33" data-host="www.njconsumeraffairs.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">33</td>
           <td data-label="Host"><a href="https://www.njconsumeraffairs.gov/">www.njconsumeraffairs.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -406,7 +407,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="34" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="34" data-host="www.pals.pa.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">34</td>
           <td data-label="Host"><a href="https://www.pals.pa.gov/">www.pals.pa.gov</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
@@ -415,7 +416,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="35" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="35" data-host="www.illinoiscourts.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">35</td>
           <td data-label="Host"><a href="https://www.illinoiscourts.gov/">www.illinoiscourts.gov</a></td>
           <td data-label="Dataset">Court dockets and filings search</td>
@@ -424,7 +425,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="36" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="36" data-host="www.dallasact.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">36</td>
           <td data-label="Host"><a href="https://www.dallasact.com/">www.dallasact.com</a></td>
           <td data-label="Dataset">Procurement and tender notices</td>
@@ -433,97 +434,97 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="37" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="37" data-host="www.ungm.org" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">37</td>
           <td data-label="Host"><a href="https://www.ungm.org/">www.ungm.org</a></td>
           <td data-label="Dataset">Procurement and tender notices</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="38" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="34">
+        <tr class="missing-api-row" data-rank="38" data-host="apps.irs.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at /openapi.json on 2026-12-02" data-demand="34">
           <td data-label="#" class="num">38</td>
           <td data-label="Host"><a href="https://apps.irs.gov/app/eos/">apps.irs.gov</a></td>
           <td data-label="Dataset">Charity / non-profit registration search</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
-          <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
+          <td data-label="Answer"><span class="muted">not found at <code>/openapi.json</code> on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="39" data-status="401" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 401 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="39" data-host="azroc.my.site.com" data-status="401" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 401 to a polite UA; page not read">
           <td data-label="#" class="num">39</td>
           <td data-label="Host"><a href="https://azroc.my.site.com/AZROC/s/contractor-search">azroc.my.site.com</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="40" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="40" data-host="www.nmlsconsumeraccess.org" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">40</td>
           <td data-label="Host"><a href="https://www.nmlsconsumeraccess.org/">www.nmlsconsumeraccess.org</a></td>
           <td data-label="Dataset">Professional or contractor licence lookup</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="41" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="41" data-host="appellatecases.courtinfo.ca.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">41</td>
           <td data-label="Host"><a href="https://appellatecases.courtinfo.ca.gov/">appellatecases.courtinfo.ca.gov</a></td>
           <td data-label="Dataset">Court dockets and filings search</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="42" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="42" data-host="iapps.courts.state.ny.us" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">42</td>
           <td data-label="Host"><a href="https://iapps.courts.state.ny.us/">iapps.courts.state.ny.us</a></td>
           <td data-label="Dataset">Court dockets and filings search</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="43" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="43" data-host="search.txcourts.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">43</td>
           <td data-label="Host"><a href="https://search.txcourts.gov/">search.txcourts.gov</a></td>
           <td data-label="Dataset">Court dockets and filings search</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="44" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="44" data-host="www.azcourts.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">44</td>
           <td data-label="Host"><a href="https://www.azcourts.gov/">www.azcourts.gov</a></td>
           <td data-label="Dataset">Court dockets and filings search</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="45" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="45" data-host="www.realauction.com" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">45</td>
           <td data-label="Host"><a href="https://www.realauction.com/">www.realauction.com</a></td>
           <td data-label="Dataset">Procurement and tender notices</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="46" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="46" data-host="www.tenders.gov.au" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="34" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">46</td>
           <td data-label="Host"><a href="https://www.tenders.gov.au/">www.tenders.gov.au</a></td>
           <td data-label="Dataset">Procurement and tender notices</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><code>/openapi.json</code></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">34</td>
         </tr>
-        <tr class="missing-api-row" data-rank="47" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="47" data-host="auditor.ar.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">47</td>
           <td data-label="Host"><a href="https://auditor.ar.gov/">auditor.ar.gov</a></td>
           <td data-label="Dataset">Public registry or portal</td>
@@ -532,7 +533,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="48" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="48" data-host="mn.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">48</td>
           <td data-label="Host"><a href="https://mn.gov/commerce/consumers/your-money/find-missing-money/">mn.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -541,7 +542,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="49" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="49" data-host="www.bankofcanada.ca" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">49</td>
           <td data-label="Host"><a href="https://www.bankofcanada.ca/unclaimed-balances/">www.bankofcanada.ca</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -550,7 +551,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="50" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="50" data-host="www.iowatreasurer.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">50</td>
           <td data-label="Host"><a href="https://www.iowatreasurer.gov/for-citizens/great-iowa-treasure-hunt/">www.iowatreasurer.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -559,7 +560,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="51" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="51" data-host="www.nccash.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">51</td>
           <td data-label="Host"><a href="https://www.nccash.com/">www.nccash.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -568,7 +569,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="52" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="52" data-host="www.patreasury.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">52</td>
           <td data-label="Host"><a href="https://www.patreasury.gov/">www.patreasury.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -577,7 +578,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="53" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="53" data-host="www.revenue.wi.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">53</td>
           <td data-label="Host"><a href="https://www.revenue.wi.gov/Pages/UnclaimedProperty/Home.aspx">www.revenue.wi.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -586,7 +587,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="54" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="54" data-host="www.vermonttreasurer.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">54</td>
           <td data-label="Host"><a href="https://www.vermonttreasurer.gov/content/unclaimed-property">www.vermonttreasurer.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -595,7 +596,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="55" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="55" data-host="www.prb.uscourts.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">55</td>
           <td data-label="Host"><a href="https://www.prb.uscourts.gov/?q=unclaimed-funds">www.prb.uscourts.gov</a></td>
           <td data-label="Dataset">Court dockets and filings search</td>
@@ -604,7 +605,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="56" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="56" data-host="mtrevenue.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">56</td>
           <td data-label="Host"><a href="https://mtrevenue.gov/">mtrevenue.gov</a></td>
           <td data-label="Dataset">Public registry or portal</td>
@@ -613,7 +614,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="57" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="57" data-host="www.fisheries.noaa.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">57</td>
           <td data-label="Host"><a href="https://www.fisheries.noaa.gov/">www.fisheries.noaa.gov</a></td>
           <td data-label="Dataset">Public registry or portal</td>
@@ -622,7 +623,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="58" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="58" data-host="alabama.findyourunclaimedproperty.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">58</td>
           <td data-label="Host"><a href="https://alabama.findyourunclaimedproperty.com/">alabama.findyourunclaimedproperty.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -631,7 +632,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="59" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="59" data-host="budget.hawaii.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">59</td>
           <td data-label="Host"><a href="https://budget.hawaii.gov/finance/unclaimedproperty/">budget.hawaii.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -640,7 +641,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="60" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="60" data-host="claimittexas.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">60</td>
           <td data-label="Host"><a href="https://claimittexas.gov/">claimittexas.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -649,7 +650,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="61" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="61" data-host="claimittexas.org" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">61</td>
           <td data-label="Host"><a href="https://claimittexas.org/">claimittexas.org</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -658,7 +659,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="62" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="62" data-host="colorado.findyourunclaimedproperty.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">62</td>
           <td data-label="Host"><a href="https://colorado.findyourunclaimedproperty.com/">colorado.findyourunclaimedproperty.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -667,7 +668,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="63" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="63" data-host="ctbiglist.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">63</td>
           <td data-label="Host"><a href="https://ctbiglist.gov/">ctbiglist.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -676,7 +677,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="64" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="64" data-host="dc.findyourunclaimedproperty.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">64</td>
           <td data-label="Host"><a href="https://dc.findyourunclaimedproperty.com/">dc.findyourunclaimedproperty.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -685,7 +686,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="65" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="65" data-host="doa.guam.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">65</td>
           <td data-label="Host"><a href="http://doa.guam.gov/treasurer-of-guam/">doa.guam.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -694,7 +695,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="66" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="66" data-host="findrimoney.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">66</td>
           <td data-label="Host"><a href="https://findrimoney.com/">findrimoney.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -703,7 +704,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="67" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="67" data-host="fltreasurehunt.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">67</td>
           <td data-label="Host"><a href="https://fltreasurehunt.gov/index.jsp">fltreasurehunt.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -712,7 +713,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="68" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="68" data-host="icash.illinoistreasurer.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">68</td>
           <td data-label="Host"><a href="https://icash.illinoistreasurer.gov/">icash.illinoistreasurer.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -721,7 +722,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="69" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="69" data-host="kansascash.ks.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">69</td>
           <td data-label="Host"><a href="https://kansascash.ks.gov/">kansascash.ks.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -730,7 +731,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="70" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="70" data-host="lacashclaim.org" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">70</td>
           <td data-label="Host"><a href="http://LaCashClaim.org">lacashclaim.org</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -739,7 +740,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="71" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="71" data-host="maineunclaimedproperty.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">71</td>
           <td data-label="Host"><a href="https://maineunclaimedproperty.gov/">maineunclaimedproperty.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -748,7 +749,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="72" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="72" data-host="mycash.utah.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">72</td>
           <td data-label="Host"><a href="https://mycash.utah.gov/">mycash.utah.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -757,7 +758,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="73" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="73" data-host="newhampshire.findyourunclaimedproperty.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">73</td>
           <td data-label="Host"><a href="https://newhampshire.findyourunclaimedproperty.com/">newhampshire.findyourunclaimedproperty.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -766,7 +767,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="74" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="74" data-host="oregon.findyourunclaimedproperty.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">74</td>
           <td data-label="Host"><a href="https://oregon.findyourunclaimedproperty.com/">oregon.findyourunclaimedproperty.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -775,7 +776,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="75" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="75" data-host="southdakota.findyourunclaimedproperty.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">75</td>
           <td data-label="Host"><a href="https://southdakota.findyourunclaimedproperty.com/">southdakota.findyourunclaimedproperty.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -784,7 +785,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="76" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="76" data-host="treasurer.mo.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">76</td>
           <td data-label="Host"><a href="https://treasurer.mo.gov/UnclaimedProperty/">treasurer.mo.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -793,7 +794,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="77" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="77" data-host="treasury.dor.alaska.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">77</td>
           <td data-label="Host"><a href="http://treasury.dor.alaska.gov/Unclaimed-Property.aspx">treasury.dor.alaska.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -802,7 +803,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="78" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="78" data-host="treasury.ms.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">78</td>
           <td data-label="Host"><a href="https://treasury.ms.gov/for-citizens/unclaimed-property/">treasury.ms.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -811,7 +812,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="79" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="79" data-host="ucp.dor.wa.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">79</td>
           <td data-label="Host"><a href="https://ucp.dor.wa.gov/">ucp.dor.wa.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -820,7 +821,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="80" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="80" data-host="unclaimedproperty.delaware.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">80</td>
           <td data-label="Host"><a href="https://unclaimedproperty.delaware.gov/">unclaimedproperty.delaware.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -829,7 +830,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="81" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="81" data-host="unclaimedproperty.michigan.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">81</td>
           <td data-label="Host"><a href="https://unclaimedproperty.michigan.gov/">unclaimedproperty.michigan.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -838,7 +839,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="82" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="82" data-host="vamoneysearch.org" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">82</td>
           <td data-label="Host"><a href="https://vamoneysearch.org/">vamoneysearch.org</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -847,7 +848,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="83" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="83" data-host="www.alberta.ca" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">83</td>
           <td data-label="Host"><a href="https://www.alberta.ca/unclaimed-property.aspx">www.alberta.ca</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -856,7 +857,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="84" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="84" data-host="www.bcunclaimed.ca" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">84</td>
           <td data-label="Host"><a href="https://www.bcunclaimed.ca/">www.bcunclaimed.ca</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -865,7 +866,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="85" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="85" data-host="www.findmassmoney.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">85</td>
           <td data-label="Host"><a href="https://www.findmassmoney.com/">www.findmassmoney.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -874,7 +875,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="86" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="86" data-host="www.fltreasurehunt.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">86</td>
           <td data-label="Host"><a href="https://www.fltreasurehunt.gov/">www.fltreasurehunt.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -883,7 +884,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="87" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="87" data-host="www.fundsfindernb.ca" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">87</td>
           <td data-label="Host"><a href="http://www.fundsfindernb.ca/">www.fundsfindernb.ca</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -892,7 +893,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="88" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="88" data-host="www.land.nd.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">88</td>
           <td data-label="Host"><a href="https://www.land.nd.gov/UnclaimedProperty/">www.land.nd.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -901,7 +902,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="89" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="89" data-host="www.marylandtaxes.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">89</td>
           <td data-label="Host"><a href="https://www.marylandtaxes.gov/unclaimed-property/index.php">www.marylandtaxes.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -910,7 +911,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="90" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="90" data-host="www.nevadatreasurer.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">90</td>
           <td data-label="Host"><a href="http://www.nevadatreasurer.gov/Unclaimed_Property/UP_Home/">www.nevadatreasurer.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -919,7 +920,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="91" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="91" data-host="www.tax.newmexico.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">91</td>
           <td data-label="Host"><a href="http://www.tax.newmexico.gov/Individuals/search-unclaimed-property.aspx">www.tax.newmexico.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -928,7 +929,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="92" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="92" data-host="www.treasurer.sc.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">92</td>
           <td data-label="Host"><a href="https://www.treasurer.sc.gov/what-we-do/for-citizens/unclaimed-property-program/">www.treasurer.sc.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -937,7 +938,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="93" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="93" data-host="www.unclaimed.org" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">93</td>
           <td data-label="Host"><a href="https://www.unclaimed.org/">www.unclaimed.org</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -946,7 +947,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="94" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="94" data-host="www.unclaimedproperty.nj.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">94</td>
           <td data-label="Host"><a href="https://www.unclaimedproperty.nj.gov/">www.unclaimedproperty.nj.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -955,7 +956,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="95" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="95" data-host="www.wvtreasury.com" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">95</td>
           <td data-label="Host"><a href="https://www.wvtreasury.com/">www.wvtreasury.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -964,7 +965,7 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="96" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
+        <tr class="missing-api-row" data-rank="96" data-host="yourmoney.idaho.gov" data-status="200" data-read-date="2026-12-02" data-answer="not found at these paths on 2026-12-02" data-demand="0">
           <td data-label="#" class="num">96</td>
           <td data-label="Host"><a href="https://yourmoney.idaho.gov/">yourmoney.idaho.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
@@ -973,92 +974,92 @@
           <td data-label="Answer"><span class="muted">not found at these paths on <span class="nowrap">2026-12-02</span></span></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="97" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="97" data-host="treasury.ky.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">97</td>
           <td data-label="Host"><a href="https://treasury.ky.gov/Pages/index.aspx">treasury.ky.gov</a></td>
           <td data-label="Dataset">Public registry or portal</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="98" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="98" data-host="azdor.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">98</td>
           <td data-label="Host"><a href="https://azdor.gov/unclaimed-property/">azdor.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="99" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="99" data-host="indianaunclaimed.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">99</td>
           <td data-label="Host"><a href="https://indianaunclaimed.gov/">indianaunclaimed.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="100" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="100" data-host="missingmoney.com" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">100</td>
           <td data-label="Host"><a href="https://missingmoney.com/">missingmoney.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="101" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="101" data-host="sco.ca.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">101</td>
           <td data-label="Host"><a href="https://sco.ca.gov/upd_msg.html">sco.ca.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="102" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="102" data-host="statetreasurer.wyo.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">102</td>
           <td data-label="Host"><a href="https://statetreasurer.wyo.gov/UnclaimedProperty.aspx">statetreasurer.wyo.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="103" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="103" data-host="www.missingmoney.com" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">103</td>
           <td data-label="Host"><a href="https://www.missingmoney.com/">www.missingmoney.com</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="104" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="104" data-host="www.osc.state.ny.us" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">104</td>
           <td data-label="Host"><a href="https://www.osc.state.ny.us/unclaimed-funds">www.osc.state.ny.us</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="105" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="105" data-host="www.revenuquebec.ca" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">105</td>
           <td data-label="Host"><a href="https://www.revenuquebec.ca/en/unclaimed-property/">www.revenuquebec.ca</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>
         </tr>
-        <tr class="missing-api-row" data-rank="106" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
+        <tr class="missing-api-row" data-rank="106" data-host="www.sco.ca.gov" data-status="403" data-read-date="2026-12-02" data-answer="unknown" data-demand="0" title="HTTP 403 to a polite UA; page not read">
           <td data-label="#" class="num">106</td>
           <td data-label="Host"><a href="https://www.sco.ca.gov/upd_msg.html">www.sco.ca.gov</a></td>
           <td data-label="Dataset">State unclaimed-property registry (owner-name search)</td>
-          <td data-label="Paths probed"><code>/api</code> <code>/api/v1</code> <code>/openapi.json</code> <code>/swagger.json</code></td>
+          <td data-label="Paths probed"><span class="muted">not probed (gate)</span></td>
           <td data-label="Date read"><time datetime="2026-12-02">2026-12-02</time></td>
           <td data-label="Answer"><strong>unknown</strong></td>
           <td data-label="Domain-payer proxy" class="num">0</td>

@@ -506,6 +506,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-mean-claims.mjs",
     /* #622: the intel402 pages are copied into the console Worker; a stale copy is a site that disagrees with its own source. */
     "check-intel402-static.mjs",
+    /* #1067: both intel402 missing-API page copies are rendered from the ops report (row #662). The check
+       re-renders them in memory and fails on a byte of drift; with no ops volume it skips with a line. */
+    "gen-missing-api-page.mjs --check",
     /* #476: reads the built HTML, so it runs after the build in both passes. */
     "check-structured-data.mjs",
     /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped
@@ -612,6 +615,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
+  /* #1067: the missing-API page's per-row probe truth and drift fixture — four paths, one path, a gate and
+     no record each render honestly; a changed row exits 1 naming the row and field. Temp files only. */
+  runFast("test scripts/gen-missing-api-page", "node", ["--test", "scripts/gen-missing-api-page.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
      provenance line is rendered beside the number, and a host above the p99 ceiling is flagged. */
   runFast("test scripts/income-validity", "node", ["--test", "scripts/income-validity.test.mjs"], ROOT);
@@ -941,6 +947,8 @@ try {
   run("test scripts/build-sanctions-index", "node", ["--test", "scripts/build-sanctions-index.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
+  // #1067: the missing-API page's drift and per-row probe fixture, in the clean checkout too — temp files only.
+  run("test scripts/gen-missing-api-page", "node", ["--test", "scripts/gen-missing-api-page.test.mjs"], worktree);
   // #726: the append guard's refusal on a diverging fixture, in the clean checkout too.
   run("test scripts/gen-market-series", "node", ["--test", "scripts/gen-market-series.test.mjs"], worktree);
   // #733: the shared pager's exact fit, short walk and page cap, and the static walker guard, in the clean checkout too.
@@ -1018,6 +1026,9 @@ try {
     // #558: same static-site guard as the fast pass; the site has no build step, so a clean
     // checkout is the only environment it needs.
     "check-intel402-site.mjs",
+    // #1067: both missing-API page copies must equal a fresh render of the ops report. The report is on
+    // the ops volume, so on a runner without it the check skips with a line instead of claiming a comparison.
+    "gen-missing-api-page.mjs --check",
     // #1292: same snapshot guard as the fast pass; self-validates when the ops atlas is not mounted.
     "gen-intel402-snapshot.mjs --check",
     // #457: the kit is part of the build, so the cold run checks it too, not just the fast pass. check-brand-assets
