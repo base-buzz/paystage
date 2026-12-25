@@ -376,6 +376,10 @@ jobs:
       - run: node scripts/check-version-parity.mjs
       - run: node scripts/check-env-vars.mjs
       - run: node scripts/check-workflows.mjs
+      # #1991: the deploy-console workflow must check the encoded sourcemap budget after the build
+      # and before the deploy, or a 60 MiB overflow is a red deploy on main instead of a red check.
+      - run: node scripts/check-console-sourcemap-budget.mjs --wiring
+      - run: node --test scripts/check-console-sourcemap-budget.test.mjs
       - run: node scripts/check-script-bins.mjs
       - run: node scripts/check-route-docs.mjs
       - run: node scripts/check-openapi-parity.mjs

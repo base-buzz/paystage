@@ -108,6 +108,14 @@ jobs:
       - name: Build Worker bundle (OpenNext)
         run: npx opennextjs-cloudflare build
 
+      # #1991: fail here, with the measured size, instead of at Cloudflare with `10021 total
+      # sourcemap size is too large ... received 61453 KiB`. It runs a wrangler dry-run WITH
+      # sourcemaps on purpose, so a future `upload_source_maps = true` is a red budget check rather
+      # than a red deploy. After the build, because it measures the real bundle.
+      - name: Check the encoded sourcemap budget
+        working-directory: .
+        run: node scripts/check-console-sourcemap-budget.mjs
+
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:

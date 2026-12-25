@@ -642,6 +642,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1321: once a day, one query + manifest grep, first appearance recorded, and a 429
      waits for `until` rather than retrying immediately. Offline fixtures, no socket. */
   runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
+  /* #1991: the sourcemap budget's own fixtures — over/under the limit, no map, a failing wrangler, and the deploy wiring. */
+  runFast("test scripts/check-console-sourcemap-budget", "node", ["--test", "scripts/check-console-sourcemap-budget.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
@@ -1336,6 +1338,9 @@ try {
     "check-registry-namespace.mjs --accept-retired",
     /* #1321: the daily x402helper line — one per UTC date and a consistent first-appearance record. */
     "check-x402helper-discovery.mjs --check",
+    /* #1991: deploy-console must check the encoded sourcemap budget after the build and before the
+       deploy, or a 60 MiB overflow is a red deploy on main instead of a red check. Static, no build. */
+    "check-console-sourcemap-budget.mjs --wiring",
   ]) {
     const [script, ...scriptArgs] = check.split(" ");
     if (!existsSync(join(worktree, "scripts", script))) continue;
