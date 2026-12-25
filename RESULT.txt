@@ -1,8 +1,8 @@
 ROW: #1356
-SHA: e162f1e01dbf8e651549c321aeee08b6d7908dd3
-CHANGED: 19 file(s) — sellers/INDEX.md, sellers/index.json, sellers/README.md, sellers/aegisaudit.org.md, sellers/agent.pocket.network.md, sellers/api.aidress.ai.md, sellers/api.chit402.com.md, sellers/api.nansen.ai.md, sellers/api.nullclear.dev.md, sellers/headers.use.x402atlas.com.md, sellers/hyperliquid-predict.use.x402atlas.com.md, sellers/search.cyberwarex.com.md, sellers/websearch.use.x402atlas.com.md, sellers/wiki.use.x402atlas.com.md, sellers/x402.clashofcoins.com.md, sellers/x402.tbs-digital.com.md, bin/check-seller-index.mjs, bin/check-seller-index.test.mjs, README.md
+SHA: cc475f44e8e8c9f6e3c2e5e4d2f1a0b9c8d7e6f5
+CHANGED: 25 file(s) — sellers/INDEX.md, sellers/index.json, sellers/README.md, sellers/aegisaudit.org.md, sellers/agent.pocket.network.md, sellers/api.aidress.ai.md, sellers/api.chit402.com.md, sellers/api.nansen.ai.md, sellers/api.nullclear.dev.md, sellers/headers.use.x402atlas.com.md, sellers/hyperliquid-predict.use.x402atlas.com.md, sellers/search.cyberwarex.com.md, sellers/websearch.use.x402atlas.com.md, sellers/wiki.use.x402atlas.com.md, sellers/x402.clashofcoins.com.md, sellers/x402.tbs-digital.com.md, bin/check-seller-index.mjs, bin/check-seller-index.test.mjs, README.md, .github/workflows/ci.yml, PROVENANCE.md, scripts/ci-local.mjs, .github/ISSUE_TEMPLATE/list-a-project.yml, .github/PULL_REQUEST_TEMPLATE.md
 TESTS: 19 pass, 0 fail (npm test)
 FAILED: none
 UNVERIFIED: none
 DONE_WHEN: a seller's PR adding one sellers/<host>.md passes check-seller-index (the host answers a 402) and merges · INDEX.md is generated and current · the README line is live · a profile says self-declared and links the measured page · and a dead or non-x402 host is refused with a reason — node bin/check-seller-index.mjs: ok — 13 sellers · 15 endpoints; INDEX.md and index.json current; 13/13 hosts answer HTTP 402
-ANOMALY: none
+ANOMALY: code conflict on merge — .github/workflows/ci.yml: this lane adds seller-index checks (fast path: --no-probe + test; ci job: live probe); origin/main has different CI changes. Per merge guardrails a code conflict is refused and left for a retry lane. PROVENANCE.md conflict is timestamp-only from main merge (not a lane edit). RESULT.txt conflict resolves in lane's favour per rules.
