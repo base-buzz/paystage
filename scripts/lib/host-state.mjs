@@ -270,6 +270,39 @@ export const PROBED_URL_SENTENCE =
 
 const RESOURCE_FIELD_NAMES = ["url", "resource", "endpoint"];
 
+/** The method-prefixed manifest shapes we parse: `POST /path`, `GET https://…`, `GET-or-POST /path`. */
+const METHOD_PREFIX = /^(GET-or-POST|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)(?:\s+(.*))?$/i;
+
+/** The exact label an advertised resource carries when it cannot be resolved to an http(s) URL (#1588). */
+export const UNRESOLVED_SHAPE_LABEL = "unresolved — shape";
+
+/**
+ * True when a string is a URL or a path this reader can resolve against an origin: an absolute http(s)
+ * URL, or a path that starts with `/`, `?` or carries a `/`. A bare word (`POST`), a sentence, another
+ * scheme (`mailto:`) and a protocol-relative `//host/x` are shapes, not paths, and are labelled.
+ */
+export function isResolvableShape(raw) {
+  const text = String(raw ?? "").trim();
+  if (text === "") return false;
+  if (/^https?:\/\//i.test(text)) return true;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return false;
+  if (text.startsWith("//")) return false;
+  if (/\s/.test(text)) return false;
+  return text.startsWith("/") || text.startsWith("?") || text.includes("/");
+}
+
+/**
+ * Split a `METHOD /path` string into its method and path. A bare method (`POST`) or a method with
+ * nothing usable after it is not a resource, so it returns a null path and the caller labels it.
+ */
+export function parseMethodPrefixed(raw) {
+  const text = String(raw ?? "").trim();
+  const match = METHOD_PREFIX.exec(text);
+  if (!match) return { method: null, path: text };
+  const path = (match[2] ?? "").trim();
+  return { method: match[1].toUpperCase(), path: path === "" ? null : path };
+}
+
 /** Lower-case a hostname and tolerate a pasted URL; keep a port when the host declares one. */
 export function normalizeHost(input) {
   const trimmed = String(input ?? "").trim();
@@ -439,7 +472,18 @@ export function summarizeHandlerProbe(probe) {
   };
 }
 
-/** Read the resource URLs out of an x402 discovery manifest, resolving relative paths against the origin. */
+/**
+ * Read the resource URLs out of an x402 discovery manifest, resolving a relative path against the
+ * manifest origin and parsing a `METHOD /path` string into its method plus path (#1588).
+ *
+ * Every advertised string comes back, so the manifest's own total is never silently shrunk:
+ *   - `/payable` on `payable.nsgoods.org` -> `https://payable.nsgoods.org/payable`;
+ *   - `POST /api/auth/forecast-requests` -> method POST, `https://<host>/api/auth/forecast-requests`;
+ *   - anything that is not an http(s) URL after resolution (`POST` alone, a sentence, `mailto:`,
+ *     `//host/x`) -> `{ url: null, raw, label: UNRESOLVED_SHAPE_LABEL }`, never a probe target and
+ *     never a status 0.
+ * `advertised` is the count of non-empty strings read; `unresolved` is the labelled subset.
+ */
 export function extractManifestResources(manifest, host) {
   const origin = `https://${normalizeHost(host)}`;
   const list = Array.isArray(manifest?.resources)
@@ -449,19 +493,16 @@ export function extractManifestResources(manifest, host) {
       : [];
   const seen = new Set();
   const out = [];
+  let advertised = 0;
   for (const item of list) {
     let raw = null;
     let method = null;
     if (typeof item === "string") {
       const s = item.trim();
       if (s === "") continue;
-      const methodMatch = /^([A-Z]+)\s+(\S+)$/.exec(s);
-      if (methodMatch) {
-        method = methodMatch[1].toUpperCase();
-        raw = methodMatch[2];
-      } else {
-        raw = s;
-      }
+      const prefixed = parseMethodPrefixed(s);
+      method = prefixed.method;
+      raw = prefixed.path;
     } else if (item && typeof item === "object") {
       for (const field of RESOURCE_FIELD_NAMES) {
         if (typeof item[field] === "string" && item[field].trim() !== "") {
@@ -475,19 +516,41 @@ export function extractManifestResources(manifest, host) {
           break;
         }
       }
+      if (raw && !method) {
+        // `{ url: "POST /x" }` carries its method inside the URL field, as the string shape does.
+        const prefixed = parseMethodPrefixed(raw);
+        if (prefixed.method) {
+          method = prefixed.method;
+          raw = prefixed.path;
+        }
+      }
     }
-    if (!raw) continue;
-    let resolved;
-    try {
-      resolved = new URL(raw, `${origin}/`).toString();
-    } catch {
+    advertised += 1;
+    const key = raw ? `${method ?? ""} ${raw}` : `raw ${String(item).slice(0, 200)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    let resolved = null;
+    if (raw && isResolvableShape(raw)) {
+      try {
+        const url = new URL(raw, `${origin}/`);
+        if (url.protocol === "http:" || url.protocol === "https:") resolved = url.toString();
+      } catch {
+        resolved = null;
+      }
+    }
+    if (!resolved) {
+      out.push({ url: null, raw: raw ?? String(item).trim(), method, label: UNRESOLVED_SHAPE_LABEL });
       continue;
     }
-    if (seen.has(resolved)) continue;
-    seen.add(resolved);
     out.push(method ? { url: resolved, method } : { url: resolved });
   }
+  Object.defineProperty(out, "advertised", { value: advertised, enumerable: false });
   return out;
+}
+
+/** True when a manifest resource entry is a labelled unresolvable shape rather than a probe target. */
+export function isUnresolvedResource(resource) {
+  return !resource || resource.label === UNRESOLVED_SHAPE_LABEL || typeof resource.url !== "string" || resource.url === "";
 }
 
 function statusList(resources) {
@@ -500,6 +563,13 @@ function statusList(resources) {
     .sort((a, b) => Number(a[0]) - Number(b[0]))
     .map(([status, count]) => (count === 1 ? status : `${status} ×${count}`))
     .join(", ");
+}
+
+/** The clause a row appends when some of its advertised resources could not be resolved. */
+function unresolvedReason(resources) {
+  const count = (Array.isArray(resources) ? resources : []).filter((resource) => resource?.label === UNRESOLVED_SHAPE_LABEL).length;
+  if (count === 0) return "";
+  return `; ${count} advertised resource${count === 1 ? "" : "s"} ${count === 1 ? "is" : "are"} ${UNRESOLVED_SHAPE_LABEL} and ${count === 1 ? "was" : "were"} not probed`;
 }
 
 /**
@@ -524,6 +594,12 @@ export function classifyHostState(input = {}) {
             }
           }
           const record = { url, status: statusOf(row.status) };
+          // A labelled unresolved shape keeps its label and its raw string, and stays out of the payee
+          // fold: it was never fetched, so its status is null rather than a 0 that reads as an answer.
+          if (row.label === UNRESOLVED_SHAPE_LABEL || (url === "" && row.status !== undefined)) {
+            record.label = UNRESOLVED_SHAPE_LABEL;
+            record.raw = typeof row.raw === "string" ? row.raw : "";
+          }
           if (typeof row.method === "string") record.method = row.method;
           if (typeof row.error === "string" || row.error === null) record.error = row.error ?? null;
           if (row.payTo !== undefined) record.payTo = row.payTo;
@@ -616,7 +692,8 @@ export function classifyHostState(input = {}) {
         probedUrls: [],
         reason:
           `root 404; discovery file answered 200; its ${resourcesProbed} probed ` +
-          `resource${resourcesProbed === 1 ? "" : "s"} answered ${statusList(resources)} — none answered 402`,
+          `resource${resourcesProbed === 1 ? "" : "s"} answered ${statusList(resources)} — none answered 402` +
+          unresolvedReason(resources),
       };
     }
     if (resourcesTotal > 0) {

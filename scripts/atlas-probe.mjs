@@ -31,9 +31,11 @@ import {
   DISCOVERY_PATH,
   HOST_LIVENESS_SCHEMA,
   ROOT_PATH,
+  UNRESOLVED_SHAPE_LABEL,
   buildHostLiveness,
   discoveryUrl,
   extractManifestResources,
+  isUnresolvedResource,
   normalizeHost,
   rootUrl,
 } from "./lib/host-state.mjs";
@@ -158,7 +160,11 @@ export async function probeHost(host, options = {}) {
     discoveryStatus: discoveryResult.status,
     discoveryError: discoveryResult.error,
     resourcesTotal: resources.length,
-    resources: resources.map((resource) => ({ url: resource.url, method: resource.method ?? null, status: null, error: null })),
+    resources: resources.map((resource) =>
+      isUnresolvedResource(resource)
+        ? { url: null, raw: resource.raw ?? "", method: resource.method ?? null, status: null, error: null, label: UNRESOLVED_SHAPE_LABEL }
+        : { url: resource.url, method: resource.method ?? null, status: null, error: null },
+    ),
   };
 }
 
@@ -199,8 +205,17 @@ export async function probeSnapshot(hosts, options = {}) {
   );
   const perHost = await runPool(cleanHosts, options.concurrency ?? 16, (host) => probeHost(host, options));
   const unique = new Map();
+  const unresolvedByHost = new Map();
   for (const row of perHost) {
     for (const resource of row.resources) {
+      // An unresolvable shape is never a probe target (#1588): it stays on its host row, labelled,
+      // and cannot enter the URL sample and be fetched as a relative path.
+      if (isUnresolvedResource(resource)) {
+        const list = unresolvedByHost.get(row.host) ?? [];
+        list.push(resource);
+        unresolvedByHost.set(row.host, list);
+        continue;
+      }
       if (!unique.has(resource.url)) unique.set(resource.url, { url: resource.url, host: row.host, method: resource.method });
     }
   }
@@ -238,15 +253,17 @@ export async function probeSnapshot(hosts, options = {}) {
     probedByHost.set(result.host, list);
   }
   const snapshotHosts = perHost.map((row) => {
-    const resources = (probedByHost.get(row.host) ?? []).slice().sort((a, b) => a.url.localeCompare(b.url));
-    const payeeRecord = aggregateHostPayee(resources);
+    const probed = (probedByHost.get(row.host) ?? []).slice().sort((a, b) => a.url.localeCompare(b.url));
+    const unresolved = (unresolvedByHost.get(row.host) ?? []).slice().sort((a, b) => String(a.raw).localeCompare(String(b.raw)));
+    const payeeRecord = aggregateHostPayee(probed);
     return {
       host: row.host,
       rootStatus: row.rootStatus,
       discoveryStatus: row.discoveryStatus,
       resourcesTotal: row.resourcesTotal,
-      resourcesProbed: resources.length,
-      resources,
+      resourcesProbed: probed.length,
+      resourcesUnresolved: unresolved.length,
+      resources: [...probed, ...unresolved],
       ...payeeRecord,
     };
   });
@@ -282,6 +299,7 @@ export async function probeSnapshot(hosts, options = {}) {
     manifestsWithResources: snapshotHosts.filter((row) => row.resourcesTotal > 0).length,
     resourcesListed: snapshotHosts.reduce((n, row) => n + row.resourcesTotal, 0),
     resourcesProbed: snapshotHosts.reduce((n, row) => n + row.resourcesProbed, 0),
+    resourcesUnresolved: snapshotHosts.reduce((n, row) => n + row.resourcesUnresolved, 0),
     hostsInSample: snapshotHosts.filter((row) => row.resourcesProbed > 0).length,
     hostsWithPayee: snapshotHosts.filter((row) => row.payee !== null).length,
     multiPayeeHosts: snapshotHosts.filter((row) => row.multiPayee).length,

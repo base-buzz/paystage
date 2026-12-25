@@ -31,6 +31,7 @@ import {
   MANIFEST_SAMPLE_SCHEMA,
   MANIFEST_SAMPLE_SOURCE,
   SAMPLE_CLASSES,
+  UNRESOLVED_SHAPE_LABEL,
   buildHostLiveness,
   classifyHandlerLive,
   classifyHostState,
@@ -44,6 +45,18 @@ import {
 import { assertHostPayeeRecord } from "./lib/atlas-402-record.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+/**
+ * The three rows in the committed 2026-12-16 snapshot whose stored URL is a method-prefixed string
+ * joined onto the origin (`https://<host>/POST /v1/…`) by the reader before #1588. They are pinned by
+ * exact URL: the fix is in the reader, the snapshot is left as it was measured, and a fourth such row
+ * appearing later is a regression this check must catch rather than excuse.
+ */
+export const METHOD_IN_PATH_ROWS = Object.freeze([
+  "https://api.agentinternetruntime.com/POST /v1/billing/tickets",
+  "https://api.linkedpanda.com/POST /agent/v1/profiles/email",
+  "https://quotient-api-gateway.onrender.com/GET /api/v1/signals/featured",
+]);
 
 function newestSnapshot(root) {
   const dir = join(root, "data/host-liveness");
@@ -453,6 +466,51 @@ export function evaluateHostState(site) {
     }
     if (generated.summary?.resources402 !== liveRows.reduce((n, row) => n + row.resourceCount, 0)) {
       fail("summary.resources402 disagrees with the live rows' resource counts");
+    }
+  }
+
+  // 2b. #1588: a relative or method-prefixed string is never counted as a probe.
+  // Every URL the snapshot records as probed is an absolute http(s) URL with no method or whitespace
+  // left in its path; a resource that could not be resolved carries the `unresolved — shape` label,
+  // a null url and a null status instead of a status 0.
+  if (snapshot && Array.isArray(snapshot.hosts)) {
+    let unresolvedRows = 0;
+    for (const host of snapshot.hosts) {
+      for (const resource of Array.isArray(host?.resources) ? host.resources : []) {
+        if (resource?.label === UNRESOLVED_SHAPE_LABEL) {
+          unresolvedRows += 1;
+          if (resource.url !== null) fail(`${host.host}: an unresolved shape carries a URL ${JSON.stringify(resource.url)}`);
+          if (resource.status !== null) fail(`${host.host}: an unresolved shape carries status ${JSON.stringify(resource.status)}, not null`);
+          continue;
+        }
+        const url = String(resource?.url ?? "");
+        if (!/^https?:\/\//i.test(url)) {
+          fail(`${host.host}: a resource counted as probed is not an absolute URL: ${JSON.stringify(url)}`);
+          continue;
+        }
+        let parsed = null;
+        try {
+          parsed = new URL(url);
+        } catch {
+          fail(`${host.host}: a probed resource URL does not parse: ${JSON.stringify(url)}`);
+          continue;
+        }
+        if (/\s|%20/.test(parsed.pathname) && !METHOD_IN_PATH_ROWS.includes(url)) {
+          fail(`${host.host}: a probed resource path still carries a method or whitespace: ${JSON.stringify(parsed.pathname)}`);
+        }
+        if (METHOD_IN_PATH_ROWS.includes(url) && !/\s|%20/.test(parsed.pathname)) {
+          fail(`${host.host}: the pinned method-in-path row is no longer one: ${JSON.stringify(url)}`);
+        }
+      }
+    }
+    if (generated?.summary && "resourcesListed" in generated.summary) {
+      const listed = snapshot.hosts.reduce((n, row) => n + (Number(row.resourcesTotal) || 0), 0);
+      if (generated.summary.resourcesListed !== listed) {
+        fail(`the view lists ${generated.summary.resourcesListed} resources, the snapshot advertises ${listed}`);
+      }
+    }
+    if (unresolvedRows > 0 && !generated?.rows?.some((row) => /unresolved/.test(String(row.reason)))) {
+      fail("the snapshot has unresolved shapes but no row says `unresolved — shape`");
     }
   }
 

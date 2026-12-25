@@ -16,6 +16,9 @@ import {
   classifyHandlerLive,
   classifyHostState,
   extractManifestResources,
+  isUnresolvedResource,
+  parseMethodPrefixed,
+  UNRESOLVED_SHAPE_LABEL,
 } from "./lib/host-state.mjs";
 import { parseHostList, probeHost, probeSnapshot, sampleResources } from "./atlas-probe.mjs";
 import { evaluateHostState, loadHostStateSite } from "./check-host-state.mjs";
@@ -103,6 +106,32 @@ test("the manifest reader extracts URL strings, relative paths, METHOD /path and
   assert.equal(resources[3].method, "POST");
 });
 
+test("#1588: /payable resolves to its manifest origin and POST /api/... keeps its method", () => {
+  const resources = extractManifestResources(
+    { resources: ["/payable", "POST /api/auth/forecast-requests"] },
+    "payable.nsgoods.org",
+  );
+  assert.equal(resources.advertised, 2);
+  assert.deepEqual(resources[0], { url: "https://payable.nsgoods.org/payable" });
+  assert.deepEqual(resources[1], { url: "https://payable.nsgoods.org/api/auth/forecast-requests", method: "POST" });
+  assert.deepEqual(parseMethodPrefixed("POST /api/x"), { method: "POST", path: "/api/x" });
+  assert.deepEqual(parseMethodPrefixed("POST"), { method: "POST", path: null });
+});
+
+test("#1588: an unresolvable shape is labelled, keeps the manifest total, and is never a probe target", () => {
+  const manifest = { resources: ["https://h.example/ok", "POST", "a sentence", "mailto:x@y.z", "//host/x"] };
+  const resources = extractManifestResources(manifest, "h.example");
+  assert.equal(resources.advertised, manifest.resources.length);
+  assert.equal(resources.length, manifest.resources.length);
+  assert.equal(resources[0].url, "https://h.example/ok");
+  for (const resource of resources.slice(1)) {
+    assert.equal(resource.url, null);
+    assert.equal(resource.label, UNRESOLVED_SHAPE_LABEL);
+    assert.equal(isUnresolvedResource(resource), true);
+  }
+  assert.equal(isUnresolvedResource(resources[0]), false);
+});
+
 test("the probe host list reader accepts snapshots, recovery files, JSON arrays and JSONL", () => {
   assert.deepEqual(parseHostList(JSON.stringify({ hosts: [{ host: "b.example" }, { host: "a.example" }] })), [
     "a.example",
@@ -144,6 +173,44 @@ test("probeHost reads the root, the discovery file and its resources through fet
     row.resources.map((resource) => resource.url),
     ["https://p.example/paid", "https://p.example/other"],
   );
+});
+
+test("#1588: an unresolvable manifest shape is never fetched, and POST /api/... is probed on its path", async () => {
+  const fetched = [];
+  const routes = new Map([
+    ["https://s.example/", new Response("not found", { status: 404 })],
+    [
+      "https://s.example/.well-known/x402",
+      new Response(JSON.stringify({ resources: ["/payable", "POST /api/paid", "POST", "a sentence"] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    ],
+    ["https://s.example/payable", new Response("pay", { status: 402 })],
+    ["https://s.example/api/paid", new Response("pay", { status: 402 })],
+  ]);
+  const fetchImpl = async (url, init) => {
+    fetched.push({ url: String(url), method: init?.method ?? "GET" });
+    return routes.get(String(url)) ?? new Response("missing", { status: 404 });
+  };
+  const snapshot = await probeSnapshot(["s.example"], { fetchImpl, sample: 0, concurrency: 2, timeoutMs: 1000 });
+  const row = snapshot.hosts[0];
+  assert.equal(row.resourcesTotal, 4);
+  assert.equal(row.resourcesUnresolved, 2);
+  assert.equal(row.resourcesProbed, 2);
+  const unresolved = row.resources.filter((resource) => resource.label === UNRESOLVED_SHAPE_LABEL);
+  assert.deepEqual(
+    unresolved.map((resource) => resource.raw).sort(),
+    ["POST", "a sentence"],
+  );
+  assert.ok(unresolved.every((resource) => resource.url === null && resource.status === null));
+  // The two unresolvable shapes reached no fetch: no request URL carries a bare method or a sentence.
+  assert.ok(!fetched.some((call) => call.url.endsWith("/POST") || call.url.includes("sentence") || call.url.includes("%20")));
+  const payable = fetched.find((call) => call.url === "https://s.example/payable");
+  assert.ok(payable, "/payable resolved against the manifest origin and was probed");
+  const view = buildHostLiveness(snapshot);
+  assert.equal(view.rows[0].state, HOST_STATES.LIVE);
+  assert.equal(view.rows[0].resourceCount, 2);
 });
 
 test("probeSnapshot classifies resources and writes the committed snapshot schema", async () => {
@@ -329,4 +396,28 @@ test("the guard catches a stale generated view", () => {
   const site = loadHostStateSite();
   site.generated.summary.counts.live += 1;
   assert.match(evaluateHostState(site).join("\n"), /disagrees with the snapshot/);
+});
+
+test("#1588: the guard refuses a relative URL counted as a probe", () => {
+  const site = loadHostStateSite();
+  const row = site.snapshot.hosts.find((host) => Array.isArray(host.resources) && host.resources.some((r) => r.status !== null));
+  assert.ok(row, "the snapshot must contain a probed resource");
+  const resource = row.resources.find((r) => r.status !== null);
+  resource.url = "/payable";
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /a resource counted as probed is not an absolute URL/);
+});
+
+test("#1588: the guard refuses an unresolved shape that carries a status", () => {
+  const site = loadHostStateSite();
+  site.snapshot.hosts.push({
+    host: "shape.example",
+    rootStatus: 404,
+    discoveryStatus: 200,
+    resourcesTotal: 1,
+    resourcesProbed: 0,
+    resources: [{ url: null, raw: "POST", method: "POST", status: 0, error: null, label: UNRESOLVED_SHAPE_LABEL }],
+  });
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /an unresolved shape carries status/);
 });
