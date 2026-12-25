@@ -6,6 +6,7 @@ import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
 import { MARKET_CONCENTRATION, formatCount } from "@/lib/market-concentration";
+import { MARKET_POPULATION } from "@/lib/market-population";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   COMMITTED_X402_COVERAGE,
@@ -256,7 +257,16 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           <div style={LABEL_STYLE}>With a transfer · 7 days</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
             {snapshot.withTransfer.toLocaleString("en-US")}{" "}
-            <span style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}>({share(snapshot.withTransferShare)})</span>
+            <span
+              data-market-share
+              data-denominator-kind="probed"
+              data-denominator-value={MARKET_POPULATION.probed}
+              data-window={`${snapshot.window} · captured ${snapshot.at}`}
+              style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}
+            >
+              {share(snapshot.withTransferShare)} of {MARKET_POPULATION.probed.toLocaleString("en-US")} probed hosts ·{" "}
+              {snapshot.window} · captured {snapshot.at}
+            </span>
           </div>
           <CoverageLabel id="observatory.withTransfer" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>

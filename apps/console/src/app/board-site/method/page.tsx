@@ -13,6 +13,7 @@ import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
+import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
 import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
@@ -423,6 +424,10 @@ export default async function MethodPage() {
           </p>
         )}
       </section>
+
+      {/* market-population:start */}
+      <MarketPopulationPanel />
+      {/* market-population:end */}
 
       <p className="board-method-links">
         <Link href="/">← back to the board</Link>

@@ -580,6 +580,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
+  /* #1136: the three market denominators and the share guard — a 5,113-denominator seller share fails
+     while a 4,120 share passes, and the method page/dashboard shares name their denominator and window. */
+  runFast("check-market-population", "node", ["bin/check-market-population.mjs"], ROOT);
+  runFast("test scripts/market-population", "node", ["--test", "scripts/market-population.test.mjs"], ROOT);
   /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
      licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
   runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
