@@ -10,5 +10,10 @@ content does.
 
 | File | Size (bytes) | mtime (UTC) | sha256 |
 | --- | ---: | --- | --- |
-| [`SECURITY.md`](SECURITY.md) | 39970 | 2026-12-25T18:19:11Z | `ecb03f35957974cfa6440f1dca4b77cc854d8e937aed2db00578ec442573b32d` |
-| [`packages/preflight/KNOWN_DRAINERS.md`](packages/preflight/KNOWN_DRAINERS.md) | 7011 | 2026-12-25T18:18:53Z | `3a2992e6d2f4c04a107215aa815c94404cb9991b5bc97485effd643168f6b340` |
+<<<<<<< HEAD
+| [`SECURITY.md`](SECURITY.md) | 39315 | 2026-12-25T07:19:23Z | `8d0251ed3ca52e29af035ea7ff86355456ec6c542153b68f48d40c42854acc47` |
+| [`packages/preflight/KNOWN_DRAINERS.md`](packages/preflight/KNOWN_DRAINERS.md) | 7011 | 2026-12-25T07:02:28Z | `3a2992e6d2f4c04a107215aa815c94404cb9991b5bc97485effd643168f6b340` |
+=======
+| [`SECURITY.md`](SECURITY.md) | 36340 | 2026-12-18T12:56:50Z | `170b278da459404fdb57c88b58dadd2924c844596cd3b449c832cd563b3b6209` |
+| [`packages/preflight/KNOWN_DRAINERS.md`](packages/preflight/KNOWN_DRAINERS.md) | 6496 | 2026-12-15T01:13:33Z | `fcfe0cc88f5f6fe60faf08a768034e23e4b6ea8d52367e3261f233273e93ec96` |
+>>>>>>> b83805b2 (docs(security): name PAYSTAGE_CATEGORY_SNAPSHOT and refresh SECURITY.md's provenance row (#1271))
