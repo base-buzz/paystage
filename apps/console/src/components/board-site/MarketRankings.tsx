@@ -7,6 +7,7 @@ import {
 } from "@/lib/market-rankings";
 import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
+import { PayeeLeaderboards } from "@/components/board-site/PayeeLeaderboards";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 /** `$391,432.94` — a payee cluster's de-duplicated 7-day income. */
@@ -33,7 +34,8 @@ function count(value: number): string {
  */
 export function MarketRankings() {
   return (
-    <section className="board-section" aria-label="The market ranked three ways" data-market-rankings>
+    <>
+      <section className="board-section" aria-label="The market ranked three ways" data-market-rankings>
       <p className="board-summary" data-market-rankings-scope>
         The market, ranked three ways. Each heading names its dimension and each caption names its population and the
         date it was captured. A listing count is not a seller count: the listings and income rankings are one row per
@@ -45,7 +47,9 @@ export function MarketRankings() {
         <TransfersRanking />
         <IncomeRanking />
       </div>
-    </section>
+      </section>
+      <PayeeLeaderboards />
+    </>
   );
 }
 
