@@ -35,6 +35,7 @@ authority: it is not a payment card, it holds no money, and it cannot tap to pay
 - ${site}/stories/revoke — revoke one serial while a sibling keeps spending
 - ${site}/stories/point-in-time — was this valid at a past instant, not just now
 - ${site}/ask — one counted question about visible agent spending limits
+- ${site}/approve/ — the one-tap standing approval card an agent's request links to at /approve/<id>: cap, period, seller board row (verified payee and deny-list state) and a revoke button (capability URL, noindex)
 - ${site}/privacy — what this instance holds, and what deleting it does
 - ${site}/terms — what the software is, and what it is not
 
