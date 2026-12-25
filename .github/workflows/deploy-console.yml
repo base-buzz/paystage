@@ -148,9 +148,8 @@ jobs:
       # currently deployed" — which wedged every later deploy, because the step ran before Deploy Worker.
       # `versions secret put` patches the LATEST version and creates a new one, which then has to be deployed:
       # the same step deploys it, so the key is on the version that serves traffic, not on an uploaded one.
-      # Both commands stay in ONE step on purpose: a second step gated on `env.KEY` would silently skip,
-      # because a step's own env is not visible to its own `if:` (and a version id in GITHUB_ENV is only there
-      # if the first step succeeded).
+      # Both commands stay in ONE step on purpose: the version id is a shell variable of the same run, so
+      # the deploy cannot run without it and there is no GITHUB_ENV handoff to get lost between steps.
       #
       # The failure mode is guarded by `scripts/check-manifest-key-step.mjs`, which reads wrangler's own
       # error strings out of this workflow's commands and fails CI when the step could not survive them:
