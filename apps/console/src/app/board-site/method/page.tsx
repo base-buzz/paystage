@@ -17,6 +17,7 @@ import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationP
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
 import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
+import { ACCESS_BARRIERS, ACCESS_BARRIER_NOTE, ACCESS_BARRIER_READ_AT } from "@/lib/access-barriers";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -302,6 +303,48 @@ export default async function MethodPage() {
                     <span className="bs-unit-date">read {row.dateRead}</span>
                   </td>
                   <td data-label="What the number counts, and does not">{row.counts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="bs-section" aria-labelledby="access-barriers" data-access-barrier-register>
+        <h2 id="access-barriers">Which verticals gate consumption</h2>
+        <p className="bs-prose">
+          One row per vertical: the barrier kind, the source that settled it or failed to, the date it was read, and
+          the status. A settled row quotes the source; an unverified row names the status that failed it and stays
+          unverified until a later read. Read {ACCESS_BARRIER_READ_AT}.
+        </p>
+        <p className="bs-prose">{ACCESS_BARRIER_NOTE}</p>
+        <div className="board-table-wrap">
+          <table className="board-table">
+            <thead>
+              <tr>
+                <th scope="col">Vertical</th>
+                <th scope="col">Barrier</th>
+                <th scope="col">Source and date read</th>
+                <th scope="col">Status and finding</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ACCESS_BARRIERS.map((row) => (
+                <tr
+                  key={row.id}
+                  data-access-barrier-row={row.id}
+                  data-barrier-status={row.status}
+                  data-source-url={row.sourceUrl}
+                  data-date-read={row.dateRead}
+                >
+                  <td data-label="Vertical">{row.vertical}</td>
+                  <td data-label="Barrier">{row.barrier}</td>
+                  <td data-label="Source and date read">
+                    <a href={row.sourceUrl}>{row.sourceUrl}</a> <span>read {row.dateRead}</span>
+                  </td>
+                  <td data-label="Status and finding">
+                    <strong>{row.status}</strong>: {row.finding}. {row.note}
+                  </td>
                 </tr>
               ))}
             </tbody>
