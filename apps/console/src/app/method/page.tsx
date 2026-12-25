@@ -20,9 +20,21 @@ interface RegisterEntry {
   window: string;
   source: string;
   page: string;
+  value: unknown;
+  valueFrom: { file: string; field: string; sha256: string } | null;
+}
+
+interface RegisterScope {
+  statement: string;
+  pages: string[];
+  scannedPages: string[];
+  components: string[];
+  appPages: number;
+  outOfScope: { file: string; ids: string[]; reason: string }[];
 }
 
 const FIGURES = (REGISTER as { figures: RegisterEntry[] }).figures;
+const SCOPE = (REGISTER as { scope: RegisterScope }).scope;
 
 /**
  * `/method` — the figures register (#1101).
@@ -61,6 +73,28 @@ export default function MethodPage() {
         reused with a different tuple, when a rendered figure has no register id, or when a table column&apos;s
         cells resolve to more than one figure.
       </p>
+
+      <section className="mt-8 rounded border border-ink/15 bg-ink/[0.03] p-5" aria-labelledby="register-scope">
+        <h2 id="register-scope" className="text-sm font-bold text-ink">What the register covers</h2>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70">{SCOPE.statement}</p>
+        <ul className="mt-3 space-y-2 text-xs leading-relaxed text-ink/60">
+          {SCOPE.outOfScope.map((item) => (
+            <li key={item.file}>
+              {/* Break at the path separators, never mid-filename: the vision check flagged `ArenaPanel`/`s.tsx`. */}
+              <span className="font-mono text-[11px] text-ink/70">
+                {item.file.split("/").map((part, index) => (
+                  <span key={`${part}-${index}`}>
+                    {index > 0 ? "/" : ""}
+                    {part}
+                    {index < item.file.split("/").length - 1 ? <wbr /> : null}
+                  </span>
+                ))}
+              </span>{" "}
+              <span className="font-mono text-[11px]">({item.ids.join(", ")})</span> — {item.reason}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <p className="mt-8 text-xs text-ink/50">
         One row per published figure. The anchor is <span className="font-mono">#figure-&lt;id&gt;</span>.
