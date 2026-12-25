@@ -11792,7 +11792,42 @@
       }
     ],
     "noAnswerOn": "2026-12-16",
-    "noAnswerLabel": "no answer on 2026-12-16"
+    "noAnswerLabel": "no answer on 2026-12-16",
+    "acceptPayability12_19": {
+      "measuredAt": "2026-12-20",
+      "source": "docs/research/r691-unlisted-chains-2026-12-20.json",
+      "sweep": "docs/state/host-sweep-2026-12-19.json",
+      "accepts": 189,
+      "unlistedNamespace": 22,
+      "specOnly": 12,
+      "legacyNamed": 101,
+      "legacyNames": {
+        "base": 97,
+        "base-sepolia": 2,
+        "polygon": 1,
+        "arbitrum": 1
+      },
+      "legacyNamedOther": {
+        "stripe": 1,
+        "solana": 13
+      },
+      "unlistedNamespaces": {
+        "aws:base": 3,
+        "icp:1": 10,
+        "mvx:1": 1,
+        "nano:mainnet": 1,
+        "bsv:mainnet": 1,
+        "stacks:1": 3,
+        "zcash:mainnet": 1,
+        "multiversx:1": 1,
+        "kadena:mainnet01": 1
+      },
+      "specOnlyChains": {
+        "starknet:SN_MAIN": 9,
+        "sui:mainnet": 2,
+        "lnbtc": 1
+      }
+    }
   },
   "rows": [
     {

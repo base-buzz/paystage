@@ -36,9 +36,12 @@ import { PROBE_ATTEMPT_TIMEOUT_MS, fetchRecorded, recordOf } from "./lib/fetch-r
 import { classifyChallenge, readChallenge } from "./lib/challenge-reader.mjs";
 import { sampleRows } from "./lib/api-sample.mjs";
 import {
+  ACCEPT_PAYABILITY_12_19,
   assertPayeeArtefact,
+  classifyAcceptPayability,
   derivePayeeSummary,
   noAddressCauseOf,
+  summariseAcceptKinds,
   normalisePayee,
   PAYEE_COUNT_METHOD,
   payeeCountOf,
@@ -179,11 +182,30 @@ async function probe(target) {
     payTo: payees[0] ?? null,
     payToAll: [...new Set(rawPayTo)],
     acceptCount: parsed.accepts.length,
+    /** #1742 (R691): every accept with its payability class — never dropped, flagged when not payable as an address. */
+    accepts: parsed.accepts.map((accept) => ({
+      scheme: typeof accept.scheme === "string" ? accept.scheme : null,
+      network: typeof accept.network === "string" ? accept.network : null,
+      asset: typeof accept.asset === "string" ? accept.asset : null,
+      amount: typeof accept.amount === "string" ? accept.amount : null,
+      payTo: typeof accept.payTo === "string" ? accept.payTo : null,
+      ...classifyAcceptPayability(accept),
+    })),
     failure,
   };
   row.noAddressCause = payees.length === 0 ? noAddressCauseOf(row) : null;
   return row;
 }
+
+/** The summary plus the accept classes the rows carry and the recorded 12-19 payability counts. */
+const withAcceptSummary = (summary, rows) => {
+  const acceptKinds = summariseAcceptKinds(rows);
+  return {
+    ...summary,
+    ...(acceptKinds.accepts > 0 ? { acceptKinds } : {}),
+    acceptPayability12_19: ACCEPT_PAYABILITY_12_19,
+  };
+};
 
 async function runPool(items, worker, concurrency) {
   const results = new Array(items.length);
@@ -213,7 +235,7 @@ const todayNz = () =>
 
 function buildArtefact(rows, startedAt, finishedAt, sampleSize) {
   const sweepDate = todayNz();
-  const summary = { ...derivePayeeSummary(rows), noAnswerOn: sweepDate, noAnswerLabel: `no answer on ${sweepDate}` };
+  const summary = withAcceptSummary({ ...derivePayeeSummary(rows), noAnswerOn: sweepDate, noAnswerLabel: `no answer on ${sweepDate}` }, rows);
   const sampled = rows.length < targets.length;
   return {
     schema: "paystage-payee-sweep/v1",
@@ -290,7 +312,7 @@ if (RECOUNT) {
   if (!Array.isArray(artefact?.rows)) fail(2, "payee-sweep: the committed artefact has no rows to recount");
   const rows = artefact.rows.map((row) => ({ ...row, payeeCount: payeeCountOf(row) }));
   const noAnswerOn = artefact.reprobe?.on ?? artefact.sweepDate;
-  const summary = { ...derivePayeeSummary(rows), noAnswerOn, noAnswerLabel: `no answer on ${noAnswerOn}` };
+  const summary = withAcceptSummary({ ...derivePayeeSummary(rows), noAnswerOn, noAnswerLabel: `no answer on ${noAnswerOn}` }, rows);
   if (summary.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
   /**
    * The count method is one statement, so a recount replaces an older copy of it rather than
@@ -373,7 +395,7 @@ if (REPROBE) {
       "Re-probed with scripts/lib/fetch-recording.mjs at the shared 2 s per-address happy-eyeballs budget; " +
       "err.cause.address is kept on every attempt. An answer here is an HTTP status on this date, not a verdict before it.",
   };
-  const summary = { ...derivePayeeSummary(rows), noAnswerOn: reprobedOn, noAnswerLabel: `no answer on ${reprobedOn}` };
+  const summary = withAcceptSummary({ ...derivePayeeSummary(rows), noAnswerOn: reprobedOn, noAnswerLabel: `no answer on ${reprobedOn}` }, rows);
   if (summary.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
   const payload = { ...artefact, rows, summary, reprobe };
   if (DRY_RUN) {
