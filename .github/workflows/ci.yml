@@ -133,6 +133,9 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #1057: a /lab tile renders a percentage only from summary.ratio or a labelled headline fallback; a mismatch
+      # renders "mismatch" and a non-ratio "no ratio". Static and offline, and it loads the page's own module.
+      - run: node scripts/check-lab-ratio.mjs
       # #1924: a page listing a paying wallet beside a K level must say the K level is the owner's, not the wallet's.
       - run: node scripts/check-ax1-key-attribution.mjs
       - run: node --test scripts/check-ax1-key-attribution.test.mjs
