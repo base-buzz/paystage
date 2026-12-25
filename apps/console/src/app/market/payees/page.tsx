@@ -5,6 +5,7 @@ import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+import { IncomeScopePanel } from "@/components/IncomeScopePanel";
 
 import {
   INCOME_REPEAT_WARNING,
@@ -148,6 +149,13 @@ export default function PayeeMarketPage() {
       </p>
 
       {/*
+        #1801 / R730: the income field is one count per payout address, summed over every chain the
+        address is published on. A multi-chain host's figure is across the shared payee set, not Base,
+        and the per-chain split is printed where it was measured.
+      */}
+      <IncomeScopePanel />
+
+      {/*
         * #1557 / R452: the outside-cohort split from the later captures (sweep 2026-12-14, volume
         * 2026-12-16). It is a separate measurement from the 2026-12-05/06 market above; every sentence
         * carries its chain scope and both dates, and the zero field is a Base-USDC statement, not
@@ -212,7 +220,7 @@ export default function PayeeMarketPage() {
                     </span>
                   </td>
                   <td className="py-2 pr-4">{receipt.chains.join(", ")}</td>
-                  <td className="py-2 pr-4">{formatSplitCount(receipt.transfers)}</td>
+                  <td className="py-2 pr-4">{formatSplitCount(receipt.transfers7d)}</td>
                   <td className="py-2 pr-4">{formatSplitUsd(receipt.amountUsd)}</td>
                   <td className="py-2 pr-4">{formatSplitUsd(receipt.listedPriceUsd)}</td>
                   <td className="py-2 pr-4 text-xs leading-relaxed">{receipt.shape}</td>

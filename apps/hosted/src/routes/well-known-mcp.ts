@@ -9,13 +9,15 @@
  * - `/.well-known/mcp/server-card.schema.json` is the JSON Schema that card's `$schema` names.
  * - `/.well-known/mcp/v<version>.json` serves the card at a URL that names the version it describes.
  *   Its bytes never change for a given version, so it is sent with a one-year immutable cache.
- * - `/.well-known/mcp.json` — the URL every existing listing points at — permanently redirects (308)
- *   to the current versioned URL, with a one-year cache so old clients cost one request a year.
+ * - `/.well-known/mcp.json` — the URL every existing listing points at — serves the same current card
+ *   at 200. It used to answer a 308 to the versioned URL (#963), which cost every card read an extra
+ *   request and left a client that does not follow redirects with no card at all (#1857). The versioned
+ *   URL stays as the pinned address; the canonical one no longer redirects.
  *
  * The version is imported from `packages/mcp/package.json` at build time (the Worker has no filesystem),
  * never typed here. A bump of that file changes the versioned path and the body together; the test in
- * `tests/well-known-mcp-version.test.ts` proves a temp copy with a different version produces a
- * different redirect target.
+ * `tests/well-known-mcp-version.test.ts` proves a temp copy with a different version moves the pinned
+ * path and that the canonical path returns the current card in one read.
  *
  * We already publish `/.well-known/paystage.json`, which is ours alone: useful to a reader, invisible to a
  * crawler that only knows the convention. This is the standard shape, and it describes the same server, so
@@ -38,8 +40,11 @@ export const MCP_UNVERSIONED_PATH = "/.well-known/mcp.json";
 /** A versioned URL's bytes never change, so it can be cached for a year. */
 export const MCP_VERSIONED_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
-/** A redirect target only changes when we release, so the redirect itself can be cached for a year too. */
-export const MCP_REDIRECT_CACHE_CONTROL = "public, max-age=31536000";
+/**
+ * The canonical path's body moves when we release, so it gets an hour, not a year: the versioned URL is
+ * the one that may be cached immutably.
+ */
+export const MCP_UNVERSIONED_CACHE_CONTROL = "public, max-age=3600";
 
 /**
  * `/.well-known/mcp/server-card.json` — the static card a registry scanner reads without a session.
@@ -258,8 +263,8 @@ export function mcpServerCard() {
 export const MCP_SERVER_CARD = Object.freeze(mcpServerCard());
 
 /**
- * Build the three routes. `version` defaults to the package version; tests pass a bumped copy to prove
- * the redirect target follows the package rather than a typed literal.
+ * Build the routes. `version` defaults to the package version; tests pass a bumped copy to prove the
+ * versioned path follows the package rather than a typed literal.
  */
 export function createWellKnownMcpRoutes(options: { version?: string } = {}): Hono {
   const version = options.version ?? MCP_VERSION;
@@ -288,10 +293,14 @@ export function createWellKnownMcpRoutes(options: { version?: string } = {}): Ho
     }),
   );
 
+  /**
+   * The canonical path answers the card itself. A redirect here was one extra request on every card
+   * read (#1857: 251 api card reads meant 251 redirects), and a client that does not follow a 308 got
+   * nothing. The body is the current version's card, exactly the one the pinned URL serves.
+   */
   routes.get(MCP_UNVERSIONED_PATH, (c) =>
-    c.body(null, 308, {
-      location: versionedPath,
-      "cache-control": MCP_REDIRECT_CACHE_CONTROL,
+    c.json(mcpManifest(version), 200, {
+      "cache-control": MCP_UNVERSIONED_CACHE_CONTROL,
       ...DISCOVERY_CORS,
     }),
   );

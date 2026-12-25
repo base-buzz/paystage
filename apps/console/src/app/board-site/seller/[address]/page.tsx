@@ -29,6 +29,7 @@ import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refun
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import { readHostRouteCount, routesForHostHref } from "@/lib/route-index";
 import {
   classifySharedPayeeAmount,
@@ -136,6 +137,10 @@ export default async function SellerPage({ params }: PageProps) {
   const payeeSource = seller
     ? payeeSources(seller.host, seller.payees).find((entry) => entry.address === clean)?.sources ?? []
     : [];
+  const certifyHost =
+    seller?.host ??
+    (shared && shared.candidate_hosts.length === 1 ? shared.candidate_hosts[0].host : null) ??
+    (operatorCluster && operatorCluster.hosts.length === 1 ? operatorCluster.hosts[0] : null);
 
   return (
     <main className="board bs-page">
@@ -238,6 +243,8 @@ export default async function SellerPage({ params }: PageProps) {
         </p>
       </header>
 
+      <CertifySellerAction host={certifyHost} />
+
       {seller ? (
         <p className="bs-callout" data-route-index-link={seller.host}>
           <strong>
@@ -252,7 +259,6 @@ export default async function SellerPage({ params }: PageProps) {
           </span>
         </p>
       ) : null}
-
 
       {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
 

@@ -6,14 +6,19 @@ import {
   HOST_LIVENESS,
   HOST_STATE_DEFINITIONS,
   HOST_STATE_ORDER,
+  SAMPLE_CLASS_DEFINITIONS,
+  SAMPLE_CLASS_LABELS,
+  SAMPLE_CLASS_ORDER,
   formatLivenessCount,
   handlerLabel,
   handlerProbeSentence,
   livenessSummarySentence,
   liveResourceSentence,
+  manifestSampleSentence,
   probeDateLine,
   probedUrlSentence,
   rowsInState,
+  sampleSetSentence,
   stateLabel,
   type HostState,
 } from "@/lib/host-liveness";
@@ -88,6 +93,31 @@ export default async function LivenessPage() {
         {liveResourceSentence(record)}
       </p>
 
+      {record.manifestSample ? (
+        <section className="bs-section" id="manifest-sample" aria-labelledby="manifest-sample-heading" data-manifest-sample>
+          <h2 id="manifest-sample-heading">
+            The sample set · {formatLivenessCount(record.manifestSample.counts["manifest-only"])} hosts only the manifest
+            reaches
+          </h2>
+          <p className="bs-prose" data-sample-set>
+            {sampleSetSentence(record)}
+          </p>
+          <p className="bs-prose" data-manifest-sample-summary>
+            {manifestSampleSentence(record)}
+          </p>
+          <dl className="bs-liveness-states" data-sample-classes>
+            {SAMPLE_CLASS_ORDER.map((sampleClass) => (
+              <div key={sampleClass}>
+                <dt>
+                  {SAMPLE_CLASS_LABELS[sampleClass]} · {formatLivenessCount(record.manifestSample?.counts[sampleClass] ?? 0)}
+                </dt>
+                <dd>{SAMPLE_CLASS_DEFINITIONS[sampleClass]}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
       <dl className="bs-kv" data-liveness-summary>
         <div>
           <dt>Root-404 hosts</dt>
@@ -136,6 +166,26 @@ export default async function LivenessPage() {
           <dt>Probe date</dt>
           <dd>{probeDateLine(record)}</dd>
         </div>
+        {record.manifestSample ? (
+          <>
+            <div>
+              <dt>Manifest-advertised sample</dt>
+              <dd>
+                <a href="#manifest-sample">
+                  <strong>{formatLivenessCount(record.manifestSample.counts["manifest-only"])}</strong> hosts
+                </a>{" "}
+                answer only on a manifest path of {formatLivenessCount(record.manifestSample.hosts)} advertising one
+              </dd>
+            </div>
+            <div>
+              <dt>Sample answered on this page</dt>
+              <dd>
+                <strong>{formatLivenessCount(summary.sampleRows)}</strong> rows ({formatLivenessCount(summary.manifestOnlyRows)}{" "}
+                manifest-only)
+              </dd>
+            </div>
+          </>
+        ) : null}
         <div>
           <dt>Source</dt>
           <dd>

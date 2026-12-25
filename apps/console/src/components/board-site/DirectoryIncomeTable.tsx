@@ -194,13 +194,13 @@ function DirectoryIncomeRowView({ row, capturedAt }: { row: DirectoryIncomeRow; 
           <code>{row.payTo}</code>
         </a>
       </td>
-      <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="Transfers 7d">{formatCount(row.transfers)}</td>
-      <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="Payers">{formatCount(row.payers)}</td>
+      <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="Transfers 7d">{formatCount(row.transfers7d)}</td>
+      <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="Payers">{formatCount(row.payers7d)}</td>
       <td data-source="settlements-index" data-captured-at={capturedAt}
         className="board-num board-col-num"
         data-label="Payers >1 directory"
         title={`${formatCount(row.payersInMoreThanOneDirectory)} of ${formatCount(
-          row.payers,
+          row.payers7d,
         )} payers also paid another directory in the window.`}
       >
         {formatCount(row.payersInMoreThanOneDirectory)}

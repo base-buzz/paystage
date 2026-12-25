@@ -37,6 +37,9 @@ const SNAPSHOT = resolve(flag("--snapshot") ?? newestSnapshot() ?? join(dir, "20
 const HANDLER_PROBE = resolve(
   flag("--handler-probe") ?? join(ROOT, "docs/state/r657-handler-live-2026-12-19.json"),
 );
+const MANIFEST_SAMPLE = resolve(
+  flag("--manifest-sample") ?? join(ROOT, "data/host-liveness/manifest-sample-2026-12-20.json"),
+);
 const OUT = resolve(flag("--out") ?? join(ROOT, "apps/console/src/lib/host-liveness.generated.json"));
 
 const fail = (code, message) => {
@@ -58,9 +61,16 @@ try {
 } catch (error) {
   fail(2, `cannot parse ${HANDLER_PROBE}: ${error instanceof Error ? error.message : String(error)}`);
 }
+if (!existsSync(MANIFEST_SAMPLE)) fail(2, `no manifest sample at ${MANIFEST_SAMPLE}`);
+let manifestSample;
+try {
+  manifestSample = JSON.parse(readFileSync(MANIFEST_SAMPLE, "utf8"));
+} catch (error) {
+  fail(2, `cannot parse ${MANIFEST_SAMPLE}: ${error instanceof Error ? error.message : String(error)}`);
+}
 let view;
 try {
-  view = buildHostLiveness(snapshot, handlerProbe);
+  view = buildHostLiveness(snapshot, handlerProbe, manifestSample);
 } catch (error) {
   fail(2, error instanceof Error ? error.message : String(error));
 }

@@ -12,9 +12,16 @@ export interface X402scanTollWindow {
   days: number;
   startAt: string;
   endAt: string;
-  transfers: number;
   distinctWallets: number;
   totalUsdc: number;
+}
+
+export interface X402scanToll7dWindow extends X402scanTollWindow {
+  transfers7d: number;
+}
+
+export interface X402scanToll3dWindow extends X402scanTollWindow {
+  transfers3d: number;
 }
 
 export interface X402scanToll {
@@ -36,15 +43,15 @@ export interface X402scanToll {
   endBlock: number;
   startAt: string;
   endAt: string;
-  transfers: number;
+  transfers180d: number;
   distinctWallets: number;
   totalUsdc: number;
   amounts: number[];
   firstAt: string;
   lastAt: string;
   windows: {
-    days7: X402scanTollWindow;
-    days3: X402scanTollWindow;
+    days7: X402scanToll7dWindow;
+    days3: X402scanToll3dWindow;
   };
 }
 

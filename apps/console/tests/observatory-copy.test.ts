@@ -81,6 +81,11 @@ describe("the shipped copy passes its own guard (#776)", () => {
     expect(sentencesOf(markup).length).toBeGreaterThan(10);
   });
 
+  it("reads the typed snapshot window instead of falling back to a label-derived seven days (#1059)", () => {
+    const markup = renderToStaticMarkup(createElement(PriceIndexPage));
+    expect(markup).toContain("whose measurement window is 7 days");
+  });
+
   it("renders neither uptime72h nor the bare live verdict anywhere on the price index", () => {
     const markup = renderToStaticMarkup(createElement(PriceIndexPage));
     expect(markup.toLowerCase()).not.toContain("uptime72h");
