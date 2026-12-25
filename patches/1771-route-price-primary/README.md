@@ -11,12 +11,12 @@ delivery (same convention as `patches/1701-lane-collect-mid-work/` and the earli
 
 | Fact | Value |
 |---|---|
-| Row source | `/work/.wt/ops-run/docs/rows/1771.md` |
+| Row source | `public.backlog_rows#1771` (rendered row in the ops DB) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | `origin/main` `858ff9c9dc932fd3707d451c162aa88b5088e4d6` |
+| Patch base | `origin/main` `731e6ece0584f094775d99012c243b38c50e4221` (re-based over #1384 `95963f0e6`) |
 | Patch | `patches/1771-route-price-primary/1771-route-price-primary.patch` (`git format-patch` mbox) |
 | Lane branch | `lane/1771-make-route-level-x-payment-info-the-primary` (paystage) |
-| Row state | `taken` by `session-28aac3ad-ab10-46cc-be8d-d5236fffb0a8`; this lane is `session-da92f6cf-b569-4416-8d3c-d1b6066dbb18`, not registered in `loop.sessions` |
+| Row state | `taken` by `session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092`; this retry lane is `session-9a30b1c4-5478-4ba0-aee7-39094a75cff9` (unassigned, read/propose only) |
 
 ## Apply
 
@@ -62,22 +62,25 @@ The census-wide recount with the fix is `docs/research/r677-route-price-gap-reco
 
 ## Verification
 
-Run in `/tmp/ops-1771-src` (a writable copy of the ops tree at `origin/main` with the patch content):
+Re-based on `origin/main` `731e6ece` on 2026-12-25 (auto-merge over #1384's manifest-shape/docs probing in
+`bin/lib/census-atlas.mjs`; conflict resolved by keeping both the manifest metadata/documentation/spec fields and
+the route price fields). Run in `artefacts/ops-rebase` (a copy of current ops `origin/main` with the patch commit):
 
+- `git apply --check patches/1771-route-price-primary/1771-route-price-primary.patch` against `origin/main` `731e6ece`
+  — exit 0 (the previous `858ff9c9`-based patch no longer applied after #1384; this one does);
 - `node --test bin/lib/route-price-set.test.mjs bin/lib/census-atlas.test.mjs bin/check-census-atlas.test.mjs test/route-price-reclass.test.mjs test/shared-payee-attribution.test.mjs test/dedicated-payee-attribution.test.mjs`
-  — **41 pass, 0 fail**;
-- `node bin/build-route-price-reclass.mjs --check` — exit 0;
-- `node bin/check-live-402-agreement.mjs` — exit 0;
-- `node bin/check-dedicated-payee-attribution.mjs`, `check-shared-payee-attribution.mjs`, `check-manifest-price.mjs`,
-  `check-route-payment-info.mjs`, `check-price-source.mjs` — exit 0;
-- the full `test/*.test.mjs` run has the same 28 pre-existing failures as the untouched tree (patches against
-  payflip checkouts, `paystage` method pages absent from this tree), 0 new ones;
-- `node bin/check-census-atlas.mjs` fails on both trees for the same pre-existing reason: the 2026-12-20 census
-  snapshot has 6,081 hosts and no census-atlas JSONL has been generated for it, so it falls back to the legacy
-  tools atlas (609 covered, 5,472 unprobed). Not a regression from this patch.
+  — **45 pass, 0 fail**;
+- `node bin/build-route-price-reclass.mjs --check` — exit 0 (`1,308 / 1,344` unmatched match a route price,
+  `36 / 98.984068 USDC` residue labelled);
+- `node bin/check-live-402-agreement.mjs` — exit 0 (37 manifest-priceless hosts compared with the live 402,
+  agreement rate 1);
+- `node bin/check-census-atlas.mjs` — fails for the same pre-existing reason as on the untouched ops tree: no
+  census-atlas JSONL exists for the current 6,036-host census snapshot, so it falls back to the legacy tools atlas
+  (608 covered, 5,428 unprobed). Not a regression from this patch.
 
 ## Row-state note
 
-The row's lease is held by the dispatcher session `session-28aac3ad-…`; this lane session is not registered, so
-`loop-state tick`, `release` and `propose` refuse LO001. The row therefore stays `taken` until the holder or the
-CoS collects this worktree.
+The row's lease is held by the dispatcher session `session-c61e9e87-…` and this lane session is unassigned
+(`check-role` exit 2), so heartbeat/propose refuse the session; `lane-propose` also requires HEAD on origin, and
+this branch has not been pushed by the one push identity yet. The row therefore stays `taken` until the push
+sweep and the CoS collect this worktree.
