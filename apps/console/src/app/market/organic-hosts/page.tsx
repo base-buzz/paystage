@@ -70,7 +70,7 @@ function HostRow({ row }: { row: OrganicHostRow }) {
             ))}
           </span>
         ) : (
-          <span className="text-ink/45">{REACHABILITY_LABELS[state]}</span>
+          <span className="text-[var(--text)]/65">{REACHABILITY_LABELS[state]}</span>
         )}
       </td>
     </tr>
@@ -85,9 +85,9 @@ export default function OrganicHostsPage() {
 
   return (
     <main className="mx-auto max-w-6xl break-words px-6 py-16">
-      <p className="text-xs uppercase tracking-wide text-ink/40">The x402 market · organic hosts</p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Who clears the bar, and who can be reached</h1>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink/70">
+      <p className="text-xs uppercase tracking-wide text-[var(--text)]/60">The x402 market · organic hosts</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--text)]">Who clears the bar, and who can be reached</h1>
+      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--text)]/80">
         The bar is the one used for the organic-business list: <strong>≥ {usd(view.bar.income7dUsdMin)} a week</strong>,{" "}
         <strong>≥ {view.bar.payers7dMin} buyers</strong>, an average payment of <strong>≥ ${view.bar.avgPaymentMin}</strong>{" "}
         and <strong>no large-value address</strong>. On the {view.at} snapshot ({count(view.snapshot.rows)} hosts) it
@@ -96,56 +96,56 @@ export default function OrganicHostsPage() {
       </p>
 
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-organic-summary>
-        <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">clear the bar</p>
-          <p className="mt-1 text-3xl font-bold text-ink" data-figure="organic.hosts">
+        <div className="rounded border border-[var(--text)]/15 bg-[var(--text)]/[0.03] p-5">
+          <p className="text-xs uppercase tracking-wide text-[var(--text)]/60">clear the bar</p>
+          <p className="mt-1 text-3xl font-bold text-[var(--text)]" data-figure="organic.hosts">
             {count(view.summary.hosts)}
           </p>
-          <p className="mt-1 text-xs text-ink/55">of {count(view.snapshot.rows)} hosts in the snapshot</p>
+          <p className="mt-1 text-xs text-[var(--text)]/70">of {count(view.snapshot.rows)} hosts in the snapshot</p>
         </div>
-        <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">serve a root page</p>
-          <p className="mt-1 text-3xl font-bold text-ink" data-figure="organic.serves">
+        <div className="rounded border border-[var(--text)]/15 bg-[var(--text)]/[0.03] p-5">
+          <p className="text-xs uppercase tracking-wide text-[var(--text)]/60">serve a root page</p>
+          <p className="mt-1 text-3xl font-bold text-[var(--text)]" data-figure="organic.serves">
             {count(view.summary.serves)}
           </p>
-          <p className="mt-1 text-xs text-ink/55">{count(view.summary.noRoot)} do not answer with a page</p>
+          <p className="mt-1 text-xs text-[var(--text)]/70">{count(view.summary.noRoot)} do not answer with a page</p>
         </div>
-        <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">carry a contact signal</p>
-          <p className="mt-1 text-3xl font-bold text-ink" data-figure="organic.any-signal">
+        <div className="rounded border border-[var(--text)]/15 bg-[var(--text)]/[0.03] p-5">
+          <p className="text-xs uppercase tracking-wide text-[var(--text)]/60">carry a contact signal</p>
+          <p className="mt-1 text-3xl font-bold text-[var(--text)]" data-figure="organic.any-signal">
             {count(view.summary.anySignal)}
           </p>
-          <p className="mt-1 text-xs text-ink/55">
+          <p className="mt-1 text-xs text-[var(--text)]/70">
             {view.summary.mailto} email · {view.summary.x} X · {view.summary.contactPage} contact ·{" "}
             {view.summary.discord} Discord
           </p>
         </div>
-        <div className="rounded border border-ink/15 bg-ink/[0.03] p-5">
-          <p className="text-xs uppercase tracking-wide text-ink/40">serve, name no channel</p>
-          <p className="mt-1 text-3xl font-bold text-ink" data-figure="organic.serves-no-signal">
+        <div className="rounded border border-[var(--text)]/15 bg-[var(--text)]/[0.03] p-5">
+          <p className="text-xs uppercase tracking-wide text-[var(--text)]/60">serve, name no channel</p>
+          <p className="mt-1 text-3xl font-bold text-[var(--text)]" data-figure="organic.serves-no-signal">
             {count(view.summary.servesNoSignal)}
           </p>
-          <p className="mt-1 text-xs text-ink/55">a page that does not say how to reach its owner</p>
+          <p className="mt-1 text-xs text-[var(--text)]/70">a page that does not say how to reach its owner</p>
         </div>
       </section>
 
-      <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink/70" data-organic-sentence>
+      <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[var(--text)]/80" data-organic-sentence>
         {reachabilitySentence(view)}
       </p>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold text-ink">Same operator, more than one host</h2>
-        <p className="mt-1 max-w-3xl text-xs leading-relaxed text-ink/55">
+        <h2 className="text-xl font-semibold text-[var(--text)]">Same operator, more than one host</h2>
+        <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[var(--text)]/70">
           Grouped by the single payTo a host sweep saw, then by registrable domain. {grouped.length} groups hold{" "}
           {grouped.reduce((n, group) => n + group.rows.length, 0)} of {view.summary.hosts} hosts; the rest are one host
           each. A shared payee is one business with several hostnames, not several sellers.
         </p>
         <ul className="mt-3 grid gap-2 text-sm" data-organic-groups>
           {grouped.map((group) => (
-            <li className="rounded border border-ink/10 px-4 py-3" data-group={group.key} key={group.key}>
+            <li className="rounded border border-[var(--text)]/10 px-4 py-3" data-group={group.key} key={group.key}>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="break-all font-mono text-xs">{group.label}</span>
-                <span className="text-xs text-ink/55">
+                <span className="text-xs text-[var(--text)]/70">
                   {group.kind} · {usd(group.income7dUsd)} · {group.rows.length} hosts
                 </span>
               </div>
@@ -164,16 +164,16 @@ export default function OrganicHostsPage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold text-ink">Every host, by income</h2>
-        <p className="mt-1 max-w-3xl text-xs leading-relaxed text-ink/55">
+        <h2 className="text-xl font-semibold text-[var(--text)]">Every host, by income</h2>
+        <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[var(--text)]/70">
           The channel column shows what the root page published, linked where it is a link. &ldquo;Contact page&rdquo; is
           the word contact on the page, not a verified form. A host with no root page keeps its status, so a 404 is not
           mistaken for a quiet seller.
         </p>
-        <div className="mt-3 overflow-x-auto rounded border border-ink/15">
+        <div className="mt-3 overflow-x-auto rounded border border-[var(--text)]/15">
           <table className="w-full min-w-[720px] text-sm" data-organic-table>
             <thead>
-              <tr className="border-b border-ink/15 text-left text-xs uppercase tracking-wide text-ink/45">
+              <tr className="border-b border-[var(--text)]/15 text-left text-xs uppercase tracking-wide text-[var(--text)]/65">
                 <th className="py-2 pr-4 font-medium">host</th>
                 <th className="py-2 pr-4 text-right font-medium">7-day income</th>
                 <th className="py-2 pr-4 text-right font-medium">buyers</th>
@@ -181,7 +181,7 @@ export default function OrganicHostsPage() {
                 <th className="py-2 font-medium">channel</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ink/10">
+            <tbody className="divide-y divide-[var(--text)]/10">
               {view.rows.map((row) => (
                 <HostRow key={row.host} row={row} />
               ))}
@@ -190,8 +190,8 @@ export default function OrganicHostsPage() {
         </div>
       </section>
 
-      <section className="mt-10 max-w-3xl text-xs leading-relaxed text-ink/55">
-        <h2 className="text-base font-semibold text-ink/80">What this measures, and what it does not</h2>
+      <section className="mt-10 max-w-3xl text-xs leading-relaxed text-[var(--text)]/70">
+        <h2 className="text-base font-semibold text-[var(--text)]/85">What this measures, and what it does not</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>
             The bar is recomputed from <code>{view.snapshot.file}</code> (sha256 <code>{view.snapshot.sha256}</code>), not
