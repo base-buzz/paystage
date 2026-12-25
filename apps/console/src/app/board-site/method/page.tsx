@@ -479,11 +479,13 @@ export default async function MethodPage() {
         <p className="bs-prose">
           The worked example is vAPI Network&rsquo;s public campaign (read 2026-12-25 from{" "}
           <a href="https://vapinetwork.ai">vapinetwork.ai</a> and their{" "}
-          <a href="https://github.com/vAPI-Network/vapi-network">GitHub README</a>): the same buyer&rsquo;s agent
-          registers one account, makes paid calls through vAPI Call, and spends inference tokens through vAPI Router —
-          three units, one agent, one wallet. A headline that says &ldquo;N registered accounts&rdquo; and a headline
-          that says &ldquo;M paid calls&rdquo; and a headline that says &ldquo;K inference tokens&rdquo; can all be true
-          at the same time and none of them is the others. The unit is part of the claim.
+          <a href="https://github.com/vAPI-Network/vapi-network">GitHub README</a>): one agent wallet, shared by the CLI,
+          the MCP server and the SDK, is linked to one vAPI account, pays x402 APIs per request through vAPI Call, and
+          buys model access through vAPI Router, where the unit billed is inference (a daily Compute allowance from
+          stake, then prepaid balance) — three units, one agent, one wallet. A headline that says &ldquo;N registered
+          accounts&rdquo; and a headline that says &ldquo;M paid calls&rdquo; and a headline that says &ldquo;K
+          inference tokens&rdquo; can all be true at the same time and none of them is the others. The unit is part of
+          the claim.
         </p>
         <p className="bs-prose">
           This is why the board picks one unit and names it every time: a settlement is a paid call with a hash, and
