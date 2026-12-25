@@ -66,12 +66,18 @@ export interface ListingsSnapshot {
 /** The committed snapshot. Regenerate by copying the market file, never by editing this one. */
 export const MARKET: ListingsSnapshot = generated as ListingsSnapshot;
 
+/**
+ * The window the market tab ranks over. One constant, so the tab label, the table caption and the
+ * meta description cannot state three different windows (#1156).
+ */
+export const MARKET_WINDOW_DAYS = 7;
+
 /** Where the snapshot came from and when it was captured — printed beside every number it supplies. */
 export const MARKET_SOURCE = {
   source: "x402 Observatory",
   capturedOn: "2026-12-01",
   generatedAt: MARKET.generatedAt,
-  windowDays: 7,
+  windowDays: MARKET_WINDOW_DAYS,
   definition:
     "USDC transfers to payout addresses over 7 days — source-reported, chain undocumented — the observatory's count, not our index and not HTTP calls; its own income sentence is \"income is all USDC received by its payout address on Base, whatever the source\", transfers7d's event and chain are not documented, and it publishes no per-chain split",
 } as const;
@@ -155,7 +161,7 @@ export function marketCounts(snapshot: ListingsSnapshot = MARKET): {
  */
 export function marketTabLabel(): string {
   // The tab names its population and its dimension (#907): a bare count read as "sellers".
-  return `Market · ${SNAPSHOT.withTransfer.toLocaleString("en-US")} host listings with a transfer in 7d · observatory ${SNAPSHOT.at}`;
+  return `Market · observatory-reported · ${SNAPSHOT.withTransfer.toLocaleString("en-US")} host listings with a transfer in ${MARKET_WINDOW_DAYS}d · capture ${SNAPSHOT.at}`;
 }
 
 export const MARKET_NOTE =

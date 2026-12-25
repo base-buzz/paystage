@@ -26,7 +26,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { percentile, usdFromMicro, formatUsd, httpsHost } from "./lib/provider-resources.mjs";
+import { percentile, usdFromMicro, formatUsd, httpsHost, percentileSourceProblems } from "./lib/provider-resources.mjs";
+import {
+  PAYEE_FIGURES_SCHEMA,
+  PAYEE_GROUPS_SCHEMA,
+  deriveSharedPayeeActivityGroups,
+  payeeGroupProblems,
+  sharedPayeeAggregateProblems,
+  sharedPayeeAggregateSourceProblems,
+} from "./lib/provider-payee-groups.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = {
@@ -35,6 +43,9 @@ const FILES = {
   page: join(ROOT, "apps/console/src/app/price-index/page.tsx"),
   route: join(ROOT, "apps/console/src/app/api/provider-resources/route.ts"),
   verify: join(ROOT, "apps/console/src/lib/provider-resources.verify.json"),
+  figures: join(ROOT, "apps/console/src/lib/provider-payee-figures.volume.json"),
+  payeeGroups: join(ROOT, "apps/console/src/lib/provider-payee-groups.generated.json"),
+  sharedLabelTest: join(ROOT, "apps/console/tests/shared-payee-labels.test.ts"),
 };
 
 const failures = [];
@@ -50,6 +61,7 @@ const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && 
 
 const raw = read(FILES.generated, "provider record");
 let data = null;
+let payeeSummary = null;
 if (raw) {
   try {
     data = JSON.parse(raw);
@@ -106,6 +118,7 @@ if (data) {
     pricedSellers: prices.length,
     p50Usd: percentile(prices, 0.5),
     p90Usd: percentile(prices, 0.9),
+    p95Usd: percentile(prices, 0.95),
     minUsd: prices.length ? Math.min(...prices) : null,
     maxUsd: prices.length ? Math.max(...prices) : null,
     underCent: prices.filter((p) => p < 0.01).length,
@@ -115,6 +128,81 @@ if (data) {
   }
   if (distribution.underCentShare !== expected.underCent / prices.length) fail("distribution.underCentShare does not re-derive from the rows");
   if (typeof distribution.method !== "string" || !/nearest-rank/.test(distribution.method)) fail("the distribution does not state its percentile method");
+
+  /**
+   * #1116: the payee-de-duplicated distribution must re-derive from the committed capture and provider
+   * rows. Two hosts sharing their three figures are one group in the payee set and two rows in the
+   * host-listing set; a duplicate count, a dropped unmatched host or a stale percentile is red here.
+   */
+  const figuresRaw = read(FILES.figures, "provider-payee figures capture");
+  const payeeGroupsRaw = read(FILES.payeeGroups, "provider-payee-groups record");
+  let figures = null;
+  let payeeGroups = null;
+  try {
+    figures = figuresRaw ? JSON.parse(figuresRaw) : null;
+  } catch (error) {
+    fail(`provider-payee figures capture is not JSON: ${error.message}`);
+  }
+  try {
+    payeeGroups = payeeGroupsRaw ? JSON.parse(payeeGroupsRaw) : null;
+  } catch (error) {
+    fail(`provider-payee-groups record is not JSON: ${error.message}`);
+  }
+  if (figures) {
+    if (figures.schema !== PAYEE_FIGURES_SCHEMA) fail(`figures capture schema is "${figures.schema}", expected ${PAYEE_FIGURES_SCHEMA}`);
+    if (!isDate(figures.capture?.at)) fail("figures capture has no readable capture date");
+    if (!Number.isInteger(figures.capture?.rows) || figures.capture.rows <= 0) fail("figures capture does not state how many snapshot records it read");
+  }
+  if (payeeGroups) {
+    if (payeeGroups.schema !== PAYEE_GROUPS_SCHEMA) fail(`payee-groups schema is "${payeeGroups.schema}", expected ${PAYEE_GROUPS_SCHEMA}`);
+    if (figures) {
+      for (const problem of payeeGroupProblems(data, figures, payeeGroups)) fail(`payee groups: ${problem}`);
+    }
+    const host = payeeGroups.hostListings ?? {};
+    for (const [key, value] of Object.entries({
+      population: distribution.pricedSellers,
+      p50Usd: distribution.p50Usd,
+      p90Usd: distribution.p90Usd,
+      p95Usd: distribution.p95Usd,
+    })) {
+      if (host[key] !== value) fail(`payee-groups hostListings.${key} is ${host[key]}, the provider distribution is ${value}`);
+    }
+    const payee = payeeGroups.payeeGroups ?? {};
+    if (!(payee.population > 0)) fail("payee groups have no positive population");
+    if (payee.proxy !== true) fail("payee groups do not label the identical-figures grouping as a proxy");
+    if (!/proxy/i.test(String(payeeGroups.grouping?.label ?? ""))) fail("payee groups do not name the identical-figures grouping as a proxy");
+    for (const key of ["p50Usd", "p90Usd", "p95Usd"]) {
+      if (typeof payee[key] !== "number") fail(`payee groups do not publish ${key}`);
+    }
+    payeeSummary = { population: payee.population, p50Usd: payee.p50Usd, p90Usd: payee.p90Usd, p95Usd: payee.p95Usd };
+
+    /**
+     * #1115: a shared-figure activity row carries a payee-total label, and a naive aggregate over the
+     * committed shared group must fail the aggregate guard — the guard is tested against real rows on
+     * every run, not only against a fixture.
+     */
+    const activityGroups = deriveSharedPayeeActivityGroups(data, payeeGroups);
+    const sharedGroups = activityGroups.filter((group) => group.hostListings > 1);
+    if (sharedGroups.length === 0) {
+      fail("no shared-figure activity group exists — the shared-payee label guard is untested by this data");
+    }
+    for (const group of sharedGroups) {
+      if (!/host listings/.test(group.label)) fail(`shared group ${group.key}: label does not name host listings`);
+      if (!/(?:1 payee|possibly one payee)/.test(group.label)) fail(`shared group ${group.key}: label does not name a payee or possibly one payee`);
+      if (!/\(payee total\)/.test(group.label)) fail(`shared group ${group.key}: label does not mark the figure as a payee total`);
+      if (group.payoutAddressShared && !/· 1 payee ·/.test(group.label)) {
+        fail(`shared group ${group.key}: grounded group does not say "1 payee"`);
+      }
+      if (!group.payoutAddressShared && /· 1 payee ·/.test(group.label)) {
+        fail(`shared group ${group.key}: ungrounded group says "1 payee" instead of "possibly one payee"`);
+      }
+      if (sharedPayeeAggregateProblems(group.rows).length === 0) {
+        fail(
+          `shared group ${group.key}: a naive aggregate over ${group.hostListings} host listings did not fail the aggregate guard`,
+        );
+      }
+    }
+  }
 }
 
 /** The page and the route must read the one artefact through the typed module, not a second copy. */
@@ -124,7 +212,74 @@ const route = read(FILES.route, "provider-resources route");
 if (page && !/provider-resources/.test(page)) fail("the price-index page does not read the provider-resource record");
 if (page && /cheapestUsd\s*[:=]\s*["']?0\./.test(page)) fail("the page types a price instead of reading the record");
 if (lib && !/provider-resources\.generated\.json/.test(lib)) fail("the typed module does not import the committed record");
+if (lib && !/provider-payee-groups\.generated\.json/.test(lib)) fail("the typed module does not import the payee-groups record");
 if (route && !/provider-resources/.test(route)) fail("the JSON route does not serve the provider-resource record");
+if (route && !/PROVIDER_PAYEE_GROUPS|payeeDistribution/.test(route)) fail("the JSON route does not serve the payee-de-duplicated distribution beside the host-listing one");
+
+/** #1116: no percentile renders on the price index without the population it describes. */
+if (page) {
+  if (!/payee groups/i.test(page)) fail("the price-index page does not publish the payee-group distribution beside the host-listing one");
+  if (!/identical-figures proxy/i.test(page)) fail("the price-index page does not label the identical-figures grouping as a proxy");
+  for (const problem of percentileSourceProblems(page)) fail(`price-index percentile without a population — ${problem}`);
+}
+
+/**
+ * #1115: a shared-payee row is rendered once with its label, the activity population line names host
+ * listings rather than sellers, and no source sums transfers7d/income7dUsd over host rows.
+ */
+if (page) {
+  for (const marker of [
+    "linkedActivityGroups",
+    "largestSharedActivityGroups",
+    "data-activity-row",
+    "data-activity-label",
+    "data-shared-payee",
+    "data-activity-population",
+    "data-shared-activity-groups",
+    "data-shared-activity-population",
+    "group.label",
+  ]) {
+    if (!page.includes(marker)) fail(`the price-index page does not render ${marker}`);
+  }
+  if (/linkedProviders\(\)/.test(page)) {
+    fail("the price-index page still ranks host listings with linkedProviders() — a shared payee would appear once per host listing");
+  }
+  const populationLine = /data-activity-population[^>]*>([\s\S]*?)<\/p>/.exec(page)?.[1] ?? "";
+  if (populationLine === "") fail("the price-index page has no activity population line");
+  if (!/HOST_LISTINGS_LABEL|host listings/.test(populationLine)) {
+    fail("the activity population line does not name host listings");
+  }
+  if (/seller/i.test(populationLine)) fail("the activity population line names sellers instead of host listings");
+  const sharedPopulationLine = /data-shared-activity-population[^>]*>([\s\S]*?)<\/p>/.exec(page)?.[1] ?? "";
+  if (sharedPopulationLine === "") fail("the price-index page has no shared-activity population line");
+  if (!/HOST_LISTINGS_LABEL|host listings/.test(sharedPopulationLine)) {
+    fail("the shared-activity population line does not name host listings");
+  }
+  if (/seller/i.test(sharedPopulationLine)) {
+    fail("the shared-activity population line names sellers instead of host listings");
+  }
+  for (const problem of sharedPayeeAggregateSourceProblems(page)) fail(`price-index page: ${problem}`);
+}
+if (lib) {
+  for (const phrase of ["possibly one payee", "(payee total)", "host listings"]) {
+    if (!lib.includes(phrase)) fail(`the typed module does not carry the shared-payee label phrase "${phrase}"`);
+  }
+  if (!/sharedPayeeActivityLabel/.test(lib)) fail("the typed module does not carry the one shared-payee label function");
+  if (!/auditSharedPayeeMarkup/.test(lib)) fail("the typed module does not carry the rendered shared-payee row guard");
+  for (const problem of sharedPayeeAggregateSourceProblems(lib)) fail(`provider-resources module: ${problem}`);
+}
+const sharedLabelTest = read(FILES.sharedLabelTest, "shared-payee label test");
+if (sharedLabelTest) {
+  for (const marker of [
+    "data-shared-payee",
+    "sharedPayeeAggregateProblems",
+    "auditSharedPayeeMarkup",
+    "possibly one payee",
+    "(payee total)",
+  ]) {
+    if (!sharedLabelTest.includes(marker)) fail(`the shared-payee label test does not cover ${marker}`);
+  }
+}
 
 /** A committed verification block, when present, must be about these records. */
 if (existsSync(FILES.verify)) {
@@ -153,5 +308,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `provider-resources: ${data.providers.length} providers, every one with a priced https path, median $${data.distribution.p50Usd}, p90 $${data.distribution.p90Usd}, ${(data.distribution.underCentShare * 100).toFixed(0)}% under a cent`,
+  `provider-resources: ${data.providers.length} host listings, every one with a priced https path, p50 $${data.distribution.p50Usd}, p90 $${data.distribution.p90Usd}, p95 $${data.distribution.p95Usd}, ${(data.distribution.underCentShare * 100).toFixed(0)}% under a cent; payee groups ${payeeSummary.population} (proxy) p50 $${payeeSummary.p50Usd}, p90 $${payeeSummary.p90Usd}, p95 $${payeeSummary.p95Usd}`,
 );

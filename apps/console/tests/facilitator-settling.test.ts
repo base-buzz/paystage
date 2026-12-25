@@ -97,9 +97,9 @@ describe("the board renders a labelled settling address for every facilitator (#
     }
   });
 
-  it("matches the committed counts: 2 observed, 4 unattributed of 6", () => {
+  it("matches the committed counts: 3 observed, 3 unattributed of 6", () => {
     const counts = settlingCounts(facilitatorSettlingRows());
-    expect(counts).toEqual({ observed: 2, unattributed: 4, total: 6 });
+    expect(counts).toEqual({ observed: 3, unattributed: 3, total: 6 });
     expect(rows.filter((row) => row.label === SETTLING_LABELS.observed)).toHaveLength(counts.observed);
     expect(rows.filter((row) => row.label === SETTLING_LABELS.unattributed)).toHaveLength(counts.unattributed);
   });
@@ -161,7 +161,8 @@ describe("every facilitator surface uses the shared label module (#961)", () => 
   const panel = read("components/FacilitatorSettlingPanel.tsx");
   const disclosure = read("components/FacilitatorDisclosurePanel.tsx");
   const board = read("app/board/page.tsx");
-  const boardSite = read("app/board-site/page.tsx");
+  // #1093 moved the board-site market tab's sections into MarketSections' MarketTabContent.
+  const boardSite = read("components/board-site/MarketSections.tsx");
 
   it("has no second facilitator address table outside the shared module", () => {
     for (const [name, source] of [

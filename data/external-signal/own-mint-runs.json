@@ -1,0 +1,19 @@
+{
+  "schema": "paystage-own-mint-runs/v1",
+  "note": "mint_requests stores no runner provenance (its SQL in apps/console/sql/mint_requests.sql has no provenance column), so the rows the project itself minted on production are listed here post hoc, the same way own-faucet-addresses.json records the faucet drips we caused. A mint_requests row whose id is absent from this list is a mint run by a third party (#1201).",
+  "updated": "2026-12-18",
+  "runs": [
+    {
+      "id": "16d26ba8-993f-4902-ae07-082d00d390df",
+      "reason": "mint402.xyz first walk (#923, 2026-12-14T02:07:32Z) — apps/console/src/lib/mint/first-walk.json records it as 'the project team (ours)', not a stranger's mint"
+    },
+    {
+      "id": "7a626d10-0d79-4fe5-91c0-b288aa050e3c",
+      "reason": "mint402.xyz project test mint one minute after the first walk (2026-12-14T02:08:36Z), same World Bank source and pay_to as the first-walk run"
+    },
+    {
+      "id": "7f2c70c2-56b9-4ffa-97c4-2dac3961fce6",
+      "reason": "mint402.xyz proof walk by the project on 2026-12-18T03:17:14Z (api.frankfurter.dev NZD→USD) — ops-run bin/check-mint402-funnel.mjs pins this receipt and ops-run site/properties/mint402/index.html publishes it as the project's own walk; not a third-party mint"
+    }
+  ]
+}

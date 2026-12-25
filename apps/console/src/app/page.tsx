@@ -27,6 +27,9 @@ import refusalExample from "@/lib/refusal-example.json";
 // snippet omitted version/decimals/allowed_pay_to/allowed_assets/max_timeout_seconds and its five
 // parse errors were visible to any agent that pasted it into validate_policy.
 import policyExample from "../../../../examples/policies/strict.json";
+// #1162: one source for the faucet's limits and the curl a stranger pastes. The live check runs this
+// exact command against production, so the page and the test cannot drift.
+import faucetExample from "@/lib/faucet-example.json";
 
 // Page-level metadata replaces the layout's `openGraph` object wholesale rather than merging into it,
 // so the image declared in layout.tsx never reached the page that matters. Declared here in full, and
@@ -115,7 +118,7 @@ const STRUCTURED_DATA = {
       isAccessibleForFree: true,
       // #476: the machine-readable cross-reference, in the direction the engine can offer it — the reference instance and
       // the source are the two things an integrator needs next, and a crawler cannot infer either from prose.
-      codeRepository: "https://github.com/base-buzz/paystage",
+      codeRepository: "https://github.com/base-buzz/paystage?channel=github",
       relatedLink: "https://vouchguard.app",
       license: "https://github.com/base-buzz/paystage/blob/main/LICENSE",
       featureList: [
@@ -199,7 +202,7 @@ export default function LandingPage() {
           <div className="lp-wrap lp-hero-grid">
             <div>
               <p className="lp-eyebrow">
-                x402 · MCP · USDC on Base — the third party outside your wallet that decides before your agent signs
+                x402 · MCP · USDC on Base&nbsp;—&nbsp;the&nbsp;third&nbsp;party outside your wallet that decides before your agent signs
               </p>
               <h1 className="lp-h1">
                 Stop the payment <em>before</em> it&apos;s signed.
@@ -216,10 +219,25 @@ export default function LandingPage() {
                 <strong>review</strong> or <strong>do-not-pay</strong> — with the rule
                 that fired.
               </p>
+              <div className="lp-faucet lp-glass" aria-label="Free Base Sepolia testnet faucet">
+                <div className="lp-faucet-head">
+                  <span className="lp-faucet-title">Free testnet USDC</span>
+                  <span className="lp-faucet-limits">
+                    Limits: {faucetExample.network} only · {faucetExample.amountUsdc} USDC per address · one
+                    drip per {faucetExample.perAddressHours} hours
+                  </span>
+                </div>
+                <CopyCommand command={faucetExample.curl} label="Copy faucet curl command" />
+                <p className="lp-faucet-note">
+                  Replace <code>{faucetExample.addressPlaceholder}</code> with your {faucetExample.network}{" "}
+                  address. A second request inside the {faucetExample.perAddressHours}-hour window is refused
+                  with its reset time.
+                </p>
+              </div>
               <div className="lp-actions">
                 <a
                   className="lp-btn lp-btn-primary"
-                  href="https://github.com/base-buzz/paystage#quick-start"
+                  href="https://github.com/base-buzz/paystage?channel=github#quick-start"
                   rel="noopener"
                 >
                   Get started
@@ -284,16 +302,16 @@ export default function LandingPage() {
           <div className="lp-badges">
             <a
               className="lp-badge lp-glass"
-              href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz"
+              href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz&channel=mcp-registry"
             >
               <span className="dot" aria-hidden="true" />
               listed in the MCP Registry
             </a>
-            <a className="lp-badge lp-glass" href="https://glama.ai/mcp/servers/base-buzz/paystage">
+            <a className="lp-badge lp-glass" href="https://glama.ai/mcp/servers/base-buzz/paystage?channel=glama">
               <span className="dot" aria-hidden="true" />
               listed on Glama
             </a>
-            <a className="lp-badge lp-glass" href="https://www.npmjs.com/package/@paystage/mcp">
+            <a className="lp-badge lp-glass" href="https://www.npmjs.com/package/@paystage/mcp?channel=npm">
               <span className="dot" aria-hidden="true" />
               npm · published with provenance
             </a>
@@ -315,7 +333,7 @@ export default function LandingPage() {
               <span className="dot" aria-hidden="true" />
               runs on Cloudflare Workers
             </span>
-            <a className="lp-badge lp-glass" href="https://arcade.dev">
+            <a className="lp-badge lp-glass" href="https://arcade.dev?channel=arcade">
               <span className="dot" aria-hidden="true" />
               callable through Arcade
             </a>
@@ -547,6 +565,17 @@ export default function LandingPage() {
                 </tr>
                 <tr>
                   <td>
+                    <a href="/agents.md">
+                      <code>/agents.md</code>
+                    </a>
+                  </td>
+                  <td>
+                    Drop-in <code>AGENTS.md</code> block: route every HTTP 402 to the
+                    evaluator; sign only on <code>pay</code>, stop on <code>review</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td>
                     <code>/llms-full.txt</code>
                   </td>
                   <td>
@@ -753,7 +782,7 @@ export default function LandingPage() {
                   address — the list is curated for precision over recall.
                 </p>
               </a>
-              <a className="lp-card" href="https://www.npmjs.com/package/@paystage/mcp" rel="noopener">
+              <a className="lp-card" href="https://www.npmjs.com/package/@paystage/mcp?channel=npm" rel="noopener">
                 <span className="lp-card-tag">npm provenance</span>
                 <h3>Built in CI, signed by OIDC</h3>
                 <p>
@@ -880,7 +909,7 @@ export default function LandingPage() {
               <a className="lp-btn lp-btn-primary" href="/try">
                 Run a real evaluation
               </a>
-              <a className="lp-btn lp-btn-ghost" href="https://github.com/base-buzz/paystage" rel="noopener">
+              <a className="lp-btn lp-btn-ghost" href="https://github.com/base-buzz/paystage?channel=github" rel="noopener">
                 Read the source
               </a>
             </div>
@@ -901,14 +930,14 @@ export default function LandingPage() {
             </div>
             <nav className="lp-footer-nav" aria-label="Listed on">
               {/* The listings we are actually on, linked from the page that claims them. */}
-              <a href="https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0" rel="noopener">
+              <a href="https://www.x402scan.com/server/71d358eb-0ef8-4d6d-8356-91c5bc237fb0?channel=x402scan" rel="noopener">
                 x402scan
               </a>
-              <a href="https://glama.ai/mcp/servers/base-buzz/paystage" rel="noopener">
+              <a href="https://glama.ai/mcp/servers/base-buzz/paystage?channel=glama" rel="noopener">
                 Glama
               </a>
               <a
-                href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz"
+                href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.base-buzz&channel=mcp-registry"
                 rel="noopener"
               >
                 MCP registry
@@ -920,10 +949,11 @@ export default function LandingPage() {
                   {social.label}
                 </a>
               ))}
-              <a href="https://www.npmjs.com/package/@paystage/mcp" rel="noopener">
+              <a href="https://www.npmjs.com/package/@paystage/mcp?channel=npm" rel="noopener">
                 npm
               </a>
               <a href="/llms.txt">llms.txt</a>
+              <a href="/agents.md">agents.md</a>
               <a href="/console">Console</a>
               <a href="/state-of-x402">State of x402</a> · <a href="/lists">Deny lists</a> · <a href="/unclaimed">Unclaimed screening</a> · <a href="/compare">Compare</a> · <a href="/glossary">Glossary</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a> · <a href="/contact">Contact</a>
               <a href="https://github.com/base-buzz/paystage/security/advisories/new" rel="noopener">
@@ -931,6 +961,18 @@ export default function LandingPage() {
               </a>
             </nav>
           </div>
+          {SOCIALS.map((social) =>
+            social.lastPost ? (
+              <p key={`${social.label}-provenance`} className="lp-fine lp-social-note">
+                The project’s {social.label} account is {social.handle}, with the bio “{social.bio}”. Its
+                last post was {social.lastPost.date}, linking the{" "}
+                <a href={social.lastPost.url} rel="noopener">
+                  {social.lastPost.summary}
+                </a>
+                . Ownership is {social.ownership}; there have been no posts since.
+              </p>
+            ) : null,
+          )}
           <p className="lp-fine">
             PayStage evaluates payment requests against a policy you write and returns a
             decision; it holds no keys, signs nothing, and never moves funds. The

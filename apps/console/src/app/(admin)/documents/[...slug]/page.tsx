@@ -30,7 +30,8 @@ import {
  * Links are rendered as React children, so every character of the stored body is escaped; no raw HTML from a document enters the page.
  *
  * The store decides the content (`docs/plan/doc-taxonomy.md`: a file may mirror the store, never decide it). This page reads the stored
- * revision and its timestamp; it never falls back to the working tree when the API is unset, and names that state instead.
+ * revision and its timestamp from the Supabase `admin_documents` view; it never falls back to the working tree when the store is not
+ * configured, and names that state instead.
  *
  * The slug is a path (`docs/research/r1.md`), so the route is a catch-all and the link encodes the whole slug. Both spellings — one
  * `%2F`-encoded segment or several path segments — reduce to the same slug here.
@@ -205,12 +206,18 @@ export default async function DocumentPage({ params }: { params: Promise<{ slug:
             </span>
           </h1>
           <p className="admin-meta">
-            <code>{result.document.slug}</code> · source: <code>loop.documents</code> via the host API
-            {result.document.revisions === null
-              ? " · revision count not reported"
-              : ` · ${result.document.revisions.toLocaleString("en-NZ")} ${
-                  result.document.revisions === 1 ? "revision" : "revisions"
-                }`}
+            <code>{result.document.slug}</code> · source:{" "}
+            <code style={{ whiteSpace: "nowrap" }}>loop.documents</code> via the{" "}
+            <code style={{ whiteSpace: "nowrap" }}>admin_documents</code> view
+            {result.document.revisions === null ? (
+              " · revision count not reported"
+            ) : (
+              <span style={{ whiteSpace: "nowrap" }}>
+                {" · "}
+                {result.document.revisions.toLocaleString("en-NZ")}{" "}
+                {result.document.revisions === 1 ? "revision" : "revisions"}
+              </span>
+            )}
             {result.document.updatedAt === null && " · the store reported no revision timestamp"}
           </p>
 
@@ -236,7 +243,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ slug:
           <p className="admin-meta" style={{ marginTop: "var(--admin-gap-2)" }}>
             Body shown verbatim from the store; headings and links are added around the text, not written back to it.
             {index.state === "failed" && " Link targets could not be checked: the store index did not answer."}
-            {index.state === "not_configured" && " Link targets could not be checked: the loop API is not configured."}
+            {index.state === "not_configured" && " Link targets could not be checked: the document store is not configured."}
           </p>
         </>
       ) : result.state === "not_configured" ? (
@@ -246,8 +253,9 @@ export default async function DocumentPage({ params }: { params: Promise<{ slug:
             <span className="admin-title-note">update time unavailable</span>
           </h1>
           <StateNote state="not_configured" title={DOCUMENTS_NOT_CONFIGURED}>
-            <code>LOOP_API_URL</code> and <code>LOOP_API_TOKEN</code> are not set on this deployment, so this document cannot be read and
-            no update time exists to show. This page renders without a body rather than a blank that would read as an empty document.
+            <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> must be set on this deployment, and the
+            <code>admin_documents</code> view applied, before this document can be read and an update time exists to show. This page
+            renders without a body rather than a blank that would read as an empty document.
           </StateNote>
         </>
       ) : (
@@ -256,7 +264,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ slug:
             {titleFromSlug(target)}
             <span className="admin-title-note">update time unavailable</span>
           </h1>
-          <StateNote state="failed" title="The document API did not answer">
+          <StateNote state="failed" title="The document store did not answer">
             {result.reason}. The document was not read; this is not an empty body, and no update time is available.
           </StateNote>
         </>

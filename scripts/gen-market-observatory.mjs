@@ -28,7 +28,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderProvenArtefact, writeProvenArtefact } from "./lib/provenance.mjs";
-import { deriveObservatory, latestRowLine, populationStep, PROVIDER_TOLERANCE, rowProblems } from "./lib/market-observatory.mjs";
+import {
+  OBSERVATORY_WINDOW_SECONDS,
+  deriveObservatory,
+  latestRowLine,
+  populationStep,
+  PROVIDER_TOLERANCE,
+  rowProblems,
+} from "./lib/market-observatory.mjs";
 import { deriveIncomeValidity } from "./lib/income-validity.mjs";
 import {
   REDERIVE_TOLERANCE,
@@ -77,6 +84,11 @@ try {
     .map((r) => ({
       at: r.at,
       window: r.window ?? null,
+      /** The same 7-day window as the latest row; the source row carries only its label (#1059). */
+      window_seconds:
+        typeof r.window_seconds === "number" && Number.isFinite(r.window_seconds) && r.window_seconds > 0
+          ? r.window_seconds
+          : OBSERVATORY_WINDOW_SECONDS,
       providers: r.providers ?? null,
       withTransfer: r.withTransfer ?? null,
       transfers7d: r.transfers7d ?? null,

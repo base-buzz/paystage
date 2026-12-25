@@ -10,9 +10,11 @@ vi.mock("@/lib/mint/pricing", () => ({ mintPrice }));
 vi.mock("@/lib/mint/store", () => ({ createMint }));
 
 import { POST } from "@/app/api/mint/route";
+import { MINT_TERMS_HASH } from "@/lib/mint/terms";
 
 const URL = "https://mint402.xyz/api/mint";
 const SELLER = "0x2222222222222222222222222222222222222222";
+const TERMS = { wallet: SELLER, termsAccepted: true, termsHash: MINT_TERMS_HASH };
 
 const INSPECT = {
   ok: true,
@@ -58,7 +60,7 @@ beforeEach(() => {
 
 describe("POST /api/mint — seller pay_to", () => {
   it("refuses an invalid pay_to with a reason before inspecting or writing", async () => {
-    const res = await POST(jsonRequest({ url: "https://example.com/data", pay_to: "not-an-address" }));
+    const res = await POST(jsonRequest({ url: "https://example.com/data", pay_to: "not-an-address", ...TERMS }));
     const body = (await res.json()) as Record<string, unknown>;
 
     expect(res.status).toBe(400);
@@ -71,7 +73,7 @@ describe("POST /api/mint — seller pay_to", () => {
 
   it("refuses a Solana address with the Base-only reason", async () => {
     const res = await POST(
-      jsonRequest({ url: "https://example.com/data", pay_to: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" }),
+      jsonRequest({ url: "https://example.com/data", pay_to: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", ...TERMS }),
     );
     const body = (await res.json()) as Record<string, unknown>;
 
@@ -95,7 +97,7 @@ describe("POST /api/mint — seller pay_to", () => {
       },
     });
 
-    const res = await POST(jsonRequest({ url: "https://example.com/data", pay_to: SELLER }));
+    const res = await POST(jsonRequest({ url: "https://example.com/data", pay_to: SELLER, ...TERMS }));
     const body = (await res.json()) as Record<string, unknown>;
 
     expect(res.status).toBe(201);
@@ -118,7 +120,7 @@ describe("POST /api/mint — seller pay_to", () => {
       },
     });
 
-    const res = await POST(jsonRequest({ url: "https://example.com/data" }));
+    const res = await POST(jsonRequest({ url: "https://example.com/data", ...TERMS }));
     expect(res.status).toBe(201);
     expect(createMint).toHaveBeenCalledWith(expect.objectContaining({ payTo: undefined }));
   });

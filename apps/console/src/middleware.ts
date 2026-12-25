@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { devUnauthorized, isDevSurfacePath } from "@/lib/dev-surface";
+import { wantsListsJson } from "@/lib/lists-negotiation";
 import { authorizeSiftRequest, isSiftPath, siftUnauthorized } from "@/lib/sift-auth";
 
 /**
@@ -61,12 +62,6 @@ const FOREIGN_HOSTS = new Set(["paystage.xyz", "www.paystage.xyz", ...BOARD_HOST
 const ARENA_PREFIX = "/arena";
 
 /**
- * sift402.com serves the private dashboard (#668) through the host rewrites in `next.config.ts`. Middleware runs
- * before those rewrites, so the gate has to recognise both spellings: the clean host URLs and the app paths.
- */
-const SIFT_HOSTS = new Set(["sift402.com", "www.sift402.com"]);
-
-/**
  * The admin host is the operator dashboard (Sift pages, the sign-in surface and the ops flight deck), nothing else.
  *
  * `admin.paystage.xyz` is a custom domain on the same Worker, so without a rule it would mirror the whole public site on a second
@@ -83,9 +78,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg"];
-const SIFT_HOST_PATHS = new Set(["/", "/prospects", "/costs"]);
-
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/improvements", "/distribution", "/admin/packages", "/api/siwe", "/api/auth", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);
@@ -161,7 +154,15 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (isSiftPath(request.nextUrl.pathname) || (SIFT_HOSTS.has(host) && SIFT_HOST_PATHS.has(request.nextUrl.pathname))) {
+  /**
+   * 402board's `/sellers` page shares its path with the private Sift sellers tab. The board host has its own
+   * `beforeFiles` rewrite for that one path, so the Sift gate must not intercept it; `/prospects` and `/costs` stay
+   * gated everywhere, and any `/sellers/*` subpath stays gated too. This is one exact path on one host, not a
+   * host-wide bypass.
+   */
+  const boardPublicSellers =
+    BOARD_HOSTS.has(host) && (request.nextUrl.pathname === "/sellers" || request.nextUrl.pathname === "/sellers/");
+  if (isSiftPath(request.nextUrl.pathname) && !boardPublicSellers) {
     const auth = await authorizeSiftRequest(request);
     if (!auth.ok) {
       const unauthorized = siftUnauthorized(auth);
@@ -214,6 +215,47 @@ export async function middleware(request: NextRequest) {
   }
 
   /**
+   * `/mcp` on the PayStage hosts is the MCP endpoint, and the endpoint is on the API host (#1857).
+   *
+   * This path used to answer 200 HTML (the MCP manifest page), so a discovery client that found the endpoint
+   * convention here was handed a page instead of JSON-RPC. The page moved to `/mcp-manifest`; this path now
+   * permanently redirects to the real endpoint, preserving the method and body for a POST. It runs before the
+   * `www` canonicalisation so `www.paystage.xyz/mcp` lands on the endpoint in one hop, not two. The board host
+   * keeps its own `/mcp` page (`402board.com/mcp`), which is a published list, not an endpoint claim.
+   */
+  if (request.nextUrl.pathname === "/mcp" && (host === "paystage.xyz" || host === "www.paystage.xyz")) {
+    return NextResponse.redirect("https://api.paystage.xyz/mcp", 308);
+  }
+
+  if (host === "www.paystage.xyz") {
+    const url = request.nextUrl.clone();
+    url.host = "paystage.xyz";
+    url.protocol = "https:";
+    return NextResponse.redirect(url, 308);
+  }
+
+  /**
+   * `/lists` is both a page and an API (#1173): `Accept: application/json` (or `?format=json`) serves the same deny
+   * lists as JSON from `/lists.json`, while a browser keeps the HTML page. The rewrite runs before the board-host
+   * fallthrough because `402board.com/lists` is one of the two addresses the board advertises.
+   */
+  if (wantsListsJson({
+    pathname: request.nextUrl.pathname,
+    method: request.method,
+    accept: request.headers.get("accept"),
+    format: request.nextUrl.searchParams.get("format"),
+  })) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/lists.json";
+    return NextResponse.rewrite(url);
+  }
+  if (request.nextUrl.pathname === "/lists" && (request.method === "GET" || request.method === "HEAD")) {
+    const response = NextResponse.next();
+    response.headers.set("Vary", "Accept");
+    return response;
+  }
+
+  /**
    * 402board.com is a different property on the same Worker (#562).
    *
    * The markdown negotiation, `/.well-known/x402` and the PayStage agent manifest are PayStage's answers. Serving them
@@ -222,11 +264,21 @@ export async function middleware(request: NextRequest) {
    */
   if (BOARD_HOSTS.has(host)) return NextResponse.next();
 
-  if (host === "www.paystage.xyz") {
+  /**
+   * mint402.xyz publishes its own `/.well-known/x402` (#1242). The generic rewrite below sends that path to the
+   * PayStage discovery document, which would describe the wrong property; on mint402 it must answer with the 402
+   * contract, schema ids and per-endpoint uptime.
+   */
+  if (MINT_HOSTS.has(host) && request.nextUrl.pathname === WELL_KNOWN_X402) {
     const url = request.nextUrl.clone();
-    url.host = "paystage.xyz";
-    url.protocol = "https:";
-    return NextResponse.redirect(url, 308);
+    url.pathname = "/api/mint/contract";
+    return NextResponse.rewrite(url);
+  }
+
+  if (request.nextUrl.pathname === "/.well-known/mint402.json") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/api/mint/contract";
+    return NextResponse.rewrite(url);
   }
 
   if (

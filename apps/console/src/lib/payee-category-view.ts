@@ -35,6 +35,10 @@ export interface WalletDisagreement {
 export interface WalletCategories {
   schema: string;
   address: string;
+  /** Store-wide max(observed_at) from GET /wallets/:address; null when the response omits it. */
+  last_collected_at: string | null;
+  /** Newest observed_at among this address's own observations. */
+  newest_observed_at: string | null;
   labels: WalletLabel[];
   observations: WalletObservation[];
   disagreements: WalletDisagreement[];
@@ -47,6 +51,15 @@ export type WalletView =
   | { kind: "unavailable"; address: string; reason: string };
 
 export const EVM_ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
+/** Solana public keys are base58, 32–44 characters; Stellar keys are `G` plus 55 base32 (#1734). */
+export const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+export const STELLAR_ADDRESS_RE = /^G[A-Z2-7]{55}$/;
+
+/** Whether the address is one the hosted API can answer for (EVM, Solana or Stellar). */
+export function isServedAddress(address: string): boolean {
+  const trimmed = address.trim();
+  return EVM_ADDRESS_RE.test(trimmed) || STELLAR_ADDRESS_RE.test(trimmed) || SOLANA_ADDRESS_RE.test(trimmed);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -62,6 +75,21 @@ function isProvenance(value: unknown): value is WalletProvenance {
   );
 }
 
+/** Newest valid observed_at among one address's observations, preserving the returned date string. */
+export function newestObservedAt(observations: Array<{ observed_at: string }>): string | null {
+  let newestRaw: string | null = null;
+  let newestMs = -Infinity;
+  for (const observation of observations) {
+    const ms = Date.parse(observation.observed_at);
+    if (!Number.isFinite(ms)) continue;
+    if (ms > newestMs) {
+      newestMs = ms;
+      newestRaw = observation.observed_at;
+    }
+  }
+  return newestRaw;
+}
+
 /**
  * Validate the fields the page actually renders. Unknown extra fields are ignored (a later API addition
  * must not blank the page), but a label without provenance is refused: an unlabelled fact is the thing
@@ -73,6 +101,16 @@ export function parseWalletCategories(raw: unknown): WalletCategories | null {
   if (!Array.isArray(raw.labels) || !Array.isArray(raw.observations) || !Array.isArray(raw.disagreements)) {
     return null;
   }
+  const rawLastCollectedAt = raw.last_collected_at;
+  if (
+    rawLastCollectedAt !== undefined &&
+    rawLastCollectedAt !== null &&
+    typeof rawLastCollectedAt !== "string"
+  ) {
+    return null;
+  }
+  const lastCollectedAt =
+    typeof rawLastCollectedAt === "string" && rawLastCollectedAt.trim() !== "" ? rawLastCollectedAt : null;
 
   const observations: WalletObservation[] = [];
   for (const entry of raw.observations) {
@@ -117,6 +155,8 @@ export function parseWalletCategories(raw: unknown): WalletCategories | null {
   return {
     schema: raw.schema,
     address: raw.address,
+    last_collected_at: lastCollectedAt,
+    newest_observed_at: newestObservedAt(observations),
     labels,
     observations,
     disagreements,
@@ -159,8 +199,8 @@ export async function loadWalletView(
   options: LoadWalletOptions = {},
 ): Promise<WalletView> {
   const trimmed = address.trim();
-  if (!EVM_ADDRESS_RE.test(trimmed)) {
-    return { kind: "unavailable", address: trimmed, reason: "that is not an EVM address" };
+  if (!isServedAddress(trimmed)) {
+    return { kind: "unavailable", address: trimmed, reason: "that is not an EVM, Solana or Stellar address" };
   }
 
   const base = (options.apiBase ?? process.env.PAYSTAGE_API_URL ?? DEFAULT_API).replace(/\/+$/, "");
@@ -168,7 +208,9 @@ export async function loadWalletView(
 
   let res: Response;
   try {
-    res = await doFetch(`${base}/wallets/${trimmed.toLowerCase()}`, {
+    // EVM addresses are case-insensitive; Solana base58 and Stellar G… keys are case-sensitive.
+    const pathAddress = EVM_ADDRESS_RE.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+    res = await doFetch(`${base}/wallets/${pathAddress}`, {
       cache: "no-store",
       headers: { accept: "application/json" },
     });

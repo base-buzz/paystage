@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-15",
+  "measuredAt": "2026-12-25",
   "method": "npm pack <package> from packages/; npm install --ignore-scripts --no-audit --no-fund <tarball> in an empty temp project; npm ls --all --parseable, dropping the temp project's own root line. The count includes the package itself and every resolved copy, hoisted or nested.",
   "packages": {
     "@paystage/ai-sdk": {
@@ -10,6 +10,13 @@
         "node_modules/@paystage/preflight",
         "node_modules/zod"
       ]
+    },
+    "@paystage/ask": {
+      "budget": 1,
+      "resolvedPackages": [
+        "node_modules/@paystage/ask"
+      ],
+      "reason": "1: no runtime dependencies \u2014 the mandate envelope is implemented with WebCrypto so the same tarball imports in a browser bundle, a Node agent and a serverless handler."
     },
     "@paystage/auth-watch": {
       "budget": 6,
@@ -30,7 +37,7 @@
     },
     "@paystage/mcp": {
       "budget": 10,
-      "reason": "10: the published @paystage/preflight 0.5.4 no longer nests @paystage/policy 0.3.0, so there is no nested copy left. zod is still here from @modelcontextprotocol/server, and stays until the SDK drops it — the policy and preflight packages in this tree declare no runtime dependency (#181).",
+      "reason": "10: the published @paystage/preflight 0.5.4 no longer nests @paystage/policy 0.3.0, so there is no nested copy left. zod is still here from @modelcontextprotocol/server, and stays until the SDK drops it \u2014 the policy and preflight packages in this tree declare no runtime dependency (#181).",
       "resolvedPackages": [
         "node_modules/@modelcontextprotocol/core",
         "node_modules/@modelcontextprotocol/server",
@@ -102,8 +109,8 @@
       ]
     },
     "@paystage/x402-guard": {
-      "budget": 37,
-      "reason": "mostly the @x402/extensions -> viem stack; 37 rather than 33 from 2026-12-11 is x402-trust-guard@0.13.0 (the opt-in free-mode payout-proof check, #1340) plus the older @noble/post-quantum, curves and hashes copies it resolves beside the existing ones; the earlier 33 rather than 32 was @noble/post-quantum, pulled in by ox (viem's signature library) when it added post-quantum support — upstream, not first-party, and it arrived without a lockfile change, which is the drift this check exists to surface; +1 is @paystage/receipt-verify, the first-party ES256 receipt verifier the signer subpath checks before signing (it has no transitive dependencies); the zod entry is the published @paystage/policy 0.3.1 dependency, gone once the #181 policy release is published.",
+      "budget": 40,
+      "reason": "mostly the @x402/extensions -> viem stack; 37 rather than 33 from 2026-12-11 is x402-trust-guard@0.13.0 (the opt-in free-mode payout-proof check, #1340) plus the older @noble/post-quantum, curves and hashes copies it resolves beside the existing ones; the earlier 33 rather than 32 was @noble/post-quantum, pulled in by ox (viem's signature library) when it added post-quantum support \u2014 upstream, not first-party, and it arrived without a lockfile change, which is the drift this check exists to surface; +1 is @paystage/receipt-verify, the first-party ES256 receipt verifier the signer subpath checks before signing (it has no transitive dependencies); the zod entry is the published @paystage/policy 0.3.1 dependency, gone once the #181 policy release is published; +1 (39 -> 40, 2026-12-25) is @paystage/mandate 0.1.0, the first-party mandate verifier the #1041 pre_signed_allowance step-up path now imports (its own deps, @paystage/policy and @paystage/receipt-verify, were already in the tree).",
       "resolvedPackages": [
         "node_modules/@adraffy/ens-normalize",
         "node_modules/@noble/ciphers",
@@ -112,6 +119,7 @@
         "node_modules/@noble/post-quantum",
         "node_modules/@noble/post-quantum/node_modules/@noble/curves",
         "node_modules/@noble/post-quantum/node_modules/@noble/hashes",
+        "node_modules/@paystage/mandate",
         "node_modules/@paystage/policy",
         "node_modules/@paystage/preflight",
         "node_modules/@paystage/receipt-verify",
@@ -134,11 +142,13 @@
         "node_modules/json-schema-traverse",
         "node_modules/ox",
         "node_modules/ox/node_modules/@noble/curves",
+        "node_modules/ox/node_modules/@noble/hashes",
         "node_modules/ox/node_modules/@noble/post-quantum",
         "node_modules/require-from-string",
         "node_modules/tweetnacl",
         "node_modules/viem",
         "node_modules/viem/node_modules/@noble/curves",
+        "node_modules/viem/node_modules/@noble/hashes",
         "node_modules/ws",
         "node_modules/x402-trust-guard",
         "node_modules/zod"

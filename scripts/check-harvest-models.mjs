@@ -7,7 +7,7 @@
  *
  * Exit 0 valid · 1 invalid.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check, llmsExcerpt, usableEvidence } from "../bin/harvest-models.mjs";
@@ -26,6 +26,12 @@ if (usableEvidence({ url: "https://example.test/llms.txt", excerpt: "Payment req
 const excerpt = llmsExcerpt("# Example > Paid via x402.\n\n## How to pay\n1. Sign.\n\n## Endpoints\n### POST /v1/weather\nReturns a forecast.");
 if (!/Returns a forecast/.test(excerpt)) failures.push("llms endpoint section dropped from excerpt");
 if (!/x402|forecast/i.test(excerpt)) failures.push("llms excerpt lost the product");
+
+// The classification is a private artefact since the moat commit; a public tree without it has nothing to check.
+if (!existsSync(OUT)) {
+  console.log(`check-harvest-models: ${OUT.replace(ROOT + "/", "")} is not in the public tree — nothing to check`);
+  process.exit(0);
+}
 
 const payload = JSON.parse(readFileSync(OUT, "utf8"));
 failures.push(...check(payload));

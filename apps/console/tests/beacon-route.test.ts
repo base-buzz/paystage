@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 import { signBeacon, utcDay, type BeaconPayload } from "@/lib/beacon";
 
 /**

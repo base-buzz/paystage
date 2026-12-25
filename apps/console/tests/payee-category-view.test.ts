@@ -21,6 +21,7 @@ const emptyDocument = {
 const observedDocument = {
   schema: "paystage.payee-categories.v1",
   address: LOWER,
+  last_collected_at: "2026-12-18T17:33:28.27Z",
   labels: [
     {
       field: "age_band",
@@ -93,6 +94,39 @@ describe("payee category page view", () => {
     expect(view.kind).toBe("empty");
   });
 
+  it("sends a Solana address case-preserved, not lower-cased", async () => {
+    const SOLANA = "13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6";
+    let called = "";
+    const view = await loadWalletView(SOLANA, {
+      apiBase: "https://example.invalid",
+      fetchImpl: (async (input: RequestInfo | URL) => {
+        called = String(input);
+        return new Response(JSON.stringify({ ...emptyDocument, address: SOLANA }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }) as unknown as typeof fetch,
+    });
+    expect(called).toBe(`https://example.invalid/wallets/${SOLANA}`);
+    expect(view.kind).toBe("empty");
+  });
+
+  it("accepts a Stellar G… address as a served address", async () => {
+    const STELLAR = "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY";
+    let called = "";
+    await loadWalletView(STELLAR, {
+      apiBase: "https://example.invalid",
+      fetchImpl: (async (input: RequestInfo | URL) => {
+        called = String(input);
+        return new Response(JSON.stringify({ ...emptyDocument, address: STELLAR }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }) as unknown as typeof fetch,
+    });
+    expect(called).toBe(`https://example.invalid/wallets/${STELLAR}`);
+  });
+
   it("rejects a non-EVM address without fetching", async () => {
     let called = false;
     const view = await loadWalletView("not-an-address", {
@@ -103,6 +137,32 @@ describe("payee category page view", () => {
     });
     expect(view.kind).toBe("unavailable");
     expect(called).toBe(false);
+  });
+
+  it("carries the store-wide last_collected_at and the address's newest observation date", () => {
+    const parsed = parseWalletCategories({
+      ...observedDocument,
+      observations: [
+        { source: "first-seen source", observed_at: "2026-12-17T09:15:00Z", field: "first_seen", value: "x" },
+        { source: "first-seen source", observed_at: "2026-12-16T09:15:00Z", field: "code", value: false },
+      ],
+    });
+    expect(parsed?.last_collected_at).toBe("2026-12-18T17:33:28.27Z");
+    expect(parsed?.newest_observed_at).toBe("2026-12-17T09:15:00Z");
+  });
+
+  it("treats a response without last_collected_at as not recorded instead of blanking the page", () => {
+    const parsed = parseWalletCategories({
+      schema: "paystage.payee-categories.v1",
+      address: LOWER,
+      labels: [],
+      observations: [
+        { source: "first-seen source", observed_at: READ_AT, field: "first_seen", value: "x" },
+      ],
+      disagreements: [],
+    });
+    expect(parsed?.last_collected_at).toBeNull();
+    expect(parsed?.newest_observed_at).toBe(READ_AT);
   });
 
   it("rejects a malformed document rather than rendering half of it", () => {

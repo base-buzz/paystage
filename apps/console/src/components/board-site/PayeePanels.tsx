@@ -3,6 +3,18 @@ import type { PayeeHeld } from "@/lib/scan";
 import { money, shortPayee } from "@/lib/scan";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import {
+  BUYER_CLASS,
+  baseClassificationSentence,
+  buyerClassDefinitionsSentence,
+  formatBuyerUsd,
+  stellarCaveat,
+  stellarMonitorTestSentence,
+  summariseBuyerClasses,
+  transferCount,
+  type BuyerClassRecord,
+} from "@/lib/buyer-class";
 
 const count = new Intl.NumberFormat("en-US");
 const HOST_ROWS_SHOWN = 20;
@@ -39,7 +51,7 @@ export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
             <dt>7-day income</dt>
             <dd>
               {money(market.incomeUsd)}
-              <span className="scan-fact-note">the observatory&apos;s relative index, not settled value</span>
+              <span className="scan-fact-note">the observatory&apos;s relative index, not settled value. {INCOME_REPEAT_WARNING}</span>
             </dd>
           </div>
           <div>
@@ -111,10 +123,20 @@ export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
  * The live half of `/p/<payee>`. A failed lookup renders as failed; an empty live window renders as an
  * empty window. The two are different sentences on purpose — the done-when names that difference.
  */
-export function PayeeLivePanel({ lookup }: { lookup: PayeeLiveLookup }) {
+export function PayeeLivePanel({
+  lookup,
+  buyerClass = BUYER_CLASS,
+}: {
+  lookup: PayeeLiveLookup;
+  buyerClass?: BuyerClassRecord;
+}) {
   const windowText = lookup.window
     ? `blocks ${count.format(lookup.window.fromBlock)}–${count.format(lookup.window.toBlock)} (${count.format(lookup.window.blocks)} blocks · ≈${Math.max(1, Math.round(lookup.window.approxSeconds / 60))} min)`
     : "no window — the lookup did not complete";
+  const summary =
+    lookup.status === "live" && lookup.transfers && lookup.transfers.length > 0
+      ? summariseBuyerClasses(lookup.transfers)
+      : null;
   return (
     <section
       className="scan-panel scan-panel-live"
@@ -129,6 +151,31 @@ export function PayeeLivePanel({ lookup }: { lookup: PayeeLiveLookup }) {
           {lookup.cached ? " · cached" : ""}
         </p>
       </div>
+
+      {summary ? (
+        <div className="bs-callout" data-buyer-class-summary>
+          <div className="scan-split" style={{ marginTop: 0 }}>
+            <div data-buyer-class-total="demand" data-buyer-class-transfers={summary.demand.transfers} data-buyer-class-usd={formatBuyerUsd(summary.demand.micros)}>
+              <p className="scan-window">Demand · unlabelled payers</p>
+              <strong style={{ whiteSpace: "nowrap" }}>
+                {transferCount(summary.demand.transfers)} · {formatBuyerUsd(summary.demand.micros)}
+              </strong>
+            </div>
+            <div data-buyer-class-total="monitor-test" data-buyer-class-transfers={summary.monitorTest.transfers} data-buyer-class-usd={formatBuyerUsd(summary.monitorTest.micros)}>
+              <p className="scan-window">Monitor/test spend</p>
+              <strong style={{ whiteSpace: "nowrap" }}>
+                {transferCount(summary.monitorTest.transfers)} · {formatBuyerUsd(summary.monitorTest.micros)}
+              </strong>
+            </div>
+          </div>
+          <p className="scan-window" data-buyer-class-rule style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+            Monitor/test spend is shown beside demand and never summed into it. Demand is the unlabelled payers only;
+            this split covers the live window, not a 7-day Base total (Base per-payer spend is not measured in the
+            committed capture). buyer_class labels come from <code>docs/state/monitor-wallets.json</code> (read{" "}
+            {buyerClass.measured_at}) with each wallet&apos;s source and date.
+          </p>
+        </div>
+      ) : null}
 
       {lookup.status === "failed" ? (
         <div className="scan-live-failed" role="alert" data-live-failure="true">
@@ -152,47 +199,59 @@ export function PayeeLivePanel({ lookup }: { lookup: PayeeLiveLookup }) {
               transfers in this window
             </p>
           ) : null}
-          <div className="scan-live-table-wrap">
-            <table className="scan-live-table">
-              <caption>
-                USDC transfers to this payee in the live window · {count.format(lookup.totalInWindow ?? 0)} total
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">block</th>
-                  <th scope="col">payer</th>
-                  <th scope="col">USDC</th>
-                  <th scope="col">transaction</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(lookup.transfers ?? []).map((transfer) => (
-                  <tr key={`${transfer.tx}:${transfer.block}`}>
-                    <td>{count.format(transfer.block)}</td>
-                    <td className="scan-mono">
-                      {/* A 42-character address in a 75px column wraps to five lines and makes every row a
-                          paragraph. The short label is the cell; the full string stays in `title` and the link
-                          goes to the address page, so a reader never loses the identifier. */}
-                      <a
-                        href={BASESCAN_ADDRESS(transfer.payer)}
-                        title={transfer.payer}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {shortPayee(transfer.payer)}
-                      </a>
-                    </td>
-                    <td className="scan-amount">{money6(transfer.amountUsd)}</td>
-                    <td>
-                      <a className="scan-mono" href={BASESCAN_TX(transfer.tx)} target="_blank" rel="noopener noreferrer">
-                        {`${transfer.tx.slice(0, 10)}…`}
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <p className="scan-window">
+            USDC transfers to this payee in the live window · {count.format(lookup.totalInWindow ?? 0)} total
+          </p>
+          <ul className="scan-host-list" data-live-transfers-list>
+            {(summary?.rows ?? []).map((transfer) => (
+              <li
+                key={`${transfer.tx}:${transfer.block}`}
+                style={{ display: "block", minWidth: 0, padding: "8px 0" }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "baseline",
+                    gap: "4px 10px",
+                    minWidth: 0,
+                  }}
+                >
+                  <strong className="scan-amount">{money6(transfer.amountUsd)}</strong>
+                  <span className="scan-window">block {count.format(transfer.block)}</span>
+                  {transfer.wallet ? (
+                    <span className="scan-window">
+                      {transfer.wallet.label} · {transfer.wallet.date}
+                    </span>
+                  ) : null}
+                </div>
+                <div style={{ marginTop: 4, minWidth: 0, overflowWrap: "anywhere", wordBreak: "break-word" }}>
+                  <a
+                    className="scan-mono"
+                    href={BASESCAN_ADDRESS(transfer.payer)}
+                    title={transfer.payer}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {shortPayee(transfer.payer)}
+                  </a>{" "}
+                  <code data-buyer-class={transfer.buyer_class}>{transfer.buyer_class}</code>
+                </div>
+                <div className="scan-window" style={{ marginTop: 2 }}>
+                  <a
+                    className="scan-mono"
+                    href={BASESCAN_TX(transfer.tx)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={transfer.tx}
+                    style={{ color: "#eceef4", textDecoration: "underline" }}
+                  >
+                    Basescan tx ↗
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
         </>
       )}
 
@@ -200,6 +259,105 @@ export function PayeeLivePanel({ lookup }: { lookup: PayeeLiveLookup }) {
         A separate method and a separate window from the 7-day held figure on the left: the live block is never
         added to it. Read via {lookup.endpoint ?? "no endpoint"}.
       </p>
+    </section>
+  );
+}
+
+/**
+ * The buyer-class half of `/p/<payee>`: the labelled monitor/test wallets and the Stellar spend
+ * split, beside demand and never summed into it. Every wallet prints its public source and date.
+ */
+export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerClassRecord }) {
+  const stellar = record.chain_spend.stellar;
+  return (
+    <section className="scan-panel" data-buyer-class-panel data-buyer-class-date={record.measured_at}>
+      <div className="scan-panel-head">
+        <h2>Buyer class · verification spend beside demand</h2>
+        <p className="scan-window" data-buyer-class-rule style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+          {record.demand_rule} Labels read {record.measured_at}; each wallet below carries its source and date.
+        </p>
+      </div>
+
+      <p className="scan-window" data-buyer-class-definitions style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+        {buyerClassDefinitionsSentence(record)}
+      </p>
+
+      <div className="scan-split">
+        <div className="scan-panel" data-buyer-class-spend="monitor-test">
+          <h3>Stellar · monitor/test spend</h3>
+          <p>
+            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.monitor_test.transfersAllTime)} transfers</strong>{" "}
+            · <strong style={{ whiteSpace: "nowrap" }}>{stellar.monitor_test.usdc_display} USDC</strong>
+          </p>
+          <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+            <span style={{ whiteSpace: "nowrap" }}>{stellar.monitor_test.share_transfers_pct}% of transfers</span>
+            {" · "}
+            <span style={{ whiteSpace: "nowrap" }}>{stellar.monitor_test.share_usdc_pct}% of USDC</span> · from labelled
+            monitor/test/integration-test wallets.
+          </p>
+          <p className="scan-window">Shown beside demand and never summed into it.</p>
+        </div>
+        <div className="scan-panel" data-buyer-class-spend="demand">
+          <h3>Stellar · demand (unlabelled senders)</h3>
+          <p>
+            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.demand.transfersAllTime)} transfers</strong> ·{" "}
+            <strong style={{ whiteSpace: "nowrap" }}>{stellar.demand.usdc_display} USDC</strong>
+          </p>
+          <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+            from unlabelled senders, beside the total{" "}
+            <span style={{ whiteSpace: "nowrap" }}>
+              {stellar.total.transfersAllTime.toLocaleString("en-US")} transfers / {stellar.total.usdc_display} USDC
+            </span>
+            .
+          </p>
+          <p className="scan-window">Never added to the monitor/test spend on the left.</p>
+        </div>
+      </div>
+
+      <p className="scan-window" data-buyer-class-stellar-sentence style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+        {stellarMonitorTestSentence(record)}
+      </p>
+      <p className="scan-window" data-buyer-class-caveat style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+        {stellarCaveat(record)}
+      </p>
+      <p className="scan-window" data-buyer-class-base style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+        {baseClassificationSentence(record)}
+      </p>
+
+      <h3>Labelled monitor/test wallets</h3>
+      <ul className="scan-host-list" data-buyer-class-wallets>
+        {record.wallets.map((wallet) => (
+          <li
+            key={wallet.address}
+            data-buyer-class-wallet={wallet.address}
+            data-buyer-class={wallet.buyer_class}
+            style={{ display: "block", minWidth: 0 }}
+          >
+            <div style={{ display: "grid", gap: 4, minWidth: 0, paddingRight: 12 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "3px 8px", minWidth: 0 }}>
+                <strong>{wallet.label}</strong> <code>{wallet.buyer_class}</code>{" "}
+                <span className="scan-window">
+                  {wallet.operator} · {wallet.chain}
+                </span>
+              </div>
+              <div
+                className="scan-mono"
+                style={{ minWidth: 0, paddingRight: 12, fontSize: 11, lineHeight: 1.5, color: "#eceef4", overflowWrap: "anywhere", wordBreak: "break-word" }}
+              >
+                <code style={{ display: "inline-block", maxWidth: "28ch", whiteSpace: "normal", wordBreak: "break-all" }}>
+                  {wallet.address}
+                </code>
+              </div>
+              <div
+                className="scan-window"
+                style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
+              >
+                source: {wallet.source} · date {wallet.date}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -8,7 +10,9 @@ import {
   discoveryIndexRows,
   discoveryOverlapSentence,
   formatDiscoveryCount,
+  discoveryIndexScaleSentence,
 } from "@/lib/discovery-index";
+import { marketCounts } from "@/lib/listings";
 
 const html = renderToStaticMarkup(createElement(DiscoveryIndexPanel));
 
@@ -59,5 +63,46 @@ describe("the discovery-index panel", () => {
     expect(DISCOVERY_INDEX.complete).toBe(true);
     expect(DISCOVERY_INDEX.indexes.cdp.overlap.censusHosts).toBe(DISCOVERY_INDEX.census.hosts);
     expect(DISCOVERY_INDEX.indexes.circle.overlap.censusPayees).toBe(DISCOVERY_INDEX.census.payees);
+  });
+});
+
+/**
+ * #1284: the index scale sits beside the host count, not only in the discovery panel. The
+ * host count is one unit; the two index totals carry their own date and URLs, and the copy
+ * says the three units are not a contradiction and never summed.
+ */
+describe("the discovery-index scale beside the host count", () => {
+  const sentence = discoveryIndexScaleSentence(marketCounts().total);
+  const cdp = DISCOVERY_INDEX.indexes.cdp;
+  const circle = DISCOVERY_INDEX.indexes.circle;
+
+  it("states the host count and both index totals with their date and URLs", () => {
+    expect(sentence).toContain(`${formatDiscoveryCount(marketCounts().total)} hostnames`);
+    expect(sentence).toContain(`${formatDiscoveryCount(cdp.reportedTotal)} resources`);
+    expect(sentence).toContain(`${formatDiscoveryCount(circle.reportedTotal)} resources`);
+    expect(sentence).toContain(DISCOVERY_INDEX.at);
+    expect(sentence).toContain(cdp.url);
+    expect(sentence).toContain(circle.url);
+  });
+
+  it("says the three units are not a contradiction, never summed, and not the population of x402", () => {
+    expect(sentence).toContain("not the population of x402");
+    expect(sentence).toContain("three units, not a contradiction");
+    expect(sentence).toContain("never summed into one market-size number");
+    // The two totals are reproduced separately, never added into one figure.
+    expect(sentence).not.toContain(
+      formatDiscoveryCount(cdp.reportedTotal + circle.reportedTotal),
+    );
+  });
+
+  it("is rendered beside the host count on the board, and the probe copy no longer calls the host count the market", () => {
+    const page = readFileSync(join(import.meta.dirname, "../src/app/board-site/page.tsx"), "utf8");
+    const sections = readFileSync(
+      join(import.meta.dirname, "../src/components/board-site/MarketSections.tsx"),
+      "utf8",
+    );
+    // The scale sentence lives in the market tab's content after #1093 moved the tab's figures into MarketSections.
+    expect(sections).toContain("discoveryIndexScaleSentence(marketCounts().total)");
+    expect(page).not.toContain("{MARKET_TOTAL}-host market");
   });
 });

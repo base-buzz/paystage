@@ -1,16 +1,20 @@
 /**
- * The pre-event record for x402 {payload} North America 2027 (#1512, refreshed #1550).
+ * The pre-event record for x402 {payload} North America 2027 (#1512, refreshed #1550, #1680).
  *
  * Two independent market figures, each with the exact source fields and a date, the dated safety findings
- * a reader can check from committed files, and the four 2026-12-17 findings that passed the R496 claim
- * audit. The page derives every displayed figure from `before-payload.source.json`; nothing is typed into
- * the JSX.
+ * a reader can check from committed files, and the four 2026-12-16/17 findings that passed the R496 claim
+ * audit. After #1680 the observatory carries its 2026-12-19 row beside the 2026-12-16 row, the counted
+ * income carries the `developers.ethos.network` caveat (39.9% of the 12-19 total; 39.6% of 12-16), and
+ * the deny-list coverage is printed against the 2026-12-05 catalogue (230/1,573 = 14.6%), the historical
+ * 2026-12-16 payee collection (230/2,570 = 8.95%) and the current collection (230/2,997 = 7.67%). The page derives every displayed figure from
+ * `before-payload.source.json`; nothing is typed into the JSX.
  *
- * Three unsupported claims were dropped from the sheet: x402stats' unfiltered top-10 share (a raw-wallet
- * share that includes facilitator settlement flow, not a seller concentration — R494), our observatory
- * top-10 share (top-10 hosts by 7-day transfers, with ax1 counted twice — R494), and the unsourced product
- * sentence about preflight. This module is deliberately pure and does no `en-US` count formatting (the
- * page formats, the hostile-reader count registry stays honest).
+ * x402stats' unfiltered top-10 share (a raw-wallet share that includes facilitator settlement flow, not a
+ * seller concentration — R494) and the unsourced product sentence about preflight stay dropped. The
+ * observatory's top-10 host share is carried only as what it is: the top ten hostnames' share of 7-day
+ * transfer count, including the excluded `api.cleave.fi` outlier and duplicate payees (R494). This module
+ * is deliberately pure and does no `en-US` count formatting (the page formats, the hostile-reader count
+ * registry stays honest).
  */
 
 import RAW from "@/lib/before-payload.source.json";
@@ -58,6 +62,11 @@ export interface BeforePayloadSource {
     organicRule: string;
     unitNote: string;
     fields: Record<string, string>;
+    audit?: {
+      research: string;
+      measuredOn: string;
+      note: string;
+    };
   };
   observatory: {
     sourceFile: string;
@@ -82,11 +91,55 @@ export interface BeforePayloadSource {
         addressableUsd?: number;
         note?: string;
       };
-      definitions?: { transfers?: string; income?: string };
+      definitions?: { transfers7d?: string; income7dUsd?: string };
       transfers7dReproduction?: { label?: string; ratioChainOverSource?: number; sourceOverChain?: number; measuredAt?: string };
       snapshot?: string;
       snapshotSha256?: string;
       snapshotRows?: number;
+    };
+    previousRow?: {
+      at: string;
+      window: string;
+      providers: number;
+      transfers7d: number;
+      payerAddresses7d: number;
+      income7dCounted: number;
+      income7dNaive: number;
+      excludedProviders: Array<{ host: string; income7dUsd: number }>;
+      concentration?: { top10Share: number };
+      snapshot?: string;
+      snapshotSha256?: string;
+      snapshotRows?: number;
+    };
+    incomeCaveat?: {
+      host: string;
+      research: string;
+      measuredOn: string;
+      largeValueAddress: boolean;
+      transfers7d: number;
+      payerAddresses7d: number;
+      income7dUsd: number;
+      avgPerTransferUsd: number;
+      listPriceUsd: number;
+      shareOfCountedPct: number;
+      withoutHostUsd: number;
+      onChain?: {
+        research: string;
+        measuredOn: string;
+        safeToSafeUsd: number;
+        smallTransfersUsd: number;
+        note: string;
+      };
+      previous?: {
+        at: string;
+        transfers7d: number;
+        payerAddresses7d: number;
+        income7dUsd: number;
+        avgPerTransferUsd: number;
+        shareOfCountedPct: number;
+        withoutHostUsd: number;
+      };
+      note: string;
     };
     fields: Record<string, string>;
   };
@@ -134,11 +187,11 @@ export interface BeforePayloadSource {
       to: string;
       fromBlock: number;
       toBlock: number;
-      transfers: number;
-      mapped826: { payees: number; transfers: number; shareByCountPct: number };
+      transfers1h: number;
+      mapped826: { payees: number; transfers1h: number; shareByCountPct: number };
       extended2414: {
         payees: number;
-        transfers: number;
+        transfers1h: number;
         shareByCountPct: number;
         usdIncludingZeroAddress: number;
         usdExcludingZeroAddress: number;
@@ -147,7 +200,7 @@ export interface BeforePayloadSource {
       zeroAddress: {
         address: string;
         label: string;
-        transfers: number;
+        transfers1h: number;
         usd: number;
         excludedFromValue: boolean;
         hosts: string[];
@@ -215,7 +268,22 @@ export interface BeforePayloadSource {
       addresses: number;
       payers7d: number;
       attributedTransfers7d: number;
+      attributedUsdc: number;
+      attributedPct: number;
+      selfSettledTransfers7d: number;
+      selfSettledUsdc: number;
+      selfSettledPct: number;
+      unattributedTransfers7d: number;
+      unattributedUsdc: number;
       unattributedPct: number;
+      unattributedShareOfUsdcPct: number;
+      operators: Array<{
+        operator: string;
+        transfers7d: number;
+        usdc: number;
+        shareOfTransfersPct: number;
+        shareOfUsdcPct: number;
+      }>;
     };
     note: string;
   };
@@ -229,6 +297,22 @@ export interface BeforePayloadSource {
       lists: number;
       cataloguePayees: number;
       coveragePercent: number;
+      payeeCollection?: {
+        sourceFile: string;
+        computedAt: string;
+        payees: number;
+        coveragePercent: number;
+        note?: string;
+      };
+      currentCollection?: {
+        sourceFile: string;
+        computedAt: string;
+        row?: number;
+        payees: number;
+        evm?: number;
+        nonEvm?: number;
+        coveragePercent: number;
+      };
     };
     checkedSellers: {
       sourcePage: string;
@@ -313,6 +397,16 @@ export interface BeforePayloadFigures {
     naiveUsd: number;
     transferReproductionLabel: string | null;
     sourceUrl: string;
+    top10Share: number | null;
+    previous: {
+      at: string;
+      providers: number;
+      transfers7d: number;
+      payerAddresses7d: number;
+      incomeCountedUsd: number;
+      top10Share: number | null;
+    } | null;
+    incomeCaveat: NonNullable<BeforePayloadSource["observatory"]["incomeCaveat"]> | null;
   };
   operators: BeforePayloadSource["operators"];
   mapCoverage: BeforePayloadSource["mapCoverage"];
@@ -331,6 +425,7 @@ export interface BeforePayloadFigures {
 export function deriveBeforePayload(source: BeforePayloadSource = BEFORE_PAYLOAD): BeforePayloadFigures {
   const xs = source.x402stats.snapshot;
   const row = source.observatory.row;
+  const previousRow = source.observatory.previousRow;
   const parity = source.parity;
   return {
     measuredOn: source.record.measuredOn,
@@ -361,6 +456,18 @@ export function deriveBeforePayload(source: BeforePayloadSource = BEFORE_PAYLOAD
       naiveUsd: row.income7dNaive,
       transferReproductionLabel: row.transfers7dReproduction?.label ?? null,
       sourceUrl: row.source || source.observatory.sourceUrl,
+      top10Share: row.concentration?.top10Share ?? null,
+      previous: previousRow
+        ? {
+            at: previousRow.at,
+            providers: previousRow.providers,
+            transfers7d: previousRow.transfers7d,
+            payerAddresses7d: previousRow.payerAddresses7d,
+            incomeCountedUsd: previousRow.income7dCounted,
+            top10Share: previousRow.concentration?.top10Share ?? null,
+          }
+        : null,
+      incomeCaveat: source.observatory.incomeCaveat ?? null,
     },
     operators: source.operators,
     mapCoverage: source.mapCoverage,
@@ -389,9 +496,11 @@ function isIsoDateTime(value: unknown): value is string {
  * The record's own invariants. An empty list means the page may publish it.
  *
  * This is the guard against a stale or edited source line: the record must be dated before the event, the
- * observation must carry its date, the two windows must be stated, the outlier must still be excluded
- * (counted never equals naive), the 12-17 findings must add up to their own denominators, and the
- * dropped claims must not be presented as seller or trend claims.
+ * observation must carry its date beside its previous row, the two windows must be stated, the outlier must
+ * still be excluded (counted never equals naive), the counted income must carry the `developers.ethos.network`
+ * caveat with its without-it total and average-versus-list-price argument, the deny-list coverage must
+ * carry the catalogue, historical and current payee-collection denominators, the 12-16/17 findings must add up to their
+ * own denominators, and the dropped claims must not be presented as seller or trend claims.
  */
 export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLOAD): string[] {
   const problems: string[] = [];
@@ -442,6 +551,80 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
     problems.push("observatory row names no excluded provider");
   }
 
+  // #1680 — the 2026-12-19 row is carried beside the 2026-12-16 row, and the counted income must
+  // carry the large-value provider caveat rather than stand as unqualified demand.
+  if (!observatory.previousRow) {
+    problems.push("observatory row has no previous row beside it (expected the 2026-12-16 row)");
+  } else {
+    const previous = observatory.previousRow;
+    if (!isDate(previous.at)) problems.push("observatory previous row has no YYYY-MM-DD date");
+    if (previous.at >= row.at) {
+      problems.push(`observatory previous row ${previous.at} is not older than the current row ${row.at}`);
+    }
+    if (!(previous.providers > 0)) problems.push("observatory previous providers is not positive");
+    if (!(previous.transfers7d > 0)) problems.push("observatory previous transfers is not positive");
+    if (!(previous.income7dCounted > 0)) problems.push("observatory previous counted income is not positive");
+    if (previous.income7dCounted === previous.income7dNaive) {
+      problems.push("observatory previous counted income equals naive — the outlier was not excluded");
+    }
+  }
+
+  const caveat = observatory.incomeCaveat;
+  if (!caveat) {
+    problems.push("observatory counted income carries no developers.ethos.network caveat");
+  } else {
+    if (caveat.host !== "developers.ethos.network") {
+      problems.push("observatory income caveat does not name developers.ethos.network");
+    }
+    if (!isDate(caveat.measuredOn)) problems.push("observatory income caveat has no measuredOn date");
+    if (!(caveat.income7dUsd > 0)) problems.push("observatory income caveat amount is not positive");
+    if (!(caveat.income7dUsd < row.income7dCounted)) {
+      problems.push("observatory income caveat amount is not below the counted total");
+    }
+    if (row.income7dCounted > 0 && caveat.income7dUsd > 0) {
+      const caveatShare = percentOf(caveat.income7dUsd, row.income7dCounted);
+      if (Math.abs(caveatShare - caveat.shareOfCountedPct) > 0.05) {
+        problems.push(`observatory income caveat share ${caveat.shareOfCountedPct}% does not match the counted total`);
+      }
+    }
+    if (Math.round(row.income7dCounted - caveat.income7dUsd) !== caveat.withoutHostUsd) {
+      problems.push("observatory income caveat without-host total does not subtract the named provider");
+    }
+    if (!(caveat.transfers7d > 0) || !(caveat.payerAddresses7d > 0)) {
+      problems.push("observatory income caveat transfer or payer count is not positive");
+    }
+    if (Math.round(caveat.income7dUsd / caveat.transfers7d) !== caveat.avgPerTransferUsd) {
+      problems.push("observatory income caveat average per transfer does not divide the named amount");
+    }
+    if (!(caveat.listPriceUsd > 0)) problems.push("observatory income caveat list price is not positive");
+    if (!(caveat.avgPerTransferUsd > caveat.listPriceUsd)) {
+      problems.push("observatory income caveat average is not above the list price");
+    }
+    if (caveat.largeValueAddress !== true) {
+      problems.push("observatory income caveat does not carry the source's largeValueAddress flag");
+    }
+    if (caveat.previous && observatory.previousRow) {
+      const previousCaveat = caveat.previous;
+      if (!isDate(previousCaveat.at)) problems.push("observatory income caveat previous row has no date");
+      if (!(previousCaveat.transfers7d > 0) || !(previousCaveat.payerAddresses7d > 0)) {
+        problems.push("observatory income caveat previous transfer or payer count is not positive");
+      }
+      if (Math.round(previousCaveat.income7dUsd / previousCaveat.transfers7d) !== previousCaveat.avgPerTransferUsd) {
+        problems.push("observatory income caveat previous average does not divide the named amount");
+      }
+      if (!(previousCaveat.income7dUsd < observatory.previousRow!.income7dCounted)) {
+        problems.push("observatory income caveat previous amount is not below the previous counted total");
+      }
+      const previousShare = percentOf(previousCaveat.income7dUsd, observatory.previousRow!.income7dCounted);
+      if (Math.abs(previousShare - previousCaveat.shareOfCountedPct) > 0.05) {
+        problems.push("observatory income caveat previous share does not match the previous counted total");
+      }
+      if (Math.round(observatory.previousRow!.income7dCounted - previousCaveat.income7dUsd) !== previousCaveat.withoutHostUsd) {
+        problems.push("observatory income caveat previous without-host total does not subtract the named provider");
+      }
+    }
+  }
+
   // R448 — 4,367 operator tenants are not 4,367 sellers/teams.
   if (!isDate(operators.measuredOn)) problems.push("operators split has no measuredOn date");
   if (!isDate(operators.readOn)) problems.push("operators split has no readOn date");
@@ -489,7 +672,7 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
     problems.push("map coverage hour has no bounds");
   }
   if (!(mapCoverage.hour.fromBlock < mapCoverage.hour.toBlock)) problems.push("map coverage block range is empty");
-  if (!(mapCoverage.hour.transfers > 0)) problems.push("map coverage hour transfers is not positive");
+  if (!(mapCoverage.hour.transfers1h > 0)) problems.push("map coverage hour transfers is not positive");
   if (mapCoverage.coverage.censusInMap + mapCoverage.coverage.recoveredBeyondMap !== mapCoverage.coverage.censusPayees) {
     problems.push("map coverage in-map plus beyond does not equal census payees");
   }
@@ -507,7 +690,7 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (hour.extended2414.payees !== mapCoverage.coverage.watchedPayees) {
     problems.push("extended payee count differs from watched payees");
   }
-  if (hour.mapped826.transfers + hour.recovered1588.transfersAdded !== hour.extended2414.transfers) {
+  if (hour.mapped826.transfers1h + hour.recovered1588.transfersAdded !== hour.extended2414.transfers1h) {
     problems.push("map coverage mapped transfers plus added transfers does not equal the extended count");
   }
   if (!(hour.extended2414.shareByCountPct > hour.mapped826.shareByCountPct)) {
@@ -522,7 +705,7 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (hour.zeroAddress.address.toLowerCase() !== "0x0000000000000000000000000000000000000000") {
     problems.push("map coverage zero address is not 0x0000…0000");
   }
-  if (!(hour.zeroAddress.usd > 0) || !(hour.zeroAddress.transfers > 0)) {
+  if (!(hour.zeroAddress.usd > 0) || !(hour.zeroAddress.transfers1h > 0)) {
     problems.push("map coverage zero-address transfer is not positive");
   }
   if (hour.extended2414.usdExcludingZeroAddress >= hour.extended2414.usdIncludingZeroAddress) {
@@ -565,7 +748,7 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (!(sellerAgreement >= 90)) problems.push(`parity sellers agreement ${sellerAgreement.toFixed(1)}% is below 90%`);
   if (!(volumeAgreement >= 75)) problems.push(`parity volume agreement ${volumeAgreement.toFixed(1)}% is below 75%`);
 
-  // R492 — facilitator shares swing; our attribution is 100% unattributed.
+  // R492 / #1698 — facilitator shares swing; our tx-sender join is the second line, not 100% unattributed.
   if (!isDate(facilitators.measuredOn)) problems.push("facilitator block has no measuredOn date");
   if (!isIsoDateTime(facilitators.live.readAt)) problems.push("facilitator live split has no read timestamp");
   if (facilitators.live.windowDays !== 30) problems.push("facilitator live split is not a 30-day window");
@@ -587,17 +770,19 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (Math.abs(facilitators.reports.dec2026.coinbasePct - facilitators.reports.nov2026.coinbasePct) < 30) {
     problems.push("facilitator coinbase swing is not documented");
   }
-  if (facilitators.ourAttribution.attributedTransfers7d !== 0) {
-    problems.push("our facilitator attribution claims attributed transfers");
+  const ours = facilitators.ourAttribution;
+  if (!isDate(ours.readOn)) problems.push("our attribution block has no readOn date");
+  if (!(ours.transfers7d > 0) || !(ours.usdc > 0)) problems.push("our facilitator attribution totals are not positive");
+  if (!(ours.attributedTransfers7d > 0)) problems.push("our facilitator attribution claims no attributed transfers");
+  if (ours.attributedTransfers7d + ours.selfSettledTransfers7d + ours.unattributedTransfers7d !== ours.transfers7d) {
+    problems.push("our facilitator attribution buckets do not add up to transfers7d");
   }
-  if (facilitators.ourAttribution.unattributedPct !== 100) {
-    problems.push("our facilitator attribution is not 100% unattributed");
-  }
-  if (!(facilitators.ourAttribution.transfers7d > 0) || !(facilitators.ourAttribution.usdc > 0)) {
-    problems.push("our facilitator attribution totals are not positive");
-  }
-  if (!/not a trend/i.test(facilitators.note) || !/100% unattributed/i.test(facilitators.note)) {
-    problems.push("facilitator note does not state no-trend and 100% unattributed");
+  const usdcSum = ours.attributedUsdc + ours.selfSettledUsdc + ours.unattributedUsdc;
+  if (Math.abs(usdcSum - ours.usdc) > 0.01) problems.push("our facilitator attribution USDC buckets do not add up to usdc");
+  const shareSum = ours.attributedPct + ours.selfSettledPct + ours.unattributedPct;
+  if (Math.abs(shareSum - 100) > 0.2) problems.push(`our facilitator attribution shares add to ${shareSum}%`);
+  if (!/not a trend/i.test(facilitators.note) || !/single-source/i.test(facilitators.note)) {
+    problems.push("facilitator note does not state no-trend and single-source");
   }
 
   const deny = safety.denyListCoverage;
@@ -607,6 +792,49 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   }
   if (!(deny.lists > 0)) problems.push("safety deny-list list count is not positive");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(deny.catalogueSnapshot)) problems.push("safety deny-list snapshot has no date");
+  if (deny.cataloguePayees > 0 && Math.abs(percentOf(deny.uniqueAddresses, deny.cataloguePayees) - deny.coveragePercent) > 1e-9) {
+    problems.push("safety deny-list coverage does not divide its unique addresses by the catalogue payees");
+  }
+  if (!deny.payeeCollection) {
+    problems.push("safety deny-list coverage carries no payee-collection denominator");
+  } else {
+    const collection = deny.payeeCollection;
+    if (!(collection.payees > 0)) problems.push("safety payee-collection denominator is not positive");
+    if (!isIsoDateTime(collection.computedAt)) problems.push("safety payee collection has no computed timestamp");
+    if (collection.payees > 0) {
+      const collectionCoverage = percentOf(deny.uniqueAddresses, collection.payees);
+      if (Math.abs(collectionCoverage - collection.coveragePercent) > 1e-9) {
+        problems.push("safety payee-collection coverage does not divide the unique addresses by that collection");
+      }
+    }
+    if (!(collection.coveragePercent < deny.coveragePercent)) {
+      problems.push("safety payee-collection coverage is not below the older catalogue coverage");
+    }
+  }
+  // #1680 follow-up — the committed collection has grown since 2026-12-16; the page must state the
+  // coverage against the current denominator too, never present the historical 2,570 as today's count.
+  const current = deny.currentCollection;
+  if (!current) {
+    problems.push("safety deny-list coverage carries no current payee-collection denominator");
+  } else {
+    if (!(current.payees > 0)) problems.push("safety current payee-collection denominator is not positive");
+    if (!isIsoDateTime(current.computedAt)) problems.push("safety current payee collection has no computed timestamp");
+    if (current.payees > 0) {
+      const currentCoverage = percentOf(deny.uniqueAddresses, current.payees);
+      if (Math.abs(currentCoverage - current.coveragePercent) > 1e-9) {
+        problems.push("safety current payee-collection coverage does not divide the unique addresses by that collection");
+      }
+    }
+    if (current.evm !== undefined && current.nonEvm !== undefined && current.evm + current.nonEvm !== current.payees) {
+      problems.push("safety current payee collection EVM and non-EVM counts do not add up");
+    }
+    if (!(current.coveragePercent < deny.coveragePercent)) {
+      problems.push("safety current payee-collection coverage is not below the older catalogue coverage");
+    }
+    if (deny.payeeCollection && Date.parse(current.computedAt) <= Date.parse(deny.payeeCollection.computedAt)) {
+      problems.push("safety current payee collection is not newer than the 2026-12-16 historical collection");
+    }
+  }
 
   const probe = safety.checkedSellers;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(probe.verifiedOn)) problems.push("safety checked-seller probe has no date");

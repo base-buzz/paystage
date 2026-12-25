@@ -59,6 +59,8 @@ const queueMissing: QueueData = queueWith({
     p50Sample: null,
   },
   backlog: { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null },
+  // #1744: the queue tab's third source — the loop_lanes view — is missing too, so the tab is all-absence.
+  lanes: { state: "view_missing", rows: [], summary: null },
 });
 
 const machineMissing: MachineData = {
@@ -67,6 +69,8 @@ const machineMissing: MachineData = {
   deploy: { console: null, absent: "no deploy ledger is reachable from the Worker" },
   canary: { version: null, publishedAt: null, state: "unreachable" },
   scheduler: { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null },
+  oldestClaim: { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null },
+  telemetryManager: { state: "not_configured", snapshot: null },
 };
 
 const researchMissing: ResearchData = buildResearch({ state: "no_service_key" }, "7d", NOW);
@@ -203,20 +207,29 @@ describe("one absence, one banner — per tab", () => {
     expect(markup).not.toContain("data-figure");
   });
 
-  it("machine: four missing sources are four banners, and no panel repeats a sentence", () => {
+  it("machine: five missing sources are five banners, and the committed merge snapshot does not repeat a sentence", () => {
     const markup = render(createElement(MachineView, { data: machineMissing }));
-    expect(count(markup, /data-absence-banner=/g)).toBe(4);
-    expect(count(markup, /data-panel=/g)).toBe(0);
+    expect(count(markup, /data-absence-banner=/g)).toBe(5);
     expect(count(markup, /LOOP_API_URL/g)).toBe(1);
     expect(count(markup, /allowance is exhausted/g)).toBe(1);
+    // The merge-health snapshot is committed, so it still renders; the live oldest-claim panel waits for the loop.
+    const panels = markup.split(/<section\b/).slice(1).filter((panel) => panel.includes("data-panel="));
+    expect(panels).toHaveLength(2);
+    for (const panel of panels) {
+      expect(panel).toMatch(/data-panel="machine-(?:merge-health|sole-blockers)"/);
+      expect(panel).not.toContain("LOOP_API_URL");
+      expect(panel).not.toContain("allowance is exhausted");
+    }
   });
 
   it("queue: the loop API sentence appears once, not in three cards", () => {
     const markup = render(createElement(QueueView, { data: queueMissing }));
-    expect(count(markup, /data-absence-banner=/g)).toBe(2);
+    // Three sources now: the loop API, backlog_rows and the loop_lanes view (#1744) — one banner each.
+    expect(count(markup, /data-absence-banner=/g)).toBe(3);
     expect(count(markup, /data-panel=/g)).toBe(0);
     expect(count(markup, /LOOP_API_URL/g)).toBe(1);
     expect(count(markup, /needs a service key/g)).toBe(1);
+    expect(count(markup, /loop_lanes view is not applied/g)).toBe(1);
     expect(count(markup, /data-absence=/g)).toBe(0);
   });
 

@@ -1,0 +1,124 @@
+{
+  "schema": "paystage-payer-types/v1",
+  "fixture": true,
+  "measuredAt": "2026-12-16T05:00:00Z",
+  "chain": "eip155:8453",
+  "rpc": "fixture",
+  "source": "paystage-payer-types fixture — keyCount 0 is R451's frames payer; the keyCount 1/2 rows are labelled fixtures for the key type/expiry rendering, not on-chain measurements",
+  "payerRecords": [
+    {
+      "address": "0x555ce236c0220695b68341bc48c68d52210cc35b",
+      "role": "frames top payer",
+      "kind": "eip7702",
+      "delegate": "0x000000009b1d0af20d8c6d0a44e162d11f9b8f00",
+      "delegateName": "CaliburEntry v1.0.0",
+      "delegateVerified": true,
+      "contractName": null,
+      "contractVerified": null,
+      "keyCount": 0,
+      "keys": [],
+      "rootKey": {
+        "isAdmin": true,
+        "expiration": null,
+        "note": "the account itself (its own EOA key)"
+      },
+      "keyState": "root-key-only"
+    },
+    {
+      "address": "0x1111111111111111111111111111111111111111",
+      "role": "fixture — one registered key",
+      "kind": "eip7702",
+      "delegate": "0x000000009b1d0af20d8c6d0a44e162d11f9b8f00",
+      "delegateName": "CaliburEntry v1.0.0",
+      "delegateVerified": true,
+      "contractName": null,
+      "contractVerified": null,
+      "keyCount": 1,
+      "keys": [
+        {
+          "index": 0,
+          "keyType": "P256",
+          "keyTypeCode": 0,
+          "publicKey": "0x0400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "keyHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "isAdmin": false,
+          "expiration": "2027-01-01T00:00:00Z",
+          "hook": null
+        }
+      ],
+      "rootKey": {
+        "isAdmin": true,
+        "expiration": null,
+        "note": "the account itself (its own EOA key)"
+      },
+      "keyState": "extra-keys"
+    },
+    {
+      "address": "0x2222222222222222222222222222222222222222",
+      "role": "fixture — two registered keys",
+      "kind": "eip7702",
+      "delegate": "0x000000009b1d0af20d8c6d0a44e162d11f9b8f00",
+      "delegateName": "CaliburEntry v1.0.0",
+      "delegateVerified": true,
+      "contractName": null,
+      "contractVerified": null,
+      "keyCount": 2,
+      "keys": [
+        {
+          "index": 0,
+          "keyType": "WebAuthnP256",
+          "keyTypeCode": 1,
+          "publicKey": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "keyHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "isAdmin": false,
+          "expiration": null,
+          "hook": null
+        },
+        {
+          "index": 1,
+          "keyType": "Secp256k1",
+          "keyTypeCode": 2,
+          "publicKey": "0x000000000000000000000000cccccccccccccccccccccccccccccccccccccccc",
+          "keyHash": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "isAdmin": false,
+          "expiration": "2028-06-01T00:00:00Z",
+          "hook": null
+        }
+      ],
+      "rootKey": {
+        "isAdmin": true,
+        "expiration": null,
+        "note": "the account itself (its own EOA key)"
+      },
+      "keyState": "extra-keys"
+    },
+    {
+      "address": "0xf0c793636277356dc2c12f215e770e415957edbf",
+      "role": "fixture — EOA",
+      "kind": "eoa",
+      "delegate": null,
+      "delegateName": null,
+      "delegateVerified": null,
+      "contractName": null,
+      "contractVerified": null,
+      "keyCount": null,
+      "keys": [],
+      "rootKey": null,
+      "keyState": "not-applicable"
+    },
+    {
+      "address": "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae",
+      "role": "fixture — contract",
+      "kind": "contract",
+      "delegate": null,
+      "delegateName": null,
+      "delegateVerified": null,
+      "contractName": "LiFiDiamond (LI.FI bridge aggregator)",
+      "contractVerified": true,
+      "keyCount": null,
+      "keys": [],
+      "rootKey": null,
+      "keyState": "not-applicable"
+    }
+  ]
+}

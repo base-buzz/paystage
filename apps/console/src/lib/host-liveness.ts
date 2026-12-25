@@ -17,6 +17,76 @@
 import generated from "@/lib/host-liveness.generated.json";
 
 export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "dead" | "unknown";
+export type HandlerState = "handler-broken" | "challenge-only";
+export type HandlerKind = "strict" | "host-wide";
+
+/** Which side of the sample set answered a host: its own manifest, the nine conventional paths, or neither. */
+export type SampleSource = "manifest" | "nine";
+/** R679's four classes over the 928 hosts whose manifests advertise a sample path. */
+export type SampleClass = "manifest-only" | "both" | "nine-only" | "neither";
+
+/** One manifest-advertised (or conventionally named) path and what it answered. */
+export interface SampleProbeEntry {
+  path: string;
+  status: number | null;
+  source: string;
+}
+
+/** The free/sample record on a liveness row: the best answer, where it came from, and the class. */
+export interface HostSampleRecord {
+  sampleClass: SampleClass;
+  sampleSource: SampleSource | null;
+  samplePath: string | null;
+  sampleStatus: number | null;
+  manifestPath: string | null;
+  manifestStatus: number | null;
+  ninePath: string | null;
+  nineStatus: number | null;
+  probedPaths: SampleProbeEntry[];
+}
+
+/** The 12-20 manifest sample (#1767/R679): the split over 928 hosts, re-derived from the committed rows. */
+export interface ManifestSampleSummary {
+  at: string | null;
+  readAt: string | null;
+  population: number;
+  hosts: number;
+  pathsProbed: number;
+  hostsWithAnyAnswer: number;
+  hostsWith200: number;
+  hostsWith402: number;
+  hostsWith5xxOr410: number;
+  counts: Record<SampleClass, number>;
+}
+
+export interface HandlerProbeEntry {
+  host: string;
+  handlerKind: HandlerKind | null;
+  samplePath: string | null;
+  sampleStatus: number | null;
+  paidStatus: number | null;
+  rootStatus: number | null;
+  controlStatus: number | null;
+}
+
+/** The recorded census handler probe (#1720, R657): nine paths on 4,671 402 hosts, re-probed at 23. */
+export interface HandlerProbeSummary {
+  id: string | null;
+  at: string | null;
+  measuredNzdt: string | null;
+  reprobeAt: string | null;
+  paths: string[];
+  censusHosts: number;
+  requestCount: number;
+  hostsWithAnySampleResponse: number;
+  hostsWithA200Sample: number;
+  hostsWithA402Sample: number;
+  hostsWith5xxOr410: number;
+  reprobeHosts: number;
+  counts: { strict: number; hostWide: number; notLive: number; recovered: number };
+  strict: HandlerProbeEntry[];
+  hostWide: HandlerProbeEntry[];
+}
 
 export interface HostLivenessRow {
   host: string;
@@ -32,6 +102,14 @@ export interface HostLivenessRow {
   probedUrl: string;
   probedUrls: string[];
   reason: string;
+  /** Live-row sub-state: live means the 402 challenge answered, not the handler. Null on non-live rows. */
+  handlerState: HandlerState | null;
+  /** Strict when a control path answered 404; host-wide when root or control also answered 5xx. */
+  handlerKind: HandlerKind | null;
+  /** The free/sample path that answered 5xx/410, when handler-broken. */
+  handlerSamplePath: string | null;
+  /** The status that free/sample path answered, when handler-broken. */
+  handlerSampleStatus: number | null;
   /** The host's single valid payee, or null when it has none or more than one. */
   payee: string | null;
   /** Distinct valid non-zero payees across the host's sampled routes. */
@@ -44,6 +122,8 @@ export interface HostLivenessRow {
   zeroPayToRoutes: number;
   /** Route URLs whose 402 was labelled `payTo: zero`. */
   payToLabels: { url: string; label: string }[];
+  /** The free/sample answer from the 12-20 manifest + nine probe, or null when the host is outside it. */
+  sample?: HostSampleRecord | null;
 }
 
 export interface HostLivenessSummary {
@@ -60,6 +140,14 @@ export interface HostLivenessSummary {
   multiPayeeHosts: number;
   payeeSamples: number;
   zeroPayToRoutes: number;
+  handlerBrokenHosts: number;
+  handlerBrokenStrictHosts: number;
+  handlerBrokenHostWideHosts: number;
+  challengeOnlyHosts: number;
+  /** Rows with a manifest or nine sample answer. */
+  sampleRows: number;
+  /** Rows where only the manifest answered (none of the nine did). */
+  manifestOnlyRows: number;
 }
 
 export interface HostLivenessRecord {
@@ -72,6 +160,8 @@ export interface HostLivenessRecord {
   definition: string;
   probedUrlSentence: string;
   payeeRule: string;
+  handlerProbe: HandlerProbeSummary | null;
+  manifestSample: ManifestSampleSummary | null;
   sources: Record<string, unknown> | null;
   summary: HostLivenessSummary;
   rows: HostLivenessRow[];
@@ -90,11 +180,50 @@ export const HOST_STATE_LABELS: Record<HostState, string> = {
 };
 
 export const HOST_STATE_DEFINITIONS: Record<HostState, string> = {
-  live: "Root 404, the discovery file answered 200, and at least one listed resource answered 402. The row carries the count of its 402 resources.",
+  live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
   "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of those resources were in the dated probe sample. Not counted live and not counted dead.",
   dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
   unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
+};
+
+export const HANDLER_STATE_ORDER: HandlerState[] = ["handler-broken", "challenge-only"];
+
+export const HANDLER_STATE_LABELS: Record<HandlerState, string> = {
+  "handler-broken": "Handler-broken",
+  "challenge-only": "Challenge-only",
+};
+
+export const HANDLER_STATE_DEFINITIONS: Record<HandlerState, string> = {
+  "handler-broken":
+    "The 402 challenge answered (the host is still live and payable), but a free/sample path answered 5xx or 410. " +
+    "Strict when a random control path answered 404 — the sample path is specifically broken; host-wide when root or control also answered 5xx.",
+  "challenge-only":
+    "The live label rests on the 402 challenge answering, not on the handler: no free/sample path answered 5xx/410 " +
+    "(a healthy 200 sample stays challenge-only — the 402 is what makes the host live).",
+};
+
+export const SAMPLE_CLASS_ORDER: SampleClass[] = ["manifest-only", "both", "nine-only", "neither"];
+
+export const SAMPLE_CLASS_LABELS: Record<SampleClass, string> = {
+  "manifest-only": "Manifest only",
+  both: "Manifest and nine",
+  "nine-only": "Nine only",
+  neither: "Neither",
+};
+
+export const SAMPLE_CLASS_DEFINITIONS: Record<SampleClass, string> = {
+  "manifest-only":
+    "The host's own manifest advertises a free/sample path that answered, and none of the nine conventional paths did. " +
+    "A nine-path probe cannot see this host's free surface at all.",
+  both: "A manifest-advertised path and one of the nine conventional paths both answered.",
+  "nine-only": "One of the nine conventional paths answered; no manifest-advertised path did.",
+  neither: "Neither a manifest-advertised path nor one of the nine answered (400/404 and a transport failure are not answers).",
+};
+
+export const SAMPLE_SOURCE_LABELS: Record<SampleSource, string> = {
+  manifest: "from the manifest",
+  nine: "from the nine",
 };
 
 /** The exact URLs the page says were probed, with the template and the concrete discovery URL. */
@@ -109,6 +238,27 @@ export function formatLivenessCount(value: number): string {
 
 export function stateLabel(state: HostState): string {
   return HOST_STATE_LABELS[state] ?? state;
+}
+
+export function handlerLabel(state: HandlerState): string {
+  return HANDLER_STATE_LABELS[state] ?? state;
+}
+
+/** The census handler probe sentence (#1720/R657): nine paths, 4,671 hosts, 23 → 5 strict + 6 host-wide. */
+export function handlerProbeSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const probe = record.handlerProbe;
+  if (!probe) return "";
+  const n = formatLivenessCount;
+  const paths = probe.paths.join(", ");
+  return (
+    `Census handler probe (${probe.id ?? "R657"}, ${probe.at ?? "undated"}): nine free/sample paths (${paths}) were ` +
+    `probed on ${n(probe.censusHosts)} 402 hosts (${n(probe.requestCount)} requests). ` +
+    `${n(probe.hostsWith5xxOr410)} hosts answered 5xx/410 on a sample path; at re-probe, ` +
+    `${n(probe.counts.strict)} were strict challenge-live · handler-broken (paid route 402, sample 5xx/410, control 404) and ` +
+    `${n(probe.counts.hostWide)} were whole-host broken (root or control also 5xx); ` +
+    `${n(probe.counts.notLive)} no longer answered 402 on the paid route and ${n(probe.counts.recovered)} recovered. ` +
+    `Live means the 402 challenge answered, not the handler.`
+  );
 }
 
 export function rowsInState(state: HostState, record: HostLivenessRecord = HOST_LIVENESS): HostLivenessRow[] {
@@ -146,4 +296,47 @@ export function liveResourceSentence(record: HostLivenessRecord = HOST_LIVENESS)
 
 export function probeDateLine(record: HostLivenessRecord = HOST_LIVENESS): string {
   return `Probe date ${record.probeDate ?? "undated"}${record.at ? ` (${record.at})` : ""}`;
+}
+
+/**
+ * The sample column's sentence for one row. A host with an answer shows the path, its status and which
+ * side named it; a host with none says so, and never claims "no free sample" for a host that has one.
+ */
+export function sampleText(row: HostLivenessRow): string {
+  const sample = row.sample;
+  if (!sample || sample.sampleSource === null || sample.samplePath === null) {
+    return row.sample ? "no sample path answered" : "not in the 12-20 sample";
+  }
+  const status = sample.sampleStatus === null ? "no answer" : String(sample.sampleStatus);
+  return `${sample.samplePath} · ${status} · ${SAMPLE_SOURCE_LABELS[sample.sampleSource]}`;
+}
+
+/** The sample set: the manifest's advertised paths plus the nine conventional ones (#1767). */
+export function sampleSetSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const sample = record.manifestSample;
+  const nine = record.handlerProbe?.paths ?? [];
+  const nineSentence = nine.length > 0 ? `the nine conventional paths (${nine.join(", ")})` : "the nine conventional paths";
+  if (!sample) return `The sample set is ${nineSentence}.`;
+  return (
+    `The sample set is the manifest's advertised free/sample paths plus ${nineSentence}: a host's own ` +
+    `/.well-known/x402, llms.txt or openapi.json names the paths it serves (a path segment try, sample, demo, sandbox, free, ` +
+    `playground or trial; at most four probed per host), and the nine are probed as the fallback. ` +
+    `On ${sample.readAt ?? "the sample date"}, ${formatLivenessCount(sample.hosts)} hosts advertised a sample path and ` +
+    `${formatLivenessCount(sample.pathsProbed)} paths were probed; a 400 or 404 is not an answer.`
+  );
+}
+
+/** The summary sentence over the 928-host sample, with the manifest-only count beside the nine-only one. */
+export function manifestSampleSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const sample = record.manifestSample;
+  if (!sample) return "";
+  const n = formatLivenessCount;
+  return (
+    `Of the ${n(sample.hosts)} hosts whose manifests advertise a sample path, ` +
+    `${n(sample.counts["manifest-only"])} answer only on a manifest path and none of the nine, ` +
+    `${n(sample.counts.both)} on both, ${n(sample.counts["nine-only"])} only on the nine, and ` +
+    `${n(sample.counts.neither)} on neither. On the manifest paths, ${n(sample.hostsWith200)} hosts answered 200, ` +
+    `${n(sample.hostsWith402)} answered 402 (a paid route advertised among free ones) and ` +
+    `${n(sample.hostsWith5xxOr410)} answered 5xx/410. A nine-path probe is a lower bound on the paths, not on the hosts.`
+  );
 }

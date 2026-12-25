@@ -10,6 +10,8 @@
  *   - a partial sweep is refused unless `populated.sampled` and a written reason are both present.
  *   - #943: the per-row `payeeCount`, the raw-string count and the case-only duplicate count all
  *     re-derive from the rows, so a published payee total cannot stop being derived.
+ *   - #1749 / R694: a 402 row with `accepts: []` and a top-level `payTo` is a payee. The old
+ *     accepts-only helper misses it; the union summary counts it and reports it in `payToOnly`.
  *
  * Offline: no socket, fixtures and the committed artefact only.
  */
@@ -18,14 +20,21 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  PAYEE_CHAINS,
   ZERO_ADDRESS,
   assertPayeeArtefact,
+  chainOfPayee,
+  decodeBase58,
   derivePayeeSummary,
+  isUnsupportedPayeeChain,
   noAddressCauseOf,
+  nonPayeeCauseOf,
   normalisePayee,
   payeeCountOf,
   payeesOfAccepts,
+  rowPayees,
 } from "./lib/payee-sweep.mjs";
+import { chainOfPayee as sharedChainOfPayee } from "./lib/payee-chains.mjs";
 
 const baseRow = (overrides) => ({
   host: "a.example",
@@ -55,6 +64,73 @@ test("a payee is an address: normalised, never a boolean, never the zero address
   assert.equal(normalisePayee("0x0000000000000000000000000000000000000000"), null);
   assert.match("0x0000000000000000000000000000000000000000", ZERO_ADDRESS);
   assert.equal(normalisePayee("0x0000000000000000000000000000000000000001"), "0x0000000000000000000000000000000000000001");
+});
+
+test("the zero address is zero on both chains: EVM 0x000…0000 and Solana 111…111", () => {
+  const solanaZero = "11111111111111111111111111111111";
+  assert.match(solanaZero, ZERO_ADDRESS, "the Solana all-ones address is the zero address");
+  assert.match("0x0000000000000000000000000000000000000000", ZERO_ADDRESS);
+  assert.equal(normalisePayee(solanaZero), null, "the Solana zero address is never a payee");
+  assert.equal(normalisePayee(`  ${solanaZero}  `), null, "trimmed before the test");
+  assert.equal(normalisePayee("11111111111111111111111111111112"), "11111111111111111111111111111112", "one character different is a real address");
+  assert.deepEqual(payeesOfAccepts([{ payTo: solanaZero }, { payTo: "11111111111111111111111111111112" }]), [
+    "11111111111111111111111111111112",
+  ]);
+});
+
+test("a known Solana program or mint ID is a program_or_mint, not a seller", () => {
+  const tokenProgram = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+  const usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  for (const id of [tokenProgram, usdcMint, "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"]) {
+    assert.equal(normalisePayee(id), null, `${id} is not a payee`);
+    assert.equal(nonPayeeCauseOf(id), "program_or_mint", `${id} is named as a program/mint`);
+    assert.equal(nonPayeeCauseOf(id.toLowerCase()), "program_or_mint", "the lower-case form classifies the same");
+  }
+  // The all-ones address is both the system program and the zero address; one string, one cause.
+  assert.equal(nonPayeeCauseOf("11111111111111111111111111111111"), "zero_address");
+  // A real Solana wallet is untouched.
+  assert.equal(nonPayeeCauseOf("11111111111111111111111111111112"), null);
+  assert.equal(nonPayeeCauseOf("0xabc0000000000000000000000000000000000001"), null);
+
+  const rows = [
+    row({ host: "program.example", payees: [], payToAll: [tokenProgram], noAddressCause: "program_or_mint", challengeClass: "readable" }),
+    row({ host: "mint.example", payees: [], payToAll: [usdcMint], noAddressCause: "program_or_mint", challengeClass: "readable" }),
+    row({ host: "wallet.example", payees: ["11111111111111111111111111111112"] }),
+  ];
+  const summary = derivePayeeSummary(rows);
+  assert.equal(summary.hostsSwept, 3);
+  assert.equal(summary.hostsWithPayTo, 1);
+  assert.equal(summary.noAddress, 2);
+  assert.equal(summary.distinctPayees, 1, "a program and a mint must not become sellers");
+  assert.equal(summary.noAddressCause.program_or_mint, 2);
+  assert.equal(summary.programOrMintStrings, 2);
+  assert.equal(summary.rawCloses, true);
+
+  // The cause is derived from the row, not only read from its stored column.
+  assert.equal(noAddressCauseOf({ payToAll: [tokenProgram], challengeClass: "readable" }), "program_or_mint");
+  assert.equal(noAddressCauseOf({ payToAll: ["0x0000000000000000000000000000000000000000"], challengeClass: "readable" }), "zero_address");
+});
+
+test("a fixture row whose only payee is 111…111 is a no-address zero_address row with zero payees", () => {
+  const fixture = row({
+    host: "solana-zero.example",
+    status: 402,
+    challengeClass: "readable",
+    payees: [],
+    payToAll: ["11111111111111111111111111111111"],
+    noAddressCause: null,
+    accepts: [{ payTo: "11111111111111111111111111111111" }],
+  });
+  assert.equal(fixture.payeeCount, 0);
+  assert.equal(noAddressCauseOf(fixture), "zero_address");
+  const summary = derivePayeeSummary([fixture]);
+  assert.equal(summary.distinctPayees, 0);
+  assert.equal(summary.hostsWithPayTo, 0);
+  assert.equal(summary.noAddress, 1);
+  assert.equal(summary.noAddressCause.zero_address, 1);
+  assert.equal(summary.zeroAddressStrings, 1);
+  assert.equal(summary.programOrMintStrings, 0);
+  assert.equal(summary.closes, true);
 });
 
 test("two hosts on one address are one payee; one host on two addresses is two", () => {
@@ -93,6 +169,91 @@ test("a host with no readable payTo is in the no-address line and never in the p
   assert.deepEqual(payeesOfAccepts([{ payTo: "0x0000000000000000000000000000000000000000" }]), []);
   assert.equal(normalisePayee("0x0000000000000000000000000000000000000000"), null);
   assert.equal(noAddressCauseOf({ challengeClass: "unreachable" }), "no_answer");
+});
+
+test("#1749 a 402 row with accepts: [] and a top-level payTo is a payee; the accepts-only helper misses it", () => {
+  /**
+   * The exact row shape R694 found in the 12-19 sweep: a 402 answer whose `accepts` is empty but
+   * whose challenge still publishes the payee at the top level. The old helper reads `accepts` only
+   * and returns nothing; the union must include it in the payee set and in `distinctPayees`.
+   */
+  const payee = "0x1111111111111111111111111111111111111111";
+  const fixture = row({
+    host: "payto-only.example",
+    status: 402,
+    challengeClass: "parse_failure",
+    accepts: [],
+    payTo: payee,
+    payees: [],
+    payToAll: [payee],
+  });
+
+  assert.deepEqual(payeesOfAccepts(fixture.accepts), [], "the old accepts-only helper must miss the top-level payee");
+  assert.deepEqual(rowPayees(fixture), [payee], "the union helper must include the top-level payTo");
+  assert.equal(payeeCountOf(fixture), 1, "the row's payeeCount must include a top-level payTo");
+
+  const summary = derivePayeeSummary([fixture]);
+  assert.equal(summary.hostsSwept, 1);
+  assert.equal(summary.hostsWithPayTo, 1, "a top-level-payTo host is a payee host, not a no-address host");
+  assert.equal(summary.distinctPayees, 1, "the top-level payTo is included in distinctPayees");
+  assert.equal(summary.noAddress, 0);
+  assert.equal(summary.payToOnly, 1, "the union addition is reported beside distinctPayees");
+  assert.equal(summary.payToOnlyEvm, 1);
+  assert.equal(summary.payToOnlyNonEvm, 0);
+  assert.deepEqual(summary.payees.map((entry) => entry.address), [payee]);
+  assert.equal(summary.distinctPayeeStrings, 1);
+  assert.equal(summary.caseOnlyDuplicates, 0);
+  assert.equal(summary.zeroAddressStrings, 0);
+  assert.equal(summary.rawCloses, true);
+});
+
+test("#1749 payToOnly counts only the union addition, and a payee in accepts anywhere is not double-counted", () => {
+  const shared = "0x2222222222222222222222222222222222222222";
+  const only = "0x3333333333333333333333333333333333333333";
+  const rows = [
+    /** The same address is in accepts here, so its top-level appearance elsewhere adds nothing. */
+    row({ host: "shared.example", accepts: [{ payTo: shared, amount: "1", amountField: "amount" }], payTo: shared }),
+    row({ host: "only.example", status: 402, accepts: [], payTo: only }),
+  ];
+  const summary = derivePayeeSummary(rows);
+  assert.equal(summary.distinctPayees, 2);
+  assert.equal(summary.evmPayees, 2);
+  assert.equal(summary.payToOnly, 1, "only the address absent from every accepts[] is a union addition");
+  assert.equal(summary.payToOnlyEvm, 1);
+  assert.equal(summary.payToOnlyNonEvm, 0);
+  assert.deepEqual(rowPayees(rows[0]), [shared]);
+});
+
+test("#1749 payToOnly re-derives from a probe row's stored acceptsPayees", () => {
+  const accepted = "0x4444444444444444444444444444444444444444";
+  const top = "0x5555555555555555555555555555555555555555";
+  const fixture = row({
+    host: "probe-row.example",
+    status: 402,
+    accepts: [],
+    payees: [accepted, top],
+    acceptsPayees: [accepted],
+    payTo: top,
+  });
+  const summary = derivePayeeSummary([fixture]);
+  assert.equal(summary.distinctPayees, 2, "both the accepted and the top-level payee count");
+  assert.equal(summary.payToOnly, 1, "only the payee absent from accepts[] is a union addition");
+  assert.equal(summary.payToOnlyEvm, 1);
+  assert.equal(summary.rawCloses, true);
+});
+
+test("#1749 non-EVM payees keep their published case while EVM-40 case is normalised", () => {
+  const solana = "razjTyzT6gBVH86iduU8HuEiZ2YUorNQj8";
+  assert.equal(normalisePayee(solana), solana);
+  assert.equal(normalisePayee(solana.toLowerCase()), solana.toLowerCase(), "non-EVM case is identity, not presentation");
+  assert.equal(normalisePayee("0xAbC0000000000000000000000000000000000001"), "0xabc0000000000000000000000000000000000001");
+  const summary = derivePayeeSummary([
+    row({ host: "solana.example", status: 402, accepts: [], payTo: solana }),
+  ]);
+  assert.equal(summary.distinctPayees, 1);
+  assert.equal(summary.evmPayees, 0);
+  assert.equal(summary.nonEvmPayees, 1);
+  assert.equal(summary.payToOnlyNonEvm, 1);
 });
 
 test("an artefact that merges a no-address host into the payee count is refused", () => {
@@ -192,7 +353,60 @@ test("the committed sweep's published payee count is derived from its own rows",
   retyped.summary.distinctPayees += 1;
   assert.throws(() => assertPayeeArtefact(retyped), /published payees/);
 
+  const retypedPayToOnly = structuredClone(committed);
+  retypedPayToOnly.summary.payToOnly += 1;
+  assert.throws(() => assertPayeeArtefact(retypedPayToOnly), /payToOnly published/);
+
   const retypedRow = structuredClone(committed);
   retypedRow.rows[0].payeeCount += 1;
   assert.throws(() => assertPayeeArtefact(retypedRow), /payeeCount/);
+});
+
+/**
+ * #1739: the sweep and `GET /wallets/:address` share one shape classifier. Every sample below is a
+ * real census payee from the 12-19 sweep (raw, case-preserved), so the sweep labels the same chains
+ * the route answers `unsupported_chain` for. BSV is base58 too, and must not be read as Solana.
+ */
+test("the sweep's chain classifier is the shared /wallets classifier (#1739)", () => {
+  assert.equal(chainOfPayee, sharedChainOfPayee);
+
+  const cases = [
+    ["0x209693Bc6afc0C5328bA36FaF03C514EF312287C", "evm"],
+    ["13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6", "solana"],
+    ["GAROVY3KM7MSM44NXTWXQPHBGJAVX3JXT3Q3M43NGMJNSS2DPAYWMOIV", "stellar"],
+    ["C7IIHG7SPLPZ5H7ZT6HW3UV2OQMQQE6Y2HBNGZXSLRJULE42BEE2OY2XIE", "algorand"],
+    ["rDxNZCDfLxUzeMWGGwsY3sjQT8eoZCf8UJ", "xrp"],
+    ["raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b", "xrp"],
+    ["0.0.10911827", "hedera"],
+    ["nodetrail.near", "near"],
+    ["addr1qx20n6qqgczkdyvv0w7j7fq7dm5qjqwjast458j8z3jdlwwz6l8rwv5q9fjyu8hzu2xvfdmgw4se9g6w654t3rzuwdwss852z6", "cardano"],
+    ["3h5FxEBUs4x14GbB7MJDyQ1An12Lr7d74EkqAGsnUmpkh2vcaG", "concordium"],
+    ["03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80", "lightning"],
+    ["c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae", "icp"],
+    ["SP23XKWSEQ9D4CVPT0H39N2TYVEE5AJECPKW6CZ3C", "stacks"],
+    ["erd1wz6yvu3yqe7fsvw6mryuq5zx8k52ql2yk4j3v75e36dyylkm4r8qpzhx2y", "multiversx"],
+    ["nano_31pdfnays5z7gu1tfpjpqdyfzm1ncm8h4q73g5q5w9i1u6x1kx3d3znf5rdy", "nano"],
+    ["1N9HGAJiSs22uFLkcvbwVhARec6r8DZSt2", "bsv"],
+    ["u12aqzh5mc270u33zhz6xjah4cl4zmc6g2rfzxxv8ywaxzxt50j975v38x3dsakw7e7wfkg657s2p8rv6ne4p6njlw68tlwws2aunumuc5", "zcash"],
+    ["k:bad65546c7a8217b3506f7e2a1fc60e557b4a1e1a1c3c13b2fcd2e4519d9ef70", "kadena"],
+    ["urn:x402:agentic-commerce:see-quote", "aws"],
+    ["0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d", "other"],
+    ["not-an-address", "other"],
+    ["", "other"],
+  ];
+  for (const [address, chain] of cases) {
+    assert.equal(chainOfPayee(address), chain, `${address} should label ${chain}`);
+    assert.ok(PAYEE_CHAINS.includes(chain), `${chain} is in the published vocabulary`);
+  }
+
+  assert.equal(decodeBase58("1N9HGAJiSs22uFLkcvbwVhARec6r8DZSt2")?.length, 25);
+  assert.equal(decodeBase58("13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6")?.length, 32);
+  assert.equal(decodeBase58("not base58"), null);
+
+  for (const chain of ["xrp", "algorand", "hedera", "near", "cardano", "concordium", "lightning", "icp", "stacks", "multiversx", "nano", "bsv", "zcash", "kadena", "aws"]) {
+    assert.equal(isUnsupportedPayeeChain(chain), true, `${chain} is unsupported by the collectors`);
+  }
+  for (const chain of ["evm", "solana", "stellar", "other"]) {
+    assert.equal(isUnsupportedPayeeChain(chain), false, `${chain} is not an unsupported-chain document`);
+  }
 });

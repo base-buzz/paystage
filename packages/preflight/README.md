@@ -151,9 +151,9 @@ entry in [KNOWN_DRAINERS.md](./KNOWN_DRAINERS.md).
 
 ## Links
 
-- Website: <https://paystage.xyz>
-- X: <https://x.com/paystage_xyz>
-- Source: <https://github.com/base-buzz/paystage>
+- Website: <https://paystage.xyz?channel=npm>
+- X: [@paystage_xyz](https://x.com/paystage_xyz) — bio "paystage | agent payments"; last post 2026-11-18: mcp.so listing `https://mcp.so/servers/paystage-6d8a8f`; ownership asserted by Dave, not API-verified; no posts since.
+- Source: <https://github.com/base-buzz/paystage?channel=github>
 - License: MIT
 
 ## Sanctions screening

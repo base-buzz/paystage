@@ -8,9 +8,12 @@
  *
  * The rules this module enforces, because getting them wrong is how a host count comes back:
  *
- *   - a **payee is an address**, normalised to lower case, and only a non-empty, non-zero address
- *     counts. The zero address is where a seller writes "I take payments nowhere", so it is a
- *     `no address` host, never a seller (R146).
+ *   - a **payee is an address**, normalised to lower case for EVM-40 and kept as published for
+ *     non-EVM, and only a non-empty, non-zero address counts. The zero address is where a seller
+ *     writes "I take payments nowhere", so it is a `no address` host, never a seller (R146).
+ *   - the payee set is the **union of `accepts[].payTo` and the top-level `payTo`** (#1749 / R694):
+ *     a row with `accepts: []` can still publish its payee at the top level, so counting `accepts`
+ *     alone undercounts the market.
  *   - a host with **no readable `payTo`** is counted in the `no address` line with its cause, and
  *     is never added to the payee count. `hostsWithPayTo + noAddress === hostsSwept` must close.
  *   - the **sample size is a field**, not a sentence: `hostsSwept` and the full population travel
@@ -20,27 +23,100 @@
  * committed artefact through these functions.
  */
 
-/** A zero EVM address in any case — the "no payee" a seller can still publish. */
-export const ZERO_ADDRESS = /^0x0{40}$/;
+/**
+ * #1739: the sweep and `GET /wallets/:address` label payees through one shared classifier
+ * (`scripts/lib/payee-chains.mjs`), so the chain vocabulary cannot drift between them.
+ */
+export {
+  PAYEE_CHAINS,
+  chainOfPayee,
+  decodeBase58,
+  isUnsupportedPayeeChain,
+} from "./payee-chains.mjs";
+
+/**
+ * A "no payee" a seller can still publish, on either chain:
+ *   - the EVM zero address, `0x000…0000`;
+ *   - the Solana all-ones address, `111…111` (32 ones) — the system program, and what a
+ *     Solana challenge names when it has no payee.
+ * The strings are lower-cased before the test, so this is the lower-case form only.
+ */
+export const ZERO_ADDRESS = /^(0x0{40}|1{32})$/;
+
+/** An EVM-40 address in any casing: the only payee form whose case is presentation, not identity. */
+export const EVM_ADDRESS = /^0x[0-9a-f]{40}$/i;
+
+/**
+ * Well-known Solana program and mint addresses. They are never payees: a challenge that
+ * publishes one names a program or a token, not a wallet that can receive a transfer, so
+ * counting it would invent a seller. Keys are the lower-case base58 form, because
+ * `normalisePayee` lower-cases before it looks.
+ *
+ * The list is deliberately small and named: the system program is here for completeness
+ * even though `ZERO_ADDRESS` catches it first.
+ */
+export const SOLANA_PROGRAM_OR_MINT_IDS = Object.freeze({
+  systemProgram: "11111111111111111111111111111111",
+  computeBudget: "ComputeBudget111111111111111111111111111111",
+  tokenProgram: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  token2022: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  associatedTokenAccount: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+  bpfLoaderUpgradeable: "BPFLoaderUpgradeab1e11111111111111111111111",
+  rentSysvar: "SysvarRent111111111111111111111111111111111",
+  voteProgram: "Vote111111111111111111111111111111111111111",
+  stakeProgram: "Stake11111111111111111111111111111111111111",
+  metaplexMetadata: "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",
+  wrappedSolMint: "So11111111111111111111111111111111111111112",
+  usdcMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  usdtMint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+});
+
+/** The lower-case set the classifier tests against; the named record above is the readable form. */
+const PROGRAM_OR_MINT = new Set(Object.values(SOLANA_PROGRAM_OR_MINT_IDS).map((value) => value.toLowerCase()));
+
+/**
+ * Why a published string is not a payee, or null when it is one. The zero address is
+ * checked first: `111…111` is both the Solana all-ones address and a program ID, and it is
+ * reported as `zero_address` so one string has one cause.
+ */
+export function nonPayeeCauseOf(value) {
+  if (typeof value !== "string") return null;
+  const address = value.trim().toLowerCase();
+  if (address === "") return null;
+  if (ZERO_ADDRESS.test(address)) return NO_ADDRESS_CAUSES.ZERO_ADDRESS;
+  if (PROGRAM_OR_MINT.has(address)) return NO_ADDRESS_CAUSES.PROGRAM_OR_MINT;
+  return null;
+}
 
 /**
  * The one statement of how the published payee count is measured. It travels into the artefact so a
  * reader never has to guess whether a checksum address and its lower-case form were two sellers.
  *
- * Method: a payee is the `payTo` string the challenge published. Each string is trimmed and lower-cased
- * (EVM checksum casing is presentation, not identity), so 1 checksum address and 1 lower-case address
- * are 1 payee. The raw strings are counted as published and stored beside the distinct-address count;
- * their difference is EVM case-only duplicates plus the zero address, which is not a payee.
+ * Method (#1749 / R694): a payee is a `payTo` string the challenge published, either in an
+ * `accepts[]` entry or at the top level of the challenge. The two are a union, not alternatives:
+ * rows that answer 402 with `accepts: []` still carry a top-level `payTo`, and counting only
+ * `accepts` undercounts. Each string is trimmed; EVM-40 casing is normalised to lower case (checksum
+ * casing is presentation, not identity), while non-EVM addresses keep their published case. The raw
+ * strings are counted as published and stored beside the distinct-address count; their difference is
+ * EVM case-only duplicates plus the zero address and known Solana program/mint IDs, which are not payees.
  */
 export const PAYEE_COUNT_METHOD =
-  "Distinct payees are case-normalised: every payTo string in the sweep's own rows is trimmed and lower-cased, " +
-  "so an EVM address published once in checksum casing and once in lower case is one payee, not two. " +
-  "Raw payee strings are counted as published and reported beside the distinct-address count; the difference " +
-  "is EVM case-only duplicates plus the zero address, which is no payee.";
+  "Distinct payees are case-normalised and are the union of accepts[].payTo and the top-level payTo: every payTo " +
+  "string in the sweep's own rows is trimmed, EVM-40 addresses are lower-cased so a checksum address and its " +
+  "lower-case form are one payee, and non-EVM addresses keep their published case. The union addition is reported " +
+  "as payToOnly. Raw payee strings are counted as published and reported beside the distinct-address count; the " +
+  "difference is case-only duplicates plus the non-payees: the zero address (EVM 0x000…0000 or Solana 111…111) and the " +
+  "known Solana program/mint IDs, neither of which is a wallet that can receive a payment.";
 
 /** The causes a host can land in `no address`. Named, because they need different fixes. */
 export const NO_ADDRESS_CAUSES = Object.freeze({
   ZERO_ADDRESS: "zero_address",
+  /**
+   * #1727: the challenge published a known Solana program or mint ID. It is an address but
+   * not a payee, so the host lands in the no-address line with this cause rather than
+   * becoming a seller.
+   */
+  PROGRAM_OR_MINT: "program_or_mint",
   MISSING_PAYEE: "missing_payee",
   PARSE_FAILURE: "parse_failure",
   STALE_PATH: "stale_path",
@@ -55,14 +131,28 @@ export const NO_ADDRESS_CAUSES = Object.freeze({
 
 /**
  * Normalise one advertised payee. Returns null for anything that is not an address we can count:
- * empty, a non-string, or the zero address. Never a placeholder, never "unknown".
+ * empty, a non-string, the zero address (EVM or Solana) or a known Solana program/mint ID.
+ * Never a placeholder, never "unknown".
  */
 export function normalisePayee(value) {
   if (typeof value !== "string") return null;
-  const address = value.trim().toLowerCase();
-  if (address === "") return null;
-  if (ZERO_ADDRESS.test(address)) return null;
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  /** EVM-40 casing is presentation; a non-EVM address (Solana, Stellar, …) is case-preserved. */
+  const address = EVM_ADDRESS.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+  if (nonPayeeCauseOf(address) !== null) return null;
   return address;
+}
+
+/** The address form used for the raw-string audit: zero included, EVM-40 lower-cased, else as published. */
+function normaliseRawPayee(value) {
+  const trimmed = value.trim();
+  return EVM_ADDRESS.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+}
+
+/** Is this payee an EVM-40 address? The split the sweep summary publishes beside the union. */
+export function isEvmPayee(address) {
+  return EVM_ADDRESS.test(String(address ?? ""));
 }
 
 /** Every distinct non-zero payee in one challenge's `accepts[]`, sorted so the artefact is stable. */
@@ -76,15 +166,31 @@ export function payeesOfAccepts(accepts) {
 }
 
 /**
- * The distinct payees one swept row advertises. The artefact stores them in `payees`; a fixture may
- * pass `accepts` instead. This is the row-level half of the published count: the column is derived
- * from the row, never typed beside it.
+ * The addresses a row publishes in its `accepts[]` (or, for a pre-#1749 probe artefact row, in its
+ * stored `payees`, which were derived from `accepts[]`). The accepts-only helper
+ * `payeesOfAccepts` deliberately still misses a top-level `payTo`; this keeps the accepts-only
+ * reading available for the `payToOnly` comparison.
+ */
+export function acceptsPayeesOfRow(row) {
+  const found = new Set(payeesOfAccepts(row?.accepts ?? []));
+  const stored = Array.isArray(row?.acceptsPayees) ? row.acceptsPayees : Array.isArray(row?.payees) ? row.payees : [];
+  for (const value of stored) {
+    const payee = normalisePayee(value);
+    if (payee !== null) found.add(payee);
+  }
+  return [...found];
+}
+
+/**
+ * The distinct payees one swept row advertises: `accepts[].payTo` ∪ the top-level `payTo` (#1749).
+ * The artefact stores them in `payees`; a fixture may pass `accepts` instead. This is the row-level
+ * half of the published count: the column is derived from the row, never typed beside it.
  */
 export function rowPayees(row) {
-  if (Array.isArray(row?.payees)) {
-    return [...new Set(row.payees.map(normalisePayee).filter((value) => value !== null))];
-  }
-  return payeesOfAccepts(row?.accepts ?? []);
+  const found = new Set(acceptsPayeesOfRow(row));
+  const topLevel = normalisePayee(row?.payTo);
+  if (topLevel !== null) found.add(topLevel);
+  return [...found];
 }
 
 /** The distinct-payee count for one row — the "distinct payees" column of the sweep output. */
@@ -98,11 +204,22 @@ export function payeeCountOf(row) {
  * which is what makes the raw-vs-normalised gap measurable from the artefact rather than remembered.
  */
 export function rowRawPayeeStrings(row) {
+  const hasPayToAll =
+    Array.isArray(row?.payToAll) && row.payToAll.some((value) => typeof value === "string" && value.trim() !== "");
   let raw = [];
-  if (Array.isArray(row?.payToAll)) raw = row.payToAll;
-  else if (Array.isArray(row?.payees)) raw = row.payees;
+  if (hasPayToAll) raw = [...row.payToAll];
+  else if (Array.isArray(row?.payees)) raw = [...row.payees];
   else raw = (Array.isArray(row?.accepts) ? row.accepts : []).map((accept) => accept?.payTo);
   const trimmed = raw.filter((value) => typeof value === "string").map((value) => value.trim()).filter((value) => value !== "");
+  /**
+   * #1749: the top-level `payTo` is a published payee too, not only an `accepts[]` entry. A probe
+   * row's `payToAll` already records it verbatim; for a fixture without that list, add the stored
+   * `payTo` when no raw string already normalises to it.
+   */
+  if (!hasPayToAll && typeof row?.payTo === "string" && row.payTo.trim() !== "") {
+    const normalised = new Set(trimmed.map(normaliseRawPayee));
+    if (!normalised.has(normaliseRawPayee(row.payTo))) trimmed.push(row.payTo.trim());
+  }
   if (trimmed.length === 0 && Array.isArray(row?.payees)) {
     return row.payees.filter((value) => typeof value === "string").map((value) => value.trim()).filter(Boolean);
   }
@@ -111,8 +228,14 @@ export function rowRawPayeeStrings(row) {
 
 /** Why a host with no payee landed there — the probe's own class, never a guess. */
 export function noAddressCauseOf(row) {
-  if (Array.isArray(row?.payToAll) && row.payToAll.some((value) => normalisePayee(value) === null && typeof value === "string")) {
-    return NO_ADDRESS_CAUSES.ZERO_ADDRESS;
+  /**
+   * A row that published addresses but no countable payee names the reason: the zero address
+   * first (one string, one cause), then a known Solana program/mint ID.
+   */
+  if (Array.isArray(row?.payToAll)) {
+    const causes = new Set(row.payToAll.map(nonPayeeCauseOf).filter((cause) => cause !== null));
+    if (causes.has(NO_ADDRESS_CAUSES.ZERO_ADDRESS)) return NO_ADDRESS_CAUSES.ZERO_ADDRESS;
+    if (causes.has(NO_ADDRESS_CAUSES.PROGRAM_OR_MINT)) return NO_ADDRESS_CAUSES.PROGRAM_OR_MINT;
   }
   switch (row?.challengeClass) {
     case "readable":
@@ -145,8 +268,10 @@ const increment = (counts, key) => {
 export function derivePayeeSummary(rows) {
   const swept = Array.isArray(rows) ? rows : [];
   const addressHosts = new Map();
+  const acceptsPayees = new Set();
+  const topLevelPayees = new Set();
   const rawPayeeStrings = new Set();
-  const lowerPayeeStrings = new Set();
+  const normalisedRawPayeeStrings = new Set();
   const noAddressCause = Object.create(null);
   let hostsWithPayTo = 0;
   let hostsSwept = 0;
@@ -156,9 +281,12 @@ export function derivePayeeSummary(rows) {
     hostsSwept += 1;
     /** The artefact stores the addresses themselves (`payees`); a fixture may pass `accepts` instead. */
     const payees = rowPayees(row);
+    for (const payee of acceptsPayeesOfRow(row)) acceptsPayees.add(payee);
+    const topLevel = normalisePayee(row?.payTo);
+    if (topLevel !== null) topLevelPayees.add(topLevel);
     for (const raw of rowRawPayeeStrings(row)) {
       rawPayeeStrings.add(raw);
-      lowerPayeeStrings.add(raw.toLowerCase());
+      normalisedRawPayeeStrings.add(normaliseRawPayee(raw));
     }
     if (payees.length === 0) {
       const rawCause = row.noAddressCause ?? noAddressCauseOf(row);
@@ -180,26 +308,48 @@ export function derivePayeeSummary(rows) {
     .sort((a, b) => b.hosts - a.hosts || a.address.localeCompare(b.address))[0] ?? null;
 
   /**
+   * #1749 / R694: `payToOnly` is the union addition — a distinct payee that appears as the row's
+   * top-level `payTo` but never in any `accepts[]` anywhere. It is the count that was missing while
+   * the sweep read only `accepts`.
+   */
+  const payToOnlyPayees = [...topLevelPayees].filter((payee) => !acceptsPayees.has(payee));
+  const payToOnly = payToOnlyPayees.length;
+  const payToOnlyEvm = payToOnlyPayees.filter(isEvmPayee).length;
+  const payToOnlyNonEvm = payToOnly - payToOnlyEvm;
+  const evmPayees = [...addressHosts.keys()].filter(isEvmPayee).length;
+
+  /**
    * The raw-vs-normalised audit (#943). `distinctPayeeStrings` is what the rows literally published;
-   * `distinctPayees` is the case-normalised address count. Their difference decomposes into EVM
-   * case-only duplicates and the zero address, never a silent adjustment.
+   * `distinctPayees` is the normalised address count. Their difference decomposes into EVM case-only
+   * duplicates and the non-payees (zero address and known Solana program/mint IDs), never a silent adjustment.
    */
   const distinctPayeeStrings = rawPayeeStrings.size;
-  const caseOnlyDuplicates = distinctPayeeStrings - lowerPayeeStrings.size;
-  const zeroAddressStrings = [...lowerPayeeStrings].filter((value) => ZERO_ADDRESS.test(value)).length;
+  const caseOnlyDuplicates = distinctPayeeStrings - normalisedRawPayeeStrings.size;
+  const zeroAddressStrings = [...normalisedRawPayeeStrings].filter((value) => nonPayeeCauseOf(value) === NO_ADDRESS_CAUSES.ZERO_ADDRESS).length;
+  /** #1727: known Solana program/mint IDs are published addresses that are not payees. */
+  const programOrMintStrings = [...normalisedRawPayeeStrings].filter((value) => nonPayeeCauseOf(value) === NO_ADDRESS_CAUSES.PROGRAM_OR_MINT).length;
 
   return {
     hostsSwept,
     hostsWithPayTo,
     distinctPayees,
+    /** The EVM-40 / not-EVM-40 split of `distinctPayees` (#1749). */
+    evmPayees,
+    nonEvmPayees: distinctPayees - evmPayees,
+    /** Distinct payees that appear only as a top-level `payTo`, never in `accepts[]`. */
+    payToOnly,
+    payToOnlyEvm,
+    payToOnlyNonEvm,
     /** Raw payee strings exactly as published, before case normalisation. */
     distinctPayeeStrings,
     /** Addresses that appeared more than once only because EVM checksum casing differs. */
     caseOnlyDuplicates,
-    /** The zero address in raw form: published, but not a payee. */
+    /** The zero address (EVM or Solana) in raw form: published, but not a payee. */
     zeroAddressStrings,
-    /** The raw count must decompose into the payees, the case-only duplicates and the zero address. */
-    rawCloses: distinctPayees + caseOnlyDuplicates + zeroAddressStrings === distinctPayeeStrings,
+    /** Known Solana program/mint IDs in raw form: published, but not payees. */
+    programOrMintStrings,
+    /** The raw count must decompose into the payees, the case-only duplicates and the non-payees. */
+    rawCloses: distinctPayees + caseOnlyDuplicates + zeroAddressStrings + programOrMintStrings === distinctPayeeStrings,
     noAddress,
     /** The closure a page and a guard both check: every swept host is either a payee host or no-address. */
     closes: hostsWithPayTo + noAddress === hostsSwept,
@@ -253,6 +403,15 @@ export function assertPayeeArtefact(record) {
       `payee-sweep: ${summary.distinctPayees} published payees, ${derived.distinctPayees} re-derived from the rows — a host is not a seller`,
     );
   }
+  /**
+   * #1749 / R694: the union addition and its EVM split are published figures too. A count that
+   * stops being derived from the rows — or a `payToOnly` typed beside the union — is red.
+   */
+  for (const field of ["evmPayees", "nonEvmPayees", "payToOnly", "payToOnlyEvm", "payToOnlyNonEvm"]) {
+    if (derived[field] !== summary[field]) {
+      throw new Error(`payee-sweep: ${summary[field]} ${field} published, ${derived[field]} re-derived from the rows`);
+    }
+  }
   if (derived.noAddress !== summary.noAddress) {
     throw new Error(`payee-sweep: ${summary.noAddress} no-address hosts published, ${derived.noAddress} re-derived`);
   }
@@ -278,8 +437,22 @@ export function assertPayeeArtefact(record) {
       `payee-sweep: ${summary.zeroAddressStrings} zero-address strings published, ${derived.zeroAddressStrings} re-derived from the rows`,
     );
   }
+  if (derived.programOrMintStrings !== summary.programOrMintStrings) {
+    throw new Error(
+      `payee-sweep: ${summary.programOrMintStrings} Solana program/mint strings published, ${derived.programOrMintStrings} re-derived from the rows`,
+    );
+  }
   if (derived.rawCloses !== true) {
-    throw new Error("payee-sweep: raw payee strings do not decompose into payees + case-only duplicates + zero address");
+    throw new Error("payee-sweep: raw payee strings do not decompose into payees + case-only duplicates + zero address + Solana program/mint IDs");
+  }
+  /**
+   * #1727: a program or mint ID is not a seller. If one is in the payee count, the rows and the
+   * summary disagree about what an address is, and the count is refused rather than published.
+   */
+  for (const payee of derived.payees) {
+    if (nonPayeeCauseOf(payee.address) !== null) {
+      throw new Error(`payee-sweep: ${payee.address} is a ${nonPayeeCauseOf(payee.address)}, not a payee`);
+    }
   }
   /**
    * #1357: the no-address cause table must re-derive too, and the count of hosts that gave no HTTP

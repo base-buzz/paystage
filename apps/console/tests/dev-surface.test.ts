@@ -70,12 +70,16 @@ const PUBLIC_API_PREFIXES = [
   /** #923: the mint funnel's inspect and mint endpoints are the public page's own backend. */
   "/api/mint",
   "/api/board",
+  /** #1172: the marketplace listing submission — public by design, gated on a live 402, never on an account. */
+  "/api/market",
   "/api/arena",
   "/api/sift",
   /** #774: the provider record the price index links from — public data, generated and committed. */
   "/api/provider-resources",
   /** #691: the committed weekly per-chain split, served beside the public /market/chain-split page. */
   "/api/market/chain-split",
+  /** #1178: the committed append-only shape curve, served for the board sparklines. */
+  "/api/market/shape",
   /** #669: the public served record — a dated snapshot row with its snapshot_id, alongside /history. */
   "/api/history",
   /** #960: the seller-facing endpoint registry — a public write path and its public schema. */
@@ -84,6 +88,12 @@ const PUBLIC_API_PREFIXES = [
   "/api/developers",
   /** #1202: the public weekly reliability-vs-throughput series that /loop and the board read. */
   "/api/loop-series",
+  /** #1268: the free liveness document behind the RFC 9727 catalogs' `status` links. */
+  "/api/health",
+  /** #1806: the social sign-in routes beside SIWE, and the signed-in probe for the session cookie they mint. */
+  "/api/auth",
+  /** #1099: the scheduled conversion producers' server-to-server endpoint; it authenticates PROPERTY_CONVERSION_TOKEN itself. */
+  "/api/property-sync",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

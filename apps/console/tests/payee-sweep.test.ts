@@ -30,8 +30,11 @@ const ZERO = /^0x0{40}$/;
 const format = new Intl.NumberFormat("en-US");
 const normalise = (value: unknown): string | null => {
   if (typeof value !== "string") return null;
-  const address = value.trim().toLowerCase();
-  return address === "" || ZERO.test(address) ? null : address;
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  /** #1749: EVM-40 casing is presentation; non-EVM addresses are kept as published. */
+  const address = /^0x[0-9a-f]{40}$/i.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+  return ZERO.test(address) ? null : address;
 };
 
 /** The independent re-derivation: one pass over the rows, no shared helper with the page. */
@@ -175,9 +178,12 @@ describe("#803 the seller count is distinct payees, not hosts", () => {
     // The published count is the address count, and the raw count is never the number published.
     expect(PAYEE_SWEEP.summary.distinctPayees).toBeLessThanOrEqual(PAYEE_SWEEP.summary.distinctPayeeStrings);
     expect(PAYEE_SWEEP.summary.rawCloses).toBe(true);
-    expect(PAYEE_SWEEP.summary.distinctPayees + PAYEE_SWEEP.summary.caseOnlyDuplicates + PAYEE_SWEEP.summary.zeroAddressStrings).toBe(
-      PAYEE_SWEEP.summary.distinctPayeeStrings,
-    );
+    expect(
+      PAYEE_SWEEP.summary.distinctPayees +
+        PAYEE_SWEEP.summary.caseOnlyDuplicates +
+        PAYEE_SWEEP.summary.zeroAddressStrings +
+        PAYEE_SWEEP.summary.programOrMintStrings,
+    ).toBe(PAYEE_SWEEP.summary.distinctPayeeStrings);
   });
 
   it("retires the host-level seller figure from the advertised capture and the page", () => {

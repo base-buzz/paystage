@@ -9,10 +9,12 @@
     "directory": "packages/skill"
   },
   "files": [
+    "AGENTS.md",
     "SKILL.md",
     "README.md",
     "skills",
     "hooks.json",
+    "client-hooks",
     "hooks"
   ],
   "keywords": [

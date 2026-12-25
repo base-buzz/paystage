@@ -1,0 +1,333 @@
+{
+  "schema": "paystage-monitor-wallets/v1",
+  "row": 1629,
+  "measured_at": "2026-12-18",
+  "r597_measured_at": "2026-12-18T08:30Z",
+  "buyer_class_values": [
+    "monitor",
+    "test",
+    "integration-test"
+  ],
+  "definitions": {
+    "monitor": "a third party's seller-verification monitor wallet that pays sellers to verify delivery, labelled from the public source and its date",
+    "test": "an operator's own test payer, test agent or gateway wallet, labelled from the operator's public source and its date",
+    "integration-test": "a third party's own wallet used to test an integration, labelled from the public source and its date"
+  },
+  "unlabelled_definition": "a wallet with no public monitor/test/integration-test label; shown beside labelled spend as demand, never merged with it, and still including funding, refunds or classic payments where unclassified",
+  "demand_rule": "Monitor/test/integration-test spend is shown beside demand and never summed into it; demand is the unlabelled-wallet class.",
+  "store": {
+    "decision": "the payee/payer store has no buyer_class field, so row #1629's drop-if applies: the class is recorded in the separate docs/state/monitor-wallets.json and the page reads it",
+    "checked_at": "2026-12-18",
+    "payee_collection": {
+      "file": "docs/state/payee-collection.json",
+      "has_buyer_class": false,
+      "shape": "payees[] is a string array of 2,570 addresses; there is no per-address object and no buyer_class field"
+    },
+    "payers_seen": {
+      "file": "docs/state/payers-seen.json",
+      "has_buyer_class": false,
+      "shape": "11 known EVM payers keyed by address with observed timestamps and hosts; no buyer_class field"
+    },
+    "observation_rows": {
+      "store": "public.payee_observations",
+      "file": "docs/state/r594-payee-observations-2026-12-18.json",
+      "has_buyer_class": false,
+      "shape": "columns id,address,source,observed_at,field,value,created_at; 16,020 rows over 2,463 EVM addresses, no buyer_class field"
+    }
+  },
+  "wallets": [
+    {
+      "address": "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
+      "chain": "stellar",
+      "buyer_class": "monitor",
+      "operator": "vet402 observatory",
+      "label": "vet402 observatory (Stellar buying wallet)",
+      "source": "AgentPay tools/agentpay_usage.py MONITOR_ADDRESSES (\"vet402 observatory (Stellar)\") + vet402 methodology; R597",
+      "source_url": "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py",
+      "also_sources": [
+        "https://vet402.com/observatory/methodology"
+      ],
+      "date": "2026-12-18",
+      "evidence": "R597: 494 transfers / 4.9980 USDC to 8 Stellar payees; vet402 ledger 493 settled / 4.996 USDC"
+    },
+    {
+      "address": "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670",
+      "chain": "base",
+      "buyer_class": "monitor",
+      "operator": "vet402 observatory",
+      "label": "vet402 observatory (Base)",
+      "source": "AgentPay tools/agentpay_usage.py MONITOR_ADDRESSES (\"vet402 observatory (Base)\") + vet402 methodology (Base payer 0xc9c7…1670 since 2026-09-04); R597",
+      "source_url": "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py",
+      "also_sources": [
+        "https://vet402.com/observatory/methodology"
+      ],
+      "date": "2026-12-18",
+      "evidence": "vet402 methodology names the Base payer; the wallet is labelled on Base even though R597 measured Stellar spend only"
+    },
+    {
+      "address": "GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L",
+      "chain": "stellar",
+      "buyer_class": "monitor",
+      "operator": "Lumi Trades",
+      "label": "Lumi Trades Stellar test-buy wallet (api.lumitrades.io)",
+      "source": "Lumi /v1/check/wallets (stellar:pubnet) + llms.txt; AgentPay MONITOR_ADDRESSES (\"unidentified Stellar x402 seller monitor, daily sweep since 2026-10-24\"); R597",
+      "source_url": "https://api.lumitrades.io/v1/check/wallets",
+      "also_sources": [
+        "https://api.lumitrades.io/llms.txt",
+        "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py"
+      ],
+      "date": "2026-12-18",
+      "evidence": "R597: 184 transfers / 0.7970 USDC to 8 Stellar payees; Stellar cap 0.08 USDC/day; max observed day 0.037"
+    },
+    {
+      "address": "0x5e617bac19912e6d212cb303ae84655e9e203532",
+      "chain": "base",
+      "buyer_class": "monitor",
+      "operator": "Lumi Trades",
+      "label": "Lumi Trades Base wallet",
+      "source": "Lumi /v1/check/wallets (eip155:8453); R597",
+      "source_url": "https://api.lumitrades.io/v1/check/wallets",
+      "date": "2026-12-18",
+      "evidence": "listed by Lumi under eip155:8453; also api.lumitrades.io's Base payee"
+    },
+    {
+      "address": "0x7722dfae6bbed2fd02dc07455c2f5bf14be25e4a",
+      "chain": "base",
+      "buyer_class": "monitor",
+      "operator": "Lumi Trades",
+      "label": "Lumi Trades second Base wallet",
+      "source": "Lumi /v1/check/wallets (eip155:8453); R597",
+      "source_url": "https://api.lumitrades.io/v1/check/wallets",
+      "date": "2026-12-18",
+      "evidence": "listed by Lumi under eip155:8453"
+    },
+    {
+      "address": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+      "chain": "stellar",
+      "buyer_class": "test",
+      "operator": "Agent402",
+      "label": "Agent402 test payer",
+      "source": "Agent402 src/revenue-live.js OUR_STELLAR_WALLETS + scripts/test-payer.js; R597",
+      "source_url": "https://github.com/MikeyPetrillo/Agent402/blob/main/scripts/test-payer.js",
+      "also_sources": [
+        "https://github.com/MikeyPetrillo/Agent402/blob/main/src/revenue-live.js"
+      ],
+      "date": "2026-12-18",
+      "evidence": "R597: 353 transfers / 0.5200 USDC, agent402.tools only; R597 kind self-test → buyer_class test"
+    },
+    {
+      "address": "GBCVQCNFWPM3GDO4GPT4YEQ42ZHPY67QTJA3WN5ERQIKQDXKBX62SLNJ",
+      "chain": "stellar",
+      "buyer_class": "test",
+      "operator": "AgentPay",
+      "label": "AgentPay Stellar test agent (mainnet)",
+      "source": "AgentPay registry/registry.py (\"Stellar test agent (mainnet)\") + tools/agentpay_usage.py SELF_ADDRESSES; R597",
+      "source_url": "https://github.com/romudille-bit/agentpay/blob/main/registry/registry.py",
+      "also_sources": [
+        "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py"
+      ],
+      "date": "2026-12-18",
+      "evidence": "R597: 48 transfers / 0.1590 USDC, agentpay.tools only"
+    },
+    {
+      "address": "GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
+      "chain": "stellar",
+      "buyer_class": "test",
+      "operator": "AgentPay",
+      "label": "AgentPay Stellar gateway (mainnet)",
+      "source": "AgentPay registry/registry.py (\"Stellar gateway (mainnet)\") + tools/agentpay_usage.py SELF_ADDRESSES; R597",
+      "source_url": "https://github.com/romudille-bit/agentpay/blob/main/registry/registry.py",
+      "also_sources": [
+        "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py"
+      ],
+      "date": "2026-12-18",
+      "evidence": "R597: 29 transfers / 0.0476 USDC, agentpay.tools only"
+    },
+    {
+      "address": "GA5WN2JBYTPARINB7YCAVGBHPV65475GY37DN7VDKU2VXYSY6MQAIUA3",
+      "chain": "stellar",
+      "buyer_class": "integration-test",
+      "operator": "AgentLedger",
+      "label": "AgentLedger integration test",
+      "source": "nirium-core apps/web/app/api/stats/statsData.ts KNOWN_PAYERS kind integration-test (AgentLedger); R597",
+      "source_url": "https://github.com/nirium-protocol/nirium-core/blob/main/apps/web/app/api/stats/statsData.ts",
+      "date": "2026-12-18",
+      "evidence": "R597: 89 transfers / 0.0890 USDC, agent402.tools only"
+    }
+  ],
+  "agentpay_monitor_list": {
+    "source": "AgentPay tools/agentpay_usage.py MONITOR_ADDRESSES",
+    "source_url": "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py",
+    "date": "2026-12-18",
+    "addresses": [
+      {
+        "address": "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
+        "label": "vet402 observatory (Stellar)",
+        "buyer_class": "monitor"
+      },
+      {
+        "address": "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670",
+        "label": "vet402 observatory (Base)",
+        "buyer_class": "monitor"
+      },
+      {
+        "address": "GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L",
+        "label": "unidentified Stellar x402 seller monitor, daily sweep since 2026-10-24",
+        "buyer_class": "monitor"
+      }
+    ],
+    "note": "All three addresses in AgentPay's monitor list carry buyer_class monitor in wallets (vet402 Stellar + Base, Lumi/unidentified Stellar). The list adds no unlabelled address; Lumi's public /v1/check/wallets identifies the third."
+  },
+  "chain_spend": {
+    "stellar": {
+      "measured": true,
+      "source_file": "docs/research/r581-stellar-horizon-2026-12-18.json",
+      "source_at": "2026-12-18T05:32:06.489Z",
+      "measured_at": "2026-12-18",
+      "total": {
+        "usdc": "19.1731566",
+        "usdc_display": "19.1732",
+        "transfersAllTime": 1278
+      },
+      "classes": {
+        "monitor": {
+          "usdc": "5.795",
+          "usdc_display": "5.7950",
+          "share_transfers_pct": 53.1,
+          "share_usdc_pct": 30.2,
+          "wallets": [
+            "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
+            "GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L"
+          ],
+          "transfersAllTime": 678
+        },
+        "test": {
+          "usdc": "0.7266",
+          "usdc_display": "0.7266",
+          "share_transfers_pct": 33.6,
+          "share_usdc_pct": 3.8,
+          "wallets": [
+            "GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
+            "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+            "GBCVQCNFWPM3GDO4GPT4YEQ42ZHPY67QTJA3WN5ERQIKQDXKBX62SLNJ"
+          ],
+          "transfersAllTime": 430
+        },
+        "integration-test": {
+          "usdc": "0.089",
+          "usdc_display": "0.0890",
+          "share_transfers_pct": 7,
+          "share_usdc_pct": 0.5,
+          "wallets": [
+            "GA5WN2JBYTPARINB7YCAVGBHPV65475GY37DN7VDKU2VXYSY6MQAIUA3"
+          ],
+          "transfersAllTime": 89
+        },
+        "unlabelled": {
+          "usdc": "12.5625566",
+          "usdc_display": "12.5626",
+          "share_transfers_pct": 6.3,
+          "share_usdc_pct": 65.5,
+          "wallets": [
+            "CCPGFQUTSEHDIQODRE3GJDNE64A35HZ32L7LPDN7GXOCIYNBJSMS6V6B",
+            "GAG7AZKTCRUWEXAIMQXZBW5T2REIKQJ4PKQV4NLUB77WFBBXQZXBB2OP",
+            "GAROVY3KM7MSM44NXTWXQPHBGJAVX3JXT3Q3M43NGMJNSS2DPAYWMOIV",
+            "GATR4HD5YKWKR7TMXG6CTRXGFB54EB7SKVXOKJ355HBTDURSIN4X3TQL",
+            "GAWOMAUNGVWGKFIMVXYPDCGTJAP3OYOB3ZJZXCSHWHZPCZNZTRBHPSIE",
+            "GB2CB43D3L33YRXYOT62IDWN3C65VFOHXHTSPQX4FNE37UJVMJIURN7N",
+            "GB3XVWOCLA6XERF4AXOW5UV6Z534CGP2KFUPNYSXCNNVA57PWAMWYJP7",
+            "GB4CLV3UMXDPFP5OQJQKUCWPRJXPXPJSHTUKZEJLAIZFZR7UHYAQ6EB4",
+            "GB6XB7KUYDJA56MZU6MJI7MTIXTWC3O5PA5IRWCTB2ZPU3OPREKFQ7OX",
+            "GBALWVF5IYJUW6NBQE7UIOM2JRZIFMMS7OXFDWSYRHU2GUPS3OUM5ZSZ",
+            "GBBIKXKDXXC6EWHQUAXDVWZ4IFHIJOXYXJUNXADC5XEJDIMWYQJO4AJS",
+            "GBEMQP4BAH7FRR6KZDR7FXPGKQHHBKOXWEYWL23BEI4NWCU4YUH4YDRW",
+            "GBEYTVVGWNPCDYNGRKMEESKL64XJOFUFTSZW35SXK4M5RMVFJQQA3R6L",
+            "GBKLEX26HWRM5E5EZ5P54477RX7MCBQSMVQM52RPX2GEUWFXRZDI7M6P",
+            "GBSNB5A7OS5ACS5NINYIVHS4BBGJNPNGARBSORNNZ2W6UCVYA32GU4LT",
+            "GC5JZJYTRWUK2SJP46O54U7FQJXVOY5SRNCZFSCNDLZWZNANGKXTGDMY",
+            "GCL7WIH2MF4LGMZIWJMU6JWD3V7CXFVXD4O7X47AMRNAP76MWZKQRZXP",
+            "GCNXJZMRWJXQZCWSF7YL47XQZCVSBBH63YNFIQLEQPVSXT3Y4NFONQJG",
+            "GCOV2ENPXHRD2QM7WPBOIDVE7FWOZYPV4CYEECHOIEDJB3AQ36EM5XEU",
+            "GCTABUKJEQCP7JLYA5R36PUQDFCUTF76P4WFSHOTCGRTPBMDZ6FAI67E",
+            "GD6AWK4HTMG3FHNTXRFI2GZC2AQQCNQRFBMS5RXWYIJTEX2RR7GOYSAH",
+            "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+            "GDR5GH2CZXHCWXLRSQP37OBHWWR64D6BIC2RC62SVQKRSCIGGOUPFM73",
+            "GDTTCWJNGIWNTYVU2WY7UOEJSGJTCJYOE2B3YPM7T36PYTD3IT7VXSBV"
+          ],
+          "transfersAllTime": 81
+        }
+      },
+      "monitor_test": {
+        "usdc": "6.6106",
+        "usdc_display": "6.6106",
+        "share_transfers_pct": 93.7,
+        "share_usdc_pct": 34.5,
+        "transfersAllTime": 1197
+      },
+      "demand": {
+        "usdc": "12.5625566",
+        "usdc_display": "12.5626",
+        "share_transfers_pct": 6.3,
+        "share_usdc_pct": 65.5,
+        "note": "a wallet with no public monitor/test/integration-test label; shown beside labelled spend as demand, never merged with it, and still including funding, refunds or classic payments where unclassified",
+        "transfersAllTime": 81
+      },
+      "caveat": "R597: the residual 81 transfers / 12.5625566 USDC include funding, refunds and classic payments, so the unlabelled bucket is demand-adjacent, not clean paid-call demand; the Stellar total is not quoted as demand without the monitor class."
+    },
+    "base": {
+      "measured": false,
+      "labelled_wallets": [
+        "0x5e617bac19912e6d212cb303ae84655e9e203532",
+        "0x7722dfae6bbed2fd02dc07455c2f5bf14be25e4a",
+        "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670"
+      ],
+      "reason": "the committed 7-day observatory capture carries no per-payer transfer rows, so Base monitor/test spend is not summed here; the same labels classify Base payers in the /p/<payee> live window",
+      "rule": "Monitor/test/integration-test spend is shown beside demand and never summed into it; demand is the unlabelled-wallet class."
+    }
+  },
+  "sources": {
+    "r597": {
+      "file": "docs/research/r597-monitor-senders-2026-12-18.json",
+      "research": "docs/research/r597-the-two-multi-payee-stellar-senders-are-two-separate-monitors-vet402-and-lumi-not-a-buyer-fleet.md",
+      "measured_at": "2026-12-18T08:30Z",
+      "read_on": "2026-12-18"
+    },
+    "r581": {
+      "file": "docs/research/r581-stellar-horizon-2026-12-18.json",
+      "at": "2026-12-18T05:32:06.489Z",
+      "read_on": "2026-12-18"
+    },
+    "public_labels": [
+      {
+        "name": "AgentPay tools/agentpay_usage.py — SELF_ADDRESSES and MONITOR_ADDRESSES",
+        "url": "https://github.com/romudille-bit/agentpay/blob/main/tools/agentpay_usage.py",
+        "read_on": "2026-12-18"
+      },
+      {
+        "name": "AgentPay registry/registry.py — Stellar test agent / gateway labels",
+        "url": "https://github.com/romudille-bit/agentpay/blob/main/registry/registry.py",
+        "read_on": "2026-12-18"
+      },
+      {
+        "name": "Agent402 src/revenue-live.js OUR_STELLAR_WALLETS and scripts/test-payer.js",
+        "url": "https://github.com/MikeyPetrillo/Agent402/blob/main/scripts/test-payer.js",
+        "read_on": "2026-12-18"
+      },
+      {
+        "name": "nirium-core apps/web/app/api/stats/statsData.ts — KNOWN_PAYERS kind integration-test (AgentLedger)",
+        "url": "https://github.com/nirium-protocol/nirium-core/blob/main/apps/web/app/api/stats/statsData.ts",
+        "read_on": "2026-12-18"
+      },
+      {
+        "name": "Lumi Trades /v1/check/wallets — published test-buy wallets",
+        "url": "https://api.lumitrades.io/v1/check/wallets",
+        "read_on": "2026-12-18"
+      },
+      {
+        "name": "vet402 observatory methodology — Base payer 0xc9c7…1670 since 2026-09-04",
+        "url": "https://vet402.com/observatory/methodology",
+        "read_on": "2026-12-18"
+      }
+    ]
+  }
+}

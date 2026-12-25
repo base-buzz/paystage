@@ -122,6 +122,16 @@ const runFast = (label, command, commandArgs, cwd) => {
    * checks and the second run passed — **the same code, the same commit, a different verdict**, which is the worst kind of gate. Installing here, once,
    * makes a fresh checkout behave like a prepared one.
    */
+  /**
+   * **The root workspace is installed too (#1984 finding, 2026-12-25).** The clean-checkout gate
+   * (`push-lanes`, `lane-collect`) runs the fast pass in a fresh worktree with no `node_modules`; the fast pass
+   * installed only the two app dependency trees, so `npm run build` and every `vitest` suite failed as
+   * "vitest: not found" on every code-only branch. Without this a clean worktree fails the gate for a reason
+   * the commit does not contain. Installing here once makes a fresh checkout behave like a prepared one.
+   */
+  if (existsSync(join(ROOT, "package-lock.json")) && !existsSync(join(ROOT, "node_modules"))) {
+    runFast("install root", "npm", ["ci", "--ignore-scripts", "--silent"], ROOT);
+  }
   for (const app of ["hosted", "console"]) {
     const appDir = join(ROOT, "apps", app);
     if (existsSync(join(appDir, "package.json")) && !existsSync(join(appDir, "node_modules"))) {
@@ -142,10 +152,15 @@ const runFast = (label, command, commandArgs, cwd) => {
        only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
     "check-finding-predicates.mjs",
     "check-claims.mjs",
+    /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
+    "check-numeric-boundary.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
     "check-unclaimed-pricing.mjs",
+    /* #1829: the grouped x402 asks-vs-named-supply artifact must re-derive from the dated issue snapshot and observatory
+       capture, and refuses to publish when those two files are more than 7 days apart. Static, no network. */
+    "gen-demand-supply.mjs --check",
     /* #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive from the
        Oklahoma measurement, the 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits,
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
@@ -183,6 +198,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        the census on host and payTo, and re-derived from the dated snapshot; the market series and the
        generated summaries must carry the same two index counts. Static, no network. */
     "check-discovery-index.mjs",
+    /* #1305: the census host rows carry payee_count, payee_set and top_payee from CDP/Circle; a shared
+       payee is visible; the coverage line names payees beside hosts; payoutAddressShared is not a
+       payee set. Static, re-derived from the committed snapshot. */
+    "gen-host-census.mjs --check",
+    "check-host-census.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -191,6 +211,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #1178: the weekly shape curve is append-only, re-derives its five threshold counts from the
+       stored capture, names the capture date and the excluded outlier, and the board renders five
+       sparklines with `of N sellers, M clear $X per week`. Static, no network. */
+    "gen-market-shape.mjs --check",
+    "check-market-shape.mjs",
     /* #702: /categories publishes R63's guarded ratios, sample sizes, buyers and routes. The transcription is
        committed because R63 is a research markdown only; the ratio must re-derive from the counts on every row, and a
        category with no buyer must keep its `no identified buyer` label. Static, no network. */
@@ -206,6 +231,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #1116/R323: the payee-de-duplicated price distribution re-derives beside the host-listing one, labels
+       the identical-figures grouping as a proxy, and no percentile renders without its population. */
+    "gen-provider-payee-groups.mjs --check",
     /* #1120/R327: the price-tier histogram carries both populations per tier and the active definition, and
        a rendered tier row that drops host listings or payee groups is red here. Static, no network. */
     "gen-price-tiers.mjs --check",
@@ -216,6 +244,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1824: every derived-data challenge carries `paystage.provenance` with the four fields, its
+       snapshotId re-derived from the committed snapshot bytes, and the readable sentence in
+       `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
+       hosted provenance-extension test below. Static, no network. */
+    "check-provenance-extension.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -273,12 +306,23 @@ const runFast = (label, command, commandArgs, cwd) => {
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */
     "check-income-per-payee.mjs",
+    /* #1789/R725/R726: income by payee cluster re-derives: a cluster is R724's co-occurrence seller,
+       income is de-duplicated per cluster (income7dUsd repeats per host), the top-10 share and the
+       host fleets re-derive from the rows, and the 1-host top seller must out-earn the biggest fleet.
+       Offline: the committed artefact and its own guard. */
+    "gen-payee-clusters.mjs --check",
     /* #1557/R452: the payee-market paid/tail split re-derives from R452's research artefact and
        renders with both capture dates (sweep 2026-12-14, volume 2026-12-16), its chain scope and the
        unread chains; the zero-field label is "no Base-USDC receipt in the observatory's 7-day field".
        Static, no network. */
     "gen-market-payee-split.mjs --check",
     "check-market-payee-split.mjs",
+    /* #1830/R788: the payee set is shown from both sources (the 402 challenge's payTo per network
+       and the observatory report's payoutAddresses) with the difference flagged (moonbeam 6 report-only
+       at R792 sizes, vapinetwork 2, surplusintelligence 1 unconfirmed), the payee labelled a treasury
+       (R57/R262) and the x402-share caveat (R777). Static, no network. */
+    "gen-market-payee-source-sets.mjs --check",
+    "check-market-payee-source-sets.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -291,6 +335,13 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-soak-mesh.mjs",
     /* #498: the census page's figures are derived from the raw rows, not trusted from a JSON copy. */
     "derive-census.mjs",
+    /* #1063: the registry half of /state-of-x402 is generated from the census rows; the computed remote share and the
+       printed copy must still agree with those inputs. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
+    /* #1626: every census payTo host's address must be in the committed payee set; the additions list
+       and the 441 uncovered merged hosts carry probe dates. Static, no network. */
+    "check-census-payee-set.mjs",
     /* #312: /lab renders the follow-through snapshot derived from the dated probe JSON — a hand-edited or
        stale snapshot would print a distribution the evidence does not support. */
     "derive-agent-followthrough.mjs --check",
@@ -317,15 +368,26 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-published-profile.mjs",
     /* #board-traceable: a number in board copy comes from the artefact, or the sentence invents it. */
     "check-board-numbers.mjs",
+    /* #1201: the six-surface external-arrival tripwire. The fixture is the expected green shape: all six
+       instruments measured, our own traffic excluded by construction; the unit test pins the missing-instrument
+       (not measured, never zero), earliest-signal and incident-row rules. Offline; no network. */
+    "check-external-signal.mjs --fixture scripts/fixtures/external-signal-today.json",
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
+    /* #1924: a page listing a paying wallet beside a K level says the K level is the owner's, not the wallet's; the mapping doc carries the K0 case. Static, no network. */
+    "check-ax1-key-attribution.mjs",
     /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
        without one of the four units, or a percentile without its population, is red. Static, no network. */
     "check-market-count-units.mjs",
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
+    /* #1367: the x402 share series is captured weekly at the fixed Wed 02:00–03:00 UTC slot under the
+       826-payee map; every point re-derives from its own x402/all-USDC counts and value, the page prints
+       the numerator and denominator beside each share, and growth wording is gated on the x402 count
+       having risen. Static, no network. */
+    "check-x402-share-series.mjs",
     /* #956: /.well-known/x402 now carries a seller list. The generated document must stay in step with
        the two committed artefacts it derives from, and every seller must render with price/chain/asset/cap.
        Static, no network. */
@@ -337,6 +399,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
+       set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
+    "check-income-scope.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
@@ -347,15 +412,28 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1268: RFC 9727 api-catalog on board/mint/paystage and the free query-driven /directory.json search. */
+    "check-api-catalog.mjs",
+    /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
+       the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
+    "check-payer-type.mjs",
+    /* #1293: the MCP x402 superset is readable across all four source artifacts, complete and published on 402board. */
+    "check-mcp-x402-superset.mjs",
+    /* #1163: the committed refund-term snapshot must still match the directory population and its own counts. */
+    "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    "check-payee-quiet.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
     /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
-    "check-alpha-manifest.mjs",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
@@ -364,12 +442,19 @@ const runFast = (label, command, commandArgs, cwd) => {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #1265: the written licence allowlist is the one corpus admission rule — a source per id, and
+       SEE_TERMS_OF_USE plus an absent licence field refused as "licence not stated". Offline; no terms
+       page is fetched. */
+    "check-licence-allowlist.mjs",
     /* #669: the ETL contract — the served records, projection and diffs must re-derive
        byte-identically from the raw snapshots, every record must carry its snapshot_id, and a
        second write to an existing snapshot path must be refused. Offline; no network. */
     "check-etl-contract.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
+    /* #1057: /lab's tile percentage comes from summary.ratio or a labelled headline fallback, never a raw parse; a
+       mismatch renders "mismatch" and a non-ratio "no ratio". Static, offline, and it loads the page's own module. */
+    "check-lab-ratio.mjs",
     "check-migrations-private.mjs",
     "check-tests-read-tracked.mjs",
     "check-workspace-pins.mjs",
@@ -388,6 +473,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* Three hand-written PKGS lists decide what publishes; this compares them. It ran in CI but not here, so a
        package dropped from one list went red on the runner and green at the desk (2026-11-26). */
     "check-publish-list.mjs",
+    /* #1183: a manifest that says `private: true` while its name is already on npm can never be republished
+       by the workflow. Queries the registry for private manifests only; a registry error is unverified. */
+    "check-private-published.mjs",
     /* #454: the demo's copy must say budget, not crypto. A vocabulary rule is a grep, and a grep that only runs in CI is
        a rule that ships broken. */
     "check-demo-vocabulary.mjs",
@@ -401,21 +489,36 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #951: the four discovery files are declared on the MCP host and the paid host — four files × two surfaces, and
        a missing one is a red assertion rather than a skip. Source only, no network; `--live` is the runtime half. */
     "check-agent-discovery.mjs",
+    /* #1275: the drop-in AGENTS.md block lives in docs/, @paystage/skill and /agents.md, names the evaluator and
+       says it is a routing instruction, not a guarantee; paystage.xyz links it beside llms.txt. Source only. */
+    "check-agents-md.mjs",
+    /* #1958: a social note names @paystage_xyz, its bio and 2026-11-18 last post, and never claims an active
+       presence or verified ownership; the landing page and /llms.txt render the account and last-post date. */
+    "check-social-claims.mjs",
     /* The agent-facing endpoint lists and the OpenAPI document must be the same list. Sub-second, no network, and
        exactly the kind of hand-maintained surface that drifts while every local run is green. */
     "check-route-docs.mjs",
+    /* #1958: social claims carry @paystage_xyz, its bio and last-post date, never active presence or verified ownership. */
+    "check-social-claims.mjs",
     /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
        it takes every later package down with it in dependency order. */
     "check-release-list.mjs",
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
-    "gen-discovery-shares.mjs",
+    "gen-discovery-shares.mjs --check",
+    /* #1294: the route leaderboard snapshot is derived from the atlas; flagged artifacts stay flagged. */
+    "gen-route-leaderboard.mjs --check",
+    "check-route-leaderboard.mjs",
     /* #328/#34: the published reason-code list must match the guards that raise them. */
     "gen-reason-codes.mjs",
     /* #1139: the admin table guide's §4 — allowlisted table classes only, admin-title + admin-lead on every
        table page, no page=/pageSize= paging or infinite-scroll sentinel, and an aria-label on every filter.
        Static and offline; the four fixtures prove each rule trips. */
     "check-admin-tables.mjs",
+    /* #1211: the Machine surface's merge-health snapshot names its origin/main base ref, re-derives its
+       buckets and abandoned tail, and the panel cannot render a merge figure without its base ref.
+       Static and offline; the fixtures prove each failure shape trips. */
+    "check-admin-merge-health.mjs",
     /* #604: the family palette — every pair the design uses must clear AA, and the check runs with the build. */
     "check-contrast.mjs",
     /* #611: a machine-readable file is published for completeness, not because anyone is looking. */
@@ -429,6 +532,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped
        line breaks 402board.com while paystage.xyz/board keeps answering 200. Static, no server. */
     "check-board-hosts.mjs",
+    /* #1268: RFC 9727 /.well-known/api-catalog on the board, mint and paystage hosts; /directory.json stays free
+       and query-searchable. Static source checks; --live fetches both hosts and their spec/doc/health links. */
+    "check-api-catalog.mjs",
     /* #558: the intel402 site is plain HTML with no build step, so this checker is the only
        thing that notices a renamed page, a dead nav link or a priced page that lost the
        "not yet live" sentence. Static files only, no network. */
@@ -440,6 +546,13 @@ const runFast = (label, command, commandArgs, cwd) => {
        row, and no row presented as publicly redistributable without its sentence, URL and date.
        Offline, and it negates its own rules on a copy of the committed payload. */
     "check-alpha-manifest.mjs",
+    /* #1321: one dated line per day for the x402helper listing — no duplicate date, and
+       firstAppearance matches the append-only history. Offline, no network. */
+    "check-x402helper-discovery.mjs --check",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
   ]) {
     const [script, ...scriptArgs] = cheap.split(" ");
     /**
@@ -458,6 +571,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
+  /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
+     licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
+  runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
+  /* #1626: the census payTo/payee-set disagreement guard. */
+  runFast("test scripts/check-census-payee-set", "node", ["--test", "scripts/check-census-payee-set.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
   runFast("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], ROOT);
   /* #721: Wisconsin's parser is built from the published columns; the committed sample pins the owner key and both
@@ -480,6 +598,15 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1268: the api-catalog guard's negative fixture — a dropped rewrite, a missing route or a lost relation must be red. */
+  runFast("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], ROOT);
+  /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
+  runFast("test scripts/probe-payer-types", "node", ["--test", "scripts/probe-payer-types.test.mjs"], ROOT);
+  /* #1293: an unreadable source artifact must fail the superset guard rather than read as empty. */
+  runFast("test scripts/check-mcp-x402-superset", "node", ["--test", "scripts/check-mcp-x402-superset.test.mjs"], ROOT);
+  runFast("test scripts/gen-refund-terms", "node", ["--test", "scripts/gen-refund-terms.test.mjs"], ROOT);
+  /* #1159: the sitemap-URL guard's negative tests — a 401 and a 404 must each make it fail. Offline. */
+  runFast("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], ROOT);
   /* #1351: the fleet seller guard's negative cases — folded host count, gateway product as host, undated list,
      missing different-units statement. */
   runFast("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], ROOT);
@@ -488,10 +615,20 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
+  /* #1924: the K-level attribution guard bites on a fixture page that omits the owner/agent statement. */
+  runFast("test scripts/check-ax1-key-attribution", "node", ["--test", "scripts/check-ax1-key-attribution.test.mjs"], ROOT);
+  /* #1201: own provenance excluded, a missing instrument is `not measured` not zero, earliest hit wins, and a hit opens one incident row naming the next lane. Offline. */
+  runFast("test scripts/check-external-signal", "node", ["--test", "scripts/check-external-signal.test.mjs"], ROOT);
+  /* #1183: the private-manifest guard's negative case — a private name on npm exits 1, a 404 passes,
+     and a registry error exits 2. Local HTTP fixtures only, no external network. */
+  runFast("test scripts/check-private-published", "node", ["--test", "scripts/check-private-published.test.mjs"], ROOT);
   /* #1245: the profile's status comes from a build-time probe, and a 200 property cannot render as "no site". */
   runFast("test scripts/check-profile-probes", "node", ["--test", "scripts/check-profile-probes.test.mjs"], ROOT);
   /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
   runFast("test scripts/check-market-count-units", "node", ["--test", "scripts/check-market-count-units.test.mjs"], ROOT);
+  /* #1321: once a day, one query + manifest grep, first appearance recorded, and a 429
+     waits for `until` rather than retrying immediately. Offline fixtures, no socket. */
+  runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
@@ -502,6 +639,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1286: the discovery-index pager — page-only requests, a partial page fails the walk, the shared
      request budget refuses an over-budget walk, dedupe/join/proof re-derive. Fixtures only, no socket. */
   runFast("test scripts/discovery-index", "node", ["--test", "scripts/discovery-index.test.mjs"], ROOT);
+  /* #1305: the census host payee rows — lower-cased sets, unknown != zero, shared payees and the
+     payoutAddressShared boundary. Fixtures only, no network. */
+  runFast("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], ROOT);
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
      the cap fails. Fixtures only, no network; the static case keeps every observatory walker on the module. */
   runFast("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], ROOT);
@@ -523,9 +663,15 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
+  /* #1789/R725/R726: a 1-host seller ranks above a 124-host fleet, the repeated income counts once, and
+     a tampered share or fleet fails the guard. Fixtures plus the committed artefact, offline. */
+  runFast("test scripts/payee-clusters", "node", ["--test", "scripts/payee-clusters.test.mjs"], ROOT);
   /* #1557/R452: the split guard's negative cases — a missing date, chain scope or unread chain fails,
      and a surface printing the split without them fails. Offline. */
   runFast("test scripts/check-market-payee-split", "node", ["--test", "scripts/check-market-payee-split.test.mjs"], ROOT);
+  /* #1830/R788: the payee-source guard's negative cases — a missing treasury label, x402-share caveat
+     or measured difference fails, and a surface printing a set without the difference or a caveat fails. Offline. */
+  runFast("test scripts/check-market-payee-source-sets", "node", ["--test", "scripts/check-market-payee-source-sets.test.mjs"], ROOT);
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
@@ -573,10 +719,14 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1139: one fixture per admin-table rule (table class, page frame, paging, filter label) plus a clean fixture
      and the committed tree's dated allowlist. Offline. */
   runFast("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], ROOT);
+  // #1211: the merge-health panel guard's negative fixtures, in the clean checkout too.
+  runFast("test scripts/check-admin-merge-health", "node", ["--test", "scripts/check-admin-merge-health.test.mjs"], ROOT);
   /* #691: the split's arithmetic and its refusals — a multi-chain seller may not carry a per-chain number,
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
   runFast("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], ROOT);
+  /* #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures. */
+  runFast("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], ROOT);
   runFast("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], ROOT);
   /* #685: the two new axes, the 10:1 combination bound, the resale rules and the manifest guard's
      negative cases — fixtures only, no network. */
@@ -587,6 +737,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #687: the diff on two fixtures, the hash definition, resolution at a date, and the manifest
      guard's negative cases — no network, no second snapshot seeded. */
   runFast("test scripts/socrata-snapshots", "node", ["--test", "scripts/socrata-snapshots.test.mjs"], ROOT);
+  /* #1265: the allowlist names its source per id, SEE_TERMS_OF_USE and an absent licence field are
+     refused as "licence not stated", and an id outside the list is never admitted. Offline. */
+  runFast("test scripts/licence-allowlist", "node", ["--test", "scripts/licence-allowlist.test.mjs"], ROOT);
   /* #669: the ETL contract — snapshot_id derived from hash and date, a byte-identical rebuild twice,
      and a write to an existing snapshot path refused with the original bytes intact. */
   runFast("test scripts/etl-contract", "node", ["--test", "scripts/etl-contract.test.mjs"], ROOT);
@@ -608,6 +761,8 @@ const runFast = (label, command, commandArgs, cwd) => {
    */
   runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
   built = true;
+  /* #1163: reads packages/receipt-verify/dist, so it runs after the build; in a fresh gate worktree the build is the first time dist exists. */
+  runFast("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], ROOT);
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
     const pkgDir = join(ROOT, "packages", dir.name);
@@ -762,12 +917,25 @@ try {
   }
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
+  // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
+  run("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
   run("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  // #1305: the census host payee rows and their refusals, in the clean checkout too.
+  run("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], worktree);
+  // #1268: the api-catalog and free-directory-search guard's negative fixture, in the clean checkout too.
+  run("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], worktree);
+  // #1293: the same negative cases for the MCP x402 superset guard in the clean checkout.
+  run("test scripts/check-mcp-x402-superset", "node", ["--test", "scripts/check-mcp-x402-superset.test.mjs"], worktree);
+  // #1163: the refund-convention checker and snapshot guard, in the clean checkout as in the fast pass.
+  run("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], worktree);
+  run("test scripts/gen-refund-terms", "node", ["--test", "scripts/gen-refund-terms.test.mjs"], worktree);
+  // #1159: the sitemap-URL guard's 401/404 negative tests, in the clean checkout as in the fast pass.
+  run("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], worktree);
   // #1351: the fleet seller guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
@@ -775,8 +943,12 @@ try {
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
   // #1139: the admin-table guard's four rules and its dated allowlist, in the clean checkout too.
   run("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], worktree);
+  // #1211: the merge-health panel guard's negative fixtures, in the clean checkout too.
+  run("test scripts/check-admin-merge-health", "node", ["--test", "scripts/check-admin-merge-health.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
+  // #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures.
+  run("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], worktree);
   run("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], worktree);
   // #723: the municipal Socrata federation classification and artefact rules, in the clean checkout too.
   run("test scripts/municipal-socrata", "node", ["--test", "scripts/municipal-socrata.test.mjs"], worktree);
@@ -810,12 +982,20 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #1321: the daily x402helper log's guard — same-day rerun is a no-op, a 429 waits for `until`, first appearance is dated.
+  run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
+  // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
+  run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
+  // #1958: the social-claim negative fixture — dropping the account, last-post date or caveat must be red.
+  run("test scripts/check-social-claims", "node", ["--test", "scripts/check-social-claims.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
     // renders with no entry, is red here — the registry is committed, so this works in a clean checkout.
     "check-claims.mjs",
+    /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
+    "check-numeric-boundary.mjs",
     /* #956: the generated seller list behind /.well-known/x402 must re-derive from its committed
        artefacts, and the document must not render an empty list or a seller with no price/chain/asset. */
     "gen-x402-sellers.mjs --check",
@@ -824,6 +1004,9 @@ try {
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
     "check-unclaimed-pricing.mjs",
+    /* #1829: the grouped x402 asks-vs-named-supply artifact must re-derive from the dated issue snapshot and observatory
+       capture, and refuses to publish when those two files are more than 7 days apart. Static, no network. */
+    "gen-demand-supply.mjs --check",
     /* #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive from the
        Oklahoma measurement, the 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits,
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
@@ -876,6 +1059,11 @@ try {
        the census on host and payTo, and re-derived from the dated snapshot; the market series and the
        generated summaries must carry the same two index counts. Static, no network. */
     "check-discovery-index.mjs",
+    /* #1305: the census host rows carry payee_count, payee_set and top_payee from CDP/Circle; a shared
+       payee is visible; the coverage line names payees beside hosts; payoutAddressShared is not a
+       payee set. Static, re-derived from the committed snapshot. */
+    "gen-host-census.mjs --check",
+    "check-host-census.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -884,6 +1072,11 @@ try {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #1178: the weekly shape curve is append-only, re-derives its five threshold counts from the
+       stored capture, names the capture date and the excluded outlier, and the board renders five
+       sparklines with `of N sellers, M clear $X per week`. Static, no network. */
+    "gen-market-shape.mjs --check",
+    "check-market-shape.mjs",
     /* #702: /categories publishes R63's guarded ratios, sample sizes, buyers and routes. The transcription is
        committed because R63 is a research markdown only; the ratio must re-derive from the counts on every row, and a
        category with no buyer must keep its `no identified buyer` label. Static, no network. */
@@ -899,6 +1092,9 @@ try {
        re-derive from those rows — a price with no path is the defect the row was filed for. */
     "gen-provider-resources.mjs --check",
     "check-provider-resources.mjs",
+    /* #1116/R323: the payee-de-duplicated price distribution re-derives beside the host-listing one, labels
+       the identical-figures grouping as a proxy, and no percentile renders without its population. */
+    "gen-provider-payee-groups.mjs --check",
     /* #1120/R327: the price-tier histogram carries both populations per tier and the active definition, and
        a rendered tier row that drops host listings or payee groups is red here. Static, no network. */
     "gen-price-tiers.mjs --check",
@@ -909,6 +1105,11 @@ try {
        route handler and recomputes the hash. Static, no network. */
     "gen-derived-provenance.mjs --check",
     "check-derived-provenance.mjs",
+    /* #1824: every derived-data challenge carries `paystage.provenance` with the four fields, its
+       snapshotId re-derived from the committed snapshot bytes, and the readable sentence in
+       `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
+       hosted provenance-extension test below. Static, no network. */
+    "check-provenance-extension.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -966,6 +1167,12 @@ try {
        Static, no network. */
     "gen-market-payee-split.mjs --check",
     "check-market-payee-split.mjs",
+    /* #1830/R788: the payee set is shown from both sources (the 402 challenge's payTo per network
+       and the observatory report's payoutAddresses) with the difference flagged (moonbeam 6 report-only
+       at R792 sizes, vapinetwork 2, surplusintelligence 1 unconfirmed), the payee labelled a treasury
+       (R57/R262) and the x402-share caveat (R777). Static, no network. */
+    "gen-market-payee-source-sets.mjs --check",
+    "check-market-payee-source-sets.mjs",
     /* #775/R124 + #776/R125: R125 showed cheapestUsd moves while checkedAt/uptime72h/live do not, so
        a price is dated by its capture and checkedAt stays a record date. The movement table must
        re-derive, the page must stamp every price with its capture date, and a published sentence may
@@ -977,6 +1184,9 @@ try {
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
        median rule (3,140 + 3,144 = 3,142). The committed fixture makes it a clean-checkout check, not an ops-volume one. */
     "derive-census.mjs",
+    /* #1063: the registry manifest and its percentage are the same check in the full pass. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     "check-doc-links.mjs",
     "check-published-links.mjs",
     "check-badges.mjs",
@@ -985,6 +1195,7 @@ try {
     "check-count-claims.mjs",
     "check-network-claims.mjs",
     "check-sanctions-live.mjs",
+    "check-faucet-live.mjs",
     "check-receipt-live.mjs",
     "check-repo-depth.mjs",
     "check-mcp-live.mjs",
@@ -996,10 +1207,14 @@ try {
     "check-route-styles.mjs",
     /* #1139: docs/plan/admin-table-guide.md §4 as a guard, same as the fast pass. */
     "check-admin-tables.mjs",
+    /* #1211: the admin merge-health guard, same as the fast pass. */
+    "check-admin-merge-health.mjs",
     "check-route-docs.mjs",
     /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
        it takes every later package down with it in dependency order. */
     "check-release-list.mjs",
+    /* #1183: a private manifest whose package name is already on npm is a stale, unpublishable claim. */
+    "check-private-published.mjs",
     "check-openapi-parity.mjs",
     "check-directory.mjs",
     /* #490: the pricing page's "has anyone paid us" sentence must be the committed classifier snapshot, every transfer
@@ -1020,6 +1235,9 @@ try {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
+       set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
+    "check-income-scope.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
@@ -1030,15 +1248,26 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
+       the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
+    "check-payer-type.mjs",
+    /* #1293: the MCP x402 superset is readable across all four source artifacts, complete and published on 402board. */
+    "check-mcp-x402-superset.mjs",
+    /* #1163: the committed refund-term snapshot must still match the directory population and its own counts. */
+    "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    "check-payee-quiet.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
     /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
-    "check-alpha-manifest.mjs",
+    /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
+       includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
+       host list, and the status stays x402-list.com's own field. Static, no network. */
+    "check-x402-list.mjs",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
@@ -1047,6 +1276,10 @@ try {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #1265: the written licence allowlist is the one corpus admission rule — a source per id, and
+       SEE_TERMS_OF_USE plus an absent licence field refused as "licence not stated". Offline; no terms
+       page is fetched. */
+    "check-licence-allowlist.mjs",
     /* #669: the served records, projection and diffs must re-derive byte-identically from the raw
        snapshots; every record carries its snapshot_id and an existing path is never overwritten. */
     "check-etl-contract.mjs",
@@ -1060,6 +1293,9 @@ try {
     "check-dataset-names.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
+    /* #1057: /lab's tile percentage comes from summary.ratio or a labelled headline fallback, never a raw parse; a
+       mismatch renders "mismatch" and a non-ratio "no ratio". Static, offline, and it loads the page's own module. */
+    "check-lab-ratio.mjs",
     "check-migrations-private.mjs",
     "check-tests-read-tracked.mjs",
     "check-workspace-pins.mjs",
@@ -1073,6 +1309,8 @@ try {
     "check-deps-budget.mjs",
     "check-pypi-package.mjs",
     "check-registry-namespace.mjs --accept-retired",
+    /* #1321: the daily x402helper line — one per UTC date and a consistent first-appearance record. */
+    "check-x402helper-discovery.mjs --check",
   ]) {
     const [script, ...scriptArgs] = check.split(" ");
     if (!existsSync(join(worktree, "scripts", script))) continue;

@@ -1,0 +1,47 @@
+{
+  "subject": "x402scan paid API",
+  "measuredOn": "2026-12-15",
+  "measuredAt": "2026-12-15T09:00:55Z",
+  "source": "R385 + R394, 2026-12-15; independent eth_getLogs scan by lane #1278",
+  "method": "eth_getLogs on Base USDC Transfer logs, topic2 = payTo, 50,000-block chunks",
+  "payTo": "0x2EC4545f96A24876764bF2B04D54E66A1351bE71",
+  "chain": "eip155:8453",
+  "asset": "USDC",
+  "assetAddress": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "pricePerReadUsd": 0.01,
+  "searchPriceUsd": 0.02,
+  "pathsDecoded": 6,
+  "pathsTotal": 15,
+  "windowDays": 180,
+  "startBlock": 47491926,
+  "endBlock": 70673791,
+  "startAt": "2026-06-18T08:59:59.000Z",
+  "endAt": "2026-12-15T08:58:53.000Z",
+  "distinctWallets": 227,
+  "totalUsdc": 80.12,
+  "amounts": [
+    0.01,
+    0.02
+  ],
+  "firstAt": "2026-06-18T09:48:37.000Z",
+  "lastAt": "2026-12-15T06:45:23.000Z",
+  "windows": {
+    "days7": {
+      "days": 7,
+      "startAt": "2026-12-08T00:15:00.000Z",
+      "endAt": "2026-12-15T00:15:00.000Z",
+      "distinctWallets": 18,
+      "totalUsdc": 1.96,
+      "transfers7d": 196
+    },
+    "days3": {
+      "days": 3,
+      "startAt": "2026-12-12T00:15:00.000Z",
+      "endAt": "2026-12-15T00:15:00.000Z",
+      "distinctWallets": 13,
+      "totalUsdc": 1.1,
+      "transfers3d": 110
+    }
+  },
+  "transfers180d": 7805
+}

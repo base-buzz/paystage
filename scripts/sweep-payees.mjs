@@ -16,6 +16,7 @@
  *   node scripts/sweep-payees.mjs --check            # offline: re-derive every count, refuse a mislabelled artefact
  *   node scripts/sweep-payees.mjs --recount          # offline: re-derive the payee columns from the committed rows
  *   node scripts/sweep-payees.mjs --reprobe-no-status # re-probe only the rows whose status is null (#1357)
+ *   node scripts/sweep-payees.mjs --summarise <file>  # offline: print the union payee summary of a host-sweep file (#1749)
  *   node scripts/sweep-payees.mjs --dry-run          # sweep, print the numbers, write nothing
  *
  * **A partial capture is never published as complete.** `--hosts N` (or an interrupted run) writes
@@ -38,10 +39,14 @@ import { sampleRows } from "./lib/api-sample.mjs";
 import {
   assertPayeeArtefact,
   derivePayeeSummary,
+  EVM_ADDRESS,
+  isEvmPayee,
   noAddressCauseOf,
   normalisePayee,
   PAYEE_COUNT_METHOD,
   payeeCountOf,
+  payeesOfAccepts,
+  rowPayees,
 } from "./lib/payee-sweep.mjs";
 import { writeProvenArtefact } from "./lib/provenance.mjs";
 
@@ -57,6 +62,11 @@ const argValue = (name, fallback) => {
   const index = process.argv.indexOf(`--${name}`);
   const value = index >= 0 ? Number(process.argv[index + 1]) : NaN;
   return Number.isFinite(value) && value > 0 ? value : fallback;
+};
+const stringArg = (name, fallback = null) => {
+  const index = process.argv.indexOf(`--${name}`);
+  const value = index >= 0 ? process.argv[index + 1] : null;
+  return value && !value.startsWith("--") ? value : fallback;
 };
 const SAMPLE_HOSTS = argValue("hosts", 0);
 const CONCURRENCY = argValue("concurrency", 24);
@@ -136,9 +146,27 @@ async function probe(target) {
 
   const parsed = result.parsed ?? { source: null, version: null, accepts: [], payload: null };
   const classification = classifyChallenge(result, parsed, { listed: true });
+  /**
+   * #1749 / R694: a 402 challenge can publish its payee at the top level with `accepts: []`. Read
+   * both places — the union is the published payee set, and a top-level-only payee is kept in the
+   * row's `payTo` so the artefact can show how many came only from there.
+   */
+  const topLevelPayTo = typeof parsed.payload?.payTo === "string" ? parsed.payload.payTo : null;
+  const acceptsPayees = [
+    ...new Set(parsed.accepts.map((accept) => normalisePayee(accept?.payTo)).filter((value) => value !== null)),
+  ].sort();
   /** Every raw `payTo` the challenge published, then the count-able addresses among them. */
-  const rawPayTo = parsed.accepts.map((accept) => accept.payTo).filter((value) => typeof value === "string");
-  const payees = [...new Set(parsed.accepts.map((accept) => normalisePayee(accept?.payTo)).filter((value) => value !== null))].sort();
+  const rawPayTo = [
+    ...parsed.accepts.map((accept) => accept.payTo),
+    ...(topLevelPayTo !== null ? [topLevelPayTo] : []),
+  ].filter((value) => typeof value === "string");
+  const payees = [
+    ...new Set(
+      [...parsed.accepts.map((accept) => accept?.payTo), topLevelPayTo]
+        .map((value) => normalisePayee(value))
+        .filter((value) => value !== null),
+    ),
+  ].sort();
 
   let failure = null;
   if (result.outcome === "not_found") failure = "page-listed path answered HTTP 404 — stale path, not a payee failure";
@@ -174,9 +202,12 @@ async function probe(target) {
     challengeSource: parsed.source,
     /** The address itself is stored — a boolean about a payout is exactly what R144 found unusable. */
     payees,
+    /** #1749: the accepts-only half of the union, kept so `payToOnly` re-derives from the artefact. */
+    acceptsPayees,
     /** #943: the distinct-payee column, derived from this row's own payees. */
     payeeCount: payees.length,
-    payTo: payees[0] ?? null,
+    /** The top-level payTo when the challenge published one, else the first accepted payee. */
+    payTo: normalisePayee(topLevelPayTo) ?? payees[0] ?? null,
     payToAll: [...new Set(rawPayTo)],
     acceptCount: parsed.accepts.length,
     failure,
@@ -201,6 +232,66 @@ async function runPool(items, worker, concurrency) {
   });
   await Promise.all(runners);
   return results;
+}
+
+/**
+ * #1749 / R694: print the union payee summary of any host-sweep file (`rows[]` with `accepts[]` and
+ * a top-level `payTo`) without touching the network or the committed artefact. This is the read-back
+ * that shows the 402 `accepts: []` rows the accepts-only count misses.
+ */
+const SUMMARISE = stringArg("summarise");
+if (SUMMARISE !== null) {
+  const file = resolve(process.cwd(), SUMMARISE);
+  if (!existsSync(file)) fail(2, `payee-sweep: no host sweep at ${file}`);
+  let record;
+  try {
+    record = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    fail(2, `payee-sweep: ${file} is not readable JSON — ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const rows = Array.isArray(record?.rows) ? record.rows : null;
+  if (rows === null) fail(2, `payee-sweep: ${file} has no rows[]`);
+  const summary = derivePayeeSummary(rows);
+  if (summary.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
+  const acceptsOnly = new Set();
+  const rawUnion = new Set();
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || typeof row.host !== "string") continue;
+    const rawValues = [
+      ...(Array.isArray(row.accepts) ? row.accepts.map((accept) => accept?.payTo) : []),
+      row.payTo,
+    ];
+    for (const value of rawValues) {
+      if (typeof value !== "string") continue;
+      const trimmed = value.trim();
+      if (trimmed === "") continue;
+      rawUnion.add(EVM_ADDRESS.test(trimmed) ? trimmed.toLowerCase() : trimmed);
+    }
+    if (Array.isArray(row.accepts)) {
+      for (const payee of payeesOfAccepts(row.accepts)) acceptsOnly.add(payee);
+    }
+    /** A stored payee artefact has no `accepts[]`; its `payees` are the accepts-derived set. */
+    if (!Array.isArray(row.accepts) && Array.isArray(row.payees)) {
+      for (const payee of rowPayees(row)) acceptsOnly.add(payee);
+    }
+  }
+  const acceptsEvm = [...acceptsOnly].filter(isEvmPayee).length;
+  const acceptsNonEvm = acceptsOnly.size - acceptsEvm;
+  const plusEvm = summary.evmPayees - acceptsEvm;
+  const plusNonEvm = summary.nonEvmPayees - acceptsNonEvm;
+  const rawEvm = [...rawUnion].filter(isEvmPayee).length;
+  const rawNonEvm = rawUnion.size - rawEvm;
+  const rawPayeeGap = rawUnion.size - summary.distinctPayees;
+  console.log(
+    `payee-sweep: ${file} — ${summary.distinctPayees} distinct payees ` +
+      `(${summary.evmPayees} EVM-40 + ${summary.nonEvmPayees} not-EVM-40) · ` +
+      `raw union ${rawUnion.size} addresses (${rawEvm} EVM-40 + ${rawNonEvm} not-EVM-40; ${rawPayeeGap} non-payee excluded) · ` +
+      `accepts-only ${acceptsOnly.size} (${acceptsEvm} EVM-40 + ${acceptsNonEvm} not-EVM-40) · ` +
+      `union adds ${summary.distinctPayees - acceptsOnly.size} (${plusEvm} EVM-40 + ${plusNonEvm} not-EVM-40) · ` +
+      `payToOnly ${summary.payToOnly} (${summary.payToOnlyEvm} EVM-40 + ${summary.payToOnlyNonEvm} not-EVM-40) · ` +
+      `${summary.hostsSwept} rows`,
+  );
+  process.exit(0);
 }
 
 const providers = readJson(PROVIDERS, "provider-resources record");
@@ -270,8 +361,9 @@ if (CHECK) {
     );
   }
   console.log(
-    `payee-sweep: in step — ${derived.distinctPayees} distinct payees from ${derived.distinctPayeeStrings} raw payee strings ` +
-      `(${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero address) across ${derived.hostsWithPayTo} hosts with a payTo, ` +
+    `payee-sweep: in step — ${derived.distinctPayees} distinct payees ` +
+      `(${derived.evmPayees} EVM-40 + ${derived.nonEvmPayees} not-EVM-40, ${derived.payToOnly} payToOnly) from ${derived.distinctPayeeStrings} raw payee strings ` +
+      `(${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero address, ${derived.programOrMintStrings} Solana program/mint) across ${derived.hostsWithPayTo} hosts with a payTo, ` +
       `from a ${derived.hostsSwept}-host ${artefact.population.sampled ? "sample" : "sweep"}; ${derived.noAddress} no address; ` +
       `sweep date ${artefact.sweepDate}` + (artefact.reprobe ? `; re-probed ${artefact.reprobe.rowsProbed} no-status rows on ${artefact.reprobe.on} (${artefact.reprobe.answered} answered)` : ""),
   );
@@ -292,7 +384,16 @@ if (RECOUNT) {
   const noAnswerOn = artefact.reprobe?.on ?? artefact.sweepDate;
   const summary = { ...derivePayeeSummary(rows), noAnswerOn, noAnswerLabel: `no answer on ${noAnswerOn}` };
   if (summary.closes !== true) fail(1, "payee-sweep: payee hosts + no-address hosts do not close to the swept count");
-  const method = String(artefact.method ?? "");
+  /**
+   * The count method is one statement, so a recount replaces an older copy of it rather than
+   * appending a second one: the artefact's own `payeeCountMethod` is the copy to drop.
+   */
+  const previousMethod = String(artefact.payeeCountMethod ?? "");
+  const method = String(artefact.method ?? "")
+    .split(previousMethod)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
   const payload = {
     ...artefact,
     method: method.includes(PAYEE_COUNT_METHOD) ? method : `${method} ${PAYEE_COUNT_METHOD}`.trim(),
@@ -313,7 +414,7 @@ if (RECOUNT) {
   });
   console.log(
     `payee-sweep: recounted offline from the committed rows — ${summary.distinctPayeeStrings} raw payee strings → ` +
-      `${summary.distinctPayees} distinct payees (${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address); ` +
+      `${summary.distinctPayees} distinct payees (${summary.evmPayees} EVM-40 + ${summary.nonEvmPayees} not-EVM-40, ${summary.payToOnly} payToOnly; ${summary.caseOnlyDuplicates} case-only duplicates, ${summary.zeroAddressStrings} zero address, ${summary.programOrMintStrings} Solana program/mint); ` +
       `the network probe was not re-run`,
   );
   process.exit(0);
@@ -419,7 +520,7 @@ if (derived.closes !== true) fail(1, "payee-sweep: payee hosts + no-address host
 
 const headline =
   `payee-sweep: ${derived.hostsSwept} hosts swept · ${derived.distinctPayees} distinct payees (${derived.distinctPayeeStrings} raw strings, ` +
-  `${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero) · ` +
+  `${derived.caseOnlyDuplicates} case-only, ${derived.zeroAddressStrings} zero, ${derived.programOrMintStrings} program/mint) · ` +
   `${derived.hostsWithPayTo} hosts with a payTo (${derived.hostsPerPayee} hosts/payee) · ` +
   `${derived.noAddress} no address (${Object.entries(derived.noAddressCause).map(([cause, count]) => `${count} ${cause === "no_answer" ? `no answer on ${payload.summary.noAnswerOn}` : cause}`).join(" · ") || "none"}) · ` +
   `${payload.population.sampled ? `SAMPLE ${rows.length}/${targets.length}` : "full sweep"} · ${payload.sweepDate}`;

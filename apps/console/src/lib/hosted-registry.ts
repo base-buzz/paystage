@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 
 import { HOSTED_NETWORK, type HostedEndpoint } from "./hosted-endpoints";
+import { listActiveTakedowns } from "./mint/takedown-store";
 import { asCount } from "./numeric";
 import { isMintKind } from "./mint/kind";
 import { isSupabaseConfigured, selectRows } from "./supabase";
@@ -21,7 +22,8 @@ import { isSupabaseConfigured, selectRows } from "./supabase";
  * cannot supply it to a deployed process, so documenting it as a setting would claim a knob nobody can use.
  */
 
-const FIELDS = "slug,price_micro_usd::text,handler,pay_to,network,created_at,data_kind,price_basis";
+const FIELDS =
+  "slug,price_micro_usd::text,handler,pay_to,network,created_at,source_url,source_provenance,data_kind,price_basis";
 
 export type HostedRegistrySource = "supabase" | "file";
 
@@ -61,6 +63,8 @@ function normaliseRow(raw: unknown): HostedEndpoint | null {
     pay_to: row.pay_to,
     network,
     created_at: typeof row.created_at === "string" ? row.created_at : null,
+    source_url: typeof row.source_url === "string" && row.source_url ? row.source_url : null,
+    source_provenance: typeof row.source_provenance === "string" && row.source_provenance ? row.source_provenance : null,
     data_kind: dataKind,
     price_basis: priceBasis,
   };
@@ -83,22 +87,32 @@ async function readFileRows(): Promise<HostedEndpoint[] | null> {
 }
 
 export async function listHostedEndpoints(): Promise<HostedListResult> {
+  let rows: HostedEndpoint[];
+  let source: HostedRegistrySource;
   if (fileOverride()) {
-    const rows = await readFileRows();
-    return rows === null ? { ok: false, reason: "unreadable" } : { ok: true, rows, source: "file" };
+    const fileRows = await readFileRows();
+    if (fileRows === null) return { ok: false, reason: "unreadable" };
+    rows = fileRows;
+    source = "file";
+  } else {
+    if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
+    const liveRows = await selectRows<Record<string, unknown>>(
+      "hosted_endpoints",
+      `select=${FIELDS}&order=created_at.desc&limit=200`,
+    );
+    if (liveRows === null) return { ok: false, reason: "unreadable" };
+    rows = liveRows.map(normaliseRow).filter((row): row is HostedEndpoint => row !== null);
+    source = "supabase";
   }
-  if (!isSupabaseConfigured()) return { ok: false, reason: "not_configured" };
 
-  const rows = await selectRows<Record<string, unknown>>(
-    "hosted_endpoints",
-    `select=${FIELDS}&order=created_at.desc&limit=200`,
-  );
-  if (rows === null) return { ok: false, reason: "unreadable" };
-  return {
-    ok: true,
-    rows: rows.map(normaliseRow).filter((row): row is HostedEndpoint => row !== null),
-    source: "supabase",
-  };
+  /**
+   * #1243: a suspended endpoint is removed from the public listing as well as answering 451 at its own URL. The
+   * takedown row is the source of truth, so suspension does not touch any other endpoint's row. If the register
+   * cannot be read, the listing fails closed rather than showing a suspended endpoint as available.
+   */
+  const active = await listActiveTakedowns();
+  if (!active.ok) return { ok: false, reason: active.reason === "not_configured" ? "not_configured" : "unreadable" };
+  return { ok: true, rows: rows.filter((row) => !active.bySlug.has(row.slug)), source };
 }
 
 export async function readHostedEndpoint(slug: string): Promise<HostedReadResult> {

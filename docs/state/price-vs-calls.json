@@ -1,0 +1,26 @@
+{
+  "measuredAt": "2026-12-24T19:41:48.282Z",
+  "source": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
+  "walk": {
+    "pagesRead": 54,
+    "pageSize": 1000,
+    "entriesRead": 53193,
+    "totalReported": 53240
+  },
+  "definition": {
+    "population": "unique Base-USDC resources in the CDP Bazaar discovery index with both an advertised price and quality.l30DaysTotalCalls",
+    "price": "the first eip155:8453 USDC accept's amount / 1e6",
+    "calls": "quality.l30DaysTotalCalls",
+    "dedupe": "resource URL",
+    "correlation": "Spearman rank correlation, average ranks for ties"
+  },
+  "primary": {
+    "spearmanCallsVsPrice": {
+      "rho": 0.0641582906492556,
+      "n": 52504
+    }
+  },
+  "sample": {
+    "resources": 52504
+  }
+}

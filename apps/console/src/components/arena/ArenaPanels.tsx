@@ -20,6 +20,8 @@ import { COIN_PROVENANCE, coinFor, NO_COIN_REASON, type SellerCoin } from "@/lib
 import {
   ARENA_CAPTURE_DATES,
   ARENA_CAPTURE_DEFINITION,
+  ARENA_CAPTURE_WINDOW_GROUPS_LINE,
+  ARENA_CAPTURE_WINDOW_NOTE,
   ARENA_HOST,
   ARENA_NAME,
   ARENA_PURPOSE,
@@ -303,7 +305,8 @@ export function CoinsPanel({
     >
       <p className="arena-panel-note">
         Endpoints, not tokens — one row per x402 seller. Counts are <b>{CARD_COUNT_UNIT}</b>; the change is the
-        observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>.{" "}
+        observatory&apos;s same 7-day count, <b>{ARENA_CAPTURE_DATES.from} → {ARENA_CAPTURE_DATES.to}</b>, quoted
+        only where the two captures share the same <code>checkedAt</code> window end date.{" "}
         <a href={BOARD_QUERY_SOURCE_URL} target="_blank" rel="noopener noreferrer">
           Source: board query →
         </a>{" "}
@@ -380,7 +383,10 @@ export function CoinsPanel({
                   ) : (
                     <span
                       className="arena-card-delta arena-delta-flat"
-                      title="No count for this host in both observatory captures; a change needs two, so the cell stays empty."
+                      title={
+                        card?.deltaNote ??
+                        "No count for this host in both observatory captures; a change needs two, so the cell stays empty."
+                      }
                     >
                       —
                     </span>
@@ -399,6 +405,9 @@ export function CoinsPanel({
           ))}
         </ol>
       )}
+      <p className="arena-panel-note" data-window-groups>
+        {ARENA_CAPTURE_WINDOW_NOTE}
+      </p>
     </PanelChrome>
   );
 }
@@ -435,7 +444,8 @@ function StandingRow({ row, index }: { row: Standing; index: number }) {
           data-window={`${ARENA_CAPTURE_DATES.from}→${ARENA_CAPTURE_DATES.to}`}
           title={
             row.deltaPct === null
-              ? "No count for this host in both observatory captures; a change needs two, so the slot stays empty."
+              ? (row.deltaNote ??
+                "No count for this host in both observatory captures; a change needs two, so the slot stays empty.")
               : `${ARENA_CAPTURE_DEFINITION} ${ARENA_CAPTURE_DATES.from} → ${ARENA_CAPTURE_DATES.to}: ${formatDelta(row.deltaPct)}`
           }
         >
@@ -534,6 +544,9 @@ export function StandingsPanel({
             <a href={ARENA_SOURCE_URL} target="_blank" rel="noopener noreferrer">
               How a row is derived →
             </a>
+          </p>
+          <p className="arena-panel-note" data-window-groups>
+            {ARENA_CAPTURE_WINDOW_GROUPS_LINE}
           </p>
           {ledger ? (
             <p className="arena-panel-meta" data-window="7d">

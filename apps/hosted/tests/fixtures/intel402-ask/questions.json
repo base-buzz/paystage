@@ -1,0 +1,203 @@
+{
+  "row": 1638,
+  "name": "x402 data ask eval set",
+  "snapshot": {
+    "id": "intel402-seller-snapshot/v2",
+    "host": "apps/hosted/src/intel402-snapshot.generated.json",
+    "verified_on": "2026-12-01",
+    "generated_at": "2026-11-30T22:00:37.633Z"
+  },
+  "questions": [
+    {
+      "id": "price-host",
+      "question": "What does api.exa.ai charge?",
+      "expectStatus": 200,
+      "expectHost": "api.exa.ai",
+      "expectFound": true,
+      "expectIntents": ["price"],
+      "expectFacts": { "min_price_usd": 0.001 },
+      "expectCitationTypes": ["snapshot", "host_row"],
+      "answerContains": ["2026-12-01", "api.exa.ai", "$0.001"],
+      "answerMustNotContain": ["invented", "estimated"]
+    },
+    {
+      "id": "price-resource-row",
+      "question": "How much is POST /search on api.exa.ai?",
+      "expectStatus": 200,
+      "expectHost": "api.exa.ai",
+      "expectFound": true,
+      "expectIntents": ["price"],
+      "expectFacts": {
+        "resource_price_usd": 0.007,
+        "method": "POST",
+        "resource": "https://api.exa.ai/search",
+        "challenge_bytes": 8468
+      },
+      "expectFactIncludes": [
+        { "field": "resource", "contains": "/search" }
+      ],
+      "expectCitationTypes": ["snapshot", "resource_row"],
+      "expectCitationIncludes": [
+        { "type": "resource_row", "refPrefix": "rows[", "resourceContains": "/search", "date": "2026-11-27" }
+      ],
+      "answerContains": ["$0.007", "2026-11-27", "/search", "POST"],
+      "answerMustNotContain": ["$0.001 per call on that route"]
+    },
+    {
+      "id": "liveness-probed",
+      "question": "Is agent402.tools live?",
+      "expectStatus": 200,
+      "expectHost": "agent402.tools",
+      "expectFound": true,
+      "expectIntents": ["liveness"],
+      "expectFacts": { "probed": true, "last_verified_on": "2026-11-27" },
+      "expectCitationTypes": ["snapshot", "probe_row"],
+      "answerContains": ["2026-11-27", "checked-sellers probe", "not a request-time liveness check"],
+      "answerMustNotContain": ["is live now", "currently live"]
+    },
+    {
+      "id": "liveness-unprobed",
+      "question": "Is 2captcha.x402.paysponge.com live?",
+      "expectStatus": 200,
+      "expectHost": "2captcha.x402.paysponge.com",
+      "expectFound": true,
+      "expectIntents": ["liveness"],
+      "expectFacts": { "probed": false },
+      "expectCitationTypes": ["snapshot", "host_row"],
+      "answerContains": ["liveness is unknown", "not probed", "2026-12-01"],
+      "answerMustNotContain": ["answered a valid x402 challenge", "is live"]
+    },
+    {
+      "id": "payee",
+      "question": "Who gets paid by api.exa.ai?",
+      "expectStatus": 200,
+      "expectHost": "api.exa.ai",
+      "expectFound": true,
+      "expectIntents": ["payee"],
+      "expectFacts": { "pay_to": "0x6d6E695b09861467c7d462f5AAF31cF3540B9192" },
+      "expectCitationTypes": ["snapshot", "probe_row"],
+      "answerContains": ["2026-11-27", "0x6d6E695b09861467c7d462f5AAF31cF3540B9192"],
+      "answerMustNotContain": ["guessed"]
+    },
+    {
+      "id": "networks-stellar-mpp",
+      "question": "Does agent402.tools support Stellar or MPP?",
+      "expectStatus": 200,
+      "expectHost": "agent402.tools",
+      "expectFound": true,
+      "expectIntents": ["networks"],
+      "expectFacts": {},
+      "expectFactIncludes": [
+        { "field": "networks", "contains": "stellar:pubnet" },
+        { "field": "mpp_routes", "contains": "transcribe-long" }
+      ],
+      "expectCitationTypes": ["snapshot", "census_row", "atlas_row"],
+      "answerContains": ["2026-12-01", "stellar:pubnet", "Stellar is present", "MPP-labelled route", "2026-11-29"],
+      "answerMustNotContain": ["does not support Stellar"]
+    },
+    {
+      "id": "no-price",
+      "question": "What does 2captcha.x402.paysponge.com charge?",
+      "expectStatus": 200,
+      "expectHost": "2captcha.x402.paysponge.com",
+      "expectFound": true,
+      "expectIntents": ["price"],
+      "expectFacts": {},
+      "expectFactsAbsent": ["min_price_usd", "price_band_min_usd", "resource_price_usd"],
+      "expectCitationTypes": ["snapshot", "host_row"],
+      "answerContains": ["no advertised price", "will not guess", "2026-12-01"],
+      "answerMustNotMatch": ["\\$[0-9]"]
+    },
+    {
+      "id": "challenge-size",
+      "question": "How big is the 402 challenge for POST /search on api.exa.ai?",
+      "expectStatus": 200,
+      "expectHost": "api.exa.ai",
+      "expectFound": true,
+      "expectIntents": ["challenge"],
+      "expectFacts": { "challenge_bytes": 8468, "verified_on": "2026-11-27" },
+      "expectCitationTypes": ["snapshot", "resource_row"],
+      "answerContains": ["8468-byte", "2026-11-27", "checked-sellers-probe"],
+      "answerMustNotContain": ["invented"]
+    },
+    {
+      "id": "demand",
+      "question": "How many payments did agent402.tools get?",
+      "expectStatus": 200,
+      "expectHost": "agent402.tools",
+      "expectFound": true,
+      "expectIntents": ["demand"],
+      "expectFacts": {
+        "attributed_payments": 216,
+        "attributed_value_usd": 5.484022,
+        "transfers_7d": 2584,
+        "payers_7d": 98,
+        "income_7d_usd": 23.58
+      },
+      "expectCitationTypes": ["snapshot", "census_row", "probe_row"],
+      "answerContains": ["216", "2026-11-27", "2026-12-01", "x402scan"],
+      "answerMustNotContain": ["estimated"]
+    },
+    {
+      "id": "endpoints",
+      "question": "What endpoints does agent402.tools offer?",
+      "expectStatus": 200,
+      "expectHost": "agent402.tools",
+      "expectFound": true,
+      "expectIntents": ["endpoints"],
+      "expectFacts": { "measured_resource_rows": 3, "route_count": 629 },
+      "expectFactIncludes": [
+        { "field": "resources", "contains": "/api/perp-basis" }
+      ],
+      "expectCitationTypes": ["snapshot", "atlas_row", "resource_row"],
+      "answerContains": ["3 measured resource row", "/api/perp-basis", "2026-11-27"],
+      "answerMustNotContain": ["full list"]
+    },
+    {
+      "id": "overview",
+      "question": "Tell me about api.exa.ai",
+      "expectStatus": 200,
+      "expectHost": "api.exa.ai",
+      "expectFound": true,
+      "expectIntents": ["overview"],
+      "expectFacts": { "probed": true, "min_price_usd": 0.001, "in_census": true },
+      "expectCitationTypes": ["snapshot", "host_row", "probe_row", "census_row"],
+      "answerContains": ["2026-12-01", "api.exa.ai", "2026-11-27", "$0.001"],
+      "answerMustNotContain": ["invented"]
+    },
+    {
+      "id": "unknown-seller",
+      "question": "What does not-a-real-seller.example charge?",
+      "expectStatus": 404,
+      "expectError": "seller_not_in_snapshot",
+      "expectHost": "not-a-real-seller.example",
+      "expectFound": false,
+      "expectFactsEmpty": true,
+      "expectCitationTypes": ["snapshot"],
+      "answerContains": ["not-a-real-seller.example", "not in the 2026-12-01 measured snapshot", "will not invent"],
+      "answerMustNotMatch": ["\\$[0-9]"]
+    },
+    {
+      "id": "no-seller-named",
+      "question": "Which seller is the cheapest on x402?",
+      "expectStatus": 400,
+      "expectError": "seller_not_named",
+      "expectFound": false,
+      "expectFactsEmpty": true,
+      "expectCitationTypes": ["snapshot"],
+      "answerContains": ["No seller host was named", "will not pick one"],
+      "answerMustNotMatch": ["\\$[0-9]"]
+    },
+    {
+      "id": "multiple-sellers",
+      "question": "Compare api.exa.ai and agent402.tools prices",
+      "expectStatus": 400,
+      "expectError": "ambiguous_seller",
+      "expectFound": false,
+      "expectFactsEmpty": true,
+      "expectCitationTypes": ["snapshot"],
+      "answerContains": ["api.exa.ai", "agent402.tools", "will not choose"],
+      "answerMustNotMatch": ["\\$[0-9]"]
+    }
+  ]
+}

@@ -19,7 +19,13 @@
  * no signature**.
  */
 
-import { paystageClientHook, type StepUpInstrument } from "@paystage/x402-guard";
+import {
+  paystageClientHook,
+  type PassLedger,
+  type SettlementAmounts,
+  type StepUpCredential,
+  type VouchPassSpec,
+} from "@paystage/x402-guard";
 
 /** The part of `PaymentCreationContext` this gate reads. Structural on purpose, so it needs no core import. */
 export interface PaymentCreationContextLike {
@@ -37,7 +43,7 @@ export interface PaymentRequirementsLike {
   maxTimeoutSeconds?: number;
 }
 
-export interface VerdictLike {
+export interface VerdictLike extends SettlementAmounts {
   verdict: string;
   reasonCodes: string[];
   payTo?: string;
@@ -61,15 +67,27 @@ export interface StepUpProceed {
 }
 
 export interface GuardDecisionOptions {
-  /** Policy document or pre-parsed policy, same schema as `@paystage/policy`. */
-  policy: unknown;
+  /** Policy document or pre-parsed policy, same schema as `@paystage/policy`. Optional with a pass. */
+  policy?: unknown;
+  /**
+   * The VouchGuard pass read before a signature (#1319): a pass row/object, a resolver
+   * function, or `{ get() }` returning one.
+   */
+  pass?: VouchPassSpec;
+  /** Per-pass spend ledger; a file-backed ledger survives a restart. */
+  ledger?: PassLedger;
+  /** Injectable clock for pass expiry, W-03 and the fixed UTC day window. */
+  now?: Date | (() => Date);
+  /** Decimals of the challenge asset for pass caps. Defaults to 6 (USDC). */
+  decimals?: number;
+  requestId?: string;
   /**
    * Retained for source compatibility; a blanket `"pay"` no longer authorises a `review` (#1032).
    * A step-up review proceeds only through `stepUpInstruments`.
    */
   onReview?: "pay" | "refuse";
   /** Pre-authorised answers for a step-up review; the only way a `review` proceeds (#1032). */
-  stepUpInstruments?: readonly StepUpInstrument[];
+  stepUpInstruments?: readonly StepUpCredential[];
   /** Called with every decision. A throw from this callback never changes the verdict. */
   onVerdict?: (verdict: VerdictLike) => void;
   /**
@@ -86,6 +104,14 @@ export interface GuardDecisionOptions {
    * nonsense — the three states a network-backed evaluator actually has. Not a policy hook.
    */
   check?: (context: PaymentCreationContextLike) => Promise<unknown>;
+  /**
+   * Internal seam for `guardedFetch`: hold an allow record until the final response is available,
+   * so the one record the caller sees carries the settled amount instead of an early `null`.
+   * Refusals are still delivered immediately.
+   *
+   * @internal
+   */
+  deferAllowTo?: (record: VerdictLike) => void;
 }
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
@@ -116,28 +142,46 @@ export function failClosedHook(options: GuardDecisionOptions) {
   // The last verdict the check reported. Used to validate an "allow": `paystageClientHook` reports every
   // decision through `onVerdict`, so an allow with no verdict is a check that did not run.
   let lastVerdict: string | undefined;
-  let lastStepUpAnswer: { answer: string; instrumentId: string } | undefined;
+  let lastStepUpAnswer: { answer: string; instrumentId: string; mandateSerial?: string; unchecked?: string[]; revocation?: "checked" | "unverified" } | undefined;
 
   const check =
     options.check ??
     paystageClientHook({
-      policy: options.policy,
+      ...(options.policy === undefined ? {} : { policy: options.policy }),
+      ...(options.pass === undefined ? {} : { pass: options.pass }),
+      ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
+      ...(options.now === undefined ? {} : { now: options.now }),
+      ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
+      ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
       onReview,
       stepUpInstruments: options.stepUpInstruments,
       onVerdict: (verdict) => {
         lastVerdict = typeof verdict?.verdict === "string" ? verdict.verdict : undefined;
         lastStepUpAnswer = verdict?.stepUpAnswer;
+        const record: VerdictLike = {
+          verdict: lastVerdict ?? "unknown",
+          reasonCodes: reasonCodesOf(verdict?.reasonCodes),
+          payTo: verdict?.payTo,
+          at: verdict?.at ?? new Date().toISOString(),
+          ceilingAtomic: verdict?.ceilingAtomic ?? null,
+          settledAtomic: verdict?.settledAtomic ?? null,
+          deltaAtomic: verdict?.deltaAtomic ?? null,
+          ...(verdict?.stepUp !== undefined ? { stepUp: verdict.stepUp } : {}),
+          ...(verdict?.packet !== undefined ? { packet: verdict.packet } : {}),
+          ...(verdict?.stepUpAnswer !== undefined ? { stepUpAnswer: verdict.stepUpAnswer } : {}),
+          ...(verdict?.refusal !== undefined ? { refusal: verdict.refusal } : {}),
+        };
+        // An allow only becomes final after the response: that is where `PAYMENT-RESPONSE` lives.
+        // When the wrapper asked to hold it, report once with the settled amount included rather
+        // than twice or with `settled: null` while the answer is still in flight. A step-up review
+        // is an allow only when the check attached the matching answer.
+        const allowed = record.verdict === "pay" || record.stepUpAnswer !== undefined;
+        if (options.deferAllowTo && allowed) {
+          options.deferAllowTo(record);
+          return;
+        }
         try {
-          options.onVerdict?.({
-            verdict: lastVerdict ?? "unknown",
-            reasonCodes: reasonCodesOf(verdict?.reasonCodes),
-            payTo: verdict?.payTo,
-            at: verdict?.at ?? new Date().toISOString(),
-            ...(verdict?.stepUp !== undefined ? { stepUp: verdict.stepUp } : {}),
-            ...(verdict?.packet !== undefined ? { packet: verdict.packet } : {}),
-            ...(verdict?.stepUpAnswer !== undefined ? { stepUpAnswer: verdict.stepUpAnswer } : {}),
-            ...(verdict?.refusal !== undefined ? { refusal: verdict.refusal } : {}),
-          });
+          options.onVerdict?.(record);
         } catch {
           // A caller's logger must never decide whether a payment is allowed.
         }
@@ -186,7 +230,7 @@ export function failClosedHook(options: GuardDecisionOptions) {
 export function interpretOutcome(
   outcome: unknown,
   lastVerdict: string | undefined,
-  lastStepUpAnswer: { answer: string; instrumentId: string } | undefined,
+  lastStepUpAnswer: { answer: string; instrumentId: string; mandateSerial?: string; unchecked?: string[]; revocation?: "checked" | "unverified" } | undefined,
   onReview: "pay" | "refuse",
 ): GuardOutcome {
   void onReview; // Kept for signature compatibility; a blanket opinion cannot authorise a review.
@@ -239,6 +283,47 @@ export interface HookableClient {
  * rather than a wrapper that silently signs.
  */
 export function installGate<T extends object>(client: T, options: GuardDecisionOptions): T {
+  hookableClient(client).onBeforePaymentCreation(failClosedHook(options));
+  return client;
+}
+
+/** The gate plus the one-place hand-off for a verdict that needs the final response to be complete. */
+export interface InstalledGate<T> {
+  client: T;
+  /** Take the held allow verdict, if one is waiting. Clears it so it cannot be reported twice. */
+  takePendingVerdict: () => VerdictLike | undefined;
+}
+
+/**
+ * Install the gate and hold the allow verdict until the caller has the final response.
+ *
+ * `guardedFetch` uses this so its one `onVerdict` record carries `settledAtomic` from
+ * `PAYMENT-RESPONSE`. Refusals are not held: there is no response to wait for.
+ */
+export function installGateWithRecorder<T extends object>(
+  client: T,
+  options: GuardDecisionOptions,
+): InstalledGate<T> {
+  const hookable = hookableClient(client);
+  // A queue, not a single slot: one runner can be called more than once, and an allow held for a
+  // response must never be overwritten by a later call before its own response arrives.
+  const pending: VerdictLike[] = [];
+  hookable.onBeforePaymentCreation(
+    failClosedHook({
+      ...options,
+      deferAllowTo: (record) => {
+        pending.push(record);
+      },
+    }),
+  );
+  return {
+    client,
+    takePendingVerdict: () => pending.shift(),
+  };
+}
+
+/** The seam check in one place: a client that cannot register the hook is not a gate. */
+function hookableClient(client: object): HookableClient {
   const hookable = client as unknown as Partial<HookableClient>;
   if (typeof hookable?.onBeforePaymentCreation !== "function") {
     throw new Error(
@@ -247,6 +332,5 @@ export function installGate<T extends object>(client: T, options: GuardDecisionO
         "x402HTTPClient, and not a config that the upstream helper turns into a client internally).",
     );
   }
-  hookable.onBeforePaymentCreation(failClosedHook(options));
-  return client;
+  return hookable as HookableClient;
 }

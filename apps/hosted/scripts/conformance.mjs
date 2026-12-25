@@ -112,12 +112,18 @@ async function checkSite() {
     `HTTP ${llms.res.status}`);
 
   const llmsFull = await get(`${SITE}/llms-full.txt`);
-  // The two files must say different things, not merely exist. A near-duplicate
-  // is the failure mode this catches (they were byte-identical until 8 Nov).
-  const divergence = llms.text.length === 0 ? 0 : llmsFull.text.length / llms.text.length;
+  // The two files must say different things, not merely exist. A byte-ratio proxy
+  // misread the files once the short map gained the Chinese and page lists while the
+  // full reference stayed structurally different; compare their H2 sections instead.
+  const sections = (text) => new Set([...text.matchAll(/^## (.+)$/gm)].map((match) => match[1].trim()));
+  const shortSections = sections(llms.text);
+  const fullSections = sections(llmsFull.text);
+  const fullOnly = [...fullSections].filter((heading) => !shortSections.has(heading));
+  const shortOnly = [...shortSections].filter((heading) => !fullSections.has(heading));
   record("site: /llms-full.txt is distinct from llms.txt",
-    llmsFull.res.ok && divergence > 1.2,
-    `${llmsFull.text.length} vs ${llms.text.length} bytes (${divergence.toFixed(1)}x)`);
+    llmsFull.res.ok && llms.res.ok && llms.text.length > 0 && llmsFull.text !== llms.text &&
+      fullOnly.length >= 2 && shortOnly.length >= 2,
+    `${llmsFull.text.length} vs ${llms.text.length} bytes; ${fullOnly.length} full-only section(s), ${shortOnly.length} short-only`);
 
   // The cadence endpoint is how an agent checks the project is alive. If it stops
   // answering, that claim silently rots.
@@ -299,6 +305,51 @@ async function checkUnpaidChallenge() {
 }
 
 /**
+ * The intel402 certificate routes are paid-only since #1731 (2026-12-20): an unpaid call answers 402 with an x402
+ * challenge, and the free door is the keyed `POST /v1/intel402/ask`, which asks for a key when one is absent.
+ *
+ * This probes both without a key or payment header, so it measures the current split: certificate 402, keyed ask 401.
+ */
+async function checkIntel402Free() {
+  const seller = await attempt(`${API}/v1/intel402/seller?host=api.exa.ai`, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "x-paystage-source": "our-probe",
+      ...PROVENANCE,
+    },
+    body: "{}",
+  }, Date.now());
+  const sellerChallenge = seller.res.headers?.get?.("payment-required") ?? null;
+  record(
+    "intel402: unpaid certificate call answers 402 with an x402 challenge",
+    seller.res.status === 402 && Boolean(sellerChallenge),
+    `HTTP ${seller.res.status} challenge=${sellerChallenge ? "present" : "absent"}`,
+  );
+
+  const ask = await attempt(`${API}/v1/intel402/ask`, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "x-paystage-source": "our-probe",
+      ...PROVENANCE,
+    },
+    body: JSON.stringify({ question: "What does api.exa.ai charge?" }),
+  }, Date.now());
+  let askBody = null;
+  try {
+    askBody = JSON.parse(ask.text);
+  } catch {}
+  record(
+    "intel402: keyed free ask route asks for a key when one is absent",
+    ask.res.status === 401 && askBody?.key_required === true && askBody?.free === true,
+    `HTTP ${ask.res.status} key_required=${askBody?.key_required ?? "absent"} free=${askBody?.free ?? "absent"}`,
+  );
+}
+
+/**
  * The probe fixtures are code, and they rot when the schema moves.
  *
  * On 2026-11-12 this kit failed with `HTTP 400 evaluation_failed` — the check looked broken, but the
@@ -376,6 +427,7 @@ const groups = [
   ["api", () => checkApi(API, "api")],
   ["sepolia", () => checkApi(API_SEPOLIA, "sepolia")],
   ["unpaid challenge", checkUnpaidChallenge],
+  ["intel402 free preview", checkIntel402Free],
   ["fail-closed", checkDocsNotLying],
   ["tool parity", checkToolParity],
   ["fixtures", checkFixtures],

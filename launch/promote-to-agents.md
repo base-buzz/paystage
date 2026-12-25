@@ -35,6 +35,14 @@ Not shipped, deliberately: any claim that `@paystage_xyz` is ours beyond Dave's
 word. There is no API that proves handle ownership to us without a logged-in
 session, so the assertion lives in `SOCIALS` where one edit fixes it.
 
+Reachability note (measured 2026-12-24, R814): the account is `@paystage_xyz`, bio
+"paystage | agent payments", location x402, 11 followers, following 184, 12 posts,
+joined Mar 2025. Its last post is 2026-11-18 and links the mcp.so listing at
+`https://mcp.so/servers/paystage-6d8a8f`; the other captured posts are three 2025
+seeds and one earlier Nov-2026 listing link. Nothing has been posted after
+2026-11-18, so this is not an active presence. Ownership is asserted by Dave, not
+API-verified — r.jina.ai returns an X login wall and Wayback has no snapshot.
+
 ## Channel inventory
 
 Status checked by hand on 2026-11-09. "Unverified" means nobody has looked yet —
@@ -42,8 +50,8 @@ not that it is absent.
 
 | Surface | Reader | What it needs from us | Status |
 |---|---|---|---|
-| [Official MCP Registry](https://registry.modelcontextprotocol.io) | agent + builder | `server.json` per package | **Listed** — `io.github.base-buzz/auth-watch` and siblings answer the search API |
-| [mcp.so](https://mcp.so/server/paystage) | builder | listing text | Listed; the old path 301s to https://mcp.so/servers/paystage-6d8a8f, use that in copy |
+| [Official MCP Registry](https://registry.modelcontextprotocol.io?channel=mcp-registry) | agent + builder | `server.json` per package | **Listed** — `io.github.base-buzz/auth-watch` and siblings answer the search API |
+| [mcp.so](https://mcp.so/server/paystage?channel=mcp.so) | builder | listing text | Listed; the old path 301s to https://mcp.so/servers/paystage-6d8a8f?channel=mcp.so, use that in copy |
 | [x402scan.com](https://x402scan.com) | agent builder | a live 402 endpoint | Unverified |
 | [Agentic.Market](https://agentic.market) | agent builder | listing | Unverified |
 | [pay.sh](https://pay.sh) | agent builder | listing | Unverified |

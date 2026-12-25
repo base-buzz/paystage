@@ -17,6 +17,12 @@
  * one.
  */
 import { SIWE_SESSION_COOKIE, open } from "@/lib/siwe/session";
+import {
+  oauthIdentityAllowlisted,
+  operatorIdentities,
+  parseConsoleSession,
+  type OAuthConsoleSessionRecord,
+} from "@/lib/oauth-session";
 
 export const SIFT_PREFIX = "/prospects";
 export const SIFT_PROSPECTS_PATH = "/prospects";
@@ -25,6 +31,7 @@ export const SIFT_SIGN_IN_PATH = "/signin";
 
 export type SiftAuth =
   | { ok: true; address: string }
+  | { ok: true; address: null; identity: OAuthConsoleSessionRecord }
   | {
       ok: false;
       reason: "no_session" | "invalid_session" | "not_allowlisted" | "gate_unconfigured";
@@ -52,7 +59,7 @@ export function operatorAddresses(env: NodeJS.ProcessEnv = process.env): string[
 }
 
 /** The dashboard's own pages: every one of them is operator-only. `startsWith` would also catch `/siftish`, so the boundary is explicit. */
-export const DASHBOARD_PATHS = ["/prospects", "/products", "/properties", "/sellers", "/costs", "/ops"] as const;
+export const DASHBOARD_PATHS = ["/prospects", "/products", "/properties", "/sellers", "/costs", "/ops", "/admin/packages", "/documents", "/plan", "/improvements"] as const;
 
 export function isSiftPath(pathname: string): boolean {
   return DASHBOARD_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -64,12 +71,13 @@ export function isSiftPath(pathname: string): boolean {
  */
 export async function authorizeSiftRequest(request: Request): Promise<SiftAuth> {
   const allowlist = operatorAddresses();
-  if (allowlist.length === 0) {
+  const identityAllowlist = operatorIdentities();
+  if (allowlist.length === 0 && identityAllowlist.length === 0) {
     return {
       ok: false,
       reason: "gate_unconfigured",
       message:
-        "This surface has no operator allowlist configured (SIFT_OPERATOR_ADDRESSES is missing), so it is closed.",
+        "This surface has no operator allowlist configured (SIFT_OPERATOR_ADDRESSES or SIFT_OPERATOR_IDENTITIES is missing), so it is closed.",
     };
   }
 
@@ -78,14 +86,14 @@ export async function authorizeSiftRequest(request: Request): Promise<SiftAuth> 
     return {
       ok: false,
       reason: "no_session",
-      message: `Sign in with an operator wallet at ${SIFT_SIGN_IN_PATH} first.`,
+      message: `Sign in with an operator wallet or social account at ${SIFT_SIGN_IN_PATH} first.`,
     };
   }
 
-  let address: string | null = null;
+  let payload: string | null = null;
   try {
     const opened = await open(token);
-    address = opened ? opened.payload.trim().toLowerCase() : null;
+    payload = opened ? opened.payload : null;
   } catch {
     // A missing SIWE_SESSION_SECRET throws in `open`. That is a deployment fact, not a bad user.
     return {
@@ -96,7 +104,8 @@ export async function authorizeSiftRequest(request: Request): Promise<SiftAuth> 
     };
   }
 
-  if (!address || !/^0x[0-9a-f]{40}$/.test(address)) {
+  const session = payload ? parseConsoleSession(payload) : null;
+  if (!session) {
     return {
       ok: false,
       reason: "invalid_session",
@@ -104,16 +113,27 @@ export async function authorizeSiftRequest(request: Request): Promise<SiftAuth> 
     };
   }
 
-  if (!allowlist.includes(address)) {
+  if (session.kind === "wallet") {
+    if (!allowlist.includes(session.address)) {
+      return {
+        ok: false,
+        reason: "not_allowlisted",
+        message:
+          "That wallet is signed in but is not on this surface's operator allowlist (SIFT_OPERATOR_ADDRESSES).",
+      };
+    }
+    return { ok: true, address: session.address };
+  }
+
+  if (!oauthIdentityAllowlisted(session.record, process.env)) {
     return {
       ok: false,
       reason: "not_allowlisted",
       message:
-        "That wallet is signed in but is not on this surface's operator allowlist (SIFT_OPERATOR_ADDRESSES).",
+        `That ${session.record.provider} account (${session.record.provider}:${session.record.subject}) is signed in but is not on this surface's operator allowlist (SIFT_OPERATOR_IDENTITIES).`,
     };
   }
-
-  return { ok: true, address };
+  return { ok: true, address: null, identity: session.record };
 }
 
 /**
@@ -141,7 +161,7 @@ export function siftUnauthorized(auth: Extract<SiftAuth, { ok: false }>): {
  * Where a saved score sends the operator back to.
  *
  * The score lives on the market view (it is a judgement about a seller), and the researched targets page does not show scores — so the return
- * path is `/sellers` on every host. It used to be host-dependent when the dashboard was served from `sift402.com` as well.
+ * path is `/sellers` on every host.
  */
 export function siftProspectsReturnPath(_host: string | null): string {
   return "/sellers";

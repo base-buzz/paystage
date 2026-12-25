@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LISTS } from "@/lib/lists.generated";
 import { CheckedSellersPanel } from "@/components/CheckedSellersPanel";
 import { UncensoredInferenceSegmentPanel } from "@/components/UncensoredInferenceSegmentPanel";
+import { DENY_LIST_RATE_LIMIT } from "../../../../hosted/src/deny-list";
 import {
   buildGrowth,
   freshnessView,
@@ -226,6 +227,16 @@ export default function ListsPage() {
         that is {coveragePercent === null ? "no computable coverage" : `${coveragePercent.toFixed(1)}%`}. Each list, who
         publishes it, when this copy was retrieved, when its upstream feed last changed, and what the check does and does
         not mean is below. The figures are generated from the code that runs, so they cannot drift from what is shipped.
+      </p>
+      <p>{coverage.placeholderNote}</p>
+      <p className="lp-list-api">
+        <strong>JSON API:</strong>{" "}
+        <a href="https://api.paystage.xyz/v1/deny-list" rel="noreferrer noopener" target="_blank">
+          <code>GET&nbsp;https://api.paystage.xyz/v1/deny-list</code>
+        </a>{" "}
+        — no key, {DENY_LIST_RATE_LIMIT.limit} requests per {DENY_LIST_RATE_LIMIT.windowSeconds} seconds per IP (a
+        per-instance limit stated in the response headers and body), with one entry per address per list and the same
+        source, retrieval and last-change dates shown on this page.
       </p>
       <p>
         See <a href="https://402board.com">402board</a> for who sells this and whether they are real. This page is the

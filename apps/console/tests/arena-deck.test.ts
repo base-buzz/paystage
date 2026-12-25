@@ -18,6 +18,9 @@ import { ARENA_CAPTURE_DATES, type ArenaCard, type Standing } from "@/lib/arena"
 
 const NOW = Date.parse("2026-12-13T07:43:37Z");
 const CAPTURE_NOW = Date.parse(`${ARENA_CAPTURE_DATES.to}T12:00:00Z`);
+// Three days after the committed capture is past its 2-day freshness limit; a fixed date tied to an old capture
+// would silently stop testing staleness the next time the capture moves.
+const STALE_NOW = CAPTURE_NOW + 3 * 86_400_000;
 
 function card(over: Partial<ArenaCard> & Pick<ArenaCard, "rank" | "host">): ArenaCard {
   return {
@@ -113,7 +116,7 @@ describe("every panel carries as of, its window and n", () => {
 describe("a stale panel is visibly stale", () => {
   it("prints STALE when the observatory capture is past its freshness limit", () => {
     const html = renderToStaticMarkup(
-      createElement(CoinsPanel, { cards: [card({ rank: 1, host: "old.example" })], now: NOW, unavailable: false }),
+      createElement(CoinsPanel, { cards: [card({ rank: 1, host: "old.example" })], now: STALE_NOW, unavailable: false }),
     );
     expect(html).toContain("STALE");
     expect(html).toContain("is-stale");
@@ -213,8 +216,11 @@ describe("the arena owns the shell and the marketing header stays off it", () =>
     expect(layout).not.toContain("<SiteHeader");
     // The root layout keeps SiteHeader for the marketing routes, including the host rewrite guard.
     expect(root).toContain("<SiteHeader");
-    expect(root).toContain("the402pump.fun");
+    // #1259: the header is an explicit host opt-in; the game host is not in SITE_HOSTS, so it gets none.
+    expect(root).toContain("navPropertyForHost");
     expect(root).toContain('headers()');
+    const navConfig = readFileSync(new URL("../src/lib/site-nav.ts", import.meta.url), "utf8");
+    expect(navConfig).not.toContain('"the402pump.fun":');
   });
 
   it("renders the four deck columns and no Perps column", () => {
