@@ -24,6 +24,7 @@ import { formatPriceWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermSection } from "@/components/board-site/RefundTerm";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { payeeSources, sellerDiscovery } from "@/lib/seller-discovery";
 import { boardUrl, sellerPath } from "@/lib/board-site";
 import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refund-terms";
@@ -330,6 +331,13 @@ export default async function SellerPage({ params }: PageProps) {
                     {seller.probeStatus}
                     {seller.verifiedOn ? ` — last answered ${seller.verifiedOn}` : ""}. This is a fact about our probe,
                     not about sales.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Envelope class</dt>
+                  <dd>
+                    {/* #1616: which 402 shape the seller sent, from a dated probe - never a default. */}
+                    <SellerEnvelope host={seller.host} />
                   </dd>
                 </div>
                 <div>

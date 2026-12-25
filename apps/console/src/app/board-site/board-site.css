@@ -942,6 +942,46 @@ html {
   align-items: flex-end;
 }
 
+/* #1616: the envelope class on a seller row - the class first, its probe date dim. */
+.bs-seller-envelope {
+  display: block;
+  color: var(--lp-dim);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bs-seller-envelope strong {
+  color: var(--lp-text);
+  font-weight: 600;
+}
+
+.bs-seller-envelope-date {
+  color: var(--lp-faint);
+}
+
+/* #1616: the compatibility line beside the 402 count. It is a sentence with its sample, never a badge. */
+.bs-envelope-line {
+  margin: 8px 0 0;
+  color: var(--lp-dim);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.bs-envelope-line strong {
+  color: var(--lp-text);
+}
+
+.bs-envelope-line a {
+  color: var(--lp-mint);
+  white-space: nowrap;
+}
+
+.bs-envelope-line-compact {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
 .bs-seller-none {
   color: var(--lp-faint);
   font-size: 12px;

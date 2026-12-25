@@ -18,6 +18,7 @@ import {
 } from "@/lib/payout-address-clusters";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
+import { EnvelopeSection } from "@/components/board-site/EnvelopeCompatibility";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
@@ -564,6 +565,8 @@ export default async function MethodPage() {
       </section>
 
       <DeadPathSection />
+
+      <EnvelopeSection />
 
       <section className="bs-section" aria-labelledby="not">
         <h2 id="not">What the numbers do not mean</h2>
