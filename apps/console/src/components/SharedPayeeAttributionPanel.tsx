@@ -37,7 +37,7 @@ function SplitStats({ payee, tone }: { payee: SharedPayeeRecord; tone: "console"
             key={row.key}
             className={tone === "console" ? "min-w-0 sm:rounded sm:border sm:border-ink/10 sm:bg-ink/[0.03] sm:p-2" : "scan-panel"}
             data-shared-payee-class={row.key}
-            data-shared-payee-transfers={counts.transfers}
+            data-shared-payee-transfers={counts.transfers7d}
             data-shared-payee-usdc={counts.usdc}
             style={{ minWidth: 0 }}
           >
@@ -48,7 +48,7 @@ function SplitStats({ payee, tone }: { payee: SharedPayeeRecord; tone: "console"
               className={tone === "console" ? "mt-1 text-xs font-bold text-ink sm:text-sm" : ""}
               style={{ overflowWrap: "anywhere" }}
             >
-              {formatAttributionCount(counts.transfers)} / {formatAttributionUsd(counts.usdc)} USDC
+              {formatAttributionCount(counts.transfers7d)} / {formatAttributionUsd(counts.usdc)} USDC
             </p>
             <p className={tone === "console" ? "mt-1 text-[11px] leading-snug text-ink/55" : "scan-window"}>{row.note}</p>
           </div>
@@ -124,7 +124,7 @@ function PayeeDetail({ payee, tone }: { payee: SharedPayeeRecord; tone: "console
           data-shared-payee-all-routes={payee.payee}
         >
           <p className={tone === "console" ? "text-xs font-bold text-ink" : ""}>
-            <strong>All probed routes: {formatAttributionCount(payee.other_routes!.matched.transfers)} / {formatAttributionUsd(payee.other_routes!.matched.usdc)} matched · {formatAttributionCount(payee.other_routes!.unmatched.transfers)} / {formatAttributionUsd(payee.other_routes!.unmatched.usdc, 2)} unmatched</strong>
+            <strong>All probed routes: {formatAttributionCount(payee.other_routes!.matched.transfers7d)} / {formatAttributionUsd(payee.other_routes!.matched.usdc)} matched · {formatAttributionCount(payee.other_routes!.unmatched.transfers7d)} / {formatAttributionUsd(payee.other_routes!.unmatched.usdc, 2)} unmatched</strong>
           </p>
           <p className={tone === "console" ? "mt-1 text-xs leading-relaxed text-ink/70" : "scan-window"} data-agentfuel-not-x402>
             {allRoutes} {isAgentfuel ? "This 98.95 USDC is not x402 at advertised prices and is not one host's volume." : ""}
@@ -166,7 +166,7 @@ export function SharedPayeeAttributionSection({
             <div key={key} className="min-w-0 rounded border border-ink/15 bg-ink/[0.03] p-4" data-shared-payee-total={key}>
               <p className="text-xs uppercase tracking-wide text-ink/50">{key}</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-ink" style={{ overflowWrap: "anywhere" }}>
-                {formatAttributionCount(counts.transfers)} / {formatAttributionUsd(counts.usdc)}
+                {formatAttributionCount(counts.transfers7d)} / {formatAttributionUsd(counts.usdc)}
               </p>
               <p className="mt-1 text-xs leading-snug text-ink/60">
                 {key === "unique"

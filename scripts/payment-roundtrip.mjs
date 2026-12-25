@@ -18,7 +18,7 @@
 import { decodePaymentResponseHeader, wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import { ExactEvmScheme } from "@x402/evm";
 import { privateKeyToAccount } from "viem/accounts";
-import { paystageClientHook } from "@paystage/x402-guard";
+import { applySettlement, formatSettlementLine, paystageClientHook } from "@paystage/x402-guard";
 import { provenanceHeaders } from "../packages/loadgen/src/provenance.mjs";
 
 const NETWORK = "eip155:84532";
@@ -183,12 +183,18 @@ try {
 
 console.log(`paid request: HTTP ${res.status} ${res.statusText}`);
 const responseHeader = res.headers.get("payment-response") ?? res.headers.get("PAYMENT-RESPONSE");
-if (!responseHeader) {
+let receipt = null;
+if (responseHeader) {
+  try { receipt = decodePaymentResponseHeader(responseHeader); } catch { receipt = null; }
+}
+// One line, both numbers: the ceiling the gate authorised and what the receipt says settled.
+// A missing receipt is reported as `settled: unknown`, never as the ceiling and never as zero.
+console.log(`settlement: ${formatSettlementLine(applySettlement(gate ?? {}, receipt?.amount ?? null))}`);
+if (!responseHeader || receipt === null) {
   console.error("payment-roundtrip: no PAYMENT-RESPONSE — no settlement receipt");
   console.error((await res.text()).slice(0, 800));
   process.exit(1);
 }
-const receipt = decodePaymentResponseHeader(responseHeader);
 const txHash = receipt.transaction ?? receipt.txHash;
 console.log("PAYMENT-RESPONSE (decoded):");
 console.log(JSON.stringify(receipt, null, 2));

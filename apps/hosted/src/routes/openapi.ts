@@ -13,10 +13,10 @@ import { Hono } from "hono";
  *
  * ## The document covers both surfaces
  *
- * **The paid surface** is seven operations, each carrying `x-payment-info` plus a declared 402:
+ * **The paid surface** is eight operations, each carrying `x-payment-info` plus a declared 402:
  * `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias),
  * `/v1/evaluate_outstanding_auths`, `/v1/gleif/entity` (GET, 5¢), plus intel402's `/v1/intel402/seller`
- * (2¢), `/v1/intel402/category` (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan
+ * (2¢), `/v1/intel402/category` (3¢), `/v1/intel402/cost` (1¢) and `/v1/intel402/wallet` (2¢). Those are the operations x402scan
  * indexes, and their detail is kept deliberately richer than the rest. The paid list is compared to
  * `/.well-known/x402` by `apps/hosted/tests/discovery-parity.test.ts`.
  *
@@ -378,6 +378,15 @@ const MANDATE_SCHEMA = {
         window_amount: { type: "string", description: "Rolling-window ceiling in whole USDC, e.g. `20.00`." },
         window_seconds: { type: "integer", description: "Rolling-window length in seconds." },
         expires_at: { type: "string", format: "date-time" },
+        allowed_networks: {
+          type: "array",
+          items: {
+            type: "string",
+            pattern: "^(eip155:\\d+|solana:\\*|solana:[1-9A-HJ-NP-Za-km-z]{32,44})$",
+          },
+          description:
+            "The CAIP-2 ids the signed scope allows (#1037). Absent when the mandate names no network; the public answer carries no default.",
+        },
       },
     },
     principal: {
@@ -390,6 +399,28 @@ const MANDATE_SCHEMA = {
     },
     verdict_for_seller: { type: "string", enum: ["trust", "do_not_trust", "unknown"] },
     as_of: { type: "string", format: "date-time", description: "When this answer was computed, so a verifier can tell live from stale without headers." },
+    charges: {
+      type: "array",
+      description:
+        "Allowed and refused attempts recorded against the serial in its rolling window, one row per attempt. Present only when rows exist; a serial with none carries `charges_note: \"no charges recorded\"` instead of an empty array. Never carries a payer, an agent or a spend total — this is a capability read (#1031).",
+      items: {
+        type: "object",
+        required: ["at", "amount", "request_id", "tx_hash", "outcome", "rule"],
+        properties: {
+          at: { type: "string", format: "date-time" },
+          amount: { type: ["string", "null"], description: "Whole-USDC decimal string, or null when the event row carried no amount." },
+          request_id: { type: ["string", "null"] },
+          tx_hash: { type: ["string", "null"], description: "Settlement transaction hash for an allowed charge." },
+          outcome: { type: "string", enum: ["allowed", "refused"] },
+          rule: { type: ["string", "null"], description: "The rule that refused the attempt; null when allowed." },
+        },
+      },
+    },
+    charges_note: {
+      type: "string",
+      description:
+        "Why `charges` is absent: `no charges recorded` when there are no rows, or the migration reason when `public.events.mandate_serial` has not been applied yet. Never a spend total.",
+    },
   },
 } as const;
 
@@ -838,6 +869,41 @@ const INTEL402_COST_BODY = {
   },
 } as const;
 
+const INTEL402_WALLET_BODY = {
+  type: "object",
+  required: ["schema", "address", "question", "blockNumber", "chain", "snapshot", "answer", "price_paid", "receipt"],
+  properties: {
+    schema: { type: "string", description: "`paystage.wallet-observation.v1`." },
+    address: { type: "string", description: "Lowercase EVM address the observations belong to." },
+    question: { type: "string", description: "Echoed: `what was observed about this wallet`." },
+    blockNumber: { type: "integer", description: "Base block height the stored observation snapshot is pinned to." },
+    chain: { type: "string" },
+    snapshot: {
+      type: "object",
+      required: ["observed_at", "date", "blockNumber", "source"],
+      properties: {
+        observed_at: { type: "string", description: "Newest observation read time in the pinned snapshot." },
+        date: { type: "string", description: "Snapshot calendar date, YYYY-MM-DD." },
+        blockNumber: { type: "integer" },
+        source: { type: "string" },
+      },
+    },
+    answer: {
+      type: "object",
+      required: ["labels", "observations", "disagreements", "unknown", "notes"],
+      properties: {
+        labels: { type: "array", items: { type: "object" }, description: "Categorised labels, each carrying its source and read date." },
+        observations: { type: "array", items: { type: "object" }, description: "Per-source observations with provenance." },
+        disagreements: { type: "array", items: { type: "object" }, description: "Fields two sources disagree about; both sides kept." },
+        unknown: { type: "array", items: { type: "object" }, description: "Expected sources with no row at the pinned height; never a false." },
+        notes: { type: "array", items: { type: "string" } },
+      },
+    },
+    price_paid: INTEL402_PRICE_PAID,
+    receipt: INTEL402_RECEIPT,
+  },
+} as const;
+
 const INTEL402_ASK_BODY = {
   type: "object",
   required: ["question", "found", "answer", "model", "facts", "citations", "dates", "key", "snapshot"],
@@ -988,13 +1054,13 @@ export const OPENAPI_DOCUMENT = {
       get: {
         operationId: "outputSchema",
         summary: "The shape of a paid answer, before you pay for one",
-        description: "`verdict` (the evaluate routes), `outstanding-auths` (the outstanding-authorisations route), `intel402` (the seller, category and cost routes) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
+        description: "`verdict` (the evaluate routes), `outstanding-auths` (the outstanding-authorisations route), `intel402` (the seller, category and cost routes), `intel402-wallet` (the wallet-observation route) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
         parameters: [
           {
             name: "name",
             in: "path",
             required: true,
-            schema: { type: "string", enum: ["verdict", "outstanding-auths", "intel402", "gleif-entity"] },
+            schema: { type: "string", enum: ["verdict", "outstanding-auths", "intel402", "intel402-wallet", "gleif-entity"] },
           },
         ],
         responses: {
@@ -1169,6 +1235,24 @@ export const OPENAPI_DOCUMENT = {
         },
       ),
     },
+
+    "/v1/intel402/wallet": paidOperation(
+      "What was observed about this wallet",
+      "The stored payee-category observations for one EVM address at a pinned Base block height: labels, " +
+        "observations with per-source provenance, disagreements kept in full, and the expected sources with " +
+        "no row at that height reported as unknown (never as false). Use it before paying an unknown wallet. " +
+        "Do not use it as a trust score or a KYC check: the answer has no score, no risk level and no combined " +
+        "verdict, and every value is absent with a note rather than null. Input is the query string: " +
+        "?address=<0x-prefixed 40-hex EVM address>. An address with no stored observations, or a store without " +
+        "a pinned height, answers 404/503 before settlement; the 200 body carries price_paid and a receipt.",
+      { type: "object", properties: {} },
+      {
+        price: "0.02",
+        bodyRequired: false,
+        parameters: [{ name: "address", in: "query", required: true, schema: { type: "string" }, description: "EVM address, 0x-prefixed 40 hex characters." }],
+        ok: { description: "Categorised observations pinned to a Base block height, with price_paid and the settlement receipt.", schema: INTEL402_WALLET_BODY },
+      },
+    ),
 
     "/v1/intel402/ask": {
       post: {
@@ -1461,7 +1545,7 @@ export const OPENAPI_DOCUMENT = {
         summary: "This document",
         description:
           "Use this to load the API contract into a client or discovery indexer. Do NOT use it to discover x402 pricing " +
-          "only: the seven paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
+          "only: the eight paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
           "The response is the OpenAPI 3.1 object itself, cached for an hour.",
         operationId: "get_openapi",
         responses: {
@@ -1569,7 +1653,9 @@ export const OPENAPI_DOCUMENT = {
           "the principal signed, the self-asserted principal and the verdict a seller should take. Do NOT use it to mint " +
           "or revoke a mandate; those are the bearer-gated POST operations. An unknown serial answers **200** with " +
           "`status: \"unknown\"` — not 404, because 'unknown' is an answer a scanner can act on. Expiry is recomputed at " +
-          "read time and revocation outranks it. Never cached.",
+          "read time and revocation outranks it. It also carries the pass's per-attempt charge rows for its rolling window " +
+          "(amount, request id, tx hash, allowed/refused and the refusing rule) from the existing event rows; a serial with none " +
+          "says `no charges recorded` rather than an empty array or `$0 spent`, and no payer, agent or total is returned. Never cached.",
         operationId: "get_mandate",
         parameters: [
           {

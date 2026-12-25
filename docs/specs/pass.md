@@ -28,7 +28,10 @@ The archive is written in this order, and the order is asserted by a test:
    teal band — with `DAILY CAP`, `EXPIRES`, `ACTING FOR` as secondary fields and `ISSUED BY`, `FUNDED BY`
    as auxiliary. The header is the logo with no `logoText`. Back fields repeat the serial as `PASS ID`,
    carry the full verification URL, the combined limits and the revocation caveat. The QR's `altText`
-   is the serial (the full id for a stored pass).
+   is the serial (the full id for a stored pass). When the mandate's `scope.allowed_networks` is
+   present and non-empty, a `NETWORKS` header field prints its labels (`Base` for `eip155:8453`);
+   with an absent or empty list the header carries no network field — the pass never invents a
+   default chain (`#1037`).
 2. `icon.png` (29×29), `logo.png` (160×50), `strip.png` (375×123) — Apple's sizes. `icon` and
    `strip` are the rendered Vouch assets from
    [`apps/console/public/pass/`](../../apps/console/public/pass/) and a test compares them byte-for-byte
@@ -50,9 +53,11 @@ brand. The QR `message` is `https://paystage.xyz/m/<serial>` and `altText` is th
 A pass built from a `vouchguard_passes` row uses the same `storeCard` but a different source object
 (`PassRecord`, not a signed mandate). Its native fields add the envelope's lifetime cap
 (`LIFETIME CAP`, e.g. `$50.00 per 30d`), the 24-hour window (`DAILY CAP`), the network when the row names
-one (`NETWORKS`, e.g. `Base`), and the named payees on the back (`ALLOWED PAYEES`). The card and the
-dashboard both render the row through `apps/vouchguard/src/lib/pass-limits.ts`, so the same numbers cannot
-be formatted two ways.
+one (`NETWORKS`, e.g. `Base`), and the named payees on the back (`ALLOWED PAYEES`). The row's
+`allowed_networks` is the projection of the signed mandate field; when it is absent or empty the
+header carries no `NETWORKS` field, and the dashboard omits the Network row entirely rather than
+printing a dash (`#1037`). The card and the dashboard both render the row through
+`apps/vouchguard/src/lib/pass-limits.ts`, so the same numbers cannot be formatted two ways.
 
 ### Why `pkijs`
 

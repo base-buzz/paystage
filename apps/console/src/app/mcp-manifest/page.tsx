@@ -5,7 +5,11 @@ import "../landing.css";
 import manifest from "@/lib/mcp-manifest.generated.json";
 
 /**
- * `/mcp` — the current MCP manifest, on the site, with every figure derived.
+ * `/mcp-manifest` — the current MCP manifest, on the site, with every figure derived.
+ *
+ * It used to live at `/mcp`, which collided with the MCP endpoint convention: `paystage.xyz/mcp` answered 200 HTML,
+ * so a discovery client that found the endpoint there got a page instead of JSON-RPC (#1857). The middleware now
+ * sends `/mcp` on the PayStage hosts to `https://api.paystage.xyz/mcp`, and this page keeps its own address.
  *
  * The page is a rendering of `src/lib/mcp-manifest.generated.json`, which
  * `apps/console/scripts/emit-mcp-manifest.mjs` derives from `packages/mcp` (package name and
@@ -20,7 +24,7 @@ export const metadata: Metadata = {
   title: "The PayStage MCP server — the current manifest",
   description:
     "The MCP server PayStage publishes today: version, tool count, tool names and install command, derived from the package and checked against the tarball npm publishes.",
-  alternates: { canonical: "https://paystage.xyz/mcp" },
+  alternates: { canonical: "https://paystage.xyz/mcp-manifest" },
 };
 
 export default function McpPage() {

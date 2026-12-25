@@ -12,9 +12,10 @@
  * `guardedFetch(url, options)` does the same for a single call.
  */
 
-import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { wrapFetchWithPayment, x402Client, decodePaymentResponseHeader } from "@x402/fetch";
 import type { x402Client as X402ClientInstance, x402ClientConfig } from "@x402/fetch";
-import { installGate, type GuardDecisionOptions } from "./hook.js";
+import { applySettlement } from "@paystage/x402-guard";
+import { installGateWithRecorder, type GuardDecisionOptions, type VerdictLike } from "./hook.js";
 
 export type GuardedFetchRunner = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -32,10 +33,63 @@ export type GuardedFetchInit = RequestInit & GuardedFetchOptions;
  * Wrap a fetch with the gate installed — the replacement for `wrapFetchWithPayment(fetch, client)`.
  *
  * Refuses at construction time if `client` cannot register the hook.
+ *
+ * The allow verdict is reported once, after the paid response arrives, so its `settledAtomic` is
+ * the amount in that response's `PAYMENT-RESPONSE` — not the ceiling the client signed for. A
+ * response with no header reports `settledAtomic: null`; the ceiling is never substituted.
  */
 export function createGuardedFetch(options: GuardedFetchOptions): GuardedFetchRunner {
   const { client, fetchImpl = globalThis.fetch, ...guard } = options;
-  return wrapFetchWithPayment(fetchImpl, installGate(client, guard));
+  const { client: gated, takePendingVerdict } = installGateWithRecorder(client, guard);
+  const run = wrapFetchWithPayment(fetchImpl, gated);
+
+  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    let response: Response;
+    try {
+      response = await run(input, init);
+    } catch (error) {
+      // The gate allowed the payment but a later step failed: still report the decision, with the
+      // settlement honestly unknown because no final response exists.
+      reportPendingVerdict(guard.onVerdict, takePendingVerdict(), null);
+      throw error;
+    }
+    reportPendingVerdict(guard.onVerdict, takePendingVerdict(), settlementFromResponse(response));
+    return response;
+  };
+}
+
+/**
+ * The settled amount from the final response, as the receipt reports it.
+ *
+ * Returns `null` — not the ceiling, not `0` — when `PAYMENT-RESPONSE` is absent, unparseable, or
+ * carries no `amount`. A successful settlement with no amount is still an unknown charge.
+ */
+function settlementFromResponse(response: Response): unknown {
+  const header =
+    response.headers.get("PAYMENT-RESPONSE") ??
+    response.headers.get("payment-response") ??
+    response.headers.get("X-PAYMENT-RESPONSE");
+  if (!header) return null;
+  try {
+    const receipt = decodePaymentResponseHeader(header) as { success?: unknown; amount?: unknown } | null;
+    if (receipt?.success === false) return null;
+    return receipt?.amount ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function reportPendingVerdict(
+  onVerdict: GuardDecisionOptions["onVerdict"],
+  record: VerdictLike | undefined,
+  settled: unknown,
+): void {
+  if (!record) return;
+  try {
+    onVerdict?.(applySettlement(record, settled));
+  } catch {
+    // A caller's logger must never decide whether a payment is allowed.
+  }
 }
 
 /**

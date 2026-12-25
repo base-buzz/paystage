@@ -1,0 +1,45 @@
+# #1099 — the scheduled npm-registry installs sync and citations-ledger producer.
+#
+# The producers live in the console where `recordConversion` is: `syncNpmInstalls` reads npm's `last-day` series for
+# every measured package and writes one `installs` conversion per property with a new day, with the run id as
+# evidence; `syncExternalCitations` writes one `external_citations` conversion per ledger citation not already in
+# `events`, with the citing URL as evidence. Both are idempotent: a run with no change writes nothing.
+#
+# This workflow is only the schedule. It calls `POST /api/property-sync` on the deployed console with the shared
+# `PROPERTY_CONVERSION_TOKEN` bearer secret (the dashboard's SIWE gate is for browsers; the route checks this token
+# itself and fails closed when it is absent). A missing secret fails this job loudly instead of skipping.
+
+name: property-conversions-sync
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # daily, 06:17 UTC — off the hour so it does not queue behind every other cron
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: property-conversions-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: sync conversion counters
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Sync npm installs and external citations
+        env:
+          PROPERTY_CONVERSION_TOKEN: ${{ secrets.PROPERTY_CONVERSION_TOKEN }}
+        run: |
+          if [ -z "${PROPERTY_CONVERSION_TOKEN:-}" ]; then
+            echo "property-conversions-sync: PROPERTY_CONVERSION_TOKEN is a required repository secret; refusing to run" >&2
+            exit 2
+          fi
+          node scripts/sync-property-conversions.mjs --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"

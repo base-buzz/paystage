@@ -95,3 +95,21 @@ test("a network id without a known label is printed as itself", () => {
   const limits = passLimits({ ...PASS, allowedNetworks: ["eip155:999999"] });
   assert.equal(limits.networkLine, "eip155:999999");
 });
+
+test("the pass face prints no network line for an empty list and Base for eip155:8453 (#1037)", () => {
+  const emptyLimits = passLimits({ ...PASS, allowedNetworks: [] });
+  const emptyCard = passFaceFromRecord(storedPassToRecord({ ...PASS, allowedNetworks: [] }));
+  assert.equal(emptyLimits.networkLine, null);
+  assert.equal(emptyCard.networkLine, null);
+
+  const baseLimits = passLimits({ ...PASS, allowedNetworks: ["eip155:8453"] });
+  const baseCard = passFaceFromRecord(storedPassToRecord({ ...PASS, allowedNetworks: ["eip155:8453"] }));
+  assert.equal(baseLimits.networkLine, "Base");
+  assert.equal(baseCard.networkLine, "Base");
+});
+
+test("an absent network list prints nothing rather than a default (#1037)", () => {
+  const limits = passLimits({ ...PASS, allowedNetworks: undefined });
+  assert.equal(limits.networkLine, null);
+  assert.deepEqual(limits.allowedNetworks, []);
+});

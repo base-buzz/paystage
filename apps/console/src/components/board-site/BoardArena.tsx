@@ -16,6 +16,8 @@ import {
   type ReplaySelection,
 } from "@/lib/board-arena";
 import { BASESCAN_TX, formatUsd, shortAddress } from "@/lib/board-model";
+import { SourceLegend } from "@/components/board-site/SourceLegend";
+import { arenaSourceLegend } from "@/lib/board-source";
 
 import { BoardLivePipeline } from "./BoardLivePipeline";
 
@@ -207,7 +209,7 @@ function useBlockHeartbeat() {
  * The replay list. Every card carries `REPLAY <date>` in its own first column, and the block is a plain list rather
  * than a second animated feed: the replay is a labelled fact, not a second live surface.
  */
-function ReplayPanel({ selection }: { selection: ReplaySelection }) {
+export function ReplayPanel({ selection }: { selection: ReplaySelection }) {
   const label = replayLabelFor(selection.date);
   return (
     <section className="board-section board-replay" aria-labelledby="replay-heading">
@@ -223,7 +225,13 @@ function ReplayPanel({ selection }: { selection: ReplaySelection }) {
         {selection.events.map((event) => (
           <li key={`${event.tx}:${event.at}`} className="board-pipeline-card board-replay-card">
             <span className="board-replay-label">{label}</span>
-            <span className="board-pipeline-amount">{formatUsd(event.amountUsd)}</span>
+            <span
+              className="board-pipeline-amount"
+              data-source="settlements-index"
+              data-captured-at={new Date(event.at).toISOString().slice(0, 10)}
+            >
+              {formatUsd(event.amountUsd)}
+            </span>
             <span className="board-pipeline-seller">
               to {shortAddress(event.payee)}
               {event.payer ? <span className="board-pipeline-buyer"> from {shortAddress(event.payer)}</span> : null}
@@ -268,6 +276,7 @@ export function BoardArena({
 
   return (
     <>
+      <SourceLegend tab="arena" source="settlements-index" text={arenaSourceLegend()} />
       <section
         className="board-section board-heartbeat"
         aria-labelledby="arena-heartbeat-heading"
@@ -280,10 +289,14 @@ export function BoardArena({
         </div>
         <div className="board-heartbeat-strip">
           <span className="board-heartbeat-label">latest block</span>
-          <span className="board-heartbeat-number">
+          <span
+            className="board-heartbeat-number"
+            data-source="probe"
+            data-captured-at={heartbeat.updatedAt ? new Date(heartbeat.updatedAt).toISOString().slice(0, 10) : undefined}
+          >
             {heartbeat.block === null ? "—" : heartbeat.block.toLocaleString("en-US")}
           </span>
-          <span className="board-heartbeat-heads">
+          <span className="board-heartbeat-heads" data-source="probe">
             {heartbeat.heads} head{heartbeat.heads === 1 ? "" : "s"} seen
           </span>
           {heartbeat.updatedAt ? (

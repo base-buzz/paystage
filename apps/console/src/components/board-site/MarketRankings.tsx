@@ -79,13 +79,17 @@ export function TransfersRanking() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.host}>
-                <td className="board-rank">{row.rank}</td>
-                <td>
+                <td className="board-rank" data-source="observatory" data-captured-at={RANKING_CAPTURE_DATE}>
+                  {row.rank}
+                </td>
+                <td data-source="observatory" data-captured-at={RANKING_CAPTURE_DATE}>
                   <span className="board-seller" title={row.host}>
                     {row.host}
                   </span>
                 </td>
-                <td className="board-num">{count(row.value)}</td>
+                <td className="board-num" data-source="observatory" data-captured-at={RANKING_CAPTURE_DATE}>
+                  {count(row.value)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -134,15 +138,23 @@ export function IncomeRanking() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.label}>
-                <td className="board-rank">{row.rank}</td>
-                <td>
+                <td className="board-rank" data-source="observatory" data-captured-at={PAYEE_CLUSTERS.source.volume.at}>
+                  {row.rank}
+                </td>
+                <td data-source="observatory" data-captured-at={PAYEE_CLUSTERS.source.volume.at}>
                   <span className="board-seller" title={row.label}>
                     {row.label}
                   </span>
                 </td>
-                <td className="board-num">{count(row.hosts)}</td>
-                <td className="board-num">{count(row.payees)}</td>
-                <td className="board-num">{money(row.value)}</td>
+                <td className="board-num" data-source="observatory" data-captured-at={PAYEE_CLUSTERS.source.volume.at}>
+                  {count(row.hosts)}
+                </td>
+                <td className="board-num" data-source="observatory" data-captured-at={PAYEE_CLUSTERS.source.volume.at}>
+                  {count(row.payees)}
+                </td>
+                <td className="board-num" data-source="observatory" data-captured-at={PAYEE_CLUSTERS.source.volume.at}>
+                  {money(row.value)}
+                </td>
               </tr>
             ))}
           </tbody>

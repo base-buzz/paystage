@@ -260,7 +260,7 @@ export async function buildSnapshot(addresses, { rpcUrl = DEFAULT_RPC, measuredA
     rpc: call ? "injected-call" : rpcUrl,
     source:
       "eth_getCode, keyCount(), keyAt(i) and getKeySettings(keyHash) over Base mainnet RPC; payer roles from R414, delegate identities from R421/R439, frames payer keys measured in R451",
-    payers,
+    payerRecords: payers,
   };
 }
 
@@ -296,7 +296,7 @@ async function main() {
   const text = `${JSON.stringify(snapshot, null, 2)}\n`;
   if (args.write) {
     writeFileSync(args.out, text);
-    console.log(`probe-payer-types: wrote ${args.out} (${snapshot.payers.length} payer${snapshot.payers.length === 1 ? "" : "s"})`);
+    console.log(`probe-payer-types: wrote ${args.out} (${snapshot.payerRecords.length} payer${snapshot.payerRecords.length === 1 ? "" : "s"})`);
   } else {
     process.stdout.write(text);
   }

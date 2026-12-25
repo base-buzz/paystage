@@ -52,6 +52,7 @@ const PAID_PROBES = [
   { path: "/v1/intel402/seller", method: "POST" as const },
   { path: "/v1/intel402/category", method: "POST" as const },
   { path: "/v1/intel402/cost", method: "POST" as const },
+  { path: "/v1/intel402/wallet", method: "POST" as const },
 ];
 
 type Bazaar = {
@@ -104,7 +105,7 @@ describe("Bazaar discovery extension shape", () => {
   });
 });
 
-describe("all seven paid routes answer an unpaid probe with 402", () => {
+describe("all eight paid routes answer an unpaid probe with 402", () => {
   for (const freeMode of [false, true]) {
     it(`holds with INTEL402_FREE_MODE ${freeMode ? "on" : "off"}`, async () => {
       resetFreeTierBuckets();
@@ -131,7 +132,7 @@ describe("all seven paid routes answer an unpaid probe with 402", () => {
         };
 
         // #1579: the x402 v2 envelope and its accepts[] live in the payment-required header, on
-        // every one of the seven paid routes. The body carries only the error string.
+        // every one of the eight paid routes. The body carries only the error string.
         expect(challenge.x402Version, `${probe.path} header x402Version`).toBe(2);
         expect(challenge.resource, `${probe.path} header resource`).toBeTruthy();
         expect(Array.isArray(challenge.accepts), `${probe.path} header accepts[]`).toBe(true);

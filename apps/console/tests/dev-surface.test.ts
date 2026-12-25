@@ -92,6 +92,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/health",
   /** #1806: the social sign-in routes beside SIWE, and the signed-in probe for the session cookie they mint. */
   "/api/auth",
+  /** #1099: the scheduled conversion producers' server-to-server endpoint; it authenticates PROPERTY_CONVERSION_TOKEN itself. */
+  "/api/property-sync",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

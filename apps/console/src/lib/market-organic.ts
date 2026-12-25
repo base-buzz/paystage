@@ -129,6 +129,18 @@ export const REPORTED_DEFINITION =
 export const ORGANIC_DEFINITION =
   "reported minus settlements to the facilitator settlement addresses on the exclusion list. It removes facilitated throughput, not sellers who use a facilitator.";
 
+/**
+ * A window in seconds as the display label. The snapshot carries the number beside its label, and the page
+ * formats the number — it never recovers days from the label ("6 hours" used to become six days at #1059).
+ */
+export function formatWindowSeconds(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "window unknown";
+  if (seconds % 86_400 === 0) return `${seconds / 86_400} day${seconds === 86_400 ? "" : "s"}`;
+  if (seconds % 3_600 === 0) return `${seconds / 3_600} hour${seconds === 3_600 ? "" : "s"}`;
+  if (seconds % 60 === 0) return `${seconds / 60} minute${seconds === 60 ? "" : "s"}`;
+  return `${seconds} second${seconds === 1 ? "" : "s"}`;
+}
+
 /** What the capture can and cannot support. Printed beside the figures rather than kept in a comment. */
 export interface OrganicCoverage {
   /** Entries in the exclusion list. */
@@ -158,7 +170,7 @@ export interface RemovedAddress {
 }
 
 export interface OrganicFigures {
-  windowDays: number;
+  windowSeconds: number;
   reportedUsd: number;
   /** `reported − removed`, never below zero. */
   organicUsd: number;
@@ -217,7 +229,7 @@ export const HOSTS_WITH_ADDRESS = (watchlist as { coverage?: { matchedHosts?: nu
  */
 export function computeOrganic(params: {
   reportedUsd: number;
-  windowDays: number;
+  windowSeconds: number;
   entries?: readonly FacilitatorExclusionEntry[];
   incomeByAddress?: ReadonlyMap<string, number | { incomeUsd: number; host: string }>;
 }): OrganicFigures {
@@ -247,7 +259,7 @@ export function computeOrganic(params: {
   const organicUsd = Math.max(0, reportedUsd - removedUsd);
 
   return {
-    windowDays: params.windowDays,
+    windowSeconds: params.windowSeconds,
     reportedUsd,
     organicUsd,
     removedUsd,
@@ -270,8 +282,8 @@ function presentCount(rows: readonly RemovedAddress[]): number {
 }
 
 /** The committed capture's organic block. Reported is the observatory's counted income; nothing is fetched. */
-export function organicForCommittedCapture(reportedUsd: number, windowDays: number): OrganicFigures {
-  return computeOrganic({ reportedUsd, windowDays });
+export function organicForCommittedCapture(reportedUsd: number, windowSeconds: number): OrganicFigures {
+  return computeOrganic({ reportedUsd, windowSeconds });
 }
 
 /** A compact, reader-facing list of the addresses and whether this capture could remove them. */

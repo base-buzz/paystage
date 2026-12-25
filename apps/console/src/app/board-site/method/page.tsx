@@ -13,8 +13,10 @@ import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
+import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
+import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -50,6 +52,90 @@ export default async function MethodPage() {
       </header>
 
       <MarketCountsPanel className="bs-section market-counts-wide" />
+
+      <SponsorConcentrationPanel />
+
+      <section className="bs-section" aria-labelledby="first-read">
+        <h2 id="first-read">What an agent reads first</h2>
+        <p className="bs-prose">
+          There is no single discovery file every client fetches. The first read depends on the client family, and the
+          client that actually pays does not fetch a discovery file at all.
+        </p>
+        <div className="board-table-wrap board-method-table-wrap">
+          <table className="board-table board-client-family-table" data-client-family-table>
+            <thead>
+              <tr>
+                <th scope="col">Client family</th>
+                <th scope="col">First read</th>
+                <th scope="col">What it gets</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Client family">Payment client (<code>@x402/fetch</code>)</td>
+                <td data-label="First read">
+                  <code>the resource URL&rsquo;s 402 challenge</code>
+                </td>
+                <td data-label="What it gets">scheme, network, asset, amount and payTo; it reads no discovery file</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">MCP-native crawler</td>
+                <td data-label="First read">
+                  <code>/.well-known/mcp.json</code>
+                </td>
+                <td data-label="What it gets">the server card: name and transports</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">OpenAPI tooling / API agents</td>
+                <td data-label="First read">
+                  <code>/openapi.json</code>
+                </td>
+                <td data-label="What it gets">operations and schemas, not the x402 prices</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">LLM-agent crawlers</td>
+                <td data-label="First read">
+                  <code>/llms.txt</code>
+                </td>
+                <td data-label="What it gets">prose guidance and a question-to-call map</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">x402-native indexers</td>
+                <td data-label="First read">
+                  <code>/.well-known/x402</code>
+                </td>
+                <td data-label="What it gets">the protocol-native resource and price manifest</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">Search / site crawlers</td>
+                <td data-label="First read">
+                  <code>/sitemap.xml</code>
+                </td>
+                <td data-label="What it gets">pages, not endpoints</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">Agent registries / standards completeness</td>
+                <td data-label="First read">
+                  <code>/.well-known/agent-registration.json</code>
+                </td>
+                <td data-label="What it gets">operator identity; published for completeness, not a measured discovery channel</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="bs-prose">
+          <strong>The payment client reads the 402, not a discovery file.</strong> A grep of the canonical{" "}
+          <code>@x402/fetch</code> distribution finds no request for <code>.well-known</code>, <code>llms.txt</code> or{" "}
+          <code>openapi.json</code>: it calls the resource URL and parses the 402. The files above are for crawlers and
+          agents still choosing a seller, and no single one of them is universal.
+        </p>
+        <p className="bs-prose">
+          R344 measured four of these files on the top 20 host listings on 13 December 2026: <code>/openapi.json</code> was
+          the most common, followed by <code>/llms.txt</code>, <code>/.well-known/x402</code> and{" "}
+          <code>/sitemap.xml</code>. The dated <code>discovery-probe</code> snapshot now records all six, including the
+          MCP card and agent registration.
+        </p>
+      </section>
 
       <section className="bs-section" aria-labelledby="rule">
         <h2 id="rule">The rule</h2>
@@ -250,6 +336,28 @@ export default async function MethodPage() {
         </dl>
       </section>
 
+      <section className="bs-section" aria-labelledby="ax1-owner-agent" data-ax1-owner-agent>
+        <h2 id="ax1-owner-agent">AX1: the owner holds the Key, the agent wallet pays</h2>
+        <p className="bs-prose">
+          AX1&apos;s per-wallet console pages are login-gated and there is no public API for them, so the owner wallet
+          → agent wallets → each agent&apos;s K level map is not published. The public token page exposes the $AX1 Key
+          ladder only — levels K0 through K3 and their weekly scored-run caps — with no wallet, owner or agent field.
+        </p>
+        <p className="bs-prose" data-ax1-k-level-attribution>
+          <strong>The K level is the owner&apos;s, not the paying wallet&apos;s.</strong> The owner wallet holds the
+          $AX1 Key and sets the owner&apos;s K level; the paying wallet is the agent&apos;s wallet and pays the Verdict
+          price. The billed K level belongs to the owner (the Key holder), even when the paying wallet&apos;s own $AX1
+          balance is zero.
+        </p>
+        <p className="bs-prose" data-ax1-k0-case>
+          A K0 paying wallet in a discounted group is therefore expected: R658 measured the paying agent wallets&apos;
+          own balances, not their owners&apos; Keys, and found K0 wallets at each discounted price point while all
+          $0.02 payers were K0. The price steps matching the Key thresholds are inferred from that data; AX1 documents
+          the $0.02 list price and the weekly caps, not the discount. The mapping and the dated public-surface probe
+          are recorded in <code>docs/specs/ax1-owner-agent-mapping.md</code>.
+        </p>
+      </section>
+
       <DeadPathSection />
 
       <section className="bs-section" aria-labelledby="not">
@@ -316,6 +424,10 @@ export default async function MethodPage() {
           </p>
         )}
       </section>
+
+      {/* market-population:start */}
+      <MarketPopulationPanel />
+      {/* market-population:end */}
 
       <p className="board-method-links">
         <Link href="/">← back to the board</Link>

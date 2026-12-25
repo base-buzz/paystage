@@ -1,0 +1,32 @@
+{
+  "schema": "market-share-fixture/v1",
+  "row": 1136,
+  "note": "A share of sellers over the 5,113 probed denominator fails; the same share over the 4,120 real-payee denominator passes, and a share missing its denominator, mismatching the JSON, or missing its window fails.",
+  "cases": [
+    {
+      "name": "5113-denominator seller share fails",
+      "expect": "fail",
+      "html": "<span data-market-share data-denominator-kind=\"probed\" data-denominator-value=\"5113\" data-window=\"2026-12-06 host sweep\">80.6% of x402 sellers (of 5,113 hosts, 2026-12-06 host sweep)</span>"
+    },
+    {
+      "name": "4120-denominator share passes",
+      "expect": "pass",
+      "html": "<span data-market-share data-denominator-kind=\"realPayee\" data-denominator-value=\"4120\" data-window=\"2026-12-06 host sweep\">100.0% of payable sellers (of 4,120 real payees, 2026-12-06 host sweep)</span>"
+    },
+    {
+      "name": "share without a denominator fails",
+      "expect": "fail",
+      "html": "<span data-market-share data-window=\"2026-12-06 host sweep\">42.0% of sellers</span>"
+    },
+    {
+      "name": "share whose denominator disagrees with the JSON fails",
+      "expect": "fail",
+      "html": "<span data-market-share data-denominator-kind=\"realPayee\" data-denominator-value=\"5113\" data-window=\"2026-12-06 host sweep\">80.6% of sellers (of 5,113 hosts, 2026-12-06 host sweep)</span>"
+    },
+    {
+      "name": "share without a window fails",
+      "expect": "fail",
+      "html": "<span data-market-share data-denominator-kind=\"answered402\" data-denominator-value=\"4250\">83.1% of X hosts (of 4,250 answered 402 hosts)</span>"
+    }
+  ]
+}

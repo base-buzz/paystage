@@ -87,6 +87,15 @@
       "navLabel": "Market"
     },
     {
+      "path": "/members",
+      "file": "members/page.tsx",
+      "title": "Foundation member discovery",
+      "description": "What the x402 Foundation's 56 reachable members publish at the paths a machine checks: six publish a machine-readable discovery file, none a payTo, with Orthogonal's OpenAPI spec named as a payable lead.",
+      "priority": "0.7",
+      "changeFrequency": "monthly",
+      "navLabel": "Foundation"
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",

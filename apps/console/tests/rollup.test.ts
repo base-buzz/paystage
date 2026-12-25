@@ -158,6 +158,37 @@ describe("the division-total panel", () => {
     expect(html).not.toContain("division-total__value\"");
   });
 
+  /**
+   * #1046 fixture, shared with the hosted roll-up test. One settled payment carries a mandate, one
+   * carries none. The panel may show the attributed 0.25 USDC and must never show the unattributed
+   * 9.0 USDC — no nearest-match, no default unit, no figure folded into the division total.
+   */
+  it("renders only the attributed payment when the fixture also holds a no-mandate payment", () => {
+    const fixture = JSON.parse(
+      readFileSync(join(import.meta.dirname, "../../hosted/tests/fixtures/rollup-no-mandate.json"), "utf8"),
+    ) as {
+      events: Array<{ id: string; mandate_serial: string | null; amount_usdc: string | null }>;
+      expected_rollup: RollupPayload;
+    };
+
+    const unattributed = fixture.events.find((event) => event.mandate_serial === null);
+    expect(unattributed?.amount_usdc).toBe("9.000000");
+
+    const html = renderToStaticMarkup(
+      createElement(RollupDivisionTotal, {
+        state: { kind: "record", payload: fixture.expected_rollup, apiBase: "https://rollup.test" },
+      }),
+    );
+    expect(html).toContain("0.25");
+    expect(html).toContain("USDC");
+    expect(html).toContain("paystage/engineering");
+    // The unattributed 9.0 USDC (and 0.25 + 9.0 = 9.25) appears nowhere.
+    expect(html).not.toContain("9.000000");
+    expect(html).not.toContain("9.25");
+    // The column exists in this fixture's deployment, so the "not computable" sentence is gone.
+    expect(html).not.toContain("Spend not computed");
+  });
+
   it("shows no figure when the endpoint could not be read", () => {
     const html = renderToStaticMarkup(
       createElement(RollupDivisionTotal, {

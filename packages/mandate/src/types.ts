@@ -49,6 +49,12 @@ export interface MandateScope {
    * which is a real widening and must be visible in the object rather than inferred.
    */
   allowed_payees?: string[];
+  /**
+   * Optional network allow-list as CAIP-2 ids (#1037), validated with the policy schema's
+   * `NETWORK_ID` pattern. Omitted means the signed scope names no network restriction; an empty array
+   * is refused rather than read as "unrestricted", which would widen the authority silently.
+   */
+  allowed_networks?: string[];
 }
 
 /** The signed mandate. */

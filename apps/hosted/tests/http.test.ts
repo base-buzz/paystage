@@ -210,7 +210,7 @@ describe("hosted app", () => {
 });
 
 /**
- * #1579: the 402 challenge is header-only and body-error-only. All seven routes are pinned in
+ * #1579: the 402 challenge is header-only and body-error-only. All eight routes are pinned in
  * discovery-metadata.test.ts; these cases prove the guard fails when a body later gains an
  * accepts[] array or a divergent payee rather than silently becoming a second challenge source.
  */

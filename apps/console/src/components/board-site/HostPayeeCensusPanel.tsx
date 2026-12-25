@@ -62,15 +62,15 @@ export function HostPayeeCensusPanel({ record = HOST_CENSUS }: { record?: HostCe
               const set = row.payee_set ?? [];
               return (
                 <tr key={row.host} data-host-census-row={row.host}>
-                  <td data-label="Hostname">
+                  <td data-source="observatory" data-captured-at={record.at} data-label="Hostname">
                     <span className="board-seller board-census-host" title={row.host}>
                       {row.host}
                     </span>
                   </td>
-                  <td className="board-num" data-label="Distinct payees">
+                  <td data-source="observatory" data-captured-at={record.at} className="board-num" data-label="Distinct payees">
                     <strong>{formatHostCensusCount(row.payee_count ?? 0)}</strong> payees
                   </td>
-                  <td data-label="Payee set">
+                  <td data-source="observatory" data-captured-at={record.at} data-label="Payee set">
                     <span className="board-payee-set" title={set.join(", ")}>
                       {preview.shown.map((payee) => (
                         <code className="board-payee-address" key={payee}>
@@ -82,7 +82,7 @@ export function HostPayeeCensusPanel({ record = HOST_CENSUS }: { record?: HostCe
                       ) : null}
                     </span>
                   </td>
-                  <td data-label="Top payee">
+                  <td data-source="observatory" data-captured-at={record.at} data-label="Top payee">
                     {row.top_payee ? (
                       <code className="board-payee-address" title={row.top_payee}>
                         {row.top_payee}
@@ -91,7 +91,7 @@ export function HostPayeeCensusPanel({ record = HOST_CENSUS }: { record?: HostCe
                       <span className="board-dim">unknown</span>
                     )}
                   </td>
-                  <td data-label="Index source">
+                  <td data-source="observatory" data-captured-at={record.at} data-label="Index source">
                     <span className="board-dim">{row.payee_sources.join(" + ") || "none"}</span>
                   </td>
                 </tr>
@@ -117,15 +117,15 @@ export function HostPayeeCensusPanel({ record = HOST_CENSUS }: { record?: HostCe
           <tbody>
             {shared.map((entry) => (
               <tr key={entry.payee} data-shared-payee={entry.payee}>
-                <td data-label="Payee">
+                <td data-source="observatory" data-captured-at={record.at} data-label="Payee">
                   <code className="board-payee-address" title={entry.payee}>
                     {entry.payee}
                   </code>
                 </td>
-                <td className="board-num" data-label="Hostnames">
+                <td data-source="observatory" data-captured-at={record.at} className="board-num" data-label="Hostnames">
                   <strong>{formatHostCensusCount(entry.host_count)}</strong> hostnames
                 </td>
-                <td data-label="Example hostnames">
+                <td data-source="observatory" data-captured-at={record.at} data-label="Example hostnames">
                   <span className="board-shared-hosts">
                     {entry.hosts.slice(0, 3).map((host) => (
                       <span className="board-shared-host" key={host}>

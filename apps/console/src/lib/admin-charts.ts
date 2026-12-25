@@ -7,6 +7,8 @@ import type { ResearchData } from "@/lib/admin-research";
 import type { MarketData } from "@/lib/admin-market";
 import type { SpendData } from "@/lib/admin-spend";
 import type { PropertyPerformanceData } from "@/lib/property-performance";
+import type { CompetitorsData } from "@/lib/competitors-read";
+import { buildFeed, loadRegistry } from "@/lib/competitors";
 import { ADMIN_DAILY_READERS, type AdminDailyData, type DailySeries } from "@/lib/admin-daily";
 import { TABS, type TabId } from "@/lib/tabs";
 import { formatDay, formatInteger, formatPercent, formatSpendUsd, formatUsdc } from "@/lib/admin-format";
@@ -1832,6 +1834,110 @@ export function propertiesCharts(data: PropertyPerformanceData, daily?: AdminDai
   };
 }
 
+
+/* ── Competitors (#1182) ─────────────────────────────────────────────────────────────────────────── */
+
+export function competitorsCharts(data: CompetitorsData): TabCharts {
+  const feedOk = data.feed.state === "ok";
+  const snapshotsOk = data.snapshots.state === "ok";
+  const registry = loadRegistry();
+  const feed = feedOk ? buildFeed(data.feed.value, registry.competitors, data.readAt, 7) : [];
+  const snapshots = snapshotsOk ? data.snapshots.value : null;
+  const gradeCounts = new Map<string, number>();
+  for (const row of feed) gradeCounts.set(row.classification, (gradeCounts.get(row.classification) ?? 0) + 1);
+
+  const scorecards: ScorecardSpec[] = [
+    {
+      id: "competitors-changes-week",
+      label: "Changes (last 7 days)",
+      value: feedOk ? formatInteger(feed.length) : "unknown",
+      raw: feedOk ? feed.length : null,
+      note: "appended competitor_changes events in the last seven days",
+      unavailable: feedOk ? null : "competitor change feed unavailable",
+      asOf: data.readAt,
+      window: "last 7 days",
+      n: feedOk ? feed.length : null,
+      format: "integer",
+    },
+    {
+      id: "competitors-snapshots",
+      label: "Immutable snapshots stored",
+      value: snapshots ? formatInteger(snapshots.count) : "unknown",
+      raw: snapshots?.count ?? null,
+      note: "one row per new sha256 of the fetched bytes; never updated",
+      unavailable: snapshots ? null : "competitor snapshot store unavailable",
+      asOf: snapshots?.asOf ?? null,
+      window: "all captures",
+      n: snapshots?.count ?? null,
+      format: "integer",
+    },
+    {
+      id: "competitors-registry",
+      label: "Registry competitors",
+      value: formatInteger(registry.competitors.length),
+      raw: registry.competitors.length,
+      note: "hand-seeded, capped at 30, three tiers",
+      asOf: null,
+      window: "registry as seeded",
+      n: registry.competitors.length,
+      format: "integer",
+    },
+  ];
+
+  const charts: ChartSpec[] = [];
+  if (feedOk && feed.length > 0) {
+    charts.push(
+      finishChart({
+        id: "competitors-changes-grade",
+        title: "Changes by evidence grade",
+        meaning: "Appended change events in the last seven days, split by grade: A fetched dependency/tag/changelog, B their own notes, C third-party.",
+        kind: "bars",
+        format: "integer",
+        series: [],
+        bars: (["A", "B", "C"] as const).map((grade) => ({
+          key: grade,
+          label: grade,
+          value: gradeCounts.get(grade) ?? 0,
+        })),
+        window: "last 7 days",
+        asOf: data.readAt,
+        n: feed.length,
+        nLabel: "changes",
+        source: "competitor_changes · appended events",
+        valueText: formatInteger(feed.length),
+        valueRaw: feed.length,
+        note: "a C-grade row is stored unverified and never asserted as fact",
+      }),
+    );
+  } else {
+    charts.push(
+      emptyChart({
+        id: "competitors-changes-grade",
+        title: "Changes by evidence grade",
+        meaning: "Appended change events in the last seven days, split by grade: A fetched dependency/tag/changelog, B their own notes, C third-party.",
+        kind: "bars",
+        format: "integer",
+        window: "last 7 days",
+        asOf: feedOk ? data.readAt : null,
+        n: feedOk ? 0 : null,
+        nLabel: "changes",
+        source: "competitor_changes · appended events",
+        recordingSince: data.readAt,
+        note: feedOk ? "no competitor change was appended in the last seven days" : "the competitor change feed did not answer",
+      }),
+    );
+  }
+
+  return {
+    tab: "competitors",
+    label: tabLabel("competitors"),
+    window: "last 7 days",
+    asOf: data.readAt,
+    scorecards,
+    charts,
+  };
+}
+
 export function buildTabCharts(tab: TabId, data: unknown, daily?: AdminDailyData): TabCharts {
   switch (tab) {
     case "now":
@@ -1852,6 +1958,8 @@ export function buildTabCharts(tab: TabId, data: unknown, daily?: AdminDailyData
       return spendCharts(data as SpendData);
     case "properties":
       return propertiesCharts(data as PropertyPerformanceData, daily);
+    case "competitors":
+      return competitorsCharts(data as CompetitorsData);
   }
 }
 

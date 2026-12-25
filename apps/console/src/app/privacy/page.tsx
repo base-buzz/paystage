@@ -74,6 +74,12 @@ export default function PrivacyPage() {
           <strong>network</strong> — the CAIP-2 id, e.g. <code>eip155:8453</code>
         </li>
         <li>
+          <strong>mandate serial</strong> — <code>mandate_serial</code>, the serial of the mandate a call was judged
+          under when the caller supplied one, recorded on the decision and on the settlement row so a payment can be
+          joined to the mandate that authorised it. A call with no mandate records null, never a guess or an empty
+          string (#1046).
+        </li>
+        <li>
           <strong>latency</strong> — how long the evaluation took, in milliseconds
         </li>
         <li>
@@ -106,6 +112,53 @@ export default function PrivacyPage() {
           (<code>channel_id</code>, <code>settlement_kind</code>, <code>settlement_statement</code>) — recorded for
           batch-settlement calls only: the bytes32 channel the payment went through, whether it settled by cumulative
           voucher or a per-call transaction, and the human-readable statement shown with the response
+        </li>
+      </ul>
+
+      <h2>Private payment rail for minted endpoints (blind tokens)</h2>
+      <p>
+        A seller can mint a hosted endpoint on a private rail instead of the standard per-call x402 rail. One rail is
+        built — <code>blind-pack</code>, an x402 prepaid pack of Privacy Pass tokens (RFC 9474 blind RSA, RFC 9576
+        architecture, RFC 9577 <code>Authorization: PrivateToken</code>, RFC 9578 issuance). One x402 payment buys a
+        pack of tokens; each protected call presents one and is verified locally, with no chain call and no facilitator
+        call. A Cashu ecash rail is <strong>not built</strong> by this work.
+      </p>
+      <ul>
+        <li>
+          <strong>What is unlinked</strong> — the on-chain payment from the call. A token carries only the token type,
+          a random nonce, the shared challenge digest, the issuer key id and the blind signature; it carries no payer
+          address, pack id, receipt id or deposit reference. The x402 payment moves only the pack price from the buyer
+          to <code>payTo</code>; no token material is sent on-chain.
+        </li>
+        <li>
+          <strong>What the redemption log records</strong> — only the token&rsquo;s own SHA-256 (<code>tokenId</code>),
+          the timestamp (<code>at</code>), the outcome and the reason. Never the payer, pack, transaction or request
+          headers. A token-paid call is not written to the <code>events</code> paid-call log at all, because that row
+          would carry a per-call payer and transaction with no settlement behind it. The redemption log is held in the
+          isolate&rsquo;s memory and is not written to the database in this lane.
+        </li>
+        <li>
+          <strong>Replay refusal is per isolate in this deployment</strong> — a token presented twice in the same
+          isolate is refused with <code>401 token_already_redeemed</code> before the handler runs. A multi-instance
+          deployment needs a shared replay store keyed by the token id, which is <strong>not built</strong> by this
+          work; without it a replay that lands on a different isolate is not caught.
+        </li>
+        <li>
+          <strong>What the seller still sees</strong> — the connection (including the IP address) and the timestamp,
+          and the content of the call and the answer. The service provider is normally both the issuer and the
+          verifier, so it observes each call as it arrives and can correlate calls from the same network or session.
+          A seller that is also the verifier is <em>not</em> anonymous to the buyer.
+        </li>
+        <li>
+          <strong>What it does not hide</strong> — unlinkability holds against the issuer&rsquo;s stored record and
+          the chain only, and only when many buyers&rsquo; tokens mix. Tokens are bearer tokens: there is
+          <strong>no refund for unspent tokens</strong>. Cashu-style ecash is not built, and neither rail claims
+          anonymity from the seller or the issuer.
+        </li>
+        <li>
+          <strong>Which rail gives what</strong> — the standard x402 rail records the payer address and per-call
+          transaction; the blind-pack rail records one on-chain payment per pack and no per-call payer or transaction
+          in the seller&rsquo;s own logs, while the seller still sees the connection and call content above.
         </li>
       </ul>
 

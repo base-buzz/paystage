@@ -195,6 +195,21 @@ function checkMcpCards() {
   if (stdio?.package?.version !== pkg.version) {
     problems.push(`mcp.json stdio version is ${stdio?.package?.version}, package.json says ${pkg.version}`);
   }
+  /**
+   * #1260: an MCP-native crawler reads `remotes`, not `transports`. Both copies of the parent card must carry the
+   * streamable-http remote for the hosted MCP endpoint, or the card again names a server with no reachable URL.
+   */
+  const remoteUrl = "https://api.paystage.xyz/mcp";
+  const statikRemote =
+    Array.isArray(statik.remotes) &&
+    statik.remotes.some((remote) => remote?.type === "streamable-http" && remote?.url === remoteUrl);
+  if (!statikRemote) {
+    problems.push(`mcp.json remotes has no streamable-http ${remoteUrl} entry`);
+  }
+  const workerRemote = /remotes:\s*\[\s*\{\s*type:\s*"streamable-http",\s*url:\s*"https:\/\/api\.paystage\.xyz\/mcp"\s*\}\s*\]/.test(worker);
+  if (!workerRemote) {
+    problems.push(`worker mcp card has no remotes entry for ${remoteUrl}`);
+  }
   ok.push("mcp.json card consistent");
 }
 
