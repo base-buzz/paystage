@@ -148,6 +148,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
     "check-unclaimed-pricing.mjs",
+    /* #1829: the grouped x402 asks-vs-named-supply artifact must re-derive from the dated issue snapshot and observatory
+       capture, and refuses to publish when those two files are more than 7 days apart. Static, no network. */
+    "gen-demand-supply.mjs --check",
     /* #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive from the
        Oklahoma measurement, the 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits,
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
@@ -984,6 +987,9 @@ try {
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
     "check-unclaimed-pricing.mjs",
+    /* #1829: the grouped x402 asks-vs-named-supply artifact must re-derive from the dated issue snapshot and observatory
+       capture, and refuses to publish when those two files are more than 7 days apart. Static, no network. */
+    "gen-demand-supply.mjs --check",
     /* #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive from the
        Oklahoma measurement, the 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits,
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
