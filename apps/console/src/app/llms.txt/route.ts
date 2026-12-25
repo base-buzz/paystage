@@ -193,6 +193,14 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 - \`POST /v1/mandate/:serial/revoke\` — revokes a mandate with the same signed statement a seller would verify: body is the
   revocation object itself. Bearer-token gated, idempotent (a second call answers 409 with the first \`revoked_at\` and writes
   nothing), 404 for an unknown serial. A revoked mandate makes every check answer \`do_not_trust\`.
+- \`POST /v1/mandate/request\` — an agent asks a person to approve a standing mandate by describing the purchase
+  (\`counterparty\`, \`amount\`, \`purpose\`); returns the pending request, its \`approval_url\` and the seller board row
+  (verified payee, deny-list state). \`GET /v1/mandate/request/:id\` reads it, \`POST /v1/mandate/request/:id/approve\`
+  signs the mandate in one tap with its visible cap and period, and \`POST /v1/mandate/request/:id/revoke\` ends it
+  immediately.
+- \`POST /v1/mandate/:serial/spend\` — settles an agent's identical purchase under an approved mandate with no prompt,
+  checking the rolling cap and revocation against the spend ledger; the purchase that would exceed the cap is refused with
+  the rule that fired.
 - \`POST /v1/passes/register\` and \`DELETE /v1/passes/register\` — Apple Wallet's pass web service: a device
   registers its APNs push token against a pass serial, and unregisters on removal. Authenticated per pass with
   \`Authorization: ApplePass <token>\`; answers the status codes Wallet branches on (201/200 register, 200 delete).
