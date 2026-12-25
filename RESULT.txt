@@ -1,5 +1,5 @@
 ROW: #1011
-SHA: 396239647a6cf2be8601787b0a5dceb058044093
+SHA: 9e705b0946b06208e639b0297421f0648b4af599
 CHANGED: 8 file(s) — apps/console/src/lib/prospects-query.ts, apps/console/src/components/admin/ProspectsTable.tsx, apps/console/src/app/(admin)/prospects/[host]/page.tsx, apps/console/src/app/(admin)/prospects/page.tsx, apps/console/src/app/api/prospects/route.ts, apps/console/src/app/globals.css, apps/console/tests/prospects-unserved.test.ts, apps/console/tests/prospects-product-filter.test.ts
 AREA: apps/console/src/lib/prospects-query.ts, apps/console/src/components/admin/ProspectsTable.tsx, apps/console/src/app/globals.css (hot files by 30-day commit count)
 TESTS: 12 pass, 0 fail `cd apps/console && npx vitest run tests/prospects-unserved.test.ts tests/prospects-product-filter.test.ts` (23 total prospects tests pass); `npm run typecheck` exit 0
