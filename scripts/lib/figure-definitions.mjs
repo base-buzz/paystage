@@ -181,7 +181,7 @@ export const SURFACES = [
       },
       {
         id: "lab.movement.concentration",
-        label: "Top-10 concentration, movement series",
+        label: "Accepts concentration, movement series",
         population: "top-10 payees' share of accepts, one point per series day",
         unit: "share",
         window: "each series day",
@@ -320,10 +320,31 @@ export const SURFACES = [
         unit: "count",
       },
       {
-        id: "board.wallets7d",
-        label: "Wallets 7d",
-        population: "distinct payer wallet addresses in the same 7-day window; a wallet is not a buyer",
+        id: "board.addresses7d",
+        label: "Addresses 7d",
+        population: "distinct addresses that paid the seller in the same 7-day window; an address is not a buyer",
         unit: "count",
+      },
+      {
+        id: "board.acceptsConcentration",
+        dataFile: CENSUS,
+        field: "supply.topTenShare",
+        label: "Accepts concentration",
+        population:
+          "the ten largest payees' share of the catalogue's advertised accepts; catalogue accept rows, not addresses",
+        unit: "share",
+        window: "catalogue capture 2026-12-05",
+        source: "https://facilitator.payai.network/discovery/resources",
+      },
+      {
+        id: "board.addressConcentration",
+        dataFile: PAYER_CONCENTRATION,
+        label: "Address concentration · 6 hours",
+        population:
+          "top-1 and top-10 addresses' share of a seller's transfers in the committed 6-hour eth_getLogs sample; measured for the 10 sampled apps, every other host reads not measured; an address is not a buyer",
+        unit: "share",
+        window: "6 hours",
+        source: "public RPC eth_getLogs over the apps' committed payout addresses",
       },
       {
         id: "board.income7d",

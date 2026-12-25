@@ -263,14 +263,16 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         {discoveryIndexScaleSentence(marketCounts().total)}
       </p>
       <p className="board-note">
-        <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
+        <strong>Network coverage.</strong> Settlements, addresses and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
         <strong>Networks</strong> column is what each host advertises, not the chain the transfers landed on; the{" "}
         <strong>Our index 7d</strong> column is <strong>{indexPathCoverage().label}</strong>. No figure in this table is
-        a chain-complete market total. <strong>Wallets 7d</strong> is a count of distinct payer addresses, not buyers:
-        R81 traced ax1&apos;s top payers on-chain: every one sent only to ax1, and none of the top four had
-        received any USDC in the 24 hours before that read — pre-funded single-purpose wallets, which is why the
-        column says wallets.
+        a chain-complete market total. <strong>Addresses 7d</strong> is a count of the distinct addresses that paid the
+        seller, not buyers: R81 traced ax1&apos;s top addresses on-chain: every one sent only to ax1, and none of the
+        top four had received any USDC in the 24 hours before that read — pre-funded single-purpose addresses, which
+        is why the column counts addresses. <strong>Address concentration</strong> is a different window and a
+        different denominator: it is the top-1 and top-10 address share of transfers in the committed 6-hour
+        on-chain sample, and a host outside that sample reads <strong>not measured</strong>, never 0.
       </p>
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
@@ -296,8 +298,20 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th scope="col" data-figure="board.settlements7d" title="The observatory's source-reported 7-day transfer field, chain undocumented — no per-chain split.">
                 Settlements 7d
               </th>
-              <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
-                Wallets 7d
+              <th scope="col" data-figure="board.addresses7d" title="Distinct addresses that paid the seller in the observatory's source-reported, chain-undocumented 7-day window; an address is not a buyer.">
+                Addresses 7d
+              </th>
+              <th
+                scope="col"
+                data-figure="board.addressConcentration"
+                style={{ whiteSpace: "normal", minWidth: "18ch" }}
+                title="Top-1 and top-10 address share of the seller's transfers in the committed 6-hour eth_getLogs sample. A host outside the sample reads not measured, never 0; an address is not a buyer."
+              >
+                Address concentration · 6 hours
+                <span style={{ display: "block", fontSize: 10.5, fontWeight: 400, lineHeight: 1.5, color: "var(--lp-dim, #b6bdcb)" }}>
+                  top-1 / top-10 address share of transfers
+                  <span style={{ display: "block" }}>6-hour sample to {REPEAT_SOURCE.captureDate}</span>
+                </span>
               </th>
               <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
                 Payee&apos;s income 7d
@@ -336,48 +350,104 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
 }
 
 /**
- * The payer mix beside the income (#1813): one-off vs repeat, transfers per wallet, and the top-payer
- * and top-10 share, from the committed six-hour sample. A host the sample did not measure says so
- * with its reason instead of printing a zero, and the reading line stops a small wallet count from
- * reading as a customer count.
+ * The seller's top-1 and top-10 address share (#1100), from the committed six-hour sample.
+ *
+ * The window is the sample's own label, never the table's 7-day window: `payers7d` is a 7-day count,
+ * while these two shares are a 6-hour eth_getLogs measurement of *transfers*. A host outside the
+ * sample says `not measured`, never 0%; a measured host with no transfers says so instead of
+ * pretending its shares are 0. An address is not a buyer.
  */
-function PayerMixCell({ host }: { host: string }) {
+function AddressShareCell({ host }: { host: string }) {
   const mix = payerMixForHost(host);
-  if (!mix) {
+  const windowLabel = REPEAT_SOURCE.windowLabel;
+  if (!mix || mix.status !== "measured") {
     return (
-      <span className="board-route" data-payer-mix="absent" style={{ display: "block", fontSize: 10.5 }}>
-        payer mix not measured
+      <span
+        className="board-route"
+        data-address-share="not measured"
+        style={{ display: "block", fontSize: 10.5, lineHeight: 1.5 }}
+        title={mix?.reason ?? "this host is not in the committed per-address sample"}
+      >
+        not measured
       </span>
     );
   }
-  if (mix.status !== "measured") {
+  if (mix.distinctPayers === 0 || mix.topPayerShare === null || mix.topTenShare === null) {
     return (
-      <span className="board-route" data-payer-mix="not measured" style={{ display: "block", fontSize: 10.5 }} title={mix.reason ?? undefined}>
-        payer mix not measured
-      </span>
-    );
-  }
-  if (mix.distinctPayers === 0) {
-    return (
-      <span className="board-route" data-payer-mix="measured" data-payer-mix-payers="0" style={{ display: "block", fontSize: 10.5 }}>
-        payer mix: no paying wallet in {REPEAT_SOURCE.windowLabel} · {REPEAT_SOURCE.captureDate}
+      <span
+        className="board-route"
+        data-address-share="measured-no-transfers"
+        data-address-share-window={windowLabel}
+        style={{ display: "block", fontSize: 10.5, lineHeight: 1.5 }}
+        title={`the ${windowLabel} scan ran on this host and found no transfer from a paying address — not a claim of zero customers`}
+      >
+        no transfers in {windowLabel}
       </span>
     );
   }
   return (
     <span
       className="board-route"
-      data-payer-mix="measured"
-      data-payer-mix-payers={mix.distinctPayers ?? undefined}
-      data-payer-mix-transfers-per-payer={mix.transfersPerPayer?.toFixed(1)}
-      data-payer-mix-top-payer={mix.topPayerShare?.toFixed(4)}
-      data-payer-mix-window={REPEAT_SOURCE.windowLabel}
-      data-payer-mix-date={REPEAT_SOURCE.captureDate}
-      style={{ display: "block", fontSize: 10.5 }}
-      title={`${REPEAT_SOURCE.windowLabel} sample ending ${REPEAT_SOURCE.windowToIso}: ${mix.distinctPayers} paying wallets, ${(mix.transfersPerPayer as number).toFixed(1)} transfers per wallet, top payer ${formatRepeatShare(mix.topPayerShare)}, top 10 ${formatRepeatShare(mix.topTenShare)}. A wallet is an address, not a buyer.`}
+      data-address-share="measured"
+      data-address-share-window={windowLabel}
+      data-address-share-top-1={mix.topPayerShare.toFixed(4)}
+      data-address-share-top-10={mix.topTenShare.toFixed(4)}
+      style={{ display: "block", fontSize: 10.5, lineHeight: 1.5 }}
+      title={`${windowLabel} sample ending ${REPEAT_SOURCE.windowToIso}: the top address took ${formatRepeatShare(mix.topPayerShare)} of the seller's transfers and the top 10 addresses took ${formatRepeatShare(mix.topTenShare)}; ${(mix.distinctPayers as number).toLocaleString("en-US")} distinct addresses in the sample. An address is not a buyer; this is ${windowLabel}, not the 7-day count.`}
     >
-      payer mix: {formatRepeatShare(mix.oneOffShare)} one-off · {(mix.transfersPerPayer as number).toFixed(1)} tx/wallet · top {formatRepeatShare(mix.topPayerShare)} · top-10{" "}
-      {formatRepeatShare(mix.topTenShare)} · {REPEAT_SOURCE.windowLabel} to {REPEAT_SOURCE.captureDate}
+      <span style={{ display: "block" }}>top-1 address share of transfers {formatRepeatShare(mix.topPayerShare)}</span>
+      <span style={{ display: "block" }}>top-10 address share of transfers {formatRepeatShare(mix.topTenShare)}</span>
+      <span style={{ display: "block" }}>
+        {windowLabel} to {REPEAT_SOURCE.captureDate}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The address mix beside the income (#1813): one-off vs repeat and transfers per address, from the
+ * committed six-hour sample. The top-1 and top-10 concentration shares live in the Address
+ * concentration column (#1100), so the same measurement is not published under two labels. A host
+ * the sample did not measure says so with its reason instead of printing a zero, and the reading line
+ * stops a small address count from reading as a customer count.
+ */
+function AddressMixCell({ host }: { host: string }) {
+  const mix = payerMixForHost(host);
+  const windowLabel = REPEAT_SOURCE.windowLabel;
+  if (!mix) {
+    return (
+      <span className="board-route" data-address-mix="absent" style={{ display: "block", fontSize: 10.5 }}>
+        address mix not measured
+      </span>
+    );
+  }
+  if (mix.status !== "measured") {
+    return (
+      <span className="board-route" data-address-mix="not measured" style={{ display: "block", fontSize: 10.5 }} title={mix.reason ?? undefined}>
+        address mix not measured
+      </span>
+    );
+  }
+  if (mix.distinctPayers === 0) {
+    return (
+      <span className="board-route" data-address-mix="measured" data-address-mix-addresses="0" style={{ display: "block", fontSize: 10.5 }}>
+        address mix: no paying address in {windowLabel} · {REPEAT_SOURCE.captureDate}
+      </span>
+    );
+  }
+  return (
+    <span
+      className="board-route"
+      data-address-mix="measured"
+      data-address-mix-addresses={mix.distinctPayers ?? undefined}
+      data-address-mix-transfers-per-address={mix.transfersPerPayer?.toFixed(1)}
+      data-address-mix-window={windowLabel}
+      data-address-mix-date={REPEAT_SOURCE.captureDate}
+      style={{ display: "block", fontSize: 10.5 }}
+      title={`${windowLabel} sample ending ${REPEAT_SOURCE.windowToIso}: ${mix.distinctPayers} paying addresses, ${(mix.transfersPerPayer as number).toFixed(1)} transfers per address. An address is not a buyer; top-1 and top-10 shares are in the Address concentration column.`}
+    >
+      address mix: {formatRepeatShare(mix.oneOffShare)} one-off · {(mix.transfersPerPayer as number).toFixed(1)} tx/address ·{" "}
+      {windowLabel} to {REPEAT_SOURCE.captureDate}
     </span>
   );
 }
@@ -445,9 +515,12 @@ function MarketRowView({
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {count(row.payers7d)}
       </td>
+      <td className="board-num" data-source="probe" data-captured-at={REPEAT_SOURCE.captureDate}>
+        <AddressShareCell host={row.host} />
+      </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {money(row.income7dUsd)}
-        <PayerMixCell host={row.host} />
+        <AddressMixCell host={row.host} />
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn} title="Income 7d ÷ transfers 7d for this same host listing — a price-shaped figure, not a size measure.">
         {formatValuePerTransfer(row.valuePerTransferUsd)}
@@ -548,7 +621,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
       </div>
       {/*
         #939: the market as four counted numbers, each derived from a committed artefact and carrying that
-        artefact's own capture date. The numbers are the market's supply (accepts, concentration), its settled
+        artefact's own capture date. The numbers are the market's supply (accepts, accepts concentration), its settled
         activity (payee transfers) and what our probe can join (coverage) — four different questions, so the
         four dates differ and each number says which date it is.
       */}
@@ -577,11 +650,12 @@ export function MarketCoverage({ market }: { market: MarketView }) {
             {PROBE_SNAPSHOT_DATE}
           </dd>
         </div>
-        <div data-metric="concentration" data-capture={CENSUS.at} data-source="observatory" data-captured-at={CENSUS.at}>
-          <dt>Concentration</dt>
+        <div data-metric="accepts-concentration" data-capture={CENSUS.at} data-source="observatory" data-captured-at={CENSUS.at}>
+          <dt>Accepts concentration</dt>
           <dd data-source="observatory" data-captured-at={CENSUS.at}>
-            <strong>{share(CENSUS.supply.topTenShare, 1)}</strong> top-10 share of accepts —{" "}
-            {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} · capture {CENSUS.at}
+            <strong data-figure="board.acceptsConcentration">{share(CENSUS.supply.topTenShare, 1)}</strong> top-10
+            share of accepts — {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} advertised
+            accepts · capture {CENSUS.at}. It counts catalogue accepts, not addresses.
           </dd>
         </div>
       </dl>

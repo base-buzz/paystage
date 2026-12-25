@@ -110,7 +110,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
     <>
       <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "baseline", marginTop: 14 }}>
         <div data-figure="lab.supply.concentration">
-          <div style={LABEL_STYLE}>Top-10 concentration · accepts</div>
+          <div style={LABEL_STYLE}>Accepts concentration</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
             {concentrationOf(row) === null ? "—" : `${(concentrationOf(row)! * 100).toFixed(2)}%`}
           </div>
