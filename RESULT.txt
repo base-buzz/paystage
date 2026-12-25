@@ -1,8 +1,8 @@
 ROW: #1518
-SHA: d18d1566aa60c1a614e9a3c0f1a516b52b1e3385
+SHA: d18d1566aa60c1a614e9a3c0f1a516b52b1e3385 (feature commit); branch head 7808dc24 is the post-rebase RESULT.txt update
 CHANGED: 1 file — apps/console/src/app/board-site/method/page.tsx
 TESTS: 2865 pass, 3 fail (npm test — failures are pre-existing package resolution issues, not from this change)
 FAILED: none — the 3 failing tests (board-feed, directory, lists-api) fail on @paystage/preflight package resolution, unrelated to this change
 UNVERIFIED: vision review — Chromium cannot launch in this container (missing libatk-1.0.so.0 and other shared libraries); the browser container at $BROWSER_CDP is not reachable. Per rule 42, "I could not see it" is a legitimate report; the change is content-only (new section with existing CSS classes), not a layout change.
 DONE_WHEN: Add the demand units to the method page: registered account vs paid call vs inference token, with vAPI's campaign as the worked example — DONE. The new section at /method#demand-units defines all three units and uses vAPI Network's public campaign (vapinetwork.ai + GitHub README, read 2026-12-25) as the worked example.
-ANOMALY: none
+ANOMALY: lane-propose reports "SHA not on origin" — the push identity has not pushed this branch yet. The row stays taken; the push identity's bin/push-lanes.mjs sweep will ship it. Do not force.
