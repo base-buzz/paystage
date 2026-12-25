@@ -724,6 +724,26 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
     expect(artifact.face.payees).toHaveLength(2);
   });
 
+  it("prints Base for [\"eip155:8453\"] and prints no network line for an empty array", async () => {
+    const base = await buildStoredApplePass(
+      { ...record, allowedNetworks: ["eip155:8453"] },
+      { certificatePath: fixture.path, certificatePassword: fixture.password, now: NOW },
+    );
+    expect(base.face.networkLine).toBe("Base");
+    expect(JSON.parse(base.passJson.toString("utf8")).storeCard.headerFields).toEqual([
+      { key: "networks", label: "NETWORKS", value: "Base" },
+    ]);
+
+    const empty = await buildStoredApplePass(
+      { ...record, allowedNetworks: [] },
+      { certificatePath: fixture.path, certificatePassword: fixture.password, now: NOW },
+    );
+    expect(empty.face.networkLine).toBeNull();
+    const emptyPass = JSON.parse(empty.passJson.toString("utf8"));
+    expect(emptyPass.storeCard.headerFields).toEqual([]);
+    expect(JSON.stringify(emptyPass)).not.toContain("NETWORKS");
+  });
+
   it("marks a revoked stored pass voided instead of refusing or looking fresh", async () => {
     const artifact = await buildStoredApplePass(record, {
       certificatePath: fixture.path,

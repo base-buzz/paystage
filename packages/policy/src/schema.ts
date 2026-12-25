@@ -22,7 +22,8 @@ export type { PolicyIssue } from "./guards.js";
  */
 const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 const VM_ADDRESS = /^(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
-const NETWORK_ID = /^(eip155:\d+|solana:\*|solana:[1-9A-HJ-NP-Za-km-z]{32,44})$/;
+/** CAIP-2 network ids the evaluator can match: EVM chains, Solana networks, and `@x402/svm`'s wildcard. */
+export const NETWORK_ID = /^(eip155:\d+|solana:\*|solana:[1-9A-HJ-NP-Za-km-z]{32,44})$/;
 const AMOUNT_VALUE = /^\d+(?:\.\d+)?$/;
 /** ISO 8601 date or timestamp with an explicit zone offset (or Z), as `valid_from` accepts. */
 const ISO_DATE_OR_INSTANT =

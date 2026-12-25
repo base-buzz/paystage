@@ -10,6 +10,7 @@
  * an unverifiable mandate must never be presented as a valid one.
  */
 
+import { NETWORK_ID } from "@paystage/policy";
 import { canonicalize, type JwkLike } from "@paystage/receipt-verify";
 import {
   MANDATE_KEY_ID,
@@ -105,6 +106,14 @@ function validateScope(scope: unknown): string | null {
     }
     if (scope.allowed_payees.some((payee) => typeof payee !== "string" || payee.trim() === "")) {
       return "scope.allowed_payees contains a value that is not a non-empty address string";
+    }
+  }
+  if (scope.allowed_networks !== undefined) {
+    if (!Array.isArray(scope.allowed_networks) || scope.allowed_networks.length === 0) {
+      return "scope.allowed_networks is present but is not a non-empty array";
+    }
+    if (scope.allowed_networks.some((network) => typeof network !== "string" || !NETWORK_ID.test(network))) {
+      return "scope.allowed_networks contains a value that is not a CAIP-2 network id";
     }
   }
   return null;

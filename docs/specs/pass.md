@@ -28,7 +28,10 @@ The archive is written in this order, and the order is asserted by a test:
    teal band — with `DAILY CAP`, `EXPIRES`, `ACTING FOR` as secondary fields and `ISSUED BY`, `FUNDED BY`
    as auxiliary. The header is the logo with no `logoText`. Back fields repeat the serial as `PASS ID`,
    carry the full verification URL, the combined limits and the revocation caveat. The QR's `altText`
-   is the serial (the full id for a stored pass).
+   is the serial (the full id for a stored pass). When the mandate's `scope.allowed_networks` is
+   present and non-empty, a `NETWORKS` header field prints its labels (`Base` for `eip155:8453`);
+   with an absent or empty list the header carries no network field — the pass never invents a
+   default chain (`#1037`).
 2. `icon.png` (29×29), `logo.png` (160×50), `strip.png` (375×123) — Apple's sizes. `icon` and
    `strip` are the rendered Vouch assets from
    [`apps/console/public/pass/`](../../apps/console/public/pass/) and a test compares them byte-for-byte
