@@ -1,5 +1,5 @@
 ROW: #1318
-SHA: 03c984f63e4d129703eb3547b26c668f95c58511
+SHA: 24ec76c1cf543e24664453801982843f88083646
 CHANGED: 5 files — apps/console/src/components/board-site/OperatorPayeeView.tsx (new),
   apps/console/src/components/board-site/MarketSections.tsx (MarketTabContent +
   OperatorPayeeView import), apps/console/src/app/board-site/page.tsx (use
