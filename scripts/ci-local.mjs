@@ -604,8 +604,6 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/probe-payer-types", "node", ["--test", "scripts/probe-payer-types.test.mjs"], ROOT);
   /* #1293: an unreadable source artifact must fail the superset guard rather than read as empty. */
   runFast("test scripts/check-mcp-x402-superset", "node", ["--test", "scripts/check-mcp-x402-superset.test.mjs"], ROOT);
-  /* #1163: a tampered/no-key/out-of-scope refund promise must fail, and a hand-edited snapshot count must be caught. */
-  runFast("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], ROOT);
   runFast("test scripts/gen-refund-terms", "node", ["--test", "scripts/gen-refund-terms.test.mjs"], ROOT);
   /* #1159: the sitemap-URL guard's negative tests — a 401 and a 404 must each make it fail. Offline. */
   runFast("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], ROOT);
@@ -763,6 +761,8 @@ const runFast = (label, command, commandArgs, cwd) => {
    */
   runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
   built = true;
+  /* #1163: reads packages/receipt-verify/dist, so it runs after the build; in a fresh gate worktree the build is the first time dist exists. */
+  runFast("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], ROOT);
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
     const pkgDir = join(ROOT, "packages", dir.name);
