@@ -120,14 +120,23 @@ export function coverageLineSentence(data: CoverageLineFacts): string {
   );
 }
 
+/**
+ * The union snapshot: 7,449 distinct hosts across the five sources, counted on 2026-12-15 (R406).
+ *
+ * The date is pinned beside the number on purpose, and it is not DISCOVERY.at: the per-source
+ * counts refresh whenever #1286 or #1298 runs, and the quoted union must not be re-dated to a
+ * capture that did not recount it. When the union re-derives from committed host lists, both move.
+ */
+export const UNION_SNAPSHOT = { hosts: 7449, at: "2026-12-15" } as const;
+
 /** The coverage line data, ready for the page. */
 export function coverageLineData(): CoverageLineData {
   const srcs = sources();
   const censusHosts = DISCOVERY.census.hosts;
-  const unionHosts = 7449;
+  const unionHosts = UNION_SNAPSHOT.hosts;
   const facts: CoverageLineFacts = {
     unionHosts,
-    unionDate: DISCOVERY.at,
+    unionDate: UNION_SNAPSHOT.at,
     censusHosts,
     censusDate: DISCOVERY.census.hostAt ?? DISCOVERY.at,
     outsideCensus: unionHosts - censusHosts,
