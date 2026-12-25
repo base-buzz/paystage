@@ -392,6 +392,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        the two committed artefacts it derives from, and every seller must render with price/chain/asset/cap.
        Static, no network. */
     "gen-x402-sellers.mjs --check",
+    /* #1015: the tool count and writer behind /.well-known/x402's instructions must re-derive from
+       packages/mcp/src/tools.ts (TOOL_NAMES and each registration's readOnlyHint), never be typed.
+       Static, no network, and reads the source so it can run before the build. */
+    "gen-x402-tool-facts.mjs --check",
     "check-x402-sellers.mjs",
     /* #684: every seller label must carry its own evidence URL, an error page is not evidence, and the
        committed JSON must reconcile with its own counts. Offline; fixtures in the guard. */
@@ -999,6 +1003,10 @@ try {
     /* #956: the generated seller list behind /.well-known/x402 must re-derive from its committed
        artefacts, and the document must not render an empty list or a seller with no price/chain/asset. */
     "gen-x402-sellers.mjs --check",
+    /* #1015: the tool count and writer behind /.well-known/x402's instructions must re-derive from
+       packages/mcp/src/tools.ts (TOOL_NAMES and each registration's readOnlyHint), never be typed.
+       Static, no network, and reads the source so it can run before the build. */
+    "gen-x402-tool-facts.mjs --check",
     "check-x402-sellers.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
