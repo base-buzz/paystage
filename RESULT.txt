@@ -1,5 +1,5 @@
 ROW: #1560
-SHA: pending-commit
+SHA: 8cf1e0d6ff316d8abbf7da2be64dab3ea082c155
 CHANGED: 7 file(s) — apps/console/src/app/unclaimed/page.tsx, apps/console/src/lib/unclaimed-fanout.json, apps/console/src/lib/unclaimed-fanout.ts, apps/console/src/lib/unclaimed-query-class.ts, apps/console/src/lib/unclaimed-query-class.generated.json, apps/console/tests/unclaimed-fanout.test.ts, scripts/check-unclaimed-fanout.mjs
 TESTS: 2903 pass, 0 fail (apps/console: npx vitest run, TMPDIR inside the worktree; scripts/check-unclaimed-fanout.mjs and --fetch exit 0)
 FAILED: none
