@@ -6,6 +6,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { PayeeStellarSettlementPanel } from "@/components/board-site/PayeePanels";
+import { FacilitatorDisclosurePanel } from "@/components/FacilitatorDisclosurePanel";
+import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
+import { facilitatorSettlingRows } from "@/lib/facilitator-settling";
 import {
   STELLAR_NETWORK,
   STELLAR_SETTLEMENT,
@@ -84,5 +87,14 @@ describe("#1890 the Stellar accept is payer-submitted, not facilitator-settled",
     const body = text(html);
     expect(body).toContain("sample");
     expect(body).toContain("off-chain");
+  });
+
+  it("lists no Stellar entry under facilitators on the settling and disclosure surfaces", () => {
+    const names = facilitatorSettlingRows().map((row) => row.facilitator).join(" ");
+    expect(names).not.toMatch(/stellar/i);
+    const disclosure = text(renderToStaticMarkup(createElement(FacilitatorDisclosurePanel)));
+    const settling = text(renderToStaticMarkup(createElement(FacilitatorSettlingPanel)));
+    expect(disclosure).not.toMatch(/stellar/i);
+    expect(settling).not.toMatch(/stellar/i);
   });
 });
