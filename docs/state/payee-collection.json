@@ -526,6 +526,19 @@
     "store_guard": "apps/hosted/sql/payee_observations_non_evm.sql widens the address check from 0x-only to the three served shapes",
     "paid_endpoint_binding": "none needed; --rpc / --horizon point at a paid endpoint if the keyless one is unavailable"
   },
+  "non_evm_gap": {
+    "label": "skipped_non_evm",
+    "payees": 107,
+    "chains": { "solana": 106, "stellar": 1 },
+    "hosts": 127,
+    "hosts_date": "2026-12-16",
+    "hosts_source": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+    "evm_also_sample": { "sampled": 20, "also_evm": 19, "only_non_evm": 1, "only_non_evm_host": "sol.blockrun.ai", "sample_date": "2026-12-17", "source": "R557" },
+    "evm_also_full_read": { "date": "2026-12-25", "hosts": 127, "answered": 122, "also_evm": 69, "only_non_evm": 53, "share_pct": 56.6, "file": "docs/state/non-evm-host-reprobe-2026-12-25.json" },
+    "collected": false,
+    "collected_note": "no Solana or Stellar observation row is in this store snapshot: the store after the 2026-12-18 collection held 2,844 distinct addresses, exactly the EVM payees. The gap is labelled, not collected.",
+    "not_this": "107 non-EVM addresses on 127 hosts; 19 of 20 sampled hosts also take EVM. Not '107 sellers have no payee' and not 'the collector covers Solana'."
+  },
   "clean_pass_recompute": {
     "mode": "daily",
     "source_dir": "docs/research",
@@ -3692,6 +3705,8 @@
     "clean_pass_payees": 2570,
     "clean_pass_evm": 2463,
     "clean_pass_non_evm": 107,
+    "clean_pass_non_evm_solana": 106,
+    "clean_pass_non_evm_stellar": 1,
     "census_additions": 427,
     "census_additions_evm": 381,
     "census_additions_non_evm": 46

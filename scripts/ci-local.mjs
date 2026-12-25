@@ -351,6 +351,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1626: every census payTo host's address must be in the committed payee set; the additions list
        and the 441 uncovered merged hosts carry probe dates. Static, no network. */
     "check-census-payee-set.mjs",
+    /* #1578: the 107 non-EVM payees (106 Solana, 1 Stellar) are labelled `skipped_non_evm`, not
+       collected, on 127 hosts; the 19-of-20 EVM-also sample and the 2026-12-25 full read keep their
+       dates, and /wallets renders the gap as labelled. Static, no network. */
+    "gen-non-evm-gap.mjs --check",
+    "check-non-evm-gap.mjs",
     /* #312: /lab renders the follow-through snapshot derived from the dated probe JSON — a hand-edited or
        stale snapshot would print a distribution the evidence does not support. */
     "derive-agent-followthrough.mjs --check",
