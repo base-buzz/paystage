@@ -402,5 +402,64 @@
         "handlerSampleStatus": null
       }
     }
-  ]
+  ],
+  "manifestSample": {
+    "note": "#1767: the manifest advertises a sample path that answers 500 while every one of the nine conventional paths answers 404. The sample column must show the manifest path and its status, marked from the manifest, and the host is manifest-only.",
+    "input": {
+      "host": "manifest-only.example",
+      "manifest": [
+        {
+          "path": "/v1/sample/echo",
+          "status": 500,
+          "source": "manifest"
+        }
+      ],
+      "nine": [
+        {
+          "path": "/try",
+          "status": 404
+        },
+        {
+          "path": "/api/try",
+          "status": 404
+        },
+        {
+          "path": "/api/try/status",
+          "status": 404
+        },
+        {
+          "path": "/sample",
+          "status": 404
+        },
+        {
+          "path": "/v1/sample",
+          "status": 404
+        },
+        {
+          "path": "/v1/try",
+          "status": 404
+        },
+        {
+          "path": "/sandbox",
+          "status": 404
+        },
+        {
+          "path": "/v1/sandbox",
+          "status": 404
+        },
+        {
+          "path": "/demo",
+          "status": 404
+        }
+      ]
+    },
+    "expect": {
+      "sampleClass": "manifest-only",
+      "sampleSource": "manifest",
+      "samplePath": "/v1/sample/echo",
+      "sampleStatus": 500,
+      "ninePath": null,
+      "nineStatus": null
+    }
+  }
 }

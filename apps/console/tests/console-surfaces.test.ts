@@ -50,6 +50,7 @@ import { SIWE_SESSION_COOKIE, seal } from "@/lib/siwe/session";
 
 const APP = join(import.meta.dirname, "..", "src", "app");
 const COMPONENTS = join(import.meta.dirname, "..", "src", "components");
+const LIB = join(import.meta.dirname, "..", "src", "lib");
 
 const OPERATOR = "0x1111111111111111111111111111111111111111";
 const SECRET = "console-surfaces-test-secret";
@@ -133,8 +134,11 @@ describe("/status is the public trust page", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("x-middleware-next")).toBe("1");
 
+    // #1259: the nav links live in the per-property config; SiteHeader renders them for the opted-in host.
     const nav = readFileSync(join(COMPONENTS, "SiteHeader.tsx"), "utf8");
-    expect(nav).toContain('navHref("/status")');
+    const navConfig = readFileSync(join(LIB, "site-nav.ts"), "utf8");
+    expect(nav).toContain("SITE_NAV");
+    expect(navConfig).toContain('href: "/status"');
     expect(statusMetadata.title).toBe("Status");
   });
 });
@@ -205,9 +209,10 @@ describe("/ops is the admin host's page and nowhere else", () => {
 describe("the global header is the only site header", () => {
   it("carries the public surfaces in its nav", () => {
     const source = readFileSync(join(COMPONENTS, "SiteHeader.tsx"), "utf8");
-    expect(source).toContain('navHref("/console")');
-    expect(source).toContain('navHref("/status")');
-    expect(source).toContain('navHref("/wallet")');
+    const navConfig = readFileSync(join(LIB, "site-nav.ts"), "utf8");
+    expect(navConfig).toContain('href: "/console"');
+    expect(navConfig).toContain('href: "/status"');
+    expect(source).toContain('href="/wallet"');
   });
 });
 

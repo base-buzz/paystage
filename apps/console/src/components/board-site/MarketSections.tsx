@@ -18,6 +18,15 @@ import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
+import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
+import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
+import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
+import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
+import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
+import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
+import { SourceLegend } from "@/components/board-site/SourceLegend";
+import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
@@ -26,6 +35,45 @@ import {
   indexPathCoverage,
   sellerCoverage,
 } from "@/lib/network-coverage";
+
+/**
+ * **#1093: the market tab's complete content, legend first.**
+ *
+ * Every figure on this tab is either the observatory's reported capture or our own Base-mainnet settlements index;
+ * `SourceLegend` sits above the first figure so a reader (and the board-source-labels test) can see which. The page
+ * renders this component, not a second copy of the list, so the legend cannot drift away from the tab.
+ */
+export function MarketTabContent({
+  market,
+  testnetSettled,
+  order = "settlements",
+}: {
+  market: MarketView;
+  testnetSettled?: number | null;
+  order?: "settlements" | "networks";
+}) {
+  return (
+    <>
+      <SourceLegend
+        tab="market"
+        source="observatory"
+        text={marketSourceLegend(market.source.capturedOn)}
+        capturedAt={OBSERVATORY_CAPTURE_DATE}
+      />
+      <MarketMethodNote market={market} testnetSettled={testnetSettled} />
+      <DiscoveryIndexPanel />
+      <MarketRankings />
+      <MarketShapeCurve />
+      <LastHourStrip market={market} />
+      <RaceStrip market={market} />
+      <MarketTable market={market} order={order} />
+      <DirectoryIncomeTable />
+      <FacilitatorSettlingPanel methodHref="/method" />
+      <DemandGapsSection />
+      <MarketCoverage market={market} />
+    </>
+  );
+}
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -76,7 +124,7 @@ export function LastHourStrip({ market }: { market: MarketView }) {
   const { settledLastHour, hot } = market.summary;
   if (settledLastHour === 0) {
     return (
-      <div className="board-last-hour board-last-hour-quiet">
+      <div className="board-last-hour board-last-hour-quiet" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
         <strong>Nothing settled in the last hour</strong>
         <span>
           — in the settlements we can attribute, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. Hosts we cannot attribute
@@ -86,7 +134,7 @@ export function LastHourStrip({ market }: { market: MarketView }) {
     );
   }
   return (
-    <div className="board-last-hour">
+    <div className="board-last-hour" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
       <strong>
         {settledLastHour} host{settledLastHour === 1 ? "" : "s"} settled in the last hour
       </strong>
@@ -112,7 +160,7 @@ export function RaceStrip({ market }: { market: MarketView }) {
   const king = market.summary.king;
   if (!king) {
     return (
-      <div className="board-race board-race-quiet">
+      <div className="board-race board-race-quiet" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
         <strong>No leader</strong>
         <span>
           — nobody we can attribute has settled in the last hour, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. A host whose payee
@@ -122,7 +170,7 @@ export function RaceStrip({ market }: { market: MarketView }) {
     );
   }
   return (
-    <div className="board-race">
+    <div className="board-race" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
       <strong>
         Leading: <a href={`/seller/${king.host}`}>{king.host}</a>
       </strong>
@@ -135,23 +183,29 @@ export function RaceStrip({ market }: { market: MarketView }) {
   );
 }
 
-/** The page's reported/organic pair, read from the committed capture — never fetched at request time (#671). */
-const COMMITTED_ORGANIC: OrganicFigures = organicForCommittedCapture(
-  (SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd,
-  Number((SNAPSHOT as { window?: string }).window?.match(/\d+/)?.[0] ?? 7),
-);
+/**
+ * The page's reported/organic pair, read from the committed capture — never fetched at request time (#671).
+ * The cut needs the typed window in seconds; a snapshot missing it renders "window unknown" (#1059).
+ */
+const SNAPSHOT_WINDOW_SECONDS = (SNAPSHOT as { window_seconds?: unknown }).window_seconds;
+const COMMITTED_ORGANIC: OrganicFigures | null =
+  typeof SNAPSHOT_WINDOW_SECONDS === "number" && Number.isFinite(SNAPSHOT_WINDOW_SECONDS) && SNAPSHOT_WINDOW_SECONDS > 0
+    ? organicForCommittedCapture((SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd, SNAPSHOT_WINDOW_SECONDS)
+    : null;
 
 export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
   const rows =
     order === "networks"
       ? [...market.rows].sort((a, b) => b.networks.length - a.networks.length || (b.settlements7d ?? 0) - (a.settlements7d ?? 0)).slice(0, 25)
       : market.rows.slice(0, 25);
+  /** The request-time read date for our settlements join — not an observatory capture. */
+  const readOn = formatUtc(market.now).slice(0, 10);
   return (
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
         <h2 id="market-heading">The full host-listing table — ranked by transfers (7-day)</h2>
         {market.summary.operatorSummary ? (
-          <span className="board-section-sub" style={{ display: "block" }}>
+          <span className="board-section-sub" style={{ display: "block" }} data-source="observatory" data-captured-at={market.source.capturedOn}>
             <strong>{market.summary.operatorSummary.hostnames.toLocaleString("en-US")} hostnames</strong> ·{" "}
             <strong>{market.summary.operatorSummary.operators.toLocaleString("en-US")} operators</strong> — {OPERATOR_RULE_DISCLOSURE}. Largest:{" "}
             {market.summary.operatorSummary.top.map((o, i) => (
@@ -162,7 +216,13 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             ))}
           </span>
         ) : null}
-        <span className="board-section-sub" data-network-coverage="board.settlements" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+        <span
+          className="board-section-sub"
+          data-network-coverage="board.settlements"
+          data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}
+          data-source="observatory"
+          data-captured-at={market.source.capturedOn}
+        >
           {order === "networks" ? (
             <>
               sorted by networks accepted — an association, not advice · {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
@@ -205,7 +265,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         <table className="board-table">
           <thead>
             <tr>
-              <th scope="col">#</th>
+              <th scope="col" data-source="observatory" data-captured-at={market.source.capturedOn}>#</th>
               <th scope="col">Host listing</th>
               <th scope="col" data-figure="board.settlements7d" title="The observatory's source-reported 7-day transfer field, chain undocumented — no per-chain split.">
                 Settlements 7d
@@ -213,8 +273,8 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
                 Wallets 7d
               </th>
-              <th scope="col" data-figure="board.income7d" title="The observatory's source-reported, chain-undocumented 7-day income count, not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
-                Income 7d
+              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+                Payee&apos;s income 7d
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks
@@ -233,7 +293,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           </thead>
           <tbody>
             {rows.map((row) => (
-              <MarketRowView key={row.host} row={row} now={market.now} />
+              <MarketRowView key={row.host} row={row} now={market.now} capturedOn={market.source.capturedOn} readOn={readOn} />
             ))}
           </tbody>
         </table>
@@ -243,11 +303,23 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
   );
 }
 
-function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
+function MarketRowView({
+  row,
+  now,
+  capturedOn,
+  readOn,
+}: {
+  row: MarketRow;
+  now: number;
+  capturedOn: string;
+  readOn: string;
+}) {
   return (
     <tr data-row-key={row.host}>
-      <td className="board-rank">{row.rank}</td>
-      <td>
+      <td className="board-rank" data-source="observatory" data-captured-at={capturedOn}>
+        {row.rank}
+      </td>
+      <td data-source="observatory" data-captured-at={capturedOn}>
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
@@ -288,10 +360,16 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
         </span>
       </td>
-      <td className="board-num">{count(row.settlements7d)}</td>
-      <td className="board-num">{count(row.payers7d)}</td>
-      <td className="board-num">{money(row.income7dUsd)}</td>
-      <td>
+      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
+        {count(row.settlements7d)}
+      </td>
+      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
+        {count(row.payers7d)}
+      </td>
+      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
+        {money(row.income7dUsd)}
+      </td>
+      <td data-source="observatory" data-captured-at={capturedOn}>
         {row.networks.length === 0 ? (
           <span className="board-dim">not recorded</span>
         ) : (
@@ -307,7 +385,7 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
           </>
         )}
       </td>
-      <td className="board-num">
+      <td className="board-num" data-source="settlements-index" data-captured-at={readOn}>
         {row.indexed === null ? (
           <span className="board-dim" title="No payee for this host is in our probe, so our settlements cannot be joined to it.">
             unknown
@@ -328,7 +406,7 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
           </a>
         )}
       </td>
-      <td>
+      <td data-source="observatory" data-captured-at={row.checkedAt ? row.checkedAt.slice(0, 10) : capturedOn}>
         {row.checkedAt ? <span className="board-dim">{formatUtc(Date.parse(row.checkedAt))}</span> : <span className="board-dim">unknown</span>}
       </td>
     </tr>
@@ -371,6 +449,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
           </>
         ) : null}
       </p>
+      <HostPayeeCensusPanel />
     </>
   );
 }
@@ -391,33 +470,33 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         four dates differ and each number says which date it is.
       */}
       <dl className="board-facts" data-market-four-numbers>
-        <div data-metric="accepts" data-capture={CENSUS.at}>
+        <div data-metric="accepts" data-capture={CENSUS.at} data-source="observatory" data-captured-at={CENSUS.at}>
           <dt>Accepts</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={CENSUS.at}>
             <strong>{count(CENSUS.supply.accepts)}</strong> accepts — items in the payee catalogue that name a
             payee · capture {CENSUS.at}
           </dd>
         </div>
-        <div data-metric="payee-transfers" data-capture={SNAPSHOT.at}>
+        <div data-metric="payee-transfers" data-capture={SNAPSHOT.at} data-source="observatory" data-captured-at={SNAPSHOT.at}>
           <dt>Payee transfers</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={SNAPSHOT.at}>
             <strong>{count(SNAPSHOT.income7dUsd.validity.countedTransfers)}</strong> settled transfers to payout
             addresses in the observatory&apos;s 7-day window (source-reported, chain undocumented), after its exclusions · capture{" "}
             {SNAPSHOT.at}
           </dd>
         </div>
-        <div data-metric="coverage" data-capture={`${market.source.capturedOn} / ${PROBE_SNAPSHOT_DATE}`}>
+        <div data-metric="coverage" data-capture={`${market.source.capturedOn} / ${PROBE_SNAPSHOT_DATE}`} data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
           <dt>Coverage</dt>
-          <dd>
+          <dd data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
             <strong>{share(summary.withKnownPayee, summary.ranked)}</strong> of{" "}
             {count(summary.ranked)} host listings are joinable to a payee (
             {count(summary.withKnownPayee)}) · listings captured {market.source.capturedOn}, probe payee map{" "}
             {PROBE_SNAPSHOT_DATE}
           </dd>
         </div>
-        <div data-metric="concentration" data-capture={CENSUS.at}>
+        <div data-metric="concentration" data-capture={CENSUS.at} data-source="observatory" data-captured-at={CENSUS.at}>
           <dt>Concentration</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={CENSUS.at}>
             <strong>{share(CENSUS.supply.topTenShare, 1)}</strong> top-10 share of accepts —{" "}
             {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} · capture {CENSUS.at}
           </dd>
@@ -426,7 +505,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
       <dl className="board-facts">
         <div>
           <dt>Market host listings</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={market.source.capturedOn}>
             {summary.marketSellers.toLocaleString("en-US")} host listings have a settlement in the observatory&apos;s
             7-day window, in our listings snapshot captured {market.source.capturedOn} — the table&apos;s population,
             not the current observatory capture dated above. All of them rank; the table above shows the top 25.
@@ -436,7 +515,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </div>
         <div>
           <dt>Joinable to our index</dt>
-          <dd>
+          <dd data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
             {summary.withKnownPayee.toLocaleString("en-US")} of {summary.ranked.toLocaleString("en-US")} host listings
             have a payee our probe recorded, so our settlements can be attributed to them. The other{" "}
             {summary.withoutPayee.toLocaleString("en-US")} show <strong>unknown</strong> in the “Our index 7d” column —
@@ -445,7 +524,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </div>
         <div>
           <dt>Our settlements, 7d</dt>
-          <dd>
+          <dd data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
             {summary.indexSettlements7d.toLocaleString("en-US")} in the index ·{" "}
             {summary.indexAttributed7d.toLocaleString("en-US")} joined a market host by lower-cased payee ·{" "}
             {summary.indexDropped7d.toLocaleString("en-US")} did not. The dropped rows are counted here rather than
@@ -454,7 +533,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </div>
         <div>
           <dt>Source</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={market.source.capturedOn}>
             {market.source.source} · window {market.source.windowDays} days · captured {market.source.capturedOn} ·
             generated {formatUtc(Date.parse(market.source.generatedAt))}. {market.source.definition}.
           </dd>
@@ -465,7 +544,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         of the row: the earlier seller estimates came from prefixes of a list ordered by operator size, and every
         one of them undercounted.
       */}
-      <p className="board-note" data-r152-coverage>
+      <p className="board-note" data-r152-coverage data-source="probe" data-captured-at={R152_COVERAGE.date}>
         <strong>
           {R152_COVERAGE.sweep} coverage sweep — {R152_COVERAGE.date}.
         </strong>{" "}
