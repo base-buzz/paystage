@@ -379,7 +379,17 @@ const QUEUE_ITEMS: QueueItem[] = [
 export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
+  const healthMissing = missing.has("health");
   const backlogMissing = missing.has("supabase") || missing.has("backlog");
+  const emptyHealth = (state: "not_configured" | "missing") => ({
+    state,
+    asOf: null,
+    window: null,
+    conflictRate: null,
+    lanes: null,
+    claimAge: null,
+    closures: null,
+  });
   const lanes = summariseLanes(fixtureLanes(Date.parse(ANSWERED)), Date.parse(ANSWERED));
   return {
     window,
@@ -392,6 +402,7 @@ export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
           byState: [],
           closures: [],
           hoursCovered: null,
+          mergeHealth: emptyHealth("not_configured"),
         }
       : {
           state: "ok",
@@ -412,6 +423,75 @@ export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
             { key: "2026-12-14", count: 1 },
           ],
           hoursCovered: 24,
+          mergeHealth: healthMissing
+            ? emptyHealth("missing")
+            : {
+                state: "ok",
+                asOf: "2026-12-14T08:00:00.000Z",
+                window: "24h",
+                conflictRate: {
+                  n: 64,
+                  mergeAttempts: 64,
+                  successes: 47,
+                  mergeFailures: 17,
+                  conflictFailures: 8,
+                  conflictPct: 12.5,
+                  failurePct: 26.6,
+                  byReason: [
+                    { key: "needs-rebase", count: 8 },
+                    { key: "ci-failed", count: 6 },
+                    { key: "no-sha", count: 3 },
+                  ],
+                  asOf: "2026-12-14T08:00:00.000Z",
+                  window: "24h",
+                },
+                lanes: {
+                  n: 12,
+                  inFlight: 12,
+                  cap: 15,
+                  limiting: "memory",
+                  capAsOf: "2026-12-14T07:55:00.000Z",
+                  capSource: "docs/state/lane-cap.json",
+                  capNote: null,
+                  overCap: false,
+                  staleClaims: 1,
+                  takenClaims: 13,
+                  oldestClaimMinutes: 117.8,
+                  asOf: "2026-12-14T08:00:00.000Z",
+                  window: "24h",
+                },
+                claimAge: {
+                  n: 13,
+                  ttlMinutes: 120,
+                  ttlSource: "lane-spawn DEFAULT_TTL_MIN (120m)",
+                  bins: [
+                    { key: "b0_15", label: "0–15m", fromMin: 0, toMin: 15, count: 5, pastTtl: false },
+                    { key: "b15_30", label: "15–30m", fromMin: 15, toMin: 30, count: 3, pastTtl: false },
+                    { key: "b30_45", label: "30–45m", fromMin: 30, toMin: 45, count: 1, pastTtl: false },
+                    { key: "b45_60", label: "45–60m", fromMin: 45, toMin: 60, count: 0, pastTtl: false },
+                    { key: "b60_75", label: "60–75m", fromMin: 60, toMin: 75, count: 1, pastTtl: false },
+                    { key: "b75_90", label: "75–90m", fromMin: 75, toMin: 90, count: 0, pastTtl: false },
+                    { key: "b90_105", label: "90–105m", fromMin: 90, toMin: 105, count: 1, pastTtl: false },
+                    { key: "b105_120", label: "105–120m", fromMin: 105, toMin: 120, count: 1, pastTtl: false },
+                    { key: "gt_120", label: ">120m", fromMin: 120, toMin: null, count: 1, pastTtl: true },
+                  ],
+                  pastTtlClaims: 1,
+                  oldestMinutes: 154.2,
+                  asOf: "2026-12-14T08:00:00.000Z",
+                  window: "24h",
+                },
+                closures: {
+                  n: 8,
+                  onAttempt: 6,
+                  neededRebase: 2,
+                  days: [
+                    { key: "2026-12-13", onAttempt: 2, neededRebase: 1, total: 3 },
+                    { key: "2026-12-14", onAttempt: 4, neededRebase: 1, total: 5 },
+                  ],
+                  asOf: "2026-12-14T08:00:00.000Z",
+                  window: "24h",
+                },
+              },
         },
     items: loopMissing
       ? { state: "not_configured", generatedAt: null, rows: [], p50Close: null }

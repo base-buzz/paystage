@@ -7,10 +7,12 @@ import "server-only";
  * Worker reads the host's loop API with a bearer token. The contract is two endpoints on
  * `bin/loop-api.mjs`:
  *
- *   `GET ${LOOP_API_URL}/telemetry` → `{ generated_at, last_tick, hours, sessions, queue, properties, properties_basis }`
- *   `GET ${LOOP_API_URL}/items`     → `{ generated_at, count, items: [{ id, title, state, gate, created_at, closed_at }] }`
+ *   `GET ${LOOP_API_URL}/telemetry?window=24h|7d|30d` → `{ generated_at, last_tick, hours, sessions, queue, properties, properties_basis, merge_health }`
+ *   `GET ${LOOP_API_URL}/items` → `{ generated_at, count, items: [{ id, title, state, gate, created_at, closed_at }] }`
  *
- * The Queue tab reads `/items` for row age and a true percentile_cont(0.5) over closed rows.
+ * The Queue tab reads `/items` for row age and a true percentile_cont(0.5) over closed rows, and
+ * `merge_health` on `/telemetry` for conflict rate, lanes in flight against the cap, claim-age
+ * distribution with the TTL boundary, and closures per day split merged-on-attempt vs needed-rebase (#1221).
  *
  * What this reader is careful about, because every tab depends on it:
  *
@@ -68,10 +70,61 @@ export type LoopItemsRead =
     }
   | { ok: false; reason: "not_configured" | "forbidden" | "unreachable" };
 
+export interface LoopMergeHealthConflictRate {
+  as_of: string | null;
+  window: string | null;
+  n: number;
+  merge_attempts: number;
+  successes: number;
+  merge_failures: number;
+  conflict_failures: number;
+  conflict_rate: number | null;
+  conflict_pct: number | null;
+  failure_pct: number | null;
+  failures_by_reason: { key: string; n: number }[];
+}
+
+export interface LoopMergeHealthLanes {
+  as_of: string | null;
+  window: string | null;
+  n: number;
+  in_flight: number;
+  cap: number | null;
+  limiting: string | null;
+  cap_as_of: string | null;
+  cap_source: string | null;
+  cap_note: string | null;
+  over_cap: boolean | null;
+  stale_claims: number;
+  taken_claims: number;
+  oldest_claim_minutes: number | null;
+}
+
+export interface LoopMergeHealthClaimAge {
+  as_of: string | null;
+  window: string | null;
+  n: number;
+  ttl_minutes: number;
+  ttl_source: string | null;
+  bins: { key: string; label: string; from_min: number; to_min: number | null; count: number; past_ttl: boolean }[];
+  past_ttl_claims: number;
+  oldest_minutes: number | null;
+}
+
+export interface LoopMergeHealthClosures {
+  as_of: string | null;
+  window: string | null;
+  n: number;
+  on_attempt: number;
+  needed_rebase: number;
+  days: { day: string; on_attempt: number; needed_rebase: number; total: number }[];
+}
+
 export interface LoopMergeHealthSummary {
   /** `not_reported` when the API answered without the `merge_health` block (#1221). */
   state: "ok" | "not_reported";
   asOf: string | null;
+  window: string | null;
   /** All taken rows, including stale leases; null when the API did not report it. */
   claimed: number | null;
   live: number | null;
@@ -79,6 +132,11 @@ export interface LoopMergeHealthSummary {
   cap: number | null;
   /** Age of the oldest taken claim in minutes, or null when no claim was reported. */
   oldestMinutes: number | null;
+  /** The four Queue-tab figures (#1221); each stays null when the API did not report it. */
+  conflict_rate: LoopMergeHealthConflictRate | null;
+  lanes_in_flight: LoopMergeHealthLanes | null;
+  claim_age: LoopMergeHealthClaimAge | null;
+  closures_by_day: LoopMergeHealthClosures | null;
 }
 
 export type LoopTelemetryRead =
@@ -91,7 +149,8 @@ export type LoopTelemetryRead =
       hours: LoopHourRow[];
       sessions: LoopSession[];
       queue: LoopQueueCount[];
-      mergeHealth: LoopMergeHealthSummary;
+      /** Null when the API answered without a `merge_health` block; a partial block keeps absent figures null. */
+      mergeHealth: LoopMergeHealthSummary | null;
     }
   | { ok: false; reason: "not_configured" | "forbidden" | "unreachable" };
 
@@ -194,45 +253,177 @@ function parseItems(value: unknown): LoopItem[] {
   return rows.sort((a, b) => a.id - b.id);
 }
 
-function parseMergeHealth(value: unknown, generatedAt: string | null): LoopMergeHealthSummary {
-  const absent: LoopMergeHealthSummary = {
-    state: "not_reported",
-    asOf: generatedAt,
-    claimed: null,
-    live: null,
-    stale: null,
-    cap: null,
-    oldestMinutes: null,
-  };
-  if (!value || typeof value !== "object") return absent;
-  const record = value as Record<string, unknown>;
-  const claimAge = record.claim_age && typeof record.claim_age === "object" ? (record.claim_age as Record<string, unknown>) : null;
-  const lanes =
-    record.lanes_in_flight && typeof record.lanes_in_flight === "object"
-      ? (record.lanes_in_flight as Record<string, unknown>)
-      : null;
-  if (!claimAge && !lanes) return absent;
-  const asOfRaw = textOrNull(claimAge?.as_of) ?? textOrNull(lanes?.as_of) ?? textOrNull(record.as_of) ?? generatedAt;
-  const asOf = asOfRaw && Number.isFinite(Date.parse(asOfRaw)) ? new Date(Date.parse(asOfRaw)).toISOString() : null;
+function countOrNull(value: unknown): number | null {
+  const n = numberOrNull(value);
+  return n === null ? null : Math.max(0, Math.trunc(n));
+}
+
+function parseConflictRate(value: unknown): LoopMergeHealthConflictRate | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const attempts = countOrNull(row.merge_attempts ?? row.n);
+  if (attempts === null) return null;
+  const byReason = Array.isArray(row.failures_by_reason)
+    ? row.failures_by_reason.flatMap((entry) => {
+        if (!entry || typeof entry !== "object") return [];
+        const item = entry as Record<string, unknown>;
+        const key = textOrNull(item.key);
+        const n = countOrNull(item.n);
+        return key && n !== null ? [{ key, n }] : [];
+      })
+    : [];
   return {
-    state: "ok",
+    as_of: isoOrNull(row.as_of),
+    window: textOrNull(row.window),
+    n: countOrNull(row.n) ?? attempts,
+    merge_attempts: attempts,
+    successes: countOrNull(row.successes) ?? 0,
+    merge_failures: countOrNull(row.merge_failures) ?? 0,
+    conflict_failures: countOrNull(row.conflict_failures) ?? 0,
+    conflict_rate: numberOrNull(row.conflict_rate),
+    conflict_pct: numberOrNull(row.conflict_pct),
+    failure_pct: numberOrNull(row.failure_pct),
+    failures_by_reason: byReason,
+  };
+}
+
+function parseLanes(value: unknown): LoopMergeHealthLanes | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const inFlight = countOrNull(row.in_flight);
+  const n = countOrNull(row.n);
+  if (inFlight === null || n === null) return null;
+  const overCap = typeof row.over_cap === "boolean" ? row.over_cap : null;
+  return {
+    as_of: isoOrNull(row.as_of),
+    window: textOrNull(row.window),
+    n,
+    in_flight: inFlight,
+    cap: countOrNull(row.cap),
+    limiting: textOrNull(row.limiting),
+    cap_as_of: isoOrNull(row.cap_as_of),
+    cap_source: textOrNull(row.cap_source),
+    cap_note: textOrNull(row.cap_note),
+    over_cap: overCap,
+    stale_claims: countOrNull(row.stale_claims) ?? 0,
+    taken_claims: countOrNull(row.taken_claims) ?? inFlight,
+    oldest_claim_minutes: numberOrNull(row.oldest_claim_minutes),
+  };
+}
+
+function parseClaimAge(value: unknown): LoopMergeHealthClaimAge | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const ttl = numberOrNull(row.ttl_minutes);
+  const n = countOrNull(row.n);
+  if (ttl === null || ttl <= 0 || n === null || !Array.isArray(row.bins)) return null;
+  const bins: LoopMergeHealthClaimAge["bins"] = [];
+  for (const entry of row.bins) {
+    if (!entry || typeof entry !== "object") continue;
+    const bin = entry as Record<string, unknown>;
+    const key = textOrNull(bin.key);
+    const label = textOrNull(bin.label);
+    const from = numberOrNull(bin.from_min);
+    const count = countOrNull(bin.count);
+    if (!key || !label || from === null || count === null) continue;
+    bins.push({
+      key,
+      label,
+      from_min: from,
+      to_min: numberOrNull(bin.to_min),
+      count,
+      past_ttl: bin.past_ttl === true,
+    });
+  }
+  return {
+    as_of: isoOrNull(row.as_of),
+    window: textOrNull(row.window),
+    n,
+    ttl_minutes: ttl,
+    ttl_source: textOrNull(row.ttl_source),
+    bins,
+    past_ttl_claims: countOrNull(row.past_ttl_claims) ?? 0,
+    oldest_minutes: numberOrNull(row.oldest_minutes),
+  };
+}
+
+function parseClosures(value: unknown): LoopMergeHealthClosures | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const n = countOrNull(row.n);
+  if (n === null) return null;
+  const days: LoopMergeHealthClosures["days"] = [];
+  if (Array.isArray(row.days)) {
+    for (const entry of row.days) {
+      if (!entry || typeof entry !== "object") continue;
+      const day = entry as Record<string, unknown>;
+      const key = textOrNull(day.day);
+      const onAttempt = countOrNull(day.on_attempt);
+      const neededRebase = countOrNull(day.needed_rebase);
+      if (!key || onAttempt === null || neededRebase === null) continue;
+      days.push({ day: key, on_attempt: onAttempt, needed_rebase: neededRebase, total: onAttempt + neededRebase });
+    }
+  }
+  return {
+    as_of: isoOrNull(row.as_of),
+    window: textOrNull(row.window),
+    n,
+    on_attempt: countOrNull(row.on_attempt) ?? days.reduce((sum, d) => sum + d.on_attempt, 0),
+    needed_rebase: countOrNull(row.needed_rebase) ?? days.reduce((sum, d) => sum + d.needed_rebase, 0),
+    days: days.sort((a, b) => a.day.localeCompare(b.day)),
+  };
+}
+
+/**
+ * Parse the `/telemetry?window=` merge-health block. Returns null when the API sent no block at
+ * all; a partial block keeps every figure it did not report null, never zero (#1221).
+ */
+export function parseMergeHealth(value: unknown, generatedAt: string | null = null): LoopMergeHealthSummary | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const conflictRate = parseConflictRate(row.conflict_rate);
+  const lanes = parseLanes(row.lanes_in_flight);
+  const claimAge = parseClaimAge(row.claim_age);
+  const closures = parseClosures(row.closures_by_day);
+  const anyFigure = Boolean(conflictRate || lanes || claimAge || closures);
+  const asOfRaw =
+    textOrNull(row.as_of) ??
+    conflictRate?.as_of ??
+    lanes?.as_of ??
+    claimAge?.as_of ??
+    closures?.as_of ??
+    generatedAt;
+  const asOf = isoOrNull(asOfRaw) ?? generatedAt;
+  return {
+    state: anyFigure ? "ok" : "not_reported",
     asOf,
-    claimed: numberOrNull(claimAge?.n) ?? numberOrNull(lanes?.taken_claims),
-    live: numberOrNull(lanes?.in_flight),
-    stale: numberOrNull(lanes?.stale_claims),
-    cap: numberOrNull(lanes?.cap),
-    oldestMinutes: numberOrNull(claimAge?.oldest_minutes) ?? numberOrNull(lanes?.oldest_claim_minutes),
+    window:
+      textOrNull(row.window) ??
+      conflictRate?.window ??
+      lanes?.window ??
+      claimAge?.window ??
+      closures?.window ??
+      null,
+    claimed: claimAge?.n ?? lanes?.taken_claims ?? null,
+    live: lanes?.in_flight ?? null,
+    stale: lanes?.stale_claims ?? null,
+    cap: lanes?.cap ?? null,
+    oldestMinutes: claimAge?.oldest_minutes ?? lanes?.oldest_claim_minutes ?? null,
+    conflict_rate: conflictRate,
+    lanes_in_flight: lanes,
+    claim_age: claimAge,
+    closures_by_day: closures,
   };
 }
 
 /** The one telemetry read. A failure is a named state, never an empty payload. */
-export async function readLoopTelemetry(): Promise<LoopTelemetryRead> {
+export async function readLoopTelemetry(window: string = "24h"): Promise<LoopTelemetryRead> {
   const base = process.env.LOOP_API_URL?.trim();
   const token = process.env.LOOP_API_TOKEN?.trim();
   if (!base || !token) return { ok: false, reason: "not_configured" };
 
   try {
-    const response = await fetch(`${base.replace(/\/+$/, "")}/telemetry`, {
+    const response = await fetch(`${base.replace(/\/+$/, "")}/telemetry?window=${encodeURIComponent(window)}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       cache: "no-store",
       signal: AbortSignal.timeout(LOOP_TIMEOUT_MS),
