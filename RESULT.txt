@@ -1,5 +1,5 @@
 ROW: #1299
-SHA: 87bafc04
+SHA: 60d5ef79 (the main merge; lane-propose resolves HEAD)
 CHANGED: 6 file(s) — apps/console/src/lib/coverage-line.ts, apps/console/src/components/board-site/CoverageLine.tsx, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/board-site/board-site.css, apps/console/tests/hostile-reader.test.ts, apps/console/tests/coverage-line.test.ts
 TESTS: 3217 pass, 0 fail (apps/console: npx vitest run) · root npm test: 19 pass, 0 fail · npm run typecheck: clean · apps/console: npx tsc --noEmit: clean · npx next build: ok
 FAILED: none
