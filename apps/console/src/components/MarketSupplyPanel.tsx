@@ -13,6 +13,12 @@ import {
 } from "@/lib/market-series";
 import type { MarketSupplyRow } from "@/lib/market-demand";
 import { asCount, UNREADABLE } from "@/lib/numeric";
+import {
+  ROTATION_DEFINITION,
+  SWEEP_ROTATIONS,
+  newPayerCorrectionAllowed,
+  rotationLine,
+} from "@/lib/sweep-rotations";
 
 /**
  * Supply's top-10 payees table and concentration line (#322).
@@ -110,7 +116,7 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
     <>
       <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "baseline", marginTop: 14 }}>
         <div data-figure="lab.supply.concentration">
-          <div style={LABEL_STYLE}>Top-10 concentration · accepts</div>
+          <div style={LABEL_STYLE}>Accepts concentration</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
             {concentrationOf(row) === null ? "—" : `${(concentrationOf(row)! * 100).toFixed(2)}%`}
           </div>
@@ -262,6 +268,41 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
             </p>
           </>
         )}
+      </div>
+
+      {/*
+        #1137: the payee-rotation line is derived from the dated host sweeps in docs/state, not from the
+        catalogue row above. It sits with the payee counts so "seen earliest" and "rotation" are read
+        together. An add and a coverage change are named as non-rotations; the exact-string count and the
+        EVM re-casing count are both printed, so a reader can see how many addresses actually changed.
+      */}
+      <div
+        style={{ marginTop: 16, paddingTop: 12, paddingBottom: 4, borderTop: "1px solid rgba(128,128,128,0.25)" }}
+        data-payee-rotations={SWEEP_ROTATIONS.rotationsObserved}
+        data-payee-rotation-hosts={SWEEP_ROTATIONS.hostsCompared}
+        data-payee-rotation-pair={`${SWEEP_ROTATIONS.pairs[0]?.from ?? ""}→${SWEEP_ROTATIONS.pairs.at(-1)?.to ?? ""}`}
+        data-payee-rotation-case-only={SWEEP_ROTATIONS.caseOnlyRotations}
+        data-new-payer-correction-allowed={newPayerCorrectionAllowed() ? "true" : "false"}
+      >
+        <div style={LABEL_STYLE}>Payee rotations · adjacent sweep history</div>
+        <p style={{ margin: "4px 0 0", fontSize: 14.5, lineHeight: 1.55 }}>
+          <strong>{rotationLine()}</strong>
+        </p>
+        <p style={{ margin: "4px 0 0", maxWidth: 760, fontSize: 12.5, lineHeight: 1.6, opacity: 0.82 }}>
+          Retained dated sweeps: {SWEEP_ROTATIONS.sweeps.map((sweep) => sweep.date).join(", ")}. In the pair{" "}
+          {SWEEP_ROTATIONS.pairs.map((pair) => `${pair.from} → ${pair.to}`).join("; ")} there were{" "}
+          {SWEEP_ROTATIONS.pairs.map((pair) => `${pair.added.toLocaleString("en-US")} hosts added and ${pair.removed.toLocaleString("en-US")} removed`).join("; ")}{" "}
+          — an add is not a rotation, and a host with a null payTo in either sweep is a coverage change.{" "}
+          {SWEEP_ROTATIONS.caseOnlyRotations > 0
+            ? `${SWEEP_ROTATIONS.caseOnlyRotations.toLocaleString("en-US")} of the ${SWEEP_ROTATIONS.rotationsObserved.toLocaleString("en-US")} differing payTo strings are the same EVM address re-cased, so ${(SWEEP_ROTATIONS.rotationsObserved - SWEEP_ROTATIONS.caseOnlyRotations).toLocaleString("en-US")} changed address. `
+            : ""}
+          {newPayerCorrectionAllowed()
+            ? "At least one rotation has been observed, so the correction-factor guard no longer refuses a factor; no correction factor is published on this page."
+            : "No rotation has been observed, so the correction-factor guard refuses a factor until at least one rotation is observed."}
+        </p>
+        <p style={{ margin: "6px 0 0", maxWidth: 760, fontSize: 11.5, opacity: 0.72, lineHeight: 1.55, textWrap: "pretty" }}>
+          {ROTATION_DEFINITION}
+        </p>
       </div>
 
       <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.7, lineHeight: 1.5 }}>

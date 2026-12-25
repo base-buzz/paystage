@@ -115,6 +115,67 @@
   ],
   "figures": [
     {
+      "id": "board.acceptsConcentration",
+      "label": "Accepts concentration",
+      "population": "the ten largest payees' share of the catalogue's advertised accepts; catalogue accept rows, not addresses",
+      "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "board.acceptsConcentration",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
+      "window": "catalogue capture 2026-12-05",
+      "source": "https://facilitator.payai.network/discovery/resources",
+      "page": "/board",
+      "value": 0.3987278665979027,
+      "valueFrom": {
+        "file": "apps/console/src/lib/census.generated.json",
+        "field": "supply.topTenShare",
+        "sha256": "0afc7e78889d4d4f65ed3b726ccb22cfa334bb0589bf392c33ba056d9ea3a4e1"
+      }
+    },
+    {
+      "id": "board.addressConcentration",
+      "label": "Address concentration · 6 hours",
+      "population": "top-1 and top-10 addresses' share of a seller's transfers in the committed 6-hour eth_getLogs sample; measured for the 10 sampled apps, every other host reads not measured; an address is not a buyer",
+      "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "board.addressConcentration",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
+      "window": "6 hours",
+      "source": "public RPC eth_getLogs over the apps' committed payout addresses",
+      "page": "/board",
+      "value": null,
+      "valueFrom": null
+    },
+    {
+      "id": "board.addresses7d",
+      "label": "Addresses 7d",
+      "population": "distinct addresses that paid the seller in the same 7-day window; an address is not a buyer",
+      "unit": "count",
+      "unitId": "count",
+      "rows": [
+        {
+          "key": "board.addresses7d",
+          "unitId": "count",
+          "unit": "count"
+        }
+      ],
+      "window": "7 days",
+      "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
+      "page": "/board",
+      "value": null,
+      "valueFrom": null
+    },
+    {
       "id": "board.income7d",
       "label": "Payee's income 7d",
       "population": "the payee's own all-networks 7-day USDC inflow, repeated on each host that shares the payee",
@@ -184,25 +245,6 @@
       "rows": [
         {
           "key": "board.settlements7d",
-          "unitId": "count",
-          "unit": "count"
-        }
-      ],
-      "window": "7 days",
-      "source": "https://logicnodes.io/v1/observatory/providers (read 2026-12-06)",
-      "page": "/board",
-      "value": null,
-      "valueFrom": null
-    },
-    {
-      "id": "board.wallets7d",
-      "label": "Wallets 7d",
-      "population": "distinct payer wallet addresses in the same 7-day window; a wallet is not a buyer",
-      "unit": "count",
-      "unitId": "count",
-      "rows": [
-        {
-          "key": "board.wallets7d",
           "unitId": "count",
           "unit": "count"
         }
@@ -299,7 +341,7 @@
     },
     {
       "id": "lab.movement.concentration",
-      "label": "Top-10 concentration, movement series",
+      "label": "Accepts concentration, movement series",
       "population": "top-10 payees' share of accepts, one point per series day",
       "unit": "share",
       "unitId": "share",
@@ -499,7 +541,7 @@
     {
       "id": "market.payees.concentration.topTwo",
       "label": "Top-two concentration (share of transfers)",
-      "population": "the two largest payees' share of the 7-day market join's de-duplicated transfers",
+      "population": "the two largest payees' share of the market join's de-duplicated transfers",
       "unit": "share",
       "unitId": "share",
       "rows": [
@@ -509,7 +551,7 @@
           "unit": "share"
         }
       ],
-      "window": "7-day market join (volume captured 2026-12-05)",
+      "window": "market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees",
       "value": 0.7761,
@@ -532,7 +574,7 @@
           "unit": "count"
         }
       ],
-      "window": "7-day market join (volume captured 2026-12-05)",
+      "window": "market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees",
       "value": 2397,
@@ -555,7 +597,7 @@
           "unit": "USD"
         }
       ],
-      "window": "7-day market join (volume captured 2026-12-05)",
+      "window": "market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees",
       "value": 246455.89,
@@ -578,7 +620,7 @@
           "unit": "count"
         }
       ],
-      "window": "7-day market join (volume captured 2026-12-05)",
+      "window": "market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees",
       "value": 1743142,
@@ -774,6 +816,15 @@
     }
   ],
   "placements": {
+    "board.acceptsConcentration": [
+      "apps/console/src/components/board-site/MarketSections.tsx"
+    ],
+    "board.addressConcentration": [
+      "apps/console/src/components/board-site/MarketSections.tsx"
+    ],
+    "board.addresses7d": [
+      "apps/console/src/components/board-site/MarketSections.tsx"
+    ],
     "board.income7d": [
       "apps/console/src/components/board-site/MarketSections.tsx"
     ],
@@ -784,9 +835,6 @@
       "apps/console/src/components/board-site/MarketSections.tsx"
     ],
     "board.settlements7d": [
-      "apps/console/src/components/board-site/MarketSections.tsx"
-    ],
-    "board.wallets7d": [
       "apps/console/src/components/board-site/MarketSections.tsx"
     ],
     "lab.channel.attribution": [

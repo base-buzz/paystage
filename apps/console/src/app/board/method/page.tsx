@@ -21,6 +21,7 @@ import {
   facilitatorSettlingRows,
 } from "@/lib/facilitator-settling";
 import { SPONSOR_ABSENCE } from "@/lib/sponsor-concentration";
+import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
 
 /**
  * `/board/method` — the method note, one click from every number on the board (#553).
@@ -177,6 +178,8 @@ export default async function BoardMethodPage() {
           );
         })()}
       </section>
+
+      <SponsorConcentrationPanel />
 
       <section aria-labelledby="not">
         <h2 id="not">What a settlement is not</h2>

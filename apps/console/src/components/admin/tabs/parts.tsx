@@ -42,7 +42,7 @@ export type EnumKind = "gate" | "state" | "decision" | "status" | "source";
  */
 export const ENUMS: Record<EnumKind, readonly string[]> = {
   gate: ["none", "identity", "money", "external", "date", "master", "loop", "unassessed", "human"],
-  state: ["open", "claimed", "blocked", "closed", "failed", "done", "queued", "parked", "running"],
+  state: ["open", "claimed", "blocked", "claimable", "closed", "failed", "done", "queued", "parked", "running"],
   decision: ["pay", "review", "do_not_pay", "settled", "refused"],
   status: [
     "ok",
@@ -331,5 +331,29 @@ export function AdminTable({
         </table>
       </TableFilter>
     </div>
+  );
+}
+
+/**
+ * A zero state, as the plan requires (§8.5): one compact pill, never an empty card drawn where a
+ * series would be. `data-zero-pill` is what the structural test walks, so "every zero is a pill" is
+ * checkable across the page rather than remembered per panel.
+ */
+export function ZeroPill({
+  id,
+  label,
+  children,
+  title,
+}: {
+  id: string;
+  /** The count/label, e.g. `Incidents: 0 — no open alerts`. */
+  label: string;
+  children?: ReactNode;
+  title?: string;
+}) {
+  return (
+    <span className="admin-chip" data-zero-pill={id} title={title ?? label}>
+      {children ?? label}
+    </span>
   );
 }

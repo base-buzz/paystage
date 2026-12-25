@@ -1,12 +1,16 @@
 import "server-only";
 
 /**
- * The loop API's `/telemetry` payload, parsed once for the admin tabs.
+ * The loop API payloads, parsed once for the admin tabs.
  *
  * The loop schema is deliberately **not** exposed through PostgREST (decision 2026-12-12), so the
- * Worker reads the host's loop API with a bearer token. The contract is one endpoint:
- * `GET ${LOOP_API_URL}/telemetry` returns
- * `{ generated_at, hours, sessions, queue, properties, properties_basis }` (`bin/loop-api.mjs`).
+ * Worker reads the host's loop API with a bearer token. The contract is two endpoints on
+ * `bin/loop-api.mjs`:
+ *
+ *   `GET ${LOOP_API_URL}/telemetry` → `{ generated_at, hours, sessions, queue, properties, properties_basis }`
+ *   `GET ${LOOP_API_URL}/items`     → `{ generated_at, count, items: [{ id, title, state, gate, created_at, closed_at }] }`
+ *
+ * The Queue tab reads `/items` for row age and a true percentile_cont(0.5) over closed rows.
  *
  * What this reader is careful about, because every tab depends on it:
  *
@@ -43,6 +47,25 @@ export interface LoopQueueCount {
   state: string;
   n: number;
 }
+
+export interface LoopItem {
+  id: number;
+  title: string;
+  state: string;
+  gate: string | null;
+  /** The row's filing time: its first loop event, or updated_at for imported rows that predate events. */
+  created_at: string | null;
+  closed_at: string | null;
+}
+
+export type LoopItemsRead =
+  | {
+      ok: true;
+      /** The API's own answer time (`generated_at`), or null when it did not state one. */
+      generatedAt: string | null;
+      items: LoopItem[];
+    }
+  | { ok: false; reason: "not_configured" | "forbidden" | "unreachable" };
 
 export interface LoopMergeHealthSummary {
   /** `not_reported` when the API answered without the `merge_health` block (#1221). */
@@ -140,6 +163,34 @@ function parseQueue(value: unknown): LoopQueueCount[] {
   return rows.sort((a, b) => b.n - a.n || a.state.localeCompare(b.state));
 }
 
+function isoOrNull(value: unknown): string | null {
+  const text = textOrNull(value);
+  if (!text) return null;
+  const at = Date.parse(text);
+  return Number.isFinite(at) ? new Date(at).toISOString() : null;
+}
+
+function parseItems(value: unknown): LoopItem[] {
+  if (!Array.isArray(value)) return [];
+  const rows: LoopItem[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const row = entry as Record<string, unknown>;
+    const id = numberOrNull(row.id);
+    const state = textOrNull(row.state);
+    if (id === null || !state) continue;
+    rows.push({
+      id: Math.trunc(id),
+      title: textOrNull(row.title) ?? "",
+      state,
+      gate: textOrNull(row.gate),
+      created_at: isoOrNull(row.created_at),
+      closed_at: isoOrNull(row.closed_at),
+    });
+  }
+  return rows.sort((a, b) => a.id - b.id);
+}
+
 function parseMergeHealth(value: unknown, generatedAt: string | null): LoopMergeHealthSummary {
   const absent: LoopMergeHealthSummary = {
     state: "not_reported",
@@ -197,6 +248,35 @@ export async function readLoopTelemetry(): Promise<LoopTelemetryRead> {
       sessions: parseSessions(record.sessions),
       queue: parseQueue(record.queue),
       mergeHealth: parseMergeHealth(record.merge_health, answeredAt),
+    };
+  } catch {
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
+/** The row-level read for the Queue tab: ages, gates and a true closed-row p50. */
+export async function readLoopItems(): Promise<LoopItemsRead> {
+  const base = process.env.LOOP_API_URL?.trim();
+  const token = process.env.LOOP_API_TOKEN?.trim();
+  if (!base || !token) return { ok: false, reason: "not_configured" };
+
+  try {
+    const response = await fetch(`${base.replace(/\/+$/, "")}/items`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(LOOP_TIMEOUT_MS),
+    });
+    if (response.status === 401 || response.status === 403) return { ok: false, reason: "forbidden" };
+    if (!response.ok) return { ok: false, reason: "unreachable" };
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object") return { ok: false, reason: "unreachable" };
+    const record = payload as Record<string, unknown>;
+    if (!Array.isArray(record.items)) return { ok: false, reason: "unreachable" };
+    const generatedAt = textOrNull(record.generated_at);
+    return {
+      ok: true,
+      generatedAt: generatedAt && Number.isFinite(Date.parse(generatedAt)) ? new Date(Date.parse(generatedAt)).toISOString() : null,
+      items: parseItems(record.items),
     };
   } catch {
     return { ok: false, reason: "unreachable" };

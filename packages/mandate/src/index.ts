@@ -37,6 +37,8 @@ export type {
   VerifyOptions,
 } from "./envelope.js";
 
+export { NETWORK_ID, NETWORK_LABELS, networkLabel, networkLine } from "./networks.js";
+
 export { evaluateMandate, evaluateMandateGroup } from "./evaluate.js";
 export type {
   EvaluateMandateGroupInput,

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { deriveMarket } from "../src/lib/board-model";
-import { operatorOf, summariseOperators } from "../src/lib/market-operators";
+import {
+  hostnameStem,
+  marketHostOperatorHeader,
+  operatorOf,
+  summariseOperatorFacts,
+  summariseOperators,
+} from "../src/lib/market-operators";
 
 describe("operator, not hostname (#625)", () => {
   it("collapses subdomains to the registrable domain", () => {
@@ -139,5 +145,114 @@ describe("every row knows its distance to the lead (#631 follow-up)", () => {
     const chase = view.rows.find((r) => r.host === "chase.example");
     expect(lead?.behind).toBe(0);
     expect(chase?.behind).toBe(3);
+  });
+});
+
+
+describe("the duplicate rule and the printed pair (#1083)", () => {
+  /**
+   * R289 found 20 hostnames clearing 10,000 transfers, and **7 of them were 3 operators counted more than once**. The duplicate rule is what turns those
+   * 7 rows into the 3 businesses they are: identical `transfers7d` + `income7dUsd`, plus one of a shared payee or a shared hostname stem.
+   */
+  const fact = (host: string, transfers7d: number | null, income7dUsd: number | null, payees: string[] = []) => ({
+    host,
+    transfers7d,
+    income7dUsd,
+    payees,
+  });
+
+  it("reads a hostname stem through role prefixes and deployment hashes", () => {
+    expect(hostnameStem("ax1-new.vercel.app")).toBe("ax1");
+    expect(hostnameStem("console.ax1.vc")).toBe("ax1");
+    expect(hostnameStem("www.stormstation247.com")).toBe("stormstation247");
+    expect(hostnameStem("blockrun-staging-5552d27-035200-vbsbhh7lea-uc.a.run.app")).toBe("blockrun");
+  });
+
+  it("collapses identical rows that share a payee, across registrable domains", () => {
+    const summary = summariseOperatorFacts([
+      fact("ax1-new.vercel.app", 1314138, 24831.12, ["0xABC"]),
+      fact("console.ax1.vc", 1314138, 24831.12, ["0xabc"]),
+    ]);
+    expect(summary.hostnames).toBe(2);
+    expect(summary.operators).toBe(1);
+    expect(summary.duplicatesCollapsed).toBe(1);
+    expect(summary.top[0]).toEqual({ operator: "ax1", hostnames: 2 });
+  });
+
+  it("collapses identical rows that share a hostname stem, with no payee", () => {
+    const summary = summariseOperatorFacts([
+      fact("www.stormstation247.com", 71294, 84.84),
+      fact("stormstation247.io", 71294, 84.84),
+    ]);
+    expect(summary.hostnames).toBe(2);
+    expect(summary.operators).toBe(1);
+  });
+
+  it("keeps rows apart when the figures differ or neither identity signal matches", () => {
+    expect(
+      summariseOperatorFacts([
+        fact("a.stormstation247.com", 10, 1),
+        fact("b.stormstation247.io", 11, 1),
+      ]).operators,
+    ).toBe(2);
+    expect(
+      summariseOperatorFacts([
+        fact("alpha.example", 10, 1),
+        fact("beta.example", 10, 1),
+      ]).operators,
+    ).toBe(2);
+  });
+
+  it("refuses to print a host count without the operator count", () => {
+    expect(marketHostOperatorHeader({ hostnames: 7 } as never)).toBeNull();
+    expect(marketHostOperatorHeader(null)).toBeNull();
+    expect(marketHostOperatorHeader({ hostnames: 20, operators: 16 })?.text).toBe("20 hosts · 16 operators");
+  });
+
+  it("divides income by transfers on the market row and refuses a zero denominator", () => {
+    const seller = (host: string, settlements7d: number, income7dUsd: number) => ({
+      host,
+      name: null,
+      settlements7d,
+      payers7d: 1,
+      income7dUsd,
+      networks: ["base"],
+      base: true,
+      checkedAt: "2026-12-01",
+      provenance: ["observatory"],
+    });
+    const view = deriveMarket(
+      [seller("metered.example", 1000, 20), seller("quiet.example", 0, 5)] as never,
+      [] as never,
+      Date.UTC(2026, 11, 1),
+    );
+    expect(view.rows.find((row) => row.host === "metered.example")?.valuePerTransferUsd).toBeCloseTo(0.02);
+    expect(view.rows.find((row) => row.host === "quiet.example")?.valuePerTransferUsd).toBeNull();
+  });
+
+  it("applies the duplicate rule to the derived market summary", () => {
+    const seller = (host: string) => ({
+      host,
+      name: null,
+      settlements7d: 100,
+      payers7d: 1,
+      income7dUsd: 2,
+      networks: ["base"],
+      base: true,
+      checkedAt: "2026-12-01",
+      provenance: ["observatory"],
+    });
+    const view = deriveMarket(
+      [seller("ax1-new.vercel.app"), seller("console.ax1.vc")] as never,
+      [] as never,
+      Date.UTC(2026, 11, 1),
+      false,
+      new Map([
+        ["ax1-new.vercel.app", ["0xA"]],
+        ["console.ax1.vc", ["0xa"]],
+      ]),
+    );
+    expect(view.summary.operatorSummary?.hostnames).toBe(2);
+    expect(view.summary.operatorSummary?.operators).toBe(1);
   });
 });

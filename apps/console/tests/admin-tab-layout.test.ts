@@ -55,9 +55,8 @@ const queueMissing: QueueData = queueWith({
     byState: [],
     closures: [],
     hoursCovered: null,
-    p50Merge: null,
-    p50Sample: null,
   },
+  items: { state: "not_configured", generatedAt: null, rows: [], p50Close: null },
   backlog: { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null },
   // #1744: the queue tab's third source — the loop_lanes view — is missing too, so the tab is all-absence.
   lanes: { state: "view_missing", rows: [], summary: null },
@@ -101,6 +100,35 @@ const overviewMissing: OverviewPayload = {
     note: kpi.key === "loop_closures" ? "loop API not configured" : "the events source needs a service key",
   })),
   zero_states: [],
+  decisions: {
+    ...fixtureOverview().decisions,
+    state: "unavailable",
+    computed_at: null,
+    buckets: [],
+    series: [],
+    n: null,
+    note: "the events source needs a service key",
+  },
+  loop_chart: {
+    ...fixtureOverview().loop_chart,
+    state: "unavailable",
+    computed_at: null,
+    buckets: [],
+    throughput: [],
+    queue_waiting: [],
+    jam: [],
+    jam_buckets: [],
+    reported: 0,
+    note: "loop API not configured",
+  },
+  actions: {
+    ...fixtureOverview().actions,
+    state: "unavailable",
+    computed_at: null,
+    rows: [],
+    n: null,
+    note: "backlog table needs a service key",
+  },
 };
 const prospectsMissing: ProspectStats = {
   total: 0,
@@ -229,8 +257,8 @@ describe("one absence, one banner — per tab", () => {
     const meanings = panels
       .map((panel) => /data-panel-meaning="true">(.*?)<\/p>/.exec(panel)?.[1] ?? "")
       .filter(Boolean);
-    expect(meanings.length).toBe(5);
-    expect(new Set(meanings).size).toBe(5);
+    expect(meanings.length).toBe(6);
+    expect(new Set(meanings).size).toBe(6);
     for (const meaning of meanings) expect(meaning.length).toBeGreaterThan(10);
   });
 
@@ -325,7 +353,11 @@ describe("no table cell holds more than 40 characters", () => {
   for (const [name, renderView] of FULL_VIEWS) {
     it(`${name}: every th/td text is ≤ ${CELL_MAX} characters`, () => {
       const markup = renderView();
-      const cells = [...markup.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g)].map((match) => strip(match[1]));
+      const cells = [...markup.matchAll(/<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]>/g)]
+        // The actionable table deliberately prints the whole row title so the thing to do is readable;
+        // every other cell stays clipped at CELL_MAX with the full value in `title`.
+        .filter((match) => !match[1].includes('data-long-cell="true"'))
+        .map((match) => strip(match[2]));
       // The Now tab is card-only and a single-source tab with no rows is one sentence; both are valid.
       if (!markup.includes("<table")) expect(cells).toHaveLength(0);
       for (const cell of cells) {

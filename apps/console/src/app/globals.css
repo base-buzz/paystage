@@ -538,6 +538,12 @@ html[data-admin] .lp-wide {
   min-width: 0;
 }
 
+/* A source line or meaning must not leave a single token (e.g. "NZDT") orphaned on its last line. */
+.admin-panel .admin-meta,
+.admin-panel .admin-meaning {
+  text-wrap: pretty;
+}
+
 .admin-meaning {
   margin: 0;
   color: var(--muted);
@@ -890,6 +896,7 @@ html[data-admin] .lp-wide {
   padding: 0 8px;
 }
 .admin-filterbar-input { min-width: 180px; }
+.admin-filterbar-select { max-width: 100%; min-width: 0; }
 .admin-filterbar-input:focus,
 .admin-filterbar-select:focus { outline: 2px solid var(--admin-ring); outline-offset: 1px; }
 .admin-filterbar-reset {
@@ -1325,6 +1332,13 @@ html[data-admin] select:focus-visible {
 
   .admin-table td[data-label=""]::before {
     content: none;
+  }
+
+  /* #1182: the Competitors lead table's filter controls stack at full width so their right edges align. */
+  [data-panel="competitors-last-week"] .admin-filterbar-input,
+  [data-panel="competitors-last-week"] .admin-filterbar-select {
+    width: 100%;
+    max-width: 100%;
   }
 
   /* #1388: the traffic downloads table has six short numeric columns; a fixed label gutter lines the

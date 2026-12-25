@@ -47,7 +47,7 @@ describe("a label may name exactly one definition (#1101 / R306)", () => {
   it("fails two 'concentration' entries on different windows", () => {
     const problems = audit({
       entries: [
-        entry({ id: "market.payees.concentration", window: "7-day market join", page: "/market/payees" }),
+        entry({ id: "market.payees.concentration", window: "market join (volume captured 2026-12-05)", page: "/market/payees" }),
         entry({ id: "market.chainSplit.payerConcentration", window: "6 hours", page: "/market/chain-split" }),
       ],
       sources: {
@@ -95,13 +95,13 @@ describe("a table column resolves to exactly one figure (#1101 / R311)", () => {
     const problems = audit({
       entries: [
         entry({ id: "board.income7d", label: "Income 7d", unit: "USD" }),
-        entry({ id: "board.wallets7d", label: "Wallets 7d", unit: "count" }),
+        entry({ id: "board.addresses7d", label: "Addresses 7d", unit: "count" }),
       ],
       sources: {
         "table.tsx": [
           "<table>",
-          "<thead><tr><th data-figure=\"board.income7d\">Income</th><th data-figure=\"board.wallets7d\">Wallets</th></tr></thead>",
-          "<tbody><tr data-row-key=\"a\"><td data-figure=\"board.wallets7d\">1</td><td>2</td></tr></tbody>",
+          "<thead><tr><th data-figure=\"board.income7d\">Income</th><th data-figure=\"board.addresses7d\">Addresses</th></tr></thead>",
+          "<tbody><tr data-row-key=\"a\"><td data-figure=\"board.addresses7d\">1</td><td>2</td></tr></tbody>",
           "</table>",
         ].join("\n"),
       },
@@ -230,6 +230,22 @@ describe("the real tree passes", () => {
       dynamic: Object.entries(sources).flatMap(([file, text]) => collectDynamicFigures(file, text)),
     });
     expect(problems).toEqual([]);
+  });
+
+  it("names the accepts and address concentration figures with different denominators and windows (#1100)", () => {
+    const register = JSON.parse(readFileSync(REGISTER_FILE, "utf8"));
+    type Figure = { id: string; label: string; population: string; window: string };
+    const figures = register.figures as Figure[];
+    const accepts = figures.find((figure) => figure.id === "board.acceptsConcentration");
+    const addresses = figures.find((figure) => figure.id === "board.addressConcentration");
+    expect(accepts?.label).toBe("Accepts concentration");
+    expect(addresses?.label).toBe("Address concentration · 6 hours");
+    expect(accepts?.population).toContain("accepts");
+    expect(addresses?.population).toContain("transfers");
+    expect(accepts?.window).not.toBe(addresses?.window);
+    expect(figures.find((figure) => figure.id === "board.addresses7d")?.label).toBe("Addresses 7d");
+    /* The bare label the board used to publish is gone; two denominators never share it. */
+    expect(figures.some((figure) => figure.label.trim().toLowerCase() === "concentration")).toBe(false);
   });
 
   it("scans the components, not just the pages (R309)", () => {

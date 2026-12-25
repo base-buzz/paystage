@@ -1,0 +1,932 @@
+{
+  "schema": "discovery-probe/1",
+  "probedAt": "2026-12-14T17:49:13.861Z",
+  "date": "2026-12-14",
+  "source": "docs/state/buyer-list.json — top 20 sellers by income7dUsd (operatorsList)",
+  "files": [
+    {
+      "file": "llms.txt",
+      "path": "/llms.txt",
+      "clientFamily": "LLM agent"
+    },
+    {
+      "file": "sitemap.xml",
+      "path": "/sitemap.xml",
+      "clientFamily": "search crawler"
+    },
+    {
+      "file": "/.well-known/x402",
+      "path": "/.well-known/x402",
+      "clientFamily": "x402 indexer"
+    },
+    {
+      "file": "/openapi.json",
+      "path": "/openapi.json",
+      "clientFamily": "API tooling"
+    },
+    {
+      "file": "/.well-known/mcp.json",
+      "path": "/.well-known/mcp.json",
+      "clientFamily": "MCP crawler"
+    },
+    {
+      "file": "/.well-known/agent-registration.json",
+      "path": "/.well-known/agent-registration.json",
+      "clientFamily": "agent registry"
+    }
+  ],
+  "hosts": [
+    {
+      "host": "api.bitrefill.com",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 1,
+      "operator": "bitrefill.com"
+    },
+    {
+      "host": "api.surplusintelligence.ai",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 200,
+          "real": true,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 2,
+      "operator": "surplusintelligence.ai"
+    },
+    {
+      "host": "ax1-new.vercel.app",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 3,
+      "operator": "ax1-new.vercel.app"
+    },
+    {
+      "host": "console.ax1.vc",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 4,
+      "operator": "ax1.vc"
+    },
+    {
+      "host": "api-staging.vapinetwork.ai",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 200,
+          "real": true,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": false,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 5,
+      "operator": "vapinetwork.ai"
+    },
+    {
+      "host": "api.gondola-ai.com",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 200,
+          "real": true,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 6,
+      "operator": "gondola-ai.com"
+    },
+    {
+      "host": "api.slamai.dev",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 7,
+      "operator": "slamai.dev"
+    },
+    {
+      "host": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 8,
+      "operator": "zuplo.dev"
+    },
+    {
+      "host": "www.api-xpay.com",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 9,
+      "operator": "api-xpay.com"
+    },
+    {
+      "host": "x402.dtelecom.org",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 200,
+          "real": true,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 10,
+      "operator": "dtelecom.org"
+    },
+    {
+      "host": "agent.halowerk.com",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 200,
+          "real": true,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 11,
+      "operator": "halowerk.com"
+    },
+    {
+      "host": "laso.finance",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 200,
+          "real": true,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 12,
+      "operator": "laso.finance"
+    },
+    {
+      "host": "x402.clashofcoins.com",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 200,
+          "real": true,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 13,
+      "operator": "clashofcoins.com"
+    },
+    {
+      "host": "agent.memoryapi.org",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 14,
+      "operator": "memoryapi.org"
+    },
+    {
+      "host": "alphavantage.x402.paywithlocus.com",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 15,
+      "operator": "paywithlocus.com"
+    },
+    {
+      "host": "chat-api.memchat.io",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 16,
+      "operator": "memchat.io"
+    },
+    {
+      "host": "cheaptokens.ai",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 17,
+      "operator": "cheaptokens.ai"
+    },
+    {
+      "host": "blockrun.ai",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 200,
+          "real": true,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 200,
+          "real": true,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 200,
+          "real": true,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 200,
+          "real": true,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 200,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 18,
+      "operator": "blockrun.ai"
+    },
+    {
+      "host": "blockrun-staging-5552d27-035200-vbsbhh7lea-uc.a.run.app",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 19,
+      "operator": "blockrun-staging-5552d27-035200-vbsbhh7lea-uc.a.run.app"
+    },
+    {
+      "host": "blockrun-staging-57edea4-033058-vbsbhh7lea-uc.a.run.app",
+      "results": [
+        {
+          "file": "llms.txt",
+          "status": 404,
+          "real": false,
+          "clientFamily": "LLM agent"
+        },
+        {
+          "file": "sitemap.xml",
+          "status": 404,
+          "real": false,
+          "clientFamily": "search crawler"
+        },
+        {
+          "file": "/.well-known/x402",
+          "status": 404,
+          "real": false,
+          "clientFamily": "x402 indexer"
+        },
+        {
+          "file": "/openapi.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "API tooling"
+        },
+        {
+          "file": "/.well-known/mcp.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "MCP crawler"
+        },
+        {
+          "file": "/.well-known/agent-registration.json",
+          "status": 404,
+          "real": false,
+          "clientFamily": "agent registry"
+        }
+      ],
+      "rank": 20,
+      "operator": "blockrun-staging-57edea4-033058-vbsbhh7lea-uc.a.run.app"
+    }
+  ],
+  "summary": {
+    "hosts": 20,
+    "files": 6,
+    "perFile": {
+      "llms.txt": {
+        "status200": 10,
+        "real": 10
+      },
+      "sitemap.xml": {
+        "status200": 10,
+        "real": 10
+      },
+      "/.well-known/x402": {
+        "status200": 8,
+        "real": 8
+      },
+      "/openapi.json": {
+        "status200": 15,
+        "real": 14
+      },
+      "/.well-known/mcp.json": {
+        "status200": 3,
+        "real": 2
+      },
+      "/.well-known/agent-registration.json": {
+        "status200": 2,
+        "real": 2
+      }
+    },
+    "anyReal": 16,
+    "noneReal": 4
+  }
+}

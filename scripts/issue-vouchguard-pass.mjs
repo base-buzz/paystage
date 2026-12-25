@@ -161,7 +161,9 @@ function passRecordFromMandate(mandate) {
     totalCap: OPERATOR_ENVELOPE.totalCapUsdc,
     totalWindowDays: 30,
     payees: mandate.scope.allowed_payees ?? [],
-    allowedNetworks: [...OPERATOR_ENVELOPE.allowedNetworks],
+    // The signed scope is the source of the network line (#1037). An older mandate with no field
+    // prints no networks; the row may not invent one from the operator envelope.
+    allowedNetworks: Array.isArray(mandate.scope.allowed_networks) ? [...mandate.scope.allowed_networks] : [],
     issuedAt: mandate.issued_at,
     expiresAt: mandate.expires_at,
     fundedFrom: "operator credits",
@@ -189,10 +191,9 @@ function recordFor(mandate, row) {
       : { totalCap: String(total), totalWindowDays: 30 }),
     expiresAt: row.expires_at ?? base.expiresAt,
     payees: Array.isArray(row.payees) && row.payees.length > 0 ? row.payees : base.payees,
-    allowedNetworks:
-      Array.isArray(row.allowed_networks) && row.allowed_networks.length > 0
-        ? row.allowed_networks
-        : base.allowedNetworks,
+    // The row's allowed_networks is a projection of the signed field, not a second source: the
+    // mandate wins even when the row has a stale list, and an absent field means no line (#1037).
+    allowedNetworks: base.allowedNetworks,
     issuedAt: row.created_at ?? base.issuedAt,
   };
 }
@@ -465,6 +466,7 @@ async function issuePassCommand() {
             window_amount: OPERATOR_ENVELOPE.per24hUsdc,
             window_seconds: 86_400,
             allowed_payees: [...OPERATOR_ENVELOPE.payees],
+            allowed_networks: [...OPERATOR_ENVELOPE.allowedNetworks],
           },
           expires_at: OPERATOR_ENVELOPE.expiresAt,
           revocable: true,
@@ -503,14 +505,18 @@ async function issuePassCommand() {
   const existing = await rest(
     `vouchguard_passes?mandate_serial=eq.${encodeURIComponent(mandate.serial)}&select=id,created_at,mandate_serial,max_per_call_usdc,max_per_day_usdc,max_total_usdc,expires_at,payees,allowed_networks,revoked_at&limit=1`,
   );
+  const mandateNetworks = Array.isArray(mandate.scope.allowed_networks) ? [...mandate.scope.allowed_networks] : [];
   let saved = Array.isArray(existing) ? existing[0] : undefined;
   if (saved) {
     const patch = {};
     if (saved.max_total_usdc === null || saved.max_total_usdc === undefined) {
       patch.max_total_usdc = OPERATOR_ENVELOPE.totalCapUsdc;
     }
-    if (!Array.isArray(saved.allowed_networks) || saved.allowed_networks.length === 0) {
-      patch.allowed_networks = [...OPERATOR_ENVELOPE.allowedNetworks];
+    // Repair the row's projection in both directions: a pre-#1037 row may carry an invented Base
+    // list while its mandate names none, and a re-minted pass may name a network the row lacks.
+    const savedNetworks = Array.isArray(saved.allowed_networks) ? saved.allowed_networks : [];
+    if (JSON.stringify(savedNetworks) !== JSON.stringify(mandateNetworks)) {
+      patch.allowed_networks = mandateNetworks;
     }
     if (Object.keys(patch).length > 0) {
       const repaired = await rest(`vouchguard_passes?id=eq.${encodeURIComponent(saved.id)}`, {
@@ -535,7 +541,7 @@ async function issuePassCommand() {
       max_total_usdc: OPERATOR_ENVELOPE.totalCapUsdc,
       expires_at: mandate.expires_at,
       payees: (mandate.scope.allowed_payees ?? []).map((payee) => payee.toLowerCase()),
-      allowed_networks: [...OPERATOR_ENVELOPE.allowedNetworks],
+      allowed_networks: mandateNetworks,
       mandate_serial: mandate.serial,
       created_at: new Date().toISOString(),
       revoked_at: null,

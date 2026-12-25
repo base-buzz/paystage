@@ -437,10 +437,10 @@ export function Ticker({ board }: { board: BoardView }) {
 
 function TickerItem({ line, now }: { line: TickerLine; now: number }) {
   return (
-    <li className={line.firstBlood ? "board-ticker-line board-first-blood" : "board-ticker-line"}>
-      {line.firstBlood ? (
+    <li className={line.firstObservedHere ? "board-ticker-line board-first-blood" : "board-ticker-line"}>
+      {line.firstObservedHere && line.firstObservedLabel ? (
         <p className="board-first-blood-banner">
-          <span aria-hidden="true">🏆</span> First Blood — the first attributed settlement for this payee.
+          <span aria-hidden="true">🏆</span> {line.firstObservedLabel}
         </p>
       ) : null}
       <span className="board-bolt" aria-hidden="true">
