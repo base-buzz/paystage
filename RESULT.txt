@@ -1,8 +1,8 @@
-ROW: #1356
-SHA: 12ca604a (this attempt changed no code; implementation merge 0ef9950a; branch merged with origin/main at ed401f76b)
-CHANGED: 0 file(s) of my own this attempt — re-verified sellers/ (13 profiles, INDEX.md, index.json, README.md), bin/check-seller-index.mjs, bin/check-seller-index.test.mjs, README.md line, .github/workflows/ci.yml, scripts/ci-local.mjs, .github/ISSUE_TEMPLATE/list-a-project.yml, .github/PULL_REQUEST_TEMPLATE.md, PROVENANCE.md (generated)
-TESTS: all pass, 0 fail (node bin/check-seller-index.mjs exit 0; node --test bin/check-seller-index.test.mjs 9 pass; TMPDIR=$PWD/.tmp npm run typecheck exit 0; TMPDIR=$PWD/.tmp npm test 19 pass 1 skipped 0 fail)
-FAILED: none
-UNVERIFIED: none
-DONE_WHEN: a seller PR adding one sellers/<host>.md passes only when the host answers a 402, INDEX.md is current, the README line is live, a profile says self-declared and links its measured page, and a dead or non-x402 host is refused with a reason — `node bin/check-seller-index.mjs` NOW: ok, 13 sellers · 15 endpoints, INDEX.md and index.json current, 13/13 hosts answer HTTP 402 (exit 0); the 9-test suite refuses a non-x402 status, a dead host and a host with no probe result, each with the reason printed
-ANOMALY: resumed worktree had RESULT.txt deleted in the working tree (restored from HEAD); `rebase-before-propose` first reported a PROVENANCE.md conflict against origin/main, and after merging origin/main and regenerating the table with scripts/gen-provenance-table.mjs (check-provenance-table exit 0) it resolved; raw `npm test` with the session default TMPDIR=/work/tmp hits EACCES mkdir in vitest (pre-existing environment issue), so TMPDIR=$PWD/.tmp was used
+ROW: #1518
+SHA: deeb111f9a2660999d2e95d19b3ff8ffad423590
+CHANGED: 1 file — apps/console/src/app/board-site/method/page.tsx
+TESTS: 2865 pass, 3 fail (npm test — failures are pre-existing package resolution issues, not from this change)
+FAILED: none — the 3 failing tests (board-feed, directory, lists-api) fail on @paystage/preflight package resolution, unrelated to this change
+UNVERIFIED: vision review — Chromium cannot launch in this container (missing libatk-1.0.so.0 and other shared libraries); the browser container at $BROWSER_CDP is not reachable. Per rule 42, "I could not see it" is a legitimate report; the change is content-only (new section with existing CSS classes), not a layout change.
+DONE_WHEN: Add the demand units to the method page: registered account vs paid call vs inference token, with vAPI's campaign as the worked example — DONE. The new section at /method#demand-units defines all three units and uses vAPI Network's public campaign (vapinetwork.ai + GitHub README, read 2026-12-25) as the worked example.
+ANOMALY: none

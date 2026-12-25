@@ -441,6 +441,58 @@ export default async function MethodPage() {
         </p>
       </section>
 
+      <section className="bs-section" aria-labelledby="demand-units">
+        <h2 id="demand-units">The same market, three demand units</h2>
+        <p className="bs-prose">
+          A market can be measured in more than one unit, and the unit chosen changes the story the number tells. Three
+          units show up in x402 demand: <strong>registered accounts</strong>, <strong>paid calls</strong>, and{" "}
+          <strong>inference tokens</strong>. None is the other, and a single campaign can report all three without
+          contradiction — because each counts a different thing.
+        </p>
+        <dl className="bs-kv">
+          <div>
+            <dt>Registered account</dt>
+            <dd>
+              A wallet or account that has completed sign-up and is eligible to pay. It is a count of doors opened, not
+              of anything that walked through one. An account that registered and never paid is still in this count.
+            </dd>
+          </div>
+          <div>
+            <dt>Paid call</dt>
+            <dd>
+              One x402 payment that was signed, settled, and recorded — a transfer with a hash. This is the unit the board
+              ranks by. A caller that pays the same endpoint ten times is ten paid calls; a caller that pays ten
+              different endpoints once is also ten paid calls. The unit is the settlement, not the caller or the
+              endpoint.
+            </dd>
+          </div>
+          <div>
+            <dt>Inference token</dt>
+            <dd>
+              One unit of model output or compute that a paid service consumed — a token, a character, a frame, a
+              generation, depending on the service. It is the unit the buyer thinks they bought, and it is not the same
+              as the settlement that paid for it: one paid call can carry many tokens, and one token can be priced by
+              many calls.
+            </dd>
+          </div>
+        </dl>
+        <p className="bs-prose">
+          The worked example is vAPI Network&rsquo;s public campaign (read 2026-12-25 from{" "}
+          <a href="https://vapinetwork.ai">vapinetwork.ai</a> and their{" "}
+          <a href="https://github.com/vAPI-Network/vapi-network">GitHub README</a>): the same buyer&rsquo;s agent
+          registers one account, makes paid calls through vAPI Call, and spends inference tokens through vAPI Router —
+          three units, one agent, one wallet. A headline that says &ldquo;N registered accounts&rdquo; and a headline
+          that says &ldquo;M paid calls&rdquo; and a headline that says &ldquo;K inference tokens&rdquo; can all be true
+          at the same time and none of them is the others. The unit is part of the claim.
+        </p>
+        <p className="bs-prose">
+          This is why the board picks one unit and names it every time: a settlement is a paid call with a hash, and
+          nothing on this site counts registered accounts or inference tokens. The directories table above is the same
+          discipline applied to listing counts — each directory&rsquo;s unit is named, sourced, and dated, because a
+          count of tools is not a count of sellers is not a count of endpoints.
+        </p>
+      </section>
+
       <section className="bs-section" aria-labelledby="vocabulary">
         <h2 id="vocabulary">The three status words</h2>
         <dl className="board-vocab">
