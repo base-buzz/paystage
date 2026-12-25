@@ -17,6 +17,7 @@ import { RefundTermInline } from "@/components/board-site/RefundTerm";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
+import { CensusFunnel } from "@/components/board-site/CensusFunnel";
 import { refundProbeSentence, refundTermForHost } from "@/lib/refund-terms";
 
 export const dynamic = "force-dynamic";
@@ -83,6 +84,8 @@ export default async function SellersPage() {
           )}
         </p>
       </header>
+
+      <CensusFunnel />
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
       <p className="bs-callout" data-refund-probe>

@@ -203,6 +203,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        payee set. Static, re-derived from the committed snapshot. */
     "gen-host-census.mjs --check",
     "check-host-census.mjs",
+    /* #1568: the census funnel publishes five counts with the gap between them; the no-lastCheck hosts
+       are unchecked (not dead); "seller" is only the price + 402 + payee count, and a seller count over
+       the census hosts is refused. Static: the artifact is the ops copy, so arithmetic and wording only. */
+    "check-census-funnel.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */

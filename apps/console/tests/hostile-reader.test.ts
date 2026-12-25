@@ -49,6 +49,7 @@ import MARKET_CONCENTRATION_JSON from "@/lib/market-concentration.generated.json
 import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generated.json";
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { HOST_CENSUS } from "@/lib/host-census";
+import { CENSUS_FUNNEL } from "@/lib/census-funnel";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PUBLISHED_ROUTES, censusEndpointCountFor } from "@/lib/published-routes";
@@ -590,6 +591,42 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/discovery-index.generated.json",
     derivation: "DISCOVERY_INDEX.census.payees",
     derive: () => DISCOVERY_INDEX.census.payees,
+  },
+  {
+    id: "census-funnel.hosts",
+    surface: "402board /sellers census funnel — census hosts",
+    module: "census-funnel.ts",
+    value: 6594,
+    population: "hostnames in the 2026-12-15 observatory census host list (counted by the ops funnel derivation)",
+    captureDate: "2026-12-15",
+    exclusions: "a host with no lastCheck is unchecked, not dead; a census host is not a seller",
+    artefact: "apps/console/src/lib/census-funnel.generated.json",
+    derivation: "CENSUS_FUNNEL.counts.hosts",
+    derive: () => CENSUS_FUNNEL.counts.hosts,
+  },
+  {
+    id: "census-funnel.unchecked",
+    surface: "402board /sellers census funnel — hosts with no lastCheck",
+    module: "census-funnel.ts",
+    value: 1529,
+    population: "census hostnames with no lastCheck at all in the 2026-12-15 census",
+    captureDate: "2026-12-15",
+    exclusions: "never probed or dropped from the probe is unknown, not dead; they are not counted as sellers or as failures",
+    artefact: "apps/console/src/lib/census-funnel.generated.json",
+    derivation: "CENSUS_FUNNEL.unchecked.count",
+    derive: () => CENSUS_FUNNEL.unchecked.count,
+  },
+  {
+    id: "census-funnel.seller-count",
+    surface: "402board /sellers census funnel — seller count (price + 402 + payee)",
+    module: "census-funnel.ts",
+    value: 4022,
+    population: "census hostnames with a price, a 402 in the newest probe, and a payee in the 2026-12-14 sweep join",
+    captureDate: "2026-12-18",
+    exclusions: "the 6,594 census hosts are not sellers; the 4,790 hosts answering 402 are not sellers; 51 of the 4,073 with a payee lack a price or a 402",
+    artefact: "apps/console/src/lib/census-funnel.generated.json",
+    derivation: "CENSUS_FUNNEL.seller.count",
+    derive: () => CENSUS_FUNNEL.seller.count,
   },
   {
     id: "host-census.hosts",
