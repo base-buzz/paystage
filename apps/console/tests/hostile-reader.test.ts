@@ -1324,8 +1324,8 @@ const FIXTURE: readonly CountFixture[] = [
     captureDate: "2026-12-19",
     exclusions: "dedicated payee transfers are not in the 10-shared-payee total; transfers are inbound only",
     artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
-    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.transfers",
-    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.transfers,
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.transfers7d",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.transfers7d,
   },
   {
     id: "shared-payee-attribution.unique",
@@ -1337,8 +1337,8 @@ const FIXTURE: readonly CountFixture[] = [
     exclusions:
       "transfers matched by two or more candidate hosts are ambiguous and not counted; transfers matching no recorded-path price are unmatched",
     artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
-    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unique.transfers",
-    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unique.transfers,
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unique.transfers7d",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unique.transfers7d,
   },
   {
     id: "shared-payee-attribution.ambiguous",
@@ -1350,8 +1350,8 @@ const FIXTURE: readonly CountFixture[] = [
     exclusions:
       "a shared price is a necessary condition, not attribution to one host; unique-price and unmatched transfers are separate classes",
     artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
-    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.ambiguous.transfers",
-    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.ambiguous.transfers,
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.ambiguous.transfers7d",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.ambiguous.transfers7d,
   },
   {
     id: "shared-payee-attribution.unmatched",
@@ -1363,8 +1363,8 @@ const FIXTURE: readonly CountFixture[] = [
     exclusions:
       "for the 9 payees other than agentfuel/fizzl, other routes were not enumerated; the all-routes correction is recorded only for 0x6B0F",
     artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
-    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unmatched.transfers",
-    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unmatched.transfers,
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unmatched.transfers7d",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unmatched.transfers7d,
   },
   {
     id: "shared-payee-attribution.agentfuel-all-routes-matched",
@@ -1375,8 +1375,8 @@ const FIXTURE: readonly CountFixture[] = [
     captureDate: "2026-12-19",
     exclusions: "the 16 unmatched transfers including the five large transfers and dust are not counted as matched; not x402 at advertised prices",
     artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
-    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.matched.transfers",
-    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.matched.transfers,
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.matched.transfers7d",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.matched.transfers7d,
   },
   {
     id: "shared-payee-attribution.agentfuel-all-routes-unmatched",
@@ -1387,8 +1387,8 @@ const FIXTURE: readonly CountFixture[] = [
     captureDate: "2026-12-19",
     exclusions: "the 42 matched transfers are not in this count; the 49 USDC self-transfer is one of the 16",
     artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
-    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers",
-    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers,
+    derivation: "SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers7d",
+    derive: () => SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers7d,
   },
   {
     id: "operator-labels.host-listings",

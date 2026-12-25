@@ -212,7 +212,7 @@ export default function PayeeMarketPage() {
                     </span>
                   </td>
                   <td className="py-2 pr-4">{receipt.chains.join(", ")}</td>
-                  <td className="py-2 pr-4">{formatSplitCount(receipt.transfers)}</td>
+                  <td className="py-2 pr-4">{formatSplitCount(receipt.transfers7d)}</td>
                   <td className="py-2 pr-4">{formatSplitUsd(receipt.amountUsd)}</td>
                   <td className="py-2 pr-4">{formatSplitUsd(receipt.listedPriceUsd)}</td>
                   <td className="py-2 pr-4 text-xs leading-relaxed">{receipt.shape}</td>
