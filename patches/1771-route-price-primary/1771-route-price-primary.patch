@@ -1,4 +1,4 @@
-From 361ef8f9f1746f6025e5d3304ecffa981325b817 Mon Sep 17 00:00:00 2001
+From de26cd4cc2160436b1a6828caf4b9d9406412d33 Mon Sep 17 00:00:00 2001
 From: project team <lane@paystage>
 Date: Sun, 20 Dec 2026 11:39:47 +0000
 Subject: [PATCH] R677: route price is the atlas price field (#1771)
@@ -35,7 +35,7 @@ Subject: [PATCH] R677: route price is the atlas price field (#1771)
 
 diff --git a/bin/build-route-price-reclass.mjs b/bin/build-route-price-reclass.mjs
 new file mode 100644
-index 0000000..9a8df20
+index 00000000..9a8df205
 --- /dev/null
 +++ b/bin/build-route-price-reclass.mjs
 @@ -0,0 +1,66 @@
@@ -106,7 +106,7 @@ index 0000000..9a8df20
 +writeFileSync(OUT, text);
 +console.log(`build-route-price-reclass: wrote ${OUT} — ${line}`);
 diff --git a/bin/check-census-atlas.mjs b/bin/check-census-atlas.mjs
-index eb4ad59..0363219 100644
+index eb4ad59c..03632199 100644
 --- a/bin/check-census-atlas.mjs
 +++ b/bin/check-census-atlas.mjs
 @@ -7,7 +7,9 @@
@@ -204,7 +204,7 @@ index eb4ad59..0363219 100644
    } else {
      console.error(`census-atlas: ${problems.length} problem(s)`);
 diff --git a/bin/check-census-atlas.test.mjs b/bin/check-census-atlas.test.mjs
-index c5ef235..fa0e1ea 100644
+index c5ef235b..fa0e1ea0 100644
 --- a/bin/check-census-atlas.test.mjs
 +++ b/bin/check-census-atlas.test.mjs
 @@ -43,6 +43,11 @@ function fixtureRoot({ withAtlas }) {
@@ -243,7 +243,7 @@ index c5ef235..fa0e1ea 100644
    writeFileSync(path, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
 diff --git a/bin/check-live-402-agreement.mjs b/bin/check-live-402-agreement.mjs
 new file mode 100644
-index 0000000..4fdd743
+index 00000000..4fdd7438
 --- /dev/null
 +++ b/bin/check-live-402-agreement.mjs
 @@ -0,0 +1,90 @@
@@ -339,7 +339,7 @@ index 0000000..4fdd743
 +process.exit(result.ok ? 0 : 1);
 diff --git a/bin/harvest-live-402-agreement.mjs b/bin/harvest-live-402-agreement.mjs
 new file mode 100644
-index 0000000..e7b95fd
+index 00000000..e7b95fd1
 --- /dev/null
 +++ b/bin/harvest-live-402-agreement.mjs
 @@ -0,0 +1,183 @@
@@ -527,7 +527,7 @@ index 0000000..e7b95fd
 +
 +if (import.meta.url === `file://${process.argv[1]}`) await main();
 diff --git a/bin/harvest-route-price-gap.mjs b/bin/harvest-route-price-gap.mjs
-index fcd88fb..619f306 100644
+index fcd88fb1..619f306b 100644
 --- a/bin/harvest-route-price-gap.mjs
 +++ b/bin/harvest-route-price-gap.mjs
 @@ -32,6 +32,11 @@ import { gunzipSync } from "node:zlib";
@@ -624,7 +624,7 @@ index fcd88fb..619f306 100644
  async function harvestHost(host) {
    const origin = `${SCHEME}://${host}`;
 diff --git a/bin/lib/census-atlas.mjs b/bin/lib/census-atlas.mjs
-index 37cd1a4..2b08114 100644
+index b6261620..8b1ab9c1 100644
 --- a/bin/lib/census-atlas.mjs
 +++ b/bin/lib/census-atlas.mjs
 @@ -9,7 +9,8 @@
@@ -637,9 +637,9 @@ index 37cd1a4..2b08114 100644
   *
   * **What "real" means:** the R344/R363 structural predicate from `bin/discovery-probe.mjs` — HTTP 200,
   * not the HTML homepage, and structurally valid for that file's type. A network error records status 0
-@@ -24,6 +25,13 @@
-  * subset. `llms.txt`, `sitemap.xml` and `/.well-known/agent-registration.json` are recorded as discovery
-  * files but not counted as routes: prose, page lists and identity registrations are not route lists.
+@@ -30,6 +31,13 @@
+  * manifest's docs/spec link and `/api/docs` + `/api/openapi.json` are tried before a host is
+  * labelled `manifest-only` or `undocumented`; a manifest with no spec path is `manifest-only`.
   *
 + * **What `price` means (#1771 / R677):** the route-level `x-payment-info` price set is the price
 + * field, and the manifest price list is kept beside it as the secondary source
@@ -648,18 +648,18 @@ index 37cd1a4..2b08114 100644
 + * the route price is what the 402 charges. `priceGap` is the exact-USD set difference and `[]`
 + * means the manifest carries every route price, not that the host is free.
 + *
-  * **What it must never become:** an OpenAPI path is not a price; a real discovery file is not a
-  * payment; a published route is not a settlement. This module counts what a host publishes, dated.
-  */
-@@ -33,6 +41,7 @@ import { DISCOVERY_FILES } from "./discovery-set.mjs";
- import { isStructurallyValid, USER_AGENT } from "../discovery-probe.mjs";
+  * **What it must never become:** "no openapi.json" is not "undocumented"; an OpenAPI path is not a
+  * price; a real discovery file is not a payment; a published route is not a settlement. This module
+  * counts what a host publishes, dated.
+@@ -41,6 +49,7 @@ import { isStructurallyValid, USER_AGENT } from "../discovery-probe.mjs";
  import { describeProbeFailure, probeFetch } from "./probe-fetch.mjs";
  import { DEFAULT_PER_HOST_CONCURRENCY } from "./host-limiter.mjs";
+ import { manifestDocsLinks, manifestEnabled, manifestPath, manifestShape } from "./x402-manifest.mjs";
 +import { censusPriceFields } from "./route-price-set.mjs";
  
- export const ROW_SCHEMA = "census-atlas-row/1";
- export const META_SCHEMA = "census-atlas-meta/1";
-@@ -648,6 +657,10 @@ export async function probeCensusHost(hostInput, {
+ export { manifestDocsLinks, manifestEnabled, manifestPath, manifestShape };
+ 
+@@ -719,6 +728,10 @@ export async function probeCensusHost(hostInput, {
      await Promise.all(DISCOVERY_FILES.map(probeOne));
    }
    const counted = countRoutes(texts);
@@ -668,17 +668,17 @@ index 37cd1a4..2b08114 100644
 +    manifestText: texts["/.well-known/x402"] ?? null,
 +  });
    const discoveryFiles = DISCOVERY_FILES.filter((file) => files[file.file]?.real).map((file) => file.file);
-   return {
-     schema: ROW_SCHEMA,
-@@ -661,6 +674,7 @@ export async function probeCensusHost(hostInput, {
-     routeSources: counted.routeSources,
+   const manifestReal = files["/.well-known/x402"]?.real === true;
+   const openapiReal = files["/openapi.json"]?.real === true;
+@@ -805,6 +818,7 @@ export async function probeCensusHost(hostInput, {
      hasOpenapi: counted.hasOpenapi,
      openapiMissing: counted.openapiMissing,
+     ...(manifestMeta ? { manifest: manifestMeta } : {}),
 +    ...priced,
-     ...(counted.notes.length ? { routeNotes: counted.notes } : {}),
-   };
- }
-@@ -801,6 +815,7 @@ export function buildMeta({
+     documentation,
+     manifestOnly: documentation === "manifest-only",
+     spec: spec ?? null,
+@@ -952,6 +966,7 @@ export function buildMeta({
      counts,
      definitions: {
        discoveryFile: "HTTP 200, not the HTML homepage, structurally valid for that file's type (R344/R363 predicate, bin/discovery-probe.mjs)",
@@ -687,10 +687,10 @@ index 37cd1a4..2b08114 100644
        notPrice: "an OpenAPI path is not a price; a real discovery file is not a payment",
        notSettlement: "a route count is what a host publishes; it is not calls, demand or a settlement count",
 diff --git a/bin/lib/census-atlas.test.mjs b/bin/lib/census-atlas.test.mjs
-index fbe5321..0b373ae 100644
+index 824077f3..0e5afdf3 100644
 --- a/bin/lib/census-atlas.test.mjs
 +++ b/bin/lib/census-atlas.test.mjs
-@@ -59,8 +59,19 @@ const VALID = {
+@@ -63,8 +63,19 @@ const VALID = {
      body: JSON.stringify({
        openapi: "3.1.0",
        paths: {
@@ -712,7 +712,7 @@ index fbe5321..0b373ae 100644
          "/v1/params": { parameters: [{ name: "q" }] },
        },
      }),
-@@ -213,12 +224,26 @@ test("probeCensusHost records all six files, discovery files, and the route coun
+@@ -217,12 +228,26 @@ test("probeCensusHost records all six files, discovery files, and the route coun
      assert.equal(good.openapiMissing, false);
      assert.equal(good.routeList.length, 4);
      assert.ok(good.routeList.every((route) => ["openapi", "manifest", "mcp"].includes(route.source)));
@@ -741,7 +741,7 @@ index fbe5321..0b373ae 100644
        assert.equal(entry.status, 200);
 diff --git a/bin/lib/route-price-reclass.mjs b/bin/lib/route-price-reclass.mjs
 new file mode 100644
-index 0000000..7e8f04c
+index 00000000..7e8f04ce
 --- /dev/null
 +++ b/bin/lib/route-price-reclass.mjs
 @@ -0,0 +1,272 @@
@@ -1019,7 +1019,7 @@ index 0000000..7e8f04c
 +}
 diff --git a/bin/lib/route-price-set.mjs b/bin/lib/route-price-set.mjs
 new file mode 100644
-index 0000000..56cdad8
+index 00000000..56cdad8e
 --- /dev/null
 +++ b/bin/lib/route-price-set.mjs
 @@ -0,0 +1,205 @@
@@ -1230,7 +1230,7 @@ index 0000000..56cdad8
 +}
 diff --git a/bin/lib/route-price-set.test.mjs b/bin/lib/route-price-set.test.mjs
 new file mode 100644
-index 0000000..d466292
+index 00000000..d466292e
 --- /dev/null
 +++ b/bin/lib/route-price-set.test.mjs
 @@ -0,0 +1,168 @@
@@ -1404,7 +1404,7 @@ index 0000000..d466292
 +});
 diff --git a/docs/research/r677-attribution-route-prices-2026-12-20.json b/docs/research/r677-attribution-route-prices-2026-12-20.json
 new file mode 100644
-index 0000000..f3746b0
+index 00000000..f3746b0e
 --- /dev/null
 +++ b/docs/research/r677-attribution-route-prices-2026-12-20.json
 @@ -0,0 +1,15412 @@
@@ -16822,7 +16822,7 @@ index 0000000..f3746b0
 +}
 diff --git a/docs/research/r677-live-402-agreement-2026-12-20.json b/docs/research/r677-live-402-agreement-2026-12-20.json
 new file mode 100644
-index 0000000..ffb6d27
+index 00000000..ffb6d27d
 --- /dev/null
 +++ b/docs/research/r677-live-402-agreement-2026-12-20.json
 @@ -0,0 +1,843 @@
@@ -17671,7 +17671,7 @@ index 0000000..ffb6d27
 +}
 diff --git a/docs/research/r677-route-price-gap-recount-2026-12-20.json b/docs/research/r677-route-price-gap-recount-2026-12-20.json
 new file mode 100644
-index 0000000..b00a5ac
+index 00000000..b00a5ac3
 --- /dev/null
 +++ b/docs/research/r677-route-price-gap-recount-2026-12-20.json
 @@ -0,0 +1,86602 @@
@@ -104279,7 +104279,7 @@ index 0000000..b00a5ac
 +}
 diff --git a/docs/research/r677-route-price-reclass-2026-12-20.json b/docs/research/r677-route-price-reclass-2026-12-20.json
 new file mode 100644
-index 0000000..2dde574
+index 00000000..2dde5742
 --- /dev/null
 +++ b/docs/research/r677-route-price-reclass-2026-12-20.json
 @@ -0,0 +1,20241 @@
@@ -124526,7 +124526,7 @@ index 0000000..2dde574
 +}
 diff --git a/test/route-price-reclass.test.mjs b/test/route-price-reclass.test.mjs
 new file mode 100644
-index 0000000..5e650c0
+index 00000000..5e650c0d
 --- /dev/null
 +++ b/test/route-price-reclass.test.mjs
 @@ -0,0 +1,106 @@
