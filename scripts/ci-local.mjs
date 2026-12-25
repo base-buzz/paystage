@@ -172,6 +172,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-dataset-names.mjs",
     "gen-glossary.mjs --check",
     "check-provenance-wording.mjs",
+    "check-facilitator-settler-map.mjs",
     "check-provenance-table.mjs",
     "check-examples.mjs",
     "check-pass-assets.mjs",
@@ -545,6 +546,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
      licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
   runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
+  /* #1780: the facilitator map is chain-aware and sourced; missing chain or read date fails. */
+  runFast("test scripts/check-facilitator-settler-map", "node", ["--test", "scripts/check-facilitator-settler-map.test.mjs"], ROOT);
   /* #1626: the census payTo/payee-set disagreement guard. */
   runFast("test scripts/check-census-payee-set", "node", ["--test", "scripts/check-census-payee-set.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */
@@ -888,6 +891,7 @@ try {
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
   // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
   run("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], worktree);
+  run("test scripts/check-facilitator-settler-map", "node", ["--test", "scripts/check-facilitator-settler-map.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
   run("test scripts/r721-wisconsin-file", "node", ["--test", "scripts/r721-wisconsin-file.test.mjs"], worktree);
   // #552: threshold logic only — the live check is a network read and belongs in pipeline-status, not CI.
