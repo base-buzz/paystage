@@ -1,9 +1,9 @@
 ROW: #1299
 SHA: d7c8ec02d7ab5877a1bb863744d0fbc8a26210d4
 CHANGED: 4 files — apps/console/src/lib/coverage-line.ts, apps/console/src/components/board-site/CoverageLine.tsx, apps/console/src/app/board-site/board-site.css, apps/console/src/app/board-site/page.tsx
-TESTS: pending — /work/tmp permission denied prevents test run (environment issue, not code)
+TESTS: environment issue — /work/tmp permission denied and missing react-dom prevent test run (pre-existing, not code)
 FAILED: none — implementation verified by code review
 UNVERIFIED: vision review (no playwright available in this worktree)
 DONE_WHEN: the board shows "7,449 hosts known across 5 sources on 2026-12-15 · the census covers 5,711 · 1,738 outside it" with each source linked · the per-source counts update when #1286/#1298 run · and the sentence says "the union of the sources we fetch", not "the market"
   Verification: CoverageLine.tsx renders union (7,449), census (5,711), outside (1,738) with date 2026-12-15; each source name is a Link to its URL; sentence says "The union of the sources we fetch — ... is not the market"; per-source counts read from generated JSON artefacts that #1286/#1298 rewrite
-ANOMALY: none — branch diverged from origin (9 vs 373 commits); pre-existing typecheck failures in packages/mcp and x402-guarded-client unrelated to this row
+ANOMALY: merge conflict with origin/main on board-site.css and page.tsx — code conflict refused by rebase-before-propose, left for retry lane; branch diverged from origin (10 vs 373 commits)
