@@ -1,0 +1,3 @@
+{
+  "page.tsx": "<span data-figure=\"fixture.known\">{n}</span>\n<span data-figure=\"fixture.unknown\">{m}</span>\n"
+}

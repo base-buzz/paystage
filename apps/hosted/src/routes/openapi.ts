@@ -378,6 +378,15 @@ const MANDATE_SCHEMA = {
         window_amount: { type: "string", description: "Rolling-window ceiling in whole USDC, e.g. `20.00`." },
         window_seconds: { type: "integer", description: "Rolling-window length in seconds." },
         expires_at: { type: "string", format: "date-time" },
+        allowed_networks: {
+          type: "array",
+          items: {
+            type: "string",
+            pattern: "^(eip155:\\d+|solana:\\*|solana:[1-9A-HJ-NP-Za-km-z]{32,44})$",
+          },
+          description:
+            "The CAIP-2 ids the signed scope allows (#1037). Absent when the mandate names no network; the public answer carries no default.",
+        },
       },
     },
     principal: {
@@ -390,6 +399,28 @@ const MANDATE_SCHEMA = {
     },
     verdict_for_seller: { type: "string", enum: ["trust", "do_not_trust", "unknown"] },
     as_of: { type: "string", format: "date-time", description: "When this answer was computed, so a verifier can tell live from stale without headers." },
+    charges: {
+      type: "array",
+      description:
+        "Allowed and refused attempts recorded against the serial in its rolling window, one row per attempt. Present only when rows exist; a serial with none carries `charges_note: \"no charges recorded\"` instead of an empty array. Never carries a payer, an agent or a spend total — this is a capability read (#1031).",
+      items: {
+        type: "object",
+        required: ["at", "amount", "request_id", "tx_hash", "outcome", "rule"],
+        properties: {
+          at: { type: "string", format: "date-time" },
+          amount: { type: ["string", "null"], description: "Whole-USDC decimal string, or null when the event row carried no amount." },
+          request_id: { type: ["string", "null"] },
+          tx_hash: { type: ["string", "null"], description: "Settlement transaction hash for an allowed charge." },
+          outcome: { type: "string", enum: ["allowed", "refused"] },
+          rule: { type: ["string", "null"], description: "The rule that refused the attempt; null when allowed." },
+        },
+      },
+    },
+    charges_note: {
+      type: "string",
+      description:
+        "Why `charges` is absent: `no charges recorded` when there are no rows, or the migration reason when `public.events.mandate_serial` has not been applied yet. Never a spend total.",
+    },
   },
 } as const;
 
@@ -1569,7 +1600,9 @@ export const OPENAPI_DOCUMENT = {
           "the principal signed, the self-asserted principal and the verdict a seller should take. Do NOT use it to mint " +
           "or revoke a mandate; those are the bearer-gated POST operations. An unknown serial answers **200** with " +
           "`status: \"unknown\"` — not 404, because 'unknown' is an answer a scanner can act on. Expiry is recomputed at " +
-          "read time and revocation outranks it. Never cached.",
+          "read time and revocation outranks it. It also carries the pass's per-attempt charge rows for its rolling window " +
+          "(amount, request id, tx hash, allowed/refused and the refusing rule) from the existing event rows; a serial with none " +
+          "says `no charges recorded` rather than an empty array or `$0 spent`, and no payer, agent or total is returned. Never cached.",
         operationId: "get_mandate",
         parameters: [
           {

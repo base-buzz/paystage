@@ -39,14 +39,14 @@ export function DiscoveryIndexPanel() {
       </p>
 
       <div className="board-discovery-compare" data-discovery-index-totals>
-        <div>
+        <div data-source="observatory" data-captured-at={summary.census.hostAt ?? summary.census.at}>
           <span>Our census hosts</span>
           <strong>{formatDiscoveryCount(summary.census.hosts)}</strong>
           <small>
             <span className="board-discovery-nowrap">snapshot {summary.census.hostAt ?? summary.census.at}</span>
           </small>
         </div>
-        <div>
+        <div data-source="observatory" data-captured-at={summary.census.payeeAt ?? summary.census.at}>
           <span>Our census payees</span>
           <strong>{formatDiscoveryCount(summary.census.payees)}</strong>
           <small>
@@ -54,7 +54,7 @@ export function DiscoveryIndexPanel() {
           </small>
         </div>
         {rows.map((row) => (
-          <div key={row.url}>
+          <div key={row.url} data-source="observatory" data-captured-at={summary.at}>
             <span>{row.name} reports</span>
             <strong>{formatDiscoveryCount(row.reportedTotal)}</strong>
             <small>
@@ -74,7 +74,7 @@ export function DiscoveryIndexPanel() {
             <dl className="board-facts board-discovery-facts">
               <div>
                 <dt>Resources</dt>
-                <dd>
+                <dd data-source="observatory" data-captured-at={summary.at}>
                   <strong>{formatDiscoveryCount(row.resources)}</strong> distinct URLs ·{" "}
                   <span className="board-discovery-nowrap">index total {formatDiscoveryCount(row.reportedTotal)}</span>
                   {row.duplicatesDropped > 0
@@ -84,19 +84,19 @@ export function DiscoveryIndexPanel() {
               </div>
               <div>
                 <dt>Distinct hosts</dt>
-                <dd>
+                <dd data-source="observatory" data-captured-at={summary.at}>
                   <strong>{formatDiscoveryCount(row.hosts)}</strong> hostnames
                 </dd>
               </div>
               <div>
                 <dt>Distinct payees</dt>
-                <dd>
+                <dd data-source="observatory" data-captured-at={summary.at}>
                   <strong>{formatDiscoveryCount(row.payees)}</strong> lower-cased payTo addresses
                 </dd>
               </div>
               <div>
                 <dt>Overlap with our census</dt>
-                <dd data-discovery-overlap>
+                <dd data-source="observatory" data-captured-at={summary.at} data-discovery-overlap>
                   {discoveryOverlapSentence(row)}
                 </dd>
               </div>

@@ -134,6 +134,20 @@ describe("parsePolicy", () => {
     expect(policy.step_up?.answers).toHaveLength(3);
   });
 
+  it("parses regulated: true on an allowed asset and omits it by default", () => {
+    const policy = parsePolicy({
+      ...validPolicy,
+      allowed_assets: [
+        { ...validPolicy.allowed_assets[0], symbol: "NVDAc", regulated: true },
+        { ...validPolicy.allowed_assets[1], symbol: "USDC" },
+      ],
+      max_amount: { value: "1.00", asset: "NVDAc", decimals: 6 },
+      allow_uncapped_assets: true,
+    });
+    expect(policy.allowed_assets[0].regulated).toBe(true);
+    expect(policy.allowed_assets[1].regulated).toBeUndefined();
+  });
+
   it("rejects a step_up block that cannot fire", () => {
     expect(() => parsePolicy({ ...validPolicy, step_up: {} })).toThrow(
       /step_up needs at least one threshold/,
@@ -199,5 +213,97 @@ describe("amount conversion", () => {
 
   it("rejects more fraction digits than decimals", () => {
     expect(() => humanToAtomic("0.0000001", 6)).toThrow();
+  });
+});
+
+describe("#1323: the four fields the pass cannot express", () => {
+  const PAYEE_B = "0x00000000000000000000000000000000000000b2";
+
+  it("parses allowed_categories, required_terms, substitutes and valid_from", () => {
+    const policy = parsePolicy({
+      ...validPolicy,
+      allowed_categories: ["data", "ai"],
+      required_terms: ["dataset", "invoice"],
+      substitutes: {
+        "0x209693Bc6afc0C5328bA36FaF03C514EF312287C": [PAYEE_B],
+      },
+      valid_from: "2026-12-15T00:00:00Z",
+    });
+
+    expect(policy.allowed_categories).toEqual(["data", "ai"]);
+    expect(policy.required_terms).toEqual(["dataset", "invoice"]);
+    expect(policy.substitutes?.["0x209693Bc6afc0C5328bA36FaF03C514EF312287C"]).toEqual([PAYEE_B]);
+    expect(policy.valid_from).toBe("2026-12-15T00:00:00Z");
+  });
+
+  it("rejects empty lists, empty terms and empty stand-in lists", () => {
+    expect(() => parsePolicy({ ...validPolicy, allowed_categories: [] })).toThrow(/too_small/);
+    expect(() => parsePolicy({ ...validPolicy, allowed_categories: [""] })).toThrow(/too_small/);
+    expect(() => parsePolicy({ ...validPolicy, required_terms: [] })).toThrow(/too_small/);
+    expect(() => parsePolicy({ ...validPolicy, required_terms: [""] })).toThrow(/too_small/);
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        substitutes: { "0x209693Bc6afc0C5328bA36FaF03C514EF312287C": [] },
+      }),
+    ).toThrow(/too_small/);
+  });
+
+  it("rejects a substitutes map keyed on a payee the policy does not allow", () => {
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        substitutes: { [PAYEE_B]: ["0x00000000000000000000000000000000000000c3"] },
+      }),
+    ).toThrow(/not in allowed_pay_to/);
+  });
+
+  it("compares a Solana substitutes key case-sensitively, matching the evaluator", () => {
+    const solanaPayee = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp";
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        allowed_pay_to: [solanaPayee],
+        substitutes: { [solanaPayee.toLowerCase()]: [PAYEE_B] },
+      }),
+    ).toThrow(/not in allowed_pay_to/);
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        allowed_pay_to: [solanaPayee],
+        substitutes: { [solanaPayee]: [PAYEE_B] },
+      }),
+    ).not.toThrow();
+  });
+
+  it("rejects a non-address substitutes key and a non-address stand-in", () => {
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        substitutes: { "not-an-address": [PAYEE_B] },
+      }),
+    ).toThrow(/not a payee address/);
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        substitutes: { "0x209693Bc6afc0C5328bA36FaF03C514EF312287C": ["not-an-address"] },
+      }),
+    ).toThrow(/Expected a 0x-prefixed Ethereum address or a base58 Solana address/);
+  });
+
+  it("rejects a valid_from that is not an ISO date or instant", () => {
+    expect(() => parsePolicy({ ...validPolicy, valid_from: "tomorrow" })).toThrow(/ISO 8601/);
+    expect(() => parsePolicy({ ...validPolicy, valid_from: "2026-13-45T00:00:00Z" })).toThrow(
+      /not a parseable ISO 8601/,
+    );
+  });
+
+  it("refuses a require_human_above whose decimals disagree with the named asset", () => {
+    expect(() =>
+      parsePolicy({
+        ...validPolicy,
+        require_human_above: { value: "0.50", asset: "USDC", decimals: 18 },
+      }),
+    ).toThrow(/require_human_above\.decimals/);
   });
 });

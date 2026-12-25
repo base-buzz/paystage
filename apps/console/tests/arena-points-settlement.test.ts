@@ -12,6 +12,7 @@ import { SEASON_POINTS_NOTE } from "@/lib/arena-social";
 import { deriveLedger, type ArenaLedger } from "@/lib/arena";
 import { largestSettlement, topSettlementOf } from "@/lib/arena-ledger";
 import type { MarketView, Settlement } from "@/lib/board-model";
+import type { ArenaCardSeries } from "@/lib/arena-card-series";
 
 /**
  * #1309 — the two defects Gemini read off the live page:
@@ -81,6 +82,25 @@ function fixtureLedger(): ArenaLedger {
   return deriveLedger(SETTLEMENTS, MARKET, NOW);
 }
 
+const CARDS: ArenaCardSeries[] = [
+  {
+    rank: 1,
+    host: "ax1-new.vercel.app",
+    settlements7d: 20,
+    payers7d: 2,
+    heat: null,
+    split: { external: 2, selfFunded: 0, unknown: 0 },
+    deltaPct: 1.5,
+    window: "24h",
+    value24h: 2,
+    previous24h: 1,
+    changePct: 100,
+    direction: "up",
+    moved: true,
+    sparkline: new Array(24).fill(0).map((_, i) => (i === 23 ? 2 : 0)),
+  },
+];
+
 describe("the top settlement is derived, not picked from the sample rows", () => {
   it("is the largest USDC settlement in the window and carries its transaction hash", () => {
     const ledger = fixtureLedger();
@@ -108,14 +128,14 @@ describe("seller cards replace `pts unknown` with the Season 1 rule", () => {
     expect(SEASON_POINTS_NOTE).toContain("once per handle per season");
     expect(SEASON_POINTS_NOTE).toContain("not converted into points");
 
-    const html = renderToStaticMarkup(createElement(SellersColumn, { topSettlement: fixtureLedger().topSettlement }));
+    const html = renderToStaticMarkup(createElement(SellersColumn, { topSettlement: fixtureLedger().topSettlement, cards: CARDS, now: NOW, unavailable: false }));
     expect(html).not.toContain("pts unknown");
     expect(html).toContain(SEASON_POINTS_NOTE);
     expect(html).toContain("no pts");
   });
 
   it("links the top settlement's amount to its BaseScan transaction", () => {
-    const html = renderToStaticMarkup(createElement(SellersColumn, { topSettlement: fixtureLedger().topSettlement }));
+    const html = renderToStaticMarkup(createElement(SellersColumn, { topSettlement: fixtureLedger().topSettlement, cards: CARDS, now: NOW, unavailable: false }));
     const link = html.match(/<a class="deck-top-settlement-amount" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
     expect(link?.[1]).toBe(`https://basescan.org/tx/${TX_TOP}`);
     expect(link?.[2]).toContain("170000.00 USDC");

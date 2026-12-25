@@ -91,7 +91,7 @@ export interface BeforePayloadSource {
         addressableUsd?: number;
         note?: string;
       };
-      definitions?: { transfers?: string; income?: string };
+      definitions?: { transfers7d?: string; income7dUsd?: string };
       transfers7dReproduction?: { label?: string; ratioChainOverSource?: number; sourceOverChain?: number; measuredAt?: string };
       snapshot?: string;
       snapshotSha256?: string;
@@ -187,11 +187,11 @@ export interface BeforePayloadSource {
       to: string;
       fromBlock: number;
       toBlock: number;
-      transfers: number;
-      mapped826: { payees: number; transfers: number; shareByCountPct: number };
+      transfers1h: number;
+      mapped826: { payees: number; transfers1h: number; shareByCountPct: number };
       extended2414: {
         payees: number;
-        transfers: number;
+        transfers1h: number;
         shareByCountPct: number;
         usdIncludingZeroAddress: number;
         usdExcludingZeroAddress: number;
@@ -200,7 +200,7 @@ export interface BeforePayloadSource {
       zeroAddress: {
         address: string;
         label: string;
-        transfers: number;
+        transfers1h: number;
         usd: number;
         excludedFromValue: boolean;
         hosts: string[];
@@ -672,7 +672,7 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
     problems.push("map coverage hour has no bounds");
   }
   if (!(mapCoverage.hour.fromBlock < mapCoverage.hour.toBlock)) problems.push("map coverage block range is empty");
-  if (!(mapCoverage.hour.transfers > 0)) problems.push("map coverage hour transfers is not positive");
+  if (!(mapCoverage.hour.transfers1h > 0)) problems.push("map coverage hour transfers is not positive");
   if (mapCoverage.coverage.censusInMap + mapCoverage.coverage.recoveredBeyondMap !== mapCoverage.coverage.censusPayees) {
     problems.push("map coverage in-map plus beyond does not equal census payees");
   }
@@ -690,7 +690,7 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (hour.extended2414.payees !== mapCoverage.coverage.watchedPayees) {
     problems.push("extended payee count differs from watched payees");
   }
-  if (hour.mapped826.transfers + hour.recovered1588.transfersAdded !== hour.extended2414.transfers) {
+  if (hour.mapped826.transfers1h + hour.recovered1588.transfersAdded !== hour.extended2414.transfers1h) {
     problems.push("map coverage mapped transfers plus added transfers does not equal the extended count");
   }
   if (!(hour.extended2414.shareByCountPct > hour.mapped826.shareByCountPct)) {
@@ -705,7 +705,7 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
   if (hour.zeroAddress.address.toLowerCase() !== "0x0000000000000000000000000000000000000000") {
     problems.push("map coverage zero address is not 0x0000…0000");
   }
-  if (!(hour.zeroAddress.usd > 0) || !(hour.zeroAddress.transfers > 0)) {
+  if (!(hour.zeroAddress.usd > 0) || !(hour.zeroAddress.transfers1h > 0)) {
     problems.push("map coverage zero-address transfer is not positive");
   }
   if (hour.extended2414.usdExcludingZeroAddress >= hour.extended2414.usdIncludingZeroAddress) {

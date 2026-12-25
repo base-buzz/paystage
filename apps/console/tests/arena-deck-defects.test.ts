@@ -10,6 +10,7 @@ import { StocksColumn } from "@/components/deck/StocksColumn";
 import { DeckFooter } from "@/components/deck/DeckFooter";
 import { SEASON_POINTS_TOTAL } from "@/components/deck/mocks";
 import type { ArenaLedger } from "@/lib/arena";
+import type { ArenaCardSeries } from "@/lib/arena-card-series";
 
 /**
  * #1210 — the five visual defects two vision models read off a 1624×1050 screenshot.
@@ -33,6 +34,23 @@ function rule(selector: string): string {
 }
 
 const NOW = Date.parse("2026-12-13T07:43:37Z");
+
+const CARDS: ArenaCardSeries[] = ["server.browserbase.com", "inference.ambient.xyz", "api.exa.ai"].map((host, i) => ({
+  rank: i + 1,
+  host,
+  settlements7d: 100 - i,
+  payers7d: 2,
+  heat: null,
+  split: { external: 2, selfFunded: 0, unknown: 0 },
+  deltaPct: 1.5,
+  window: "24h",
+  value24h: 4 - i,
+  previous24h: 2,
+  changePct: i === 2 ? null : 50,
+  direction: "up",
+  moved: true,
+  sparkline: new Array(24).fill(0).map((_, hour) => (hour === 23 ? 4 - i : 0)),
+}));
 
 const LEDGER: ArenaLedger = {
   settlements: 3,
@@ -88,7 +106,7 @@ describe("1 — the leaderboard headline never wraps, it steps down", () => {
 });
 
 describe("2 — the sellers tab strip shows its whole caption", () => {
-  const html = renderToStaticMarkup(createElement(SellersColumn));
+  const html = renderToStaticMarkup(createElement(SellersColumn, { cards: CARDS, now: NOW, unavailable: false }));
 
   it("prints the short as-of caption and no sentence that cannot fit", () => {
     const caption = html.match(/<span class="deck-asof"[^>]*>([^<]*)<\/span>/)?.[1] ?? "";
@@ -178,7 +196,7 @@ describe("4 — the footer is two groups on one baseline and one margin", () => 
 });
 
 describe("5 — a truncated seller name still carries its full host", () => {
-  const html = renderToStaticMarkup(createElement(SellersColumn));
+  const html = renderToStaticMarkup(createElement(SellersColumn, { cards: CARDS, now: NOW, unavailable: false }));
 
   it("gives every row's primary text the full host in `title`", () => {
     const names = [...html.matchAll(/<span class="deck-row-primary" title="([^"]*)">([^<]*)<\/span>/g)];

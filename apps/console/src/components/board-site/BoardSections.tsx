@@ -12,6 +12,7 @@ import {
   formatUsd,
   formatUtc,
   shortAddress,
+  PROBE_SNAPSHOT_DATE,
   type BoardView,
   type BoardRow,
   type SeasonView,
@@ -19,6 +20,52 @@ import {
 } from "@/lib/board-model";
 import { sellerPath } from "@/lib/board-site";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import { SourceLegend } from "@/components/board-site/SourceLegend";
+import { probeSourceLegend } from "@/lib/board-source";
+import { marketCounts } from "@/lib/listings";
+import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
+
+/**
+ * **#1093: the probed-sample tab's complete content, legend first.**
+ *
+ * The probe population and probe status come from our direct probe (dated by its snapshot); settlement counts and
+ * index joins come from our own Base-mainnet settlements index. The legend above the first figure names both, and the
+ * page renders this component so the legend cannot drift away from the tab.
+ */
+export function ProbeTabContent({
+  board,
+  marketTotal,
+  testnetSettled,
+}: {
+  board: BoardView;
+  marketTotal: string;
+  testnetSettled?: number | null;
+}) {
+  return (
+    <>
+      <SourceLegend tab="probe" source="probe" text={probeSourceLegend()} capturedAt={PROBE_SNAPSHOT_DATE} />
+      <p className="board-summary board-scope">
+        The <strong>probed sample</strong>: the {board.coverage.probedSellers} hosts our probe called and read a
+        correct x402 challenge from on {board.coverage.probeDate ?? "an unrecorded date"}. It is a sample, not the
+        census — the default tab ranks our {marketTotal} hostnames, one unit of three.
+      </p>
+      <p className="board-note" data-discovery-index-scale>
+        {discoveryIndexScaleSentence(marketCounts().total)}
+      </p>
+
+      <BoardMethodNote board={board} testnetSettled={testnetSettled} />
+
+      <div className="board-hero">
+        <KingCard board={board} />
+        <SprintCard board={board} />
+      </div>
+
+      <BoardTable board={board} />
+      <Ticker board={board} />
+      <Coverage board={board} />
+    </>
+  );
+}
 
 /**
  * The board's rendering, over `readBoard()`.
@@ -47,7 +94,7 @@ export function KingCard({ board }: { board: BoardView }) {
   const { king } = board;
   if (!king) {
     return (
-      <section className="board-card board-king board-king-vacant" aria-labelledby="king-heading">
+      <section className="board-card board-king board-king-vacant" aria-labelledby="king-heading" data-source="settlements-index">
         <div className="board-card-head">
           <h2 id="king-heading">
             <span aria-hidden="true">👑</span> King of the Hill
@@ -75,7 +122,7 @@ export function KingCard({ board }: { board: BoardView }) {
 
   const runnerUp = king.runnerUp;
   return (
-    <section className="board-card board-king" aria-labelledby="king-heading">
+    <section className="board-card board-king" aria-labelledby="king-heading" data-source="settlements-index">
       <div className="board-card-head">
         <h2 id="king-heading">
           <span aria-hidden="true">👑</span> King of the Hill
@@ -124,12 +171,12 @@ export function KingCard({ board }: { board: BoardView }) {
 
 export function SprintCard({ board }: { board: BoardView }) {
   return (
-    <section className="board-card board-sprint" aria-labelledby="sprint-heading">
+    <section className="board-card board-sprint" aria-labelledby="sprint-heading" data-source="settlements-index">
       <div className="board-card-head">
         <h2 id="sprint-heading">Daily Sprint</h2>
         <span className="board-card-sub">since 00:00 UTC · resets in {formatCountdown(board.sprint.resetsInMs)}</span>
       </div>
-      <p className="board-sprint-count">{board.sprint.count}</p>
+      <p className="board-sprint-count" data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>{board.sprint.count}</p>
       <p className="board-sprint-unit">
         attributed {board.sprint.count === 1 ? "settlement" : "settlements"} since 00:00 UTC
       </p>
@@ -144,7 +191,7 @@ export function SprintCard({ board }: { board: BoardView }) {
             <li key={row.host}>
               <span className="board-sprint-rank">{row.rank}</span>
               <span className="board-sprint-seller">{row.host}</span>
-              <span className="board-sprint-num">
+              <span className="board-sprint-num" data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
                 {row.settlements} · {formatUsd(row.usd)} · {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
               </span>
             </li>
@@ -174,7 +221,7 @@ export function SeasonCard({ board }: { board: BoardView }) {
     season.status === "ended" ? formatUtc(season.endsAt) : formatLongCountdown(season.remainingMs);
 
   return (
-    <section className="board-card board-season" aria-labelledby="season-heading" data-season-id={season.id} data-season-status={season.status}>
+    <section className="board-card board-season" aria-labelledby="season-heading" data-season-id={season.id} data-season-status={season.status} data-source="settlements-index">
       <div className="board-card-head">
         <h2 id="season-heading">
           <span aria-hidden="true">🏁</span> {season.name}
@@ -312,8 +359,10 @@ export function BoardTable({ board }: { board: BoardView }) {
             <tbody>
               {board.rows.map((row) => (
                 <tr key={row.host}>
-                  <td className="board-rank">{row.rank}</td>
-                  <td>
+                  <td className="board-rank" data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
+                    {row.rank}
+                  </td>
+                  <td data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
                     <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
                       {row.host}
                     </a>
@@ -321,12 +370,14 @@ export function BoardTable({ board }: { board: BoardView }) {
                       card →
                     </Link>
                   </td>
-                  <td>
+                  <td data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
                     <span className="board-cat">{row.category}</span>
                     <span className="board-route">{row.route}</span>
                   </td>
-                  <td>{row.priceBand}</td>
-                  <td className="board-num">
+                  <td data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
+                    {row.priceBand}
+                  </td>
+                  <td className="board-num" data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
                     {row.settlements}
                     {row.heat ? (
                       <span className={`board-heat board-heat-${row.heat === "PARABOLIC" ? "hot" : "warm"}`}>
@@ -334,14 +385,18 @@ export function BoardTable({ board }: { board: BoardView }) {
                       </span>
                     ) : null}
                   </td>
-                  <td className="board-num">{row.buyers}</td>
-                  <td className="board-num board-dim">{row.listings}</td>
-                  <td>
+                  <td className="board-num" data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
+                    {row.buyers}
+                  </td>
+                  <td className="board-num board-dim" data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
+                    {row.listings}
+                  </td>
+                  <td data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
                     <a className="board-tx" href={BASESCAN_TX(row.lastTx)} target="_blank" rel="noopener noreferrer">
                       {formatUtc(row.lastAt).slice(11, 19)} UTC · {formatAgo(board.now, row.lastAt)}
                     </a>
                   </td>
-                  <td>
+                  <td data-source="probe" data-captured-at={row.verifiedOn ?? PROBE_SNAPSHOT_DATE}>
                     <StatusBadge status={row.status} verifiedOn={row.verifiedOn} />
                   </td>
                 </tr>
@@ -382,10 +437,10 @@ export function Ticker({ board }: { board: BoardView }) {
 
 function TickerItem({ line, now }: { line: TickerLine; now: number }) {
   return (
-    <li className={line.firstBlood ? "board-ticker-line board-first-blood" : "board-ticker-line"}>
-      {line.firstBlood ? (
+    <li className={line.firstObservedHere ? "board-ticker-line board-first-blood" : "board-ticker-line"}>
+      {line.firstObservedHere && line.firstObservedLabel ? (
         <p className="board-first-blood-banner">
-          <span aria-hidden="true">🏆</span> First Blood — the first attributed settlement for this payee.
+          <span aria-hidden="true">🏆</span> {line.firstObservedLabel}
         </p>
       ) : null}
       <span className="board-bolt" aria-hidden="true">
@@ -393,7 +448,7 @@ function TickerItem({ line, now }: { line: TickerLine; now: number }) {
       </span>
       <span className="board-ticker-payer">{line.payer ? shortAddress(line.payer) : "unreadable payer"}</span>
       <span className="board-ticker-verb">paid</span>
-      <span className="board-ticker-amount">{formatUsd(line.amountUsd)}</span>
+      <span className="board-ticker-amount" data-source="settlements-index" data-captured-at={new Date(line.at).toISOString().slice(0, 10)}>{formatUsd(line.amountUsd)}</span>
       <span className="board-ticker-verb">to</span>
       <span className="board-ticker-payee">
         {line.seller ? (
@@ -436,20 +491,20 @@ export function Coverage({ board }: { board: BoardView }) {
       <dl className="board-facts">
         <div>
           <dt>Sellers probed</dt>
-          <dd>
+          <dd data-source="probe" data-captured-at={coverage.probeDate ?? PROBE_SNAPSHOT_DATE}>
             {coverage.probedSellers} hosts with a Base payee answered our payment challenge on{" "}
             {coverage.probeDate ?? "an unrecorded date"}
           </dd>
         </div>
         <div>
           <dt>{STATUS.noSettlement}</dt>
-          <dd>
+          <dd data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
             {notOnBoard} of {coverage.probedSellers} — no transfer to their listed payee is in our index for this window
           </dd>
         </div>
         <div>
           <dt>Settlements indexed</dt>
-          <dd>
+          <dd data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
             {index.settlements} total · {index.payees} payee{index.payees === 1 ? "" : "s"} · {index.payers} payer
             {index.payers === 1 ? "" : "s"}
             {index.firstAt && index.lastAt ? (
@@ -462,7 +517,7 @@ export function Coverage({ board }: { board: BoardView }) {
         </div>
         <div>
           <dt>Outside the probe</dt>
-          <dd>
+          <dd data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
             {index.unmatchedTotal} of {index.settlements} settlement{index.settlements === 1 ? "" : "s"} went to{" "}
             {index.unmatched.length} payee{index.unmatched.length === 1 ? "" : "s"} that no probed seller lists — they
             are counted, shown in the ticker, and cannot rank a seller we have no listing for.
@@ -478,7 +533,7 @@ export function Coverage({ board }: { board: BoardView }) {
         </div>
         <div>
           <dt>Who caused them</dt>
-          <dd>
+          <dd data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
             {index.settlements} settlement{index.settlements === 1 ? "" : "s"} by provenance: our loadgen{" "}
             {index.provenance["dev-loadgen"]}, our probe {index.provenance["our-probe"]}, operator agent{" "}
             {index.provenance["operator-agent"]}, unknown agent {index.provenance["unknown-agent"]}
@@ -486,7 +541,7 @@ export function Coverage({ board }: { board: BoardView }) {
         </div>
         <div>
           <dt>Not on this board</dt>
-          <dd>
+          <dd data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
             {coverage.excluded.length} of the {coverage.probedSellers} probed hosts list only a non-Base payee (
             {coverage.excluded.map((entry) => entry.host).join(", ") || "none"}), so this Base mainnet board cannot rank
             them.

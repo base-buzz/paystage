@@ -46,7 +46,7 @@ const PAYSTAGE_URLS = `<url>
     <priority>0.6</priority>
   </url>
 <url>
-    <loc>https://paystage.xyz/mcp</loc>
+    <loc>https://paystage.xyz/mcp-manifest</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>

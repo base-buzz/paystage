@@ -27,6 +27,7 @@ const FILES = {
   json: join(ROOT, "apps/console/src/lib/market-shape.generated.json"),
   lib: join(ROOT, "apps/console/src/lib/market-shape.ts"),
   component: join(ROOT, "apps/console/src/components/board-site/MarketShapeCurve.tsx"),
+  sections: join(ROOT, "apps/console/src/components/board-site/MarketSections.tsx"),
   page: join(ROOT, "apps/console/src/app/board-site/page.tsx"),
   api: join(ROOT, "apps/console/src/app/api/market/shape/route.ts"),
   generator: join(ROOT, "scripts/gen-market-shape.mjs"),
@@ -149,10 +150,16 @@ if (component) {
   }
 }
 
+const sections = read(FILES.sections, "the board market sections");
+if (sections) {
+  if (!/MarketShapeCurve/.test(sections)) fail("the market sections do not import the shape component");
+  if (!/<MarketShapeCurve\s*\/>/.test(sections)) fail("the market sections do not mount the shape component");
+}
+
 const page = read(FILES.page, "the board page");
 if (page) {
-  if (!/MarketShapeCurve/.test(page)) fail("the board page does not import the shape component");
-  if (!/<MarketShapeCurve\s*\/>/.test(page)) fail("the board page does not mount the shape component");
+  if (!/MarketTabContent/.test(page) || !/MarketSections/.test(page)) fail("the board page does not import the market sections");
+  if (!/<MarketTabContent\b/.test(page)) fail("the board page does not mount the market sections");
 }
 
 const api = read(FILES.api, "the shape API route");

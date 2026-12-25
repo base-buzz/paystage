@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * #723's guard: the committed municipal Socrata scan must stay evidence, and a foreign hit
- * must stay foreign.
+ * #723's guard: the committed municipal Socrata scan fixture must stay evidence, and a foreign
+ * hit must stay foreign. The full scan is private per MOAT.md (loop.documents); this fixture
+ * preserves its public classification facts and portal skeleton.
  *
  * Offline only — it never queries Socrata; the fetcher is `scripts/scan-municipal-socrata.mjs
  * --scan`. It re-derives every portal count from the hits, checks that the scanned portal set
@@ -24,7 +25,7 @@ import {
 } from "./lib/municipal-socrata.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const ARTEFACT = join(ROOT, "docs/state/municipal-socrata-scan.json");
+const ARTEFACT = join(ROOT, "scripts/fixtures/municipal-socrata-scan.json");
 const PORTALS = join(ROOT, "data/municipal-socrata/portals.json");
 const failures = [];
 
@@ -37,7 +38,7 @@ function readJson(path, label) {
   }
 }
 
-const scan = readJson(ARTEFACT, "docs/state/municipal-socrata-scan.json");
+const scan = readJson(ARTEFACT, "scripts/fixtures/municipal-socrata-scan.json");
 const source = readJson(PORTALS, "data/municipal-socrata/portals.json");
 
 failures.push(...validateScan(scan));

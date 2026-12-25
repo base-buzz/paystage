@@ -347,6 +347,23 @@ export function selectBoardHits(rows) {
   return measured(rows.length, signals, { excludedOwnLabels, excludedCrawlers });
 }
 
+/**
+ * Whether `amount_usdc` is a positive amount, read exactly.
+ *
+ * The live read selects `amount_usdc::text` (see `check-external-signal.mjs`); a float would make an
+ * unreadable value look like a paid call and lose precision on a value the signal only needs to
+ * compare against zero. The integer part is parsed with `BigInt`; a fractional-only value is
+ * positive when its fractional digits contain a nonzero digit. Numbers are accepted only as exact
+ * safe integers for hand-built fixtures, never as a decimal float.
+ */
+function isPositiveAmount(value) {
+  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0;
+  if (typeof value !== "string") return false;
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(value.trim());
+  if (match === null) return false;
+  return BigInt(match[1]) > 0n || /[1-9]/.test(match[2] ?? "");
+}
+
 function isPaidDecision(decision) {
   const value = String(decision ?? "").trim().toLowerCase();
   return value === "settled" || value === "pay" || value === "paid";
@@ -364,9 +381,8 @@ export function selectIntel402Calls(rows) {
       excludedOwnLabels += 1;
       continue;
     }
-    const amount = row?.amount_usdc === null || row?.amount_usdc === undefined ? null : Number(row.amount_usdc);
     const payer = typeof row?.payer === "string" && row.payer.trim() !== "" ? row.payer : null;
-    if (!isPaidDecision(row?.decision) && !(Number.isFinite(amount) && amount > 0 && payer !== null)) continue;
+    if (!isPaidDecision(row?.decision) && !(isPositiveAmount(row?.amount_usdc) && payer !== null)) continue;
     if (provenance !== "unknown-agent") continue;
     const time = rowTime(row, ["ts", "created_at", "at"]);
     if (time.error) return notMeasured(`intel402 events row has no readable time — ${time.error}`);

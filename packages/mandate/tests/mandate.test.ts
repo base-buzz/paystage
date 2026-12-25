@@ -3,6 +3,7 @@ import {
   evaluateMandate,
   evaluateMandateGroup,
   issue,
+  networkLine,
   revoke,
   verify,
   type Mandate,
@@ -424,5 +425,40 @@ describe("@paystage/mandate — the per-day cap holds across mandates, not just 
         now: new Date("2026-12-02T00:00:00.000Z"),
       }),
     ).toMatchObject({ ok: false, rule: "expiry" });
+  });
+});
+
+describe("@paystage/mandate — allowed_networks (#1037)", () => {
+  it("issues a mandate carrying CAIP-2 ids and verifies them inside the signature", async () => {
+    const scope: MandateScope = { ...SCOPE, allowed_networks: ["eip155:8453", "solana:*"] };
+    const { mandate, keys } = await signed({ scope });
+
+    expect(mandate.scope.allowed_networks).toEqual(["eip155:8453", "solana:*"]);
+    const result = await verify(mandate, { keys: [keys.jwk], now: NOW });
+    expect(result).toMatchObject({ ok: true });
+    if (result.ok) expect(result.mandate.scope.allowed_networks).toEqual(["eip155:8453", "solana:*"]);
+  });
+
+  it("labels the plan's networks and prints an empty or absent list as nothing", () => {
+    expect(networkLine(["eip155:8453", "solana:*", "eip155:42161", "eip155:137"])).toBe(
+      "Base · Solana · Arbitrum One · Polygon PoS",
+    );
+    expect(networkLine(["eip155:999999"])).toBe("eip155:999999");
+    expect(networkLine([])).toBeNull();
+    expect(networkLine(undefined)).toBeNull();
+  });
+
+  it("refuses a non-CAIP-2 value and an empty list at issue time", async () => {
+    await expect(signed({ scope: { ...SCOPE, allowed_networks: ["Base"] } })).rejects.toThrow(/allowed_networks/);
+    await expect(signed({ scope: { ...SCOPE, allowed_networks: [] } })).rejects.toThrow(/allowed_networks/);
+  });
+
+  it("reports a signed object with an unreadable network list as malformed", async () => {
+    const { mandate, keys } = await signed();
+    const broken = { ...mandate, scope: { ...mandate.scope, allowed_networks: ["not-a-network"] } };
+    const result = await verify(broken, { keys: [keys.jwk], now: NOW });
+
+    expect(result).toMatchObject({ ok: false, status: "malformed" });
+    if (!result.ok) expect(result.reason).toContain("allowed_networks");
   });
 });

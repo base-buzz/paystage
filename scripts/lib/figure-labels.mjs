@@ -62,6 +62,82 @@ export function collectDynamicFigures(file, text) {
   return found;
 }
 
+/**
+ * Every literal figure id in one file, ignoring comments (#1917).
+ *
+ * `collectPlacements` reads the scanned surfaces, where a comment is harmless because the file is
+ * known to place its figures. The scope audit reads the whole app tree, including `/method`, which
+ * documents the attribute pattern inside a block comment; without stripping comments that
+ * documentation would read as a figure named `<id>`.
+ */
+export function collectFigureIds(file, text) {
+  const placements = [];
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  clean.split("\n").forEach((line, index) => {
+    for (const match of line.matchAll(/(?:data-figure|figureId)="([^"]+)"/g)) {
+      placements.push({ file, id: match[1], line: index + 1 });
+    }
+  });
+  return placements;
+}
+
+/**
+ * #1917: every literal figure id in the app tree is a register id or an explicit scope decision.
+ *
+ * `sources` is the whole scanned tree (`file → text`), `entries` are register entries, `outOfScope`
+ * is `figure-definitions.mjs`'s declaration list, and `scanned` is the set of files the placement
+ * audit reads. A literal id that is neither registered nor declared is a figure nobody can look up;
+ * a declaration that no longer matches what the file renders is a scope claim nobody is checking;
+ * a registered id rendered on an unscanned surface is a placement the register cannot see.
+ */
+export function auditFigureScope({ entries, sources, outOfScope = [], scanned = [] }) {
+  const problems = [];
+  const registerIds = new Set(entries.map((entry) => entry.id));
+  const scannedFiles = new Set(scanned);
+  const declared = new Map(outOfScope.map((item) => [item.file, new Set(item.ids)]));
+
+  const rendered = new Map();
+  for (const [file, text] of Object.entries(sources)) {
+    const ids = new Map();
+    for (const placement of collectFigureIds(file, text)) {
+      const lines = ids.get(placement.id) ?? [];
+      lines.push(placement.line);
+      ids.set(placement.id, lines);
+    }
+    rendered.set(file, ids);
+  }
+
+  for (const [file, ids] of rendered) {
+    const declaration = declared.get(file);
+    for (const [id, lines] of ids) {
+      if (registerIds.has(id)) {
+        if (!scannedFiles.has(file)) {
+          problems.push(`${file}:${lines[0]} renders registered figure "${id}" on a surface the register does not scan`);
+        }
+        continue;
+      }
+      if (!declaration?.has(id)) {
+        problems.push(
+          `${file}:${lines[0]} renders data-figure "${id}", which is not in the register and is not declared out of scope`,
+        );
+      }
+    }
+  }
+
+  for (const [file, ids] of declared) {
+    const actual = rendered.get(file);
+    if (!actual) {
+      problems.push(`${file}: declared out of scope, but the file is missing from the scanned tree`);
+      continue;
+    }
+    for (const id of ids) {
+      if (!actual.has(id)) problems.push(`${file}: declared out of scope with "${id}", but it no longer renders it`);
+    }
+  }
+
+  return problems;
+}
+
 /** The `<th>`/`<td>`/`<tr>` facts a table needs for the R311 locator rule. */
 export function collectTables(file, text) {
   const tables = [];

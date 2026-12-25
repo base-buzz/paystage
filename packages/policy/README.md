@@ -37,6 +37,8 @@ const policy = parsePolicy({
   max_amount: { value: "1.00", asset: "USDC", decimals: 6 },
   allowed_networks: ["eip155:8453"],
   // `network` is optional: an entry without one matches this address on any network the policy allows (#37).
+  // `regulated: true` marks a regulated instrument (for example a tokenized security, #1272): preflight
+  // returns `review` for it unless a credential or explicit geography/KYC claim is supplied.
   allowed_assets: [
     { symbol: "USDC", decimals: 6, address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
   ],
@@ -78,6 +80,6 @@ No shell, no `eval`, no telemetry. Full table: [SECURITY.md](../../SECURITY.md).
 ## Links
 
 - Website: <https://paystage.xyz?channel=npm>
-- X: <https://x.com/paystage_xyz>
+- X: [@paystage_xyz](https://x.com/paystage_xyz) — bio "paystage | agent payments"; last post 2026-11-18: mcp.so listing `https://mcp.so/servers/paystage-6d8a8f`; ownership asserted by Dave, not API-verified; no posts since.
 - Source: <https://github.com/base-buzz/paystage?channel=github>
 - License: MIT

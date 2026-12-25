@@ -12,6 +12,7 @@ import {
   formatAgo,
   formatUsd,
   formatUtc,
+  formatValuePerTransfer,
   priceBand,
   sellersFromDirectory,
   shortAddress,
@@ -29,6 +30,7 @@ import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refun
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import { readHostRouteCount, routesForHostHref } from "@/lib/route-index";
 import {
   classifySharedPayeeAmount,
@@ -128,6 +130,11 @@ export default async function SellerPage({ params }: PageProps) {
   const usd = settlements.reduce((total, settlement) => total + settlement.amountUsd, 0);
   const routes = seller ? DIRECTORY.rows.filter((row) => row.host === seller.host) : [];
   const ranked = read.ok ? read.board.rows.find((row) => row.host === seller?.host) ?? null : null;
+  /**
+   * The market row is the only place a host's 7-day income and transfer count sit together (#1083), so value per transfer is read from it rather than
+   * re-derived from our own index: our settlements are a Base-only sample and would be a different denominator wearing the same label.
+   */
+  const marketRow = read.ok ? read.market.rows.find((row) => row.host === seller?.host) ?? null : null;
   const shown = settlements.slice(0, 100);
   const operatorCluster = operatorClusterForPayee(clean);
   const refundTerm = seller ? refundTermForHost(seller.host) : refundTermForPayee(clean);
@@ -136,6 +143,10 @@ export default async function SellerPage({ params }: PageProps) {
   const payeeSource = seller
     ? payeeSources(seller.host, seller.payees).find((entry) => entry.address === clean)?.sources ?? []
     : [];
+  const certifyHost =
+    seller?.host ??
+    (shared && shared.candidate_hosts.length === 1 ? shared.candidate_hosts[0].host : null) ??
+    (operatorCluster && operatorCluster.hosts.length === 1 ? operatorCluster.hosts[0] : null);
 
   return (
     <main className="board bs-page">
@@ -238,6 +249,8 @@ export default async function SellerPage({ params }: PageProps) {
         </p>
       </header>
 
+      <CertifySellerAction host={certifyHost} />
+
       {seller ? (
         <p className="bs-callout" data-route-index-link={seller.host}>
           <strong>
@@ -252,7 +265,6 @@ export default async function SellerPage({ params }: PageProps) {
           </span>
         </p>
       ) : null}
-
 
       {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
 
@@ -299,6 +311,18 @@ export default async function SellerPage({ params }: PageProps) {
                 <div>
                   <dt>Price band</dt>
                   <dd>{priceBand(seller)}</dd>
+                </div>
+                <div>
+                  <dt>Value per transfer</dt>
+                  <dd>
+                    {!read.ok
+                      ? "not measurable this request — the market table could not be read"
+                      : marketRow
+                        ? marketRow.valuePerTransferUsd === null
+                          ? "unknown — this host has no transfers in the observatory's 7-day window"
+                          : `${formatValuePerTransfer(marketRow.valuePerTransferUsd)} — income ÷ transfers for this host listing in the observatory's 7-day window. $0.001 is a metered utility, $0.02 a normal API, $1.15 a product; it is a price-shaped figure, not a size measure.`
+                        : "not in the ranked market table this request, so no value-per-transfer is shown"}
+                  </dd>
                 </div>
                 <div>
                   <dt>Probe status</dt>
