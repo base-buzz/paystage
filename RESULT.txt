@@ -1,5 +1,5 @@
 ROW: #1564
-SHA: bfb94f7009d0ae53457d816786c60f963943dace
+SHA: 044a5076865c86e5960c4a3f2431bdf47d378b42 (the code HEAD before this report commit)
 CHANGED: 10 file(s) — apps/console/src/components/board-site/X402ListSelfCheck.tsx, apps/console/src/app/board-site/sellers/page.tsx, apps/console/src/app/board-site/board-site.css, apps/console/src/lib/x402-list-self-check.generated.json, scripts/lib/x402-list-self-check.mjs, scripts/probe-x402-list-self-check.mjs, scripts/check-x402-list-self-check.mjs, scripts/x402-list-self-check.test.mjs, apps/console/tests/x402-list-self-check.test.ts, scripts/ci-local.mjs
 TESTS: 32 pass, 0 fail (npm test, node runner; 916 vitest tests passed across the workspaces' suites after npm run build) · live self-check 7 routes 402/402 7×14/14 byte-identical · node --test scripts/x402-list-self-check.test.mjs 14 pass · node --test scripts/x402-list.test.mjs 16 pass · console x402-list-self-check + x402-list + hostile-reader 17 pass · node scripts/check-x402-list.mjs exit 0 · npm run build exit 0
 FAILED: none in row scope; apps/console tsc reports 5 pre-existing Uint8Array/BodyInit errors (hosted route, mint-dataset tests), 0 in changed files; scripts/check-hardcoded-paths.mjs exits 1 on two pre-existing files (check-closure-pir.mjs, write-pir.mjs)
