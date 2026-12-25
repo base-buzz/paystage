@@ -25,6 +25,7 @@ import {
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { LivenessHostRows } from "@/components/board-site/LivenessHostRows";
 import { attachPayeeQuiet, readPayeeActivity, PAYEE_QUIET_NOTE } from "@/lib/payee-quiet";
+import { PriceSourceSection } from "@/components/board-site/PriceSourceSection";
 
 export const dynamic = "force-dynamic";
 // #1903: the payee-quiet flag reads the dated market_supply payee sets at request time; the liveness rows stay the dated host probe snapshot.
@@ -92,6 +93,8 @@ export default async function LivenessPage() {
       <p className="bs-prose" data-liveness-live-resources>
         {liveResourceSentence(record)}
       </p>
+
+      <PriceSourceSection />
 
       {record.manifestSample ? (
         <section className="bs-section" id="manifest-sample" aria-labelledby="manifest-sample-heading" data-manifest-sample>
