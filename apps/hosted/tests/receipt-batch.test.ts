@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildReceipt, publicKeyJwk, verifyReceipt, type ReceiptPayment } from "../src/receipt.js";
 import { buildCapturedStatement } from "../../../packages/mandate/src/statement.js";
 import { verifyBatchSettlement, verifyChain } from "../../../packages/receipt-verify/src/lifecycle.js";
+import type { ReceiptLike } from "@paystage/receipt-verify";
 import { buildCapturedStatement as buildHostedCapturedStatement } from "../src/settlement.js";
 
 /**
@@ -170,8 +171,8 @@ describe("exact receipt keeps today's behaviour", () => {
 });
 
 describe("hosted captured statement carries the batch block (#1052)", () => {
-  async function batchReceipt(key: string) {
-    return buildReceipt({
+  async function batchReceipt(key: string): Promise<ReceiptLike> {
+    return (await buildReceipt({
       decision,
       request,
       policy,
@@ -184,7 +185,7 @@ describe("hosted captured statement carries the batch block (#1052)", () => {
       },
       signingKeyPkcs8B64: key,
       keyId: "k-1052",
-    });
+    })) as unknown as ReceiptLike;
   }
 
   it("signs a captured lifecycle event with channel and voucher apart from the exact tx", async () => {

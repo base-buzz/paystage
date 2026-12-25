@@ -31,7 +31,9 @@ import {
   type ReceiptLike,
 } from "./verify.js";
 
-const webcrypto = globalThis.crypto;
+// Same access as verify.ts: typed locally so a consumer without the DOM lib (apps/hosted's
+// typecheck compiles this source for its tests) still resolves the WebCrypto object.
+const webcrypto = (globalThis as unknown as { crypto: Crypto }).crypto;
 
 /** The statement type, so a signature over some other receipt-shaped object cannot pass as a transition. */
 export const LIFECYCLE_KIND = "paystage.receipt-lifecycle.v1";
@@ -301,7 +303,8 @@ function selectKey(keyId: string, options: LifecycleKeyOptions): JwkLike | undef
     return options.jwk;
   }
   const keys = options.keys ?? [];
-  return keys.find((key) => key.kid === keyId) ?? (keys.length === 1 && keys[0].kid === undefined ? keys[0] : undefined);
+  const only = keys.length === 1 ? keys[0] : undefined;
+  return keys.find((key) => key.kid === keyId) ?? (only !== undefined && only.kid === undefined ? only : undefined);
 }
 
 export type LifecycleEventStatus = "unsigned" | "tampered" | "malformed";
