@@ -55,9 +55,8 @@ const queueMissing: QueueData = queueWith({
     byState: [],
     closures: [],
     hoursCovered: null,
-    p50Merge: null,
-    p50Sample: null,
   },
+  items: { state: "not_configured", generatedAt: null, rows: [], p50Close: null },
   backlog: { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null },
   // #1744: the queue tab's third source — the loop_lanes view — is missing too, so the tab is all-absence.
   lanes: { state: "view_missing", rows: [], summary: null },

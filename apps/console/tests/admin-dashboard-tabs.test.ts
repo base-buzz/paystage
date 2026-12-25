@@ -55,8 +55,15 @@ function queueData(overrides: Partial<QueueData> = {}): QueueData {
         { key: "2026-12-10", count: 5 },
       ],
       hoursCovered: 48,
-      p50Merge: { minutes: 41, hour: "2026-12-13T16:00:00.000Z" },
-      p50Sample: 48,
+    },
+    items: {
+      state: "ok",
+      generatedAt: "2026-12-13T17:55:00.000Z",
+      rows: [
+        { id: 1001, title: "a row that moves money", state: "blocked", gate: "money", created_at: "2026-12-11T18:00:00.000Z", closed_at: null },
+        { id: 1240, title: "a closed row", state: "closed", gate: null, created_at: "2026-12-12T12:00:00.000Z", closed_at: "2026-12-12T14:00:00.000Z" },
+      ],
+      p50Close: { minutes: 120, n: 1 },
     },
     backlog: {
       state: "ok",
@@ -232,9 +239,8 @@ describe("an empty or unread source renders words, not zeros", () => {
         byState: [],
         closures: [],
         hoursCovered: null,
-        p50Merge: null,
-        p50Sample: null,
       },
+      items: { state: "not_configured", generatedAt: null, rows: [], p50Close: null },
       backlog: { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null },
     });
     const markup = renderToStaticMarkup(createElement(QueueView, { data }));
@@ -242,6 +248,20 @@ describe("an empty or unread source renders words, not zeros", () => {
     expect(markup).toContain("needs a service key");
     expect(markup).toContain("data-absence");
     expect(markup).not.toContain('data-value="0"');
+  });
+
+  it("queue: ages come from /items and time-to-close is a true p50, with no proxy label", () => {
+    const markup = renderToStaticMarkup(createElement(QueueView, { data: queueData() }));
+    expect(markup).toContain("Time to close p50");
+    expect(markup).toContain("percentile_cont(0.5)");
+    expect(markup).not.toMatch(/\bproxy\b/i);
+    expect(markup).not.toContain("Time to merge p50");
+    expect(markup).toContain("Age");
+    // 1001 was created 2026-12-11T18:00Z and the page read at 2026-12-13T18:00Z → 2d 0h.
+    expect(markup).toContain("2d 0h");
+    // The fixture's p50Close is 120 minutes over 1 closed row.
+    expect(markup).toContain('data-value="120"');
+    expect(markup).toContain('data-panel="queue-time-to-close"');
   });
 
   it("research: an empty seed table is one empty state, not five empty charts", () => {

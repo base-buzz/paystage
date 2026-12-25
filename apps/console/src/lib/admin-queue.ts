@@ -1,7 +1,10 @@
 import "server-only";
 
 import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
-import { dayBuckets, loopFailureSentence, readLoopTelemetry, type LoopTelemetryRead } from "@/lib/admin-loop";
+import {
+  dayBuckets, loopFailureSentence, readLoopItems, readLoopTelemetry,
+  type LoopItemsRead, type LoopTelemetryRead,
+} from "@/lib/admin-loop";
 import { readLanes, summariseLanes, type LanesView } from "@/lib/admin-lanes";
 import type { Bucket } from "@/lib/admin-format";
 import { asCount } from "@/lib/numeric";
@@ -10,19 +13,18 @@ import { countRows, selectRowsStrict } from "@/lib/supabase";
 /**
  * The Queue tab: what is open, what is blocked, what closed, and what is claimable next.
  *
- * Two live sources, because the loop's own schema is not on the REST surface:
+ * Two live sources, each read through the Worker:
  *
- *  1. **the loop API's `/telemetry`** — `queue: [{state, n}]` and the hourly rollup, which carries
- *     `closed_total` and `median_minutes_to_merge`. This is the only place a queue *state* count is
- *     exposed, and it is an aggregate: it does not carry item ids, gates or ages.
+ *  1. **the loop API** — `/telemetry` carries `queue: [{state, n}]` and the hourly rollup
+ *     (`closed_total`, `median_minutes_to_merge`); `/items` carries row-level `id, title, state,
+ *     gate, created_at, closed_at` for every non-closed row plus closed rows with a `closed_at`.
+ *     `created_at` is the row's first loop event (falling back to `updated_at` for imported rows
+ *     that predate the event log), because `loop.items` has no created_at column. The Queue tab
+ *     reads `/items` for row age and computes a true percentile_cont(0.5) over closed rows in the
+ *     window.
  *  2. **`backlog_rows`** — the queue's index and lock (status, gate, claimed_by, lease_expires_at),
  *     read through the same PostgREST helper the rest of the console uses. It carries ids and gates,
  *     which is what the "oldest claimable" panel needs.
- *
- * **The gaps are part of the model, not a footnote.** `loop.items` is unexposed, so:
- *   - "blocked by gate with the oldest age" can carry the gate counts and the oldest **row id**;
- *   - "time-to-close p50" is the loop's **time to merge** (`median_minutes_to_merge`), not item close
- *     time, and the panel says so.
  *
  * **Oldest means earliest `filed_at` (#1167).** `backlog_rows.filed_at` is the row's filing time,
  * backfilled from the earliest import that carried it (not the row's `created_at`, which is import
@@ -82,15 +84,30 @@ export interface QueueTelemetrySummary {
   closures: Bucket[];
   /** How many hourly rows in the window the loop API actually reported. */
   hoursCovered: number | null;
-  /** The newest hourly row's median minutes to merge, and the hour it belongs to. */
-  p50Merge: { minutes: number; hour: string } | null;
-  p50Sample: number | null;
+}
+
+export interface QueueItem {
+  id: number;
+  title: string;
+  state: string;
+  gate: string | null;
+  created_at: string | null;
+  closed_at: string | null;
+}
+
+export interface QueueItemsSummary {
+  state: "ok" | "not_configured" | "forbidden" | "unreachable";
+  generatedAt: string | null;
+  rows: QueueItem[];
+  /** percentile_cont(0.5) of (closed_at − created_at) in minutes over rows closed in the window. */
+  p50Close: { minutes: number; n: number } | null;
 }
 
 export interface QueueData {
   window: OverviewWindow;
   readAt: string;
   telemetry: QueueTelemetrySummary;
+  items: QueueItemsSummary;
   backlog: QueueBacklogRead;
   /**
    * #1744: the Lanes table — every taken row with its lane, repo, age and lease state, from the
@@ -137,8 +154,6 @@ export function summariseQueueTelemetry(
       byState: [],
       closures: [],
       hoursCovered: null,
-      p50Merge: null,
-      p50Sample: null,
     };
   }
 
@@ -158,21 +173,70 @@ export function summariseQueueTelemetry(
     covered += 1;
   }
 
-  // The newest hourly median, not an average of medians: averaging a percentile invents a statistic.
-  const withMedian = hours.filter((entry) => entry.row.median_minutes_to_merge !== null);
-  const newestMedian = withMedian.length > 0 ? withMedian[withMedian.length - 1] : null;
-
   return {
     state: "ok",
     generatedAt: read.generatedAt,
     byState: read.queue.map((row) => ({ key: row.state, count: row.n })),
     closures: [...counts.entries()].map(([key, count]) => ({ key, count })),
     hoursCovered: covered,
-    p50Merge:
-      newestMedian && newestMedian.row.median_minutes_to_merge !== null
-        ? { minutes: newestMedian.row.median_minutes_to_merge, hour: new Date(newestMedian.at).toISOString() }
-        : null,
-    p50Sample: withMedian.length,
+  };
+}
+
+/**
+ * Postgres `percentile_cont(p)` with linear interpolation over the sorted finite values. Exported so
+ * the fixture/unit tests pin the p50 arithmetic rather than trusting a median-of-medians proxy.
+ */
+export function percentileCont(p: number, values: number[]): number | null {
+  const sorted = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+  if (sorted.length === 1) return sorted[0];
+  const rank = p * (sorted.length - 1);
+  const lower = Math.floor(rank);
+  const upper = Math.ceil(rank);
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (rank - lower);
+}
+
+/** A short row age (`3h 12m`, `5d 4h`) from createdAt to the page's read time, or null when unreadable. */
+export function ageLabel(createdAt: string | null | undefined, now: string | number): string | null {
+  if (!createdAt) return null;
+  const created = Date.parse(createdAt);
+  const at = typeof now === "number" ? now : Date.parse(now);
+  if (!Number.isFinite(created) || !Number.isFinite(at)) return null;
+  const minutes = Math.max(0, Math.floor((at - created) / 60_000));
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h ${minutes % 60}m`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ${hours % 24}h`;
+}
+
+/** The `/items` half: the rows (for age lookups) and the true p50 over rows closed in the window. */
+export function summariseQueueItems(
+  read: LoopItemsRead,
+  window: OverviewWindow,
+  now: number,
+): QueueItemsSummary {
+  if (!read.ok) {
+    return { state: read.reason, generatedAt: null, rows: [], p50Close: null };
+  }
+
+  const bounds = windowBounds(window, now);
+  const durations: number[] = [];
+  for (const row of read.items) {
+    if (row.state !== "closed" || !row.closed_at || !row.created_at) continue;
+    const closedAt = Date.parse(row.closed_at);
+    const createdAt = Date.parse(row.created_at);
+    if (!Number.isFinite(closedAt) || !Number.isFinite(createdAt)) continue;
+    if (closedAt < bounds.start || closedAt >= bounds.end || closedAt < createdAt) continue;
+    durations.push((closedAt - createdAt) / 60_000);
+  }
+
+  const p50 = percentileCont(0.5, durations);
+  return {
+    state: "ok",
+    generatedAt: read.generatedAt,
+    rows: read.items,
+    p50Close: p50 === null ? null : { minutes: p50, n: durations.length },
   };
 }
 
@@ -260,11 +324,17 @@ async function readOpenBacklogRows(): Promise<{ ok: true; rows: QueueRow[] } | {
 }
 
 export async function readQueue(window: OverviewWindow, now: number = Date.now()): Promise<QueueData> {
-  const [telemetry, backlog, lanes] = await Promise.all([readLoopTelemetry(), readOpenBacklogRows(), readLanes()]);
+  const [telemetry, items, backlog, lanes] = await Promise.all([
+    readLoopTelemetry(),
+    readLoopItems(),
+    readOpenBacklogRows(),
+    readLanes(),
+  ]);
   return {
     window,
     readAt: new Date(now).toISOString(),
     telemetry: summariseQueueTelemetry(telemetry, window, now),
+    items: summariseQueueItems(items, window, now),
     backlog: summariseBacklog(backlog, now),
     lanes: summariseLanes(lanes, now),
   };
