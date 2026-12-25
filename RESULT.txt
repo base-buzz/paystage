@@ -1,5 +1,5 @@
 ROW: #1125
-SHA: (to be committed)
+SHA: c0856d84ea9f8f7ba42af61273a362257b127cb5
 CHANGED: 21 file(s) — bin/payer-seen.mjs, bin/lib/payer-seen-state.mjs, bin/check-payer-seen.mjs, bin/payer-seen.test.mjs, scripts/gen-payer-first-observed.mjs, apps/console/src/lib/board-model.ts, apps/console/src/lib/payer-first-observed.generated.json, apps/console/src/components/board-site/BoardSections.tsx, apps/console/src/app/board/page.tsx, apps/console/tests/payer-first-observed.test.ts, apps/console/tests/board.test.ts, docs/state/payers-seen.json, bin/fixtures/payer-seen/*
 TESTS: 44 pass, 0 fail (node --test bin/payer-seen.test.mjs + npx vitest run tests/payer-first-observed.test.ts tests/board.test.ts)
 FAILED: none
