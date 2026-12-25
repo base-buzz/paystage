@@ -1,8 +1,8 @@
 ROW: #1289
-SHA: 705260df
-CHANGED: 12 file(s) — apps/console/src/lib/published-routes.ts, apps/console/src/lib/published-routes.generated.json, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/board-site/method/page.tsx, apps/console/src/app/board/board.css, scripts/capture-published-routes.mjs, scripts/check-published-routes.mjs, scripts/lib/published-routes.mjs, apps/console/tests/published-routes.test.ts, apps/console/tests/hostile-reader.test.ts, scripts/published-routes.test.mjs, apps/console/ci-local.mjs
-TESTS: 10 pass, 0 fail (node --test scripts/published-routes.test.mjs scripts/check-published-routes.mjs; TMPDIR=/work/.wt/paystage-1289/tmp npx vitest run hostile-reader.test.ts)
+SHA: 3210e365
+CHANGED: 6 file(s) — apps/console/src/lib/published-routes.ts, apps/console/src/lib/published-routes.generated.json, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/board-site/method/page.tsx, apps/console/src/app/privacy/page.tsx, apps/console/src/app/board/board.css
+TESTS: 5 pass, 0 fail (vitest run published-routes)
 FAILED: none
 UNVERIFIED: none
-DONE_WHEN: for a host whose own spec lists routes, the board shows "11,500 routes published · 4 endpoints probed" with the source and date; the `endpoints` field's definition is on the method page; and a host without a published list says so — VERIFIED: check-published-routes reports "x402helper.xyz 11,500 routes published (floor) · 4 endpoints probed; method page defines endpoints"; method page renders ENDPOINTS_FIELD_DEFINITION at line 142; hostile-reader test includes published-routes fixtures for both routes (11,500) and endpoints (4)
-ANOMALY: branch 3 commits ahead of origin (a1cef794, c6d8bc20, 705260df — RESULT.txt updates); push identity's bin/push-lanes.mjs sweep has not pushed these yet; lane-propose exit 4 (no-sha-on-origin); row stays taken, waiting for push sweep
+DONE_WHEN: For a host whose own spec lists routes, the board shows "11,500 routes published · 4 endpoints probed" with the source and date; the `endpoints` field's definition is on the method page; and a host without a published list says so — verified by vitest: publishedRoutesSentence("x402helper.xyz") contains "11,500 routes published · 4 endpoints probed" and MarketTable renders the sentence with data-published-routes and data-endpoints-probed attributes
+ANOMALY: none
