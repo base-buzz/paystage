@@ -250,9 +250,9 @@ export function PayerOverlapTop8() {
 
       <p className="board-note" data-payer-overlap-source>
         Source: R241 (docs/state/r241-payer-overlap-2026-12-16.json, 2026-12-16) for the eight payees,
-        the 518/9,378 and 449/478 figures, and the payee 7-day totals; R637
-        (docs/state/r637-program-2026-12-19.json, 2026-12-19) for the measured program.
-        Window: 2026-12-09T03:28:23Z → 2026-12-16T03:28:23Z (Base blocks 67,982,638–71,006,638).
+        the 518/9,378 and 449/478 figures, the payee 7-day totals, and the R637 measured program
+        (r637Program embedded in the same R241 JSON). Window: 2026-12-09T03:28:23Z →
+        2026-12-16T03:28:23Z (Base blocks 67,982,638–71,006,638).
         Payer = <code>from</code> on a Base USDC <code>Transfer</code> to the payee; a wallet can be a person, an agent or a script.
       </p>
     </section>
