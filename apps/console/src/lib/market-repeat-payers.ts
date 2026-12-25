@@ -50,20 +50,30 @@ export const SUPPLY_CAPTURE = {
   itemKeys: ["resource", "network", "asset", "amount", "price_note", "payee", "screened"],
 } as const;
 
-/** The committed artefact that does carry payer identity, and the window it covers. */
+/**
+ * The committed artefact that does carry payer identity, and the window it covers.
+ *
+ * Read from the artefact's own bytes, never typed: the sample is re-captured by the scanner
+ * (`scripts/gen-market-payer-concentration.mjs`), and a hard-coded window would keep printing the old
+ * date over new rows. A missing field stays an empty string, so `classifySeller` refuses to render a
+ * measured row without a capture date instead of inventing one.
+ */
 export const REPEAT_SOURCE = {
   artefact: "apps/console/src/lib/market-payer-concentration.generated.json",
-  captureDate: "2026-12-05",
-  captureSha256: "041c1ec16198a169",
-  windowLabel: "6 hours",
-  windowFromIso: "2026-12-05T04:03:30.363Z",
-  windowToIso: "2026-12-05T10:03:30.363Z",
+  // The date the transfers were measured is the window's end, not the ranking snapshot the app list
+  // came from (`capture.at`) — the latter is weeks older and would date today's rows to it.
+  captureDate: (PAYER_JSON.window?.toIso ?? PAYER_JSON.capture?.at ?? "").slice(0, 10),
+  captureSha256: PAYER_JSON.capture?.sha256 ?? "",
+  windowLabel: PAYER_JSON.window?.label ?? "",
+  windowFromIso: PAYER_JSON.window?.fromIso ?? "",
+  windowToIso: PAYER_JSON.window?.toIso ?? "",
 } as const;
 
 /** What counts as repeat. The page prints this verbatim so a future measurement is unambiguous. */
 export const REPEAT_DEFINITION =
   "A seller's paying wallet is repeat when the same wallet address made two or more transfers to that " +
-  "seller's committed payout address inside the six-hour capture window (2026-12-05 04:03–10:03 UTC, " +
+  `seller's committed payout address inside the ${REPEAT_SOURCE.windowLabel} capture window ` +
+  `(${REPEAT_SOURCE.windowFromIso.slice(0, 16).replace("T", " ")}Z to ${REPEAT_SOURCE.windowToIso.slice(0, 16).replace("T", " ")}Z, ` +
   "summed across the measured EVM chains). It is one-off when the wallet made exactly one transfer. " +
   "Wallets are counted, not buyers: a Transfer log shows who sent, never who was behind it.";
 
@@ -116,7 +126,13 @@ export type RepeatSellerRow = {
   highRepeatWallets: number | null;
   /** `repeatWallets / distinctPayers`; 0 is a real, sourced 0%, null is not measurable. */
   repeatWalletShare: number | null;
+  /** The largest payer's share of the sample's transfers; null when no transfer was measured. */
+  topPayerShare: number | null;
+  /** The ten largest payers' share; never above 100%, and never below `topPayerShare`. */
+  topTenShare: number | null;
   transfers: number | null;
+  /** `transfers / distinctPayers`; the tell that one wallet can be thousands of transfers. */
+  transfersPerPayer: number | null;
   source: RepeatSource | null;
   missingFields: string[];
   reason: string | null;
@@ -136,9 +152,34 @@ export function repeatSource(): RepeatSource {
   };
 }
 
+/** The largest payer's share, or null when nothing was transferred. */
+export function topShare(counts: readonly number[]): number | null {
+  const transfers = counts.reduce((sum, count) => sum + count, 0);
+  if (transfers <= 0 || counts.length === 0) return null;
+  return Math.max(...counts) / transfers;
+}
+
+/** The ten largest payers' share, or null when nothing was transferred. A floor of the same total. */
+export function topTenShareOf(counts: readonly number[]): number | null {
+  const transfers = counts.reduce((sum, count) => sum + count, 0);
+  if (transfers <= 0 || counts.length === 0) return null;
+  const topTen = [...counts].sort((a, b) => b - a).slice(0, 10).reduce((sum, count) => sum + count, 0);
+  return topTen / transfers;
+}
+
+/** Transfers per paying wallet, or null when no wallet paid. A high value is one wallet paying often. */
+export function transfersPerPayer(transfers: number | null, payers: number | null): number | null {
+  if (transfers === null || payers === null || payers <= 0) return null;
+  return transfers / payers;
+}
+
 /**
  * Classify one seller from its payer map. Null payers or a missing source is a **not measurable**
  * row with a named missing field — never a zero, and never a figure without provenance.
+ *
+ * An **empty payer map is not the same thing**: the scan ran and found no paying wallet, so the row
+ * is measured with zero payers and zero transfers, its shares are null (there is no denominator),
+ * and the page says so instead of calling the seller unmeasurable.
  */
 export function classifySeller(input: {
   seller: string;
@@ -158,7 +199,10 @@ export function classifySeller(input: {
     oneOffWallets: null,
     highRepeatWallets: null,
     repeatWalletShare: null,
+    topPayerShare: null,
+    topTenShare: null,
     transfers: null,
+    transfersPerPayer: null,
     reason,
   } as const;
 
@@ -175,15 +219,6 @@ export function classifySeller(input: {
   const counts = Object.values(payers)
     .map((row) => row.transfers6h)
     .filter((value) => Number.isFinite(value));
-  if (counts.length === 0) {
-    return {
-      ...base,
-      status: "not measurable",
-      source: null,
-      missingFields: [MISSING_PAYER_FIELD],
-      reason: reason ?? "the payer map is empty, so no wallet can be classified",
-    };
-  }
   const distinctPayers = counts.length;
   const repeatWallets = counts.filter((count) => count >= 2).length;
   const oneOffWallets = counts.filter((count) => count === 1).length;
@@ -196,8 +231,12 @@ export function classifySeller(input: {
     repeatWallets,
     oneOffWallets,
     highRepeatWallets,
-    repeatWalletShare: repeatWallets / distinctPayers,
+    // A measured seller with no paying wallet has no denominator: null, never 0/0 = NaN and never 0%.
+    repeatWalletShare: distinctPayers === 0 ? null : repeatWallets / distinctPayers,
+    topPayerShare: topShare(counts),
+    topTenShare: topTenShareOf(counts),
     transfers,
+    transfersPerPayer: transfersPerPayer(transfers, distinctPayers),
     source,
     missingFields: [],
   };
@@ -228,6 +267,43 @@ export function repeatRowsFromSample(apps: readonly PayerApp[], source: RepeatSo
       source: measured ? source : null,
     });
   });
+}
+
+/**
+ * The compact payer mix for one host, from the committed sample, or null when the host was not
+ * measured. Matching is by host or alias, since a payee row can carry several hostnames.
+ */
+export type PayerMix = {
+  status: "measured" | "not measured";
+  distinctPayers: number | null;
+  oneOffShare: number | null;
+  transfersPerPayer: number | null;
+  topPayerShare: number | null;
+  topTenShare: number | null;
+  reason: string | null;
+};
+
+export function payerMixForHost(
+  host: string,
+  apps: readonly PayerApp[] = PAYER_JSON.apps as unknown as PayerApp[],
+): PayerMix | null {
+  const key = host.trim().toLowerCase();
+  const app =
+    apps.find((value) => value.host.toLowerCase() === key) ??
+    apps.find((value) => (value.aliasHosts ?? []).some((alias) => alias.toLowerCase() === key)) ??
+    null;
+  if (!app) return null;
+  const measured = app.status === "measured";
+  return {
+    status: measured ? "measured" : "not measured",
+    distinctPayers: measured ? app.distinctPayers : null,
+    oneOffShare:
+      measured && app.distinctPayers ? (app.payers6h ? Object.values(app.payers6h).filter((row) => row.transfers6h === 1).length / app.distinctPayers : null) : null,
+    transfersPerPayer: measured ? transfersPerPayer(app.transfers6h ?? null, app.distinctPayers ?? null) : null,
+    topPayerShare: measured ? app.topPayerShare : null,
+    topTenShare: measured ? app.topTenShare : null,
+    reason: app.reason ?? null,
+  };
 }
 
 /** The measured sellers in this artefact that are also payees in the published payee market. */
@@ -269,7 +345,6 @@ export function assertRepeatTraceable(rows: readonly RepeatSellerRow[]): void {
         row.repeatWallets,
         row.oneOffWallets,
         row.highRepeatWallets,
-        row.repeatWalletShare,
         row.transfers,
       ];
       if (figures.some((value) => value === null || !Number.isFinite(value))) {
@@ -284,12 +359,29 @@ export function assertRepeatTraceable(rows: readonly RepeatSellerRow[]): void {
       if ((row.highRepeatWallets as number) < 0 || (row.highRepeatWallets as number) > (row.repeatWallets as number)) {
         throw new Error(`repeat-payers: ${row.seller} high-repeat is not a subset of its repeat wallets`);
       }
+      if ((row.distinctPayers as number) > 0) {
+        for (const [name, value] of [
+          ["repeat wallet share", row.repeatWalletShare],
+          ["top payer share", row.topPayerShare],
+          ["top-ten share", row.topTenShare],
+          ["transfers per payer", row.transfersPerPayer],
+        ] as const) {
+          if (value === null || !Number.isFinite(value)) {
+            throw new Error(`repeat-payers: measured seller ${row.seller} has no ${name}`);
+          }
+        }
+      } else if (row.repeatWalletShare !== null || row.topPayerShare !== null || row.topTenShare !== null || row.transfersPerPayer !== null) {
+        throw new Error(`repeat-payers: ${row.seller} measured no paying wallet but carries a share`);
+      }
     } else {
       if (
-        row.repeatWalletShare !== null ||
-        row.repeatWallets !== null ||
-        row.oneOffWallets !== null ||
-        row.highRepeatWallets !== null
+        row.repeatWalletShare != null ||
+        row.topPayerShare != null ||
+        row.topTenShare != null ||
+        row.transfersPerPayer != null ||
+        row.repeatWallets != null ||
+        row.oneOffWallets != null ||
+        row.highRepeatWallets != null
       ) {
         throw new Error(`repeat-payers: not-measurable seller ${row.seller} carries a repeat figure`);
       }
@@ -304,6 +396,43 @@ export function assertRepeatTraceable(rows: readonly RepeatSellerRow[]): void {
 export function formatRepeatShare(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return NOT_MEASURABLE_FROM_COMMITTED_CAPTURES;
   return `${(value * 100).toFixed(1)}%`;
+}
+
+/** Transfers per payer, one decimal. Null is the missing-data sentence, never 0.0. */
+export function formatPerPayer(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return NOT_MEASURABLE_FROM_COMMITTED_CAPTURES;
+  return value.toFixed(1);
+}
+
+/**
+ * The one sentence that stops a reader taking a small wallet count for many customers.
+ *
+ * A seller with one paying wallet is not a seller with one customer, and a seller at hundreds of
+ * transfers per wallet is not a seller with hundreds of customers either: a wallet is an address, and
+ * one operator can run thousands of them or one of them thousands of times. The reading names the
+ * measured shape (one-off / repeat, transfers per payer, top share) and never calls a wallet a buyer.
+ */
+export function payerMixReading(row: Pick<RepeatSellerRow, "distinctPayers" | "oneOffWallets" | "transfersPerPayer" | "topPayerShare">): string {
+  if (row.distinctPayers === null) return NOT_MEASURABLE_FROM_COMMITTED_CAPTURES;
+  if (row.distinctPayers === 0) return "the scan ran and found no paying wallet in the window — not a claim of zero customers";
+  const payers = row.distinctPayers;
+  const oneOff = row.oneOffWallets ?? 0;
+  const perPayer = row.transfersPerPayer ?? 0;
+  const top = row.topPayerShare;
+  const parts: string[] = [];
+  parts.push(
+    oneOff === payers
+      ? `every one of the ${payers.toLocaleString("en-US")} wallet${payers === 1 ? "" : "s"} paid once`
+      : `${(100 - (oneOff / payers) * 100).toFixed(1)}% of the ${payers.toLocaleString("en-US")} wallets paid more than once`,
+  );
+  if (perPayer >= HIGH_REPEAT_MIN_TRANSFERS) {
+    parts.push(`${perPayer.toFixed(1)} transfers per wallet, so the count is one wallet paying often, not ${payers.toLocaleString("en-US")} customers`);
+  } else {
+    parts.push(`${perPayer.toFixed(1)} transfers per wallet`);
+  }
+  if (top !== null) parts.push(`the largest wallet sent ${(top * 100).toFixed(1)}% of transfers`);
+  else parts.push("no transfer share to read");
+  return `${parts.join("; ")}.`;
 }
 
 /** The aggregate sentence for the measured rows, or the gap sentence when there are none. */
@@ -362,7 +491,7 @@ function sumFigure(rows: readonly RepeatSellerRow[], pick: (row: RepeatSellerRow
  * totals refuse a mixed source; the group guard below is the single place the arithmetic is checked.
  */
 export function walletCohortTotals(rows: readonly RepeatSellerRow[]): WalletCohortTotals | null {
-  const measured = rows.filter((row) => row.status === "measured" && row.distinctPayers !== null);
+  const measured = rows.filter((row) => row.status === "measured" && (row.distinctPayers ?? 0) > 0);
   if (measured.length === 0) return null;
   const source = measured[0].source;
   if (!source || !source.artefact || !source.captureDate) {
