@@ -1,5 +1,5 @@
 ROW: #1051
-SHA: 58f6f19b08ac0e1e5b85901d62e164dae50eede1
+SHA: 5c5947c03071e4ff3e12f7f1e2e1ddbc9b3b6ad4
 CHANGED: 4 file(s) — packages/receipt-verify/src/lifecycle.ts, packages/receipt-verify/src/index.ts, packages/receipt-verify/README.md, packages/receipt-verify/tests/chain-check.test.ts
 TESTS: 55 pass, 0 fail (TMPDIR=/work/.wt/paystage-1051/.tmp npm test -w @paystage/receipt-verify); typecheck exit 0
 FAILED: none
