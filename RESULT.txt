@@ -1,5 +1,5 @@
 ROW: #1568
-SHA: 763fa2f5f642f841be3cb16e21e33023cd167d4b
+SHA: 0b8f970b9 (lane HEAD after merging origin/main; this RESULT edit is a later docs commit)
 CHANGED: 11 file(s) — apps/console/src/lib/census-funnel.generated.json, apps/console/src/lib/census-funnel.ts, apps/console/src/components/board-site/CensusFunnel.tsx, apps/console/src/app/board-site/sellers/page.tsx, apps/console/src/app/board-site/board-site.css, apps/console/tests/census-funnel.test.ts, apps/console/tests/hostile-reader.test.ts, scripts/check-census-funnel.mjs, scripts/check-census-funnel.test.mjs, scripts/lib/census-funnel.mjs, scripts/ci-local.mjs
 TESTS: 2903 pass, 0 fail (apps/console vitest: 282 files, 2902 pass + 1 skipped; root npm test exit 0; npm run typecheck exit 0; node --test scripts/check-census-funnel.test.mjs 12 pass; node scripts/check-census-funnel.mjs exit 0)
 FAILED: none
