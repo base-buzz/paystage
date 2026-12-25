@@ -24,6 +24,17 @@
  */
 
 /**
+ * #1739: the sweep and `GET /wallets/:address` label payees through one shared classifier
+ * (`scripts/lib/payee-chains.mjs`), so the chain vocabulary cannot drift between them.
+ */
+export {
+  PAYEE_CHAINS,
+  chainOfPayee,
+  decodeBase58,
+  isUnsupportedPayeeChain,
+} from "./payee-chains.mjs";
+
+/**
  * A "no payee" a seller can still publish, on either chain:
  *   - the EVM zero address, `0x000…0000`;
  *   - the Solana all-ones address, `111…111` (32 ones) — the system program, and what a

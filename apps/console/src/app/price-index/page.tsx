@@ -42,6 +42,7 @@ import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreemen
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
+  OPEN_DATA_ROUTE_UNMEASURED,
   PILOT,
   PROVENANCE_ROWS,
   TWO_MEASUREMENTS,
@@ -890,11 +891,12 @@ export default function PriceIndexPage() {
             <tbody className="text-ink/75">
               {PROVENANCE_ROWS.map((row) => (
                 <tr key={row.id} className="border-t border-ink/10" data-population={row.basis}>
-                  <td className="py-2 pr-4">{row.figure}</td>
-                  <td className="py-2 pr-4">
-                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} · read {row.dateRead}
+                  <td className="py-2 pr-4 align-top">{row.figure}</td>
+                  <td className="py-2 pr-4 align-top">
+                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} ·{" "}
+                    <span className="whitespace-nowrap">read {row.dateRead}</span>
                   </td>
-                  <td className="py-2">{row.state}</td>
+                  <td className="py-2 align-top">{row.state}</td>
                 </tr>
               ))}
             </tbody>
@@ -903,6 +905,9 @@ export default function PriceIndexPage() {
         <p className="mt-3 text-sm leading-relaxed text-ink/70">
           <strong>{UNVERIFIED_ELSEWHERE}.</strong> {UNVERIFIED_ELSEWHERE_BASIS} The Oklahoma figures carry the same
           discipline: <strong>{OKLAHOMA_UNVERIFIED_ELSEWHERE}.</strong>
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-open-data-route>
+          <strong>Why there is no second state here.</strong> {OPEN_DATA_ROUTE_UNMEASURED}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">{TWO_MEASUREMENTS}</p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">

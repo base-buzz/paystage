@@ -32,7 +32,7 @@
     },
     {
       "file": "apps/console/src/lib/market-payer-concentration.generated.json",
-      "sha256": "a102969ef873a0815ec58921eb53986ff0a07bec902c6060cc234217c78141e3"
+      "sha256": "a486de27f0658a9b35537a9d26dd34db1f5fdba588262f5d7601738f98af4254"
     },
     {
       "file": "apps/console/src/lib/payee-view.generated.json",
