@@ -50,7 +50,6 @@ import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { HOST_CENSUS } from "@/lib/host-census";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
-import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PUBLISHED_ROUTES, censusEndpointCountFor } from "@/lib/published-routes";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { ROUTE_LEADERBOARD } from "@/lib/route-leaderboard";
