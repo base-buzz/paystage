@@ -6,4 +6,4 @@ FAILED: none
 UNVERIFIED: live 402board.com/board.json after deploy; verified locally through route handler and tests only
 DONE_WHEN: GET /board.json returns schema x402-board/v1 with capturedAt, metric and rows of host/payee/value/unit/source/capturedAt; $schema points to published /board.schema.json; 402board llms.txt names it; provenance test fails on null/empty source or capturedAt — shown by `npx vitest run tests/board-json.test.ts` = 6 passed and `node scripts/check-board-site.mjs` = ok.
 AREA: apps/console/src/app/board-site/llms.txt/route.ts
-ANOMALY: fresh worktree had no node_modules and root tests/typecheck needed `npm run build` first; default TMPDIR /work/tmp returned EACCES for mkdtemp, so tests were re-run with TMPDIR inside worktree artefacts/tmp and passed.
+ANOMALY: lane-propose reports e3dd8548 is not on origin yet (push identity has not pushed this branch; row left taken, not forced); fresh worktree had no node_modules and root tests/typecheck needed `npm run build` first; default TMPDIR /work/tmp returned EACCES for mkdtemp, so tests were re-run with TMPDIR inside worktree artefacts/tmp and passed.
