@@ -48,6 +48,14 @@ malformed one is refused because funds sent to it are unrecoverable.
 **HIP-3** — Hyperliquid's framework for third-party perpetual markets, used by `trade.xyz`. `evaluate_hip3_trade`
 judges an order against a local policy; it is not financial advice and cannot place an order.
 
+## Counting the market
+
+**resource** — one advertised x402 endpoint URL. A host can serve many resources: CDP's 51,129 resources are not 51,129 sellers, and a resource count is never called a seller count.
+
+**host (hostname)** — the URL hostname a resource is served from. The directory and the daily market series count hostnames; the observatory's `providers` field is a hostname count (one provider is one hostname), and one hostname can list several payees.
+
+**payee** — the lower-cased `payTo` address a 402 names. Distinct payees are the seller unit: one payee can appear on many hostnames and one hostname can carry several payees, so a payee count, a hostname count and a resource count are three different numbers.
+
 ## The decision
 
 **policy** — the JSON document stating what an agent may pay: a cap, allowed networks, assets and payees, a timeout,

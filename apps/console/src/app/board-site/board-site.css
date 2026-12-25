@@ -130,6 +130,158 @@ html {
   color: var(--lp-text);
 }
 
+/* #1299: the host-coverage line — the union of the sources we fetch, named with counts and dates. */
+.board-host-coverage-heading {
+  margin: 0;
+}
+
+.board-host-coverage .board-section-head {
+  justify-content: flex-start;
+  gap: 2px 12px;
+}
+
+.board-host-coverage .board-section-sub {
+  flex-basis: 100%;
+}
+
+.board-host-coverage-line {
+  margin: 14px 0 8px;
+  font-size: clamp(16px, 2.1vw, 21px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.board-host-coverage-seg {
+  white-space: nowrap;
+}
+
+.board-host-coverage-lead {
+  text-wrap: balance;
+}
+
+.board-host-coverage-census {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.board-host-coverage-census .board-dim {
+  color: var(--lp-faint);
+}
+
+.board-host-coverage-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 8px 12px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.board-host-coverage-sources li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: var(--lp-panel);
+}
+
+.board-host-coverage-sources a {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.board-host-coverage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lp-dim);
+  overflow-wrap: anywhere;
+}
+
+.board-host-coverage-meta > span {
+  white-space: nowrap;
+}
+
+/* #1304: the three-unit sentence is long by design; let it wrap inside its card instead of clipping. */
+.board-host-coverage-meta > span[data-host-coverage-units] {
+  white-space: normal;
+  min-width: 0;
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+
+.board-host-coverage-note,
+.board-host-coverage-attribution {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lp-dim);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.board-host-coverage-dates {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--lp-faint);
+  text-wrap: pretty;
+}
+
+.board-host-coverage-note,
+.board-host-coverage-attribution {
+  font-size: 11px;
+  color: var(--lp-faint);
+}
+
+.board-host-coverage .nowrap {
+  white-space: nowrap;
+}
+
+.board-host-coverage-caveat {
+  max-width: 105ch;
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--lp-dim);
+}
+
+.board-host-coverage .board-note {
+  max-width: 105ch;
+  line-height: 1.65;
+}
+
+@media (max-width: 560px) {
+  .board-host-coverage-sources {
+    grid-template-columns: 1fr;
+  }
+
+  .board-host-coverage-line {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 16px;
+  }
+
+  .board-host-coverage-sep {
+    display: none;
+  }
+
+  .board-host-coverage-seg {
+    white-space: normal;
+  }
+}
+
 /* ---------- footer ---------- */
 
 .bs-footer {
