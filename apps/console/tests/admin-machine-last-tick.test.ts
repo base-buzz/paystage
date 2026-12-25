@@ -17,11 +17,16 @@ import { fixtureMachine } from "@/lib/admin-fixtures";
 const MERGE_HEALTH: Extract<LoopTelemetryRead, { ok: true }>["mergeHealth"] = {
   state: "not_reported",
   asOf: null,
+  window: null,
   claimed: null,
   live: null,
   stale: null,
   cap: null,
   oldestMinutes: null,
+  conflict_rate: null,
+  lanes_in_flight: null,
+  claim_age: null,
+  closures_by_day: null,
 };
 
 const OK_READ = (lastTick: string | null): LoopTelemetryRead => ({

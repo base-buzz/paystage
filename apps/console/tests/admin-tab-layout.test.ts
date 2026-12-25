@@ -55,6 +55,7 @@ const queueMissing: QueueData = queueWith({
     byState: [],
     closures: [],
     hoursCovered: null,
+    mergeHealth: { state: "not_configured", asOf: null, window: null, conflictRate: null, lanes: null, claimAge: null, closures: null },
   },
   items: { state: "not_configured", generatedAt: null, rows: [], p50Close: null },
   backlog: { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null },

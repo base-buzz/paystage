@@ -1,4 +1,5 @@
-import { BarChart } from "@/components/admin/BarChart";
+import { ClaimAgeChart } from "@/components/admin/ClaimAgeChart";
+import { SplitBarChart } from "@/components/admin/SplitBarChart";
 import { AbsenceBanner, AdminTable, Cell, EnumChip, Figure, FigureGrid, Panel, PanelGrid, TextCell } from "@/components/admin/tabs/parts";
 import type { OverviewWindow } from "@/lib/admin-overview";
 import { formatNzt } from "@/lib/admin-format";
@@ -7,14 +8,18 @@ import { formatLaneAge, lanesFailureSentence, lanesSummaryLine } from "@/lib/adm
 import { adminFixtureMode, fixtureQueue } from "@/lib/admin-fixtures";
 
 /**
- * `?tab=queue` — what is open, what is blocked, what closed.
+ * `?tab=queue` — what is open, what is blocked, what closed, and whether the migration is colliding less.
  *
- * Three live reads, each named on its panel: the loop API's `/telemetry` (queue states, daily
- * closures), its `/items` (row-level id, title, state, gate, created_at and closed_at), the
- * `loop_lanes` view over `loop.items`, and `backlog_rows` (gate counts, the oldest row per gate, the
- * five oldest claimable rows). **A source that cannot be read becomes one banner at the top of the
- * tab and its panels are not rendered** — the loop sentence used to appear in three separate cards,
- * which is the rendering bug #1222 is about.
+ * Three live reads, each named on its panel: the loop API's `/telemetry?window=` (queue states,
+ * merge health, claim age and closures split), its `/items` (row-level id, title, state, gate,
+ * created_at and closed_at), the `loop_lanes` view over `loop.items`, and `backlog_rows` (gate
+ * counts, the oldest row per gate, the five oldest claimable rows). **A source that cannot be read
+ * becomes one banner at the top of the tab and its panels are not rendered** — the loop sentence
+ * used to appear in three separate cards, which is the rendering bug #1222 is about.
+ *
+ * `/telemetry?window=` carries `merge_health` (#1221): conflict rate from `loop.events`, lanes in
+ * flight against the declared cap, the claim-age histogram with the TTL line drawn, and closures per
+ * day split merged-on-attempt vs needed-a-rebase. Every figure carries its own as-of, window and n.
  *
  * `/items` is what lets this tab show **age** on the open rows it names, and compute a true
  * **time-to-close p50** (`percentile_cont(0.5)` of closed_at − created_at over rows closed in the
@@ -47,7 +52,12 @@ export function queueBanners(data: QueueData): TabBanner[] {
   if (loopFailure) {
     banners.push({
       source: "Loop API · /telemetry + /items",
-      what: `${loopFailureSentence(loopFailure)}. Open items by state, closures per day, row age and time-to-close p50 would be filled from it.`,
+      what: `${loopFailureSentence(loopFailure)}. Open items by state, merge health, closures per day, row age and time-to-close p50 would be filled from it.`,
+    });
+  } else if (data.telemetry.mergeHealth.state !== "ok") {
+    banners.push({
+      source: "Loop API · /telemetry merge health",
+      what: "The loop API did not report merge health (conflict rate, lanes in flight, claim age, closures split); restart the host loop API to serve it. Open items by state and time to close p50 are unaffected.",
     });
   }
   if (data.backlog.state !== "ok") {
@@ -65,12 +75,16 @@ export function queueBanners(data: QueueData): TabBanner[] {
   return banners;
 }
 
+const pctLabel = (value: number | null): string => (value === null ? "—" : `${value.toFixed(1)}%`);
+
 export function QueueView({ data }: { data: QueueData }) {
   const { telemetry, items, backlog, lanes, window } = data;
   const banners = queueBanners(data);
   const loopOk = telemetry.state === "ok" && items.state === "ok";
   const backlogOk = backlog.state === "ok";
   const lanesOk = lanes.state === "ok" && lanes.summary !== null;
+  const health = telemetry.mergeHealth;
+  const healthOk = loopOk && health.state === "ok";
   const openTotal = loopOk ? telemetry.byState.reduce((sum, row) => sum + row.count, 0) : null;
   const itemsById = new Map(items.rows.map((row) => [row.id, row]));
 
@@ -145,6 +159,104 @@ export function QueueView({ data }: { data: QueueData }) {
           </Panel>
         )}
 
+        {healthOk && health.conflictRate && (
+          <Panel
+            id="queue-conflict-rate"
+            title="Conflict rate"
+            meaning="Conflict failures (needs-rebase or rebase-conflict) per merge attempt, from loop.events."
+            source="loop.events · merge attempts"
+            meta={{
+              asOf: health.conflictRate.asOf ?? telemetry.generatedAt,
+              window: health.conflictRate.window ?? window,
+              n: health.conflictRate.n,
+              nLabel: "merge attempts",
+            }}
+            note={
+              health.conflictRate.byReason.length > 0
+                ? `Reason mix: ${health.conflictRate.byReason.map((r) => `${r.key} ${r.count}`).join(" · ")}`
+                : undefined
+            }
+          >
+            {health.conflictRate.mergeAttempts === 0 ? (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                no merge attempt in this window
+              </p>
+            ) : (
+              <Figure
+                value={pctLabel(health.conflictRate.conflictPct)}
+                label={`${health.conflictRate.conflictFailures} conflict failures over ${health.conflictRate.mergeAttempts} merge attempts (${health.conflictRate.mergeFailures} failures of any kind)`}
+              />
+            )}
+          </Panel>
+        )}
+
+        {healthOk && health.lanes && (
+          <Panel
+            id="queue-lanes-in-flight"
+            title="Lanes in flight"
+            meaning="Live claims held right now against the declared lane cap."
+            source="loop.items claims + docs/state/lane-cap.json"
+            meta={{
+              asOf: health.lanes.asOf ?? telemetry.generatedAt,
+              window: health.lanes.window ?? window,
+              n: health.lanes.n,
+              nLabel: "live claims",
+            }}
+            note={[
+              health.lanes.staleClaims > 0 ? `${health.lanes.staleClaims} stale past lease` : null,
+              health.lanes.oldestClaimMinutes === null ? null : `oldest ${health.lanes.oldestClaimMinutes.toFixed(1)}m`,
+              health.lanes.cap === null ? health.lanes.capNote : `cap ${formatNzt(health.lanes.capAsOf)}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            <Figure
+              value={health.lanes.cap === null ? `${health.lanes.inFlight} / —` : `${health.lanes.inFlight} / ${health.lanes.cap}`}
+              label={
+                health.lanes.cap === null
+                  ? "live claims; cap not recorded"
+                  : `${health.lanes.limiting ?? "host"}-bound cap${health.lanes.overCap ? " — OVER CAP" : ""}`
+              }
+            />
+          </Panel>
+        )}
+
+        {healthOk && health.claimAge && (
+          <Panel
+            id="queue-claim-age"
+            title="Claim age distribution"
+            meaning={`Age of every held claim since it was taken, with the ${health.claimAge.ttlMinutes}m TTL line drawn.`}
+            source="loop.items · taken claims"
+            meta={{
+              asOf: health.claimAge.asOf ?? telemetry.generatedAt,
+              window: health.claimAge.window ?? window,
+              n: health.claimAge.n,
+              nLabel: "claims",
+            }}
+            note={`TTL ${health.claimAge.ttlMinutes}m from lane-spawn · ${health.claimAge.pastTtlClaims} past TTL${health.claimAge.oldestMinutes === null ? "" : ` · oldest ${health.claimAge.oldestMinutes.toFixed(1)}m`}`}
+          >
+            <ClaimAgeChart bins={health.claimAge.bins} ttlMinutes={health.claimAge.ttlMinutes} n={health.claimAge.n} />
+          </Panel>
+        )}
+
+        {healthOk && health.closures && (
+          <Panel
+            id="queue-closures-per-day"
+            title="Closures per day"
+            meaning="Rows the loop closed each day, split merged on the attempt vs needed a rebase first."
+            source="loop.items + loop.events · closure split"
+            meta={{
+              asOf: health.closures.asOf ?? telemetry.generatedAt,
+              window: health.closures.window ?? window,
+              n: health.closures.n,
+              nLabel: "closures",
+            }}
+            note="Needed a rebase = conflict bounce before closure."
+          >
+            <SplitBarChart data={health.closures.n === 0 ? [] : health.closures.days} />
+          </Panel>
+        )}
+
         {backlogOk && (
           <Panel
             id="queue-blocked-by-gate"
@@ -180,28 +292,6 @@ export function QueueView({ data }: { data: QueueData }) {
                 })}
               </AdminTable>
             )}
-          </Panel>
-        )}
-
-        {loopOk && (
-          <Panel
-            id="queue-closures-per-day"
-            title="Closures per day"
-            meaning="Rows the loop closed on each day of the window."
-            source="loop /telemetry · closed_total"
-            meta={{ asOf: telemetry.generatedAt, window, n: telemetry.hoursCovered, nLabel: "hourly rows reported" }}
-            note={
-              telemetry.hoursCovered !== null && telemetry.hoursCovered < (window === "24h" ? 24 : window === "7d" ? 168 : 720)
-                ? `the loop API reported ${telemetry.hoursCovered}h of this ${window} window; the bars count only those hours`
-                : undefined
-            }
-          >
-            <BarChart
-              title="Closures per day"
-              bare
-              data={telemetry.closures}
-              emptyText="the loop API reported no closure hours in this window"
-            />
           </Panel>
         )}
 

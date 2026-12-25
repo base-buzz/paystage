@@ -3,7 +3,7 @@ import "server-only";
 import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
 import {
   dayBuckets, loopFailureSentence, readLoopItems, readLoopTelemetry,
-  type LoopItemsRead, type LoopTelemetryRead,
+  type LoopItemsRead, type LoopMergeHealthSummary, type LoopTelemetryRead,
 } from "@/lib/admin-loop";
 import { readLanes, summariseLanes, type LanesView } from "@/lib/admin-lanes";
 import type { Bucket } from "@/lib/admin-format";
@@ -15,9 +15,13 @@ import { countRows, selectRowsStrict } from "@/lib/supabase";
  *
  * Two live sources, each read through the Worker:
  *
- *  1. **the loop API** — `/telemetry` carries `queue: [{state, n}]` and the hourly rollup
- *     (`closed_total`, `median_minutes_to_merge`); `/items` carries row-level `id, title, state,
- *     gate, created_at, closed_at` for every non-closed row plus closed rows with a `closed_at`.
+ *  1. **the loop API** — `/telemetry?window=` carries `queue: [{state, n}]`, the hourly rollup
+ *     (`closed_total`, `median_minutes_to_merge`) and `merge_health` (#1221): conflict rate from
+ *     `loop.events`, lanes in flight against the declared cap, the claim-age histogram with the TTL
+ *     boundary, and closures per day split merged-on-attempt vs needed-rebase. Each figure carries
+ *     its own as-of, window and n; a missing block is a named state, not a set of zeros. `/items`
+ *     carries row-level `id, title, state, gate, created_at, closed_at` for every non-closed row plus
+ *     closed rows with a `closed_at`.
  *     `created_at` is the row's first loop event (falling back to `updated_at` for imported rows
  *     that predate the event log), because `loop.items` has no created_at column. The Queue tab
  *     reads `/items` for row age and computes a true percentile_cont(0.5) over closed rows in the
@@ -77,6 +81,57 @@ export interface QueueBacklogRead {
   oldestClaim?: OldestClaim | null;
 }
 
+export interface QueueMergeHealthSummary {
+  state: "ok" | "missing" | "not_configured" | "forbidden" | "unreachable";
+  asOf: string | null;
+  window: string | null;
+  conflictRate: {
+    n: number;
+    mergeAttempts: number;
+    successes: number;
+    mergeFailures: number;
+    conflictFailures: number;
+    conflictPct: number | null;
+    failurePct: number | null;
+    byReason: { key: string; count: number }[];
+    asOf: string | null;
+    window: string | null;
+  } | null;
+  lanes: {
+    n: number;
+    inFlight: number;
+    cap: number | null;
+    limiting: string | null;
+    capAsOf: string | null;
+    capSource: string | null;
+    capNote: string | null;
+    overCap: boolean | null;
+    staleClaims: number;
+    takenClaims: number;
+    oldestClaimMinutes: number | null;
+    asOf: string | null;
+    window: string | null;
+  } | null;
+  claimAge: {
+    n: number;
+    ttlMinutes: number;
+    ttlSource: string | null;
+    bins: { key: string; label: string; fromMin: number; toMin: number | null; count: number; pastTtl: boolean }[];
+    pastTtlClaims: number;
+    oldestMinutes: number | null;
+    asOf: string | null;
+    window: string | null;
+  } | null;
+  closures: {
+    n: number;
+    onAttempt: number;
+    neededRebase: number;
+    days: { key: string; onAttempt: number; neededRebase: number; total: number }[];
+    asOf: string | null;
+    window: string | null;
+  } | null;
+}
+
 export interface QueueTelemetrySummary {
   state: "ok" | "not_configured" | "forbidden" | "unreachable";
   generatedAt: string | null;
@@ -84,6 +139,7 @@ export interface QueueTelemetrySummary {
   closures: Bucket[];
   /** How many hourly rows in the window the loop API actually reported. */
   hoursCovered: number | null;
+  mergeHealth: QueueMergeHealthSummary;
 }
 
 export interface QueueItem {
@@ -141,6 +197,118 @@ export function compareOldest(a: QueueRow, b: QueueRow): number {
   return a.id - b.id;
 }
 
+/** Empty merge-health summary: a named absence, never a zero-filled figure. */
+export function emptyMergeHealth(state: QueueMergeHealthSummary["state"]): QueueMergeHealthSummary {
+  return { state, asOf: null, window: null, conflictRate: null, lanes: null, claimAge: null, closures: null };
+}
+
+/** Map the loop API's merge-health block to the Queue tab's summary shape. */
+export function summariseMergeHealth(
+  health: LoopMergeHealthSummary | null,
+  window: OverviewWindow,
+  now: number,
+  missingState: QueueMergeHealthSummary["state"],
+): QueueMergeHealthSummary {
+  if (!health || health.state !== "ok") return emptyMergeHealth(missingState);
+  const asOf = health.asOf ?? null;
+  const healthWindow = health.window ?? null;
+
+  let conflictRate: QueueMergeHealthSummary["conflictRate"] = null;
+  if (health.conflict_rate) {
+    const cr = health.conflict_rate;
+    conflictRate = {
+      n: cr.n,
+      mergeAttempts: cr.merge_attempts,
+      successes: cr.successes,
+      mergeFailures: cr.merge_failures,
+      conflictFailures: cr.conflict_failures,
+      conflictPct: cr.conflict_pct ?? (cr.conflict_rate === null ? null : Number((cr.conflict_rate * 100).toFixed(1))),
+      failurePct: cr.failure_pct,
+      byReason: cr.failures_by_reason.map((entry) => ({ key: entry.key, count: entry.n })),
+      asOf: cr.as_of ?? asOf,
+      window: cr.window ?? healthWindow,
+    };
+  }
+
+  let lanes: QueueMergeHealthSummary["lanes"] = null;
+  if (health.lanes_in_flight) {
+    const l = health.lanes_in_flight;
+    lanes = {
+      n: l.n,
+      inFlight: l.in_flight,
+      cap: l.cap,
+      limiting: l.limiting,
+      capAsOf: l.cap_as_of,
+      capSource: l.cap_source,
+      capNote: l.cap_note,
+      overCap: l.over_cap,
+      staleClaims: l.stale_claims,
+      takenClaims: l.taken_claims,
+      oldestClaimMinutes: l.oldest_claim_minutes,
+      asOf: l.as_of ?? asOf,
+      window: l.window ?? healthWindow,
+    };
+  }
+
+  let claimAge: QueueMergeHealthSummary["claimAge"] = null;
+  if (health.claim_age) {
+    const c = health.claim_age;
+    claimAge = {
+      n: c.n,
+      ttlMinutes: c.ttl_minutes,
+      ttlSource: c.ttl_source,
+      bins: c.bins.map((bin) => ({
+        key: bin.key,
+        label: bin.label,
+        fromMin: bin.from_min,
+        toMin: bin.to_min,
+        count: bin.count,
+        pastTtl: bin.past_ttl,
+      })),
+      pastTtlClaims: c.past_ttl_claims,
+      oldestMinutes: c.oldest_minutes,
+      asOf: c.as_of ?? asOf,
+      window: c.window ?? healthWindow,
+    };
+  }
+
+  let closures: QueueMergeHealthSummary["closures"] = null;
+  if (health.closures_by_day) {
+    const c = health.closures_by_day;
+    const bounds = windowBounds(window, now);
+    const days = new Map<string, { key: string; onAttempt: number; neededRebase: number; total: number }>();
+    for (const day of dayBuckets(bounds.start, bounds.end)) {
+      days.set(day, { key: day, onAttempt: 0, neededRebase: 0, total: 0 });
+    }
+    for (const row of c.days) {
+      const key = row.day.slice(0, 10);
+      const entry = days.get(key) ?? { key, onAttempt: 0, neededRebase: 0, total: 0 };
+      entry.onAttempt += row.on_attempt;
+      entry.neededRebase += row.needed_rebase;
+      entry.total += row.on_attempt + row.needed_rebase;
+      days.set(key, entry);
+    }
+    closures = {
+      n: c.n,
+      onAttempt: c.on_attempt,
+      neededRebase: c.needed_rebase,
+      days: [...days.values()].sort((a, b) => a.key.localeCompare(b.key)),
+      asOf: c.as_of ?? asOf,
+      window: c.window ?? healthWindow,
+    };
+  }
+
+  return {
+    state: "ok",
+    asOf,
+    window: healthWindow,
+    conflictRate,
+    lanes,
+    claimAge,
+    closures,
+  };
+}
+
 /** The telemetry half. Pure so the window arithmetic has a test without a database or a socket. */
 export function summariseQueueTelemetry(
   read: LoopTelemetryRead,
@@ -154,6 +322,7 @@ export function summariseQueueTelemetry(
       byState: [],
       closures: [],
       hoursCovered: null,
+      mergeHealth: emptyMergeHealth(read.reason),
     };
   }
 
@@ -179,6 +348,7 @@ export function summariseQueueTelemetry(
     byState: read.queue.map((row) => ({ key: row.state, count: row.n })),
     closures: [...counts.entries()].map(([key, count]) => ({ key, count })),
     hoursCovered: covered,
+    mergeHealth: summariseMergeHealth(read.mergeHealth, window, now, "missing"),
   };
 }
 
@@ -325,7 +495,7 @@ async function readOpenBacklogRows(): Promise<{ ok: true; rows: QueueRow[] } | {
 
 export async function readQueue(window: OverviewWindow, now: number = Date.now()): Promise<QueueData> {
   const [telemetry, items, backlog, lanes] = await Promise.all([
-    readLoopTelemetry(),
+    readLoopTelemetry(window),
     readLoopItems(),
     readOpenBacklogRows(),
     readLanes(),

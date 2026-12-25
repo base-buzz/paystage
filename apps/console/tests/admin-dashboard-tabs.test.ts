@@ -16,7 +16,7 @@ import { SpendView } from "@/components/admin/tabs/SpendTab";
 import { CompetitorsView } from "@/components/admin/tabs/CompetitorsTab";
 import { SignedOutTab, SIGNED_OUT_TABS } from "@/components/admin/tabs/SignedOutTab";
 import { NowTab, NowView } from "@/components/admin/NowTab";
-import { fixtureMergeHealth, fixtureOldestClaim, fixtureOverview, fixtureProspects, fixtureSpend, fixtureTelemetryManager, fixtureTraffic } from "@/lib/admin-fixtures";
+import { fixtureMergeHealth, fixtureOldestClaim, fixtureOverview, fixtureProspects, fixtureQueue, fixtureSpend, fixtureTelemetryManager, fixtureTraffic } from "@/lib/admin-fixtures";
 import { buildMarket } from "@/lib/admin-market";
 import { summariseMoney, type MoneyData, type Settlement } from "@/lib/admin-money";
 import { buildResearch, type ResearchData } from "@/lib/admin-research";
@@ -55,6 +55,7 @@ function queueData(overrides: Partial<QueueData> = {}): QueueData {
         { key: "2026-12-10", count: 5 },
       ],
       hoursCovered: 48,
+      mergeHealth: fixtureQueue().telemetry.mergeHealth,
     },
     items: {
       state: "ok",
@@ -239,6 +240,7 @@ describe("an empty or unread source renders words, not zeros", () => {
         byState: [],
         closures: [],
         hoursCovered: null,
+        mergeHealth: { state: "not_configured", asOf: null, window: null, conflictRate: null, lanes: null, claimAge: null, closures: null },
       },
       items: { state: "not_configured", generatedAt: null, rows: [], p50Close: null },
       backlog: { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null },

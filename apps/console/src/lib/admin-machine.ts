@@ -205,10 +205,10 @@ export function summariseOldestClaim(read: LoopTelemetryRead): OldestClaimRead {
     };
   }
   const health = read.mergeHealth;
-  if (health.state !== "ok") {
+  if (!health || health.state !== "ok") {
     return {
       state: "not_reported",
-      asOf: health.asOf ?? read.generatedAt,
+      asOf: health?.asOf ?? read.generatedAt,
       claimed: null,
       live: null,
       stale: null,
