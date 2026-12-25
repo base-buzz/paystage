@@ -142,6 +142,8 @@ const runFast = (label, command, commandArgs, cwd) => {
        only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
     "check-finding-predicates.mjs",
     "check-claims.mjs",
+    /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
+    "check-numeric-boundary.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
@@ -378,6 +380,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
+       set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
+    "check-income-scope.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
@@ -399,6 +404,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    "check-payee-quiet.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
@@ -958,6 +964,8 @@ try {
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
     // renders with no entry, is red here — the registry is committed, so this works in a clean checkout.
     "check-claims.mjs",
+    /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
+    "check-numeric-boundary.mjs",
     /* #956: the generated seller list behind /.well-known/x402 must re-derive from its committed
        artefacts, and the document must not render an empty list or a seller with no price/chain/asset. */
     "gen-x402-sellers.mjs --check",
@@ -1191,6 +1199,9 @@ try {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
+       set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
+    "check-income-scope.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
@@ -1210,6 +1221,7 @@ try {
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    "check-payee-quiet.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",

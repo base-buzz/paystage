@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BASESCAN_ADDRESS } from "@/lib/board-model";
 import { PayeeLivePanel } from "@/components/board-site/PayeePanels";
 import { SharedRecipientUnattributedNotice } from "@/components/SharedRecipientAttribution";
+import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
 import {
   assertPayeeFigure,
@@ -82,6 +83,7 @@ export function PayeeProfileView({ profile, live }: { profile: PayeeProfile; liv
       </header>
 
       <SharedRecipientUnattributedNotice address={profile.address} tone="board" />
+      <CertifySellerAction host={profile.hosts.length === 1 ? profile.hosts[0].host : null} />
 
       <section
         className="bs-coverage"

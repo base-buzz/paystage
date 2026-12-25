@@ -98,7 +98,7 @@ test("a dropped worker mount is red rather than silently unserved", () => {
     const { problems } = evaluateDiscoverySources(reader(root));
     assert.equal(problems.length, 1);
     assert.match(problems[0], /api\.paystage\.xyz \/\.well-known\/paystage\.json/);
-    assert.match(problems[0], /not mounted/);
+    assert.match(problems[0], /none of .* is mounted in apps\/hosted\/src\/app\.ts/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
