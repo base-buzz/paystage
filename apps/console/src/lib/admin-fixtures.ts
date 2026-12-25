@@ -8,6 +8,8 @@ import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
 import type { TelemetryManagerRead } from "@/lib/admin-telemetry-manager";
 import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
 import type { QueueData } from "@/lib/admin-queue";
+import type { ChangeRow } from "@/lib/competitors";
+import type { CompetitorsData } from "@/lib/competitors-read";
 import { summariseLanes, type LanesRead } from "@/lib/admin-lanes";
 import { emptyAdminDaily, summariseAdminDaily, type AdminDailyData, type AdminDailyRow } from "@/lib/admin-daily";
 import type { ProspectStats } from "@/lib/prospects-query";
@@ -42,7 +44,7 @@ import {
 } from "@/lib/property-performance";
 
 /**
- * Fixture mode: render the seven tabs against fixed data so they can be screenshotted without a wallet.
+ * Fixture mode: render the ten tabs against fixed data so they can be screenshotted without a wallet.
  *
  * The panels sit behind a wallet sign-in, so the only way to look at them is to render them against a
  * known dataset. This module is that dataset. It is **development-only twice over**:
@@ -1292,4 +1294,88 @@ export function fixtureAdminDaily(window: OverviewWindow = "7d"): AdminDailyData
     }
   });
   return summariseAdminDaily(rows, { window, now: NOW, recordingSince: days[0] });
+}
+
+/**
+ * The Competitors tab's fixture (#1182): a week of appended change events across all three grades,
+ * including one third-party (C) membership change that must render as unverified and a long evidence
+ * URL, so the lead panel can be screenshotted signed in without the private competitor tables.
+ */
+export function fixtureCompetitors(): CompetitorsData {
+  const at = (daysAgo: number, hour = 9) =>
+    new Date(Date.parse(ANSWERED) - daysAgo * 86_400_000 - (9 - hour) * 3_600_000).toISOString();
+  const rows: ChangeRow[] = [
+    {
+      id: 1,
+      competitor_id: "coinbase",
+      field: "dependency",
+      before: "@x402/core@2.28.0 | @x402/evm@2.28.0",
+      after: "@x402/core@2.29.0 | @x402/evm@2.29.0",
+      classification: "A",
+      evidence_url: "https://www.coinbase.com/developer-platform/products/x402",
+      snapshot_sha: "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      seen_at: at(1),
+    },
+    {
+      id: 2,
+      competitor_id: "cdp-facilitator",
+      field: "changelog",
+      before: "2026-12-08 · support for Base mainnet batching",
+      after: "2026-12-12 · support for Base mainnet batching; x402 v2 challenge header",
+      classification: "A",
+      evidence_url: "https://docs.cdp.coinbase.com/x402/changelog",
+      snapshot_sha: "b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+      seen_at: at(2),
+    },
+    {
+      id: 3,
+      competitor_id: "coinbase",
+      field: "pricing",
+      before: "$0.01 per call",
+      after: "$0.02 per call",
+      classification: "B",
+      evidence_url: "https://www.coinbase.com/developer-platform/products/x402",
+      snapshot_sha: "c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2",
+      seen_at: at(3),
+    },
+    {
+      id: 4,
+      competitor_id: "ax1-console",
+      field: "endpoints",
+      before: "/api/search | /api/fetch",
+      after: "/api/search | /api/fetch | /api/x402/catalog",
+      classification: "B",
+      evidence_url: "https://ax1-new.vercel.app/",
+      snapshot_sha: "d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3",
+      seen_at: at(4),
+    },
+    {
+      id: 5,
+      competitor_id: "foundation-circle",
+      field: "membership:Circle",
+      before: "not listed",
+      after: "listed",
+      classification: "C",
+      evidence_url:
+        "https://www.linuxfoundation.org/press/linux-foundation-announces-operational-launch-of-x402-foundation-to-standardize-internet-native-payments-for-ai-agents-and-applications",
+      snapshot_sha: "e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+      seen_at: at(5),
+    },
+    {
+      id: 6,
+      competitor_id: "x402-trust",
+      field: "spec",
+      before: "x402 protocol specification draft 1",
+      after: "x402 protocol specification draft 2",
+      classification: "B",
+      evidence_url: "https://x402trust.example/spec",
+      snapshot_sha: "f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5",
+      seen_at: at(6),
+    },
+  ];
+  return {
+    feed: { state: "ok", value: rows },
+    snapshots: { state: "ok", value: { count: 27, asOf: at(0, 6) } },
+    readAt: ANSWERED,
+  };
 }

@@ -5334,3 +5334,82 @@ a.scan-result-title:hover {
     font-size: 12px;
   }
 }
+
+/* #1247: the client-family table. On a narrow screen each row becomes a stacked card so a path
+   and its label are readable at full width instead of clipped or broken mid-word, and the query
+   block wraps rather than clipping at the right edge. */
+.board-method-table-wrap {
+  margin-bottom: 16px;
+}
+
+.board-method-table-wrap td {
+  padding-right: 18px;
+}
+
+.board-method-table-wrap td code {
+  display: inline-block;
+  padding: 2px 5px;
+  line-height: 1.25;
+  vertical-align: baseline;
+}
+
+.board-method-table-wrap code {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .board-method-table-wrap .board-client-family-table,
+  .board-method-table-wrap .board-client-family-table tbody,
+  .board-method-table-wrap .board-client-family-table tr,
+  .board-method-table-wrap .board-client-family-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .board-method-table-wrap .board-client-family-table {
+    min-width: 0;
+  }
+
+  .board-method-table-wrap .board-client-family-table thead {
+    display: none;
+  }
+
+  .board-method-table-wrap .board-client-family-table tr {
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--lp-line-soft, #171a22);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--panel, #111318) 55%, transparent);
+  }
+
+  .board-method-table-wrap .board-client-family-table tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .board-method-table-wrap .board-client-family-table td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .board-method-table-wrap .board-client-family-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lp-faint, #7c8496);
+  }
+
+  .board-method-table-wrap code {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .board-method-page .board-code,
+  .board-method-page .board-code code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
