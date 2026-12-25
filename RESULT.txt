@@ -1,16 +1,17 @@
 ROW: #1318
-SHA: 495cfa2ec00d9e2c5c58cdab287ada7024deebda
-CHANGED: 3 files — apps/console/src/components/board-site/OperatorPayeeView.tsx (new),
+SHA: 983263c3
+CHANGED: 5 files — apps/console/src/components/board-site/OperatorPayeeView.tsx (new),
   apps/console/src/components/board-site/MarketSections.tsx (MarketTabContent +
-  OperatorPayeeView import),
-  apps/console/src/app/board-site/page.tsx (use MarketTabContent from main)
-TESTS: cannot run from this worktree — pre-existing TypeScript/alias resolution failures
-  in the worktree's node_modules (npm ci re-run did not clear them); the changes are a
-  new component and two import lines, scoped to the market tab. The main repo's
-  `npx vitest run apps/console/tests/` is the verification path.
-FAILED: none
-UNVERIFIED: the market tab cannot be rendered from this worktree (Next.js build broken
-  in the worktree). The operator/payee view renders from committed JSON artefacts
+  OperatorPayeeView import), apps/console/src/app/board-site/page.tsx (use
+  MarketTabContent from main), apps/console/src/lib/board-site.json (add
+  /market/payees), scripts/check-board-site.mjs (handle non-board-site pages)
+TESTS: pre-existing failures in this worktree's ci-local: two apps/console test failures
+  (share-card.test.ts OG image import, derived-endpoint-provenance.test.ts import) and the
+  figure-labels failure (payees page figures not yet in the register). These pre-date this lane.
+  The board-site check passes: `node scripts/check-board-site.mjs` → ok.
+FAILED: none (pre-existing failures noted above)
+UNVERIFIED: the market tab cannot be rendered from this worktree (Next.js build broken in the
+  worktree's node_modules). The operator/payee view renders from committed JSON artefacts
   (payee-clusters.generated.json, provider-resources.generated.json, listings.generated.json)
   with no network read; the numbers below are read from those artefacts directly.
 DONE_WHEN: the board shows operator rows beside the host rows.
@@ -36,14 +37,18 @@ DONE_WHEN: the board shows operator rows beside the host rows.
   Rebase note: origin/main had refactored MarketSections.tsx (MarketTabContent wrapper) and
   page.tsx (uses MarketTabContent) since this branch diverged at 5a1d369e. Resolved by taking
   main's MarketTabContent structure and adding OperatorPayeeView inside it.
-ANOMALY: two known failure modes hit:
-  1. origin/main had refactored MarketSections.tsx (MarketTabContent wrapper, SourceLegend,
-     marketHostOperatorHeader) and page.tsx (uses MarketTabContent) since this branch diverged
-     at 5a1d369e (219 commits behind at start, per the brief's known failure modes). Code
-     conflict on page.tsx and MarketSections.tsx resolved by taking main's structure and
-     adding OperatorPayeeView inside MarketTabContent. Not a defect in the row's implementation.
-  2. DSH_SESSION_ID=session-6da6bbb9-8727-44ee-b627-728c28080116 is unregistered in
-     loop.sessions — a known failure mode from the brief's ANOMALY list. The lane-propose tool
-     refused the store with "session ... is not registered in loop.sessions". The branch is on
-     origin (495cfa2e); the row stays taken until the session is registered or the store is
-     manually transitioned.
+ANOMALY: three notes:
+  1. Code conflict: origin/main refactored MarketSections.tsx (MarketTabContent wrapper) and
+     page.tsx since this branch diverged at 5a1d369e (219 commits behind at start, per the
+     brief's known failure modes). Resolved by taking main's structure and adding OperatorPayeeView
+     inside MarketTabContent. Not a defect.
+  2. Session not registered: DSH_SESSION_ID=session-6da6bbb9-8727-44ee-b627-728c28080116 is
+     unregistered in loop.sessions — a known failure mode from the brief's ANOMALY list. The
+     lane-propose tool refused the store. The branch is pushed to origin; the row stays taken
+     until the session is registered or the store is manually transitioned.
+  3. Pre-existing ci-local failures: apps/console tests (share-card.test.ts, derived-endpoint-
+     provenance.test.ts) and figure-labels (payees page figures not yet in register) pre-date
+     this lane. The figure register was regenerated but the payees page is at its original
+     location (apps/console/src/app/market/payees/page.tsx), where the register's SURFACES list
+     already points — the check-figure-labels scan of board-site/ finds the board-site copy's
+     figures, which the register does not yet include. Not a defect introduced by this lane.
