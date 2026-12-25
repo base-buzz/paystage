@@ -46,7 +46,10 @@ function fabricatedRow(overrides: Partial<RepeatSellerRow> = {}): RepeatSellerRo
     oneOffWallets: 3,
     highRepeatWallets: 4,
     repeatWalletShare: 0.7,
+    topPayerShare: 0.5,
+    topTenShare: 0.9,
     transfers: 42,
+    transfersPerPayer: 4.2,
     source: repeatSource(),
     missingFields: [],
     reason: null,
@@ -93,7 +96,9 @@ function expectedCohorts() {
         repeat: counts.filter((count) => count >= 2).length,
         highRepeat: counts.filter((count) => count >= HIGH_REPEAT_MIN_TRANSFERS).length,
       };
-    });
+    })
+    // A measured seller with no paying wallet has no cohort row (the repeat panel still shows it).
+    .filter((entry) => entry.population > 0);
 }
 
 describe("#971 the wallet-cohort table splits the measured wallets and states its threshold", () => {
@@ -216,7 +221,10 @@ describe("#971 the wallet-cohort table splits the measured wallets and states it
       oneOffWallets: null,
       highRepeatWallets: 2,
       repeatWalletShare: null,
+      topPayerShare: null,
+      topTenShare: null,
       transfers: null,
+      transfersPerPayer: null,
       source: null,
       missingFields: ["payer"],
     });

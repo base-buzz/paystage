@@ -6,6 +6,7 @@ import UnclaimedPricingPage from "../src/app/unclaimed/page";
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
+  OPEN_DATA_ROUTE_UNMEASURED,
   PILOT,
   PROVENANCE_ROWS,
   TWO_MEASUREMENTS,
@@ -81,6 +82,18 @@ describe("the unclaimed hit rate's provenance (#721, #722)", () => {
     const unclaimed = unclaimedText();
     expect(unclaimed).toContain("$270.89");
     expect(unclaimed).toContain("$1,595.00");
+  });
+
+  it("every page quoting the rate also names the Texas 2021 open-data file as unmeasured (#1867)", () => {
+    for (const [surface, text] of [
+      ["/price-index", pageText()],
+      ["/unclaimed", unclaimedText()],
+    ] as const) {
+      expect(text, `${surface} quotes the rate without the Texas 2021 caveat`).toContain(OPEN_DATA_ROUTE_UNMEASURED);
+      expect(text, `${surface} does not name the Texas 2021 file`).toMatch(/Texas[^.\n]{0,160}2021/);
+      expect(text, `${surface} does not say the Texas file is unmeasured`).toMatch(/unmeasured|non-tabular/i);
+      expect(text, `${surface} does not name Wisconsin as the sole population`).toContain("only measured population");
+    }
   });
 
   it("derives each rate from its own counts and refuses a zero denominator", () => {

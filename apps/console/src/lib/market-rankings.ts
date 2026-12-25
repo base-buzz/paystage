@@ -137,7 +137,7 @@ export function transfersRankingCaption(): string {
 /**
  * The caption under the income ranking: the de-duplicated payee population, the total and the capture date.
  *
- * `PAYEE_CLUSTERS.income.totalUsd` is the exact figure ($705,049.51 on the 2026-12-20 capture). Copy prints it rounded
+ * `PAYEE_CLUSTERS.income7dUsd.totalUsd` is the exact figure ($705,049.51 on the 2026-12-20 capture). Copy prints it rounded
  * to the dollar ($705,050) because the row it answers states the market total that way; no cents are retyped here.
  */
 export function incomeRankingCaption(): string {
@@ -145,9 +145,9 @@ export function incomeRankingCaption(): string {
     `Population: ${formatCount(PAYEE_CLUSTERS.population.hostsWithReceivablePayee)} hosts with a receivable payee in the ` +
     `${PAYEE_CLUSTERS.source.volume.at} observatory capture, across ${formatCount(PAYEE_CLUSTERS.population.volumeRows)} ` +
     `providers and ${formatCount(PAYEE_CLUSTERS.population.payees)} payees. Income is de-duplicated per payee cluster: ` +
-    `${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters hold $${formatCount(Math.round(PAYEE_CLUSTERS.income.totalUsd))} ` +
+    `${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters hold $${formatCount(Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd))} ` +
     `of 7-day income, and the top ${formatCount(PAYEE_CLUSTERS.topClusters.length)} hold ` +
-    `${(PAYEE_CLUSTERS.income.topTenShare * 100).toFixed(1)}%. The row is a payee cluster, not a host listing; ` +
+    `${(PAYEE_CLUSTERS.income7dUsd.topTenShare * 100).toFixed(1)}%. The row is a payee cluster, not a host listing; ` +
     `income7dUsd is the payee's own inflow repeated on every host that shares the payee (R726).`
   );
 }
