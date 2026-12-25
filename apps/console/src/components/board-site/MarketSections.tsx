@@ -214,7 +214,14 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
   return (
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
-        <h2 id="market-heading">The full host-listing table — ranked by transfers (7-day)</h2>
+        <h2 id="market-heading">The full host-listing table — ranked by each host&apos;s reported transfers</h2>
+        {/*
+          #1092 / R299: the total is a sum over per-host windows. Print the spread beside it, from the same
+          generated artifact the total comes from; never substitute a row count for the stale share.
+        */}
+        <span className="board-section-sub" data-market-window-spread style={{ display: "block" }}>
+          {MARKET_HEADER.header}
+        </span>
         {operatorHeader && operatorSummary ? (
           <span className="board-section-sub" style={{ display: "block" }} data-source="observatory" data-captured-at={market.source.capturedOn}>
             <strong>{operatorHeader.text}</strong> — {OPERATOR_RULE_DISCLOSURE}; <strong>or</strong> two hostnames with identical{" "}
