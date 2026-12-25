@@ -16,6 +16,7 @@ import {
   buildGoogleWalletPass,
   buildStoredApplePass,
   generatePass,
+  passFace,
   listZip,
   readZipEntry,
   shortCode,
@@ -45,14 +46,14 @@ async function keypair() {
   return { privateKey: pair.privateKey, jwk: { ...jwk, kid: "k-test", use: "sig", alg: "ES256" } };
 }
 
-async function signedMandate(overrides: Partial<{ expires_at: string; serial: string }> = {}) {
+async function signedMandate(overrides: Partial<{ expires_at: string; serial: string; scope: MandateScope }> = {}) {
   const keys = await keypair();
   const mandate = await issue(
     {
       principal: "Northwind Ltd",
       agent: "shopping-agent-7",
       serial: overrides.serial ?? "vch_0123456789abcdefghijkl",
-      scope: SCOPE,
+      scope: overrides.scope ?? SCOPE,
       issued_at: ISSUED,
       expires_at: overrides.expires_at ?? EXPIRES,
     },
@@ -742,6 +743,17 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
     const emptyPass = JSON.parse(empty.passJson.toString("utf8"));
     expect(emptyPass.storeCard.headerFields).toEqual([]);
     expect(JSON.stringify(emptyPass)).not.toContain("NETWORKS");
+  });
+
+  it("reads the network line from a signed mandate and prints none when allowed_networks is absent or empty", async () => {
+    const withNetwork = await signedMandate({ scope: { ...SCOPE, allowed_networks: ["eip155:8453"] } });
+    expect(passFace(withNetwork.mandate).networkLine).toBe("Base");
+
+    const absent = await signedMandate();
+    expect(passFace(absent.mandate).networkLine).toBeNull();
+
+    const emptyMandate: Mandate = { ...absent.mandate, scope: { ...SCOPE, allowed_networks: [] } };
+    expect(passFace(emptyMandate).networkLine).toBeNull();
   });
 
   it("marks a revoked stored pass voided instead of refusing or looking fresh", async () => {
