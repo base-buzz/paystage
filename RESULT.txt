@@ -1,5 +1,5 @@
 ROW: #1386
-SHA: ceb6644d (the code commit; this report is a follow-up commit)
+SHA: ceb6644d (the code commit; this report is a follow-up commit, merged with origin/main at a5aea93d)
 CHANGED: 17 file(s) — scripts/atlas-probe.mjs, scripts/lib/host-state.mjs, scripts/gen-host-liveness.mjs, scripts/check-host-state.mjs, scripts/fixtures/host-state.json, scripts/host-state.test.mjs, data/host-liveness/mcp-2026-12-25.json, data/host-liveness/2026-12-16.json (removes the earlier hand-added mcp block; the dated MCP record is the input now), apps/console/src/lib/host-liveness.ts, apps/console/src/lib/host-liveness.generated.json, apps/console/src/components/board-site/LivenessHostRows.tsx, apps/console/src/app/board-site/liveness/page.tsx, apps/console/src/app/board-site/board-site.css, apps/console/tests/mcp-catalogue.test.ts, apps/console/tests/host-liveness.test.ts, apps/console/tests/hostile-reader.test.ts, apps/console/tests/payee-quiet.test.ts
 TESTS: console 3185 pass, 1 skip, 0 fail (npx vitest run, 311 files); workspace 19 pass, 0 fail, 1 skip (npm test); host-state 18 pass, 0 fail (node --test scripts/host-state.test.mjs); guard pass (node scripts/check-host-state.mjs); typecheck pass (npm run typecheck; console npx tsc --noEmit exit 0)
 FAILED: none
