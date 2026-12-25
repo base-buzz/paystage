@@ -1,5 +1,5 @@
 ROW: #1068
-SHA: 72a032f82fac717b7f9ccec7046d69b8ee1d952b
+SHA: 09fe4a38604f22d0757e3ac1624a7678a67e8806
 CHANGED: 25 file(s) — apps/console/src/app/(admin)/backlog/[idea]/page.tsx, apps/console/src/app/(admin)/backlog/page.tsx, apps/console/src/app/(admin)/backlog/sources/page.tsx, apps/console/src/app/(admin)/manifest/page.tsx, apps/console/src/app/(admin)/mocks/1-setup/page.tsx, apps/console/src/app/(admin)/mocks/2-works/page.tsx, apps/console/src/app/(admin)/mocks/3-adjust/page.tsx, apps/console/src/app/(admin)/mocks/4-stops/page.tsx, apps/console/src/app/(admin)/mocks/5-checks/page.tsx, apps/console/src/app/(admin)/mocks/6-fails/page.tsx, apps/console/src/app/(admin)/mocks/mocks.css, apps/console/src/app/(admin)/mocks/page.tsx, apps/console/src/app/api/seeds/route.ts, apps/console/src/components/admin/AdminNav.tsx, apps/console/src/lib/dev-surface.ts, apps/console/src/middleware.ts, apps/console/tests/dev-surface.test.ts, apps/console/tests/mocks.test.ts, apps/console/tests/business-ideas.test.ts, scripts/check-live-pages.mjs, scripts/check-llms-txt.mjs
 TESTS: 81 pass, 0 fail (npx vitest run tests/dev-surface.test.ts)
 FAILED: none
