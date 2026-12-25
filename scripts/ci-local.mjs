@@ -384,6 +384,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
+       set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
+    "check-income-scope.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
@@ -1203,6 +1206,9 @@ try {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
+       set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
+    "check-income-scope.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",

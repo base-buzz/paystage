@@ -45,7 +45,7 @@ describe("#1278 the free-index line and the measured paid toll render together",
   });
 
   it("derives the numbers from the artefact rather than the copy", () => {
-    const mutant = { ...X402SCAN_TOLL, transfers: 9, distinctWallets: 4, totalUsdc: 0.09 };
+    const mutant = { ...X402SCAN_TOLL, transfers180d: 9, distinctWallets: 4, totalUsdc: 0.09 };
     const mutated = textOf(createElement(DiscoveryToll, { toll: mutant }));
     expect(mutated).toContain("9 payments from 4 wallets, $0.09");
     expect(mutated).not.toContain("7,805");
@@ -62,12 +62,12 @@ describe("#1278 the free-index line and the measured paid toll render together",
     expect(X402SCAN_TOLL.method).toMatch(/eth_getLogs/);
     expect(X402SCAN_TOLL.method).toMatch(/Base USDC/);
     expect(X402SCAN_TOLL.payTo).toBe("0x2EC4545f96A24876764bF2B04D54E66A1351bE71");
-    expect(X402SCAN_TOLL.transfers).toBe(7805);
+    expect(X402SCAN_TOLL.transfers180d).toBe(7805);
     expect(X402SCAN_TOLL.distinctWallets).toBe(227);
     expect(X402SCAN_TOLL.totalUsdc).toBe(80.12);
     // R385's 3-day slice and R394's 7-day slice, reproduced by the 180-day scan.
-    expect(X402SCAN_TOLL.windows.days3).toMatchObject({ transfers: 110, distinctWallets: 13, totalUsdc: 1.1 });
-    expect(X402SCAN_TOLL.windows.days7).toMatchObject({ transfers: 196, distinctWallets: 18, totalUsdc: 1.96 });
+    expect(X402SCAN_TOLL.windows.days3).toMatchObject({ transfers3d: 110, distinctWallets: 13, totalUsdc: 1.1 });
+    expect(X402SCAN_TOLL.windows.days7).toMatchObject({ transfers7d: 196, distinctWallets: 18, totalUsdc: 1.96 });
     expect(formatTollUsd(1.1)).toBe("$1.10");
   });
 });
