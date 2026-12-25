@@ -151,6 +151,11 @@ jobs:
       # #1304: every published count names its unit in the same sentence — resource, hostname or payee.
       - run: node scripts/check-count-unit.mjs
       - run: node --test scripts/check-count-unit.test.mjs
+      # #1589: Base App is Coinbase Wallet and mini apps are sunset. A partner app link is not an x402 seller,
+      # the wallet's three x402 buyer channels and their gates are stated, and in-wallet settlements are not
+      # claimed missing from the on-chain counts.
+      - run: node scripts/check-coinbase-wallet-channels.mjs
+      - run: node --test scripts/check-coinbase-wallet-channels.test.mjs
       # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
       # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
       - run: node --test scripts/check-closure-pir.test.mjs

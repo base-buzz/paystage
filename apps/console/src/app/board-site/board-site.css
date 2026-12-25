@@ -7894,3 +7894,86 @@ a.bs-member-host:hover {
   }
 }
 
+/* ---------- Coinbase Wallet placement and the wallet's x402 buyer channels (#1589) ---------- */
+
+.bs-wallet-channel-table {
+  table-layout: fixed;
+}
+
+/* Four columns do not fit a phone: the wrap would scroll and the Gate column would be cut mid-word, which is
+   exactly the defect the vision review named. Stack each channel as its own card, as the payout table does. */
+@media (max-width: 640px) {
+  .bs-wallet-channel-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .bs-wallet-channel-table thead {
+    display: none;
+  }
+  .bs-wallet-channel-table tbody,
+  .bs-wallet-channel-table tr,
+  .bs-wallet-channel-table td {
+    display: block;
+    width: 100%;
+  }
+  .bs-wallet-channel-table tr {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 10px;
+    background: var(--lp-panel);
+  }
+  .bs-wallet-channel-table td {
+    /* Label above value, never beside it: a space-between row reads as a misaligned pair. */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+  .bs-wallet-channel-table td:last-child {
+    border-bottom: 0;
+  }
+  .bs-wallet-channel-table td::before {
+    content: attr(data-label);
+    color: var(--lp-faint);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .bs-wallet-channel-table td:first-child {
+    display: block;
+  }
+  .bs-wallet-channel-table td:first-child::before {
+    display: block;
+    margin-bottom: 4px;
+  }
+}
+
+.bs-wallet-channel-table th,
+.bs-wallet-channel-table td {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+  vertical-align: top;
+}
+
+/* The catalog line is a sentence inside the Discovery cell, not a figure: same size as the cell, on its own line. */
+.bs-wallet-channel-table .bs-unit-figure {
+  display: block;
+  margin-top: 4px;
+  font-size: inherit;
+  color: var(--lp-dim);
+}
+
+.bs-wallet-channel-table th {
+  white-space: normal;
+}
+
+.bs-wallet-channel-lines,
+.bs-wallet-channel-limits {
+  max-width: 78ch;
+}
