@@ -646,6 +646,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
   /* #1991: the sourcemap budget's own fixtures — over/under the limit, no map, a failing wrangler, and the deploy wiring. */
   runFast("test scripts/check-console-sourcemap-budget", "node", ["--test", "scripts/check-console-sourcemap-budget.test.mjs"], ROOT);
+  /* #1339: the MANIFEST_KEY guard's fixtures — the pre-deploy order, a versions secret put with no deploy,
+     a hex-parsed uuid and an unmatched no-versions error must each fail. Offline; reads workflow bytes. */
+  runFast("test scripts/check-manifest-key-step", "node", ["--test", "scripts/check-manifest-key-step.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
@@ -1345,6 +1348,9 @@ try {
     /* #1991: deploy-console must check the encoded sourcemap budget after the build and before the
        deploy, or a 60 MiB overflow is a red deploy on main instead of a red check. Static, no build. */
     "check-console-sourcemap-budget.mjs --wiring",
+    /* #1339: deploy-console's MANIFEST_KEY step must survive the latest version not being deployed
+       (versions secret put, then deploy that version), or the next deploy wedges like 2026-12-15. */
+    "check-manifest-key-step.mjs",
   ]) {
     const [script, ...scriptArgs] = check.split(" ");
     if (!existsSync(join(worktree, "scripts", script))) continue;

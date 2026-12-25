@@ -380,6 +380,10 @@ jobs:
       # and before the deploy, or a 60 MiB overflow is a red deploy on main instead of a red check.
       - run: node scripts/check-console-sourcemap-budget.mjs --wiring
       - run: node --test scripts/check-console-sourcemap-budget.test.mjs
+      # #1339: the MANIFEST_KEY step must survive a Worker whose latest version is not deployed, and must
+      # deploy the version it binds the key to. The fixtures prove each red shape (the 2026-12-15 error).
+      - run: node scripts/check-manifest-key-step.mjs
+      - run: node --test scripts/check-manifest-key-step.test.mjs
       - run: node scripts/check-script-bins.mjs
       - run: node scripts/check-route-docs.mjs
       - run: node scripts/check-openapi-parity.mjs
