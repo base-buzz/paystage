@@ -9,7 +9,7 @@
  *
  *   - `totalCapUsdc` is a **lifetime** cap for this pass (the row also says "per 30 days"; the pass
  *     expires after 30 days, so the two are the same window here);
- *   - `per24hUsdc` is the rolling daily ceiling.
+ *   - `per24hUsdc` is the daily ceiling over the fixed UTC day.
  *
  * The cap is not a funding action. A pass authorises payments an agent makes from a funded wallet; it
  * moves no money and the row that created it is explicit about that.
@@ -22,7 +22,7 @@ export interface OperatorEnvelope {
   totalWindowDays: number;
   /** Ceiling for one call. */
   perCallUsdc: string;
-  /** Rolling 24-hour ceiling. */
+  /** Fixed UTC-day ceiling. */
   per24hUsdc: string;
   /** ISO instant. End of the day the operator named, so "expires 12 Jan" is not 00:01 on the 12th. */
   expiresAt: string;

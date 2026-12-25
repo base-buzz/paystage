@@ -47,7 +47,7 @@ import {
   supabasePayeeObservationStore,
   type PayeeObservationStore,
 } from "./payee-observation-store.js";
-import { clientFromHeaders, provenanceFromHeaders, provenanceKeyFrom, recordEvent, sourceFromHeaders } from "./telemetry.js";
+import { clientFromHeaders, MANDATE_SERIAL_VAR, provenanceFromHeaders, provenanceKeyFrom, recordEvent, sourceFromHeaders } from "./telemetry.js";
 import { payerFromPaymentHeader } from "./paid-quota.js";
 import { channelMiddleware } from "./channel.js";
 import { consumeFreeTierCall, freeTierMiddleware, NZ_ENTITY_FREE_DAILY_LIMIT, secondsUntilFreeTierReset } from "./free-tier.js";
@@ -197,6 +197,8 @@ type Variables = NzEntityVariables &
     channel: string | null;
     /** Set by the pass layer (#667) when a VouchGuard pass authorises an intel402 call. */
     intel402Pass: PassAuthorisation | undefined;
+    /** Mandate serial parsed by the evaluate route (#1046); undefined means the call carried none. */
+    mandateSerial?: string | null;
   };
 
 export interface CreateAppOptions {
@@ -631,7 +633,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   );
 
   // Channel attribution must run before the request logger/telemetry: the event row records the channel
-  // resolved from this request's `?from=`, and the first touch is remembered in a session cookie.
+  // resolved from this request's `?channel=` (legacy `?from=`), and the first touch is remembered in a session cookie.
   app.use("*", channelMiddleware());
 
   // Echo correlating request id on every response (incl. 4xx/5xx).
@@ -771,6 +773,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
             client_package: client.package,
             client_version: client.version,
             channel: c.get("channel") ?? null,
+            // #1046: the serial the evaluate route parsed, or null when the call carried no mandate.
+            mandate_serial: c.get(MANDATE_SERIAL_VAR) ?? null,
             caller_provenance: callerProvenance,
             facilitator_status,
             error_class,

@@ -1,20 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoardRefresh } from "@/components/BoardRefresh";
-import {
-  BoardMethodNote,
-  BoardTable,
-  Coverage,
-  KingCard,
-  SprintCard,
-  Ticker,
-} from "@/components/board-site/BoardSections";
-import { LastHourStrip, MarketCoverage, MarketMethodNote, MarketTable, RaceStrip } from "@/components/board-site/MarketSections";
-import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
-import { MarketRankings } from "@/components/board-site/MarketRankings";
-import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
-import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
-import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
+import { ProbeTabContent } from "@/components/board-site/BoardSections";
+import { MarketTabContent } from "@/components/board-site/MarketSections";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { readVerdicts } from "@/lib/board-verdicts";
 import { deriveMeasurementBoard } from "@/lib/board-measurements";
@@ -26,10 +14,10 @@ import { BoardArena } from "@/components/board-site/BoardArena";
 import { DiscoveryToll } from "@/components/board-site/DiscoveryToll";
 import { MeasurementBoard } from "@/components/board-site/MeasurementBoard";
 import { HeadlineFigure } from "@/components/board-site/HeadlineFigure";
-import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { latestSettlementAt, selectReplay } from "@/lib/board-arena";
 import { INDEX_UNAVAILABLE_BODY, INDEX_UNAVAILABLE_TITLE, formatUtc, probeTabLabel } from "@/lib/board-model";
 import { marketCounts, marketTabLabel } from "@/lib/listings";
+import { arenaTabLabel } from "@/lib/board-source";
 
 /**
  * The market total, **derived from the listings artefact** (#board-traceable, 2026-12-03).
@@ -153,7 +141,7 @@ export default async function BoardSiteHome({
           keeps exactly the markup and numbers it had before this row.
         */}
         <Link className={tab === "arena" ? "board-tab board-tab-active" : "board-tab"} href="/?tab=arena">
-          Arena
+          {arenaTabLabel()}
         </Link>
       </nav>
 
@@ -187,40 +175,11 @@ export default async function BoardSiteHome({
       )}
 
       {tab === "market" ? (
-        <>
-          <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
-          <DiscoveryIndexPanel />
-          <MarketRankings />
-          <MarketShapeCurve />
-          <LastHourStrip market={market} />
-          <RaceStrip market={market} />
-          <MarketTable market={market} order={order} />
-          <DirectoryIncomeTable />
-          <FacilitatorSettlingPanel methodHref="/method" />
-          <DemandGapsSection />
-          <MarketCoverage market={market} />
-        </>
+        <MarketTabContent market={market} testnetSettled={read.testnetSettled} order={order} />
       ) : tab === "arena" ? (
         <BoardArena lastSettlementAt={latestSettlementAt(read.settlements)} replay={selectReplay(read.settlements, board.now)} />
       ) : (
-        <>
-          <p className="board-summary board-scope">
-            The <strong>probed sample</strong>: the {board.coverage.probedSellers} hosts our probe called and read a
-            correct x402 challenge from on {board.coverage.probeDate ?? "an unrecorded date"}. It is a sample, not the
-            market — the default tab ranks the {MARKET_TOTAL}-host market.
-          </p>
-
-          <BoardMethodNote board={board} testnetSettled={read.testnetSettled} />
-
-          <div className="board-hero">
-            <KingCard board={board} />
-            <SprintCard board={board} />
-          </div>
-
-          <BoardTable board={board} />
-          <Ticker board={board} />
-          <Coverage board={board} />
-        </>
+        <ProbeTabContent board={board} marketTotal={MARKET_TOTAL} testnetSettled={read.testnetSettled} />
       )}
 
       <MeasurementBoard

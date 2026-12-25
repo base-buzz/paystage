@@ -6,7 +6,8 @@ import {
   type Asset,
   type StepUpAnswer,
 } from "@paystage/policy";
-import { isKnownDrainer, isNonReceivable } from "./known-drainers.js";
+import { isKnownDrainer, isNonReceivable, isZeroPayee } from "./known-drainers.js";
+import { solanaNonPayeeFor } from "./solana-non-payee.js";
 import type { PayerAgeInput } from "./payer-first-seen.js";
 import { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
 import {
@@ -243,11 +244,12 @@ export interface EvaluateResult {
    */
   stepUp?: StepUpRequirement;
   /**
-   * The category attestation that matched `policy.allowed_categories` (#1325), with its provenance.
+   * The category attestation that matched `policy.allowed_categories` (#1325, #1323), with its
+   * provenance.
    *
-   * `source` is `seller-declared` for a seller's manifest/directory field and the category is
-   * never labelled verified. Present only when the policy declares allowed categories and the
-   * attestation passed.
+   * `source` is `seller-declared` for a seller's manifest/directory field (or `third-party` for
+   * a named outside attester) and the category is never labelled verified. Present only when the
+   * policy declares allowed categories and the attestation passed.
    */
   category?: CategoryAttestation;
   /**
@@ -466,6 +468,26 @@ function expectedQuestion(accept: AcceptOption, expected: ExpectedClaim, amount:
   return `Catalogue mismatch: ${mismatches.map((m) => m.reason).join("; ")}. Pay the challenge on its terms anyway?`;
 }
 
+/**
+ * Find the allowed payee whose `substitutes` map authorises `payTo` (#1323).
+ *
+ * Only keys already in `allowed_pay_to` count; the schema refuses a map keyed on a payee the
+ * policy does not allow, and the evaluator re-checks here so a hand-built policy cannot widen
+ * the allow-list either.
+ */
+function substitutePrincipal(
+  policy: Policy,
+  network: string,
+  payTo: string,
+): string | undefined {
+  if (policy.substitutes === undefined) return undefined;
+  for (const [principal, standIns] of Object.entries(policy.substitutes)) {
+    if (!policy.allowed_pay_to.some((allowed) => addressEq(network, allowed, principal))) continue;
+    if (standIns.some((standIn) => addressEq(network, standIn, payTo))) return principal;
+  }
+  return undefined;
+}
+
 function findAsset(
   policy: Policy,
   network: string,
@@ -592,6 +614,16 @@ function evaluateAccept(
   // so a malformed Solana address is reported as `solana.asset`, not as "not in allowed_assets".
   const solana = isSolanaNetwork(accept.network);
   if (solana) {
+    // Rule 2.5a: on Solana a missing or empty payTo gets its own refusal, "payTo is missing…", before
+    // the SVM assertions. Without this the payee assertion interpolated the missing value and printed
+    // `undefined` as the address (#1726).
+    const payToValue = typeof accept.payTo === "string" ? accept.payTo.trim() : "";
+    if (payToValue.length === 0) {
+      return deny(
+        "accept.payee_missing",
+        "payTo is missing: the Solana challenge named no payee address",
+      );
+    }
     if (svmPeer) {
       pass("solana.peer", SVM_PEER_PRESENT_DETAIL);
     } else {
@@ -715,6 +747,16 @@ function evaluateAccept(
     }
     pass("accept.payee_shape", `payTo ${accept.payTo} is a 20-byte hex address`);
 
+    // #1709: the zero address is a placeholder, not a payee. It is in the nonReceivable list as a structural entry,
+    // so a naive membership check "matches" an unparsed payTo (api.cleave.fi, the top reported-income row, and
+    // witan.markets both quote payTo = 0x000…0000). A zero payTo is "unparsed", never "on a list".
+    if (isZeroPayee(accept.payTo)) {
+      return deny(
+        "accept.payee_unparsed",
+        "payTo is the zero address — an unparsed placeholder, not a payee; it is treated as unparsed and matched against no list",
+      );
+    }
+
     // Rule 7a: known drainers — hard deny before unknown_payee review
     if (isKnownDrainer(accept.payTo)) {
       return deny("accept.known_drainer", "known drainer");
@@ -789,13 +831,34 @@ function evaluateAccept(
       "accept.payee_blacklisted_onchain",
       "the Circle USDC blacklist in this package holds Base (eip155:8453) EVM events; it was not applied to this Solana payee",
     );
+    // Rule 7a2-SVM: Solana programs and mints pass the 32-byte base58 shape check but are not payable
+    // wallets. Refused before the allowlist, so even a policy that lists one cannot turn it into `pay`.
+    const placeholder = solanaNonPayeeFor(accept.payTo);
+    if (placeholder) {
+      return deny(
+        "accept.payee_placeholder",
+        `payTo ${placeholder.address} is the ${placeholder.label} — a Solana ${placeholder.kind} address, not a payable wallet`,
+      );
+    }
+    pass("accept.payee_placeholder", "payee is not a known Solana program/mint placeholder");
   }
 
-  // Rule 7: payee allowlist
-  const payeeAllowed = policy.allowed_pay_to.some((p) =>
+  // Rule 7: payee allowlist, with an explicit substitutes map (#1323).
+  const directPayeeAllowed = policy.allowed_pay_to.some((p) =>
     addressEq(accept.network, p, accept.payTo),
   );
-  if (!payeeAllowed) {
+  const substituteFor = directPayeeAllowed
+    ? undefined
+    : substitutePrincipal(policy, accept.network, accept.payTo);
+  if (!directPayeeAllowed && substituteFor === undefined) {
+    if (policy.substitutes !== undefined) {
+      // A substitutes policy authorises stand-ins by explicit map, not by review. Anything
+      // outside the map is a substitution the principal did not authorise.
+      return deny(
+        "accept.substitutes",
+        `payTo ${accept.payTo} is not in allowed_pay_to and not a stand-in in the policy's substitutes map — refusing a substitution outside the policy's map`,
+      );
+    }
     if (policy.unknown_payee === "deny") {
       return deny(
         "accept.payee_allowlist",
@@ -820,7 +883,18 @@ function evaluateAccept(
       `payTo ${accept.payTo} not in allowed_pay_to (review)`,
     );
   }
-  pass("accept.payee_allowlist", `payTo ${accept.payTo} is in allowed_pay_to`);
+  if (substituteFor !== undefined) {
+    pass(
+      "accept.substitutes",
+      `payTo ${accept.payTo} is a mapped stand-in for allowed payee ${substituteFor}`,
+    );
+    pass(
+      "accept.payee_allowlist",
+      `payTo ${accept.payTo} is allowed as a substitute for ${substituteFor}`,
+    );
+  } else {
+    pass("accept.payee_allowlist", `payTo ${accept.payTo} is in allowed_pay_to`);
+  }
 
   /**
    * Rule 7c2: the challenge agrees with what the catalogue claimed (#365).
@@ -1014,22 +1088,32 @@ function evaluateAccept(
     }
   }
 
-  // Rule 8: require_human_above
+  // Rule 8: require_human_above (theta). Over the threshold is `review`, never pay or refuse.
+  //
+  // The threshold is read in the unit of the asset the challenge actually matched — not in
+  // `require_human_above.decimals`. Those can disagree when a policy lists the same ticker twice
+  // at different decimals, and a threshold computed in the wrong unit fails open (a 0.50 cap read
+  // at 18 decimals never fires). `require_human_above.decimals` is a parse-time cross-check.
   if (policy.require_human_above) {
-    const threshold = humanToAtomic(
-      policy.require_human_above.value,
-      policy.require_human_above.decimals,
-    );
-    if (policyAmount > threshold) {
-      return hold(
+    const spec = policy.require_human_above;
+    if (!eq(spec.asset, asset.symbol)) {
+      skip(
         "accept.require_human_above",
-        `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds require_human_above ${policy.require_human_above.value} ${policy.require_human_above.asset}`,
+        `require_human_above not applied: the threshold is denominated in ${spec.asset}, the challenge asset is ${asset.symbol}`,
+      );
+    } else {
+      const threshold = humanToAtomic(spec.value, asset.decimals);
+      if (policyAmount > threshold) {
+        return hold(
+          "accept.require_human_above",
+          `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} exceeds require_human_above ${spec.value} ${spec.asset}`,
+        );
+      }
+      pass(
+        "accept.require_human_above",
+        `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under require_human_above ${spec.value} ${spec.asset}`,
       );
     }
-    pass(
-      "accept.require_human_above",
-      `amount ${atomicToHuman(policyAmount, asset.decimals)} ${asset.symbol} is at or under require_human_above ${policy.require_human_above.value} ${policy.require_human_above.asset}`,
-    );
   } else {
     skip("accept.require_human_above", "no require_human_above configured, so no human threshold applied");
   }
@@ -1112,7 +1196,7 @@ function shareOfCap(
     return {
       of: "require_human_above",
       denominator: `${cap.value} ${cap.asset}`,
-      ratio: percentOf(amount, humanToAtomic(cap.value, cap.decimals)),
+      ratio: percentOf(amount, humanToAtomic(cap.value, decimals)),
     };
   }
   if (maxApplies) {
@@ -1179,9 +1263,13 @@ export function buildReviewPacket(
   }
   checked.push(`timeout: ${accept.maxTimeoutSeconds}s is within max_timeout_seconds ${policy.max_timeout_seconds}`);
   const solana = isSolanaNetwork(accept.network);
-  const payeeAllowed = policy.allowed_pay_to.some((p) =>
+  const directPayeeAllowed = policy.allowed_pay_to.some((p) =>
     addressEq(accept.network, p, accept.payTo),
   );
+  const substituteFor = directPayeeAllowed
+    ? undefined
+    : substitutePrincipal(policy, accept.network, accept.payTo);
+  const payeeAllowed = directPayeeAllowed || substituteFor !== undefined;
   if (solana) {
     checked.push(`SVM network: ${accept.network} is one of the three CAIP-2 networks @x402/svm accepts`);
     checked.push(`SVM asset: ${accept.asset} is a 32-byte base58 address (mint shape; existence and token program not checked)`);
@@ -1604,12 +1692,13 @@ export interface EvaluateOptions {
    */
   paymentHistory?: PaymentHistory;
   /**
-   * The category attestation for this payment (#1325, K-01).
+   * The category attestation for this payment (#1325, K-01; #1323).
    *
    * The 402 challenge carries no category. A seller-declared category from a manifest or
-   * directory record is the attestation; a wallet's observed facts are never substituted for
-   * it. Required when `policy.allowed_categories` is configured: absent or unattested means the
-   * category is unknown, which the policy's `category_action` sends to `review` or `deny`.
+   * directory record (or a named third-party attestation) is the attestation; a wallet's
+   * observed facts are never substituted for it. Required when `policy.allowed_categories` is
+   * configured: absent or unattested means the category is unknown, which the policy's
+   * `category_action` sends to `review` or `deny`.
    */
   category?: CategoryAttestation;
   /**
@@ -1689,6 +1778,7 @@ export function evaluatePayment(
   const record: RecordStep = (step) => {
     steps.push({ seq: steps.length + 1, ...step });
   };
+  const evaluationTime = options.now ?? new Date();
 
   // Rule 0: per-agent budgets. Resolve first — every later rule must run against the
   // narrowed policy, not the global one, or a cheap agent could be judged by the
@@ -1725,7 +1815,7 @@ export function evaluatePayment(
   const window = (effective as { time_window?: { allowed_hours_utc?: [number, number]; blocked_hours_utc?: [number, number] } })
     .time_window;
   if (window) {
-    const hour = (options.now ?? new Date()).getUTCHours();
+    const hour = evaluationTime.getUTCHours();
     // Half-open, and wrapping when end <= start: [22, 6] means 22:00–05:59 UTC.
     const inRange = ([startH, endH]: [number, number]): boolean =>
       startH <= endH ? hour >= startH && hour < endH : hour >= startH || hour < endH;
@@ -1761,6 +1851,33 @@ export function evaluatePayment(
       scope: "request",
       outcome: "skip",
       detail: "no time_window configured, so the hour was not a factor",
+    });
+  }
+
+  // Rule 0.6: valid_from (#1323, W-02). A policy is not in force before its start instant.
+  // No step is emitted when the field is absent, so policies that predate it keep their
+  // byte-identical transcripts.
+  if (effective.valid_from !== undefined) {
+    const validFromMs = Date.parse(effective.valid_from);
+    const nowMs = evaluationTime.getTime();
+    if (Number.isNaN(validFromMs) || nowMs < validFromMs) {
+      const detail = Number.isNaN(validFromMs)
+        ? `policy valid_from ${JSON.stringify(effective.valid_from)} is not a parseable timestamp`
+        : `policy is not yet valid: valid_from ${effective.valid_from} is after now ${evaluationTime.toISOString()}`;
+      record({ rule: "request.valid_from", scope: "request", outcome: "fail", detail });
+      return {
+        decision: "do_not_pay",
+        acceptResults: [],
+        reasons: [detail],
+        summary: "Payment refused: the policy is not yet valid.",
+        steps,
+      };
+    }
+    record({
+      rule: "request.valid_from",
+      scope: "request",
+      outcome: "pass",
+      detail: `policy valid_from ${effective.valid_from} has passed at ${evaluationTime.toISOString()}`,
     });
   }
 
@@ -1808,7 +1925,44 @@ export function evaluatePayment(
     detail: `${pr.accepts.length} accept option(s) to evaluate`,
   });
 
-  // Rule 1.5: allowed_categories (#1325, K-01). The category must be a seller-declared (or
+  // Rule 1.5: required_terms (#1323, A). Every term must appear in the 402 description. No
+  // step is emitted when the field is absent, preserving pre-#1323 transcripts byte for byte.
+  if (effective.required_terms !== undefined) {
+    const terms = effective.required_terms;
+    const description = pr.resource?.description;
+    if (typeof description !== "string" || description.length === 0) {
+      const detail = `required_terms: the 402 resource has no description, so required term${terms.length === 1 ? "" : "s"} ${terms.map((term) => JSON.stringify(term)).join(", ")} cannot be matched`;
+      record({ rule: "request.required_terms", scope: "request", outcome: "fail", detail });
+      return {
+        decision: "do_not_pay",
+        acceptResults: [],
+        reasons: [detail],
+        summary: "Payment refused: the 402 description is missing required terms.",
+        steps,
+      };
+    }
+    const lowerDescription = description.toLowerCase();
+    const missing = terms.filter((term) => !lowerDescription.includes(term.toLowerCase()));
+    if (missing.length > 0) {
+      const detail = `required_terms: the 402 description does not include required term${missing.length === 1 ? "" : "s"} ${missing.map((term) => JSON.stringify(term)).join(", ")}`;
+      record({ rule: "request.required_terms", scope: "request", outcome: "fail", detail });
+      return {
+        decision: "do_not_pay",
+        acceptResults: [],
+        reasons: [detail],
+        summary: "Payment refused: the 402 description does not carry the policy's required terms.",
+        steps,
+      };
+    }
+    record({
+      rule: "request.required_terms",
+      scope: "request",
+      outcome: "pass",
+      detail: `the 402 description includes every required term (${terms.join(", ")})`,
+    });
+  }
+
+  // Rule 1.6: allowed_categories (#1325, K-01; #1323). The category must be a seller-declared (or
   // explicitly third-party) attestation; the evaluator never infers it from the payee's wallet.
   // `category_action` decides whether an undeclared, unattested or disallowed category is
   // `deny` (default) or `review`.

@@ -88,9 +88,22 @@ export interface LifecycleEventBody {
   receipt: string;
   /**
    * Atomic units as a string, the same unit as `ReceiptPayment.amount` (`"400000"` is 0.40 USDC at
-   * six decimals). Required for `refunded`; optional evidence on the other states.
+   * six decimals). Required for `refunded` and `captured`; optional evidence on the other states.
+   *
+   * On `captured` this is the amount that actually settled. Under an `upto` challenge it may be
+   * **less** than the receipt's amount (the signed maximum); `verifyChain()` fails it when it is
+   * more, because that is the case the whole statement exists to make impossible to hide.
    */
   amount?: string;
+  /**
+   * The settlement transaction hash this statement names, when one exists (`0x…`).
+   *
+   * #1026: a captured statement is a pointer, not a proof of settlement. The signature proves the
+   * issuer said "tx T settled Y"; the authority is the chain at T. Optional so a statement issued
+   * without a transaction (a batch scheme, or an in-process test) still verifies structurally,
+   * but a settled call names it.
+   */
+  tx?: string;
   /** Human-readable reason (partial delivery, damaged goods, …). Never trusted for arithmetic. */
   reason?: string;
 }
@@ -105,8 +118,10 @@ export interface LifecycleEvent extends LifecycleEventBody {
 
 export interface IssueLifecycleInput {
   state: LifecycleState;
-  /** Atomic units, positive integer string. Required when `state` is `refunded`. */
+  /** Atomic units, positive integer string. Required when `state` is `refunded` or `captured`. */
   amount?: string;
+  /** Settlement transaction hash, when the transition has one. */
+  tx?: string;
   reason?: string;
   /** Defaults to the supplied clock (`now`, or wall time). */
   at?: string | Date;
@@ -160,9 +175,15 @@ export async function issueLifecycle(
   if (input.state === "refunded" && input.amount === undefined) {
     throw new Error("a refunded statement must carry an amount");
   }
+  if (input.state === "captured" && input.amount === undefined) {
+    throw new Error("a captured statement must carry the settled amount");
+  }
   if (input.amount !== undefined) {
     const amountError = positiveAtomic(input.amount, "amount");
     if (amountError !== null) throw new Error(amountError);
+  }
+  if (input.tx !== undefined && (typeof input.tx !== "string" || input.tx.trim() === "")) {
+    throw new Error("tx must be a non-empty settlement transaction hash when supplied");
   }
   if (input.reason !== undefined && typeof input.reason !== "string") throw new Error("reason must be a string");
   if (options.privateKey === undefined && !options.signingKeyPkcs8B64) {
@@ -176,6 +197,7 @@ export async function issueLifecycle(
     at: toIso(input.at, options.now ?? new Date()),
     receipt: await receiptDigest(receipt),
     ...(input.amount === undefined ? {} : { amount: input.amount }),
+    ...(input.tx === undefined ? {} : { tx: input.tx }),
     ...(input.reason === undefined ? {} : { reason: input.reason }),
   };
 
@@ -254,6 +276,10 @@ function validateEventBody(value: Record<string, unknown>): string | null {
     if (amountError !== null) return amountError;
   }
   if (value.state === "refunded" && value.amount === undefined) return "a refunded statement carries no amount";
+  if (value.state === "captured" && value.amount === undefined) return "a captured statement carries no settled amount";
+  if (value.tx !== undefined && (typeof value.tx !== "string" || value.tx.trim() === "")) {
+    return `tx is not a non-empty settlement transaction hash: ${JSON.stringify(value.tx)}`;
+  }
   if (value.reason !== undefined && typeof value.reason !== "string") return "reason is not a string";
   return null;
 }
@@ -322,19 +348,34 @@ export type ChainFailureStatus =
   | "malformed"
   | "illegal-transition"
   | "amount-exceeds-captured"
-  | "already-refunded";
+  | "already-refunded"
+  | "limit-broken";
 
 export type ChainVerification =
   | {
       ok: true;
-      /** Atomic units, string: the original receipt's payment amount. */
+      /**
+       * Atomic units, string: the original receipt's payment amount. That is the ceiling for an
+       * `upto` challenge and the charge for an `exact` one; `settled` says which actually happened.
+       */
       captured: string;
+      /** Atomic units, string: the amount a signed `captured` statement names, or `"not captured"`. */
+      authorised: string;
+      /**
+       * Atomic units, string: the settled amount from the `captured` statement, or `"not captured"`.
+       *
+       * It is deliberately not the receipt's amount when no statement exists. Reporting the ceiling
+       * as settled is the overstatement this whole row exists to prevent.
+       */
+      settled: string;
       /** Atomic units, string: the sum of every accepted refunded statement. */
       refunded: string;
-      /** Atomic units, string: `captured - refunded`. */
+      /** Atomic units, string: `settled - refunded` when captured, otherwise `authorised - refunded`. */
       remaining: string;
       /** The state the chain ended in. `captured` means no transition statement was accepted. */
       state: LifecycleState;
+      /** Human-readable one-liner: `authorised X, settled Y` (`not captured` when there is no statement). */
+      report: string;
     }
   | { ok: false; status: ChainFailureStatus; reason: string; /** Index of the statement that broke, when there is one. */ link?: number };
 
@@ -342,25 +383,41 @@ export type ChainVerification =
  * Check a payment and its whole refund chain offline: the original receipt, every transition, the
  * legal order, and the arithmetic.
  *
- * The receipt anchors `captured`. Statements then move the state through the machine:
+ * The receipt anchors the authorised amount. A signed `captured` statement then says what actually
+ * settled (#1026), and later statements move the state through the machine:
  *
  *   captured --refunded--> refunded --refunded--> refunded (partial, until remaining is zero)
  *   captured --voided----> voided ----refunded--> refunded
  *   (authorised) must precede the receipt's capture time and is evidence only
+ *
+ * A `captured` statement may name less than the receipt (an `upto` ceiling) but never more:
+ * `limit-broken` is the case the statement exists to make impossible to hide, and refunds draw on
+ * what settled rather than on the ceiling. With no `captured` statement the chain still verifies,
+ * but `settled` is `"not captured"` — never the receipt's amount.
  *
  * `voided` after `refunded` is refused (`illegal-transition`), as is a refund whose `at` is earlier
  * than the receipt's `issued_at` — a refund cannot precede a capture. A refund larger than what
  * remains is `amount-exceeds-captured`; any refund once `remaining` is zero is `already-refunded`.
  */
 export async function verifyChain(
-  payment: ChainPayment,
-  statements: readonly unknown[] = payment?.lifecycle ?? [],
+  payment: ChainPayment | ReceiptLike,
+  statements?: readonly unknown[],
   options: VerifyChainOptions = {},
 ): Promise<ChainVerification> {
-  if (!isRecord(payment) || payment.receipt === null || typeof payment.receipt !== "object") {
+  /**
+   * Accept either the `{ receipt, lifecycle? }` anchor or a bare receipt. #1026's call shape is
+   * `verifyChain(receipt, [captured])`, and rejecting it on a wrapper the caller never needed would
+   * be a usability failure, not a safety one: both paths verify the same signed bytes.
+   */
+  const anchor: ChainPayment =
+    isRecord(payment) && isRecord((payment as unknown as ChainPayment).receipt)
+      ? (payment as unknown as ChainPayment)
+      : { receipt: payment as ReceiptLike };
+  const supplied = statements ?? anchor.lifecycle ?? [];
+  if (!isRecord(anchor.receipt)) {
     return { ok: false, status: "missing-original", reason: "no original receipt was supplied, so there is nothing to refund against" };
   }
-  const receipt = payment.receipt as ReceiptLike;
+  const receipt = anchor.receipt as ReceiptLike;
   const issuedAt = typeof receipt.issued_at === "string" ? Date.parse(receipt.issued_at) : Number.NaN;
   if (Number.isNaN(issuedAt)) {
     return { ok: false, status: "malformed", reason: `the original receipt has no parseable issued_at: ${JSON.stringify(receipt.issued_at)}` };
@@ -397,18 +454,19 @@ export async function verifyChain(
       reason: `the original receipt carries no usable atomic-unit payment amount (${JSON.stringify(amount)}), so refund arithmetic cannot be checked`,
     };
   }
-  const captured = BigInt(amount);
+  const authorised = BigInt(amount);
   const original = await receiptDigest(receipt);
 
   let state: LifecycleState = "captured";
+  let settled: bigint | undefined;
   let refunded = 0n;
   let sawAuthorised = false;
   let sawCaptured = false;
   let sawVoided = false;
   let lastAt: number | undefined;
 
-  for (let index = 0; index < statements.length; index += 1) {
-    const checked = await verifyLifecycleEvent(statements[index], options);
+  for (let index = 0; index < supplied.length; index += 1) {
+    const checked = await verifyLifecycleEvent(supplied[index], options);
     if (!checked.ok) {
       return { ok: false, status: checked.status, reason: `lifecycle statement ${index}: ${checked.reason}`, link: index };
     }
@@ -474,14 +532,29 @@ export async function verifyChain(
             link: index,
           };
         }
-        if (event.amount !== undefined && BigInt(event.amount) !== captured) {
+        if (event.amount === undefined) {
           return {
             ok: false,
             status: "malformed",
-            reason: `lifecycle statement ${index} captures ${event.amount} atomic units, but the receipt captured ${amount}`,
+            reason: `lifecycle statement ${index} captures the payment but names no settled amount`,
             link: index,
           };
         }
+        /**
+         * #1026: the statement settles a concrete amount. It may be lower than the receipt's amount
+         * — that is what an `upto` ceiling is for — but a settled amount above it is the "limit
+         * broken" case, and reporting it as a valid chain would make the proof unfalsifiable.
+         */
+        const settledAmount = BigInt(event.amount);
+        if (settledAmount > authorised) {
+          return {
+            ok: false,
+            status: "limit-broken",
+            reason: `lifecycle statement ${index} settles ${event.amount} atomic units, more than the ${amount} the receipt authorised — the signed limit was broken`,
+            link: index,
+          };
+        }
+        settled = settledAmount;
         sawCaptured = true;
         break;
       }
@@ -519,12 +592,18 @@ export async function verifyChain(
           };
         }
         const width = BigInt(event.amount as string);
-        const remaining = captured - refunded;
+        /**
+         * Refunds draw on what settled, not on the ceiling. Before a captured statement exists the
+         * old behaviour is preserved (the receipt anchors the payment), but once one does, an `upto`
+         * charge can only be refunded up to the amount that actually moved.
+         */
+        const base = settled ?? authorised;
+        const remaining = base - refunded;
         if (remaining === 0n) {
           return {
             ok: false,
             status: "already-refunded",
-            reason: `lifecycle statement ${index} refunds ${event.amount} atomic units, but the whole captured ${amount} has already been refunded`,
+            reason: `lifecycle statement ${index} refunds ${event.amount} atomic units, but the whole settled ${base.toString()} has already been refunded`,
             link: index,
           };
         }
@@ -532,7 +611,7 @@ export async function verifyChain(
           return {
             ok: false,
             status: "amount-exceeds-captured",
-            reason: `lifecycle statement ${index} refunds ${event.amount} atomic units, more than the ${remaining} still captured (captured ${amount}, refunded ${refunded})`,
+            reason: `lifecycle statement ${index} refunds ${event.amount} atomic units, more than the ${remaining} still captured (settled ${base.toString()}, refunded ${refunded})`,
             link: index,
           };
         }
@@ -543,11 +622,26 @@ export async function verifyChain(
     }
   }
 
+  const authorisedText = authorised.toString();
+  const settledText = settled === undefined ? "not captured" : settled.toString();
+  const base = settled ?? authorised;
   return {
     ok: true,
-    captured: captured.toString(),
+    captured: authorisedText,
+    authorised: authorisedText,
+    settled: settledText,
     refunded: refunded.toString(),
-    remaining: (captured - refunded).toString(),
+    remaining: (base - refunded).toString(),
     state,
+    report: `authorised ${authorisedText}, settled ${settledText}`,
   };
+}
+
+/**
+ * The settled figure, as a string, or `"not captured"` when no signed `captured` statement was
+ * accepted. It never falls back to the receipt's amount: the receipt proves the ceiling, not the
+ * charge, and a query that answered with the ceiling would be the exact overstatement #1026 fixes.
+ */
+export function settledAmount(verification: ChainVerification): string {
+  return verification.ok ? verification.settled : "not captured";
 }

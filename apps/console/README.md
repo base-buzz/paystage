@@ -33,6 +33,21 @@ literal appears, if the page starts fetching on its own, or if the two states
 stop being distinct. The domain (`402board.com`) is wired at deploy time, not
 in the app.
 
+## Data marketplace (`/market` on 402board.com, #1172)
+
+A seller submits a host or paid resource URL to `POST /api/market/list` (the `/list` page form
+uses it). The route validates the URL before fetching, then gates the listing on a live x402 402
+with a positive price, a network, and a `payTo` that resolves to a 20-byte seller address (zero
+addresses and known token contracts are refused). A passing resource is probed for its three
+discovery files (`/openapi.json`, `/.well-known/x402`, `/llms.txt`) and written to
+`marketplace_listings`; a refused host is unlisted with its reason. `/market` and `/market.json`
+render the directory with the price, discovery files and the custody line: the seller's own payee
+takes the payment directly, and 402board takes no custody, escrow or float. The table's DDL is
+`apps/console/sql/marketplace_listings.sql` (applied by hand, like the other console tables).
+
+For local rendering or screenshots only, `MARKETPLACE_FIXTURES=1` serves the committed sample
+listings and the page labels them as fixtures.
+
 ## Environment
 
 Create `apps/console/.env.local` (never commit):

@@ -1,11 +1,18 @@
 import "server-only";
 
+import {
+  PROPERTY_FACTS,
+  type PropertyState as LedgerPropertyState,
+} from "@/lib/property-facts";
+
 /**
  * The seven PayStage properties, and the one column on `/properties` the console has to measure.
  *
  * The static facts (state, the success sentence, the first date, whether the sentence is about money) are a product decision, not a
- * query: they are written here once so the page cannot drift from the table the operator approved on 2026-12-12. A property's success
- * sentence is its objective, and the first date is the date that objective first came true — `null` when it never has, never an estimate.
+ * query: they come from `lib/property-facts.ts`, the first-date ledger that carries the evidence for every date it states. The page
+ * maps them into the shape it renders, so the sentence, state and date cannot disagree with the ledger. A property's success
+ * sentence is its objective, and the first date is the date that objective first came true — `null` when it never has, never an
+ * estimate.
  *
  * The measured column is "rows closed (30d)". It needs `loop.items`, and the `loop` schema is not exposed through PostgREST (see
  * `docs/decisions.md`: the schema stays unexposed, so the console reads the host's loop API with a bearer token rather than adding a
@@ -24,7 +31,7 @@ import "server-only";
  * The failure mode is the one the rest of the admin refuses: a missing credential renders `—` and names the missing thing, never `0`.
  */
 
-export type PropertyState = "live" | "live-but-promise-broken" | "registered-no-site" | "planned";
+export type PropertyState = LedgerPropertyState;
 
 export interface PropertyFact {
   /** The domain as it is written in the table: no scheme, no trailing slash. */
@@ -38,51 +45,14 @@ export interface PropertyFact {
   revenue: boolean;
 }
 
-export const PROPERTIES: readonly PropertyFact[] = [
-  {
-    domain: "paystage.xyz",
-    state: "live",
-    successSentence: "a package installed and a guard actually run — not a page view",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "402board.com",
-    state: "live",
-    successSentence:
-      "cited by someone outside the project, refreshed every 15 seconds, with the join gap stated on the page",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "vouchguard.app",
-    state: "live",
-    successSentence: "a pass issued, used for a real purchase, and its limit respected",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "intel402.xyz",
-    state: "live-but-promise-broken",
-    successSentence: "a first paid intelligence call, and a provenance page that resolves to a snapshot",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "the402pump.fun",
-    state: "live",
-    successSentence: "endpoints launched, agents pointed at them, and real settlements behind the leaderboard",
-    firstDate: null,
-    revenue: false,
-  },
-  {
-    domain: "mint402.xyz",
-    state: "live",
-    successSentence: "the first hosted seller serving a paid record that is not ours",
-    firstDate: null,
-    revenue: true,
-  },
-] as const;
+/** The ledger's rows, mapped onto the table's column names. Order is the ledger's order. */
+export const PROPERTIES: readonly PropertyFact[] = PROPERTY_FACTS.map((fact) => ({
+  domain: fact.property,
+  state: fact.state,
+  successSentence: fact.successSentence,
+  firstDate: fact.firstDate,
+  revenue: fact.revenueFlag,
+}));
 
 export const FIRST_DATE_NOTE =
   "First date is blank where the sentence has never been true; a blank is a fact, not a gap.";
