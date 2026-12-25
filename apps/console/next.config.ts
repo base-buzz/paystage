@@ -159,6 +159,11 @@ const nextConfig: NextConfig = {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
         mintRewrite("/.well-known/api-catalog", `${MINT_PREFIX}/.well-known/api-catalog`),
+        /**
+         * #1260: the funnel host must not inherit the static parent MCP card. `beforeFiles` runs ahead of the
+         * filesystem, so this answers on mint402.xyz while every other console host keeps `public/.well-known/mcp.json`.
+         */
+        mintRewrite("/.well-known/mcp.json", `${MINT_PREFIX}/.well-known/mcp.json`),
 
         mintRewrite("/llms.txt", `${MINT_PREFIX}/llms.txt`),
         /** #1258: the policy page, report form and accepted terms get clean URLs on the funnel's own host. */

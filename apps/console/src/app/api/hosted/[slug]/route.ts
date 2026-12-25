@@ -15,7 +15,8 @@ import {
 } from "@/lib/mint/contract";
 import { recordHostedEndpointOutcome } from "@/lib/mint/hosted-health";
 import { supabaseSnapshotStore } from "@/lib/mint/snapshot-store";
-import { channelLabel, isActiveTakedown, publicSuspension } from "@/lib/mint/takedown";
+import { suspendedEndpointResponse, takedownStateUnavailableResponse } from "@/lib/mint/hosted-suspension";
+import { isActiveTakedown } from "@/lib/mint/takedown";
 import { activeTakedownFor } from "@/lib/mint/takedown-store";
 
 export const runtime = "nodejs";
@@ -117,46 +118,9 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
    * row (or none) and is unaffected.
    */
   const takedown = await activeTakedownFor(endpoint.slug);
-  if (!takedown.ok) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "takedown_state_unavailable",
-        detail: "the takedown register could not be read, so this endpoint cannot answer until its status is known",
-      },
-      { status: 503, headers: NO_STORE },
-    );
-  }
+  if (!takedown.ok) return takedownStateUnavailableResponse();
   if (takedown.takedown && isActiveTakedown(takedown.takedown)) {
-    const notice = publicSuspension(takedown.takedown);
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "endpoint_suspended",
-        slug: endpoint.slug,
-        notice_id: notice.recordId,
-        suspended_at: notice.actedAt,
-        requested_by: notice.requestedBy,
-        request_channel: notice.requestChannel,
-        request_channel_label: channelLabel(notice.requestChannel),
-        received_at: notice.receivedAt,
-        deadline_at: notice.deadlineAt,
-        reason: notice.reason,
-        removed: notice.removed,
-        seller_notice: notice.sellerNotice,
-        seller_notified_at: notice.sellerNotifiedAt,
-        seller_notified_via: notice.sellerNotifiedVia,
-        detail: `this endpoint is suspended (record ${notice.recordId}); the rest of the service is unaffected`,
-      },
-      {
-        status: 451,
-        headers: {
-          ...NO_STORE,
-          "x-robots-tag": "noindex, nofollow",
-          "x-takedown-id": notice.recordId,
-        },
-      },
-    );
+    return suspendedEndpointResponse(takedown.takedown);
   }
 
   if (endpoint.network !== HOSTED_NETWORK) {
