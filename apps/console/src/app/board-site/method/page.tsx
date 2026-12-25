@@ -15,6 +15,7 @@ import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
+import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -50,6 +51,8 @@ export default async function MethodPage() {
       </header>
 
       <MarketCountsPanel className="bs-section market-counts-wide" />
+
+      <SponsorConcentrationPanel />
 
       <section className="bs-section" aria-labelledby="rule">
         <h2 id="rule">The rule</h2>
