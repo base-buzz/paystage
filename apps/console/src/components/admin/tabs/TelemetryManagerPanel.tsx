@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 import { AdminTable, EnumChip, Figure, FigureGrid, Panel, TextCell } from "@/components/admin/tabs/parts";
-import { formatInteger } from "@/lib/admin-format";
+import { formatInteger, formatNzt } from "@/lib/admin-format";
 import {
   TM_VITALS_FIELDS,
   type TelemetryManagerRead,
@@ -84,6 +84,7 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
 
   const schedule = snap.scheduleHealth;
   const routerModel = snap.routerModel;
+  const modelPool = routerModel?.pool ?? null;
   const routing = snap.modelRouting;
   const scorecard = snap.modelScorecard;
   const endpoints = snap.modelEndpoints;
@@ -388,6 +389,48 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
               </dl>
             ))}
           </div>
+        )}
+      </Panel>
+
+      <Panel
+        id="machine-tm-model-pool"
+        wide
+        title="Model pool status"
+        meaning="The live model pool and discovered candidates: live, cooling, removed and candidate rows, each with its last probe/scan date and measured limits line."
+        source={`Telemetry Manager · docs/state/model-pool.json + docs/state/free-pool.json · routerModel.pool · ${pathLabel}`}
+        meta={{
+          asOf: modelPool?.at ?? snap.at,
+          window: "latest /v1/models scan",
+          n: modelPool?.rows?.length ?? null,
+          nLabel: "pool rows",
+        }}
+        note="A candidate is admitted only with measured limits (tools, context ladder, 429 shape). An absent limits line is not recorded, never 0; only key env names are stored, never a key value."
+      >
+        {modelPool === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            Model pool status was not recorded in this snapshot.
+          </p>
+        ) : modelPool.rows === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            Model pool rows were not recorded in this snapshot.
+          </p>
+        ) : modelPool.rows.length === 0 ? (
+          <p className="admin-meta" data-count-state="zero" style={{ margin: 0 }}>
+            No model pool rows were recorded (measured zero).
+          </p>
+        ) : (
+          <AdminTable head={["Status", "Endpoint", "Model", "Kind", "As of", "Limits"]}>
+            {modelPool.rows.map((row, index) => (
+              <tr key={`${row.kind ?? "pool"}-${row.name}-${index}`} data-tm-pool-row={row.category} data-tm-pool-name={row.name}>
+                <TextCell label="Status" value={row.category} />
+                <TextCell label="Endpoint" value={row.name} mono />
+                <TextCell label="Model" value={row.model ?? "not recorded"} mono />
+                <TextCell label="Kind" value={row.kind ?? "not recorded"} />
+                <TextCell label="As of" value={row.date === null ? "not recorded" : formatNzt(row.date)} title={row.date ?? undefined} />
+                <TextCell label="Limits" value={row.limitsLine ?? "not recorded"} />
+              </tr>
+            ))}
+          </AdminTable>
         )}
       </Panel>
 
