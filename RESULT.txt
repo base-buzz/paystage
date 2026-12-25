@@ -1,5 +1,5 @@
 ROW: #1546
-SHA: 164d25be
+SHA: fbfa1107
 CHANGED: 6 file(s) — apps/console/src/components/X402StatsParityPanel.tsx (new), apps/console/src/lib/x402stats-parity.generated.json (new, 410 lines, mirrors the ops parity artifact), apps/console/src/lib/x402stats-parity.ts (new), apps/console/tests/x402stats-parity.test.ts (new), apps/console/src/components/MarketObservatoryPanel.tsx (renders it on /lab), apps/console/src/components/board-site/MarketSections.tsx (renders it on 402board's market tab)
 TESTS: 5 pass, 0 fail (apps/console npx vitest run tests/x402stats-parity.test.ts); 10 pass board-source-labels; 10 pass concentration-denominator; full console suite 3214 pass, 3 fail (all pre-existing: x402-list snapshot counts 20.3 vs 19.9 and hostile-reader x402-list counts, reproduced on a clean checkout of this branch's base); root npm test 32 pass 0 fail; root npm run typecheck exit 0
 FAILED: none in row scope; console tsc exit 2 with 131 errors, all pre-existing in siwe/oauth files (grep 'parity|X402Stats' finds 0)
