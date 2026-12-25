@@ -146,6 +146,21 @@ try {
 const total = maps.reduce((sum, map) => sum + map.bytes, 0);
 const over = total > LIMIT;
 
+/**
+ * Whether this app actually uploads its sourcemaps. When `upload_source_maps = false` (the console's
+ * setting since #1991), the maps are not part of the upload, so the 60 MiB limit cannot be hit — the
+ * measurement is printed as a warning and the deploy proceeds. Re-enabling the maps makes the budget
+ * fail the build again before wrangler reaches Cloudflare.
+ */
+function sourceMapsUploaded() {
+  try {
+    return !/^\s*upload_source_maps\s*=\s*false\b/m.test(readFileSync(join(APP_DIR, "wrangler.toml"), "utf8"));
+  } catch {
+    return true;
+  }
+}
+const uploading = sourceMapsUploaded();
+
 if (AS_JSON) {
   console.log(JSON.stringify({ app: APP_DIR, limitBytes: LIMIT, totalBytes: total, over, maps }, null, 2));
 } else if (maps.length === 0) {
@@ -165,4 +180,11 @@ if (AS_JSON) {
 }
 
 if (maps.length === 0) process.exit(1);
+if (over && !uploading) {
+  console.log(
+    `check-console-sourcemap-budget: encoded sourcemaps ${total} bytes (${(total / 1024).toFixed(0)} KiB) exceed the ${LIMIT} byte budget, ` +
+      "but upload_source_maps = false, so they are not uploaded and the deploy is not blocked",
+  );
+  process.exit(0);
+}
 process.exit(over ? 1 : 0);
