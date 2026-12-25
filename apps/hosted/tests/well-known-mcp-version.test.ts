@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import mcpPkg from "../../../packages/mcp/package.json";
 import { TOOL_NAMES } from "@paystage/mcp/tools";
 import {
-  MCP_REDIRECT_CACHE_CONTROL,
   MCP_SERVER_CARD_PATH,
+  MCP_UNVERSIONED_CACHE_CONTROL,
   MCP_UNVERSIONED_PATH,
   MCP_VERSION,
   MCP_VERSIONED_CACHE_CONTROL,
@@ -87,19 +87,23 @@ describe("versioned MCP manifest", () => {
     }
   });
 
-  it("permanently redirects the unversioned path to the versioned one for a year", async () => {
-    const res = await createWellKnownMcpRoutes().request(MCP_UNVERSIONED_PATH);
+  it("serves the canonical path at 200 in one read, with the same body as the pinned URL (#1857)", async () => {
+    const routes = createWellKnownMcpRoutes();
+    const res = await routes.request(MCP_UNVERSIONED_PATH);
 
-    expect(res.status).toBe(308);
-    expect(res.headers.get("location")).toBe(MCP_VERSIONED_PATH);
-    expect(res.headers.get("location")).toBe(`/.well-known/mcp/v${mcpPkg.version}.json`);
-    expect(res.headers.get("cache-control")).toBe(MCP_REDIRECT_CACHE_CONTROL);
-    expect(res.headers.get("cache-control")).toBe("public, max-age=31536000");
-    // A redirect body is not needed; the status and location carry the answer.
-    expect(await res.text()).toBe("");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("cache-control")).toBe(MCP_UNVERSIONED_CACHE_CONTROL);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(res.headers.get("content-type")).toContain("application/json");
+
+    // One request, one card: no 308 for a client to follow (or to fail to follow).
+    const card = (await res.json()) as ReturnType<typeof mcpManifest>;
+    expect(card).toEqual(mcpManifest(mcpPkg.version));
+    expect(card).toEqual(await (await routes.request(MCP_VERSIONED_PATH)).json());
   });
 
-  it("moves the versioned URL when a temp copy of package.json is bumped (negative proof)", async () => {
+  it("moves both card URLs when a temp copy of package.json is bumped (negative proof)", async () => {
     const dir = mkdtempSync(join(tmpdir(), "paystage-mcp-version-"));
     tempDirs.push(dir);
     const copy = join(dir, "package.json");
@@ -114,12 +118,13 @@ describe("versioned MCP manifest", () => {
 
     const routes = createWellKnownMcpRoutes({ version: bumpedVersion });
 
-    const redirect = await routes.request(MCP_UNVERSIONED_PATH);
-    expect(redirect.status).toBe(308);
-    expect(redirect.headers.get("location")).toBe(mcpVersionedPath(bumpedVersion));
-    expect(redirect.headers.get("location")).toBe("/.well-known/mcp/v9.8.7.json");
-    // The redirect target moved, so it was derived from the version, not from a typed literal.
-    expect(redirect.headers.get("location")).not.toBe(MCP_VERSIONED_PATH);
+    // The pinned URL moved, so it was derived from the version, not from a typed literal.
+    expect(mcpVersionedPath(bumpedVersion)).toBe("/.well-known/mcp/v9.8.7.json");
+    expect(mcpVersionedPath(bumpedVersion)).not.toBe(MCP_VERSIONED_PATH);
+
+    const canonical = await routes.request(MCP_UNVERSIONED_PATH);
+    expect(canonical.status).toBe(200);
+    expect(((await canonical.json()) as { version: string }).version).toBe(bumped);
 
     const bumpedRes = await routes.request(mcpVersionedPath(bumpedVersion));
     expect(bumpedRes.status).toBe(200);

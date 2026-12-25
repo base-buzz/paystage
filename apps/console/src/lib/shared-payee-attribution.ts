@@ -23,7 +23,7 @@ export interface SharedPayeeCandidateHost {
 }
 
 export interface SharedPayeeClassCounts {
-  transfers: number;
+  transfers7d: number;
   usdc: number;
 }
 
@@ -75,7 +75,7 @@ export interface SharedPayeeRecord {
   };
   unique_by_host: Record<string, SharedPayeeClassCounts>;
   other_routes: SharedPayeeOtherRoutes | null;
-  transfers: SharedPayeeTransfer[];
+  transfer_records: SharedPayeeTransfer[];
 }
 
 export interface SharedPayeeAttributionRecord {
@@ -94,7 +94,7 @@ export interface SharedPayeeAttributionRecord {
     shared_payees: number;
     active_payees: number;
     zero_transfer_payees: { payee: string; label: string }[];
-    transfers: number;
+    transfers7d: number;
     usdc: number;
     recorded_path: {
       unique: SharedPayeeClassCounts;
@@ -104,7 +104,7 @@ export interface SharedPayeeAttributionRecord {
     agentfuel_fizzl_correction: {
       payee: string;
       label: string;
-      transfers: number;
+      transfers7d: number;
       usdc: number;
       recorded_path: SharedPayeeRecord["recorded_path"];
       all_routes: {
@@ -165,9 +165,9 @@ export function sharedPayeeSplitSentence(payee: SharedPayeeRecord): string {
   const { unique, ambiguous, unmatched } = payee.recorded_path;
   return (
     `${formatAttributionCount(payee.transfers_count)} transfers / ${formatAttributionUsd(payee.transfers_usdc)} USDC: ` +
-    `${formatAttributionCount(unique.transfers)} / ${formatAttributionUsd(unique.usdc)} unique; ` +
-    `${formatAttributionCount(ambiguous.transfers)} / ${formatAttributionUsd(ambiguous.usdc)} ambiguous; ` +
-    `${formatAttributionCount(unmatched.transfers)} / ${formatAttributionUsd(unmatched.usdc)} unmatched.`
+    `${formatAttributionCount(unique.transfers7d)} / ${formatAttributionUsd(unique.usdc)} unique; ` +
+    `${formatAttributionCount(ambiguous.transfers7d)} / ${formatAttributionUsd(ambiguous.usdc)} ambiguous; ` +
+    `${formatAttributionCount(unmatched.transfers7d)} / ${formatAttributionUsd(unmatched.usdc)} unmatched.`
   );
 }
 
@@ -176,10 +176,10 @@ export function sharedPayeeSummarySentence(record: SharedPayeeAttributionRecord 
   const { unique, ambiguous, unmatched } = summary.recorded_path;
   return (
     `${formatAttributionCount(summary.shared_payees)} shared payees (${formatAttributionCount(summary.active_payees)} active) carry ` +
-    `${formatAttributionCount(summary.transfers)} transfers / ${formatAttributionUsd(summary.usdc)} USDC: ` +
-    `${formatAttributionCount(unique.transfers)} / ${formatAttributionUsd(unique.usdc)} unique, ` +
-    `${formatAttributionCount(ambiguous.transfers)} / ${formatAttributionUsd(ambiguous.usdc)} ambiguous, ` +
-    `${formatAttributionCount(unmatched.transfers)} / ${formatAttributionUsd(unmatched.usdc)} unmatched. ` +
+    `${formatAttributionCount(summary.transfers7d)} transfers / ${formatAttributionUsd(summary.usdc)} USDC: ` +
+    `${formatAttributionCount(unique.transfers7d)} / ${formatAttributionUsd(unique.usdc)} unique, ` +
+    `${formatAttributionCount(ambiguous.transfers7d)} / ${formatAttributionUsd(ambiguous.usdc)} ambiguous, ` +
+    `${formatAttributionCount(unmatched.transfers7d)} / ${formatAttributionUsd(unmatched.usdc)} unmatched. ` +
     "Two payees (bentcrypto, falcon) received nothing in the window."
   );
 }
@@ -188,7 +188,7 @@ export function uniqueByHostSentence(payee: SharedPayeeRecord): string {
   const entries = Object.entries(payee.unique_by_host);
   if (entries.length === 0) return "none — no transfer matches exactly one candidate host's recorded-path price";
   return entries
-    .map(([host, counts]) => `${host} ${formatAttributionCount(counts.transfers)} / ${formatAttributionUsd(counts.usdc)}`)
+    .map(([host, counts]) => `${host} ${formatAttributionCount(counts.transfers7d)} / ${formatAttributionUsd(counts.usdc)}`)
     .join("; ");
 }
 
@@ -196,11 +196,11 @@ export function sharedPayeeAllRoutesSentence(payee: SharedPayeeRecord): string |
   if (!payee.other_routes) return null;
   const other = payee.other_routes;
   return (
-    `All probed routes (${other.probe_date}): ${formatAttributionCount(other.matched.transfers)} / ` +
+    `All probed routes (${other.probe_date}): ${formatAttributionCount(other.matched.transfers7d)} / ` +
     `${formatAttributionUsd(other.matched.usdc)} matched some advertised price ` +
-    `(${formatAttributionCount(other.unique.transfers)} / ${formatAttributionUsd(other.unique.usdc)} unique, ` +
-    `${formatAttributionCount(other.ambiguous.transfers)} / ${formatAttributionUsd(other.ambiguous.usdc)} ambiguous); ` +
-    `${formatAttributionCount(other.unmatched.transfers)} / ${formatAttributionUsd(other.unmatched.usdc)} unmatched.`
+    `(${formatAttributionCount(other.unique.transfers7d)} / ${formatAttributionUsd(other.unique.usdc)} unique, ` +
+    `${formatAttributionCount(other.ambiguous.transfers7d)} / ${formatAttributionUsd(other.ambiguous.usdc)} ambiguous); ` +
+    `${formatAttributionCount(other.unmatched.transfers7d)} / ${formatAttributionUsd(other.unmatched.usdc)} unmatched.`
   );
 }
 
@@ -213,12 +213,12 @@ export function agentfuelCorrectionSentence(record: SharedPayeeAttributionRecord
     .join(", ");
   return (
     `The 0x6B0F agentfuel/fizzl shared payee received ${formatAttributionUsd(correction.usdc, 4)} USDC over ` +
-    `${formatAttributionCount(correction.transfers)} transfers. It is not x402 at advertised prices: on the hosts' ` +
-    `recorded paths ${formatAttributionCount(correction.recorded_path.unique.transfers)} unique, ` +
-    `${formatAttributionCount(correction.recorded_path.ambiguous.transfers)} ambiguous and ` +
-    `${formatAttributionCount(correction.recorded_path.unmatched.transfers)} unmatched; across all probed routes ` +
-    `${formatAttributionCount(other.matched.transfers)} transfers / ${formatAttributionUsd(other.matched.usdc)} USDC ` +
-    `match some advertised price and ${formatAttributionCount(other.unmatched.transfers)} transfers / ` +
+    `${formatAttributionCount(correction.transfers7d)} transfers. It is not x402 at advertised prices: on the hosts' ` +
+    `recorded paths ${formatAttributionCount(correction.recorded_path.unique.transfers7d)} unique, ` +
+    `${formatAttributionCount(correction.recorded_path.ambiguous.transfers7d)} ambiguous and ` +
+    `${formatAttributionCount(correction.recorded_path.unmatched.transfers7d)} unmatched; across all probed routes ` +
+    `${formatAttributionCount(other.matched.transfers7d)} transfers / ${formatAttributionUsd(other.matched.usdc)} USDC ` +
+    `match some advertised price and ${formatAttributionCount(other.unmatched.transfers7d)} transfers / ` +
     `${formatAttributionUsd(other.unmatched.usdc, 2)} USDC match none (${large}, and dust). ` +
     "It is not published as one host's x402 volume."
   );
