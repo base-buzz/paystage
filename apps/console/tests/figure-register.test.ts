@@ -128,6 +128,8 @@ describe("the register's scope is stated and enforced (#1917)", () => {
     expect(record.scope.appPages).toBe(110);
     expect(record.scope.statement).toContain("3 app pages");
     expect(record.scope.statement).toContain("10 components");
+    expect(record.scope.pages).toHaveLength(4);
+    expect(record.scope.statement).toContain("rendering 4 routes");
     expect(record.scope.statement).toContain("107 of the app's 110 pages are out of scope");
   });
 
