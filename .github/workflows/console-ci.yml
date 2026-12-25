@@ -105,6 +105,8 @@ jobs:
           node --test scripts/check-fleet-sellers.test.mjs
           node scripts/check-wallet-noun.mjs
           node --test scripts/check-wallet-noun.test.mjs
+          node scripts/check-ax1-key-attribution.mjs
+          node --test scripts/check-ax1-key-attribution.test.mjs
           node scripts/check-market-count-units.mjs
           node --test scripts/check-market-count-units.test.mjs
 

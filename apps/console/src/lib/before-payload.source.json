@@ -476,7 +476,7 @@
       },
       "payeeShareOfUsdcPct": 33.3
     },
-    "note": "Three dated snapshots from one source: November report fluxa 54% / coinbase 37%; December report coinbase 78% / fluxa 16%; live 2026-12-17 30-day coinbase 70.6% / fluxa 24.6% \u2014 not a trend. Our own 7-day tx-sender join (read 2026-12-21 over the 2026-12-12 to 2026-12-19 window) classifies every transfer before any share: 214,610 settler-submitted, 867 buyer-submitted, 30 payee-submitted ($5,089.04, 33.3% of value), 2,298 other. Restated with payee-submitted transfers excluded, Coinbase is 94.56% of transfers / 39.99% of value and FluxA 0.00%, which still does not reproduce the 70.6% / 24.6% snapshot, so that split remains a single-source citation."
+    "note": "Three dated snapshots from one source: November report fluxa 54% / coinbase 37%; December report coinbase 78% / fluxa 16%; live 2026-12-17 30-day coinbase 70.6% / fluxa 24.6% \u2014 not a trend. Our own 7-day tx-sender join (read 2026-12-21 over the 2026-12-12 to 2026-12-19 window) classifies every transfer before any share: 214,610 settler-submitted, 867 buyer-submitted, 30 payee-submitted ($5,089.04, 33.3% of value), 2,298 other. Restated with payee-submitted transfers excluded, Coinbase is 94.56% of transfers / 39.99% of value and FluxA 0.00%, which still does not reproduce the 70.6% / 24.6% snapshot, so that split remains a single-source citation. The join is transaction-level, not transfer-log: the 20-address Coinbase sending pool is a transaction sender, and it is 0 of 20 among the 266 token senders and 0 among the 407 payees of the R756 logs, so no transfer-log column ever identifies a facilitator."
   },
   "safety": {
     "denyListCoverage": {

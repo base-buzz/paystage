@@ -101,6 +101,49 @@ export const SURFACES = [
 ];
 
 /**
+ * #1857: the versioned card URL, derived from the package rather than typed.
+ *
+ * `/.well-known/mcp.json` used to 308 to this path, so a card read was two requests and a client that did not
+ * follow redirects read nothing. The canonical path now answers 200, but the pinned URL stays a real address
+ * (a client may pin a version), so the counters have to count it too: a redirect that is followed is one card
+ * read, not zero, and a pinned fetch is one card read on the same card.
+ */
+export const MCP_CARD_PATHS = ["/.well-known/mcp.json", "/.well-known/mcp/v<version>.json"];
+
+/** Is this path the canonical card or a pinned version of it? `null` path is never a card. */
+export function isMcpCardPath(path) {
+  if (typeof path !== "string") return false;
+  return path === "/.well-known/mcp.json" || /^\/\.well-known\/mcp\/v\d+\.\d+\.\d+(?:-[^/]+)?\.json$/.test(path);
+}
+
+/**
+ * Count one card read from a request log, following at most one redirect.
+ *
+ * The fixture that proves it is `scripts/fixtures/discovery/card-read-redirect.json`: a client asks the canonical
+ * path, gets the 308, and fetches the pinned URL. Counting only 200s scores that as one read at the pinned path and
+ * zero at the canonical one; counting both scores two; counting the *session* scores one. The last is the number the
+ * row is about, so a followed redirect is one read and a bare pinned fetch is also one read.
+ */
+export function countCardReads(requests) {
+  const reads = [];
+  for (let index = 0; index < requests.length; index += 1) {
+    const request = requests[index];
+    if (!isMcpCardPath(request?.path)) continue;
+    const status = Number(request.status);
+    if (status >= 300 && status < 400 && request.location) {
+      // A redirect is not a read by itself; the fetch of its target is. Count the pair once, at the pinned path.
+      const next = requests[index + 1];
+      const followed = isMcpCardPath(next?.path) && Number(next?.status) === 200;
+      reads.push({ path: followed ? next.path : request.path, status: followed ? 200 : status, followed: followed, counted: followed });
+      if (followed) index += 1;
+      continue;
+    }
+    if (status === 200) reads.push({ path: request.path, status, followed: false, counted: true });
+  }
+  return reads;
+}
+
+/**
  * #957: the one source of the x402 document.
  *
  * Both routes call `buildX402Discovery`; that module imports the generated seller list. The parity check

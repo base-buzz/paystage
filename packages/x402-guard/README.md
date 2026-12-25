@@ -378,5 +378,21 @@ an expired one, or one scoped to a different payee, amount or asset is a **refus
 `stepup_instrument_payee_mismatch`, `stepup_instrument_amount_mismatch`, …). The refusal text prints the packet and the exact `stepUpInstruments` shape that
 would authorise the payment — an unknown instrument is never an allow. The same fields flow through `paystageClientHook` and `@paystage/x402-guarded-client`.
 
+### A `pre_signed_allowance` carried as a signed mandate (#1041)
+
+A plain instrument is data the caller asserts. For `pre_signed_allowance` the guard also accepts a **signed mandate** (`@paystage/mandate`) and verifies it itself: the ES256 signature against the published key(s) for its `kid`, the revocation statements you supply, and `expires_at`. Only a verified mandate is scoped, and the payee allow-list and `per_payment` cap are read from the signed object, never from a field beside it.
+
+```ts
+stepUpInstruments: [{
+  id: "mandate-1",
+  answer: "pre_signed_allowance",
+  mandate,                       // the signed envelope
+  keys: [publishedJwk],           // or jwk: one pinned key
+  revocations: [revocation],     // optional; omit and the verdict says revocation: "unverified"
+}]
+```
+
+The verdict's `stepUpAnswer` records `mandateSerial`, `unchecked: ["scope.window_amount"]` (the window is defined over settled history the client guard does not hold) and `revocation: "checked" | "unverified"`. An expired, revoked, unsigned, tampered or out-of-scope mandate refuses with the failing field named (`stepup_mandate_expired`, `stepup_mandate_revoked`, `stepup_mandate_unsigned`, `stepup_mandate_invalid`, `stepup_mandate_payee_mismatch`, `stepup_mandate_per_payment_exceeded`, …). Revocation statements come from the issuer (or any channel it published them on); v1 does not fetch a list.
+
 `tests/onreview-default.test.ts` still pins the legacy option value so it changes deliberately rather than by drift; the behaviour that matters is now pinned by
 `tests/step-up.test.ts`.

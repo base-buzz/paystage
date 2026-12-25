@@ -28,6 +28,7 @@ import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel"
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { REPEAT_SOURCE, formatRepeatShare, payerMixForHost } from "@/lib/market-repeat-payers";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   OBSERVATORY_INCOME_SOURCE_SENTENCE,
@@ -303,6 +304,53 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
   );
 }
 
+/**
+ * The payer mix beside the income (#1813): one-off vs repeat, transfers per wallet, and the top-payer
+ * and top-10 share, from the committed six-hour sample. A host the sample did not measure says so
+ * with its reason instead of printing a zero, and the reading line stops a small wallet count from
+ * reading as a customer count.
+ */
+function PayerMixCell({ host }: { host: string }) {
+  const mix = payerMixForHost(host);
+  if (!mix) {
+    return (
+      <span className="board-route" data-payer-mix="absent" style={{ display: "block", fontSize: 10.5 }}>
+        payer mix not measured
+      </span>
+    );
+  }
+  if (mix.status !== "measured") {
+    return (
+      <span className="board-route" data-payer-mix="not measured" style={{ display: "block", fontSize: 10.5 }} title={mix.reason ?? undefined}>
+        payer mix not measured
+      </span>
+    );
+  }
+  if (mix.distinctPayers === 0) {
+    return (
+      <span className="board-route" data-payer-mix="measured" data-payer-mix-payers="0" style={{ display: "block", fontSize: 10.5 }}>
+        payer mix: no paying wallet in {REPEAT_SOURCE.windowLabel} · {REPEAT_SOURCE.captureDate}
+      </span>
+    );
+  }
+  return (
+    <span
+      className="board-route"
+      data-payer-mix="measured"
+      data-payer-mix-payers={mix.distinctPayers ?? undefined}
+      data-payer-mix-transfers-per-payer={mix.transfersPerPayer?.toFixed(1)}
+      data-payer-mix-top-payer={mix.topPayerShare?.toFixed(4)}
+      data-payer-mix-window={REPEAT_SOURCE.windowLabel}
+      data-payer-mix-date={REPEAT_SOURCE.captureDate}
+      style={{ display: "block", fontSize: 10.5 }}
+      title={`${REPEAT_SOURCE.windowLabel} sample ending ${REPEAT_SOURCE.windowToIso}: ${mix.distinctPayers} paying wallets, ${(mix.transfersPerPayer as number).toFixed(1)} transfers per wallet, top payer ${formatRepeatShare(mix.topPayerShare)}, top 10 ${formatRepeatShare(mix.topTenShare)}. A wallet is an address, not a buyer.`}
+    >
+      payer mix: {formatRepeatShare(mix.oneOffShare)} one-off · {(mix.transfersPerPayer as number).toFixed(1)} tx/wallet · top {formatRepeatShare(mix.topPayerShare)} · top-10{" "}
+      {formatRepeatShare(mix.topTenShare)} · {REPEAT_SOURCE.windowLabel} to {REPEAT_SOURCE.captureDate}
+    </span>
+  );
+}
+
 function MarketRowView({
   row,
   now,
@@ -368,6 +416,7 @@ function MarketRowView({
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {money(row.income7dUsd)}
+        <PayerMixCell host={row.host} />
       </td>
       <td data-source="observatory" data-captured-at={capturedOn}>
         {row.networks.length === 0 ? (

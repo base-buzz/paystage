@@ -130,6 +130,9 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #1924: a page listing a paying wallet beside a K level must say the K level is the owner's, not the wallet's.
+      - run: node scripts/check-ax1-key-attribution.mjs
+      - run: node --test scripts/check-ax1-key-attribution.test.mjs
       # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
       # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
       - run: node --test scripts/check-closure-pir.test.mjs
@@ -276,6 +279,10 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #1063: the registry half of /state-of-x402 is a generated manifest; the committed copy must match the census
+      # and every printed percentage must recompute from its stated numerator and denominator.
+      - run: node scripts/gen-registry-census.mjs --check
+      - run: node scripts/check-issue-figures.mjs
       # #1298: the daily x402-list.com capture — attribution, host source tag, outside-census diff
       # and third-party status re-derive from committed bytes; a licence change fails the guard.
       - run: node scripts/check-x402-list.mjs
