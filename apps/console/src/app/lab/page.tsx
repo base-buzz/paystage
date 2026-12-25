@@ -39,6 +39,14 @@ import {
 import { buildDemandView, type MarketDemandRow, type MarketSupplyRow } from "@/lib/market-demand";
 import { buildMarketSeries } from "@/lib/market-series";
 import { selectRowsStrict } from "@/lib/supabase";
+import {
+  FALLBACK_LABEL,
+  ratioDisplay,
+  ratioPointOf,
+  resolveRatio,
+  type LabRatioPoint,
+  type RatioResolution,
+} from "@/lib/lab-ratio";
 
 export const dynamic = "force-dynamic";
 
@@ -119,38 +127,33 @@ function comparableRatio(summary: Record<string, unknown> | undefined): { presen
   return measured > 0 ? { present, measured } : null;
 }
 
-/** "4/12" → 0.333. Null when the headline is not a ratio, so a non-numeric probe simply has no series. */
-function ratioOf(headline: string | null): number | null {
-  if (!headline) return null;
-  const m = /^(\d+)\s*\/\s*(\d+)$/.exec(headline.trim());
-  if (!m) return null;
-  const total = Number(m[2]);
-  if (!Number.isFinite(total) || total === 0) return null;
-  return Number(m[1]) / total;
-}
-
 const DAY = 86_400_000;
 
-/** One point per day: the last run of that day, so a day with three runs does not zig-zag the line. */
-function dailySeries(rows: ProbeRow[]): Array<{ day: string; value: number; headline: string; summary?: Record<string, unknown> }> {
+/**
+ * One point per day: the last run of that day, so a day with three runs does not zig-zag the line.
+ *
+ * The point carries its provenance (`typed` or `headline`) with the number. `ratioPointOf` returns null for a row
+ * whose headline is not a ratio — that row is a gap in the line, never a zero point.
+ */
+function dailySeries(rows: ProbeRow[]): LabRatioPoint[] {
   const byDay = new Map<string, ProbeRow>();
   for (const row of [...rows].sort((a, b) => Date.parse(a.run_at) - Date.parse(b.run_at))) {
     byDay.set(row.run_at.slice(0, 10), row);
   }
-  const out: Array<{ day: string; value: number; headline: string; summary?: Record<string, unknown> }> = [];
+  const out: LabRatioPoint[] = [];
   for (const [day, row] of byDay) {
-    const value = ratioOf(row.headline);
-    if (value !== null) out.push({ day, value, headline: row.headline ?? "", summary: (row.summary ?? undefined) as Record<string, unknown> | undefined });
+    const point = ratioPointOf(day, row.headline, (row.summary ?? undefined) as Record<string, unknown> | undefined);
+    if (point !== null) out.push(point);
   }
   return out.sort((a, b) => a.day.localeCompare(b.day));
 }
 
 /** The most recent point at or before `daysAgo` days back — the honest comparison for a sparse series. */
-function valueAt(series: Array<{ day: string; value: number }>, daysAgo: number): number | null {
+function valueAt(series: LabRatioPoint[], daysAgo: number): LabRatioPoint | null {
   const cutoff = Date.now() - daysAgo * DAY;
-  let found: number | null = null;
+  let found: LabRatioPoint | null = null;
   for (const point of series) {
-    if (Date.parse(`${point.day}T00:00:00Z`) <= cutoff) found = point.value;
+    if (Date.parse(`${point.day}T00:00:00Z`) <= cutoff) found = point;
   }
   return found;
 }
@@ -165,12 +168,13 @@ function Delta({
   label,
   higherIsBetter,
 }: {
-  series: Array<{ day: string; value: number }>;
+  series: LabRatioPoint[];
   daysAgo: number;
   label: string;
   higherIsBetter: boolean;
 }) {
-  const latest = series.at(-1)?.value ?? null;
+  const latestPoint = series.at(-1) ?? null;
+  const latest = latestPoint?.value ?? null;
   const before = valueAt(series, daysAgo);
   if (latest === null || before === null) {
     return (
@@ -182,7 +186,7 @@ function Delta({
       </div>
     );
   }
-  const diff = latest - before;
+  const diff = latest - before.value;
   const better = higherIsBetter ? diff > 0 : diff < 0;
   const colour = diff === 0 ? "var(--lp-dim, #8b90a0)" : better ? "var(--lp-mint, #047857)" : "var(--lp-red, #b91c1c)";
   const arrow = diff === 0 ? "=" : diff > 0 ? "↑" : "↓";
@@ -192,7 +196,10 @@ function Delta({
       <div style={{ fontSize: 13, color: colour, fontWeight: 600 }}>
         {arrow} {diff === 0 ? "flat" : `${diff > 0 ? "+" : ""}${Math.round(diff * 100)}pp`}
       </div>
-      <div style={{ fontSize: 11, opacity: 0.5 }}>vs {pct(before)}</div>
+      <div style={{ fontSize: 11, opacity: 0.5 }}>
+        vs {pct(before.value)}
+        {before.origin === "headline" ? ` (${FALLBACK_LABEL})` : ""}
+      </div>
     </div>
   );
 }
@@ -443,47 +450,87 @@ export default async function LabPage() {
         </h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 18, marginTop: 16 }}>
           {data.map((p) => {
-            const latest = p.series.at(-1) ?? null;
+            /**
+             * The tile is driven by the **latest row**, not by the latest series point: a row written without a ratio is
+             * the current state, and showing an older percentage in its place would be the silent choice #1057 forbids.
+             * `resolveRatio` prefers `summary.ratio`, falls back to the headline only when it is absent, and returns
+             * `mismatch` when the two disagree — which renders no percentage at all.
+             */
+            const latestRow = p.rows[0] ?? null;
+            const latestResolution: RatioResolution = latestRow
+              ? resolveRatio(latestRow.headline, (latestRow.summary ?? undefined) as Record<string, unknown> | undefined)
+              : { kind: "none" };
+            const display = ratioDisplay(latestResolution);
+            const hasRatio = latestResolution.kind === "typed" || latestResolution.kind === "fallback";
             return (
               <div key={`signal-${p.id}`}>
                 <div style={{ fontSize: 13, opacity: 0.6 }}>{p.label}</div>
-                <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.2 }}>
+                <div
+                  style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.2 }}
+                  data-lab-ratio-source={display.source}
+                >
                   {/*
                     Supply is a denominator, not a score: 1,223 payees over 24,078 accepts is a shape of the market, and rendered as "5%" it reads as a
                     failing grade next to four real ones. The number that means something there is the count of payees, so that is what the tile shows.
                   */}
                   {p.failure !== null
                     ? "\u2014"
-                    : !latest
+                    : !latestRow
                       ? "never run"
-                      : p.id === "supply"
-                        ? (() => {
-                            const [payees, accepts] = String(latest.headline).split("/");
-                            return `${Number(payees).toLocaleString("en-US")} payees`;
-                          })()
-                        : pct(latest.value)}
+                      : !hasRatio
+                        ? display.value
+                        : p.id === "supply"
+                          ? (() => {
+                              const [payees] = String(latestRow.headline).split("/");
+                              const count = Number(payees);
+                              return Number.isFinite(count) ? `${count.toLocaleString("en-US")} payees` : display.value;
+                            })()
+                          : display.value}
                 </div>
                 <div style={{ fontSize: 11, opacity: 0.5, marginBottom: 8 }}>
-                  {latest
+                  {latestRow
                     ? (() => {
-                        const npm = p.id === "discovery" ? (latest.summary?.by_channel as { npm?: { present?: number; measured?: number; planned?: number } } | undefined)?.npm : undefined;
+                        const npm = p.id === "discovery" ? ((latestRow.summary ?? {}) as Record<string, unknown>).by_channel as { npm?: { present?: number; measured?: number; planned?: number } } | undefined : undefined;
+                        const channel = npm?.npm;
+                        const day = latestRow.run_at.slice(0, 10);
                         /**
                          * The tile is a time series, so its percentage stays the stored ratio — a history that switches denominators halfway reads as a movement that did not happen.
                          * The channel figure rides in the label, where the sentence beside it can explain it.
                          */
-                        return npm && typeof npm.present === "number"
-                          ? `${latest.headline} · ${npm.present}/${npm.measured ?? npm.planned} npm · ${latest.day}`
-                          : `${latest.headline} \u00b7 ${latest.day}`;
+                        return (
+                          <>
+                            {channel && typeof channel.present === "number"
+                              ? `${latestRow.headline ?? "\u2014"} · ${channel.present}/${channel.measured ?? channel.planned} npm · ${day}`
+                              : `${latestRow.headline ?? "\u2014"} · ${day}`}
+                            {display.note ? (
+                              /*
+                               * The fallback label lives here, in the markup, not in a comment: a percentage parsed
+                               * from free text says so beside itself.
+                               */
+                              <span data-lab-ratio-note={display.note}> · {display.note}</span>
+                            ) : null}
+                          </>
+                        );
                       })()
                     : p.failure !== null
                       ? "could not read"
                       : "no measurement yet"}
                 </div>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-                  <Delta series={p.series} daysAgo={1} label="day" higherIsBetter={p.higherIsBetter} />
-                  <Delta series={p.series} daysAgo={7} label="week" higherIsBetter={p.higherIsBetter} />
-                  <Delta series={p.series} daysAgo={30} label="month" higherIsBetter={p.higherIsBetter} />
-                  <Delta series={p.series} daysAgo={90} label="quarter" higherIsBetter={p.higherIsBetter} />
+                  {hasRatio ? (
+                    <>
+                      <Delta series={p.series} daysAgo={1} label="day" higherIsBetter={p.higherIsBetter} />
+                      <Delta series={p.series} daysAgo={7} label="week" higherIsBetter={p.higherIsBetter} />
+                      <Delta series={p.series} daysAgo={30} label="month" higherIsBetter={p.higherIsBetter} />
+                      <Delta series={p.series} daysAgo={90} label="quarter" higherIsBetter={p.higherIsBetter} />
+                    </>
+                  ) : (
+                    <div style={{ fontSize: 12, opacity: 0.5 }}>
+                      {latestResolution.kind === "mismatch"
+                        ? "no comparison — the headline and the typed pair disagree"
+                        : "no ratio to compare"}
+                    </div>
+                  )}
                 </div>
               </div>
             );

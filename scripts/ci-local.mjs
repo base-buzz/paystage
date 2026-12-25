@@ -122,6 +122,16 @@ const runFast = (label, command, commandArgs, cwd) => {
    * checks and the second run passed — **the same code, the same commit, a different verdict**, which is the worst kind of gate. Installing here, once,
    * makes a fresh checkout behave like a prepared one.
    */
+  /**
+   * **The root workspace is installed too (#1984 finding, 2026-12-25).** The clean-checkout gate
+   * (`push-lanes`, `lane-collect`) runs the fast pass in a fresh worktree with no `node_modules`; the fast pass
+   * installed only the two app dependency trees, so `npm run build` and every `vitest` suite failed as
+   * "vitest: not found" on every code-only branch. Without this a clean worktree fails the gate for a reason
+   * the commit does not contain. Installing here once makes a fresh checkout behave like a prepared one.
+   */
+  if (existsSync(join(ROOT, "package-lock.json")) && !existsSync(join(ROOT, "node_modules"))) {
+    runFast("install root", "npm", ["ci", "--ignore-scripts", "--silent"], ROOT);
+  }
   for (const app of ["hosted", "console"]) {
     const appDir = join(ROOT, "apps", app);
     if (existsSync(join(appDir, "package.json")) && !existsSync(join(appDir, "node_modules"))) {
@@ -148,6 +158,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
     "check-unclaimed-pricing.mjs",
+    /* #1829: the grouped x402 asks-vs-named-supply artifact must re-derive from the dated issue snapshot and observatory
+       capture, and refuses to publish when those two files are more than 7 days apart. Static, no network. */
+    "gen-demand-supply.mjs --check",
     /* #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive from the
        Oklahoma measurement, the 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits,
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
@@ -439,6 +452,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-etl-contract.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
+    /* #1057: /lab's tile percentage comes from summary.ratio or a labelled headline fallback, never a raw parse; a
+       mismatch renders "mismatch" and a non-ratio "no ratio". Static, offline, and it loads the page's own module. */
+    "check-lab-ratio.mjs",
     "check-migrations-private.mjs",
     "check-tests-read-tracked.mjs",
     "check-workspace-pins.mjs",
@@ -476,9 +492,14 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1275: the drop-in AGENTS.md block lives in docs/, @paystage/skill and /agents.md, names the evaluator and
        says it is a routing instruction, not a guarantee; paystage.xyz links it beside llms.txt. Source only. */
     "check-agents-md.mjs",
+    /* #1958: a social note names @paystage_xyz, its bio and 2026-11-18 last post, and never claims an active
+       presence or verified ownership; the landing page and /llms.txt render the account and last-post date. */
+    "check-social-claims.mjs",
     /* The agent-facing endpoint lists and the OpenAPI document must be the same list. Sub-second, no network, and
        exactly the kind of hand-maintained surface that drifts while every local run is green. */
     "check-route-docs.mjs",
+    /* #1958: social claims carry @paystage_xyz, its bio and last-post date, never active presence or verified ownership. */
+    "check-social-claims.mjs",
     /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
        it takes every later package down with it in dependency order. */
     "check-release-list.mjs",
@@ -583,8 +604,6 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/probe-payer-types", "node", ["--test", "scripts/probe-payer-types.test.mjs"], ROOT);
   /* #1293: an unreadable source artifact must fail the superset guard rather than read as empty. */
   runFast("test scripts/check-mcp-x402-superset", "node", ["--test", "scripts/check-mcp-x402-superset.test.mjs"], ROOT);
-  /* #1163: a tampered/no-key/out-of-scope refund promise must fail, and a hand-edited snapshot count must be caught. */
-  runFast("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], ROOT);
   runFast("test scripts/gen-refund-terms", "node", ["--test", "scripts/gen-refund-terms.test.mjs"], ROOT);
   /* #1159: the sitemap-URL guard's negative tests — a 401 and a 404 must each make it fail. Offline. */
   runFast("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], ROOT);
@@ -742,6 +761,8 @@ const runFast = (label, command, commandArgs, cwd) => {
    */
   runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
   built = true;
+  /* #1163: reads packages/receipt-verify/dist, so it runs after the build; in a fresh gate worktree the build is the first time dist exists. */
+  runFast("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], ROOT);
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
     const pkgDir = join(ROOT, "packages", dir.name);
@@ -965,6 +986,8 @@ try {
   run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
   run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
+  // #1958: the social-claim negative fixture — dropping the account, last-post date or caveat must be red.
+  run("test scripts/check-social-claims", "node", ["--test", "scripts/check-social-claims.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
@@ -981,6 +1004,9 @@ try {
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
     "check-unclaimed-pricing.mjs",
+    /* #1829: the grouped x402 asks-vs-named-supply artifact must re-derive from the dated issue snapshot and observatory
+       capture, and refuses to publish when those two files are more than 7 days apart. Static, no network. */
+    "gen-demand-supply.mjs --check",
     /* #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive from the
        Oklahoma measurement, the 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits,
        and a zero denominator must stay an error rather than 0%. Static, no network — the 472 MB CSV is not a CI input. */
@@ -1267,6 +1293,9 @@ try {
     "check-dataset-names.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
+    /* #1057: /lab's tile percentage comes from summary.ratio or a labelled headline fallback, never a raw parse; a
+       mismatch renders "mismatch" and a non-ratio "no ratio". Static, offline, and it loads the page's own module. */
+    "check-lab-ratio.mjs",
     "check-migrations-private.mjs",
     "check-tests-read-tracked.mjs",
     "check-workspace-pins.mjs",
