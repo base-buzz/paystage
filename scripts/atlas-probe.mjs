@@ -41,6 +41,46 @@ import { aggregateHostPayee, recordRoute402 } from "./lib/atlas-402-record.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_UA = "PayStage host-liveness probe (+https://402board.com/method)";
+const MCP_PATH = "/mcp";
+const MCP_TOOLS_LIST_METHOD = "tools/list";
+const MCP_TIMEOUT_MS = 5_000;
+
+async function probeMcp(host, options = {}) {
+  const url = `https://${host.replace(/^https?:\/\//, "")}${MCP_PATH}`;
+  // MCP `tools/list` over Streamable HTTP: send a JSON-RPC POST; the response may be 200/201
+  // with the tools array at either the top level or under `result.tools`.
+  let result;
+  try {
+    const res = await (options.fetchImpl ?? fetch)(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "user-agent": options.userAgent ?? DEFAULT_UA },
+      body: JSON.stringify({ jsonrpc: "2.0", method: MCP_TOOLS_LIST_METHOD, id: 1 }),
+      signal: AbortSignal.timeout(options.timeoutMs ?? MCP_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    result = { status: res.status, body: await res.text().catch(() => ""), error: null };
+  } catch (error) {
+    result = { status: null, body: "", error: errorName(error) };
+  }
+  if (result.status === null || result.error) {
+    return { status: result.status, toolsCount: null, error: result.error ?? "no answer" };
+  }
+  try {
+    const parsed = JSON.parse(result.body);
+    if (parsed && typeof parsed === "object") {
+      const tools =
+        Array.isArray(parsed.tools)
+          ? parsed.tools
+          : Array.isArray(parsed.result?.tools)
+            ? parsed.result.tools
+            : null;
+      if (tools) return { status: result.status, toolsCount: tools.length, error: null };
+    }
+    return { status: result.status, toolsCount: 0, error: "no tools array" };
+  } catch {
+    return { status: result.status, toolsCount: null, error: "cannot parse tools/list response" };
+  }
+}
 
 function hostOf(value) {
   if (typeof value === "string") return normalizeHost(value);
@@ -149,6 +189,12 @@ export async function probeHost(host, options = {}) {
     const manifest = parseDiscoveryBody(discoveryResult.body);
     if (manifest) resources = extractManifestResources(manifest, clean);
   }
+  // Probe the MCP endpoint only when the root is 404 — a live root means the host is already
+  // classified live by the x402 probe, and an MCP probe would be redundant noise in the snapshot.
+  let mcp = null;
+  if (rootResult.status === 404) {
+    mcp = await probeMcp(clean, options);
+  }
   return {
     host: clean,
     rootUrl: root,
@@ -159,6 +205,7 @@ export async function probeHost(host, options = {}) {
     discoveryError: discoveryResult.error,
     resourcesTotal: resources.length,
     resources: resources.map((resource) => ({ url: resource.url, method: resource.method ?? null, status: null, error: null })),
+    mcp,
   };
 }
 
@@ -247,6 +294,7 @@ export async function probeSnapshot(hosts, options = {}) {
       resourcesTotal: row.resourcesTotal,
       resourcesProbed: resources.length,
       resources,
+      mcp: row.mcp,
       ...payeeRecord,
     };
   });

@@ -83,6 +83,12 @@ export interface HostLivenessRow {
   zeroPayToRoutes: number;
   /** Route URLs whose 402 was labelled `payTo: zero`. */
   payToLabels: { url: string; label: string }[];
+  /** MCP endpoint probe result, set when the root was 404 and `/mcp` was reachable. */
+  mcp: {
+    status: number | null;
+    toolsCount: number | null;
+    error: string | null;
+  } | null;
 }
 
 export interface HostLivenessSummary {

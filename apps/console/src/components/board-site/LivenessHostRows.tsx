@@ -38,7 +38,18 @@ function shortAddress(address: string): string {
  *
  * The state badge is the host probe and nothing else. A quiet payee prints its own badge
  * (`payee quiet · no transfer in N days`) and never turns the row dead, unknown or 5xx.
+ *
+ * A host with a live `/mcp` but a dead x402 probe prints its MCP tool count beside the state
+ * (`disabled · MCP N tools`), so a disabled manifest is not the last word on whether the host
+ * still serves an MCP catalogue (R1386).
  */
+function mcpBadge(row: LivenessHostRow): string | null {
+  if (row.mcp?.status !== null && row.mcp?.status !== 404 && row.mcp?.toolsCount != null && row.mcp.toolsCount !== 0) {
+    return `disabled · MCP ${row.mcp.toolsCount} tool${row.mcp.toolsCount === 1 ? "" : "s"}`;
+  }
+  return null;
+}
+
 export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
   return (
     <ul className="bs-liveness-list">
@@ -60,6 +71,11 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
                   {row.handlerKind ? ` · ${row.handlerKind === "strict" ? "strict" : "host-wide"}` : ""}
                 </span>
               ) : null}
+              {mcpBadge(row) ? (
+                <span className="bs-liveness-mcp" data-mcp="true" data-mcp-tools={row.mcp?.toolsCount}>
+                  {mcpBadge(row)}
+                </span>
+              ) : null}
               {row.payeeQuiet?.quiet ? (
                 <span
                   className="bs-liveness-payee-quiet"
@@ -75,9 +91,20 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
           </div>
           <div className="bs-liveness-count" data-live={row.live ? "true" : "false"}>
             {countText(row)}
+            {row.mcp?.status !== null && row.mcp?.status !== 404 && row.mcp?.toolsCount != null && row.mcp.toolsCount === 0 ? (
+              <span className="bs-liveness-mcp bs-liveness-mcp-empty">MCP endpoint answered — no tools listed</span>
+            ) : null}
           </div>
           <div className="bs-liveness-probed">
-            <span className="bs-liveness-label">Probed URL</span> <code>{row.probedUrl}</code>
+            <span>
+              <span className="bs-liveness-label">Probed URL</span> <code>{row.probedUrl}</code>
+              {row.mcp?.status !== null && row.mcp?.status !== 404 ? (
+                <>
+                  {" "}
+                  <span className="bs-liveness-label">MCP</span> <code>https://${row.host}/mcp</code>
+                </>
+              ) : null}
+            </span>
           </div>
           <p className="bs-liveness-reason">{row.reason}</p>
         </li>

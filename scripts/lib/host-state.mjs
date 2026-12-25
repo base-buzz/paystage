@@ -400,6 +400,7 @@ export function classifyHostState(input = {}) {
   if (rootStatus === null) {
     return {
       ...base,
+      mcp: input.mcp ?? null,
       state: HOST_STATES.UNKNOWN,
       live: false,
       resourceCount: 0,
@@ -414,6 +415,7 @@ export function classifyHostState(input = {}) {
     return {
       ...base,
       ...(rootAlive ? liveHandler : {}),
+      mcp: input.mcp ?? null,
       state: rootAlive ? HOST_STATES.LIVE : HOST_STATES.UNKNOWN,
       live: rootAlive,
       resourceCount: 0,
@@ -432,6 +434,7 @@ export function classifyHostState(input = {}) {
       return {
         ...base,
         ...liveHandler,
+        mcp: input.mcp ?? null,
         state: HOST_STATES.LIVE,
         live: true,
         resourceCount: paid.length,
@@ -445,6 +448,7 @@ export function classifyHostState(input = {}) {
     if (resourcesProbed > 0) {
       return {
         ...base,
+        mcp: input.mcp ?? null,
         state: HOST_STATES.DISCOVERY_ONLY,
         live: false,
         resourceCount: 0,
@@ -458,6 +462,7 @@ export function classifyHostState(input = {}) {
     if (resourcesTotal > 0) {
       return {
         ...base,
+        mcp: input.mcp ?? null,
         state: HOST_STATES.DISCOVERY_UNPROBED,
         live: false,
         resourceCount: 0,
@@ -468,6 +473,7 @@ export function classifyHostState(input = {}) {
     }
     return {
       ...base,
+      mcp: input.mcp ?? null,
       state: HOST_STATES.DISCOVERY_ONLY,
       live: false,
       resourceCount: 0,
@@ -480,6 +486,7 @@ export function classifyHostState(input = {}) {
   if (discoveryStatus === 404) {
     return {
       ...base,
+      mcp: input.mcp ?? null,
       state: HOST_STATES.DEAD,
       live: false,
       resourceCount: 0,
@@ -491,6 +498,7 @@ export function classifyHostState(input = {}) {
 
   return {
     ...base,
+    mcp: input.mcp ?? null,
     state: HOST_STATES.UNKNOWN,
     live: false,
     resourceCount: 0,
