@@ -8,6 +8,7 @@ import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
 import type { TelemetryManagerRead } from "@/lib/admin-telemetry-manager";
 import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
 import type { QueueData } from "@/lib/admin-queue";
+import { summariseLanes, type LanesRead } from "@/lib/admin-lanes";
 import { emptyAdminDaily, summariseAdminDaily, type AdminDailyData, type AdminDailyRow } from "@/lib/admin-daily";
 import type { ProspectStats } from "@/lib/prospects-query";
 import {
@@ -236,13 +237,32 @@ export function fixtureReferralMatrix(): ReferralMatrixState {
   };
 }
 
+/**
+ * #1744: the Lanes fixture — three taken rows, one lease already expired, so the live/stale split and the
+ * age column are renderable without a DB. `ADMIN_FIXTURES_MISSING=lanes` renders the view as absent.
+ */
+export function fixtureLanes(now: number = Date.parse("2026-12-14T08:00:00.000Z")): LanesRead {
+  if (missingSources().has("lanes") || missingSources().has("loop")) return { state: "view_missing", rows: [], n: null };
+  return {
+    state: "ok",
+    n: 3,
+    rows: [
+      { id: 1739, title: "Extend /wallets/:address unsupported_chain to the census non-EVM chains", repo: "paystage", taken_by: "session-28aac3ad-ab10-46cc-be8d-d5236fffb0a8", taken_at: "2026-12-14T06:10:00.000Z", lease_expires_at: "2026-12-14T09:20:00.000Z" },
+      { id: 1742, title: "Classify every accept's payability in the sweep", repo: "paystage", taken_by: "session-658cd043-bd50-4890-8c23-38e716028ece", taken_at: "2026-12-14T07:25:00.000Z", lease_expires_at: "2026-12-14T07:35:00.000Z" },
+      { id: 1730, title: "Add a Kiro adapter to the skill PreToolUse hook", repo: "paystage", taken_by: "session-90f8205f-ca4b-40ff-b1da-3aba8b9da762", taken_at: "2026-12-14T07:50:00.000Z", lease_expires_at: null },
+    ],
+  };
+}
+
 export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
   const backlogMissing = missing.has("supabase") || missing.has("backlog");
+  const lanes = summariseLanes(fixtureLanes(Date.parse(ANSWERED)), Date.parse(ANSWERED));
   return {
     window,
     readAt: ANSWERED,
+    lanes,
     telemetry: loopMissing
       ? {
           state: "not_configured",

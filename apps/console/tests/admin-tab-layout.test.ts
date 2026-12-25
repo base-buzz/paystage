@@ -59,6 +59,8 @@ const queueMissing: QueueData = queueWith({
     p50Sample: null,
   },
   backlog: { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null },
+  // #1744: the queue tab's third source — the loop_lanes view — is missing too, so the tab is all-absence.
+  lanes: { state: "view_missing", rows: [], summary: null },
 });
 
 const machineMissing: MachineData = {
@@ -193,10 +195,12 @@ describe("one absence, one banner — per tab", () => {
 
   it("queue: the loop API sentence appears once, not in three cards", () => {
     const markup = render(createElement(QueueView, { data: queueMissing }));
-    expect(count(markup, /data-absence-banner=/g)).toBe(2);
+    // Three sources now: the loop API, backlog_rows and the loop_lanes view (#1744) — one banner each.
+    expect(count(markup, /data-absence-banner=/g)).toBe(3);
     expect(count(markup, /data-panel=/g)).toBe(0);
     expect(count(markup, /LOOP_API_URL/g)).toBe(1);
     expect(count(markup, /needs a service key/g)).toBe(1);
+    expect(count(markup, /loop_lanes view is not applied/g)).toBe(1);
     expect(count(markup, /data-absence=/g)).toBe(0);
   });
 

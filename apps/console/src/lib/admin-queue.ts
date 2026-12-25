@@ -2,6 +2,7 @@ import "server-only";
 
 import { windowBounds, type OverviewWindow } from "@/lib/admin-overview";
 import { dayBuckets, loopFailureSentence, readLoopTelemetry, type LoopTelemetryRead } from "@/lib/admin-loop";
+import { readLanes, summariseLanes, type LanesView } from "@/lib/admin-lanes";
 import type { Bucket } from "@/lib/admin-format";
 import { asCount } from "@/lib/numeric";
 import { countRows, selectRowsStrict } from "@/lib/supabase";
@@ -91,6 +92,11 @@ export interface QueueData {
   readAt: string;
   telemetry: QueueTelemetrySummary;
   backlog: QueueBacklogRead;
+  /**
+   * #1744: the Lanes table — every taken row with its lane, repo, age and lease state, from the
+   * `loop_lanes` view over `loop.items`. Degrades to a named absence when the view is not applied.
+   */
+  lanes: LanesView;
 }
 
 const GATE_NONE = /^(none|unknown|-|)$/i;
@@ -254,12 +260,13 @@ async function readOpenBacklogRows(): Promise<{ ok: true; rows: QueueRow[] } | {
 }
 
 export async function readQueue(window: OverviewWindow, now: number = Date.now()): Promise<QueueData> {
-  const [telemetry, backlog] = await Promise.all([readLoopTelemetry(), readOpenBacklogRows()]);
+  const [telemetry, backlog, lanes] = await Promise.all([readLoopTelemetry(), readOpenBacklogRows(), readLanes()]);
   return {
     window,
     readAt: new Date(now).toISOString(),
     telemetry: summariseQueueTelemetry(telemetry, window, now),
     backlog: summariseBacklog(backlog, now),
+    lanes: summariseLanes(lanes, now),
   };
 }
 

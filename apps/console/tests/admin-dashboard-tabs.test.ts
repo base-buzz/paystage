@@ -63,6 +63,7 @@ function queueData(overrides: Partial<QueueData> = {}): QueueData {
       claimable: [{ id: 1001, title: "a row that moves money", gate: "money", claimed_by: null, lease_expires_at: null, filed_at: "2026-12-13T12:00:00.000Z" }],
       claimableN: 9,
     },
+    lanes: { state: "ok", rows: [], summary: { live: 0, stale: 0, cap: 30, oldest: null } },
     ...overrides,
   };
 }
