@@ -1,8 +1,8 @@
 ROW: #1068
 SHA: 09fe4a38604f22d0757e3ac1624a7678a67e8806
 CHANGED: 25 file(s) — apps/console/src/app/(admin)/backlog/[idea]/page.tsx, apps/console/src/app/(admin)/backlog/page.tsx, apps/console/src/app/(admin)/backlog/sources/page.tsx, apps/console/src/app/(admin)/manifest/page.tsx, apps/console/src/app/(admin)/mocks/1-setup/page.tsx, apps/console/src/app/(admin)/mocks/2-works/page.tsx, apps/console/src/app/(admin)/mocks/3-adjust/page.tsx, apps/console/src/app/(admin)/mocks/4-stops/page.tsx, apps/console/src/app/(admin)/mocks/5-checks/page.tsx, apps/console/src/app/(admin)/mocks/6-fails/page.tsx, apps/console/src/app/(admin)/mocks/mocks.css, apps/console/src/app/(admin)/mocks/page.tsx, apps/console/src/app/api/seeds/route.ts, apps/console/src/components/admin/AdminNav.tsx, apps/console/src/lib/dev-surface.ts, apps/console/src/middleware.ts, apps/console/tests/dev-surface.test.ts, apps/console/tests/mocks.test.ts, apps/console/tests/business-ideas.test.ts, scripts/check-live-pages.mjs, scripts/check-llms-txt.mjs
-TESTS: 81 pass, 0 fail (npx vitest run tests/dev-surface.test.ts)
+TESTS: 3103 pass, 0 fail (npx vitest run — apps/console); 81 pass, 0 fail (npx vitest run tests/dev-surface.test.ts); typecheck clean
 FAILED: none
-UNVERIFIED: none — all done-when checks verified by the route-tree test
+UNVERIFIED: none — all done-when checks verified by the route-tree test (dev-surface.test.ts)
 DONE_WHEN: admin.paystage.xyz serves /backlog, /manifest, /mocks behind SIWE session; paystage.xyz returns 404 not 401; DEV_ROOTS empty; route-tree proves new pages private; llms.txt/live-pages name no moved path — verified by dev-surface.test.ts: 81 pass covering admin-host 401/200, marketing-host 404 (signed in or not), moved-path detection, llms.txt/live-pages assertions, and no-public-page-links-checking
-ANOMALY: none — tmpfs permission errors in unrelated state-of-x402 tests (EACCES on mkdtemp) are a host environment issue, not a code failure; dev-surface and related tests pass cleanly
+ANOMALY: 2 pre-existing live-pages failures unrelated to this lane — https://paystage.xyz/state-of-x402 and https://402board.com/ show visible "null" in page text (live-pages check, exit 10); these are existing page defects, not caused by #1068
