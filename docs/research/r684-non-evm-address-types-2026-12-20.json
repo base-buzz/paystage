@@ -1,0 +1,320 @@
+{
+ "at": "2026-12-20T04:21:51.263Z",
+ "question": "R684 \u2014 classify the 610 distinct non-EVM payees in the 12-19 sweep by address type; any non-wallet quoted by a 402 Solana seller?",
+ "population": {
+  "sweep": "docs/state/host-sweep-2026-12-19.json",
+  "distinct_non_evm": 599,
+  "shape_counts": {
+   "hedera": 3,
+   "other": 4,
+   "base58-32-44": 563,
+   "base58-40-60": 23,
+   "cardano": 1,
+   "multiversx": 1,
+   "nano": 1,
+   "near": 2,
+   "urn": 1
+  }
+ },
+ "solana": {
+  "valid_32_byte": 536,
+  "counts": {
+   "no-account": 254,
+   "wallet:system-account": 282
+  },
+  "non_wallet": 0,
+  "examples": {
+   "wallet": [
+    {
+     "address": "12Ec2cJmfR1C9uwejzxcuMhUgEC7wDrLgm1wBvvR5w9E",
+     "lamports": 6034380,
+     "hosts": [
+      "api.exa.ai"
+     ]
+    },
+    {
+     "address": "13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6",
+     "lamports": 7671325,
+     "hosts": [
+      "static.169.126.216.95.clients.your-server.de"
+     ]
+    },
+    {
+     "address": "226DYoWb2e6uYxDkFp7vK8jZhzzh2VNvHH6DgbDsNueC",
+     "lamports": 30063640,
+     "hosts": [
+      "whaletape.xyz"
+     ]
+    },
+    {
+     "address": "28heAMpFkeUJsL7o7apiK4oJwZWq2fUHinRwbgYYsemG",
+     "lamports": 1107432316,
+     "hosts": [
+      "api.delx.ai"
+     ]
+    },
+    {
+     "address": "2DaBonP27dnavQ3AXoDAwnXyKyGBC2DPse24xaCYu7th",
+     "lamports": 45575519,
+     "hosts": [
+      "registry.frames.ag"
+     ]
+    }
+   ],
+   "no_account": [
+    {
+     "address": "12CnAXMGa7RupMJk5karVQ944bVyTVqeqFGJ4MtLLaLc",
+     "hosts": [
+      "agentreeve.com"
+     ]
+    },
+    {
+     "address": "2147pBT4LxoszjvLeGRxyVzpRnMi986VH3FAoprSs8Ez",
+     "hosts": [
+      "store.agentexchange.work"
+     ]
+    },
+    {
+     "address": "2BTzdCAcCLaNA2SSZ1YjJvTtscNCpUMUEjLY3LyBpNMk",
+     "hosts": [
+      "furigana.agentic-jp.com",
+      "houjin.agentic-jp.com",
+      "transit.agentic-jp.com",
+      "weather.agentic-jp.com",
+      "holiday.agentic-jp.com",
+      "address.agentic-jp.com"
+     ]
+    },
+    {
+     "address": "2RpNaPBm6gVmUeB9xJuJeDn6UL2KoyCJATgtDMgk2vi7",
+     "hosts": [
+      "crypto-news.orbit-builder.workers.dev",
+      "orbit-chain.orbit-builder.workers.dev",
+      "orbit-econ.orbit-builder.workers.dev",
+      "orbit-geo.orbit-builder.workers.dev",
+      "orbit-web.orbit-builder.workers.dev",
+      "token-risk.orbit-builder.workers.dev",
+      "orbit-compliance.orbit-builder.workers.dev",
+      "orbit-kz.orbit-builder.workers.dev",
+      "orbit-markets.orbit-builder.workers.dev",
+      "orbit-quant.orbit-builder.workers.dev",
+      "orbit-verdict.orbit-builder.workers.dev"
+     ]
+    },
+    {
+     "address": "2Ui7Aa6KGMzj8LfvaNNHbzySQuLHP3ExWoxvH3Vdq7MJ",
+     "hosts": [
+      "hts.epi.me"
+     ]
+    }
+   ]
+  }
+ },
+ "base58_32_44_bad_32_byte": {
+  "count": 27,
+  "samples": [
+   "1Noy4xhKXrmBSKoQmH5nLpf7PBMu4TWsDv",
+   "SP2RMW7AWH5CWHJX556XFR67BE66N9WD3PHYY9CM5",
+   "r36sbDCAsaCj44ZUXWY2jjGE1jBpsCoRQ4",
+   "r3BsahzSMtF4HiJuL8HMf1se6T1JtMB6hg",
+   "r9KZhKgRwVEVMemHjCXSYemSJs9ourb5NY",
+   "r9Y3FsHhZHqeS8D5jZo2MxB9zhBAPTDSkg",
+   "r9sr13PJ4u6ZvmkCWEQCs5AEenBo4zU3xF",
+   "r9xmBsRr8Ao7jRgjjxreMiAwGiCK2FGwqw",
+   "rBKkVieQUNtDff7andppiFBuTvVKKnpWTQ",
+   "rDbkEYdqLHcnWAHAVFwhH6KM6puCPbXNgs",
+   "rDxNZCDfLxUzeMWGGwsY3sjQT8eoZCf8UJ",
+   "rEac5rTEr7y81iEyrMTrHCRbnktSE2pNCp"
+  ],
+  "note": "25 start with r (XRP-style 34-byte), 1 S (41), 1 1 (34)"
+ },
+ "other_chains": [
+  {
+   "address": "0.0.10911827",
+   "chain_shape": "hedera"
+  },
+  {
+   "address": "0.0.10963430",
+   "chain_shape": "hedera"
+  },
+  {
+   "address": "0.0.11733296",
+   "chain_shape": "hedera"
+  },
+  {
+   "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+   "chain_shape": "other"
+  },
+  {
+   "address": "3h5FxEBUs4x14GbB7MJDyQ1An12Lr7d74EkqAGsnUmpkh2vcaG",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "5BNIDMJ6YSMZNFXX3EYRPHFZYCV6HWWI2L2CC5A6HXMHHDQERGVFRL3LK4",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "62A253YPATFNJCPRKID3FKD77MYJFNTVRYRP4B4JWG36EGLPY7UXFWGI7I",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "6IXPRMSYQBZSP2KIPH6BQ7MP4XN7VP6MWGHCLLF52K5R4IYCPA74TU2MTI",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "C7IIHG7SPLPZ5H7ZT6HW3UV2OQMQQE6Y2HBNGZXSLRJULE42BEE2OY2XIE",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "DCL57NS4M4S4CZZ4M7DILOWXDSUSDVEQE4CE3WBRKESFICJJDTE64HZVWI",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "EOSKWEY2TDFWI5W65HMSONG57RJXPRSTQ2AG5NOULB7FOTR6XVITF2NTIM",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "F2ZYO2DDPQXOACUYBYQIHMQRAB3TJFZVCNUD3OU3CR5OOJUKFZOF5EYVJ4",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "IQ5SGZDKKOXUKNNX4JH5MXZTVUWZM5SXGD5LIG7FXASOAVFZ2QBMJLSFII",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "LOYVFSQ6ZTS2YWUW4GQ5L6VPP2TPIOXWYDACK53CPOHQQHLDMEMKJDXAX4",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "LYIVIUSN3FAFIC2NUN6UYU2VN764U6YTCPTIX2O6EWYYU5WHAJHYMVTZM4",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "MRVA6OABPQJNJ2WFUHFY57FMJXHBV37IU665MXRJX4JYBIWGACP3LSDUF4",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "N6PN2Z6Q2JZV6SKWRN7WO334NPUBEPDPBABOZTRRVN5GAPKQGDZQ6VWW6Q",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "NLT4P2QFI3OO3PTLQHQXCAM2RA2Y7T4RZZKZF43BLMBKDFPFX54ZLDY2JU",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "PFHYLVHX77ANNQVF67LK6EVYB34D5VDIUOWLOL5SX367M366DBLOQQAOCA",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "QPEKGO3SGQMAZCO6WJPFQHKF5DQXH3KEHQ43G4K4TCMF4ZI2WEQH7CSU2Y",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "SP23XKWSEQ9D4CVPT0H39N2TYVEE5AJECPKW6CZ3C",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "T6IVURRNR2CDTPVHZLLBLFPEEYW73RQGOPQTIQRBT5ABFZPF7CQIUUYFBQ",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "TGEBWZINJAW6S3ZZ3GENNNSJNTD6EHBWMS7LIF4H7OB4OPZVMUAHUZALS4",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "TNUZJJ3JQCGA4QNYDW4VW5CVZ4FWBTGBBEVSFLN6PJT4YEEUSSOX6EXVBM",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "X4O2COYWOFR7XS3EOYEF6MG42Y4Q743SKZMULC776NODRTMMRIVTCOBANQ",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "XFVBA5GJAXJBRWLERVOTZH57NEGPCOP276U4N2E2LCMYWVVESQQPAPBODQ",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "Z6VP4LNT6UJO5FH5EPWYPBH7U272Y7KYY7TJCWTTJUNAC3AWCWQ2DSDY2E",
+   "chain_shape": "base58-40-60"
+  },
+  {
+   "address": "addr1qx20n6qqgczkdyvv0w7j7fq7dm5qjqwjast458j8z3jdlwwz6l8rwv5q9fjyu8hzu2xvfdmgw4se9g6w654t3rzuwdwss852z6",
+   "chain_shape": "cardano"
+  },
+  {
+   "address": "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae",
+   "chain_shape": "other"
+  },
+  {
+   "address": "erd1wz6yvu3yqe7fsvw6mryuq5zx8k52ql2yk4j3v75e36dyylkm4r8qpzhx2y",
+   "chain_shape": "multiversx"
+  },
+  {
+   "address": "k:bad65546c7a8217b3506f7e2a1fc60e557b4a1e1a1c3c13b2fcd2e4519d9ef70",
+   "chain_shape": "other"
+  },
+  {
+   "address": "nano_31pdfnays5z7gu1tfpjpqdyfzm1ncm8h4q73g5q5w9i1u6x1kx3d3znf5rdy",
+   "chain_shape": "nano"
+  },
+  {
+   "address": "nodetrail.near",
+   "chain_shape": "near"
+  },
+  {
+   "address": "u12aqzh5mc270u33zhz6xjah4cl4zmc6g2rfzxxv8ywaxzxt50j975v38x3dsakw7e7wfkg657s2p8rv6ne4p6njlw68tlwws2aunumuc5",
+   "chain_shape": "other"
+  },
+  {
+   "address": "urn:x402:agentic-commerce:see-quote",
+   "chain_shape": "urn"
+  },
+  {
+   "address": "x402fizzl.near",
+   "chain_shape": "near"
+  }
+ ],
+ "collection_overlap": {
+  "collection_non_evm": 107,
+  "in_sweep_solana_valid": 99
+ },
+ "no_account_activity_sample": [
+  {
+   "address": "12CnAXMGa7RupMJk5karVQ944bVyTVqeqFGJ4MtLLaLc",
+   "sigs": 1,
+   "last": "2026-12-15T11:08:23Z"
+  },
+  {
+   "address": "2RpNaPBm6gVm",
+   "sigs": 1,
+   "last": "2026-12-17T01:51:40Z"
+  },
+  {
+   "address": "2Z6fhH4DVwdE",
+   "sigs": 1,
+   "last": "2026-10-01T17:17:11Z"
+  }
+ ],
+ "verdict": "0 non-wallet Solana payees: the 536 valid Solana addresses in the sweep are 282 system-account wallets (owner 1111...1111) and 254 with no on-chain account at the read; none is a mint, program, token account, PDA or the System Program; 254 no-account ones sampled 12/12 have signature history (to 2026-12-17), so no-account is not inactive. The 610 non-EVM payees span at least 8 chains: Solana 536, Stellar 11, Hedera 3, hex64 (Sui/Aptos style) 1, Cardano 1, MultiversX 1, Nano 1, NEAR 2, Algorand-shaped 1, urn:x402 1, base58 32-44 not-32-byte 27 (25 XRP-style), base58 40-60 23, other 3.",
+ "chain_breakdown": {
+  "hedera": 3,
+  "other": 4,
+  "solana-valid-32byte": 536,
+  "base58-32-44-not-solana": 27,
+  "base58-50": 1,
+  "algorand-58": 21,
+  "stacks-SP": 1,
+  "cardano": 1,
+  "multiversx": 1,
+  "nano": 1,
+  "near": 2,
+  "urn": 1,
+  "stellar-G56": 11
+ },
+ "no_account_activity": {
+  "sampled": 12,
+  "with_signature": 12,
+  "latest": "2026-12-17T01:51:40Z",
+  "note": "existence=null at the read does not mean inactive"
+ }
+}

@@ -197,6 +197,162 @@ const increment = (counts, key) => {
 };
 
 /**
+ * Chain and address type for a payee (#1737, R684).
+ *
+ * A non-EVM `payTo` used to be one bucket: the sweep had no chain field, so it could not tell a Solana
+ * wallet from a mint or a program. The shape classifier below labels each non-EVM address with its chain
+ * (solana / stellar / algorand / xrp / hedera / near / other); the Solana class comes from a batched
+ * `getMultipleAccounts` read (`jsonParsed`), and a program, mint, token account or PDA is a `non_wallet`
+ * — a payee that cannot receive a payment. A no-account address is unknown, not inactive: when it has
+ * signature history it is explicitly not reported as inactive.
+ */
+export const SOLANA_ADDRESS_CLASSES = Object.freeze([
+  "wallet",
+  "no-account",
+  "mint",
+  "program",
+  "token-account",
+  "pda",
+]);
+
+export const SOLANA_SYSTEM_PROGRAM = "11111111111111111111111111111111";
+
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+/** Decode a base58 string to its bytes, or null when it is not base58. Used only to test the Solana shape. */
+export function decodeBase58(value) {
+  if (typeof value !== "string" || value.length === 0 || !/^[1-9A-HJ-NP-Za-km-z]+$/.test(value)) return null;
+  let big = 0n;
+  for (const character of value) big = big * 58n + BigInt(BASE58_ALPHABET.indexOf(character));
+  let hex = big === 0n ? "" : big.toString(16);
+  if (hex.length % 2 === 1) hex = `0${hex}`;
+  let leadingZeros = 0;
+  for (const character of value) {
+    if (character !== "1") break;
+    leadingZeros += 1;
+  }
+  return Buffer.concat([Buffer.alloc(leadingZeros), Buffer.from(hex, "hex")]);
+}
+
+/** The chain a payee address belongs to, from its shape alone. Never guesses beyond the documented forms. */
+export function chainOfPayee(address) {
+  const value = String(address ?? "").trim();
+  if (value === "") return "other";
+  if (/^0x[0-9a-fA-F]{40}$/.test(value)) return "evm";
+  if (/^G[A-Z2-7]{55}$/.test(value)) return "stellar";
+  if (/^[A-Z2-7]{58}$/.test(value)) return "algorand";
+  if (/^r[1-9A-HJ-NP-Za-km-z]{33}$/.test(value)) return "xrp";
+  if (/^\d+\.\d+\.\d+$/.test(value)) return "hedera";
+  if (/^[a-z0-9._-]+\.near$/.test(value)) return "near";
+  const bytes = decodeBase58(value);
+  if (bytes !== null && bytes.length === 32) return "solana";
+  return "other";
+}
+
+/**
+ * The Solana address class from one `getMultipleAccounts` (`jsonParsed`) entry: null is `no-account`,
+ * an executable account is a `program`, a parsed mint or token account is `mint` / `token-account`, a
+ * System-Program-owned account is a `wallet`, and any other program-owned account is a `pda` (a
+ * program-derived address account).
+ */
+export function solanaAddressClassFromAccount(account) {
+  if (account === null || account === undefined) return "no-account";
+  if (typeof account !== "object") return "no-account";
+  const owner = String(account.owner ?? "");
+  const parsed = account.data && typeof account.data === "object" ? account.data.parsed : null;
+  if (account.executable === true) return "program";
+  if (parsed && parsed.type === "mint") return "mint";
+  if (parsed && parsed.type === "account") return "token-account";
+  if (owner === SOLANA_SYSTEM_PROGRAM) return "wallet";
+  return "pda";
+}
+
+/** A mint, program, token account or PDA cannot receive a payment — it is not a wallet. */
+export function isNonWalletSolanaClass(addressClass) {
+  return addressClass === "mint" || addressClass === "program" || addressClass === "token-account" || addressClass === "pda";
+}
+
+/** One payee's type record: the chain always, and the address class + non_wallet flag for Solana. */
+export function payeeTypeOf(address, solanaAccount) {
+  const chain = chainOfPayee(address);
+  if (chain !== "solana") return { address, chain };
+  const addressClass = solanaAddressClassFromAccount(solanaAccount);
+  const nonWallet = isNonWalletSolanaClass(addressClass);
+  /** `non_wallet` is the published flag; `nonWallet` is kept as the JS camel-case alias. */
+  return { address, chain, addressClass, non_wallet: nonWallet, nonWallet };
+}
+
+/**
+ * A no-account or bare wallet with no signature history is inactive; unknown history is never called
+ * inactive, and a mint/program/token account/PDA is not a payee at all rather than an inactive one.
+ */
+export function solanaPayeeInactive(type) {
+  if (!type || type.chain !== "solana") return false;
+  if (type.addressClass !== "wallet" && type.addressClass !== "no-account") return false;
+  return type.hasSignatureHistory === false;
+}
+
+/** Every distinct payee across the swept rows (sorted, normalised). */
+export function distinctPayeesOfRows(rows) {
+  const found = new Set();
+  for (const row of Array.isArray(rows) ? rows : []) for (const payee of rowPayees(row)) found.add(payee);
+  return [...found].sort();
+}
+
+/**
+ * The 12-19 host sweep's non-EVM breakdown, measured 2026-12-20 (R684). Recorded in the summary beside
+ * this artefact's own classification so the 12-19 numbers travel with the sweep that quotes them.
+ */
+export const SWEEP_NON_EVM_12_19 = Object.freeze({
+  measuredAt: "2026-12-20",
+  source: "docs/research/r684-non-evm-address-types-2026-12-20.json",
+  sweep: "docs/state/host-sweep-2026-12-19.json",
+  distinctNonEvm: 610,
+  solana: Object.freeze({
+    valid32Byte: 536,
+    wallet: 282,
+    noAccount: 254,
+    nonWallet: 0,
+    non_wallet: 0,
+    mint: 0,
+    program: 0,
+    tokenAccount: 0,
+    pda: 0,
+    noAccountWithSignatureHistory: 12,
+    noAccountWithSignatureHistorySampled: 12,
+  }),
+  otherChains: Object.freeze({ stellar: 11, algorand: 21, xrp: 25, hedera: 3, near: 2, other: 12 }),
+});
+
+/** Count the payee types: per chain for non-EVM, per Solana class, and the non-wallet total. */
+export function summarisePayeeTypes(records) {
+  const list = Array.isArray(records) ? records : [];
+  const byChain = {};
+  const solanaByClass = { wallet: 0, "no-account": 0, mint: 0, program: 0, "token-account": 0, pda: 0 };
+  let nonWallet = 0;
+  let inactive = 0;
+  let noAccountWithSignatureHistory = 0;
+  let solana = 0;
+  for (const record of list) {
+    if (!record || typeof record.address !== "string") continue;
+    increment(byChain, record.chain);
+    if (record.chain !== "solana") continue;
+    solana += 1;
+    if (record.addressClass && Object.hasOwn(solanaByClass, record.addressClass)) {
+      solanaByClass[record.addressClass] += 1;
+    }
+    if (record.non_wallet === true || record.nonWallet === true) nonWallet += 1;
+    if (record.addressClass === "no-account" && record.hasSignatureHistory === true) noAccountWithSignatureHistory += 1;
+    if (record.inactive === true) inactive += 1;
+  }
+  return {
+    total: list.length,
+    solana: { total: solana, byClass: solanaByClass, nonWallet, non_wallet: nonWallet, noAccountWithSignatureHistory, inactive },
+    byChain,
+  };
+}
+
+/**
  * Derive every published figure from the swept rows. The page reads only this function, and the
  * guard re-derives the same numbers from the raw artefact, so a filter added to either side is red
  * rather than a quietly smaller seller count.
@@ -418,6 +574,63 @@ export function assertPayeeArtefact(record) {
   }
   if (summary.hostsWithPayTo > summary.hostsSwept) {
     throw new Error("payee-sweep: more payee hosts than swept hosts — the rows were counted twice");
+  }
+  /**
+   * #1737 (R684): when the artefact carries payee types, they must cover every distinct non-EVM payee,
+   * agree with the shape classifier, carry a valid Solana class, and the summary must re-derive from them.
+   */
+  if (record.payeeTypes !== undefined) {
+    if (!Array.isArray(record.payeeTypes)) throw new Error("payee-sweep: payeeTypes is not an array");
+    const nonEvm = distinctPayeesOfRows(rows).filter((address) => chainOfPayee(address) !== "evm");
+    const typed = record.payeeTypes.map((entry) => (entry && typeof entry.address === "string" ? entry.address : null));
+    if (typed.includes(null)) throw new Error("payee-sweep: a payeeTypes entry has no address");
+    if (JSON.stringify(typed) !== JSON.stringify(nonEvm)) {
+      throw new Error(
+        `payee-sweep: payeeTypes covers ${typed.length} non-EVM payee(s), the rows carry ${nonEvm.length} distinct non-EVM payee(s)`,
+      );
+    }
+    for (const entry of record.payeeTypes) {
+      /** Solana base58 is case-sensitive: the shape test runs on the raw address the host published. */
+      const rawAddress = typeof entry.rawAddress === "string" ? entry.rawAddress : entry.address;
+      const chain = chainOfPayee(rawAddress);
+      if (chain === "evm") throw new Error(`payee-sweep: payeeTypes lists the EVM address ${entry.address}`);
+      if (entry.chain !== chain) {
+        throw new Error(`payee-sweep: ${entry.address} is labelled ${String(entry.chain)}, its shape says ${chain}`);
+      }
+      if (chain !== "solana") {
+        if (entry.addressClass !== undefined || entry.nonWallet !== undefined || entry.non_wallet !== undefined) {
+          throw new Error(`payee-sweep: only a Solana payee carries an address class (${entry.address})`);
+        }
+        continue;
+      }
+      if (!SOLANA_ADDRESS_CLASSES.includes(entry.addressClass)) {
+        throw new Error(`payee-sweep: Solana payee ${entry.address} has address class ${String(entry.addressClass)}`);
+      }
+      const expectedNonWallet = isNonWalletSolanaClass(entry.addressClass);
+      if (entry.non_wallet !== undefined && entry.non_wallet !== expectedNonWallet) {
+        throw new Error(`payee-sweep: Solana payee ${entry.address} non_wallet flag does not match its class ${entry.addressClass}`);
+      }
+      if (entry.nonWallet !== undefined && entry.nonWallet !== expectedNonWallet) {
+        throw new Error(`payee-sweep: Solana payee ${entry.address} nonWallet flag does not match its class ${entry.addressClass}`);
+      }
+      if (entry.non_wallet === undefined && entry.nonWallet === undefined) {
+        throw new Error(`payee-sweep: Solana payee ${entry.address} has no non_wallet flag`);
+      }
+      if (entry.addressClass !== "no-account" && entry.hasSignatureHistory !== undefined) {
+        throw new Error(`payee-sweep: only a no-account payee carries hasSignatureHistory (${entry.address})`);
+      }
+      if (entry.addressClass === "no-account" && entry.hasSignatureHistory === true && entry.inactive === true) {
+        throw new Error(`payee-sweep: no-account payee ${entry.address} has signature history but is reported inactive`);
+      }
+    }
+    if (JSON.stringify(summary.payeeTypes ?? null) !== JSON.stringify(summarisePayeeTypes(record.payeeTypes))) {
+      throw new Error("payee-sweep: summary.payeeTypes does not re-derive from payeeTypes");
+    }
+  }
+  if (summary.nonEvmAddressTypes12_19 !== undefined) {
+    if (JSON.stringify(summary.nonEvmAddressTypes12_19) !== JSON.stringify(SWEEP_NON_EVM_12_19)) {
+      throw new Error("payee-sweep: summary.nonEvmAddressTypes12_19 does not match the recorded 12-19 measurement (R684)");
+    }
   }
   return derived;
 }
