@@ -428,8 +428,9 @@
           "title": "Orthogonal API Marketplace",
           "bytes": 5652825,
           "paths": 1815,
-          "recheckPaths": 1744,
-          "recheckBytes": 5551897,
+          "recheckPaths": 1773,
+          "recheckBytes": 5665773,
+          "recheckOn": "2026-12-25",
           "protocols": [
             "mpp",
             "x402",

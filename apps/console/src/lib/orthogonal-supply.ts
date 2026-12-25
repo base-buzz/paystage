@@ -109,15 +109,6 @@ export function orthogonalSpecLine(): string {
   const c = ORTHOGONAL_COUNTS;
   return (
     `Spec read ${ORTHOGONAL_SPEC.readOn}: ${count(c.specPaths)} paths, ${count(c.paymentOperations)} operations carrying ` +
-    `\`x-payment-info\`, ${count(ORTHOGONAL_SPEC.bytes)} bytes.`
-  );
-}
-
-/** The payTo sentence: where it is, and where it is not. The page wraps the two code words. */
-export function orthogonalPayToLine(): string {
-  const c = ORTHOGONAL_COUNTS;
-  return (
-    `The OpenAPI carries price and offers but ${c.specPayToStrings} payTo strings; the payee is in the live 402's ` +
-    `base64 payment-required header, at accepts[0].payTo.`
+    `x-payment-info, ${count(ORTHOGONAL_SPEC.bytes)} bytes.`
   );
 }

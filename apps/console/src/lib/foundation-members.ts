@@ -19,6 +19,8 @@ export interface FoundationDiscoveryFile {
   paths: number | null;
   recheckPaths?: number;
   recheckBytes?: number;
+  /** The date of the latest re-read, so a stale first read is never printed as current. */
+  recheckOn?: string;
   protocols?: string[];
   payableLead?: boolean;
 }
@@ -109,12 +111,13 @@ function capitalise(value: string): string {
 export function foundationDiscoveryHeadline(): string {
   const counts = FOUNDATION_COUNTS;
   const lead = FOUNDATION_PAYABLE_LEAD;
-  const leadPaths = lead?.paths?.toLocaleString("en-US") ?? "an uncounted number of";
+  const leadPaths = (lead?.recheckPaths ?? lead?.paths)?.toLocaleString("en-US") ?? "an uncounted number of";
+  const leadOn = lead?.recheckOn ? ` (read ${lead.recheckOn})` : "";
   return (
     `${capitalise(numberWord(counts.discoveryMembers))} of the Foundation's ${counts.reachable} reachable members ` +
     `publish a machine-readable description: ${numberWord(counts.openApiSpecs)} OpenAPI specs and ` +
-    `${numberWord(counts.mcpFiles)} MCP file between them. No member publishes a payTo. ` +
-    `One spec — Orthogonal's, ${leadPaths} paths — says its APIs are payable over x402.`
+    `${numberWord(counts.mcpFiles)} MCP file between them. No discovery file publishes a payTo. ` +
+    `One spec — Orthogonal's, ${leadPaths} paths${leadOn} — offers x402, and its live 402s name gateway payees.`
   );
 }
 

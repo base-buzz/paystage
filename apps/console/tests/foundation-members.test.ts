@@ -19,7 +19,6 @@ import {
   ORTHOGONAL_COUNTS,
   ORTHOGONAL_PROBE,
   ORTHOGONAL_SPEC,
-  orthogonalPayToLine,
   orthogonalShapeLine,
   orthogonalSpecLine,
 } from "@/lib/orthogonal-supply";
@@ -80,14 +79,16 @@ describe("Foundation member discovery — the count is derived from the list", (
     expect(FOUNDATION_COUNTS.payToHits).toBe(0);
     expect(FOUNDATION_DISCOVERY_MEMBERS.every((member) => !memberDiscoveryPublishesPayTo(member))).toBe(true);
     expect(FOUNDATION_MEMBER_SCAN.payToNote).toMatch(/No member publishes a payment address/);
-    expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("No member publishes a payTo.");
+    expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("No discovery file publishes a payTo.");
   });
 
   it("derives the headline the row asks for, with the date and probe count on the page", () => {
     expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("Six of the Foundation's 56 reachable members");
     expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("six OpenAPI specs and one MCP file");
-    expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("1,815 paths");
-    expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("payable over x402");
+    // The spec is live: the headline carries the latest re-read, not the first read.
+    expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("1,773 paths");
+    expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("(read 2026-12-25)");
+    expect(FOUNDATION_DISCOVERY_HEADLINE).toContain("offers x402");
     expect(FOUNDATION_MEMBER_SCAN.probedOn).toBe("2026-12-15");
     expect(FOUNDATION_COUNTS.probes.toLocaleString("en-US")).toBe("448");
     // The page prints the date and the probe count from the artefact, not as literals.
@@ -160,8 +161,9 @@ describe("Orthogonal supply (#1530) — the spec is counted, the 402 header is t
     expect(ORTHOGONAL_SPEC.payToStrings).toEqual({ payTo: 0, pay_to: 0, payee: 0 });
     expect(ORTHOGONAL_CHALLENGE.header).toBe("payment-required");
     expect(ORTHOGONAL_CHALLENGE.payToLocation).toBe("accepts[0].payTo");
-    expect(orthogonalPayToLine()).toContain("0 payTo strings");
-    expect(orthogonalPayToLine()).toContain("payment-required");
+    expect(PAGE).toContain("{ORTHOGONAL_COUNTS.specPayToStrings} payTo strings");
+    expect(PAGE).toContain("<code>payment-required</code>");
+    expect(PAGE).toContain("<code>accepts[0].payTo</code>");
     expect(ORTHOGONAL_PROBE.rows.filter((row) => row.status === 402).every((row) => row.header === "payment-required")).toBe(true);
     // The page prints the header and the spec URL from the snapshot, and tells a reader how to recount.
     expect(PAGE).toContain("ORTHOGONAL_SPEC.url");
