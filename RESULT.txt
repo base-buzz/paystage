@@ -6,4 +6,4 @@ FAILED: none
 UNVERIFIED: none
 DONE_WHEN: per-payee record stores firstObservedAt, lastObservedAt, windowStart, source; "new" surfaces say "first observed <date>" or "first observed in this window"; address rotation is new-address only when host sweep maps it to a host the old one also served; unmapped rotation is "new (unmapped)"; fixture proves first-ever and rotation indistinguishable without map, distinguished with it
 DONE_WHEN CHECK: node bin/check-payer-seen.mjs → "check-payer-seen: clean — 1 payee record(s), window 2026-11-14T11:52:37.811Z → 2026-12-14T11:52:37.811Z"; node scripts/gen-payer-first-observed.mjs → "payer-first-observed: 1 payee record(s)..."; npm run typecheck → exit 0
-ANOMALY: none
+ANOMALY: lane-propose refused: session session-68f613e6-7697-4e9a-bc4f-6ec9448a84c3 is not registered in loop.sessions — the claim exists but the session that holds it is unregistered; this is a recurring issue (see known failure modes in brief); the branch is pushed to origin but cannot be proposed until the session is registered or the claim is re-taken by a registered session
