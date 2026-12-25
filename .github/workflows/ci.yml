@@ -340,6 +340,9 @@ jobs:
       - run: node scripts/check-payments-incoming.mjs
       # #553: 402board's guard — no fabricated settlement, one data path, and the empty/unavailable states kept apart.
       - run: node scripts/check-board.mjs
+      # #1577: sport.fun and Upshot are Base App mini apps with no x402 host/payee, not x402 sellers; a partner
+      # labelled an x402 seller without a measured host and payee fails, as does an asserted x402-Bazaar listing.
+      - run: node scripts/check-ax1-partner-placement.mjs
       # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
       # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
       - run: node scripts/check-board-site.mjs

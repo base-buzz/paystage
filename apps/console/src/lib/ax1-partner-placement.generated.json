@@ -1,0 +1,96 @@
+{
+  "schema": "paystage-ax1-partner-placement/v1",
+  "at": "2026-12-17",
+  "console": {
+    "name": "AX1 Console",
+    "llms": "https://console.ax1.vc/llms.txt",
+    "readAt": "2026-12-17",
+    "partnerListQuote": "Partner apps in the Console: BlockRun, sport.fun, Upshot, Clash of Coins. Live inside Base App and Coinbase's x402 Bazaar."
+  },
+  "bazaar": {
+    "url": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
+    "totalResources": 53519,
+    "partnerMatches": 0,
+    "names": [
+      "sport.fun",
+      "upshot"
+    ],
+    "readAt": "2026-12-17",
+    "note": "The public CDP x402 discovery index, every page searched as whole-resource JSON. A partner with 0 matches has no x402 Bazaar listing to cite."
+  },
+  "partners": [
+    {
+      "name": "sport.fun",
+      "placement": {
+        "kind": "base-app-mini-app",
+        "label": "Base App mini app — no x402 host/payee",
+        "baseAppUrls": [
+          "https://base.app/app/sport.fun"
+        ],
+        "campaignName": null,
+        "campaignUrl": null,
+        "x402Host": null,
+        "x402Payee": null,
+        "x402BazaarListed": false
+      },
+      "sources": {
+        "payee": "docs/research/r549-ax1-partner-overlap-2026-12-17.json",
+        "placement": "docs/research/r556-sport-fun-upshot-hosts-2026-12-17.json",
+        "directoryHits": {
+          "x402scan": "0 for sport.fun",
+          "agenticMarket": "0",
+          "x402List1834": "0",
+          "census": 0,
+          "snapshot": 0
+        }
+      },
+      "probedRoot": {
+        "host": "sport.fun",
+        "rootStatus": 200,
+        "wellKnownX402": 404
+      }
+    },
+    {
+      "name": "Upshot",
+      "placement": {
+        "kind": "base-app-mini-app",
+        "label": "Base App mini app — no x402 host/payee",
+        "baseAppUrls": [
+          "https://base.app/app/upshot.cards",
+          "https://base.app/app/upshot.xyz"
+        ],
+        "campaignName": "Upshot × AX1 · Midterm Elections / Ballon d'Or (prediction packs)",
+        "campaignUrl": "https://upshot.cards/sponsor/AX1",
+        "x402Host": null,
+        "x402Payee": null,
+        "x402BazaarListed": false
+      },
+      "sources": {
+        "payee": "docs/research/r549-ax1-partner-overlap-2026-12-17.json",
+        "placement": "docs/research/r556-sport-fun-upshot-hosts-2026-12-17.json",
+        "directoryHits": {
+          "x402scan": "0",
+          "agenticMarket": "0",
+          "x402List1834": "0",
+          "census": 0,
+          "snapshot": 0
+        }
+      },
+      "campaignNote": "A free pack of prediction cards claimed by code; not an x402 payment."
+    }
+  ],
+  "source": [
+    {
+      "what": "R556: the Base App mini-app pages, the Upshot × AX1 campaign and the CDP Bazaar search",
+      "path": "docs/research/r556-sport-fun-upshot-hosts-2026-12-17.json",
+      "sha256": "5489bb7abe9f42eff47756be0917f578eb7f3237bf3e7a57a7e71a95097f2960",
+      "at": "2026-12-17"
+    },
+    {
+      "what": "R549: no x402 host/payee for sport.fun or Upshot in x402scan, Agentic Market, x402-list, census or snapshot",
+      "path": "docs/research/r549-ax1-partner-overlap-2026-12-17.json",
+      "sha256": "0b795ee9c47599218e78e291871d7b7783e4dcfaa3b8831c039571b9c2cd0cb5",
+      "at": "2026-12-17"
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import {
   formatPayoutUsd,
 } from "@/lib/payout-address-clusters";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
+import { Ax1PartnerPlacementPanel } from "@/components/board-site/Ax1PartnerPlacementPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
@@ -308,6 +309,8 @@ export default async function MethodPage() {
           </div>
         </dl>
       </section>
+
+      <Ax1PartnerPlacementPanel />
 
       <section className="bs-section" aria-labelledby="fleet-endpoint-lines" data-method-fleet-expansion>
         <h2 id="fleet-endpoint-lines">The fleet&apos;s endpoint count is documented endpoint lines</h2>

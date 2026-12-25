@@ -2317,6 +2317,8 @@ const EXCLUDED: Record<string, string> = {
     "every figure it formats is either re-printed from a module already registered here (CDP/Circle hosts and resources under discovery-index.ts, the census under population-figure.ts, x402-list hosts and services under x402-list.ts) or quoted from the dated R406 finding (2026-12-15: the 7,449-host union, 1,738 outside the census, and the 1,237-origin tool atlas on 2026-11-29) whose source host lists are not all committed in this repo; the module states each number with its source and capture date rather than deriving a union it cannot re-derive from committed bytes",
   "arena-live.ts":
     "formats the committed arena capture's own totals for the degraded live strip (hosts and the sum of the observatory's reported transfers7d); the bytes are arena-capture.generated.json and the capture date is printed beside them, so no new market count is published",
+  "ax1-partner-placement.ts":
+    "groups the thousands in the CDP x402 Bazaar's own resource total (53,519) quoted from the dated record ax1-partner-placement.generated.json, where the Bazaar read date is printed beside it; it is a third party's index size, not a count of ours, and it adds no new market count",
 };
 
 /** Every module in this registry is either covered by fixture entries or carries a stated exclusion reason. */

@@ -784,6 +784,84 @@ html {
   overflow-wrap: anywhere;
 }
 
+/* ---------- AX1 partner placement (#1577) ---------- */
+
+.bs-partner-placement-table {
+  min-width: 680px;
+  table-layout: fixed;
+}
+
+.bs-partner-placement-table th:nth-child(1) {
+  width: 14%;
+}
+
+.bs-partner-placement-table th:nth-child(2) {
+  width: 30%;
+}
+
+.bs-partner-placement-table th:nth-child(3) {
+  width: 30%;
+}
+
+.bs-partner-placement-table th:nth-child(4) {
+  width: 26%;
+}
+
+.bs-partner-placement-table td {
+  overflow-wrap: anywhere;
+}
+
+.bs-partner-placement-table a,
+[data-partner-placement] a {
+  color: var(--lp-mint);
+  text-decoration: none;
+  /* A long URL is one unbreakable token; without this it is clipped at the cell and container edge. */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 720px) {
+  .bs-partner-placement-table {
+    min-width: 0;
+  }
+
+  .bs-partner-placement-table thead {
+    display: none;
+  }
+
+  .bs-partner-placement-table,
+  .bs-partner-placement-table tbody,
+  .bs-partner-placement-table tr,
+  .bs-partner-placement-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-partner-placement-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+
+  .bs-partner-placement-table td {
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .bs-partner-placement-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-faint);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .bs-partner-placement-table td:first-child::before {
+    display: none;
+  }
+}
+
 /* ---------- directory unit table (#1087) ---------- */
 
 .bs-unit-table {
