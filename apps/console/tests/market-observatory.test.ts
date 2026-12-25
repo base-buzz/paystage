@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
 import snapshot from "@/lib/market-observatory.generated.json";
 import { MARKET_CONCENTRATION } from "@/lib/market-concentration";
+import { organicForCommittedCapture } from "@/lib/market-organic";
 
 const html = renderToStaticMarkup(createElement(MarketObservatoryPanel));
 
@@ -103,7 +104,8 @@ describe("the series, not just today (#618)", () => {
   });
 
   it("names the window and the excluded host in the caption", () => {
-    expect(html).toContain("day</strong> window");
+    const firstWindow = (snapshot as { history?: { window?: string | null }[] }).history?.[0]?.window ?? "window unknown";
+    expect(html).toContain(`${firstWindow}</strong> window`);
     expect(html).toContain("api.cleave.fi");
   });
 });
@@ -196,5 +198,39 @@ describe("the last hour is answerable in three seconds (#605)", () => {
     const htmlQuiet = renderToStaticMarkup(LastHourStrip({ market: quiet as never }));
     expect(htmlQuiet).toContain("Nothing settled in the last hour");
     expect(htmlQuiet).toContain("we cannot attribute");
+  });
+});
+
+describe("the window is the typed number, never parsed from the label (#1059)", () => {
+  const fixture = () => {
+    const copy = structuredClone(snapshot) as unknown as {
+      window?: string;
+      window_seconds?: number;
+    };
+    copy.window = "6 hours";
+    return copy;
+  };
+
+  it("renders window unknown and no derived organic cut when window_seconds is absent", () => {
+    const copy = fixture();
+    delete copy.window_seconds;
+    const markup = renderToStaticMarkup(createElement(MarketObservatoryPanel, { snapshot: copy as never }));
+    expect(markup).toContain("window unknown");
+    expect(markup).not.toContain('data-figure="observatory.organic"');
+    expect(markup).not.toContain('data-figure="observatory.reported"');
+    expect(markup).not.toContain("Organic ·");
+    expect(markup).not.toContain("Reported ·");
+  });
+
+  it("uses window_seconds 21600 for the six-hour cut and labels it 6 hours, not 6 days", () => {
+    const copy = fixture();
+    copy.window_seconds = 21600;
+    const markup = renderToStaticMarkup(createElement(MarketObservatoryPanel, { snapshot: copy as never }));
+    expect(markup).toContain("Reported · 6 hours");
+    expect(markup).toContain("Organic · 6 hours");
+    expect(markup).not.toContain("Organic · 6 days");
+    expect(markup).not.toContain("Reported · 6 days");
+    const expected = organicForCommittedCapture(snapshot.income7dUsd.countedUsd, 21600);
+    expect(markup).toContain(`$${expected.organicUsd.toLocaleString("en-US")}`);
   });
 });
