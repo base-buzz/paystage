@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
+import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 
@@ -40,6 +41,17 @@ import {
 } from "@/lib/market-payee-split";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, payeeMarketCoverage, payeeMarketRepeatRows } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_LABEL, TRANSFERS_INDEX_RANGE, TRANSFERS_INDEX_UNIT } from "@/lib/transfers-index";
+import {
+  CLUSTER_LIMITS,
+  PAYEE_CLUSTERS,
+  clusterHeadlineSentence,
+  clusterNamesSentence,
+  clusterRepeatSentence,
+  clusterSourceSentence,
+  formatClusterCount,
+  formatClusterShare,
+  formatClusterUsd,
+} from "@/lib/payee-clusters";
 import {
   PAYEE_VIEW,
   payeeViewCutSentence,
@@ -200,7 +212,7 @@ export default function PayeeMarketPage() {
                     </span>
                   </td>
                   <td className="py-2 pr-4">{receipt.chains.join(", ")}</td>
-                  <td className="py-2 pr-4">{formatSplitCount(receipt.transfers)}</td>
+                  <td className="py-2 pr-4">{formatSplitCount(receipt.transfers7d)}</td>
                   <td className="py-2 pr-4">{formatSplitUsd(receipt.amountUsd)}</td>
                   <td className="py-2 pr-4">{formatSplitUsd(receipt.listedPriceUsd)}</td>
                   <td className="py-2 pr-4 text-xs leading-relaxed">{receipt.shape}</td>
@@ -318,6 +330,119 @@ export default function PayeeMarketPage() {
           capture. The capture header counts {formatCount(PAYEE_VIEW.capture.payees)} lower-cased payees from{" "}
           {formatCount(PAYEE_VIEW.capture.rawPayeeStrings)} raw strings.
         </p>
+      </section>
+
+      {/*
+        #1789 / R725 / R726: income by payee cluster with the host count beside it. A cluster is
+        R724's seller unit (co-occurrence on a host); the income is de-duplicated per cluster
+        because income7dUsd is the payee's own value repeated on every host that shares it.
+        The anti-correlation is the finding: the biggest fleets by host count earn dollars.
+      */}
+      <section className="mt-10" data-payee-clusters>
+        <h2 className="text-xl font-bold tracking-tight text-ink">Income by payee cluster, with the host count beside it</h2>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-headline>
+          {clusterHeadlineSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-names>
+          {clusterNamesSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-repeat>
+          {clusterRepeatSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl text-xs leading-relaxed text-ink/55" data-cluster-rule>
+          <strong>The cluster rule (the same one as the seller count):</strong> {PAYEE_CLUSTERS.rule}{" "}
+          <strong>The income rule:</strong> {PAYEE_CLUSTERS.incomeRule}
+        </p>
+
+        <p className="mt-4 pb-3 text-xs text-ink/50">
+          The {PAYEE_CLUSTERS.topClusters.length} clusters with the most de-duplicated 7-day income. Hosts is the
+          number of hostnames in the cluster, not a multiplier of the income.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full table-fixed border-collapse text-xs sm:table-auto sm:text-sm">
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="hidden py-2 pr-2 font-normal sm:table-cell sm:pr-4">#</th>
+                <th className="py-2 pr-2 font-normal sm:pr-4">cluster</th>
+                <th className="hidden py-2 pr-2 text-right font-normal sm:table-cell sm:pr-4" title="hostnames in the cluster — a seller unit, not a count to multiply the income by">
+                  hosts
+                </th>
+                <th className="hidden py-2 pr-4 text-right font-normal sm:table-cell" title="payees in the cluster — one seller can publish several addresses">
+                  payees
+                </th>
+                <th className="py-2 pr-2 text-right font-normal sm:pr-4" title="per cluster, de-duplicated: the payee's own inflow, never the host count times a value">income</th>
+                <th className="hidden py-2 text-right font-normal sm:table-cell">share of income</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PAYEE_CLUSTERS.topClusters.map((row) => (
+                <tr key={row.label} className="border-t border-ink/10" data-cluster-rank={row.rank}>
+                  <td className="hidden py-2 pr-2 text-ink/40 sm:table-cell sm:pr-4">{row.rank}.</td>
+                  <td className="py-2 pr-2 sm:pr-4">
+                    {row.label}
+                    <span className="mt-0.5 block text-[11px] text-ink/45 sm:hidden">
+                      {formatClusterCount(row.hosts)} host{row.hosts === 1 ? "" : "s"} · {formatClusterCount(row.payees.length)} payee{row.payees.length === 1 ? "" : "s"}
+                    </span>
+                  </td>
+                  <td className="hidden whitespace-nowrap py-2 pr-2 text-right tabular-nums sm:table-cell sm:pr-4">{formatClusterCount(row.hosts)}</td>
+                  <td className="hidden py-2 pr-4 text-right tabular-nums sm:table-cell">{formatClusterCount(row.payees.length)}</td>
+                  <td className="whitespace-nowrap py-2 pr-2 text-right tabular-nums sm:pr-4" title={formatClusterUsd(row.incomeUsd)}>{formatClusterUsd(row.incomeUsd)}</td>
+                  <td className="hidden py-2 text-right tabular-nums sm:table-cell">{formatClusterShare(row.share)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3 className="mt-8 text-sm font-bold text-ink">The biggest host-count fleets, and what they earn</h3>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-fleet-sentence>
+          Ranked by host count instead, the order inverts: the fleets with the most hosts earn a fraction of the
+          sellers above.
+        </p>
+        <p className="mt-4 pb-3 text-xs text-ink/50">
+          The {PAYEE_CLUSTERS.hostFleets.length} clusters with the most hosts. A large host count is a large footprint,
+          not a large income.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full table-fixed border-collapse text-xs sm:table-auto sm:text-sm">
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="hidden py-2 pr-2 font-normal sm:table-cell sm:pr-4">#</th>
+                <th className="py-2 pr-2 font-normal sm:pr-4">cluster</th>
+                <th className="hidden py-2 pr-2 text-right font-normal sm:table-cell sm:pr-4">hosts</th>
+                <th className="hidden py-2 pr-4 text-right font-normal sm:table-cell">payees</th>
+                <th className="py-2 pr-2 text-right font-normal sm:pr-4" title="per cluster, de-duplicated: the payee's own inflow, never the host count times a value">income</th>
+                <th className="hidden py-2 text-right font-normal sm:table-cell">share of income</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PAYEE_CLUSTERS.hostFleets.map((row) => (
+                <tr key={row.label} className="border-t border-ink/10" data-fleet-rank={row.rank}>
+                  <td className="hidden py-2 pr-2 text-ink/40 sm:table-cell sm:pr-4">{row.rank}.</td>
+                  <td className="py-2 pr-2 sm:pr-4">
+                    {row.label}
+                    <span className="mt-0.5 block text-[11px] text-ink/45 sm:hidden">
+                      {formatClusterCount(row.hosts)} host{row.hosts === 1 ? "" : "s"} · {formatClusterCount(row.payees.length)} payee{row.payees.length === 1 ? "" : "s"}
+                    </span>
+                  </td>
+                  <td className="hidden whitespace-nowrap py-2 pr-2 text-right tabular-nums sm:table-cell sm:pr-4">{formatClusterCount(row.hosts)}</td>
+                  <td className="hidden py-2 pr-4 text-right tabular-nums sm:table-cell">{formatClusterCount(row.payees.length)}</td>
+                  <td className="whitespace-nowrap py-2 pr-2 text-right tabular-nums sm:pr-4" title={formatClusterUsd(row.incomeUsd)}>{formatClusterUsd(row.incomeUsd)}</td>
+                  <td className="hidden py-2 text-right tabular-nums sm:table-cell">{formatClusterShare(row.share)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="mt-3 max-w-4xl break-words text-xs leading-relaxed text-ink/55" data-cluster-source>
+          {clusterSourceSentence()}
+        </p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-relaxed text-ink/55">
+          {CLUSTER_LIMITS.map((limit) => (
+            <li key={limit}>{limit}</li>
+          ))}
+        </ul>
       </section>
 
       <section className="mt-8 rounded border border-amber-600/30 bg-amber-500/[0.06] p-5" data-zero-address>
@@ -446,6 +571,14 @@ export default function PayeeMarketPage() {
       </section>
 
       <SharedPayeeAttributionSection />
+
+      {/*
+        #1830 / R788: the payee set from both sources. The challenge names a payTo per network
+        on one path; the observatory report's payoutAddresses is the union of per-route payees
+        and any shared set, so it can be wider. The payee is a treasury (R57/R262) and x402 is
+        9.0% by count / 0.02% by value of Base USDC (R777).
+      */}
+      <PayeeSourceSetPanel />
 
       {/*
         #1501: the 7-day Base payer cohort for the 260 organic sellers' 59 payees, beside the

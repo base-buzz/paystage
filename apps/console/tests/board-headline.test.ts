@@ -2,10 +2,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { HeadlineFigure, type HeadlineSnapshot } from "@/components/board-site/HeadlineFigure";
+import { HeadlineFigure, headlineIncomeSnapshot, type HeadlineIncomeSnapshot } from "@/components/board-site/HeadlineFigure";
 import type { MarketView } from "@/lib/board-model";
-import SNAPSHOT from "@/lib/market-observatory.generated.json";
+import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { COMMITTED_OBSERVATORY_COVERAGE } from "@/lib/network-coverage";
+import SNAPSHOT from "@/lib/market-observatory.generated.json";
 
 /**
  * #1156 — the header's one quotable figure.
@@ -13,6 +14,10 @@ import { COMMITTED_OBSERVATORY_COVERAGE } from "@/lib/network-coverage";
  * The guard is the failure this row exists to stop: a number at the top with no as-of, window, n or
  * coverage, or a figure typed into the component so a regenerated snapshot changes the page but not
  * the quote. The rendered text must carry all five, and a changed fixture must move the number.
+ *
+ * #1791: the figure is the de-duplicated per-payee total ($705,049.51 on 2026-12-20, printed as
+ * $705,050), not the observatory's host-summed `income7dUsd`, which repeats a payee's income on
+ * every host and counts one seller many times.
  */
 function marketStub(withKnownPayee: number, ranked: number): MarketView {
   return {
@@ -55,15 +60,29 @@ describe("#1156 the header carries one quotable figure with its as-of, window, n
   const html = renderToStaticMarkup(createElement(HeadlineFigure, { market }));
   const text = textOf(html);
 
-  it("renders the counted income, its capture date, its window, its n and its coverage", () => {
+  it("renders the de-duplicated per-payee income, its capture date, its window, its n and its coverage", () => {
     expect(html).toContain("data-headline-figure");
-    expect(text).toContain(`$${SNAPSHOT.income7dUsd.countedUsd.toLocaleString("en-US")}`);
-    expect(text).toContain(SNAPSHOT.at);
-    expect(text).toContain(SNAPSHOT.window);
-    expect(text).toContain(SNAPSHOT.withTransfer.toLocaleString("en-US"));
-    expect(text).toContain(SNAPSHOT.providers.toLocaleString("en-US"));
-    expect(text).toContain(`${((SNAPSHOT.withTransfer / SNAPSHOT.providers) * 100).toFixed(1)}%`);
+    expect(text).toContain(`$${Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd).toLocaleString("en-US")}`);
+    // The old host-summed observatory figure is not the market total: two hosts sharing a payee repeat the payee's income.
+    expect(text).not.toContain(`$${SNAPSHOT.income7dUsd.countedUsd.toLocaleString("en-US")}`);
+    expect(text).toContain(PAYEE_CLUSTERS.source.volume.at);
+    expect(text).toContain("7 days");
+    expect(text).toContain(PAYEE_CLUSTERS.population.hostsWithReceivablePayee.toLocaleString("en-US"));
+    expect(text).toContain(PAYEE_CLUSTERS.population.volumeRows.toLocaleString("en-US"));
+    expect(
+      text,
+    ).toContain(
+      `${((PAYEE_CLUSTERS.population.hostsWithReceivablePayee / PAYEE_CLUSTERS.population.volumeRows) * 100).toFixed(1)}%`,
+    );
     expect(text).toContain(`${((27 / 3787) * 100).toFixed(1)}%`);
+  });
+
+  it("states that the payee's income repeats per host and is counted once here", () => {
+    expect(text).toContain("Each payee's income is counted once");
+    expect(text).toContain("Income is the payee's total, repeated on each of its hosts");
+    expect(text).toContain("Summing a payee's hosts would count the same income again");
+    expect(text).toMatch(/host sum would count one seller per hostname/);
+    expect(html).not.toContain(`$${Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd).toLocaleString("en-US")} counted income`);
   });
 
   it("carries the figure's coverage label and points the caveats below it", () => {
@@ -75,12 +94,12 @@ describe("#1156 the header carries one quotable figure with its as-of, window, n
   });
 
   it("derives the figure and the coverage from the inputs instead of typing them", () => {
-    const changed: HeadlineSnapshot = {
+    const changed: HeadlineIncomeSnapshot = {
       at: "2027-01-02",
       window: "14 days",
       providers: 1000,
-      withTransfer: 250,
-      income7dUsd: { countedUsd: 1234567 },
+      withPayee: 250,
+      incomeUsd: 1234567,
     };
     const other = renderToStaticMarkup(createElement(HeadlineFigure, { market: marketStub(30, 500), snapshot: changed }));
     const otherText = textOf(other);
@@ -93,5 +112,13 @@ describe("#1156 the header carries one quotable figure with its as-of, window, n
     expect(otherText).toContain("6.0%");
     expect(other).toContain('data-capture="2027-01-02"');
     expect(other).toContain('data-window="14 days"');
+  });
+
+  it("derives the default headline snapshot from the payee-cluster artefact", () => {
+    const value = headlineIncomeSnapshot();
+    expect(value.incomeUsd).toBe(PAYEE_CLUSTERS.income7dUsd.totalUsd);
+    expect(value.at).toBe(PAYEE_CLUSTERS.source.volume.at);
+    expect(value.providers).toBe(PAYEE_CLUSTERS.population.volumeRows);
+    expect(value.withPayee).toBe(PAYEE_CLUSTERS.population.hostsWithReceivablePayee);
   });
 });

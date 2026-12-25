@@ -512,6 +512,20 @@
     "note": "daily at 02:43 UTC, off the hour"
   },
   "collector": "bin/payee-collect-sweep.mjs",
+  "non_evm_collector": {
+    "row": 1734,
+    "script": "bin/payee-collect-non-evm.mjs",
+    "runs_from": "bin/payee-collect-sweep.mjs (one paced process over the non-EVM subset; --skip-non-evm keeps the EVM-only behaviour)",
+    "sources": ["solana-rpc", "stellar-horizon"],
+    "endpoints": {
+      "solana_rpc": "https://api.mainnet-beta.solana.com",
+      "stellar_horizon": "https://horizon.stellar.org"
+    },
+    "pacing": "serialised, at least --interval-ms (default 1000) between requests; 429/5xx retried with exponential backoff; the public Solana RPC throttled a 3-worker 106-address scan on 2026-12-20",
+    "fields": "code (owner -> kind), first_seen (earliest signature), tx_count (signature count), holds_asset (USDC ATA + balance)",
+    "store_guard": "apps/hosted/sql/payee_observations_non_evm.sql widens the address check from 0x-only to the three served shapes",
+    "paid_endpoint_binding": "none needed; --rpc / --horizon point at a paid endpoint if the keyless one is unavailable"
+  },
   "clean_pass_recompute": {
     "mode": "daily",
     "source_dir": "docs/research",
