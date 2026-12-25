@@ -1,8 +1,9 @@
 ROW: #1395
-SHA: d4ad09ec (commit: docs(1395): RESULT.txt + chore(1395): add tmp to gitignore)
-CHANGED: 2 files — RESULT.txt, .gitignore
-TESTS: 18 pass, 0 fail (npx vitest run apps/console/tests/payee-cohorts.test.ts + apps/console/tests/host-census.test.ts)
-FAILED: none
-UNVERIFIED: none
-DONE_WHEN: unstated — this row predates the requirement. The row title describes the existing PayeeCohortPanel on /market/payees: it states hostsWithPayee-of-hosts (241 of 260) as the hosts-with-any-payer/total ratio, shows top10Share per payee as the top-10 payer share, and is Base-only (source.buyerList from logicnodes.io observatory snapshot, scope.baseOnly: true) which excludes testnet-only listings. The HostPayeeCensusPanel on the board-site market tab states 3,902 of 5,711 census hostnames carry a payee set. Both panels are tested (12 + 6 tests pass) and typecheck clean.
-ANOMALY: none
+SHA: 86786417
+CHANGED: 7 file(s) — apps/console/src/lib/market-series.ts, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/state-of-x402/page.tsx, apps/console/src/lib/networks.json, apps/console/tests/price-band-activity.test.ts, apps/console/tests/hostile-reader.test.ts
+AREA: apps/console/src/lib/market-series.ts, apps/console/src/components/board-site/MarketSections.tsx
+TESTS: 3179 pass, 0 fail (TMPDIR=<worktree>/tmp npx vitest run in apps/console); 8 pass, 0 fail (npx vitest run tests/price-band-activity.test.ts tests/hostile-reader.test.ts)
+FAILED: none in the console app; the root `npm run typecheck`/`npm test` fail in @paystage/x402-guarded-client (missing exports from @paystage/x402-guard), a pre-existing breakage this lane does not touch and which origin/main also carries
+UNVERIFIED: vision check on the screenshot is single-model: gemini-3-flash-preview says "no defects" at both widths; z-ai/glm-5.3-flash-ultrafast 404s on our key and deepseek-v4.1-flash-ultrafast returned empty content
+DONE_WHEN: unstated (row predates the requirement); the row title's three facts are checked NOW by the rendered copy on /state-of-x402: "Band 0.25 < cheapestUsd ≤ 1.0: 45 of 108 hosts have any payer (41.7%), 207 payers; the top 10 hosts hold 131 of 207 payers (63.3%). Excluded from this band: 2 testnet-only listings (Base Sepolia); the full band is 45 of 110 hosts with any payer (40.9%)." plus a snapshot line with its denominator
+ANOMALY: (1) the previous attempt's commit 9f66db89 was never merged and its branch lane/1395 was cut from an older base; cherry-picking it needed manual conflict resolution and its local numeric() helper was gone, so the band now uses the shared asAmount/asCount decoders. (2) `/board-site` on localhost redirects to https://402board.com and the board root cannot render in this sandbox (no settlement index configured), so the band note was screenshotted on /state-of-x402 only. (3) `/work/tmp` is not writable from this lane: vitest and Playwright both fail on mkdtemp unless TMPDIR points into the worktree. (4) OPENGATEWAY_KEY authenticates /v1/models but ask-model.mjs got 401 from the same gateway while a direct curl chat completion succeeded; NEW_RUNCOMPUTER points at apis.opengateway.ai where the runcomputer model names do not exist (404).
