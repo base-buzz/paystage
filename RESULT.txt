@@ -1,5 +1,5 @@
 ROW: #1545
-SHA: 7fce59d4
+SHA: 7fce59d4 (code; RESULT.txt itself is 3d7873f1)
 CHANGED: 8 file(s) — apps/console/src/lib/ax1-partner-apps.ts, apps/console/src/lib/ax1-partner-apps.generated.json, apps/console/src/lib/ax1-partner-apps.test.ts, apps/console/src/components/board-site/Ax1PartnerAppCard.tsx, apps/console/src/app/board-site/seller/[address]/page.tsx, apps/console/src/app/board-site/board-site.css, apps/console/tests/hostile-reader.test.ts, scripts/check-ax1-partner-apps.mjs
 TESTS: 6 pass, 0 fail (TMPDIR=$PWD/artefacts/tmp npx vitest run src/lib/ax1-partner-apps.test.ts, in apps/console); root `npm run typecheck` exit 0; root `npm test` exit 0; console `npx tsc --noEmit` exit 0; console suite 3215 pass, 3 fail (the 3 are the pre-existing x402-list snapshot drift: X402_LIST.counts 1,854/1,763/20.3% vs 1,888/1,795/19.9%, unchanged by this lane); node scripts/check-ax1-partner-apps.mjs exit 0; node scripts/check-board-numbers.mjs exit 0; node scripts/check-board-site.mjs exit 0
 FAILED: none in row scope; pre-existing console x402-list failures (tests/x402-list.test.ts 2, tests/hostile-reader.test.ts x402-list fixtures) reproduce on the untouched tree
