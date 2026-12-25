@@ -11,6 +11,14 @@ import {
   type FacilitatorSettlingRow,
 } from "@/lib/facilitator-settling";
 import { FEE_SPONSOR_IS_OPTIONAL } from "@/lib/sponsor-concentration";
+import {
+  FACILITATOR_SPLIT,
+  facilitatorMetric,
+  facilitatorPayeeRule,
+  facilitatorSplitHeadline,
+  formatFacilitatorMetric,
+  formatSplitCount,
+} from "@/lib/facilitator-split";
 
 /**
  * **The settling address beside every facilitator (#961).**
@@ -58,6 +66,76 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
         <span className="board-section-sub">
           {counts.observed} observed · {counts.unattributed} unattributed · {counts.total} facilitators
         </span>
+      </div>
+
+      <div
+        className="board-section facilitator-pool-split"
+        data-facilitator-split
+        data-facilitator-pool-addresses={FACILITATOR_SPLIT.pool.addresses}
+        data-facilitator-pool-count-share={FACILITATOR_SPLIT.pool.shareOfTransfersPct}
+        data-facilitator-pool-value-share={FACILITATOR_SPLIT.pool.shareOfUsdcPct}
+        data-facilitator-split-captured-at={FACILITATOR_SPLIT.recordedOn}
+      >
+        <h3>The facilitator split is a {FACILITATOR_SPLIT.pool.label}, not one address</h3>
+        <p className="board-note" data-facilitator-split-sentence>
+          {facilitatorSplitHeadline()}
+        </p>
+        <p className="board-note">
+          Measured {FACILITATOR_SPLIT.recordedOn} from <code>{FACILITATOR_SPLIT.sources.research}</code> over the{" "}
+          {FACILITATOR_SPLIT.window.label}: {formatSplitCount(FACILITATOR_SPLIT.totals.transfers)} transfers,{" "}
+          {formatSplitCount(FACILITATOR_SPLIT.totals.settlementAddresses)}{" "}
+          settlement addresses, {formatSplitCount(FACILITATOR_SPLIT.totals.payees)} payees. {facilitatorPayeeRule()}
+        </p>
+        <div className="board-table-wrap">
+          <table className="board-table facilitator-split-table" data-facilitator-split-table>
+            <thead>
+              <tr>
+                <th scope="col">Settlement group</th>
+                <th scope="col">Addresses</th>
+                <th scope="col">By count</th>
+                <th scope="col">By value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(["pool", "residual", "selfSettled"] as const).map((group) => {
+                const label =
+                  group === "pool"
+                    ? FACILITATOR_SPLIT.pool.label
+                    : group === "residual"
+                      ? `residual ${FACILITATOR_SPLIT.residual.addresses} addresses`
+                      : "self-settled (subset of residual)";
+                const addresses =
+                  group === "pool"
+                    ? FACILITATOR_SPLIT.pool.addresses
+                    : group === "residual"
+                      ? FACILITATOR_SPLIT.residual.addresses
+                      : null;
+                return (
+                  <tr key={group} data-facilitator-split-row={group}>
+                    <td data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn}>{label}</td>
+                    <td
+                      className="board-num"
+                      data-source="settlements-index"
+                      data-captured-at={FACILITATOR_SPLIT.recordedOn}
+                      data-facilitator-split-addresses={addresses ?? undefined}
+                      data-facilitator-self-settled-transfers={
+                        group === "selfSettled" ? FACILITATOR_SPLIT.selfSettled.transfers : undefined
+                      }
+                    >
+                      {addresses === null ? "—" : formatSplitCount(addresses)}
+                    </td>
+                    <td data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn} data-metric={`${group}.count`}>
+                      {formatFacilitatorMetric(facilitatorMetric(FACILITATOR_SPLIT, group, "count"))}
+                    </td>
+                    <td data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn} data-metric={`${group}.value`}>
+                      {formatFacilitatorMetric(facilitatorMetric(FACILITATOR_SPLIT, group, "value"))}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <p className="board-note">

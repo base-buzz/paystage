@@ -389,6 +389,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
        set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
     "check-income-scope.mjs",
+    /* #1961/R870: the facilitator split is a 20-address pool (99.5% of tx / 67.2% of value), the
+       residual 74 addresses carry 32.8% of value with 67 self-settled transfers (31.6%), 101 of 407
+       payees have >1 settler, every facilitator metric names count or value, and no figure is one
+       address's share. Static, no network. */
+    "check-facilitator-split.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
@@ -1212,6 +1217,11 @@ try {
     /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
        set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
     "check-income-scope.mjs",
+    /* #1961/R870: the facilitator split is a 20-address pool (99.5% of tx / 67.2% of value), the
+       residual 74 addresses carry 32.8% of value with 67 self-settled transfers (31.6%), 101 of 407
+       payees have >1 settler, every facilitator metric names count or value, and no figure is one
+       address's share. Static, no network. */
+    "check-facilitator-split.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",

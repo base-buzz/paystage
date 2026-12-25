@@ -21,6 +21,7 @@ import {
   facilitatorSettlingRows,
 } from "@/lib/facilitator-settling";
 import { SPONSOR_ABSENCE } from "@/lib/sponsor-concentration";
+import { FACILITATOR_SPLIT, facilitatorSplitHeadline } from "@/lib/facilitator-split";
 
 /**
  * `/board/method` — the method note, one click from every number on the board (#553).
@@ -172,6 +173,12 @@ export default async function BoardMethodPage() {
                 {capture.readOn}, window {capture.from ?? "unrecorded"} to {capture.to ?? "unrecorded"}; map:{" "}
                 <code>{capture.mapPath}</code>, read {capture.mapReadOn}. Absence from the capture is a gap in what we
                 observed, never evidence that a facilitator has no settlement address.
+              </p>
+              <p data-facilitator-split-method>
+                <strong>The split is a pool, not an address.</strong> {facilitatorSplitHeadline()} Source:{" "}
+                <code>{FACILITATOR_SPLIT.sources.research}</code>, {FACILITATOR_SPLIT.window.label}, read{" "}
+                {FACILITATOR_SPLIT.recordedOn}. Each facilitator figure states whether it is by count or by value, and a
+                per-payee total sums every settler rather than quoting one settler&apos;s share.
               </p>
             </>
           );

@@ -1,0 +1,143 @@
+{
+  "schema": "paystage-facilitator-split/v1",
+  "recordedOn": "2026-12-24",
+  "measuredAt": "2026-12-24T21:16:30.982737+00:00",
+  "sources": {
+    "research": "docs/research/r870-facilitator-split-pool.md",
+    "researchJson": "docs/research/r870-facilitator-split-2026-12-24.json",
+    "logs": {
+      "path": "artefacts/r756/logs.json",
+      "sha256": "014d31a37da9a3a0335a535eaf740f7df4cacff5ca229438c2c7689defa5ad14",
+      "fromBlock": 70103067,
+      "toBlock": 73127067,
+      "rows": 53767
+    },
+    "txSenders": {
+      "requestedHashes": 53762,
+      "errors": 0,
+      "method": "JSON-RPC eth_getTransactionByHash in batches of 100 (10 workers) on base-rpc.publicnode.com; tx.from = settlement address"
+    }
+  },
+  "window": {
+    "fromBlock": 70103067,
+    "toBlock": 73127067,
+    "hours": 168.00005555555555,
+    "label": "R744/R756 Base USDC window, 168 hours (blocks 70,103,067–73,127,067)"
+  },
+  "totals": {
+    "settlementAddresses": 94,
+    "transfers": 53767,
+    "usdc": 1208.52,
+    "payees": 407,
+    "payers": 266
+  },
+  "pool": {
+    "label": "20-address pool",
+    "addresses": 20,
+    "transfers": 53514,
+    "shareOfTransfersPct": 99.5,
+    "usdc": 811.51,
+    "shareOfUsdcPct": 67.2,
+    "maxSingleAddressSharePct": 5.1,
+    "perAddressNote": "each pool address settles about 2,700 transfers (4.9–5.1% by count); no single address dominates"
+  },
+  "residual": {
+    "label": "other settlement addresses",
+    "addresses": 74,
+    "transfers": 253,
+    "shareOfTransfersPct": 0.5,
+    "usdc": 397.01,
+    "shareOfUsdcPct": 32.8
+  },
+  "selfSettled": {
+    "label": "self-settled — tx.from = USDC Transfer from",
+    "subsetOf": "residual",
+    "transfers": 67,
+    "shareOfTransfersPct": 0.12,
+    "usdc": 381.9,
+    "shareOfUsdcPct": 31.6
+  },
+  "payees": {
+    "total": 407,
+    "withMoreThanOneSettler": 101,
+    "rule": "Per-payee attribution sums every settler's transfers and value across settlers; it is never one settler address's share.",
+    "largest": [
+      {
+        "payee": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
+        "label": "clashofcoins",
+        "transfers": 26363,
+        "settlers": 20
+      },
+      {
+        "payee": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+        "label": "ax1",
+        "transfers": 26360,
+        "settlers": 20
+      }
+    ]
+  },
+  "largestPayment": {
+    "usdc": 60,
+    "selfSettled": true,
+    "txFrom": "0xbe25df63b4dfb0857c667b789fdd72d377e51d89",
+    "payeePrefix": "0x0b9adb7605"
+  },
+  "poolSettlerEqualsPayer": 0,
+  "metrics": [
+    {
+      "id": "pool.count",
+      "group": "pool",
+      "dimension": "count",
+      "label": "20-address pool share by count",
+      "addresses": 20,
+      "value": 53514,
+      "sharePct": 99.5
+    },
+    {
+      "id": "pool.value",
+      "group": "pool",
+      "dimension": "value",
+      "label": "20-address pool share by value",
+      "addresses": 20,
+      "value": 811.51,
+      "sharePct": 67.2
+    },
+    {
+      "id": "residual.count",
+      "group": "residual",
+      "dimension": "count",
+      "label": "residual 74 addresses share by count",
+      "addresses": 74,
+      "value": 253,
+      "sharePct": 0.5
+    },
+    {
+      "id": "residual.value",
+      "group": "residual",
+      "dimension": "value",
+      "label": "residual 74 addresses share by value",
+      "addresses": 74,
+      "value": 397.01,
+      "sharePct": 32.8
+    },
+    {
+      "id": "selfSettled.count",
+      "group": "selfSettled",
+      "dimension": "count",
+      "label": "self-settled transfers share by count",
+      "addresses": 67,
+      "value": 67,
+      "sharePct": 0.12
+    },
+    {
+      "id": "selfSettled.value",
+      "group": "selfSettled",
+      "dimension": "value",
+      "label": "self-settled transfers share by value",
+      "addresses": 67,
+      "value": 381.9,
+      "sharePct": 31.6
+    }
+  ],
+  "attributionRule": "A facilitator share is the settlement pool's share (20 addresses), never one address's share. Every facilitator metric states whether it is by count or by value; per-payee attribution sums every settler."
+}
