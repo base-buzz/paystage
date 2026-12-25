@@ -1,8 +1,8 @@
 ROW: #1371
-SHA: 2ddb3873f6120c93d2cf858db8a174d4fe7a131f
-CHANGED: 1 file — apps/console/src/components/board-site/PayerOverlapTop8.tsx
-TESTS: 41 pass, 0 fail (npx vitest run apps/console/src/lib/payer-overlap-top8.test.ts)
+SHA: 66d3b861dc871e7df365f6ba10b90c7e065997f9
+CHANGED: 2 file(s) — apps/console/src/components/board-site/PayerOverlapTop8.tsx, apps/console/src/app/board-site/page.tsx (plus the 5 files from the original feat(board) commit: docs/state/r241-payer-overlap-2026-12-16.json, apps/console/src/lib/payer-overlap-top8.ts, apps/console/src/lib/payer-overlap-top8.test.ts, apps/console/src/components/board-site/PayerOverlapTop8.tsx, apps/console/src/app/board-site/page.tsx)
+TESTS: 41 pass, 0 fail (TMPDIR=$PWD/.tmp npx vitest run apps/console/src/lib/payer-overlap-top8.test.ts)
 FAILED: none
 UNVERIFIED: none
-DONE_WHEN: panel renders from committed R241 JSON (docs/state/r241-payer-overlap-2026-12-16.json, dated 2026-12-16) and payer-overlap-top8.test.ts asserts 518/9,378 and 449/478 against it — verified NOW: npx vitest run apps/console/src/lib/payer-overlap-top8.test.ts → 41 passed, 0 failed
-ANOMALY: source note in the committed panel (34e843e6) cited docs/state/r637-program-2026-12-19.json as the R637 measured-program source, but that file does not exist on disk or in the commit — the R637 data (runs, packs, fees, wallet breakdown) is embedded in the R241 JSON under r637Program. Fixed in this commit; the panel's source note now correctly states the R637 data comes from the R241 JSON.
+DONE_WHEN: panel renders from committed R241 JSON (docs/state/r241-payer-overlap-2026-12-16.json, dated 2026-12-16) and payer-overlap-top8.test.ts asserts 518/9,378 and 449/478 against it — verified NOW: TMPDIR=$PWD/.tmp npx vitest run apps/console/src/lib/payer-overlap-top8.test.ts → 41 passed, 0 failed. The panel is mounted on the board's market tab between MarketRankings and MarketShapeCurve.
+ANOMALY: lane-propose exit 5 — the store refused #1371 because DSH_SESSION_ID=session-3b898e2d-f86e-4906-951a-86e6f4620e83 is not registered in loop.sessions (check-role exit 2: unassigned). The row was claimed by session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092 per the brief; this session is session-3b898e2d-f86e-4906-951a-86e6f4620e83. Branch is pushed to origin (lane/1371-402board-publish-the-cross-seller-payer-over); the code work is complete and the check is green. The proposal cannot be written from an unassigned session — the Master must push or name this session. No other anomaly.
