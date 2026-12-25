@@ -19,7 +19,7 @@
     "payPairs": {
       "file": "apps/console/src/lib/market-chain-split-addresses.json",
       "schema": "paystage-market-chain-split-addresses/v1",
-      "generatedAt": "2026-12-05T02:16:01.989Z"
+      "generatedAt": "2026-12-21T09:15:00.000Z"
     },
     "cap": {
       "file": "apps/console/src/lib/market-observatory.generated.json",
@@ -30,11 +30,16 @@
   "selection": "Sellers present in both committed artefacts: a quoted price from provider-resources.generated.json and a chain/asset pay pair from market-chain-split-addresses.json. No seller is rendered with an inferred field; one missing either input is excluded by name.",
   "coverage": {
     "pricedProviders": 4723,
-    "payPairSellers": 25,
-    "sellers": 25,
-    "excluded": []
+    "payPairSellers": 29,
+    "sellers": 28,
+    "excluded": [
+      {
+        "host": "next.moonbeam.network",
+        "reason": "no record in apps/console/src/lib/provider-resources.generated.json"
+      }
+    ]
   },
-  "count": 25,
+  "count": 28,
   "sellers": [
     {
       "name": "BeforeApe Risk Data",
@@ -136,6 +141,26 @@
       ]
     },
     {
+      "name": "Gondola",
+      "host": "api.gondola-ai.com",
+      "priceUsd": 0.01,
+      "priceText": "$0.01",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0"
+        }
+      ]
+    },
+    {
       "name": "api.messari.io",
       "host": "api.messari.io",
       "priceUsd": 0.15,
@@ -193,6 +218,26 @@
           "chain": "eip155:8453",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA"
+        }
+      ]
+    },
+    {
+      "name": "api.slamai.dev",
+      "host": "api.slamai.dev",
+      "priceUsd": 0.001,
+      "priceText": "$0.001",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111"
         }
       ]
     },
@@ -618,6 +663,32 @@
           "chain": "eip155:8453",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d"
+        }
+      ]
+    },
+    {
+      "name": "x402.dtelecom.org",
+      "host": "x402.dtelecom.org",
+      "priceUsd": 5,
+      "priceText": "$5",
+      "chain": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x47d3394c7234714E4B9e9b74827c12bE847F9DDA",
+      "capUsd": 5.01,
+      "networks": [
+        "eip155:8453",
+        "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+      ],
+      "payPairs": [
+        {
+          "chain": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x47d3394c7234714E4B9e9b74827c12bE847F9DDA"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "payTo": "8MPzJeXx1RipFmRADE4xptc3UK4EV3nhEFN6NRSx7ojm"
         }
       ]
     }

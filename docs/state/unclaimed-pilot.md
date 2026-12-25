@@ -147,3 +147,15 @@ Per-state failure rate = failed attempts / attempts in the documented ladder. A 
 - **One name is one observation.** The probe name is fixed and common; a different name can return a different result, and a no-hit is still an answer.
 - **Hawaii produced no HTTP response from this container** (TLS/connection failure), recorded as `timeout`; it was not retried into a fabricated answer.
 
+## The open-data-portal route is not a second observation (R851, read 2026-12-22)
+
+A Socrata Open Data Network catalog search for `unclaimed property` (`data.<state>.gov/api/catalog/v1?q=unclaimed property`,
+identical on `data.ny.gov`, `data.pa.gov`, `data.wa.gov` and `data.nj.gov`) returns five datasets: the Texas Unclaimed Property
+Listing (`data.texas.gov` `3un9-h9it`, type file, updated 2021-11-12, row API 403 — no row or column access to non-tabular
+tables), the City of Austin Unclaimed Property list (`h3i4-5e5v`, single-field list), a College Station filter view
+(`q83i-2ks8`), Providence vendor payments (`4hhd-fzq6`) and a 2017 demo (`dqez-7nhr`). Four are municipal or demo.
+
+No state exposes owner-level rows through an open-data API, so the **Texas 2021 file is unmeasured** and the free-publication
+category remains Wisconsin's `HeirFinderCD.xlsx` (R82: 79 portals, one owner-level file). Every page that quotes the hit rate
+names Wisconsin as its sole population for that owner share and prints this qualification; `scripts/check-hit-rate-provenance.mjs`
+fails a quoting page that omits either.
