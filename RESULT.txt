@@ -1,5 +1,5 @@
 ROW: #1610
-SHA: b365989fa07ad0cfc6c4e27c5b9e2492a83ca97d
+SHA: 83b2fdcf1 (code+test head b365989fa)
 CHANGED: 6 file(s) — apps/console/src/app/board-site/page.tsx (import + one render line on the Market tab), new apps/console/src/components/board-site/StellarReceiptsPanel.tsx, new apps/console/src/lib/stellar-receipts.ts, new apps/console/src/lib/stellar-receipts.generated.json (byte-identical to ops docs/state/stellar-receipts-2026-12-18.json), new apps/console/tests/stellar-receipts.test.ts, apps/console/tests/hostile-reader.test.ts (register the count)
 TESTS: 2904 pass, 0 fail, 1 skipped (apps/console: npx vitest run → exit 0, 282 files); npm test at root → exit 0 after npm run build (the workspace packages need their dist); node --test scripts/check-board-site.test.mjs → 0; the six board checks all exit 0
 FAILED: none. Before npm run build, the root npm test failed on unresolved @paystage/* package entries (dist absent in a fresh worktree), not on this change; after the build it is green. apps/console tsc exits 2 with 122 pre-existing errors in oauth/siwe/session files, 0 in the changed files.
