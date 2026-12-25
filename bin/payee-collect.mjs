@@ -7,12 +7,18 @@
  *   node bin/payee-collect.mjs --address 0x… --conflict-fixture   # synthetic disagreement demo
  *
  * One row per (source, field) with the source named and `observed_at` set to when that source was read. The rows are
- * what `GET /wallets/<address>` serves; this script does not score, rank or merge anything.
+ * what `GET /wallets/<address>` serves and what the paid `POST /v1/intel402/wallet` route reads; this script does not
+ * score, rank or merge anything.
+ *
+ * **One pinned Base block (#1277).** Every chain read below uses the same block height, read once from
+ * `eth_blockNumber`, and that height is written on every ingested row as `block_number`. A snapshot whose rows were
+ * read at different heights cannot honestly answer "what was observed at block N"; pinning makes the answer
+ * reproducible and gives the paid route its `blockNumber`.
  *
  * Sources, and why each is a separate row:
- *   - base-rpc `eth_getCode`            → `code`        (boolean: code present at latest)
- *   - base-rpc `eth_getTransactionCount`→ `nonce`       (outbound transaction count, latest)
- *   - base-rpc `eth_call balanceOf`     → `holds_asset` (USDC balance > 0)
+ *   - base-rpc `eth_getCode`            → `code`        (boolean: code present at the pinned height)
+ *   - base-rpc `eth_getTransactionCount`→ `nonce`       (outbound transaction count at the pinned height)
+ *   - base-rpc `eth_call balanceOf`     → `holds_asset` (USDC balance > 0 at the pinned height)
  *   - base-rpc first nonce transition   → `first_seen`  (archive state: block of first outbound tx)
  *   - GoPlus `address_security`         → `goplus`      (one row per positive flag, raw keys mapped)
  *   - OFAC SDN (shipped list)           → `sanctions`
@@ -135,14 +141,28 @@ function assertBase() {
   return chainIdPromise;
 }
 
-/** Latest nonce, shared by the `nonce` source and the first-seen binary search's control check. */
-let latestNoncePromise;
-function latestNonce() {
-  latestNoncePromise ??= (async () => {
+/** One pinned Base height for the whole snapshot; every chain read below passes it as the block tag. */
+let pinnedBlockPromise;
+function pinnedBlockNumber() {
+  pinnedBlockPromise ??= (async () => {
     await assertBase();
-    return hexInt(await rpc("eth_getTransactionCount", [ADDRESS, "latest"]), "nonce");
+    const head = hexInt(await rpc("eth_blockNumber", []), "block number");
+    if (!Number.isSafeInteger(head) || head <= 0) throw new Error(`invalid block number: ${head}`);
+    return head;
   })();
-  return latestNoncePromise;
+  return pinnedBlockPromise;
+}
+
+const blockTag = (blockNumber) => "0x" + blockNumber.toString(16);
+
+/** Nonce at the pinned height, shared by the `nonce` source and the first-seen binary search's control check. */
+let pinnedNoncePromise;
+function pinnedNonce() {
+  pinnedNoncePromise ??= (async () => {
+    const block = await pinnedBlockNumber();
+    return hexInt(await rpc("eth_getTransactionCount", [ADDRESS, blockTag(block)]), "nonce");
+  })();
+  return pinnedNoncePromise;
 }
 
 async function nonceAt(blockNumber) {
@@ -181,8 +201,8 @@ const observedCode = await collect({
   observed_at: collectedAt,
   fields: ["code"],
   read: async () => {
-    await assertBase();
-    const code = await rpc("eth_getCode", [ADDRESS, "latest"]);
+    const block = await pinnedBlockNumber();
+    const code = await rpc("eth_getCode", [ADDRESS, blockTag(block)]);
     if (!isHex(code)) throw new Error(`eth_getCode returned a non-hex body: ${String(code).slice(0, 40)}`);
     baseCode.value = code;
     return code;
@@ -190,7 +210,7 @@ const observedCode = await collect({
   toObservations: (code) => [
     { source: "base-rpc eth_getCode", observed_at: collectedAt, field: "code", value: code !== "0x" },
   ],
-  describe: (code) => (code === "0x" ? "no code at latest block" : `${code.length / 2 - 1} bytes of code at latest block`),
+  describe: (code) => (code === "0x" ? "no code at the pinned height" : `${code.length / 2 - 1} bytes of code at the pinned height`),
 });
 if (
   observedCode.report.status === "observed" &&
@@ -208,11 +228,11 @@ await collect({
   source: "base-rpc eth_getTransactionCount",
   observed_at: collectedAt,
   fields: ["nonce"],
-  read: async () => latestNonce(),
+  read: async () => pinnedNonce(),
   toObservations: (nonce) => [
     { source: "base-rpc eth_getTransactionCount", observed_at: collectedAt, field: "nonce", value: nonce },
   ],
-  describe: (nonce) => `${nonce} outbound transaction(s) at latest block`,
+  describe: (nonce) => `${nonce} outbound transaction(s) at the pinned height`,
 });
 
 const balanceOfCall = "0x70a08231" + ADDRESS.replace(/^0x/, "").padStart(64, "0");
@@ -221,8 +241,8 @@ await collect({
   observed_at: collectedAt,
   fields: ["holds_asset"],
   read: async () => {
-    await assertBase();
-    const raw = await rpc("eth_call", [{ to: PAYMENT_ASSET, data: balanceOfCall }, "latest"]);
+    const block = await pinnedBlockNumber();
+    const raw = await rpc("eth_call", [{ to: PAYMENT_ASSET, data: balanceOfCall }, blockTag(block)]);
     if (!isHex(raw) || raw === "0x") throw new Error(`balanceOf returned a non-hex body: ${String(raw).slice(0, 40)}`);
     return BigInt(raw);
   },
@@ -251,12 +271,11 @@ await collect({
   observed_at: collectedAt,
   fields: ["first_seen"],
   read: async () => {
-    await assertBase();
-    const latest = await latestNonce();
+    const latest = await pinnedNonce();
     if (latest === 0) {
       throw new Error("nonce is 0: no outbound transaction to date, so archive state cannot date a first send");
     }
-    const head = hexInt(await rpc("eth_blockNumber", []), "block number");
+    const head = await pinnedBlockNumber();
     let low = 0;
     let high = head;
     while (low < high) {
@@ -359,12 +378,14 @@ const unknowns = reports
   .filter((report) => report.status === "unknown")
   .map((report) => ({ source: report.source, fields: report.fields, reason: report.detail }));
 
+const pinnedBlock = pinnedBlockPromise ? await pinnedBlockPromise.catch(() => null) : null;
 const output = {
   schema: "paystage.payee-observations.v1",
   address: ADDRESS,
   chain: "eip155:8453",
   payment_asset: PAYMENT_ASSET,
   collected_at: collectedAt,
+  ...(pinnedBlock != null ? { block_number: pinnedBlock } : {}),
   observations,
   sources: reports,
   unknowns,
@@ -401,7 +422,7 @@ if (CONFLICT) {
 
 // Human-readable summary. The JSON is the artifact; this is what a person reads.
 if (!QUIET) {
-  console.log(`payee-collect: ${ADDRESS} (Base 8453), read ${collectedAt}`);
+  console.log(`payee-collect: ${ADDRESS} (Base 8453), read ${collectedAt}${pinnedBlock != null ? ` at pinned height ${pinnedBlock}` : " (no pinned height: the chain source did not answer)"}`);
   console.log("source | field | value | observed_at");
   for (const row of observations) {
     console.log(`${row.source} | ${row.field} | ${JSON.stringify(row.value)} | ${row.observed_at}`);
@@ -447,7 +468,11 @@ if (INGEST) {
     );
     process.exit(2);
   }
-  const rows = observations.map((row) => ({ address: ADDRESS, ...row }));
+  if (pinnedBlock == null) {
+    console.error("payee-collect: no pinned block height from the chain source; refusing to ingest an unpinned snapshot");
+    process.exit(1);
+  }
+  const rows = observations.map((row) => ({ address: ADDRESS, ...row, block_number: pinnedBlock }));
   let res;
   try {
     res = await fetch(`${url}/rest/v1/payee_observations`, {

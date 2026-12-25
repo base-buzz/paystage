@@ -102,9 +102,11 @@ ${m.tools.length} for callers that want the whole gate.
   with no remote endpoint); this URL is the one to call, and the canonical registry entry is
   \`io.github.base-buzz/mcp\` at the newest version.
 - **intel402 routes: \`https://api.paystage.xyz/v1/intel402/seller\` (2¢), \`/v1/intel402/category\` (3¢),
-  \`/v1/intel402/cost\` (1¢)** — one seller's certificate, a category's price distribution, and the cost of N calls,
-  paid per call over x402 like the evaluation routes. The pages are at https://intel402.xyz; the API is on this host
-  because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`).
+  \`/v1/intel402/cost\` (1¢), \`/v1/intel402/wallet\` (2¢)** — one seller's certificate, a category's price distribution,
+  the cost of N calls, and the stored payee-category observations for one EVM address pinned to one Base block height
+  (labels, observations and disagreements with provenance; no score and no combined verdict; missing sources are unknown,
+  never false). Paid per call over x402 like the evaluation routes. The pages are at https://intel402.xyz; the API is on
+  this host because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`, \`?address=\`).
 - **Free keyed x402 data ask: \`https://api.paystage.xyz/v1/intel402/ask\`** — POST \`{ "question": "What does api.exa.ai charge?" }\`
   with \`Authorization: Bearer psk_…\` (a free API key; create one with \`POST /api/developers/apps\`). It answers one seller
   or endpoint from the measured snapshot with facts, citations and dates, never invents a seller or price, is free to key
@@ -162,7 +164,7 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.
 - \`/openapi.json\` — the OpenAPI 3.1 description of every hosted endpoint.
-- \`/schema/:name\` \`{name}\` = \`verdict\` or \`intel402\` — the shape of a paid answer, free and before payment; every paid
+- \`/schema/:name\` \`{name}\` = \`verdict\`, \`intel402\` or \`intel402-wallet\` — the shape of a paid answer, free and before payment; every paid
   challenge names its schema by URL.
 - \`api.paystage.xyz/SKILL.md\` · \`/v1/capabilities\` · \`/.well-known/agent-registration.json\` — what the checks are for, what each costs, who operates them.
 - \`/health\`, \`/v1/public/status\` — liveness and the operational flags (failed settlements, facilitator errors).

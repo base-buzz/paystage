@@ -1,7 +1,7 @@
 /**
  * #1579 — pin our 402 to the x402 v2 `payment-required` header envelope and the error-only body.
  *
- * All seven paid routes answer an unpaid request with the challenge in the `payment-required`
+ * All eight paid routes answer an unpaid request with the challenge in the `payment-required`
  * header (base64 JSON: `x402Version: 2`, `resource`, `accepts[]`, `extensions`) and a JSON body
  * that is exactly `{"error":"Payment required"}`. The header is a superset of the body; the body
  * carries no `accepts`, price or `payTo`. A client that reads only the body therefore receives no

@@ -26,6 +26,7 @@ import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
@@ -65,6 +66,8 @@ export function MarketTabContent({
         capturedAt={OBSERVATORY_CAPTURE_DATE}
       />
       <MarketMethodNote market={market} testnetSettled={testnetSettled} />
+      {/* #1273 / rule 48 — the dated trend beside the level, before the ranking tables. */}
+      <MarketTrendPanel />
       <DiscoveryIndexPanel />
       <MarketRankings />
       <MarketShapeCurve />

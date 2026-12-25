@@ -13,10 +13,10 @@ import { Hono } from "hono";
  *
  * ## The document covers both surfaces
  *
- * **The paid surface** is seven operations, each carrying `x-payment-info` plus a declared 402:
+ * **The paid surface** is eight operations, each carrying `x-payment-info` plus a declared 402:
  * `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias),
  * `/v1/evaluate_outstanding_auths`, `/v1/gleif/entity` (GET, 5¢), plus intel402's `/v1/intel402/seller`
- * (2¢), `/v1/intel402/category` (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan
+ * (2¢), `/v1/intel402/category` (3¢), `/v1/intel402/cost` (1¢) and `/v1/intel402/wallet` (2¢). Those are the operations x402scan
  * indexes, and their detail is kept deliberately richer than the rest. The paid list is compared to
  * `/.well-known/x402` by `apps/hosted/tests/discovery-parity.test.ts`.
  *
@@ -869,6 +869,41 @@ const INTEL402_COST_BODY = {
   },
 } as const;
 
+const INTEL402_WALLET_BODY = {
+  type: "object",
+  required: ["schema", "address", "question", "blockNumber", "chain", "snapshot", "answer", "price_paid", "receipt"],
+  properties: {
+    schema: { type: "string", description: "`paystage.wallet-observation.v1`." },
+    address: { type: "string", description: "Lowercase EVM address the observations belong to." },
+    question: { type: "string", description: "Echoed: `what was observed about this wallet`." },
+    blockNumber: { type: "integer", description: "Base block height the stored observation snapshot is pinned to." },
+    chain: { type: "string" },
+    snapshot: {
+      type: "object",
+      required: ["observed_at", "date", "blockNumber", "source"],
+      properties: {
+        observed_at: { type: "string", description: "Newest observation read time in the pinned snapshot." },
+        date: { type: "string", description: "Snapshot calendar date, YYYY-MM-DD." },
+        blockNumber: { type: "integer" },
+        source: { type: "string" },
+      },
+    },
+    answer: {
+      type: "object",
+      required: ["labels", "observations", "disagreements", "unknown", "notes"],
+      properties: {
+        labels: { type: "array", items: { type: "object" }, description: "Categorised labels, each carrying its source and read date." },
+        observations: { type: "array", items: { type: "object" }, description: "Per-source observations with provenance." },
+        disagreements: { type: "array", items: { type: "object" }, description: "Fields two sources disagree about; both sides kept." },
+        unknown: { type: "array", items: { type: "object" }, description: "Expected sources with no row at the pinned height; never a false." },
+        notes: { type: "array", items: { type: "string" } },
+      },
+    },
+    price_paid: INTEL402_PRICE_PAID,
+    receipt: INTEL402_RECEIPT,
+  },
+} as const;
+
 const INTEL402_ASK_BODY = {
   type: "object",
   required: ["question", "found", "answer", "model", "facts", "citations", "dates", "key", "snapshot"],
@@ -1019,13 +1054,13 @@ export const OPENAPI_DOCUMENT = {
       get: {
         operationId: "outputSchema",
         summary: "The shape of a paid answer, before you pay for one",
-        description: "`verdict` (the evaluate routes), `outstanding-auths` (the outstanding-authorisations route), `intel402` (the seller, category and cost routes) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
+        description: "`verdict` (the evaluate routes), `outstanding-auths` (the outstanding-authorisations route), `intel402` (the seller, category and cost routes), `intel402-wallet` (the wallet-observation route) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
         parameters: [
           {
             name: "name",
             in: "path",
             required: true,
-            schema: { type: "string", enum: ["verdict", "outstanding-auths", "intel402", "gleif-entity"] },
+            schema: { type: "string", enum: ["verdict", "outstanding-auths", "intel402", "intel402-wallet", "gleif-entity"] },
           },
         ],
         responses: {
@@ -1200,6 +1235,24 @@ export const OPENAPI_DOCUMENT = {
         },
       ),
     },
+
+    "/v1/intel402/wallet": paidOperation(
+      "What was observed about this wallet",
+      "The stored payee-category observations for one EVM address at a pinned Base block height: labels, " +
+        "observations with per-source provenance, disagreements kept in full, and the expected sources with " +
+        "no row at that height reported as unknown (never as false). Use it before paying an unknown wallet. " +
+        "Do not use it as a trust score or a KYC check: the answer has no score, no risk level and no combined " +
+        "verdict, and every value is absent with a note rather than null. Input is the query string: " +
+        "?address=<0x-prefixed 40-hex EVM address>. An address with no stored observations, or a store without " +
+        "a pinned height, answers 404/503 before settlement; the 200 body carries price_paid and a receipt.",
+      { type: "object", properties: {} },
+      {
+        price: "0.02",
+        bodyRequired: false,
+        parameters: [{ name: "address", in: "query", required: true, schema: { type: "string" }, description: "EVM address, 0x-prefixed 40 hex characters." }],
+        ok: { description: "Categorised observations pinned to a Base block height, with price_paid and the settlement receipt.", schema: INTEL402_WALLET_BODY },
+      },
+    ),
 
     "/v1/intel402/ask": {
       post: {
@@ -1492,7 +1545,7 @@ export const OPENAPI_DOCUMENT = {
         summary: "This document",
         description:
           "Use this to load the API contract into a client or discovery indexer. Do NOT use it to discover x402 pricing " +
-          "only: the seven paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
+          "only: the eight paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
           "The response is the OpenAPI 3.1 object itself, cached for an hour.",
         operationId: "get_openapi",
         responses: {

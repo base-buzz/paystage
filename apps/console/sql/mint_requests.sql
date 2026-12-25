@@ -44,6 +44,9 @@ create table if not exists public.mint_requests (
   pay_to text not null,
   -- #1295: whether pay_to was supplied by the seller or is the deployment's default (null on rows minted before it).
   pay_to_source text check (pay_to_source in ('seller', 'default')),
+  -- #1287: the private payment rail the seller selected at mint. Null on rows minted before the choice existed or on
+  -- rows that use the standard x402 rail. One rail is built: blind-pack (prepaid Privacy Pass tokens).
+  private_rail text check (private_rail in ('blind-pack')),
   network text not null,
 
   -- The first challenge, captured at mint. All three are null when the endpoint did not answer 402: absence is the fact.
@@ -61,6 +64,9 @@ create table if not exists public.mint_requests (
 -- retroactively called current.
 alter table public.mint_requests add column if not exists data_kind text check (data_kind in ('current', 'history'));
 alter table public.mint_requests add column if not exists pay_to_source text check (pay_to_source in ('seller', 'default'));
+-- #1287: the blind-token rail choice. Existing rows stay null (standard x402 rail) rather than being retroactively
+-- called private; the mint store refuses a private-rail selection when this column is absent.
+alter table public.mint_requests add column if not exists private_rail text check (private_rail in ('blind-pack'));
 
 comment on table public.mint_requests is
   'One row per mint402 mint (#923). The receipt page reads this row and then calls the endpoint live; a row is not a receipt.';
@@ -75,6 +81,8 @@ comment on column public.mint_requests.wallet_address is
   'The seller wallet that accepted the mint402 terms at mint (#1258). Recorded, not verified as an identity (no sign-in yet).';
 comment on column public.mint_requests.terms_hash is
   'SHA-256 of the accepted terms text (#1258); `terms_version` names the text and `terms_accepted_at` is the acceptance time.';
+comment on column public.mint_requests.private_rail is
+  'The private payment rail selected at mint (#1287): blind-pack (prepaid Privacy Pass tokens). Null = standard x402 rail.';
 
 alter table public.mint_requests enable row level security;
 
