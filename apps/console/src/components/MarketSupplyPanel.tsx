@@ -13,6 +13,7 @@ import {
 } from "@/lib/market-series";
 import type { MarketSupplyRow } from "@/lib/market-demand";
 import { asCount, UNREADABLE } from "@/lib/numeric";
+import { formatPopulation, populationFigure } from "@/lib/population-figure";
 
 /**
  * Supply's top-10 payees table and concentration line (#322).
@@ -147,9 +148,21 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
                 >
                   {shortAddress(payee.payee)}
                 </td>
-                <td style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.accepts.toLocaleString("en-US")}</td>
-                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.resources.toLocaleString("en-US")}</td>
-                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.hosts.toLocaleString("en-US")}</td>
+                <td style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>
+                  {formatPopulation(
+                    populationFigure(payee.accepts, "accepts", { file: "market_supply", field: `top_payees[${index}].accepts` }, runDate),
+                  )}
+                </td>
+                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>
+                  {formatPopulation(
+                    populationFigure(payee.resources, "resources", { file: "market_supply", field: `top_payees[${index}].resources` }, runDate),
+                  )}
+                </td>
+                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>
+                  {formatPopulation(
+                    populationFigure(payee.hosts, "hostnames", { file: "market_supply", field: `top_payees[${index}].hosts` }, runDate),
+                  )}
+                </td>
               </tr>
               ))}
             </tbody>
@@ -265,7 +278,15 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
       </div>
 
       <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.7, lineHeight: 1.5 }}>
-        Read {runDate}; <span data-figure="lab.supply.accepts">{accepts === null ? UNREADABLE : accepts.toLocaleString("en-US")}</span> accepts in the catalogue
+        Read {runDate};{" "}
+        <span data-figure="lab.supply.accepts">
+          {accepts === null
+            ? UNREADABLE
+            : formatPopulation(
+                populationFigure(accepts, "accepts", { file: "market_supply", field: "accepts" }, runDate),
+              )}
+        </span>{" "}
+        accepts in the catalogue
         that day. A payee is an address the catalogue lists, not an identified seller. A listing is a seller&apos;s
         claim; we have not paid these endpoints.
       </p>

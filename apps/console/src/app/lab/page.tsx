@@ -33,9 +33,23 @@ import { groupByChannel, groupChannelsByDay } from "@/lib/channel-counts";
 import {
   CATALOGUE_PAYEES,
   MARKET_PAYEES,
-  MARKET_PAYEE_HOSTS,
   formatPayeeCount,
 } from "@/lib/payee-figures";
+import {
+  CENSUS_ACCEPTS_FIGURE,
+  CENSUS_ALL_ACCEPTS_FIGURE,
+  CENSUS_FACILITATOR,
+  CENSUS_HOSTS_FIGURE,
+  CENSUS_MAINNET_ACCEPTS_FIGURE,
+  CENSUS_RESOURCES_FIGURE,
+  CENSUS_SNAPSHOT_DATE,
+  CENSUS_TESTNET_ACCEPTS_FIGURE,
+  CENSUS_UNCLASSIFIED_ACCEPTS_FIGURE,
+  MARKET_JOINED_HOSTS_FIGURE,
+  MARKET_SWEPT_HOSTS_FIGURE,
+  formatPopulation,
+  probePayeeFigure,
+} from "@/lib/population-figure";
 import { buildDemandView, type MarketDemandRow, type MarketSupplyRow } from "@/lib/market-demand";
 import { buildMarketSeries } from "@/lib/market-series";
 import { selectRowsStrict } from "@/lib/supabase";
@@ -483,7 +497,17 @@ export default async function LabPage() {
                           ? (() => {
                               const [payees] = String(latestRow.headline).split("/");
                               const count = Number(payees);
-                              return Number.isFinite(count) ? `${count.toLocaleString("en-US")} payees` : display.value;
+                              return Number.isFinite(count)
+                                ? `${formatPopulation(
+                                    probePayeeFigure(
+                                      count,
+                                      "supply",
+                                      "latest run",
+                                      { file: "probe_runs", field: "headline" },
+                                      latestRow.run_at.slice(0, 10),
+                                    ),
+                                  )} payees`
+                                : display.value;
                             })()
                           : display.value}
                 </div>
@@ -552,17 +576,18 @@ export default async function LabPage() {
         </h2>
 
         <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6 }} data-lab-supply-sentence>
-          <strong>{supplyCensus.resources.toLocaleString("en-US")}</strong> resources across{" "}
-          <strong>{supplyCensus.accepts.toLocaleString("en-US")}</strong> accepts, from{" "}
+          <strong>{formatPopulation(CENSUS_RESOURCES_FIGURE)}</strong> resources across{" "}
+          <strong>{formatPopulation(CENSUS_ACCEPTS_FIGURE)}</strong> accepts, from{" "}
           <strong
             data-lab-payee-catalogue={CATALOGUE_PAYEES.count}
             data-lab-payee-catalogue-date={CATALOGUE_PAYEES.date}
           >
             {formatPayeeCount(CATALOGUE_PAYEES)}
           </strong>{" "}
-          distinct payees on {supplyCensus.hosts.toLocaleString("en-US")} hosts · median ask{" "}
+          distinct payees on {formatPopulation(CENSUS_HOSTS_FIGURE)} hosts · median ask{" "}
           <strong>{usdc(supplyCensus.medianAskUsdc)} USDC</strong>, p90 {usdc(supplyCensus.p90AskUsdc)}. Read{" "}
-          {CATALOGUE_PAYEES.date}.{" "}
+          {CENSUS_SNAPSHOT_DATE} from the facilitator source{" "}
+          <code style={{ fontSize: 12 }}>{CENSUS_FACILITATOR}</code> (census.generated.json supply.snapshot).{" "}
           {/*
             #947: /lab and /market/payees count different populations — the catalogue's resource-side payees and the
             sweep's host-side payees with 7-day volume. Both are printed here, each with its own date and label, so a
@@ -583,8 +608,8 @@ export default async function LabPage() {
             >
               {formatPayeeCount(MARKET_PAYEES)}
             </strong>{" "}
-            distinct payees with 7-day volume across {MARKET_PAYEE_HOSTS.joined.toLocaleString("en-US")} of{" "}
-            {MARKET_PAYEE_HOSTS.swept.toLocaleString("en-US")} swept hosts, from the payTo in the unpaid challenge swept{" "}
+            distinct payees with 7-day volume across {formatPopulation(MARKET_JOINED_HOSTS_FIGURE)} of{" "}
+            {formatPopulation(MARKET_SWEPT_HOSTS_FIGURE)} swept hosts, from the payTo in the unpaid challenge swept{" "}
             {MARKET_PAYEES.date} and joined to the volume capture of {MARKET_PAYEES.joinedDate ?? "an unstated date"}. The
             two figures measure different sides of the market and are not two readings of one count; the catalogue figure
             is the one this panel describes.
@@ -766,6 +791,18 @@ export default async function LabPage() {
         /** Per-channel answer state, needed by the table as well as the ratio note below it. */
         const by = (summary.by_channel ?? {}) as Record<string, { answered?: boolean; present?: number; measured?: number; planned?: number }>;
 
+        /**
+         * #1033 — `summary.payees` is a population count from the stored probe row. It renders through a
+         * PopulationFigure that carries the probe and the run window, and the sentence prints its source and date.
+         */
+        const supplyProbePayees = probePayeeFigure(
+          Number(summary.payees ?? 0),
+          "supply",
+          "latest run",
+          { file: "probe_runs", field: "summary.payees" },
+          latestRow?.run_at.slice(0, 10) ?? "undated",
+        );
+
         return (
           <section key={p.id} style={{ marginTop: 44 }}>
             <h2 style={{ fontSize: 22, marginBottom: 4 }}>{p.label}</h2>
@@ -930,13 +967,17 @@ export default async function LabPage() {
                   <>
                     <p style={{ marginTop: 10, fontSize: 13, opacity: 0.75 }}>
                       <strong>
-                        {supplyCensus.listingTotals.mainnet.toLocaleString("en-US")} mainnet accepts
+                        {formatPopulation(CENSUS_MAINNET_ACCEPTS_FIGURE)} mainnet accepts
                       </strong>{" "}
-                      · {supplyCensus.listingTotals.testnet.toLocaleString("en-US")} testnet excluded ·{" "}
-                      {supplyCensus.listingTotals.unclassified.toLocaleString("en-US")} unclassified excluded, of{" "}
-                      {supplyCensus.listingTotals.all.toLocaleString("en-US")} accepts read.{" "}
-                      {Number(summary.payees ?? 0).toLocaleString("en-US")} distinct payees across all networks (a payee is
-                      an address, not a listing, so the payee count cannot be separated into mainnet and testnet).{" "}
+                      · {formatPopulation(CENSUS_TESTNET_ACCEPTS_FIGURE)} testnet excluded ·{" "}
+                      {formatPopulation(CENSUS_UNCLASSIFIED_ACCEPTS_FIGURE)} unclassified excluded, of{" "}
+                      {formatPopulation(CENSUS_ALL_ACCEPTS_FIGURE)} accepts read. A catalogue read of{" "}
+                      {CENSUS_SNAPSHOT_DATE} from <code style={{ fontSize: 12 }}>{CENSUS_FACILITATOR}</code>.{" "}
+                      {formatPopulation(supplyProbePayees)} distinct payees across all networks (the{" "}
+                      {supplyProbePayees.probe} probe&apos;s {supplyProbePayees.window}, read{" "}
+                      {supplyProbePayees.date} from {supplyProbePayees.source.file}{" "}
+                      {supplyProbePayees.source.field}; a payee is an address, not a listing, so the payee count cannot be
+                      separated into mainnet and testnet).{" "}
                       <strong style={{ color: summary.flagged ? "var(--lp-red, #b91c1c)" : "inherit" }}>
                         {/* Membership in a denial list is a lookup, not a judgement — the note says "on our denial lists" for the same reason. */}
                         {String(summary.flagged ?? 0)} on our denial lists
@@ -965,7 +1006,10 @@ export default async function LabPage() {
                       </table>
                     ) : null}
                     <p style={{ marginTop: 8, fontSize: 12.5, opacity: 0.6 }}>
-                      Zero flagged is not a clean bill of health: our lists are 24 curated addresses against {String(summary.payees ?? "?")}{" "}
+                      Zero flagged is not a clean bill of health: our lists are 24 curated addresses against{" "}
+                      {summary.payees === undefined || summary.payees === null
+                        ? "?"
+                        : formatPopulation(supplyProbePayees)}{" "}
                       payees. The coverage fact that matters is how much of this market a policy cannot express at all — Solana and bare
                       network labels are counted here, not averaged away.
                     </p>
