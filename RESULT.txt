@@ -6,4 +6,4 @@ FAILED: none
 UNVERIFIED: none
 DONE_WHEN: bin/demand-supply-gap.mjs reads open x402 feature/proposal issues, classifies by category, counts providers per category, writes docs/state/demand-supply.json; market page renders ratio with both populations, classification rule, and "name match undercounts" caveat; check-demand-supply.mjs fails on missing counts or >7-day date gap.
   Check: node bin/demand-supply-gap.mjs --check → "in sync · issues 2026-12-21 (55/100) · capture 2026-12-20 (6081 providers)"; node bin/check-demand-supply.mjs → "pass · asOf 2026-12-21 · capture 2026-12-20 · 7 categories"
-ANOMALY: none
+ANOMALY: lane-propose exit 4 — SHA acbc7857 not on origin; push identity has not pushed this branch yet. Row stays taken; do not force.
