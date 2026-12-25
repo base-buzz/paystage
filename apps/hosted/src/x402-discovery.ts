@@ -23,7 +23,7 @@ export const X402_BASE = "https://api.paystage.xyz";
  *
  * This is the same list as the `POST`/`GET` operations in `/openapi.json` that carry
  * `x-payment-info`: the paid evaluation paths and their always-challenging alias, the GLEIF
- * resolver, and the three intel402 routes. `/mcp` is deliberately absent because it is free
+ * resolver, and the four intel402 routes. `/mcp` is deliberately absent because it is free
  * and never answers a 402 (#1015) — it is listed in `FREE_RESOURCES` instead, with the reason;
  * `/v1/nz/entity` is absent because its publication gate is closed
  * (`docs/nz-entity-unpublished.md`). `apps/hosted/tests/discovery-parity.test.ts` compares this
@@ -37,11 +37,12 @@ export const X402_RESOURCES = [
   `${X402_BASE}/v1/paid/evaluate_mcp_payment`,
   `${X402_BASE}/v1/evaluate_outstanding_auths`,
   `${X402_BASE}/v1/gleif/entity`,
-  // intel402 (#594): three separately priced intelligence routes. Documented here so an indexer
+  // intel402 (#594, #1277): separately priced intelligence routes. Documented here so an indexer
   // finds all of them from one file; each still has to answer a real 402 to be payable.
   `${X402_BASE}/v1/intel402/seller`,
   `${X402_BASE}/v1/intel402/category`,
   `${X402_BASE}/v1/intel402/cost`,
+  `${X402_BASE}/v1/intel402/wallet`,
 ];
 
 /**
