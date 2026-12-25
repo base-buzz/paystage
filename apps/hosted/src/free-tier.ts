@@ -42,7 +42,7 @@ export const NZ_ENTITY_FREE_PATH = "/v1/nz/entity";
  * The cap was deliberately small: "free for now" without a per-IP ceiling is a way to have the
  * catalogue and the RPC scraped by one client overnight.
  */
-export const INTEL402_FREE_PATHS = ["/v1/intel402/seller", "/v1/intel402/category", "/v1/intel402/cost"];
+export const INTEL402_FREE_PATHS = ["/v1/intel402/seller", "/v1/intel402/category", "/v1/intel402/cost", "/v1/intel402/wallet"];
 export const INTEL402_FREE_DAILY_LIMIT = 20;
 export const NZ_ENTITY_FREE_DAILY_LIMIT = 100;
 
@@ -150,7 +150,7 @@ export function consumeNzEntityFreeCall(req: Request, cfg: FreeTierConfig = {}, 
   return consumeAllowance(req, limit, "nz-entity", account);
 }
 
-/** The intel402 allowance. One bucket for all three routes: a caller who has spent the day's twenty does not get sixty. */
+/** The intel402 allowance. One bucket for all four routes: a caller who has spent the day's twenty does not get eighty. */
 export function consumeIntel402FreeCall(req: Request, cfg: FreeTierConfig = {}, account?: CallerAccount | null): FreeTierCall {
   const limit = cfg.dailyLimit ?? INTEL402_FREE_DAILY_LIMIT;
   if (cfg.enabled === false) return { allowed: false, reason: "disabled", limit };

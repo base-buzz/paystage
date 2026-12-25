@@ -298,6 +298,47 @@ const INTEL_OUTPUT_SCHEMA = {
 };
 
 /**
+ * The wallet-observation shape (#1277), published before payment. It carries the categorised
+ * observations (`labels`, `observations`, `disagreements`), the pinned Base height, the snapshot date
+ * and the `unknown` sources — and deliberately no score, risk level or combined verdict field.
+ */
+const INTEL402_WALLET_OUTPUT_SCHEMA = {
+  name: "intel402-wallet",
+  example: { address: "0x0000000000000000000000000000000000000000", blockNumber: 31000000, answer: { notes: [] } },
+  type: "object",
+  required: ["address", "question", "blockNumber", "snapshot", "answer", "price_paid"],
+  properties: {
+    schema: { type: "string" },
+    address: { type: "string" },
+    question: { type: "string" },
+    blockNumber: { type: "integer", description: "Base block height the stored observation snapshot is pinned to." },
+    chain: { type: "string" },
+    snapshot: {
+      type: "object",
+      required: ["observed_at", "date", "blockNumber", "source"],
+      properties: {
+        observed_at: { type: "string" },
+        date: { type: "string" },
+        blockNumber: { type: "integer" },
+        source: { type: "string" },
+      },
+    },
+    answer: {
+      type: "object",
+      required: ["labels", "observations", "disagreements", "unknown", "notes"],
+      properties: {
+        labels: { type: "array", items: { type: "object" } },
+        observations: { type: "array", items: { type: "object" } },
+        disagreements: { type: "array", items: { type: "object" } },
+        unknown: { type: "array", items: { type: "object" } },
+        notes: { type: "array", items: { type: "string" } },
+      },
+    },
+    price_paid: { type: "object" },
+  },
+};
+
+/**
  * The MBIE-derived record's public shape, published before payment. It is the normaliser's
  * contract: identity, dated status/dates, directors, filings, an insolvency event or null, freshness
  * and the licence object the CC-BY condition requires. A `risk` field is deliberately absent —
@@ -540,13 +581,13 @@ export function buildRoutesConfig(cfg: X402Config) {
       ),
     },
     /**
-     * intel402 (#594): three separately priced routes served on this host because intel402.xyz is
+     * intel402 (#594): separately priced routes served on this host because intel402.xyz is
      * a Cloudflare Pages project a Worker cannot claim. Prices are set by the site and are not
      * configurable at runtime: a route whose price can drift from the page that quotes it is a
-     * route that will quote the wrong price.
+     * route that will quote the wrong price. #1277 adds the 2¢ wallet-observation route beside them.
      */
     /**
-     * Free preview (#intel402-free): the three routes stay in the price table even while the
+     * Free preview (#intel402-free): the four routes stay in the price table even while the
      * preview is on, so an unpaid probe with no query still receives 402 (an indexer can only
      * index a route that answers a challenge). `intel402FreeMiddleware` labels and meters the
      * valid preview calls and sets `paystageFree` to skip the gate for them; paid calls now go
@@ -581,6 +622,16 @@ export function buildRoutesConfig(cfg: X402Config) {
           QUERY_ONLY_BODY,
           INTEL_OUTPUT_SCHEMA,
         ),
+      ),
+    },
+    "POST /v1/intel402/wallet": {
+      accepts: paymentOptions(cfg, "$0.02"),
+      description: "What named sources observed about one EVM wallet, at a pinned Base block?",
+      extensions: bazaarInfo(
+        "What named sources observed about this wallet, at a pinned Base block?",
+        QUERY_ONLY_BODY_EXAMPLE,
+        QUERY_ONLY_BODY,
+        INTEL402_WALLET_OUTPUT_SCHEMA,
       ),
     },
     /**

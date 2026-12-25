@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createApp } from "../src/app.js";
 import { MISSING_API_HELP } from "../src/routes/intel402.js";
 import { SNAPSHOT } from "../src/intel402-catalogue.js";
+import type { PayeeObservationStore } from "../src/payee-observation-store.js";
 
 /**
  * intel402 (#594): three priced routes, each of which must answer a real x402 challenge when
@@ -23,6 +24,23 @@ const baseEnv = {
   PAYSTAGE_NETWORK: "eip155:84532",
   FACILITATOR_URL: "https://x402.org/facilitator",
   FREE_TIER_ENABLED: "false",
+};
+
+/** One pinned snapshot for the wallet route, so the conformance loop can assert its body like the other routes'. */
+const WALLET_READ_AT = "2026-12-15T00:00:00.000Z";
+const WALLET_BLOCK = 31_000_000;
+const walletStore: PayeeObservationStore = {
+  async list() {
+    return [
+      { source: "base-rpc eth_getCode", observed_at: WALLET_READ_AT, field: "code", value: false, block_number: WALLET_BLOCK },
+      { source: "base-rpc eth_getTransactionCount", observed_at: WALLET_READ_AT, field: "nonce", value: 42, block_number: WALLET_BLOCK },
+      { source: "base-rpc eth_call balanceOf", observed_at: WALLET_READ_AT, field: "holds_asset", value: { asset: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", holds: true }, block_number: WALLET_BLOCK },
+      { source: "OFAC SDN list (@paystage/preflight)", observed_at: WALLET_READ_AT, field: "sanctions", value: false, block_number: WALLET_BLOCK },
+    ];
+  },
+  async lastCollectedAt() {
+    return WALLET_READ_AT;
+  },
 };
 
 interface FixtureRoute {
@@ -82,7 +100,7 @@ function assertNoNull(value: unknown, path = "body"): void {
 
 describe("intel402 unpaid challenge", () => {
   it("answers 402 with a parseable challenge at each route's own price", async () => {
-    const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
+    const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: mockFacilitatorClient(false) });
     for (const path of ROUTES) {
       const route = FIXTURE.routes[path] as FixtureRoute;
       const res = await app.request(path + route.query, { method: "POST" });
@@ -105,7 +123,7 @@ describe("intel402 unpaid challenge", () => {
   });
 
   it("is not reachable without payment by GET", async () => {
-    const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
+    const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: mockFacilitatorClient(false) });
     // `/v1/intel402/cost` is the one path with a free GET half (#772): the pre-purchase quote.
     for (const path of ROUTES.filter((route) => route !== "/v1/intel402/cost")) {
       const res = await app.request(path + FIXTURE.routes[path]?.query, { method: "GET" });
@@ -119,7 +137,7 @@ describe("intel402 paid body", () => {
     for (const path of ROUTES) {
       const route = FIXTURE.routes[path] as FixtureRoute;
       const client = mockFacilitatorClient(true);
-      const app = createApp(baseEnv, { facilitatorClient: client });
+      const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: client });
       const header = await signedHeaderFor(app, path + route.query);
 
       const res = await app.request(path + route.query, {
@@ -161,7 +179,7 @@ describe("intel402 paid body", () => {
   });
 
   it("puts a comparison in the seller notes when the price is far from the category median", async () => {
-    const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(true) });
+    const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: mockFacilitatorClient(true) });
     const path = "/v1/intel402/seller?host=api.arkm.com";
     const header = await signedHeaderFor(app, path);
     const res = await app.request(path, { method: "POST", headers: { "payment-signature": header } });
@@ -173,7 +191,7 @@ describe("intel402 paid body", () => {
 
   it("does not settle a paid call the handler refuses", async () => {
     const client = mockFacilitatorClient(true);
-    const app = createApp(baseEnv, { facilitatorClient: client });
+    const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: client });
     const path = "/v1/intel402/seller?host=not-in-the-snapshot.example";
     const header = await signedHeaderFor(app, path);
     const res = await app.request(path, { method: "POST", headers: { "payment-signature": header } });
@@ -189,7 +207,7 @@ describe("intel402 paid body", () => {
    */
   it("carries the missing-API help URL on unknown-host refusals", async () => {
     const client = mockFacilitatorClient(true);
-    const app = createApp(baseEnv, { facilitatorClient: client });
+    const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: client });
 
     const sellerPath = "/v1/intel402/seller?host=not-in-the-snapshot.example";
     const header = await signedHeaderFor(app, sellerPath);
@@ -226,7 +244,7 @@ describe("intel402 paid body", () => {
  * competitor publishing a real `outputSchema` in its challenge; this asserts ours does too, and that the schema describes fields a real answer actually has.
  */
 it("the intel402 challenge publishes the answer's shape, not just its content type", async () => {
-  const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
+  const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: mockFacilitatorClient(false) });
   const res = await app.request("/v1/intel402/seller?host=api.paystage.xyz", { method: "POST" });
   expect(res.status).toBe(402);
   const header = res.headers.get("payment-required");
@@ -265,7 +283,7 @@ describe("get a pre-purchase quote for one request", () => {
 
   it("returns the snapshot's price for the named request, with no charge and no receipt", async () => {
     const client = mockFacilitatorClient(false);
-    const app = createApp(baseEnv, { facilitatorClient: client });
+    const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: client });
     const resource = new URL(row.resource).pathname;
     const path =
       `/v1/intel402/cost?host=${encodeURIComponent(row.host)}` +
@@ -311,7 +329,7 @@ describe("get a pre-purchase quote for one request", () => {
   });
 
   it("refuses a method the snapshot did not price, and lists the ones it did", async () => {
-    const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
+    const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: mockFacilitatorClient(false) });
     const resource = new URL(row.resource).pathname;
     const wrong = row.method === "GET" ? "POST" : "GET";
     const res = await app.request(
@@ -325,7 +343,7 @@ describe("get a pre-purchase quote for one request", () => {
   });
 
   it("answers 400 when the request is not named", async () => {
-    const app = createApp(baseEnv, { facilitatorClient: mockFacilitatorClient(false) });
+    const app = createApp(baseEnv, { payeeObservationStore: walletStore, facilitatorClient: mockFacilitatorClient(false) });
     const missing = await app.request(`/v1/intel402/cost?host=${encodeURIComponent(row.host)}`);
     expect(missing.status).toBe(400);
     expect(((await missing.json()) as { field: string }).field).toBe("resource");
