@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BASESCAN_ADDRESS } from "@/lib/board-model";
+import { BASESCAN_ADDRESS, sellersFromDirectory } from "@/lib/board-model";
 import { PayeeBuyerClassPanel, PayeeHeldPanel, PayeeLivePanel, payeePageTitle } from "@/components/board-site/PayeePanels";
 import { PayeeProfileView } from "@/components/board-site/PayeePageView";
+import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
 import { sharedPayeeFor, sharedPayeeLabel } from "@/lib/shared-payee-attribution";
 import { boardUrl, payeePath } from "@/lib/board-site";
@@ -91,6 +92,12 @@ export default async function PayeePage({ params }: PageProps) {
   const held = heldPayee(clean);
   const operatorCluster = operatorClusterForPayee(clean);
   const shared = sharedPayeeFor(clean);
+  const seller = sellersFromDirectory().sellers.find((entry) => entry.payees.includes(clean)) ?? null;
+  const certifyHost =
+    seller?.host ??
+    (held.hosts.length === 1 ? held.hosts[0].host : null) ??
+    (shared && shared.candidate_hosts.length === 1 ? shared.candidate_hosts[0].host : null) ??
+    (operatorCluster && operatorCluster.hosts.length === 1 ? operatorCluster.hosts[0] : null);
 
   return (
     <main className="board bs-page">
@@ -120,6 +127,8 @@ export default async function PayeePage({ params }: PageProps) {
           The left panel is what we hold; the right panel is a live read of the last blocks, with its own window.
         </p>
       </header>
+
+      <CertifySellerAction host={certifyHost} />
 
       {operatorCluster ? <OperatorClusterCard cluster={operatorCluster} /> : null}
 

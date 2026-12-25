@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -16,9 +17,10 @@ import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { LISTS } from "@/lib/lists.generated";
 
 /**
- * #1512, refreshed #1550 — the pre-event record is dated, before the event, sourced, honest about no travel
- * spend, carries the four 2026-12-17 findings, has dropped the three weak claims, and every number
- * re-derives from the bytes it names.
+ * #1512, refreshed #1550 and #1680 — the pre-event record is dated, before the event, sourced, honest about
+ * no travel spend, carries the 2026-12-19 observatory row beside the 2026-12-16 row and the
+ * `developers.ethos.network` counted-income caveat, states the deny-list coverage against both
+ * denominators, carries the four 2026-12-16/17 findings, and every number re-derives from the bytes it names.
  */
 const html = renderToStaticMarkup(createElement(BeforePayloadPage));
 const figures = deriveBeforePayload();
@@ -34,6 +36,7 @@ describe("the pre-event record is publishable", () => {
   });
 
   it("carries the measurement date, the market date, the publication date and the future event", () => {
+    expect(html).toContain("2026-12-19");
     expect(html).toContain("2026-12-17");
     expect(html).toContain("2026-12-16");
     expect(attribute(html, "data-no-travel-spend")).toBe("true");
@@ -69,15 +72,21 @@ describe("the two market figures carry sources and checkable fields", () => {
     expect(html).toContain("snapshot.organicVolumeUsd");
   });
 
-  it("renders our 7-day counted income, providers, transfers and payer addresses with the source row", () => {
+  it("renders the 2026-12-19 observatory row beside the 2026-12-16 row", () => {
+    expect(html).toContain("$980,706");
+    expect(html).toContain("6,036");
+    expect(html).toContain("3,039,428");
+    expect(html).toContain("50,727");
     expect(html).toContain("$988,248");
     expect(html).toContain("5,801");
     expect(html).toContain("3,941,661");
-    expect(html).toContain("48,708");
-    expect(attribute(html, "data-observatory-income")).toBe("988248");
-    expect(attribute(html, "data-observatory-providers")).toBe("5801");
-    expect(attribute(html, "data-observatory-transfers")).toBe("3941661");
-    expect(attribute(html, "data-observatory-payers")).toBe("48708");
+    expect(html).toContain("71.88%");
+    expect(html).toContain("64.42%");
+    expect(attribute(html, "data-observatory-income")).toBe("980706");
+    expect(attribute(html, "data-observatory-providers")).toBe("6036");
+    expect(attribute(html, "data-observatory-transfers")).toBe("3039428");
+    expect(attribute(html, "data-observatory-payers")).toBe("50727");
+    expect(attribute(html, "data-observatory-rows")).toBe("2026-12-19:2026-12-16");
     expect(html).toContain("https://logicnodes.io/v1/observatory/providers");
     expect(html).toContain("income7dCounted");
     expect(html).toContain("api.cleave.fi");
@@ -94,32 +103,43 @@ describe("the two market figures carry sources and checkable fields", () => {
     expect(snapshot.windowDays).toBe(30);
 
     const row = BEFORE_PAYLOAD.observatory.row;
-    expect(row.at).toBe("2026-12-16");
+    expect(row.at).toBe("2026-12-19");
     expect(row.window).toBe("7 days");
-    expect(row.providers).toBe(5801);
-    expect(row.transfers7d).toBe(3941661);
-    expect(row.payerAddresses7d).toBe(48708);
-    expect(row.income7dCounted).toBe(988248);
+    expect(row.providers).toBe(6036);
+    expect(row.transfers7d).toBe(3039428);
+    expect(row.payerAddresses7d).toBe(50727);
+    expect(row.income7dCounted).toBe(980706);
     expect(row.income7dCounted).not.toBe(row.income7dNaive);
     expect(row.excludedProviders.map((provider) => provider.host)).toEqual(["api.cleave.fi"]);
+    expect(row.concentration?.top10Share).toBeCloseTo(0.7187812970072001, 10);
+
+    const previousRow = BEFORE_PAYLOAD.observatory.previousRow;
+    expect(previousRow?.at).toBe("2026-12-16");
+    expect(previousRow?.providers).toBe(5801);
+    expect(previousRow?.transfers7d).toBe(3941661);
+    expect(previousRow?.payerAddresses7d).toBe(48708);
+    expect(previousRow?.income7dCounted).toBe(988248);
+    expect(previousRow?.income7dCounted).not.toBe(previousRow?.income7dNaive);
+    expect(previousRow?.concentration?.top10Share).toBeCloseTo(0.6442106512964966, 10);
 
     expect(figures.x402stats.rawUsd).toBe(2114080);
     expect(figures.x402stats.organicUsd).toBe(1573965);
-    expect(figures.observatory.providers).toBe(5801);
-    expect(figures.observatory.incomeCountedUsd).toBe(988248);
+    expect(figures.observatory.providers).toBe(6036);
+    expect(figures.observatory.incomeCountedUsd).toBe(980706);
+    expect(figures.observatory.previous?.providers).toBe(5801);
+    expect(figures.observatory.previous?.incomeCountedUsd).toBe(988248);
   });
 
-  it("drops the three unsupported claims: both top-10 shares and the unsourced preflight sentence", () => {
-    expect(html).not.toContain("Top-10 share");
-    expect(html).not.toContain("top-10 share");
+  it("drops the unsupported claims and carries the observatory top-10 only with its R494 caveat", () => {
     expect(html).not.toContain("89.4%");
-    expect(html).not.toContain("64.4%");
     expect(html).not.toContain("The checkable unit is the payment before it signs");
     expect(html).not.toContain("data-x402stats-top10");
-    expect(html).not.toContain("data-observatory-top10");
     expect(html).not.toContain("data-concentration-denominators");
     expect("top10SharePercent" in figures.x402stats).toBe(false);
     expect("top10SharePercent" in figures.observatory).toBe(false);
+    expect(html).toContain("Top-10 is a host transfer share, not a seller concentration.");
+    expect(html).toContain("not a share of income");
+    expect(html).not.toContain("seller concentration is 71.88%");
   });
 
   it("prints no visible undefined, null, NaN or [object Object]", () => {
@@ -130,7 +150,54 @@ describe("the two market figures carry sources and checkable fields", () => {
   });
 });
 
-describe("the four 2026-12-17 findings are added with their caveats", () => {
+describe("the counted income carries its developers.ethos.network caveat", () => {
+  const caveat = BEFORE_PAYLOAD.observatory.incomeCaveat!;
+  const row = BEFORE_PAYLOAD.observatory.row;
+
+  it("re-derives the 2026-12-19 and 2026-12-16 caveat from the measured amounts", () => {
+    expect(caveat.host).toBe("developers.ethos.network");
+    expect(caveat.income7dUsd).toBeCloseTo(391432.94, 2);
+    expect(caveat.shareOfCountedPct).toBe(39.9);
+    expect(caveat.transfers7d).toBe(47);
+    expect(caveat.payerAddresses7d).toBe(9);
+    expect(caveat.avgPerTransferUsd).toBe(8328);
+    expect(caveat.listPriceUsd).toBe(0.001);
+    expect(caveat.withoutHostUsd).toBe(589273);
+    expect(caveat.largeValueAddress).toBe(true);
+    expect((caveat.income7dUsd / row.income7dCounted) * 100).toBeCloseTo(39.91, 2);
+    expect(row.income7dCounted - caveat.income7dUsd).toBeCloseTo(589273.06, 2);
+    expect(caveat.avgPerTransferUsd).toBe(Math.round(caveat.income7dUsd / caveat.transfers7d));
+    expect(caveat.onChain?.safeToSafeUsd).toBeCloseTo(391432.9, 2);
+    expect(caveat.onChain?.smallTransfersUsd).toBeCloseTo(0.042195, 6);
+    expect(caveat.previous?.at).toBe("2026-12-16");
+    expect(caveat.previous?.transfers7d).toBe(43);
+    expect(caveat.previous?.payerAddresses7d).toBe(6);
+    expect(caveat.previous?.shareOfCountedPct).toBe(39.6);
+    expect(caveat.previous?.withoutHostUsd).toBe(596815);
+    expect(caveat.previous?.avgPerTransferUsd).toBe(Math.round(caveat.income7dUsd / 43));
+  });
+
+  it("prints the caveat with the host, share, without-it total, transfer count and list price", () => {
+    expect(attribute(html, "data-income-caveat")).toBe("developers.ethos.network");
+    expect(html).toContain("developers.ethos.network");
+    expect(html).toContain("$391,432.94");
+    expect(html).toContain("$391,433");
+    expect(html).toContain("39.9%");
+    expect(html).toContain("$589,273");
+    expect(html).toContain("47 transfers");
+    expect(html).toContain("9 payers");
+    expect(html).toContain("$8,328");
+    expect(html).toContain("$0.001");
+    expect(html).toContain("39.6%");
+    expect(html).toContain("$596,815");
+    expect(html).toContain("largeValueAddress: true");
+    expect(html).toContain("Safe-to-Safe");
+    expect(html.toLowerCase()).not.toContain("synthetic");
+    expect(html.toLowerCase()).not.toContain("fake");
+  });
+});
+
+describe("the four 2026-12-16/17 findings are added with their caveats", () => {
   const operators = BEFORE_PAYLOAD.operators;
   const mapCoverage = BEFORE_PAYLOAD.mapCoverage;
   const parity = BEFORE_PAYLOAD.parity;
@@ -261,6 +328,41 @@ describe("the safety findings are re-derived from the committed captures", () =>
     expect(html).toContain("14.6%");
   });
 
+  it("prints the deny-list coverage against the catalogue, the historical collection and the current collection", () => {
+    const deny = BEFORE_PAYLOAD.safety.denyListCoverage;
+    const collection = deny.payeeCollection!;
+    const current = deny.currentCollection!;
+    const committed = JSON.parse(
+      readFileSync(new URL("../../../docs/state/payee-collection.json", import.meta.url), "utf8"),
+    ) as { computed_at: string; payees: unknown[]; counts: { total: number; evm: number; non_evm: number } };
+    // The 2026-12-16 collection is historical; the committed file has been re-derived since.
+    expect(collection.payees).toBe(2570);
+    expect(collection.computedAt).toBe("2026-12-16T13:55:25.702Z");
+    expect(collection.coveragePercent).toBeCloseTo((deny.uniqueAddresses / collection.payees) * 100, 10);
+    expect(collection.coveragePercent.toFixed(2)).toBe("8.95");
+    // The current collection must match the committed bytes, not a remembered number.
+    expect(committed.payees).toHaveLength(2997);
+    expect(current.payees).toBe(committed.payees.length);
+    expect(current.payees).toBe(committed.counts.total);
+    expect(current.evm).toBe(committed.counts.evm);
+    expect(current.nonEvm).toBe(committed.counts.non_evm);
+    expect(current.computedAt).toBe(committed.computed_at);
+    expect(current.sourceFile).toBe("docs/state/payee-collection.json");
+    expect(current.coveragePercent).toBeCloseTo((deny.uniqueAddresses / current.payees) * 100, 10);
+    expect(current.coveragePercent.toFixed(2)).toBe("7.67");
+    expect(attribute(html, "data-observatory-rows")).toBe("2026-12-19:2026-12-16");
+    expect(html).toContain("2,570 payees");
+    expect(html).toContain("8.95%");
+    expect(html).toContain("2,997 payees");
+    expect(html).toContain("7.67%");
+    expect(html).toContain("2026-12-05");
+    expect(html).toContain("2026-12-16");
+    expect(html).toContain("2026-12-18");
+    expect(html).toContain("not today&#x27;s count");
+    expect(attribute(html, "data-deny-current-payees")).toBe("2997");
+    expect(attribute(html, "data-deny-current-coverage")).toBe("7.67%");
+  });
+
   it("matches the checked-sellers probe record on /lists", () => {
     const probe = BEFORE_PAYLOAD.safety.checkedSellers;
     expect(probe.verifiedOn).toBe(CHECKED_SELLERS.verifiedOn);
@@ -286,10 +388,61 @@ describe("the guard refuses a record that would misreport the position", () => {
     expect(beforePayloadProblems(record).join(" ")).toMatch(/not before the event start/);
   });
 
-  it("refuses a market date after the record date", () => {
+  it("refuses a stale market date that does not match the 2026-12-19 observatory row", () => {
     const record = doctored();
-    record.record.marketMeasuredOn = "2026-12-18";
-    expect(beforePayloadProblems(record).join(" ")).toMatch(/market measured .* after the record date/);
+    record.record.marketMeasuredOn = "2026-12-16";
+    expect(beforePayloadProblems(record).join(" ")).toMatch(
+      /observatory row is 2026-12-19 but the market was measured 2026-12-16/,
+    );
+  });
+
+  it("refuses a current observation that is not newer than the row beside it", () => {
+    const record = doctored();
+    record.record.marketMeasuredOn = "2026-12-16";
+    record.observatory.row.at = "2026-12-16";
+    record.observatory.previousRow!.at = "2026-12-16";
+    expect(beforePayloadProblems(record).join(" ")).toMatch(
+      /previous row 2026-12-16 is not older than the current row 2026-12-16/,
+    );
+  });
+
+  it("refuses an uncaveated counted income or a caveat that does not subtract the named provider", () => {
+    const uncaveated = doctored();
+    delete uncaveated.observatory.incomeCaveat;
+    expect(beforePayloadProblems(uncaveated).join(" ")).toMatch(
+      /counted income carries no developers\.ethos\.network caveat/,
+    );
+
+    const wrong = doctored();
+    wrong.observatory.incomeCaveat!.withoutHostUsd = 980706;
+    wrong.observatory.incomeCaveat!.shareOfCountedPct = 10;
+    const problems = beforePayloadProblems(wrong).join(" ");
+    expect(problems).toMatch(/without-host total does not subtract the named provider/);
+    expect(problems).toMatch(/share 10% does not match the counted total/);
+  });
+
+  it("refuses a deny-list coverage with no payee-collection denominator or a wrong denominator", () => {
+    const missing = doctored();
+    delete missing.safety.denyListCoverage.payeeCollection;
+    expect(beforePayloadProblems(missing).join(" ")).toMatch(/carries no payee-collection denominator/);
+
+    const wrong = doctored();
+    wrong.safety.denyListCoverage.payeeCollection!.coveragePercent = 14.6;
+    expect(beforePayloadProblems(wrong).join(" ")).toMatch(
+      /payee-collection coverage does not divide the unique addresses/,
+    );
+
+    const missingCurrent = doctored();
+    delete missingCurrent.safety.denyListCoverage.currentCollection;
+    expect(beforePayloadProblems(missingCurrent).join(" ")).toMatch(
+      /carries no current payee-collection denominator/,
+    );
+
+    const wrongCurrent = doctored();
+    wrongCurrent.safety.denyListCoverage.currentCollection!.coveragePercent = 8.95;
+    expect(beforePayloadProblems(wrongCurrent).join(" ")).toMatch(
+      /current payee-collection coverage does not divide the unique addresses/,
+    );
   });
 
   it("refuses a record that implies attendance or travel spend", () => {

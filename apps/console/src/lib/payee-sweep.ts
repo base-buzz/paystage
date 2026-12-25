@@ -32,6 +32,8 @@ export interface PayeeSweepRow {
   challengeSource: "header" | "body" | null;
   /** The addresses the challenge named, normalised and non-zero. Stored, never a boolean. */
   payees: string[];
+  /** #1749: the accepts-only half of the union, so `payToOnly` re-derives from the artefact. */
+  acceptsPayees?: string[];
   /** #943: the distinct-payee count for this row, derived from its own `payees`. */
   payeeCount: number;
   payTo: string | null;
@@ -61,6 +63,13 @@ export interface PayeeSweepSummary {
   hostsSwept: number;
   hostsWithPayTo: number;
   distinctPayees: number;
+  /** #1749 / R694: the EVM-40 / not-EVM-40 split of `distinctPayees`. */
+  evmPayees: number;
+  nonEvmPayees: number;
+  /** #1749 / R694: distinct payees that appear only as a top-level `payTo`, never in `accepts[]`. */
+  payToOnly: number;
+  payToOnlyEvm: number;
+  payToOnlyNonEvm: number;
   /** #943: raw payee strings exactly as published, before EVM case normalisation. */
   distinctPayeeStrings: number;
   /** The raw strings that were one address in a different EVM checksum casing. */
