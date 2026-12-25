@@ -107,7 +107,7 @@ if (invokedDirectly) {
     console.log(
       `gen-payee-clusters: ok — ${record.population.clusters.toLocaleString("en-US")} clusters over ` +
         `${record.population.hostsWithReceivablePayee.toLocaleString("en-US")} hosts, top 10 ` +
-        `${(record.income.topTenShare * 100).toFixed(1)}% of $${record.income.totalUsd.toLocaleString("en-US")}`,
+        `${(record.income7dUsd.topTenShare * 100).toFixed(1)}% of $${record.income7dUsd.totalUsd.toLocaleString("en-US")}`,
     );
     process.exit(0);
   }

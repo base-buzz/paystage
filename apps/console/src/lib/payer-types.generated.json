@@ -4,7 +4,7 @@
   "chain": "eip155:8453",
   "rpc": "https://mainnet.base.org",
   "source": "eth_getCode, keyCount(), keyAt(i) and getKeySettings(keyHash) over Base mainnet RPC; payer roles from R414, delegate identities from R421/R439, frames payer keys measured in R451",
-  "payers": [
+  "payerRecords": [
     {
       "address": "0x555ce236c0220695b68341bc48c68d52210cc35b",
       "role": "frames top payer",

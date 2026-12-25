@@ -69,7 +69,7 @@ export default function PayersPage() {
         <h2 id="payers-heading">Top payers</h2>
         <PayerTypeTable snapshot={snapshot} fixture={fixture} />
         <p className="board-note">
-          {snapshot.payers.length} payer{snapshot.payers.length === 1 ? "" : "s"} in this{" "}
+          {snapshot.payerRecords.length} payer{snapshot.payerRecords.length === 1 ? "" : "s"} in this{" "}
           {fixture ? "fixture" : "dated snapshot"} · measured {snapshot.measuredAt} · source: {snapshot.source ?? "the payer probe"}
         </p>
       </section>
@@ -102,7 +102,7 @@ export default function PayersPage() {
           <p>
             Example field (frames payer, keyCount 0):{" "}
             <code data-example-frame-field>
-              {payerTypeField(snapshot.payers.find((payer) => payer.address === "0x555ce236c0220695b68341bc48c68d52210cc35b") ?? snapshot.payers[0])}
+              {payerTypeField(snapshot.payerRecords.find((payer) => payer.address === "0x555ce236c0220695b68341bc48c68d52210cc35b") ?? snapshot.payerRecords[0])}
             </code>
           </p>
         </div>

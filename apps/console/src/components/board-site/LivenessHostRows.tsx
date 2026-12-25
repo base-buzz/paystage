@@ -1,6 +1,7 @@
 import {
   formatLivenessCount,
   handlerLabel,
+  sampleText,
   stateLabel,
   type HostLivenessRow,
 } from "@/lib/host-liveness";
@@ -75,6 +76,10 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
           </div>
           <div className="bs-liveness-count" data-live={row.live ? "true" : "false"}>
             {countText(row)}
+          </div>
+          <div className="bs-liveness-sample" data-sample-source={row.sample?.sampleSource ?? "none"}>
+            <span className="bs-liveness-label">Free sample</span>{" "}
+            <span className="bs-liveness-sample-text">{sampleText(row)}</span>
           </div>
           <div className="bs-liveness-probed">
             <span className="bs-liveness-label">Probed URL</span> <code>{row.probedUrl}</code>
