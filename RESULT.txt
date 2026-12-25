@@ -1,5 +1,5 @@
 ROW: #1531
-SHA: none (no commit this attempt)
+SHA: c673a30a (report commit; branch not pushed by this lane)
 CHANGED: 0 file(s) in this worktree; the row's ops half is already on ops origin/main (ec4990681: bin/lib/price-source.mjs, bin/check-price-source.mjs, docs/state/no-mark-price-source-2026-12-16.json, test/fixtures/price-source/no-mark-docs.json, patches/1531-price-source.patch + note + 2 previews)
 TESTS: 0 pass, 0 fail in this worktree (no code changed, so none ran); the merged ops half still passes: node bin/check-price-source.mjs exit 0 (ladder 6 cases · importtariff manifest 404 -> price-only-in-challenge 4/7 · 22 of 33 operations 402 read 2026-12-16 · 3 of 4 publish a manifest) and TMPDIR=/work/.wt/paystage-1531/.tmp node --test test/price-source.test.mjs 7 pass, 0 fail
 FAILED: none in this worktree
