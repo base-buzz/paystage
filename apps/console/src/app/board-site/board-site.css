@@ -416,8 +416,8 @@ html {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px 16px;
-  margin: 20px 0 24px;
+  gap: 6px 20px;
+  margin: 20px 0;
 }
 
 .bs-certify a {
@@ -446,8 +446,8 @@ html {
   align-items: center;
   min-height: 34px;
   color: var(--lp-text);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1;
 }
 
 .bs-callout {
