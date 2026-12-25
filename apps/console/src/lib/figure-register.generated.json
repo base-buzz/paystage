@@ -28,7 +28,7 @@
     },
     {
       "file": "apps/console/src/lib/market-payees.generated.json",
-      "sha256": "dbc0c941337b1b00a7509cb643cea305d2953106266b0d07873d83e7193175c3"
+      "sha256": "33326fdcc727e11f3baadf2aeedafb8cd900832d880c018af33d9e47162e8c49"
     },
     {
       "file": "apps/console/src/lib/market-payer-concentration.generated.json",

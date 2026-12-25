@@ -50,6 +50,7 @@ import {
 } from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { coverageSentence as pricedCoverageSentence, pricedHosts, visitStateSentence } from "@/lib/priced-hosts";
 import {
@@ -267,6 +268,9 @@ export default function PriceIndexPage() {
           <strong>Population:</strong> the observatory&apos;s providers (host listings), not our probe&apos;s distinct payees. <strong>Income is 7-day</strong> USDC transfers to payout addresses, counted
           where a single operator does not distort the total — the excluded host is shown as excluded, never silently dropped. It is not a count of calls and not a
           count of people.
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50" data-income-repeat-sentence>
+          <strong>Income is per payee.</strong> {INCOME_REPEAT_WARNING}
         </p>
         <p className="mt-2 text-xs leading-relaxed text-ink/50" data-transfers-index-note>
           {TRANSFERS_INDEX_NOTE}

@@ -152,7 +152,7 @@ export function QueueView({ data }: { data: QueueData }) {
           <Panel
             id="queue-time-to-close"
             title="Time to merge p50"
-            meaning="The newest hourly median minutes from claim to merge."
+            meaning="The newest hourly median minutes from claim to merge across merged rows."
             source="loop API /telemetry · hours[].median_minutes_to_merge"
             meta={{ asOf: telemetry.p50Merge.hour, window, n: telemetry.p50Sample, nLabel: "hourly medians" }}
             note="This is the loop's time to merge (the hourly rollup's own median), not an item's open→close duration; item-level close time is not exposed."
