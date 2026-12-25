@@ -1,8 +1,8 @@
 ROW: #1051
-SHA: d643d717
+SHA: 878b4a4e
 CHANGED: 4 files — packages/receipt-verify/src/lifecycle.ts, packages/receipt-verify/src/index.ts, packages/receipt-verify/README.md, packages/receipt-verify/tests/chain-check.test.ts
 TESTS: 55 pass, 0 fail (TMPDIR=/work/.wt/paystage-1051/tmp npm test --workspace=@paystage/receipt-verify)
 FAILED: none
 UNVERIFIED: none
 DONE_WHEN: verifying a captured statement reports attestation: "issuer" and settlement: "unchecked" by default; an optional chain check reads the named transaction and reports settlement: "confirmed" or "mismatch" after comparing amount, asset and payee; an unreachable RPC reports unverified, never valid; with the option absent, offline verification is byte-for-byte what it is today; a fixture whose on-chain amount differs from the statement fails with the field named — PASS: 11/11 chain-check tests pass, including default issuer/unchecked, confirmed on match, mismatch with field named on amount/asset/payee divergence, unverified on RPC failure, and byte-for-byte verifyChain unchanged
-ANOMALY: none
+ANOMALY: lane-propose reports sha 878b4a4e is not on origin — the push identity's bin/push-lanes.mjs sweep has not pushed this branch yet; row stays taken, not forced; do not push from this lane (rule: one push identity)
