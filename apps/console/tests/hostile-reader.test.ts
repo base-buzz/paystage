@@ -36,6 +36,7 @@ import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
 import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { PAYEE_SPLIT } from "@/lib/market-payee-split";
+import { STELLAR_RECEIPTS } from "@/lib/stellar-receipts";
 import { readX402Share, knownAddressSet } from "@/lib/x402-share";
 import { DIRECTORY } from "@/lib/directory";
 import X402_SHARE_JSON from "@/lib/x402-share.generated.json";
@@ -656,6 +657,19 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/market-payee-split.generated.json",
     derivation: "otherChainRead.payeesWithReceipt",
     derive: () => PAYEE_SPLIT.otherChainRead.payeesWithReceipt,
+  },
+  {
+    id: "stellar-receipts.transfers",
+    surface: "402board Market tab — Stellar USDC receipts beside Base demand",
+    module: "stellar-receipts.ts",
+    value: 1278,
+    population: "USDC transfers to the 11 Stellar payees on Horizon pubnet, counted per payee from every payments page",
+    captureDate: "2026-12-18",
+    exclusions:
+      "not a paid-call count: 1,195 are Soroban invoke_host_function SAC transfers and 83 are classic payments; monitor/test senders are shown beside demand, never summed into it",
+    artefact: "apps/console/src/lib/stellar-receipts.generated.json",
+    derivation: "the per-payee transfer rows sum to totals.transfers",
+    derive: () => STELLAR_RECEIPTS.payees.reduce((sum, row) => sum + row.transfers, 0),
   },
   {
     id: "x402-share.known-payees",
