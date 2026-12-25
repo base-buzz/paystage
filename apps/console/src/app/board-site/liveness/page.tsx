@@ -25,7 +25,7 @@ import {
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { LivenessHostRows } from "@/components/board-site/LivenessHostRows";
 import { attachPayeeQuiet, readPayeeActivity, PAYEE_QUIET_NOTE } from "@/lib/payee-quiet";
-import { MANIFEST_PRICING, pricingShapeLabel } from "@/lib/manifest-pricing";
+import { MANIFEST_PRICING, pricingDisplayParts, pricingShapeLabel } from "@/lib/manifest-pricing";
 
 export const dynamic = "force-dynamic";
 // #1903: the payee-quiet flag reads the dated market_supply payee sets at request time; the liveness rows stay the dated host probe snapshot.
@@ -213,7 +213,8 @@ export default async function LivenessPage() {
                   {pricingShapeLabel(host.shape)}
                 </span>
                 <span className="bs-pricing-display" data-pricing-display>
-                  {host.display}
+                  {pricingDisplayParts(host.display).summary}{" "}
+                  <span className="bs-pricing-read">{pricingDisplayParts(host.display).read}</span>
                 </span>
               </div>
               <p className="bs-liveness-reason">{host.detail}</p>

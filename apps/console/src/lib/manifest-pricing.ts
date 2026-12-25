@@ -91,3 +91,16 @@ export function pricingFileHosts(record: ManifestPricingRecord = MANIFEST_PRICIN
 export function pricingCohortLine(record: ManifestPricingRecord = MANIFEST_PRICING): string {
   return record.summary.cohortLine;
 }
+
+/**
+ * A host's display split at its read date: `{ summary, read }` where `read` is `· read 2026-12-25`.
+ *
+ * The date is one token. At 390px normal wrapping broke it after a hyphen ("2026-12-" / "25"), so the page
+ * renders `read` in a nowrap span; the summary keeps the wrapping. A display with no date (a host with no
+ * pricing field still has one) returns the whole string as `summary` and an empty `read`.
+ */
+export function pricingDisplayParts(display: string): { summary: string; read: string } {
+  const at = display.indexOf("read ");
+  if (at === -1) return { summary: display, read: "" };
+  return { summary: display.slice(0, at).replace(/ · $/, ""), read: `· ${display.slice(at)}` };
+}
