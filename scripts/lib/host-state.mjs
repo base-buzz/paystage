@@ -483,9 +483,9 @@ export function classifyHostState(input = {}) {
       state: HOST_STATES.DEAD,
       live: false,
       resourceCount: 0,
-      probedUrl: discovery,
+      probedUrl: root,
       probedUrls: [],
-      reason: "root 404 and no discovery file: /.well-known/x402 answered 404",
+      reason: `root 404 at ${root} — no discovery file; /.well-known/x402 also answered 404`,
     };
   }
 
@@ -598,7 +598,8 @@ export function buildHostLiveness(snapshot, handlerProbe = null) {
       "A root-404 host is live when its discovery file lists a resource that answered 402 — live means the 402 challenge " +
       "answered, not the handler. A live row carries a handler sub-state: challenge-only by default, or handler-broken when a " +
       "free/sample path answered 5xx/410 (strict when a control path answered 404, host-wide when root/control also 5xx). " +
-      "A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead.",
+      "A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead. " +
+      "Each host's root was probed at https://<host>/ on the probe date; the discovery file was probed at https://<host>/.well-known/x402.",
     probedUrlSentence: PROBED_URL_SENTENCE,
     payeeRule: PAYEE_RECORD_DEFINITION,
     handlerProbe: summarizeHandlerProbe(handlerProbe),

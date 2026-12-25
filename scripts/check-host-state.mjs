@@ -305,6 +305,23 @@ export function evaluateHostState(site) {
           fail(`${row.host}: host payee record violates the rules — ${error instanceof Error ? error.message : String(error)}`);
         }
       }
+      // The dead count names the root path probe and the date: every dead row's probedUrl is the root,
+      // and the view definition says the host was probed at its root on the probe date.
+      const deadRows = derived.rows.filter((row) => row.state === HOST_STATES.DEAD);
+      if (deadRows.length > 0) {
+        for (const row of deadRows) {
+          if (row.probedUrl !== row.rootUrl) {
+            fail(`${row.host}: dead row's probedUrl is ${row.probedUrl}, expected rootUrl ${row.rootUrl} — a dead row names the root path that was probed`);
+          }
+        }
+        const definition = derived.definition ?? "";
+        if (!definition.includes("https://<host>/")) {
+          fail("the liveness definition does not name the root probed URL — the dead count must say it is a root path probe");
+        }
+        if (derived.probeDate === null || derived.probeDate === "") {
+          fail("the liveness view has no probeDate — the dead count must name the probe date");
+        }
+      }
     }
 
     const snapshotByHost = new Map(
@@ -372,6 +389,9 @@ export function evaluateHostState(site) {
         if (row.live !== false) fail(`${host}: dead row is flagged live`);
         if (row.discoveryStatus !== 404) fail(`${host}: dead row's discoveryStatus is ${row.discoveryStatus}, expected 404`);
         if (row.resourceCount !== 0) fail(`${host}: dead row has resourceCount ${row.resourceCount}, expected 0`);
+        if (row.probedUrl !== row.rootUrl) {
+          fail(`${host}: dead row's probedUrl is ${row.probedUrl}, expected rootUrl ${row.rootUrl} — a dead row names the root path that was probed, not the discovery URL`);
+        }
       } else if (row.state === HOST_STATES.DISCOVERY_UNPROBED) {
         if (row.live !== false) fail(`${host}: discovery-unprobed row is flagged live`);
         if (row.resourceCount !== 0 || row.resourcesProbed !== 0 || !(row.resourcesTotal > 0)) {
@@ -408,6 +428,17 @@ export function evaluateHostState(site) {
     if (!pageSource.includes("page.title")) fail("the liveness page does not use its inventory title");
     if (!pageSource.includes("probedUrlSentence")) fail("the liveness page does not print the probed-URL sentence");
     if (!pageSource.includes("HOST_STATE_DEFINITIONS")) fail("the liveness page does not print the state definitions");
+    // #1354: the dead count is a root path probe at a listed path, dated — the page must say so.
+    if (!pageSource.includes("root probed at")) {
+      fail("the liveness page does not say the dead count is a root path probe — it must name the root path");
+    }
+    if (!pageSource.includes("probeDate") && !pageSource.includes("an unrecorded date")) {
+      fail("the liveness page does not date the dead count — the dead line must reference the probe date");
+    }
+    // #1354: not-live hosts are queued for a dated path re-check, not replaced by a root probe.
+    if (!pageSource.includes("not replaced by a root probe")) {
+      fail("the liveness page does not say not-live hosts are not replaced by a root probe");
+    }
     // #1903: the row rendering moved to LivenessHostRows.tsx so the payee-quiet badge can be tested in
     // isolation; the page renders that component, and the component prints the row's probed URL, count
     // and handler sub-state.

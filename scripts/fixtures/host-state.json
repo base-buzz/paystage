@@ -100,7 +100,7 @@
         "state": "dead",
         "live": false,
         "resourceCount": 0,
-        "probedUrl": "https://dead.example/.well-known/x402"
+        "probedUrl": "https://dead.example/"
       }
     },
     {
@@ -400,6 +400,72 @@
         "handlerKind": null,
         "handlerSamplePath": null,
         "handlerSampleStatus": null
+      }
+    },
+    {
+      "name": "a root-404 host with a 200 discovery file and no 402 resources is discovery-only, not live",
+      "input": {
+        "host": "root-dead-discovery-ok.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 2,
+        "resources": [
+          {
+            "url": "https://root-dead-discovery-ok.example/a",
+            "status": 404
+          },
+          {
+            "url": "https://root-dead-discovery-ok.example/b",
+            "status": 405
+          }
+        ]
+      },
+      "expect": {
+        "state": "discovery-only",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://root-dead-discovery-ok.example/a"
+      }
+    },
+    {
+      "name": "a root-200 host with a 200 discovery file and no 402 resources is live — the root answered, not a discovery resource",
+      "input": {
+        "host": "root-alive-no-402.example",
+        "rootStatus": 200,
+        "discoveryStatus": 200,
+        "resourcesTotal": 2,
+        "resources": [
+          {
+            "url": "https://root-alive-no-402.example/a",
+            "status": 404
+          },
+          {
+            "url": "https://root-alive-no-402.example/b",
+            "status": 405
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 0,
+        "probedUrl": "https://root-alive-no-402.example/"
+      }
+    },
+    {
+      "name": "a dead row names the root path as its probedUrl, not the discovery URL",
+      "input": {
+        "host": "dead-probe.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "resourcesTotal": 0,
+        "resources": []
+      },
+      "expect": {
+        "state": "dead",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://dead-probe.example/"
       }
     }
   ]

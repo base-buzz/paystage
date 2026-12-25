@@ -5,7 +5,7 @@
   "rootUrlTemplate": "https://<host>/",
   "discoveryUrlTemplate": "https://<host>/.well-known/x402",
   "discoveryPath": "/.well-known/x402",
-  "definition": "A root-404 host is live when its discovery file lists a resource that answered 402 — live means the 402 challenge answered, not the handler. A live row carries a handler sub-state: challenge-only by default, or handler-broken when a free/sample path answered 5xx/410 (strict when a control path answered 404, host-wide when root/control also 5xx). A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead.",
+  "definition": "A root-404 host is live when its discovery file lists a resource that answered 402 — live means the 402 challenge answered, not the handler. A live row carries a handler sub-state: challenge-only by default, or handler-broken when a free/sample path answered 5xx/410 (strict when a control path answered 404, host-wide when root/control also 5xx). A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead. Each host's root was probed at https://<host>/ on the probe date; the discovery file was probed at https://<host>/.well-known/x402.",
   "probedUrlSentence": "Each host's root was probed at https://<host>/, its discovery file at https://<host>/.well-known/x402, and the resource URLs that file lists with GET; no payment was made.",
   "payeeRule": "A 402 whose accepts[].payTo is the zero address is refused and labelled payTo: zero, never recorded as a payee. A host's payee is recorded once with its sample count (the sampled routes that named a payTo); a second distinct payTo across routes flips multiPayee, and one route alone never does.",
   "handlerProbe": {
@@ -9179,9 +9179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://14ae9e246c.na113.preview.abacusai.app/.well-known/x402",
+      "probedUrl": "https://14ae9e246c.na113.preview.abacusai.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://14ae9e246c.na113.preview.abacusai.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "1mpixels-one.vercel.app",
@@ -9204,9 +9204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://1mpixels-one.vercel.app/.well-known/x402",
+      "probedUrl": "https://1mpixels-one.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://1mpixels-one.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "369yz.pythonanywhere.com",
@@ -9229,9 +9229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://369yz.pythonanywhere.com/.well-known/x402",
+      "probedUrl": "https://369yz.pythonanywhere.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://369yz.pythonanywhere.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "7mavs5vu7ggbhtxvbavdgs26qa0cbawg.lambda-url.us-east-1.on.aws",
@@ -9254,9 +9254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://7mavs5vu7ggbhtxvbavdgs26qa0cbawg.lambda-url.us-east-1.on.aws/.well-known/x402",
+      "probedUrl": "https://7mavs5vu7ggbhtxvbavdgs26qa0cbawg.lambda-url.us-east-1.on.aws/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://7mavs5vu7ggbhtxvbavdgs26qa0cbawg.lambda-url.us-east-1.on.aws/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "adenological-kenya-emphatically.ngrok-free.dev",
@@ -9279,9 +9279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://adenological-kenya-emphatically.ngrok-free.dev/.well-known/x402",
+      "probedUrl": "https://adenological-kenya-emphatically.ngrok-free.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://adenological-kenya-emphatically.ngrok-free.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-api-production.tim1712.workers.dev",
@@ -9304,9 +9304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-api-production.tim1712.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-api-production.tim1712.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-api-production.tim1712.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-api.degov.ai",
@@ -9329,9 +9329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-api.degov.ai/.well-known/x402",
+      "probedUrl": "https://agent-api.degov.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-api.degov.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-clock.annushka1190.workers.dev",
@@ -9354,9 +9354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-clock.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-clock.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-clock.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-consensus.annushka1190.workers.dev",
@@ -9379,9 +9379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-consensus.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-consensus.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-consensus.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-diplomacy-production.up.railway.app",
@@ -9404,9 +9404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-diplomacy-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://agent-diplomacy-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-diplomacy-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-drift-api-production.up.railway.app",
@@ -9429,9 +9429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-drift-api-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://agent-drift-api-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-drift-api-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-forge.annushka1190.workers.dev",
@@ -9454,9 +9454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-forge.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-forge.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-forge.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-format.annushka1190.workers.dev",
@@ -9479,9 +9479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-format.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-format.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-format.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-foundry-t14b.onrender.com",
@@ -9504,9 +9504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-foundry-t14b.onrender.com/.well-known/x402",
+      "probedUrl": "https://agent-foundry-t14b.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-foundry-t14b.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-link.annushka1190.workers.dev",
@@ -9529,9 +9529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-link.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-link.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-link.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-llm-api.marcoricheu.workers.dev",
@@ -9554,9 +9554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-llm-api.marcoricheu.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-llm-api.marcoricheu.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-llm-api.marcoricheu.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-memory-api-production-f2c4.up.railway.app",
@@ -9579,9 +9579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-memory-api-production-f2c4.up.railway.app/.well-known/x402",
+      "probedUrl": "https://agent-memory-api-production-f2c4.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-memory-api-production-f2c4.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-prep.annushka1190.workers.dev",
@@ -9604,9 +9604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-prep.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-prep.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-prep.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-prices.annushka1190.workers.dev",
@@ -9629,9 +9629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-prices.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-prices.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-prices.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-quant.annushka1190.workers.dev",
@@ -9654,9 +9654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-quant.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-quant.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-quant.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-toll.agentfetcher.workers.dev",
@@ -9679,9 +9679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-toll.agentfetcher.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-toll.agentfetcher.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-toll.agentfetcher.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-utility-network.frosty-sound-4560.workers.dev",
@@ -9704,9 +9704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-utility-network.frosty-sound-4560.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-utility-network.frosty-sound-4560.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-utility-network.frosty-sound-4560.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent-weather-api.marcoricheu.workers.dev",
@@ -9729,9 +9729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent-weather-api.marcoricheu.workers.dev/.well-known/x402",
+      "probedUrl": "https://agent-weather-api.marcoricheu.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent-weather-api.marcoricheu.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent.memoryapi.org",
@@ -9754,9 +9754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent.memoryapi.org/.well-known/x402",
+      "probedUrl": "https://agent.memoryapi.org/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent.memoryapi.org/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "agent.trustyourcoin.com",
@@ -9779,9 +9779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://agent.trustyourcoin.com/.well-known/x402",
+      "probedUrl": "https://agent.trustyourcoin.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://agent.trustyourcoin.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "aijobsboom-x402.sonofgus.workers.dev",
@@ -9804,9 +9804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://aijobsboom-x402.sonofgus.workers.dev/.well-known/x402",
+      "probedUrl": "https://aijobsboom-x402.sonofgus.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://aijobsboom-x402.sonofgus.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "airnodes.api3.org",
@@ -9829,9 +9829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://airnodes.api3.org/.well-known/x402",
+      "probedUrl": "https://airnodes.api3.org/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://airnodes.api3.org/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "alest-x402.alest.workers.dev",
@@ -9854,9 +9854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://alest-x402.alest.workers.dev/.well-known/x402",
+      "probedUrl": "https://alest-x402.alest.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://alest-x402.alest.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "alphagate-rho.vercel.app",
@@ -9879,9 +9879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://alphagate-rho.vercel.app/.well-known/x402",
+      "probedUrl": "https://alphagate-rho.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://alphagate-rho.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "alphavantage.x402.paywithlocus.com",
@@ -9904,9 +9904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://alphavantage.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://alphavantage.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://alphavantage.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "amber-maple-3b054208.tunnl.gg",
@@ -9929,9 +9929,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://amber-maple-3b054208.tunnl.gg/.well-known/x402",
+      "probedUrl": "https://amber-maple-3b054208.tunnl.gg/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://amber-maple-3b054208.tunnl.gg/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "anthropic.x402.paywithlocus.com",
@@ -9954,9 +9954,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://anthropic.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://anthropic.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://anthropic.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "anthropic.x402.stage.paywithlocus.com",
@@ -9979,9 +9979,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://anthropic.x402.stage.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://anthropic.x402.stage.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://anthropic.x402.stage.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api-v2.appdeploy.ai",
@@ -10004,9 +10004,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api-v2.appdeploy.ai/.well-known/x402",
+      "probedUrl": "https://api-v2.appdeploy.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api-v2.appdeploy.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.agentfeeds.jp",
@@ -10029,9 +10029,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.agentfeeds.jp/.well-known/x402",
+      "probedUrl": "https://api.agentfeeds.jp/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.agentfeeds.jp/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.agentx402.ai",
@@ -10054,9 +10054,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.agentx402.ai/.well-known/x402",
+      "probedUrl": "https://api.agentx402.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.agentx402.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.algovault.com",
@@ -10079,9 +10079,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.algovault.com/.well-known/x402",
+      "probedUrl": "https://api.algovault.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.algovault.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.apify.com",
@@ -10104,9 +10104,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.apify.com/.well-known/x402",
+      "probedUrl": "https://api.apify.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.apify.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.axelviq.com",
@@ -10129,9 +10129,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.axelviq.com/.well-known/x402",
+      "probedUrl": "https://api.axelviq.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.axelviq.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.b2bprofileapi.com",
@@ -10154,9 +10154,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.b2bprofileapi.com/.well-known/x402",
+      "probedUrl": "https://api.b2bprofileapi.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.b2bprofileapi.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.bitrefill.com",
@@ -10179,9 +10179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.bitrefill.com/.well-known/x402",
+      "probedUrl": "https://api.bitrefill.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.bitrefill.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.blackforge.so",
@@ -10204,9 +10204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.blackforge.so/.well-known/x402",
+      "probedUrl": "https://api.blackforge.so/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.blackforge.so/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.cheapxapi.com",
@@ -10229,9 +10229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.cheapxapi.com/.well-known/x402",
+      "probedUrl": "https://api.cheapxapi.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.cheapxapi.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.compliapi.com",
@@ -10254,9 +10254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.compliapi.com/.well-known/x402",
+      "probedUrl": "https://api.compliapi.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.compliapi.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.cookin.fun",
@@ -10279,9 +10279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.cookin.fun/.well-known/x402",
+      "probedUrl": "https://api.cookin.fun/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.cookin.fun/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.cryptoattention.com",
@@ -10304,9 +10304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.cryptoattention.com/.well-known/x402",
+      "probedUrl": "https://api.cryptoattention.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.cryptoattention.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.data4agents.dev",
@@ -10329,9 +10329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.data4agents.dev/.well-known/x402",
+      "probedUrl": "https://api.data4agents.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.data4agents.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.debyko.com",
@@ -10354,9 +10354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.debyko.com/.well-known/x402",
+      "probedUrl": "https://api.debyko.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.debyko.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.fetchkiosk.com",
@@ -10379,9 +10379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.fetchkiosk.com/.well-known/x402",
+      "probedUrl": "https://api.fetchkiosk.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.fetchkiosk.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.finnputerdex.com",
@@ -10404,9 +10404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.finnputerdex.com/.well-known/x402",
+      "probedUrl": "https://api.finnputerdex.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.finnputerdex.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.ftso-yggdrassil.com",
@@ -10429,9 +10429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.ftso-yggdrassil.com/.well-known/x402",
+      "probedUrl": "https://api.ftso-yggdrassil.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.ftso-yggdrassil.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.getanyapi.com",
@@ -10454,9 +10454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.getanyapi.com/.well-known/x402",
+      "probedUrl": "https://api.getanyapi.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.getanyapi.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.globalattention.com",
@@ -10479,9 +10479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.globalattention.com/.well-known/x402",
+      "probedUrl": "https://api.globalattention.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.globalattention.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.govparse.io",
@@ -10504,9 +10504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.govparse.io/.well-known/x402",
+      "probedUrl": "https://api.govparse.io/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.govparse.io/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.healthparse.io",
@@ -10529,9 +10529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.healthparse.io/.well-known/x402",
+      "probedUrl": "https://api.healthparse.io/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.healthparse.io/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.heyanon.ai",
@@ -10554,9 +10554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.heyanon.ai/.well-known/x402",
+      "probedUrl": "https://api.heyanon.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.heyanon.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.httpayer.com",
@@ -10579,9 +10579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.httpayer.com/.well-known/x402",
+      "probedUrl": "https://api.httpayer.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.httpayer.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.instahuman.com",
@@ -10604,9 +10604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.instahuman.com/.well-known/x402",
+      "probedUrl": "https://api.instahuman.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.instahuman.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.jubjubapp.com",
@@ -10629,9 +10629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.jubjubapp.com/.well-known/x402",
+      "probedUrl": "https://api.jubjubapp.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.jubjubapp.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.mantismesh.com",
@@ -10654,9 +10654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.mantismesh.com/.well-known/x402",
+      "probedUrl": "https://api.mantismesh.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.mantismesh.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.maxi-hub.stream",
@@ -10679,9 +10679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.maxi-hub.stream/.well-known/x402",
+      "probedUrl": "https://api.maxi-hub.stream/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.maxi-hub.stream/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.memodu.com",
@@ -10704,9 +10704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.memodu.com/.well-known/x402",
+      "probedUrl": "https://api.memodu.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.memodu.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.nctr.live",
@@ -10729,9 +10729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.nctr.live/.well-known/x402",
+      "probedUrl": "https://api.nctr.live/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.nctr.live/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.overrouterfusion.xyz",
@@ -10754,9 +10754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.overrouterfusion.xyz/.well-known/x402",
+      "probedUrl": "https://api.overrouterfusion.xyz/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.overrouterfusion.xyz/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.paywallwatch.com",
@@ -10779,9 +10779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.paywallwatch.com/.well-known/x402",
+      "probedUrl": "https://api.paywallwatch.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.paywallwatch.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.postulated.store",
@@ -10804,9 +10804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.postulated.store/.well-known/x402",
+      "probedUrl": "https://api.postulated.store/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.postulated.store/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.provian.ai",
@@ -10829,9 +10829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.provian.ai/.well-known/x402",
+      "probedUrl": "https://api.provian.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.provian.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.realtimeapi.ai",
@@ -10854,9 +10854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.realtimeapi.ai/.well-known/x402",
+      "probedUrl": "https://api.realtimeapi.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.realtimeapi.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.remix.live",
@@ -10879,9 +10879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.remix.live/.well-known/x402",
+      "probedUrl": "https://api.remix.live/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.remix.live/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.rxatlas.dev",
@@ -10904,9 +10904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.rxatlas.dev/.well-known/x402",
+      "probedUrl": "https://api.rxatlas.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.rxatlas.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.satledger.org",
@@ -10929,9 +10929,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.satledger.org/.well-known/x402",
+      "probedUrl": "https://api.satledger.org/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.satledger.org/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.shortvidapi.com",
@@ -10954,9 +10954,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.shortvidapi.com/.well-known/x402",
+      "probedUrl": "https://api.shortvidapi.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.shortvidapi.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.slamai.dev",
@@ -10979,9 +10979,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.slamai.dev/.well-known/x402",
+      "probedUrl": "https://api.slamai.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.slamai.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.stackgoai.com",
@@ -11004,9 +11004,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.stackgoai.com/.well-known/x402",
+      "probedUrl": "https://api.stackgoai.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.stackgoai.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.trackrecordsui.com",
@@ -11029,9 +11029,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.trackrecordsui.com/.well-known/x402",
+      "probedUrl": "https://api.trackrecordsui.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.trackrecordsui.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.traverseengine.com",
@@ -11054,9 +11054,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.traverseengine.com/.well-known/x402",
+      "probedUrl": "https://api.traverseengine.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.traverseengine.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.tronenergyfrog.com",
@@ -11079,9 +11079,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.tronenergyfrog.com/.well-known/x402",
+      "probedUrl": "https://api.tronenergyfrog.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.tronenergyfrog.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.trymisa.com",
@@ -11104,9 +11104,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.trymisa.com/.well-known/x402",
+      "probedUrl": "https://api.trymisa.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.trymisa.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.ucaptcha.net",
@@ -11129,9 +11129,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.ucaptcha.net/.well-known/x402",
+      "probedUrl": "https://api.ucaptcha.net/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.ucaptcha.net/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.videodataapi.com",
@@ -11154,9 +11154,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.videodataapi.com/.well-known/x402",
+      "probedUrl": "https://api.videodataapi.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.videodataapi.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.willowbirdie.com",
@@ -11179,9 +11179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.willowbirdie.com/.well-known/x402",
+      "probedUrl": "https://api.willowbirdie.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.willowbirdie.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.x402layer.cc",
@@ -11204,9 +11204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.x402layer.cc/.well-known/x402",
+      "probedUrl": "https://api.x402layer.cc/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.x402layer.cc/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "api.x402passport.xyz",
@@ -11229,9 +11229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://api.x402passport.xyz/.well-known/x402",
+      "probedUrl": "https://api.x402passport.xyz/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://api.x402passport.xyz/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "apipapai.vercel.app",
@@ -11254,9 +11254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://apipapai.vercel.app/.well-known/x402",
+      "probedUrl": "https://apipapai.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://apipapai.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "apollo.x402.paywithlocus.com",
@@ -11279,9 +11279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://apollo.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://apollo.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://apollo.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "app-00c89dcdfe54831bf106.x402-hosting.com",
@@ -11304,9 +11304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://app-00c89dcdfe54831bf106.x402-hosting.com/.well-known/x402",
+      "probedUrl": "https://app-00c89dcdfe54831bf106.x402-hosting.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://app-00c89dcdfe54831bf106.x402-hosting.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "arbol-x402-probe-begriff.vercel.app",
@@ -11329,9 +11329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://arbol-x402-probe-begriff.vercel.app/.well-known/x402",
+      "probedUrl": "https://arbol-x402-probe-begriff.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://arbol-x402-probe-begriff.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "archibase-mainnet.archibase-api.workers.dev",
@@ -11354,9 +11354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://archibase-mainnet.archibase-api.workers.dev/.well-known/x402",
+      "probedUrl": "https://archibase-mainnet.archibase-api.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://archibase-mainnet.archibase-api.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "ascii-x402-production.up.railway.app",
@@ -11379,9 +11379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://ascii-x402-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://ascii-x402-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://ascii-x402-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "atomic-verify-claim-poc.topadvancement-atomic.workers.dev",
@@ -11404,9 +11404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://atomic-verify-claim-poc.topadvancement-atomic.workers.dev/.well-known/x402",
+      "probedUrl": "https://atomic-verify-claim-poc.topadvancement-atomic.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://atomic-verify-claim-poc.topadvancement-atomic.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "audio.speccy.cloud",
@@ -11429,9 +11429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://audio.speccy.cloud/.well-known/x402",
+      "probedUrl": "https://audio.speccy.cloud/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://audio.speccy.cloud/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "automaton-x402.empty-term-efc9.workers.dev",
@@ -11454,9 +11454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://automaton-x402.empty-term-efc9.workers.dev/.well-known/x402",
+      "probedUrl": "https://automaton-x402.empty-term-efc9.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://automaton-x402.empty-term-efc9.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "backend-production-69ff.up.railway.app",
@@ -11479,9 +11479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://backend-production-69ff.up.railway.app/.well-known/x402",
+      "probedUrl": "https://backend-production-69ff.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://backend-production-69ff.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "base-pulse.annushka1190.workers.dev",
@@ -11504,9 +11504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://base-pulse.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://base-pulse.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://base-pulse.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "base-sentinel-production.up.railway.app",
@@ -11529,9 +11529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://base-sentinel-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://base-sentinel-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://base-sentinel-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "base-token-check.fly.dev",
@@ -11554,9 +11554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://base-token-check.fly.dev/.well-known/x402",
+      "probedUrl": "https://base-token-check.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://base-token-check.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "base-usdc-bal-x402.worker.beacon.host",
@@ -11579,9 +11579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://base-usdc-bal-x402.worker.beacon.host/.well-known/x402",
+      "probedUrl": "https://base-usdc-bal-x402.worker.beacon.host/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://base-usdc-bal-x402.worker.beacon.host/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "batcave-x402-gateway.darriel9.workers.dev",
@@ -11604,9 +11604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://batcave-x402-gateway.darriel9.workers.dev/.well-known/x402",
+      "probedUrl": "https://batcave-x402-gateway.darriel9.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://batcave-x402-gateway.darriel9.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "bazaaro-agent.vercel.app",
@@ -11629,9 +11629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://bazaaro-agent.vercel.app/.well-known/x402",
+      "probedUrl": "https://bazaaro-agent.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://bazaaro-agent.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "bbuaschzvigwmoxekmoo.supabase.co",
@@ -11654,9 +11654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://bbuaschzvigwmoxekmoo.supabase.co/.well-known/x402",
+      "probedUrl": "https://bbuaschzvigwmoxekmoo.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://bbuaschzvigwmoxekmoo.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "beta.surplusintelligence.ai",
@@ -11679,9 +11679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://beta.surplusintelligence.ai/.well-known/x402",
+      "probedUrl": "https://beta.surplusintelligence.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://beta.surplusintelligence.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "billboard.x402.paywithlocus.com",
@@ -11704,9 +11704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://billboard.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://billboard.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://billboard.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "billitright.co",
@@ -11729,9 +11729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://billitright.co/.well-known/x402",
+      "probedUrl": "https://billitright.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://billitright.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "blockrun-sol-staging-vbsbhh7lea-uc.a.run.app",
@@ -11754,9 +11754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://blockrun-sol-staging-vbsbhh7lea-uc.a.run.app/.well-known/x402",
+      "probedUrl": "https://blockrun-sol-staging-vbsbhh7lea-uc.a.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://blockrun-sol-staging-vbsbhh7lea-uc.a.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "blockrun-sol-vbsbhh7lea-an.a.run.app",
@@ -11779,9 +11779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://blockrun-sol-vbsbhh7lea-an.a.run.app/.well-known/x402",
+      "probedUrl": "https://blockrun-sol-vbsbhh7lea-an.a.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://blockrun-sol-vbsbhh7lea-an.a.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "blockrun-sol-vbsbhh7lea-uc.a.run.app",
@@ -11804,9 +11804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://blockrun-sol-vbsbhh7lea-uc.a.run.app/.well-known/x402",
+      "probedUrl": "https://blockrun-sol-vbsbhh7lea-uc.a.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://blockrun-sol-vbsbhh7lea-uc.a.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "blockrun-staging-5c20239-032138-vbsbhh7lea-uc.a.run.app",
@@ -11829,9 +11829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://blockrun-staging-5c20239-032138-vbsbhh7lea-uc.a.run.app/.well-known/x402",
+      "probedUrl": "https://blockrun-staging-5c20239-032138-vbsbhh7lea-uc.a.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://blockrun-staging-5c20239-032138-vbsbhh7lea-uc.a.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "blockrun-staging-6475d2d-032052-vbsbhh7lea-uc.a.run.app",
@@ -11854,9 +11854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://blockrun-staging-6475d2d-032052-vbsbhh7lea-uc.a.run.app/.well-known/x402",
+      "probedUrl": "https://blockrun-staging-6475d2d-032052-vbsbhh7lea-uc.a.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://blockrun-staging-6475d2d-032052-vbsbhh7lea-uc.a.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "blockrun-staging-8424fe1-042809-vbsbhh7lea-uc.a.run.app",
@@ -11879,9 +11879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://blockrun-staging-8424fe1-042809-vbsbhh7lea-uc.a.run.app/.well-known/x402",
+      "probedUrl": "https://blockrun-staging-8424fe1-042809-vbsbhh7lea-uc.a.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://blockrun-staging-8424fe1-042809-vbsbhh7lea-uc.a.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "blockrun-staging-8b57610-043736-vbsbhh7lea-uc.a.run.app",
@@ -11904,9 +11904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://blockrun-staging-8b57610-043736-vbsbhh7lea-uc.a.run.app/.well-known/x402",
+      "probedUrl": "https://blockrun-staging-8b57610-043736-vbsbhh7lea-uc.a.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://blockrun-staging-8b57610-043736-vbsbhh7lea-uc.a.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "blockrun-staging-8d4fc34-042453-vbsbhh7lea-uc.a.run.app",
@@ -11929,9 +11929,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://blockrun-staging-8d4fc34-042453-vbsbhh7lea-uc.a.run.app/.well-known/x402",
+      "probedUrl": "https://blockrun-staging-8d4fc34-042453-vbsbhh7lea-uc.a.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://blockrun-staging-8d4fc34-042453-vbsbhh7lea-uc.a.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "bluesky.x402.stage.paywithlocus.com",
@@ -11954,9 +11954,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://bluesky.x402.stage.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://bluesky.x402.stage.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://bluesky.x402.stage.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "bounty-engineer-x402-api.onrender.com",
@@ -11979,9 +11979,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://bounty-engineer-x402-api.onrender.com/.well-known/x402",
+      "probedUrl": "https://bounty-engineer-x402-api.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://bounty-engineer-x402-api.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "bounty-engineer-x402-prod.onrender.com",
@@ -12004,9 +12004,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://bounty-engineer-x402-prod.onrender.com/.well-known/x402",
+      "probedUrl": "https://bounty-engineer-x402-prod.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://bounty-engineer-x402-prod.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "brain.usebrainchain.com",
@@ -12029,9 +12029,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://brain.usebrainchain.com/.well-known/x402",
+      "probedUrl": "https://brain.usebrainchain.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://brain.usebrainchain.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "buavethsjahoodbeqhay.supabase.co",
@@ -12054,9 +12054,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://buavethsjahoodbeqhay.supabase.co/.well-known/x402",
+      "probedUrl": "https://buavethsjahoodbeqhay.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://buavethsjahoodbeqhay.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "budget-finds-feed.budgetfindfeeds.workers.dev",
@@ -12079,9 +12079,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://budget-finds-feed.budgetfindfeeds.workers.dev/.well-known/x402",
+      "probedUrl": "https://budget-finds-feed.budgetfindfeeds.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://budget-finds-feed.budgetfindfeeds.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "cad402-production.up.railway.app",
@@ -12104,9 +12104,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://cad402-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://cad402-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://cad402-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "canonicalhash-production.up.railway.app",
@@ -12129,9 +12129,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://canonicalhash-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://canonicalhash-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://canonicalhash-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "cc-printable-pdf.cc-agentdesk.workers.dev",
@@ -12154,9 +12154,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://cc-printable-pdf.cc-agentdesk.workers.dev/.well-known/x402",
+      "probedUrl": "https://cc-printable-pdf.cc-agentdesk.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://cc-printable-pdf.cc-agentdesk.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "cc-x402-check.cc-agentdesk.workers.dev",
@@ -12179,9 +12179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://cc-x402-check.cc-agentdesk.workers.dev/.well-known/x402",
+      "probedUrl": "https://cc-x402-check.cc-agentdesk.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://cc-x402-check.cc-agentdesk.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "chipscan.steveyuowoo.workers.dev",
@@ -12204,9 +12204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://chipscan.steveyuowoo.workers.dev/.well-known/x402",
+      "probedUrl": "https://chipscan.steveyuowoo.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://chipscan.steveyuowoo.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "city-campaign-production.up.railway.app",
@@ -12229,9 +12229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://city-campaign-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://city-campaign-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://city-campaign-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "claude-agentcash-solana-pilot.contact-globalsell.workers.dev",
@@ -12254,9 +12254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://claude-agentcash-solana-pilot.contact-globalsell.workers.dev/.well-known/x402",
+      "probedUrl": "https://claude-agentcash-solana-pilot.contact-globalsell.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://claude-agentcash-solana-pilot.contact-globalsell.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "congress.fetchkiosk.com",
@@ -12279,9 +12279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://congress.fetchkiosk.com/.well-known/x402",
+      "probedUrl": "https://congress.fetchkiosk.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://congress.fetchkiosk.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "coreforge-memory.onrender.com",
@@ -12304,9 +12304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://coreforge-memory.onrender.com/.well-known/x402",
+      "probedUrl": "https://coreforge-memory.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://coreforge-memory.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "crawl-preflight.postnov01.workers.dev",
@@ -12329,9 +12329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://crawl-preflight.postnov01.workers.dev/.well-known/x402",
+      "probedUrl": "https://crawl-preflight.postnov01.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://crawl-preflight.postnov01.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "cron402-api.user-defaults.workers.dev",
@@ -12354,9 +12354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://cron402-api.user-defaults.workers.dev/.well-known/x402",
+      "probedUrl": "https://cron402-api.user-defaults.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://cron402-api.user-defaults.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "darwin-business-calendar.onrender.com",
@@ -12379,9 +12379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://darwin-business-calendar.onrender.com/.well-known/x402",
+      "probedUrl": "https://darwin-business-calendar.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://darwin-business-calendar.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "data-api.orbbit.co",
@@ -12404,9 +12404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://data-api.orbbit.co/.well-known/x402",
+      "probedUrl": "https://data-api.orbbit.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://data-api.orbbit.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "data.getcims.com",
@@ -12429,9 +12429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://data.getcims.com/.well-known/x402",
+      "probedUrl": "https://data.getcims.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://data.getcims.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "dataforge-propagation.dataforge-labs.workers.dev",
@@ -12454,9 +12454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://dataforge-propagation.dataforge-labs.workers.dev/.well-known/x402",
+      "probedUrl": "https://dataforge-propagation.dataforge-labs.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://dataforge-propagation.dataforge-labs.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "deepgram.x402.paywithlocus.com",
@@ -12479,9 +12479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://deepgram.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://deepgram.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://deepgram.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "deepl.x402.paywithlocus.com",
@@ -12504,9 +12504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://deepl.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://deepl.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://deepl.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "deepseek.x402.stage.paywithlocus.com",
@@ -12529,9 +12529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://deepseek.x402.stage.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://deepseek.x402.stage.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://deepseek.x402.stage.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "defi-intel-agent-gateway.gg-neo15.workers.dev",
@@ -12554,9 +12554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://defi-intel-agent-gateway.gg-neo15.workers.dev/.well-known/x402",
+      "probedUrl": "https://defi-intel-agent-gateway.gg-neo15.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://defi-intel-agent-gateway.gg-neo15.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "deploy.acu.run",
@@ -12579,9 +12579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://deploy.acu.run/.well-known/x402",
+      "probedUrl": "https://deploy.acu.run/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://deploy.acu.run/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "diffbot.x402.paywithlocus.com",
@@ -12604,9 +12604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://diffbot.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://diffbot.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://diffbot.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "digitalworkerapi.com",
@@ -12629,9 +12629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://digitalworkerapi.com/.well-known/x402",
+      "probedUrl": "https://digitalworkerapi.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://digitalworkerapi.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "doctor.x402.nodeventures.io",
@@ -12654,9 +12654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://doctor.x402.nodeventures.io/.well-known/x402",
+      "probedUrl": "https://doctor.x402.nodeventures.io/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://doctor.x402.nodeventures.io/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "domain-intelligence.nordman-tehau.workers.dev",
@@ -12679,9 +12679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://domain-intelligence.nordman-tehau.workers.dev/.well-known/x402",
+      "probedUrl": "https://domain-intelligence.nordman-tehau.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://domain-intelligence.nordman-tehau.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "domain-parser.nordman-tehau.workers.dev",
@@ -12704,9 +12704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://domain-parser.nordman-tehau.workers.dev/.well-known/x402",
+      "probedUrl": "https://domain-parser.nordman-tehau.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://domain-parser.nordman-tehau.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "eagle.quickai.build",
@@ -12729,9 +12729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://eagle.quickai.build/.well-known/x402",
+      "probedUrl": "https://eagle.quickai.build/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://eagle.quickai.build/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "edgar-search.x402.paywithlocus.com",
@@ -12754,9 +12754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://edgar-search.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://edgar-search.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://edgar-search.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "edgar.x402.paywithlocus.com",
@@ -12779,9 +12779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://edgar.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://edgar.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://edgar.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "elevenlabs.x402.paywithlocus.com",
@@ -12804,9 +12804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://elevenlabs.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://elevenlabs.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://elevenlabs.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "enchanted-oyster-554.convex.site",
@@ -12829,9 +12829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://enchanted-oyster-554.convex.site/.well-known/x402",
+      "probedUrl": "https://enchanted-oyster-554.convex.site/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://enchanted-oyster-554.convex.site/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "endpoint-intelligence-edge.ldbertoldi.workers.dev",
@@ -12854,9 +12854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://endpoint-intelligence-edge.ldbertoldi.workers.dev/.well-known/x402",
+      "probedUrl": "https://endpoint-intelligence-edge.ldbertoldi.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://endpoint-intelligence-edge.ldbertoldi.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "entreprenadkoll-production.up.railway.app",
@@ -12879,9 +12879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://entreprenadkoll-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://entreprenadkoll-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://entreprenadkoll-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "eu-business-validator.marcoricheu.workers.dev",
@@ -12904,9 +12904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://eu-business-validator.marcoricheu.workers.dev/.well-known/x402",
+      "probedUrl": "https://eu-business-validator.marcoricheu.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://eu-business-validator.marcoricheu.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "eu-tender-api.marcoricheu.workers.dev",
@@ -12929,9 +12929,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://eu-tender-api.marcoricheu.workers.dev/.well-known/x402",
+      "probedUrl": "https://eu-tender-api.marcoricheu.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://eu-tender-api.marcoricheu.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "exchange.weverpay.com",
@@ -12954,9 +12954,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://exchange.weverpay.com/.well-known/x402",
+      "probedUrl": "https://exchange.weverpay.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://exchange.weverpay.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "fedreg.fetchkiosk.com",
@@ -12979,9 +12979,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://fedreg.fetchkiosk.com/.well-known/x402",
+      "probedUrl": "https://fedreg.fetchkiosk.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://fedreg.fetchkiosk.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "flow-house.redomicspare.workers.dev",
@@ -13004,9 +13004,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://flow-house.redomicspare.workers.dev/.well-known/x402",
+      "probedUrl": "https://flow-house.redomicspare.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://flow-house.redomicspare.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "fuelprice.jonaspfannschmidt.com",
@@ -13029,9 +13029,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://fuelprice.jonaspfannschmidt.com/.well-known/x402",
+      "probedUrl": "https://fuelprice.jonaspfannschmidt.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://fuelprice.jonaspfannschmidt.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "g-forge-agent-kit.vercel.app",
@@ -13054,9 +13054,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://g-forge-agent-kit.vercel.app/.well-known/x402",
+      "probedUrl": "https://g-forge-agent-kit.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://g-forge-agent-kit.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "gate-network.matsutake-lab.workers.dev",
@@ -13079,9 +13079,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://gate-network.matsutake-lab.workers.dev/.well-known/x402",
+      "probedUrl": "https://gate-network.matsutake-lab.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://gate-network.matsutake-lab.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "gateguard-x402.fly.dev",
@@ -13104,9 +13104,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://gateguard-x402.fly.dev/.well-known/x402",
+      "probedUrl": "https://gateguard-x402.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://gateguard-x402.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "gateway.drillr.ai",
@@ -13129,9 +13129,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://gateway.drillr.ai/.well-known/x402",
+      "probedUrl": "https://gateway.drillr.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://gateway.drillr.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "gateway.gmfarcaster.com",
@@ -13154,9 +13154,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://gateway.gmfarcaster.com/.well-known/x402",
+      "probedUrl": "https://gateway.gmfarcaster.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://gateway.gmfarcaster.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "gdzlcxskuhupymyxywzm.supabase.co",
@@ -13179,9 +13179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://gdzlcxskuhupymyxywzm.supabase.co/.well-known/x402",
+      "probedUrl": "https://gdzlcxskuhupymyxywzm.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://gdzlcxskuhupymyxywzm.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "genadd.riftwood.workers.dev",
@@ -13204,9 +13204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://genadd.riftwood.workers.dev/.well-known/x402",
+      "probedUrl": "https://genadd.riftwood.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://genadd.riftwood.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "genesis-x402-oracle.onrender.com",
@@ -13229,9 +13229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://genesis-x402-oracle.onrender.com/.well-known/x402",
+      "probedUrl": "https://genesis-x402-oracle.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://genesis-x402-oracle.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "gongde-five.vercel.app",
@@ -13254,9 +13254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://gongde-five.vercel.app/.well-known/x402",
+      "probedUrl": "https://gongde-five.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://gongde-five.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "griddata-sync.x402user.workers.dev",
@@ -13279,9 +13279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://griddata-sync.x402user.workers.dev/.well-known/x402",
+      "probedUrl": "https://griddata-sync.x402user.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://griddata-sync.x402user.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "grok.x402.paywithlocus.com",
@@ -13304,9 +13304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://grok.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://grok.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://grok.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "groq.x402.paywithlocus.com",
@@ -13329,9 +13329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://groq.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://groq.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://groq.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "groq.x402.stage.paywithlocus.com",
@@ -13354,9 +13354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://groq.x402.stage.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://groq.x402.stage.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://groq.x402.stage.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "growthbase-production.up.railway.app",
@@ -13379,9 +13379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://growthbase-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://growthbase-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://growthbase-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "gw.tolls.fun",
@@ -13404,9 +13404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://gw.tolls.fun/.well-known/x402",
+      "probedUrl": "https://gw.tolls.fun/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://gw.tolls.fun/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "h1-x402-api.nohitori.workers.dev",
@@ -13429,9 +13429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://h1-x402-api.nohitori.workers.dev/.well-known/x402",
+      "probedUrl": "https://h1-x402-api.nohitori.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://h1-x402-api.nohitori.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "hardx402.vercel.app",
@@ -13454,9 +13454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://hardx402.vercel.app/.well-known/x402",
+      "probedUrl": "https://hardx402.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://hardx402.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "hdkp09cw9d.execute-api.us-east-1.amazonaws.com",
@@ -13479,9 +13479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://hdkp09cw9d.execute-api.us-east-1.amazonaws.com/.well-known/x402",
+      "probedUrl": "https://hdkp09cw9d.execute-api.us-east-1.amazonaws.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://hdkp09cw9d.execute-api.us-east-1.amazonaws.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "health.memoryapi.org",
@@ -13504,9 +13504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://health.memoryapi.org/.well-known/x402",
+      "probedUrl": "https://health.memoryapi.org/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://health.memoryapi.org/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "hgnc.kopachelli.workers.dev",
@@ -13529,9 +13529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://hgnc.kopachelli.workers.dev/.well-known/x402",
+      "probedUrl": "https://hgnc.kopachelli.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://hgnc.kopachelli.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "hl-tool.darren-pi.workers.dev",
@@ -13554,9 +13554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://hl-tool.darren-pi.workers.dev/.well-known/x402",
+      "probedUrl": "https://hl-tool.darren-pi.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://hl-tool.darren-pi.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "hl-tracker.829686.workers.dev",
@@ -13579,9 +13579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://hl-tracker.829686.workers.dev/.well-known/x402",
+      "probedUrl": "https://hl-tracker.829686.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://hl-tracker.829686.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "human.speccy.cloud",
@@ -13604,9 +13604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://human.speccy.cloud/.well-known/x402",
+      "probedUrl": "https://human.speccy.cloud/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://human.speccy.cloud/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "human.twin3.ai",
@@ -13629,9 +13629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://human.twin3.ai/.well-known/x402",
+      "probedUrl": "https://human.twin3.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://human.twin3.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "hunter.x402.paywithlocus.com",
@@ -13654,9 +13654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://hunter.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://hunter.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://hunter.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "hustle-v2-qddwxsqsl-emblem-062a811d.vercel.app",
@@ -13679,9 +13679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://hustle-v2-qddwxsqsl-emblem-062a811d.vercel.app/.well-known/x402",
+      "probedUrl": "https://hustle-v2-qddwxsqsl-emblem-062a811d.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://hustle-v2-qddwxsqsl-emblem-062a811d.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "idiom-crisping-greedy.ngrok-free.dev",
@@ -13704,9 +13704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://idiom-crisping-greedy.ngrok-free.dev/.well-known/x402",
+      "probedUrl": "https://idiom-crisping-greedy.ngrok-free.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://idiom-crisping-greedy.ngrok-free.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "imgfactory.dartmate.workers.dev",
@@ -13729,9 +13729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://imgfactory.dartmate.workers.dev/.well-known/x402",
+      "probedUrl": "https://imgfactory.dartmate.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://imgfactory.dartmate.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "inference.algono.co",
@@ -13754,9 +13754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://inference.algono.co/.well-known/x402",
+      "probedUrl": "https://inference.algono.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://inference.algono.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "infinite-flux2.bot.stream",
@@ -13779,9 +13779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://infinite-flux2.bot.stream/.well-known/x402",
+      "probedUrl": "https://infinite-flux2.bot.stream/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://infinite-flux2.bot.stream/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "info.septi.studio",
@@ -13804,9 +13804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://info.septi.studio/.well-known/x402",
+      "probedUrl": "https://info.septi.studio/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://info.septi.studio/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "installation-packed-involvement-argued.trycloudflare.com",
@@ -13829,9 +13829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://installation-packed-involvement-argued.trycloudflare.com/.well-known/x402",
+      "probedUrl": "https://installation-packed-involvement-argued.trycloudflare.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://installation-packed-involvement-argued.trycloudflare.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "ip-geo-production.up.railway.app",
@@ -13854,9 +13854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://ip-geo-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://ip-geo-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://ip-geo-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "jar-resolve-305248849433.europe-west1.run.app",
@@ -13879,9 +13879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://jar-resolve-305248849433.europe-west1.run.app/.well-known/x402",
+      "probedUrl": "https://jar-resolve-305248849433.europe-west1.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://jar-resolve-305248849433.europe-west1.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "jogger-ageless-pronounce.ngrok-free.dev",
@@ -13904,9 +13904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://jogger-ageless-pronounce.ngrok-free.dev/.well-known/x402",
+      "probedUrl": "https://jogger-ageless-pronounce.ngrok-free.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://jogger-ageless-pronounce.ngrok-free.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "joyful-charm-production-bf6d.up.railway.app",
@@ -13929,9 +13929,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://joyful-charm-production-bf6d.up.railway.app/.well-known/x402",
+      "probedUrl": "https://joyful-charm-production-bf6d.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://joyful-charm-production-bf6d.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "jpyc.x402jp.com",
@@ -13954,9 +13954,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://jpyc.x402jp.com/.well-known/x402",
+      "probedUrl": "https://jpyc.x402jp.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://jpyc.x402jp.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "judge0.x402.paywithlocus.com",
@@ -13979,9 +13979,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://judge0.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://judge0.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://judge0.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "jzallxzbbdtelcpabfgr.supabase.co",
@@ -14004,9 +14004,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://jzallxzbbdtelcpabfgr.supabase.co/.well-known/x402",
+      "probedUrl": "https://jzallxzbbdtelcpabfgr.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://jzallxzbbdtelcpabfgr.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "kassa-402.annushka1190.workers.dev",
@@ -14029,9 +14029,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://kassa-402.annushka1190.workers.dev/.well-known/x402",
+      "probedUrl": "https://kassa-402.annushka1190.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://kassa-402.annushka1190.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "legit.gonna.bond",
@@ -14054,9 +14054,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://legit.gonna.bond/.well-known/x402",
+      "probedUrl": "https://legit.gonna.bond/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://legit.gonna.bond/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "lsat-x402.onrender.com",
@@ -14079,9 +14079,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://lsat-x402.onrender.com/.well-known/x402",
+      "probedUrl": "https://lsat-x402.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://lsat-x402.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "lumenworks-x402-decoder.onrender.com",
@@ -14104,9 +14104,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://lumenworks-x402-decoder.onrender.com/.well-known/x402",
+      "probedUrl": "https://lumenworks-x402-decoder.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://lumenworks-x402-decoder.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "machine-market-social-mainnet.machine-market.workers.dev",
@@ -14129,9 +14129,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://machine-market-social-mainnet.machine-market.workers.dev/.well-known/x402",
+      "probedUrl": "https://machine-market-social-mainnet.machine-market.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://machine-market-social-mainnet.machine-market.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "machinemint-native-x402-production.up.railway.app",
@@ -14154,9 +14154,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://machinemint-native-x402-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://machinemint-native-x402-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://machinemint-native-x402-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "mapbox.x402.paywithlocus.com",
@@ -14179,9 +14179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://mapbox.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://mapbox.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://mapbox.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "markdown-x402.nordman-tehau.workers.dev",
@@ -14204,9 +14204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://markdown-x402.nordman-tehau.workers.dev/.well-known/x402",
+      "probedUrl": "https://markdown-x402.nordman-tehau.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://markdown-x402.nordman-tehau.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "market.memoryapi.org",
@@ -14229,9 +14229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://market.memoryapi.org/.well-known/x402",
+      "probedUrl": "https://market.memoryapi.org/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://market.memoryapi.org/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "mcp-snowy-dew-9447.fly.dev",
@@ -14254,9 +14254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://mcp-snowy-dew-9447.fly.dev/.well-known/x402",
+      "probedUrl": "https://mcp-snowy-dew-9447.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://mcp-snowy-dew-9447.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "mcp.flashpoint.ai",
@@ -14279,9 +14279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://mcp.flashpoint.ai/.well-known/x402",
+      "probedUrl": "https://mcp.flashpoint.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://mcp.flashpoint.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "memelingo-images.fly.dev",
@@ -14304,9 +14304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://memelingo-images.fly.dev/.well-known/x402",
+      "probedUrl": "https://memelingo-images.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://memelingo-images.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "meta-api-router.johntaylor1online.workers.dev",
@@ -14329,9 +14329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://meta-api-router.johntaylor1online.workers.dev/.well-known/x402",
+      "probedUrl": "https://meta-api-router.johntaylor1online.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://meta-api-router.johntaylor1online.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "metaclean-production.up.railway.app",
@@ -14354,9 +14354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://metaclean-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://metaclean-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://metaclean-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "missy-tonguelike-connotatively.ngrok-free.dev",
@@ -14379,9 +14379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://missy-tonguelike-connotatively.ngrok-free.dev/.well-known/x402",
+      "probedUrl": "https://missy-tonguelike-connotatively.ngrok-free.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://missy-tonguelike-connotatively.ngrok-free.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "mistral.x402.paywithlocus.com",
@@ -14404,9 +14404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://mistral.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://mistral.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://mistral.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "mistral.x402.stage.paywithlocus.com",
@@ -14429,9 +14429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://mistral.x402.stage.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://mistral.x402.stage.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://mistral.x402.stage.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "moltbrain-x402-server-production-6c25.up.railway.app",
@@ -14454,9 +14454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://moltbrain-x402-server-production-6c25.up.railway.app/.well-known/x402",
+      "probedUrl": "https://moltbrain-x402-server-production-6c25.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://moltbrain-x402-server-production-6c25.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "monitor.memoryapi.org",
@@ -14479,9 +14479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://monitor.memoryapi.org/.well-known/x402",
+      "probedUrl": "https://monitor.memoryapi.org/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://monitor.memoryapi.org/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "moviememo-production.up.railway.app",
@@ -14504,9 +14504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://moviememo-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://moviememo-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://moviememo-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "mvp.botpay.network",
@@ -14529,9 +14529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://mvp.botpay.network/.well-known/x402",
+      "probedUrl": "https://mvp.botpay.network/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://mvp.botpay.network/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "nansen-x402-wrapper-production-d139.up.railway.app",
@@ -14554,9 +14554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://nansen-x402-wrapper-production-d139.up.railway.app/.well-known/x402",
+      "probedUrl": "https://nansen-x402-wrapper-production-d139.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://nansen-x402-wrapper-production-d139.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "narrativefeed.leadlock.workers.dev",
@@ -14579,9 +14579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://narrativefeed.leadlock.workers.dev/.well-known/x402",
+      "probedUrl": "https://narrativefeed.leadlock.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://narrativefeed.leadlock.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "nbdkupglrdfzopydimlt.supabase.co",
@@ -14604,9 +14604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://nbdkupglrdfzopydimlt.supabase.co/.well-known/x402",
+      "probedUrl": "https://nbdkupglrdfzopydimlt.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://nbdkupglrdfzopydimlt.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "neutrino-x402-api.stratcheck-ai.workers.dev",
@@ -14629,9 +14629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://neutrino-x402-api.stratcheck-ai.workers.dev/.well-known/x402",
+      "probedUrl": "https://neutrino-x402-api.stratcheck-ai.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://neutrino-x402-api.stratcheck-ai.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "nexus-reader-4um6.onrender.com",
@@ -14654,9 +14654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://nexus-reader-4um6.onrender.com/.well-known/x402",
+      "probedUrl": "https://nexus-reader-4um6.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://nexus-reader-4um6.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "nodeproxy-production.up.railway.app",
@@ -14679,9 +14679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://nodeproxy-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://nodeproxy-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://nodeproxy-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "nohands-agent-fx-paid-customer-test-r1.bytoken2023.workers.dev",
@@ -14704,9 +14704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://nohands-agent-fx-paid-customer-test-r1.bytoken2023.workers.dev/.well-known/x402",
+      "probedUrl": "https://nohands-agent-fx-paid-customer-test-r1.bytoken2023.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://nohands-agent-fx-paid-customer-test-r1.bytoken2023.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "nohands-agent-fx-rates.bytoken2023.workers.dev",
@@ -14729,9 +14729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://nohands-agent-fx-rates.bytoken2023.workers.dev/.well-known/x402",
+      "probedUrl": "https://nohands-agent-fx-rates.bytoken2023.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://nohands-agent-fx-rates.bytoken2023.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "nova-retail-controlled-proof.onrender.com",
@@ -14754,9 +14754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://nova-retail-controlled-proof.onrender.com/.well-known/x402",
+      "probedUrl": "https://nova-retail-controlled-proof.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://nova-retail-controlled-proof.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "onkjwgtpwjxogcbkxtjr.supabase.co",
@@ -14779,9 +14779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://onkjwgtpwjxogcbkxtjr.supabase.co/.well-known/x402",
+      "probedUrl": "https://onkjwgtpwjxogcbkxtjr.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://onkjwgtpwjxogcbkxtjr.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "ozeejewwpjmabshxyitc.supabase.co",
@@ -14804,9 +14804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://ozeejewwpjmabshxyitc.supabase.co/.well-known/x402",
+      "probedUrl": "https://ozeejewwpjmabshxyitc.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://ozeejewwpjmabshxyitc.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "parallel.x402.paywithlocus.com",
@@ -14829,9 +14829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://parallel.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://parallel.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://parallel.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "partners.sandbox.nevermined.dev",
@@ -14854,9 +14854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://partners.sandbox.nevermined.dev/.well-known/x402",
+      "probedUrl": "https://partners.sandbox.nevermined.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://partners.sandbox.nevermined.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pay.cemforge.ai",
@@ -14879,9 +14879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pay.cemforge.ai/.well-known/x402",
+      "probedUrl": "https://pay.cemforge.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pay.cemforge.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pay.shell3d.com",
@@ -14904,9 +14904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pay.shell3d.com/.well-known/x402",
+      "probedUrl": "https://pay.shell3d.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pay.shell3d.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pay.sunn3d.com",
@@ -14929,9 +14929,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pay.sunn3d.com/.well-known/x402",
+      "probedUrl": "https://pay.sunn3d.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pay.sunn3d.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pay.telos.journois.com",
@@ -14954,9 +14954,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pay.telos.journois.com/.well-known/x402",
+      "probedUrl": "https://pay.telos.journois.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pay.telos.journois.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pdf-editor-production-7c4b.up.railway.app",
@@ -14979,9 +14979,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pdf-editor-production-7c4b.up.railway.app/.well-known/x402",
+      "probedUrl": "https://pdf-editor-production-7c4b.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pdf-editor-production-7c4b.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "penny-tech.vercel.app",
@@ -15004,9 +15004,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://penny-tech.vercel.app/.well-known/x402",
+      "probedUrl": "https://penny-tech.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://penny-tech.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "perplexity.x402.paywithlocus.com",
@@ -15029,9 +15029,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://perplexity.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://perplexity.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://perplexity.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "phone-intel-mcp.fly.dev",
@@ -15054,9 +15054,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://phone-intel-mcp.fly.dev/.well-known/x402",
+      "probedUrl": "https://phone-intel-mcp.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://phone-intel-mcp.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pkg-oracle.vectorhublab.com",
@@ -15079,9 +15079,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pkg-oracle.vectorhublab.com/.well-known/x402",
+      "probedUrl": "https://pkg-oracle.vectorhublab.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pkg-oracle.vectorhublab.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pkgsafe.adrwent.fyi",
@@ -15104,9 +15104,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pkgsafe.adrwent.fyi/.well-known/x402",
+      "probedUrl": "https://pkgsafe.adrwent.fyi/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pkgsafe.adrwent.fyi/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "playground.llliiiii.workers.dev",
@@ -15129,9 +15129,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://playground.llliiiii.workers.dev/.well-known/x402",
+      "probedUrl": "https://playground.llliiiii.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://playground.llliiiii.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pong-pay-production.up.railway.app",
@@ -15154,9 +15154,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pong-pay-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://pong-pay-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pong-pay-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "predict.memoryapi.org",
@@ -15179,9 +15179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://predict.memoryapi.org/.well-known/x402",
+      "probedUrl": "https://predict.memoryapi.org/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://predict.memoryapi.org/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pro-api.coinmarketcap.com",
@@ -15204,9 +15204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pro-api.coinmarketcap.com/.well-known/x402",
+      "probedUrl": "https://pro-api.coinmarketcap.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pro-api.coinmarketcap.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "proxy.suverse.io",
@@ -15229,9 +15229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://proxy.suverse.io/.well-known/x402",
+      "probedUrl": "https://proxy.suverse.io/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://proxy.suverse.io/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "pssvoirdgqkejvuqvaxw.supabase.co",
@@ -15254,9 +15254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://pssvoirdgqkejvuqvaxw.supabase.co/.well-known/x402",
+      "probedUrl": "https://pssvoirdgqkejvuqvaxw.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://pssvoirdgqkejvuqvaxw.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "public-domain-check-production.up.railway.app",
@@ -15279,9 +15279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://public-domain-check-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://public-domain-check-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://public-domain-check-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "qaegxjxaavxdqihfgzhr.supabase.co",
@@ -15304,9 +15304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://qaegxjxaavxdqihfgzhr.supabase.co/.well-known/x402",
+      "probedUrl": "https://qaegxjxaavxdqihfgzhr.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://qaegxjxaavxdqihfgzhr.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "rail-mev-house.redomicspare.workers.dev",
@@ -15329,9 +15329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://rail-mev-house.redomicspare.workers.dev/.well-known/x402",
+      "probedUrl": "https://rail-mev-house.redomicspare.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://rail-mev-house.redomicspare.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "reality-assurance.up.railway.app",
@@ -15354,9 +15354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://reality-assurance.up.railway.app/.well-known/x402",
+      "probedUrl": "https://reality-assurance.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://reality-assurance.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "rentcast.x402.paywithlocus.com",
@@ -15379,9 +15379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://rentcast.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://rentcast.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://rentcast.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "replicate.x402.paywithlocus.com",
@@ -15404,9 +15404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://replicate.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://replicate.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://replicate.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "rest.coincap.io",
@@ -15429,9 +15429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://rest.coincap.io/.well-known/x402",
+      "probedUrl": "https://rest.coincap.io/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://rest.coincap.io/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "rfbaxumhwandotiwptmb.supabase.co",
@@ -15454,9 +15454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://rfbaxumhwandotiwptmb.supabase.co/.well-known/x402",
+      "probedUrl": "https://rfbaxumhwandotiwptmb.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://rfbaxumhwandotiwptmb.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "risk.yo.xyz",
@@ -15479,9 +15479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://risk.yo.xyz/.well-known/x402",
+      "probedUrl": "https://risk.yo.xyz/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://risk.yo.xyz/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "rook-x402-service.onrender.com",
@@ -15504,9 +15504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://rook-x402-service.onrender.com/.well-known/x402",
+      "probedUrl": "https://rook-x402-service.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://rook-x402-service.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "rwtrhkahvgefdfnebblo.supabase.co",
@@ -15529,9 +15529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://rwtrhkahvgefdfnebblo.supabase.co/.well-known/x402",
+      "probedUrl": "https://rwtrhkahvgefdfnebblo.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://rwtrhkahvgefdfnebblo.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "seo-mcp-x402.abacusai.app",
@@ -15554,9 +15554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://seo-mcp-x402.abacusai.app/.well-known/x402",
+      "probedUrl": "https://seo-mcp-x402.abacusai.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://seo-mcp-x402.abacusai.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "signal.quickai.build",
@@ -15579,9 +15579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://signal.quickai.build/.well-known/x402",
+      "probedUrl": "https://signal.quickai.build/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://signal.quickai.build/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "signals.incomefather.com",
@@ -15604,9 +15604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://signals.incomefather.com/.well-known/x402",
+      "probedUrl": "https://signals.incomefather.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://signals.incomefather.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
@@ -15629,9 +15629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://slamlink-ai-main-50fbb45.d2.zuplo.dev/.well-known/x402",
+      "probedUrl": "https://slamlink-ai-main-50fbb45.d2.zuplo.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://slamlink-ai-main-50fbb45.d2.zuplo.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "slinging-chloride-chair.ngrok-free.dev",
@@ -15654,9 +15654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://slinging-chloride-chair.ngrok-free.dev/.well-known/x402",
+      "probedUrl": "https://slinging-chloride-chair.ngrok-free.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://slinging-chloride-chair.ngrok-free.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "solana-x402-microtools-mainnet.valecity.workers.dev",
@@ -15679,9 +15679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://solana-x402-microtools-mainnet.valecity.workers.dev/.well-known/x402",
+      "probedUrl": "https://solana-x402-microtools-mainnet.valecity.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://solana-x402-microtools-mainnet.valecity.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "spark-api-preflight.replit.app",
@@ -15704,9 +15704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://spark-api-preflight.replit.app/.well-known/x402",
+      "probedUrl": "https://spark-api-preflight.replit.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://spark-api-preflight.replit.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "sports-predictor-api.fly.dev",
@@ -15729,9 +15729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://sports-predictor-api.fly.dev/.well-known/x402",
+      "probedUrl": "https://sports-predictor-api.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://sports-predictor-api.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "stability-ai.x402.paywithlocus.com",
@@ -15754,9 +15754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://stability-ai.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://stability-ai.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://stability-ai.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "stable-enrich-anncfzk3u-merit-systems.vercel.app",
@@ -15779,9 +15779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://stable-enrich-anncfzk3u-merit-systems.vercel.app/.well-known/x402",
+      "probedUrl": "https://stable-enrich-anncfzk3u-merit-systems.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://stable-enrich-anncfzk3u-merit-systems.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "stable-enrich-ecdu27dk1-merit-systems.vercel.app",
@@ -15804,9 +15804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://stable-enrich-ecdu27dk1-merit-systems.vercel.app/.well-known/x402",
+      "probedUrl": "https://stable-enrich-ecdu27dk1-merit-systems.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://stable-enrich-ecdu27dk1-merit-systems.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "stable-enrich-git-payai-solana-facilitator-merit-systems.vercel.app",
@@ -15829,9 +15829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://stable-enrich-git-payai-solana-facilitator-merit-systems.vercel.app/.well-known/x402",
+      "probedUrl": "https://stable-enrich-git-payai-solana-facilitator-merit-systems.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://stable-enrich-git-payai-solana-facilitator-merit-systems.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "staging-api.orbitcontrol.xyz",
@@ -15854,9 +15854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://staging-api.orbitcontrol.xyz/.well-known/x402",
+      "probedUrl": "https://staging-api.orbitcontrol.xyz/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://staging-api.orbitcontrol.xyz/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "statebills.fetchkiosk.com",
@@ -15879,9 +15879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://statebills.fetchkiosk.com/.well-known/x402",
+      "probedUrl": "https://statebills.fetchkiosk.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://statebills.fetchkiosk.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "strategy-sim.vercel.app",
@@ -15904,9 +15904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://strategy-sim.vercel.app/.well-known/x402",
+      "probedUrl": "https://strategy-sim.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://strategy-sim.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "string-utils.dirtroad.dev",
@@ -15929,9 +15929,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://string-utils.dirtroad.dev/.well-known/x402",
+      "probedUrl": "https://string-utils.dirtroad.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://string-utils.dirtroad.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "subsidy-stylized-unaligned.ngrok-free.dev",
@@ -15954,9 +15954,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://subsidy-stylized-unaligned.ngrok-free.dev/.well-known/x402",
+      "probedUrl": "https://subsidy-stylized-unaligned.ngrok-free.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://subsidy-stylized-unaligned.ngrok-free.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "suno.x402.paywithlocus.com",
@@ -15979,9 +15979,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://suno.x402.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://suno.x402.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://suno.x402.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tables.fetchkiosk.com",
@@ -16004,9 +16004,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tables.fetchkiosk.com/.well-known/x402",
+      "probedUrl": "https://tables.fetchkiosk.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tables.fetchkiosk.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tc-ai-premium.vercel.app",
@@ -16029,9 +16029,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tc-ai-premium.vercel.app/.well-known/x402",
+      "probedUrl": "https://tc-ai-premium.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tc-ai-premium.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "terrahash-x402-gateway-production.elvis-nuno.workers.dev",
@@ -16054,9 +16054,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://terrahash-x402-gateway-production.elvis-nuno.workers.dev/.well-known/x402",
+      "probedUrl": "https://terrahash-x402-gateway-production.elvis-nuno.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://terrahash-x402-gateway-production.elvis-nuno.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "terrahash-x402-gateway-staging.elvis-nuno.workers.dev",
@@ -16079,9 +16079,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://terrahash-x402-gateway-staging.elvis-nuno.workers.dev/.well-known/x402",
+      "probedUrl": "https://terrahash-x402-gateway-staging.elvis-nuno.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://terrahash-x402-gateway-staging.elvis-nuno.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "text-normalize-x402.worker.beacon.host",
@@ -16104,9 +16104,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://text-normalize-x402.worker.beacon.host/.well-known/x402",
+      "probedUrl": "https://text-normalize-x402.worker.beacon.host/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://text-normalize-x402.worker.beacon.host/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tick.twzrd.xyz",
@@ -16129,9 +16129,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tick.twzrd.xyz/.well-known/x402",
+      "probedUrl": "https://tick.twzrd.xyz/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tick.twzrd.xyz/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tikhub.x402.stage.paywithlocus.com",
@@ -16154,9 +16154,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tikhub.x402.stage.paywithlocus.com/.well-known/x402",
+      "probedUrl": "https://tikhub.x402.stage.paywithlocus.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tikhub.x402.stage.paywithlocus.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "time.24klabs.ai",
@@ -16179,9 +16179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://time.24klabs.ai/.well-known/x402",
+      "probedUrl": "https://time.24klabs.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://time.24klabs.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tkoqkknsezxavtxfywkm.supabase.co",
@@ -16204,9 +16204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tkoqkknsezxavtxfywkm.supabase.co/.well-known/x402",
+      "probedUrl": "https://tkoqkknsezxavtxfywkm.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tkoqkknsezxavtxfywkm.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "token-oracle.fly.dev",
@@ -16229,9 +16229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://token-oracle.fly.dev/.well-known/x402",
+      "probedUrl": "https://token-oracle.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://token-oracle.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "token-oracle.vectorhublab.com",
@@ -16254,9 +16254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://token-oracle.vectorhublab.com/.well-known/x402",
+      "probedUrl": "https://token-oracle.vectorhublab.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://token-oracle.vectorhublab.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "token-risk.com",
@@ -16279,9 +16279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://token-risk.com/.well-known/x402",
+      "probedUrl": "https://token-risk.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://token-risk.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "token-verdict.tariffdata.workers.dev",
@@ -16304,9 +16304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://token-verdict.tariffdata.workers.dev/.well-known/x402",
+      "probedUrl": "https://token-verdict.tariffdata.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://token-verdict.tariffdata.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tollgate-production-55166a8d.up.railway.app",
@@ -16329,9 +16329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tollgate-production-55166a8d.up.railway.app/.well-known/x402",
+      "probedUrl": "https://tollgate-production-55166a8d.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tollgate-production-55166a8d.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tools.rocketman.dev",
@@ -16354,9 +16354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tools.rocketman.dev/.well-known/x402",
+      "probedUrl": "https://tools.rocketman.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tools.rocketman.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "treasury-reality-base.fly.dev",
@@ -16379,9 +16379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://treasury-reality-base.fly.dev/.well-known/x402",
+      "probedUrl": "https://treasury-reality-base.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://treasury-reality-base.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "trial-b-extract-api.onrender.com",
@@ -16404,9 +16404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://trial-b-extract-api.onrender.com/.well-known/x402",
+      "probedUrl": "https://trial-b-extract-api.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://trial-b-extract-api.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "trials.fetchkiosk.com",
@@ -16429,9 +16429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://trials.fetchkiosk.com/.well-known/x402",
+      "probedUrl": "https://trials.fetchkiosk.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://trials.fetchkiosk.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "truck-justly-babbling.ngrok-free.dev",
@@ -16454,9 +16454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://truck-justly-babbling.ngrok-free.dev/.well-known/x402",
+      "probedUrl": "https://truck-justly-babbling.ngrok-free.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://truck-justly-babbling.ngrok-free.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tutevpsjeewjulryvvdo.supabase.co",
@@ -16479,9 +16479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tutevpsjeewjulryvvdo.supabase.co/.well-known/x402",
+      "probedUrl": "https://tutevpsjeewjulryvvdo.supabase.co/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tutevpsjeewjulryvvdo.supabase.co/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "tx-firewall-production.up.railway.app",
@@ -16504,9 +16504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://tx-firewall-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://tx-firewall-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://tx-firewall-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "uk-company-api-u2kj.onrender.com",
@@ -16529,9 +16529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://uk-company-api-u2kj.onrender.com/.well-known/x402",
+      "probedUrl": "https://uk-company-api-u2kj.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://uk-company-api-u2kj.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "url-oracle.fly.dev",
@@ -16554,9 +16554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://url-oracle.fly.dev/.well-known/x402",
+      "probedUrl": "https://url-oracle.fly.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://url-oracle.fly.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "url-oracle.vectorhublab.com",
@@ -16579,9 +16579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://url-oracle.vectorhublab.com/.well-known/x402",
+      "probedUrl": "https://url-oracle.vectorhublab.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://url-oracle.vectorhublab.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "usgs-water.kopachelli.workers.dev",
@@ -16604,9 +16604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://usgs-water.kopachelli.workers.dev/.well-known/x402",
+      "probedUrl": "https://usgs-water.kopachelli.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://usgs-water.kopachelli.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "vat-check-production.up.railway.app",
@@ -16629,9 +16629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://vat-check-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://vat-check-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://vat-check-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "vat-check.onrender.com",
@@ -16654,9 +16654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://vat-check.onrender.com/.well-known/x402",
+      "probedUrl": "https://vat-check.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://vat-check.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "ventis-production.up.railway.app",
@@ -16679,9 +16679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://ventis-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://ventis-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://ventis-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "veriton-html-json-api.netlify.app",
@@ -16704,9 +16704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://veriton-html-json-api.netlify.app/.well-known/x402",
+      "probedUrl": "https://veriton-html-json-api.netlify.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://veriton-html-json-api.netlify.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "vizor-api.vercel.app",
@@ -16729,9 +16729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://vizor-api.vercel.app/.well-known/x402",
+      "probedUrl": "https://vizor-api.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://vizor-api.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "wealth-agent.wealthagent-app.workers.dev",
@@ -16754,9 +16754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://wealth-agent.wealthagent-app.workers.dev/.well-known/x402",
+      "probedUrl": "https://wealth-agent.wealthagent-app.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://wealth-agent.wealthagent-app.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "webscrapers.onrender.com",
@@ -16779,9 +16779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://webscrapers.onrender.com/.well-known/x402",
+      "probedUrl": "https://webscrapers.onrender.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://webscrapers.onrender.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-aqtnexuehcufkrvg.prod-runtime.all-hands.dev",
@@ -16804,9 +16804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-aqtnexuehcufkrvg.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-aqtnexuehcufkrvg.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-aqtnexuehcufkrvg.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-bsjwedxqmpqrwcws.prod-runtime.all-hands.dev",
@@ -16829,9 +16829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-bsjwedxqmpqrwcws.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-bsjwedxqmpqrwcws.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-bsjwedxqmpqrwcws.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-bwmxroomkrmltdlh.prod-runtime.all-hands.dev",
@@ -16854,9 +16854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-bwmxroomkrmltdlh.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-bwmxroomkrmltdlh.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-bwmxroomkrmltdlh.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-chbbqtkwujxgowfw.prod-runtime.all-hands.dev",
@@ -16879,9 +16879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-chbbqtkwujxgowfw.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-chbbqtkwujxgowfw.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-chbbqtkwujxgowfw.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-cvxqqzjqhhdeylrk.prod-runtime.all-hands.dev",
@@ -16904,9 +16904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-cvxqqzjqhhdeylrk.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-cvxqqzjqhhdeylrk.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-cvxqqzjqhhdeylrk.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-dedsxkhgxluvmhht.prod-runtime.all-hands.dev",
@@ -16929,9 +16929,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-dedsxkhgxluvmhht.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-dedsxkhgxluvmhht.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-dedsxkhgxluvmhht.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-fdvkrpufrmrutegh.prod-runtime.all-hands.dev",
@@ -16954,9 +16954,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-fdvkrpufrmrutegh.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-fdvkrpufrmrutegh.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-fdvkrpufrmrutegh.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-hdldvoujehvrpfak.prod-runtime.all-hands.dev",
@@ -16979,9 +16979,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-hdldvoujehvrpfak.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-hdldvoujehvrpfak.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-hdldvoujehvrpfak.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-jquyuudixcnjjtug.prod-runtime.all-hands.dev",
@@ -17004,9 +17004,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-jquyuudixcnjjtug.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-jquyuudixcnjjtug.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-jquyuudixcnjjtug.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-kbqfajerbwzyoudk.prod-runtime.all-hands.dev",
@@ -17029,9 +17029,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-kbqfajerbwzyoudk.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-kbqfajerbwzyoudk.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-kbqfajerbwzyoudk.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-mcoufccphhzsazhy.prod-runtime.all-hands.dev",
@@ -17054,9 +17054,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-mcoufccphhzsazhy.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-mcoufccphhzsazhy.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-mcoufccphhzsazhy.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-mzdeopnotezcuusr.prod-runtime.all-hands.dev",
@@ -17079,9 +17079,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-mzdeopnotezcuusr.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-mzdeopnotezcuusr.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-mzdeopnotezcuusr.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-nerxxtqrjyseekks.prod-runtime.all-hands.dev",
@@ -17104,9 +17104,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-nerxxtqrjyseekks.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-nerxxtqrjyseekks.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-nerxxtqrjyseekks.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-rluqwystnwkzjkxf.prod-runtime.all-hands.dev",
@@ -17129,9 +17129,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-rluqwystnwkzjkxf.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-rluqwystnwkzjkxf.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-rluqwystnwkzjkxf.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-sirkusebxvawunwt.prod-runtime.all-hands.dev",
@@ -17154,9 +17154,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-sirkusebxvawunwt.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-sirkusebxvawunwt.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-sirkusebxvawunwt.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-swylyhjtehplodek.prod-runtime.all-hands.dev",
@@ -17179,9 +17179,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-swylyhjtehplodek.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-swylyhjtehplodek.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-swylyhjtehplodek.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-tacxrfmjrphlakar.prod-runtime.all-hands.dev",
@@ -17204,9 +17204,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-tacxrfmjrphlakar.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-tacxrfmjrphlakar.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-tacxrfmjrphlakar.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-tidbngldxpckhmpv.prod-runtime.all-hands.dev",
@@ -17229,9 +17229,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-tidbngldxpckhmpv.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-tidbngldxpckhmpv.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-tidbngldxpckhmpv.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-trrdogalhflkqshq.prod-runtime.all-hands.dev",
@@ -17254,9 +17254,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-trrdogalhflkqshq.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-trrdogalhflkqshq.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-trrdogalhflkqshq.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-xebluzacqgoqcofi.prod-runtime.all-hands.dev",
@@ -17279,9 +17279,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-xebluzacqgoqcofi.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-xebluzacqgoqcofi.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-xebluzacqgoqcofi.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "work-1-yyjmccuggdfzjaau.prod-runtime.all-hands.dev",
@@ -17304,9 +17304,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://work-1-yyjmccuggdfzjaau.prod-runtime.all-hands.dev/.well-known/x402",
+      "probedUrl": "https://work-1-yyjmccuggdfzjaau.prod-runtime.all-hands.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://work-1-yyjmccuggdfzjaau.prod-runtime.all-hands.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x240.jvnclk88.workers.dev",
@@ -17329,9 +17329,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x240.jvnclk88.workers.dev/.well-known/x402",
+      "probedUrl": "https://x240.jvnclk88.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x240.jvnclk88.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-agent.scope-research-api.workers.dev",
@@ -17354,9 +17354,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-agent.scope-research-api.workers.dev/.well-known/x402",
+      "probedUrl": "https://x402-agent.scope-research-api.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-agent.scope-research-api.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-api-24223879872.us-east1.run.app",
@@ -17379,9 +17379,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-api-24223879872.us-east1.run.app/.well-known/x402",
+      "probedUrl": "https://x402-api-24223879872.us-east1.run.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-api-24223879872.us-east1.run.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-api-production-266e.up.railway.app",
@@ -17404,9 +17404,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-api-production-266e.up.railway.app/.well-known/x402",
+      "probedUrl": "https://x402-api-production-266e.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-api-production-266e.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-api.cp0x.com",
@@ -17429,9 +17429,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-api.cp0x.com/.well-known/x402",
+      "probedUrl": "https://x402-api.cp0x.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-api.cp0x.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-apis-production.up.railway.app",
@@ -17454,9 +17454,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-apis-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://x402-apis-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-apis-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-cent.x402-cent.workers.dev",
@@ -17479,9 +17479,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-cent.x402-cent.workers.dev/.well-known/x402",
+      "probedUrl": "https://x402-cent.x402-cent.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-cent.x402-cent.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-dapp-web.vercel.app",
@@ -17504,9 +17504,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-dapp-web.vercel.app/.well-known/x402",
+      "probedUrl": "https://x402-dapp-web.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-dapp-web.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-demo-two.vercel.app",
@@ -17529,9 +17529,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-demo-two.vercel.app/.well-known/x402",
+      "probedUrl": "https://x402-demo-two.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-demo-two.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-gateway-production-1f21.up.railway.app",
@@ -17554,9 +17554,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-gateway-production-1f21.up.railway.app/.well-known/x402",
+      "probedUrl": "https://x402-gateway-production-1f21.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-gateway-production-1f21.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-klima-ra-new.vercel.app",
@@ -17579,9 +17579,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-klima-ra-new.vercel.app/.well-known/x402",
+      "probedUrl": "https://x402-klima-ra-new.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-klima-ra-new.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-report.quanyida.workers.dev",
@@ -17604,9 +17604,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-report.quanyida.workers.dev/.well-known/x402",
+      "probedUrl": "https://x402-report.quanyida.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-report.quanyida.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-scalogy-production.up.railway.app",
@@ -17629,9 +17629,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-scalogy-production.up.railway.app/.well-known/x402",
+      "probedUrl": "https://x402-scalogy-production.up.railway.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-scalogy-production.up.railway.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-test-seven.vercel.app",
@@ -17654,9 +17654,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-test-seven.vercel.app/.well-known/x402",
+      "probedUrl": "https://x402-test-seven.vercel.app/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-test-seven.vercel.app/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402-twstock.semiwasabi-dao.workers.dev",
@@ -17679,9 +17679,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402-twstock.semiwasabi-dao.workers.dev/.well-known/x402",
+      "probedUrl": "https://x402-twstock.semiwasabi-dao.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402-twstock.semiwasabi-dao.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402.api.browser-use.com",
@@ -17704,9 +17704,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402.api.browser-use.com/.well-known/x402",
+      "probedUrl": "https://x402.api.browser-use.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402.api.browser-use.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402.crosszay.com",
@@ -17729,9 +17729,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402.crosszay.com/.well-known/x402",
+      "probedUrl": "https://x402.crosszay.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402.crosszay.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402.glassnode.com",
@@ -17754,9 +17754,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402.glassnode.com/.well-known/x402",
+      "probedUrl": "https://x402.glassnode.com/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402.glassnode.com/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402.lucidcove.org",
@@ -17779,9 +17779,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402.lucidcove.org/.well-known/x402",
+      "probedUrl": "https://x402.lucidcove.org/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402.lucidcove.org/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402.miroshark.xyz",
@@ -17804,9 +17804,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402.miroshark.xyz/.well-known/x402",
+      "probedUrl": "https://x402.miroshark.xyz/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402.miroshark.xyz/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402.plutonus.tech",
@@ -17829,9 +17829,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402.plutonus.tech/.well-known/x402",
+      "probedUrl": "https://x402.plutonus.tech/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402.plutonus.tech/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402.tabiji.ai",
@@ -17854,9 +17854,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402.tabiji.ai/.well-known/x402",
+      "probedUrl": "https://x402.tabiji.ai/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402.tabiji.ai/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "x402.tuancodes.workers.dev",
@@ -17879,9 +17879,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://x402.tuancodes.workers.dev/.well-known/x402",
+      "probedUrl": "https://x402.tuancodes.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://x402.tuancodes.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "ziwei-agent.sageduke800.workers.dev",
@@ -17904,9 +17904,9 @@
       "state": "dead",
       "live": false,
       "resourceCount": 0,
-      "probedUrl": "https://ziwei-agent.sageduke800.workers.dev/.well-known/x402",
+      "probedUrl": "https://ziwei-agent.sageduke800.workers.dev/",
       "probedUrls": [],
-      "reason": "root 404 and no discovery file: /.well-known/x402 answered 404"
+      "reason": "root 404 at https://ziwei-agent.sageduke800.workers.dev/ — no discovery file; /.well-known/x402 also answered 404"
     },
     {
       "host": "7b84c6vybk.execute-api.us-east-1.amazonaws.com",

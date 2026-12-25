@@ -101,8 +101,8 @@ export default async function LivenessPage() {
             <a href="#state-live">
               <strong>{formatLivenessCount(summary.counts.live)}</strong> hosts
             </a>{" "}
-            — {formatLivenessCount(summary.resources402)} of {formatLivenessCount(summary.resourcesProbed)} sampled
-            resources answered 402 across {formatLivenessCount(summary.sampleHosts)} hosts
+            — {formatLivenessCount(summary.resources402)} of {formatLivenessCount(summary.resourcesProbed)} resources
+            listed in <code>https://&lt;host&gt;/.well-known/x402</code> answered 402 across {formatLivenessCount(summary.sampleHosts)} hosts
           </dd>
         </div>
         <div>
@@ -111,7 +111,7 @@ export default async function LivenessPage() {
             <a href="#state-discovery-only">
               <strong>{formatLivenessCount(summary.counts["discovery-only"])}</strong> hosts
             </a>{" "}
-            — the discovery file answered 200 but no probed resource answered 402
+            — discovery file at <code>https://&lt;host&gt;/.well-known/x402</code> answered 200; no listed resource answered 402
           </dd>
         </div>
         <div>
@@ -120,7 +120,7 @@ export default async function LivenessPage() {
             <a href="#state-discovery-unprobed">
               <strong>{formatLivenessCount(summary.counts["discovery-unprobed"])}</strong> hosts
             </a>{" "}
-            — a discovery file lists resources, none was in this sample; not counted live
+            — discovery file at <code>https://&lt;host&gt;/.well-known/x402</code> lists resources, none was in this sample; not counted live
           </dd>
         </div>
         <div>
@@ -129,7 +129,7 @@ export default async function LivenessPage() {
             <a href="#state-dead">
               <strong>{formatLivenessCount(summary.counts.dead)}</strong> hosts
             </a>{" "}
-            — the root and <code>/.well-known/x402</code> both answered 404
+            — root probed at <code>https://&lt;host&gt;/</code> on {record.probeDate ?? "an unrecorded date"}; <code>/.well-known/x402</code> also answered 404
           </dd>
         </div>
         <div>
@@ -144,6 +144,12 @@ export default async function LivenessPage() {
           </dd>
         </div>
       </dl>
+
+      <p className="bs-prose" data-not-live-queue>
+        Not-live hosts — discovery-only, discovery-unprobed and unknown — are queued for a dated path
+        re-check on the next probe cycle; they are not replaced by a root probe. A dead host stays dead
+        unless its discovery file starts answering 200.
+      </p>
 
       <section className="bs-section" aria-labelledby="liveness-states">
         <h2 id="liveness-states">What each state means</h2>
