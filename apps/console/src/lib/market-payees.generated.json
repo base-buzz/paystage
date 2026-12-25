@@ -7,7 +7,7 @@
       "sweepDate": "2026-12-06",
       "hostsSwept": 4723,
       "distinctPayeesAdvertised": 2936,
-      "sha256": "71ef32b47b1aa658fb1780bc60eb06ebcb8e0c434ecdae3da3310cc5d4001021"
+      "sha256": "6a4a074274b628d6bd4027a2d851483759b9bf62490e51ba6037ad0aaa7743b6"
     },
     "volume": {
       "file": "apps/console/src/lib/market-payees.volume.json",

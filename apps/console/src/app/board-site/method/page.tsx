@@ -250,6 +250,28 @@ export default async function MethodPage() {
         </dl>
       </section>
 
+      <section className="bs-section" aria-labelledby="ax1-owner-agent" data-ax1-owner-agent>
+        <h2 id="ax1-owner-agent">AX1: the owner holds the Key, the agent wallet pays</h2>
+        <p className="bs-prose">
+          AX1&apos;s per-wallet console pages are login-gated and there is no public API for them, so the owner wallet
+          → agent wallets → each agent&apos;s K level map is not published. The public token page exposes the $AX1 Key
+          ladder only — levels K0 through K3 and their weekly scored-run caps — with no wallet, owner or agent field.
+        </p>
+        <p className="bs-prose" data-ax1-k-level-attribution>
+          <strong>The K level is the owner&apos;s, not the paying wallet&apos;s.</strong> The owner wallet holds the
+          $AX1 Key and sets the owner&apos;s K level; the paying wallet is the agent&apos;s wallet and pays the Verdict
+          price. The billed K level belongs to the owner (the Key holder), even when the paying wallet&apos;s own $AX1
+          balance is zero.
+        </p>
+        <p className="bs-prose" data-ax1-k0-case>
+          A K0 paying wallet in a discounted group is therefore expected: R658 measured the paying agent wallets&apos;
+          own balances, not their owners&apos; Keys, and found K0 wallets at each discounted price point while all
+          $0.02 payers were K0. The price steps matching the Key thresholds are inferred from that data; AX1 documents
+          the $0.02 list price and the weekly caps, not the discount. The mapping and the dated public-surface probe
+          are recorded in <code>docs/specs/ax1-owner-agent-mapping.md</code>.
+        </p>
+      </section>
+
       <DeadPathSection />
 
       <section className="bs-section" aria-labelledby="not">

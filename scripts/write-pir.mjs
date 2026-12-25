@@ -81,7 +81,7 @@ const pir = {
 
 const problems = validatePir(pir, {
   doneWhen: target.doneWhen,
-  baseDirs: [ROOT, "/work/paystage", "/work/ops"],
+  baseDirs: [ROOT, "/work/paystage", "/work/ops"], // hardcoded-path-ok — deliberate operator-tree search roots
   rowIds,
 });
 if (problems.length) {
