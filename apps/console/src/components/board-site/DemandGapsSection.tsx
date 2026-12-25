@@ -98,7 +98,7 @@ function DemandSupplyBlock() {
   const upsideDown = rows.filter(asksOutnumberSellers);
   const oversupplied = mostOversuppliedBySellers();
   return (
-    <div data-demand-supply style={{ marginTop: 26, paddingTop: 18, paddingBottom: 6, borderTop: "1px solid var(--line, #d8d8d8)", maxWidth: 1120 }}>
+    <div data-demand-supply style={{ marginTop: 26, paddingTop: 18, paddingBottom: 6, borderTop: "1px solid var(--line, #d8d8d8)", maxWidth: "var(--bs-max)" }}>
       <h3 style={{ margin: 0, fontSize: 16 }}>What agents ask the protocol for, beside what the market sells by name</h3>
       <p className="board-demand-copy" data-demand-supply-populations style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.7, maxWidth: 820 }}>
         <strong>Asks:</strong> {formatCount(DEMAND_SUPPLY.issueSource.featureProposalIssues)} open feature/proposal issues
@@ -114,9 +114,9 @@ function DemandSupplyBlock() {
         style={{
           marginTop: 12,
           padding: "4px 8px 10px",
-          border: "1px solid rgba(128,128,128,0.22)",
+          border: "1px solid var(--lp-line)",
           borderRadius: 8,
-          background: "rgba(255,255,255,0.02)",
+          background: "var(--lp-panel)",
           overflowX: "auto",
         }}
       >
@@ -132,7 +132,7 @@ function DemandSupplyBlock() {
             <time dateTime={DEMAND_SUPPLY.capture.captureDate}>{DEMAND_SUPPLY.capture.captureDate}</time>.
           </caption>
           <thead>
-            <tr style={{ textAlign: "left", borderBottom: "1px solid var(--lp-line, #2a2f3a)", background: "rgba(255,255,255,0.04)" }}>
+            <tr style={{ textAlign: "left", borderBottom: "1px solid var(--lp-line, #2a2f3a)", background: "var(--lp-line-soft)" }}>
               <th scope="col" style={{ padding: "8px 8px 8px 4px", fontWeight: 700, color: "var(--lp-text, #eceef4)" }}>Group</th>
               <th scope="col" style={{ padding: "8px 8px", fontWeight: 700, textAlign: "right", color: "var(--lp-text, #eceef4)" }}>Asks</th>
               <th scope="col" style={{ padding: "8px 8px", fontWeight: 700, textAlign: "right", lineHeight: 1.3, color: "var(--lp-text, #eceef4)" }}>Named sellers</th>
@@ -148,8 +148,8 @@ function DemandSupplyBlock() {
                   data-demand-supply-category={category.name}
                   data-asks-vs-sellers={upside ? "asks-outnumber-sellers" : category.sellers > category.asks ? "sellers-outnumber-asks" : "balanced"}
                   style={{
-                    borderBottom: index === rows.length - 1 ? "none" : "1px solid rgba(128,128,128,0.28)",
-                    background: upside ? "rgba(200, 120, 0, 0.08)" : undefined,
+                    borderBottom: index === rows.length - 1 ? "none" : "1px solid var(--lp-line)",
+                    background: upside ? "color-mix(in srgb, var(--lp-amber) 8%, transparent)" : undefined,
                   }}
                 >
                   <td style={{ padding: "10px 8px 10px 4px", verticalAlign: "top", minWidth: 100 }}>
@@ -162,7 +162,7 @@ function DemandSupplyBlock() {
                           marginTop: 4,
                           padding: "1px 7px",
                           borderRadius: 999,
-                          border: "1px solid rgba(245, 181, 68, 0.55)",
+                          border: "1px solid color-mix(in srgb, var(--lp-amber) 55%, transparent)",
                           color: "var(--lp-amber, #f5b544)",
                           fontSize: 11,
                           fontWeight: 600,
