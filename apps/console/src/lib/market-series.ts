@@ -25,7 +25,7 @@
 
 import type { MarketDemandRow, MarketSupplyRow } from "@/lib/market-demand";
 import { classifyNetwork } from "@/lib/network-classification";
-import { asCount } from "@/lib/numeric";
+import { asAmount, asCount } from "@/lib/numeric";
 
 /** The number of consecutive days a line needs before it is drawn. */
 export const SERIES_WINDOW_DAYS = 7;
@@ -971,7 +971,7 @@ export function isTestnetOnlyListing(listing: PriceBandListing): boolean {
 }
 
 function payersOf(listing: PriceBandListing): number {
-  const value = numeric(listing.payers7d);
+  const value = asCount(listing.payers7d);
   return value !== null && value > 0 ? value : 0;
 }
 
@@ -996,7 +996,7 @@ export function priceBandActivity(
   band: { lowerUsd: number; upperUsd: number } = PRICE_BAND,
 ): PriceBandActivity {
   const inBand = listings.filter((listing) => {
-    const price = numeric(listing.cheapestUsd);
+    const price = asAmount(listing.cheapestUsd);
     return price !== null && price > band.lowerUsd && price <= band.upperUsd;
   });
   const testnetOnly = inBand.filter(isTestnetOnlyListing);
