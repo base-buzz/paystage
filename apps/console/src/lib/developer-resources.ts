@@ -132,6 +132,18 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     curl: `curl -s -X POST '${API}/v1/intel402/cost?host=example.com&calls=100'`,
   }),
   api({
+    id: "intel402-wallet",
+    method: "POST",
+    path: "/v1/intel402/wallet",
+    title: "Wallet observations at a pinned block",
+    description:
+      "What was observed about one EVM wallet from the stored payee-category observations at a pinned Base block height: labels, per-source observations with provenance, disagreements kept in full, and expected sources with no row reported as unknown. No score, no risk level and no combined verdict. Query: ?address=<0x-prefixed 40-hex EVM address>.",
+    price: "$0.02 USDC per call",
+    freeAllowance: "20 calls/day per key account per Worker instance (or per IP with no key) across the intel402 routes while the free preview is on; over the allowance the route charges x402.",
+    category: "intel402",
+    curl: `curl -s -X POST '${API}/v1/intel402/wallet?address=0x0000000000000000000000000000000000000000'`,
+  }),
+  api({
     id: "intel402-quote",
     method: "GET",
     path: "/v1/intel402/cost",

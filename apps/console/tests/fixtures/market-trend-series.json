@@ -1,0 +1,13 @@
+{
+  "description": "Market-trend fixture (#1273): two endpoints whose derived changes round to +12% providers and -26% transfers, 14 days apart because the series has no 2026-12-07 capture.",
+  "windowDays": 7,
+  "spanDays": 14,
+  "asOf": "2026-12-14",
+  "from": "2026-11-30",
+  "exactWindow": false,
+  "earlyStage": "x402 is early",
+  "series": [
+    { "at": "2026-11-30", "providers": 5073, "payerAddresses7d": 46455, "transfers7d": 5182043 },
+    { "at": "2026-12-14", "providers": 5680, "payerAddresses7d": 44010, "transfers7d": 3837366 }
+  ]
+}

@@ -4,7 +4,7 @@
  *  - it must parse as OpenAPI 3.1 with `info` and `paths`, not a bespoke near-miss;
  *  - every public route `apps/hosted/src/app.ts` serves must appear in it — asserted by running the real parity
  *    checker, so the test exercises the same derivation CI uses rather than a second copy;
- *  - the seven paid operations must keep `x-payment-info` and a declared 402, because those are the fields x402scan
+ *  - the eight paid operations must keep `x-payment-info` and a declared 402, because those are the fields x402scan
  *    reads to decide an operation is payable. A document that still lists the path but loses those fields looks fine
  *    to a human and disappears from the directory.
  */
@@ -37,6 +37,7 @@ const PAID_OPERATIONS: Array<{ path: string; method: "get" | "post" }> = [
   { path: "/v1/intel402/seller", method: "post" },
   { path: "/v1/intel402/category", method: "post" },
   { path: "/v1/intel402/cost", method: "post" },
+  { path: "/v1/intel402/wallet", method: "post" },
 ];
 
 describe("GET /openapi.json", () => {

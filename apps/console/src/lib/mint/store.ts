@@ -16,7 +16,13 @@ import { randomUUID } from "node:crypto";
 import "server-only";
 
 import { buildHostedChallenge } from "@/lib/hosted-challenge";
-import { HOSTED_NETWORK, SOURCE_PROVENANCE_LABEL, type HostedEndpoint } from "@/lib/hosted-endpoints";
+import {
+  HOSTED_NETWORK,
+  SOURCE_PROVENANCE_LABEL,
+  isPrivateRail,
+  type HostedEndpoint,
+  type PrivateRail,
+} from "@/lib/hosted-endpoints";
 import { isSupabaseConfigured, insertRow, selectRowsStrict, upsertRow } from "@/lib/supabase";
 
 import { parseChallenge } from "./challenge";
@@ -59,6 +65,8 @@ export interface CreateMintInput {
   acceptance: MintAcceptance;
   /** Raw seller-supplied `pay_to` from the request; absent or blank keeps the deployment default. */
   payTo?: unknown;
+  /** The private rail the seller selected (#1287); omitted/undefined keeps the standard x402 per-call rail. */
+  privateRail?: unknown;
   /** Present for a dataset tier mint; absent for the unchanged preview mint. */
   dataset?: DatasetMintInput;
 }
@@ -73,9 +81,23 @@ export type CreateMintResult =
         | "bad_config"
         | "invalid_pay_to"
         | "unsupported_pay_to_chain"
-        | "too_large";
+        | "too_large"
+        | "private_rail_unavailable";
       detail: string;
     };
+
+/**
+ * #1287: the private-rail columns are additive and migrations are applied by hand. A seller who selects the rail on
+ * a database that does not have the column gets an honest refusal, never a mint silently listed as private. A seller
+ * on the standard rail is unaffected: the columns are neither probed nor written.
+ */
+async function privateRailColumnsPresent(): Promise<boolean> {
+  const [mint, endpoint] = await Promise.all([
+    selectRowsStrict<Record<string, unknown>>("mint_requests", "select=private_rail&limit=1"),
+    selectRowsStrict<Record<string, unknown>>("hosted_endpoints", "select=private_rail&limit=1"),
+  ]);
+  return mint.ok && endpoint.ok;
+}
 
 /** `mint-` + the first eight hex characters of a UUID: 13 characters, inside the hosted slug rule. */
 function slugFor(id: string): string {
@@ -102,6 +124,15 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
   }
   const payTo = resolvedPayTo.payTo;
   const payToSource = resolvedPayTo.source;
+  const privateRail: PrivateRail | null = isPrivateRail(input.privateRail) ? input.privateRail : null;
+  if (privateRail && !(await privateRailColumnsPresent())) {
+    return {
+      ok: false,
+      reason: "private_rail_unavailable",
+      detail:
+        "the private rail was selected, but this database does not have the mint_requests.private_rail and hosted_endpoints.private_rail columns yet; apply the DDL before minting a private-rail endpoint",
+    };
+  }
 
   const id = randomUUID();
   const slug = slugFor(id);
@@ -144,6 +175,7 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
       source_provenance: SOURCE_PROVENANCE_LABEL,
       data_kind: input.price.kind,
       price_basis: input.price.basis,
+      ...(privateRail ? { private_rail: privateRail } : {}),
     },
     "slug",
   );
@@ -203,6 +235,7 @@ export async function createMint(input: CreateMintInput): Promise<CreateMintResu
     data_kind: input.price.kind,
     pay_to: payTo,
     pay_to_source: payToSource,
+    ...(privateRail ? { private_rail: privateRail } : {}),
     network: HOSTED_NETWORK,
     first_challenge_status: firstStatus,
     first_challenge_header: firstHeader,

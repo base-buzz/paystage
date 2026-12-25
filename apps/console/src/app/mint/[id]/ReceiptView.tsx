@@ -148,6 +148,19 @@ export function ReceiptView({ row, outcome }: { row: MintRequestRow; outcome: Re
           <Row label="Dataset">{row.data_kind === "history" ? "history series" : "current value"}</Row>
         ) : null}
         {row.price_basis ? <Row label="Price basis">{row.price_basis}</Row> : null}
+        <Row label="Payment rail">
+          {row.private_rail === "blind-pack" ? (
+            <>
+              Private rail — blind-pack (prepaid Privacy Pass tokens; one x402 payment buys 100, each call presents
+              one and makes no chain call)
+              <span className="mt-1 block break-words font-mono text-[12px] leading-relaxed text-black/70">
+                pack: {new URL(`/api/hosted/${row.endpoint_slug}/pack`, row.endpoint_url).href}
+              </span>
+            </>
+          ) : (
+            "Standard x402 per-call rail"
+          )}
+        </Row>
         <Row label="Challenge status">{challenge.status}</Row>
         <Row label="Captured at">{challenge.capturedAt}</Row>
         <Row label="WWW-Authenticate">
