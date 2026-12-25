@@ -39,7 +39,7 @@ export function headlineIncomeSnapshot(
     window,
     providers: record.population.volumeRows,
     withPayee: record.population.hostsWithReceivablePayee,
-    incomeUsd: record.income.totalUsd,
+    incomeUsd: record.income7dUsd.totalUsd,
   };
 }
 

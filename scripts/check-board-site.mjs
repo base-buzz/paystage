@@ -516,7 +516,7 @@ export function evaluate(site) {
   for (const token of [
     "data-headline-figure",
     "PAYEE_CLUSTERS",
-    "income.totalUsd",
+    "income7dUsd.totalUsd",
     "snapshot.at",
     "snapshot.window",
     "snapshot.withPayee",

@@ -81,7 +81,7 @@ test("one payee on many hosts is one cluster, and its repeated income counts onc
   assert.equal(fleet.hosts, 124);
   assert.equal(fleet.incomeUsd, 2, "124 hosts × $2 is $2, not $248");
   // The naive host sum would be 124 × 2 = 248; the deduped total is 502.
-  assert.equal(record.income.totalUsd, 502);
+  assert.equal(record.income7dUsd.totalUsd, 502);
 });
 
 test("two hosts sharing one payee's income fail the host sum and pass the de-duplicated sum", () => {
@@ -92,8 +92,8 @@ test("two hosts sharing one payee's income fail the host sum and pass the de-dup
   const record = derivePayeeClusters(sweep, volume);
   const hostSum = volume.reduce((sum, row) => sum + Number(row.income7dUsd), 0);
   assert.equal(hostSum, 40);
-  assert.equal(record.income.totalUsd, 20);
-  assert.notEqual(record.income.totalUsd, hostSum);
+  assert.equal(record.income7dUsd.totalUsd, 20);
+  assert.notEqual(record.income7dUsd.totalUsd, hostSum);
   assert.equal(record.topClusters[0].hosts, 2);
   assert.equal(record.topClusters[0].incomeUsd, 20);
   assert.equal(record.population.clusters, 1);
@@ -118,7 +118,7 @@ test("a host naming a non-receivable address is excluded whole and never becomes
     [volumeRow("seller.example", 10), volumeRow("burn.example", 999_999)],
   );
   assert.equal(record.population.excludedNonReceivableHosts, 1);
-  assert.equal(record.income.totalUsd, 10);
+  assert.equal(record.income7dUsd.totalUsd, 10);
   assert.ok(record.topClusters.every((row) => !row.payees.includes(ZERO)));
 });
 

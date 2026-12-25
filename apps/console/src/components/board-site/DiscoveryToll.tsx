@@ -31,7 +31,7 @@ export function DiscoveryToll({ toll = X402SCAN_TOLL }: { toll?: X402scanToll })
           on Base USDC serves the paid reads (<code>resources/search</code> is {formatTollUsd(toll.searchPriceUsd)}).
           Measured <strong>{toll.measuredOn}</strong> with <code>eth_getLogs</code> over {toll.windowDays} days:{" "}
           <strong>
-            {toll.transfers.toLocaleString("en-US")} payments from {toll.distinctWallets.toLocaleString("en-US")} wallets,{" "}
+            {toll.transfers180d.toLocaleString("en-US")} payments from {toll.distinctWallets.toLocaleString("en-US")} wallets,{" "}
             {formatTollUsd(toll.totalUsdc)}
           </strong>
           .

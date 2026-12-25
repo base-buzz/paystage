@@ -24,7 +24,7 @@
     },
     {
       "file": "apps/console/src/lib/market-observatory.generated.json",
-      "sha256": "e33846c93aa15d6629c9b3104a6518c51ded9d3a492d798b3822cb45ca24388d"
+      "sha256": "db6a889c2d4a347114c2d55f73837b2e63d5b49d040f1d325cde567d97979048"
     },
     {
       "file": "apps/console/src/lib/market-payees.generated.json",
@@ -32,7 +32,7 @@
     },
     {
       "file": "apps/console/src/lib/market-payer-concentration.generated.json",
-      "sha256": "2f66e5e81e3e569d4d6973e4de587df57b454e4a453baef4fd71586299de4155"
+      "sha256": "a102969ef873a0815ec58921eb53986ff0a07bec902c6060cc234217c78141e3"
     },
     {
       "file": "apps/console/src/lib/payee-view.generated.json",

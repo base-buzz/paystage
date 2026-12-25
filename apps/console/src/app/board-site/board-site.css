@@ -409,6 +409,47 @@ html {
   border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
 }
 
+/* #1732: the intel402 certificate action sits between the header and the evidence, as its own
+   wrapped row so the link is a clear primary action and the method note never starts a line with a dot. */
+.bs-certify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px 20px;
+  margin: 20px 0;
+}
+
+.bs-certify a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  background: var(--lp-mint);
+  color: #06231a;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bs-certify a:hover,
+.bs-certify a:focus-visible {
+  filter: brightness(1.08);
+}
+
+.bs-certify-note {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: var(--lp-text);
+  font-size: 14px;
+  line-height: 1;
+}
+
 .bs-callout {
   margin: 24px 0;
   padding: 16px 18px;
@@ -3087,7 +3128,9 @@ html {
 
 .bs-liveness-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(140px, 0.55fr) minmax(0, 1.5fr);
+  grid-template-columns:
+    minmax(0, 1.25fr) minmax(140px, 0.55fr) minmax(0, 1.1fr)
+    minmax(0, 1.5fr);
   gap: 6px 16px;
   align-items: start;
   padding: 11px 14px;
@@ -3114,6 +3157,13 @@ html {
 
 .bs-liveness-page section[id] {
   scroll-margin-top: 96px;
+}
+
+/* The sticky board header is 187px on a phone once the nav wraps, so a 96px margin leaves the heading under it. */
+@media (max-width: 560px) {
+  .bs-liveness-page section[id] {
+    scroll-margin-top: 200px;
+  }
 }
 
 .bs-liveness-host {
@@ -3273,6 +3323,23 @@ html {
   font-size: 12.5px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.bs-liveness-sample {
+  min-width: 0;
+  color: var(--lp-dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-liveness-sample[data-sample-source="manifest"] .bs-liveness-sample-text {
+  color: var(--lp-text);
+  font-weight: 600;
+}
+
+.bs-liveness-sample[data-sample-source="none"] .bs-liveness-sample-text {
+  color: var(--lp-faint);
 }
 
 .bs-liveness-label {

@@ -40,7 +40,7 @@ export function PayerTypeTable({
           </tr>
         </thead>
         <tbody>
-          {snapshot.payers.map((record) => (
+          {snapshot.payerRecords.map((record) => (
             <tr key={record.address} data-payer={record.address} data-payer-type={payerTypeField(record)}>
               <td data-label="Payer">
                 <Link className="bs-payer-address" href={`/payer/${record.address}`}>

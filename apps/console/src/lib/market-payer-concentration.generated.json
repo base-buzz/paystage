@@ -14,6 +14,7 @@
     "toIso": "2026-12-05T10:03:30.363Z",
     "note": "A standalone eth_getLogs sample over the top apps by income; it is not a week and it is not x402 revenue."
   },
+  "window_seconds": 21600,
   "method": {
     "source": "public RPC eth_getLogs, Transfer topic filtered to topics[2] = the app's committed payout address; topics[1] is the payer",
     "unit": "transfers per payer address; a payer is a wallet, not a buyer",

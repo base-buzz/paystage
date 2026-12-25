@@ -86,7 +86,7 @@ describe("reported and organic", () => {
   });
 
   it("never publishes organic above reported", () => {
-    const figures = organicForCommittedCapture(snapshot.income7dUsd.countedUsd, 7);
+    const figures = organicForCommittedCapture(snapshot.income7dUsd.countedUsd, 7 * 24 * 60 * 60);
     expect(figures.organicUsd).toBeLessThanOrEqual(figures.reportedUsd);
     expect(figures.reportedUsd).toBe(snapshot.income7dUsd.countedUsd);
   });
@@ -95,7 +95,7 @@ describe("reported and organic", () => {
     const entry = EXCLUSIONS.entries[0];
     const figures = computeOrganic({
       reportedUsd: 1_000,
-      windowDays: 30,
+      windowSeconds: 30 * 24 * 60 * 60,
       entries: [entry],
       incomeByAddress: new Map([[entry.address.toLowerCase(), 250]]),
     });
@@ -108,7 +108,7 @@ describe("reported and organic", () => {
 
   it("keeps an address it cannot remove visible as not removable instead of silently dropping it", () => {
     const entry = EXCLUSIONS.entries[0];
-    const figures = computeOrganic({ reportedUsd: 100, windowDays: 7, entries: [entry], incomeByAddress: new Map() });
+    const figures = computeOrganic({ reportedUsd: 100, windowSeconds: 7 * 24 * 60 * 60, entries: [entry], incomeByAddress: new Map() });
     expect(figures.removedUsd).toBe(0);
     expect(figures.organicUsd).toBe(100);
     expect(figures.removed[0]).toMatchObject({ address: entry.address.toLowerCase(), present: false, incomeUsd: 0 });
