@@ -12,12 +12,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const CHECKER = resolve(dirname(fileURLToPath(import.meta.url)), "check-seller-index.mjs");
+const TEST_TMPDIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", ".tmp", "seller-index-test");
 const ROOT_BLOCK = "<!-- seller-index:start -->\nplaceholder\n<!-- seller-index:end -->\n";
 const PAY_TO = "0x1111111111111111111111111111111111111111";
 
@@ -46,7 +46,8 @@ function seller(overrides = {}) {
 }
 
 function withFixture(files, fn) {
-  const root = mkdtempSync(join(tmpdir(), "seller-index-fixture-"));
+  mkdirSync(TEST_TMPDIR, { recursive: true });
+  const root = mkdtempSync(join(TEST_TMPDIR, "seller-index-fixture-"));
   mkdirSync(join(root, "sellers"), { recursive: true });
   writeFileSync(join(root, "README.md"), `# Fixture\n\n${ROOT_BLOCK}`);
   writeFileSync(join(root, "sellers", "README.md"), `# Sellers\n\n${ROOT_BLOCK}`);
