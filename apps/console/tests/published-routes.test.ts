@@ -38,6 +38,7 @@ function row(host: string, rank = 1): MarketRow {
     settlements7d: 16,
     payers7d: 8,
     income7dUsd: 0.33,
+    valuePerTransferUsd: null,
     networks: ["eip155:8453"],
     base: true,
     checkedAt: null,
