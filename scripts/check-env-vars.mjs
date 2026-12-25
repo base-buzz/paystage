@@ -117,6 +117,11 @@ const INTERNAL = new Set([
    */
   "PAYSTAGE_FACILITATOR_FIXTURES",
   "PAYSTAGE_FACILITATOR_OUT",
+  /**
+   * #1311 the pay snippet's sample line: `privateKeyToAccount(process.env.PAYER_PRIVATE_KEY)` is copy the reader
+   * pastes into their own script — the reader's wallet key, never read by PayStage. It is not a setting we document.
+   */
+  "PAYER_PRIVATE_KEY",
 ]);
 
 function walk(dir, out = []) {
