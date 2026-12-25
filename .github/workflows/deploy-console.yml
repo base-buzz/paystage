@@ -151,6 +151,10 @@ jobs:
           echo "$VERSION_OUTPUT"
           VERSION_ID=$(echo "$VERSION_OUTPUT" | grep -oP 'Created version \K[a-f0-9]+' || true)
           if [ -z "$VERSION_ID" ]; then
+            if echo "$VERSION_OUTPUT" | grep -q "There are currently no uploaded versions of this Worker"; then
+              echo "ERROR: There are currently no uploaded versions of this Worker — the deploy step did not create a version to bind the manifest key to"
+              exit 1
+            fi
             echo "ERROR: Could not extract version ID from wrangler output"
             echo "$VERSION_OUTPUT"
             exit 1
