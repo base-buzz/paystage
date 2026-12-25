@@ -27,7 +27,7 @@ The method, the populations and the limits: ${boardUrl("/method")}
 
 ## Our index is free; a paid read is a toll on the discovery step
 
-Our index is free to read — no account and no per-read payment; /directory.json is free. x402scan's paid API charges ${formatTollUsd(X402SCAN_TOLL.pricePerReadUsd)} a read (${formatTollUsd(X402SCAN_TOLL.searchPriceUsd)} on \`resources/search\`). Measured ${X402SCAN_TOLL.measuredOn} with \`eth_getLogs\` on Base USDC \`Transfer\` logs over ${X402SCAN_TOLL.windowDays} days to one payTo (\`${X402SCAN_TOLL.payTo}\`): ${X402SCAN_TOLL.transfers.toLocaleString("en-US")} payments from ${X402SCAN_TOLL.distinctWallets.toLocaleString("en-US")} wallets, ${formatTollUsd(X402SCAN_TOLL.totalUsdc)}. A dated level on one payee, not a verdict on the paid-read model, and not a measure of x402scan's business. The chain cannot split a payment by path.
+Our index is free to read — no account and no per-read payment; /directory.json is free. x402scan's paid API charges ${formatTollUsd(X402SCAN_TOLL.pricePerReadUsd)} a read (${formatTollUsd(X402SCAN_TOLL.searchPriceUsd)} on \`resources/search\`). Measured ${X402SCAN_TOLL.measuredOn} with \`eth_getLogs\` on Base USDC \`Transfer\` logs over ${X402SCAN_TOLL.windowDays} days to one payTo (\`${X402SCAN_TOLL.payTo}\`): ${X402SCAN_TOLL.transfers180d.toLocaleString("en-US")} payments from ${X402SCAN_TOLL.distinctWallets.toLocaleString("en-US")} wallets, ${formatTollUsd(X402SCAN_TOLL.totalUsdc)}. A dated level on one payee, not a verdict on the paid-read model, and not a measure of x402scan's business. The chain cannot split a payment by path.
 
 ## Pages
 

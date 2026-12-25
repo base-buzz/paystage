@@ -15,9 +15,9 @@ import {
   rootKeySentence,
 } from "@/lib/payer-types";
 
-const frames = PAYER_TYPE_FIXTURES.payers.find((payer) => payer.address === "0x555ce236c0220695b68341bc48c68d52210cc35b")!;
-const oneKey = PAYER_TYPE_FIXTURES.payers.find((payer) => payer.address === "0x1111111111111111111111111111111111111111")!;
-const twoKeys = PAYER_TYPE_FIXTURES.payers.find((payer) => payer.address === "0x2222222222222222222222222222222222222222")!;
+const frames = PAYER_TYPE_FIXTURES.payerRecords.find((payer) => payer.address === "0x555ce236c0220695b68341bc48c68d52210cc35b")!;
+const oneKey = PAYER_TYPE_FIXTURES.payerRecords.find((payer) => payer.address === "0x1111111111111111111111111111111111111111")!;
+const twoKeys = PAYER_TYPE_FIXTURES.payerRecords.find((payer) => payer.address === "0x2222222222222222222222222222222222222222")!;
 
 describe("the 402board payer type field (#1352 / #1375)", () => {
   it("names the delegate and the zero key count for the frames payer", () => {
@@ -98,7 +98,7 @@ describe("the 402board payer type field (#1352 / #1375)", () => {
     expect(measured!.delegateVerified).toBe(true);
     expect(measured!.rootKey).toMatchObject({ isAdmin: true, expiration: null });
     expect(rootKeySentence(measured!)).toMatch(/root key: admin, no expiry/);
-    expect(PAYER_TYPES.payers.length).toBeGreaterThanOrEqual(6);
+    expect(PAYER_TYPES.payerRecords.length).toBeGreaterThanOrEqual(6);
   });
 
   it("does not infer root-key-only when the delegate exposes no key management", () => {

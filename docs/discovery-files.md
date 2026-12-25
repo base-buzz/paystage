@@ -64,3 +64,23 @@ Tests: `apps/console/tests/apex-x402-parity.test.ts` asserts equal `generatedAt`
 same seller hosts and the whole seller array against the committed document, and equality with the
 hosted builder apart from `ownershipProofs`; `apps/hosted/tests/well-known-x402.test.ts` asserts the
 API route is the shared builder's output.
+
+## The MCP card: one canonical URL, one read (#1857)
+
+`api.paystage.xyz/.well-known/mcp.json` used to answer a `308` to
+`/.well-known/mcp/v<version>.json`. R809 measured the cost: 251 card reads on that host in seven
+days meant 251 extra requests, and a client that does not follow a redirect got no card at all.
+
+The canonical path now answers the card at `200`. The versioned URL stays as the pinned address (its
+bytes never change for a version, so it keeps the one-year immutable cache), and
+[`scripts/check-agent-discovery.mjs`](../scripts/check-agent-discovery.mjs) counts it as the same
+card: `isMcpCardPath` matches both, and `countCardReads` scores a followed redirect as **one** card
+read, not zero and not two. The fixture that proves it is
+[`scripts/fixtures/discovery/card-read-redirect.json`](../scripts/fixtures/discovery/card-read-redirect.json),
+replayed by `scripts/check-agent-discovery.test.mjs`.
+
+`paystage.xyz/mcp` is the other half: it answered `200` HTML (the manifest page), so a discovery
+client that found the endpoint convention on the apex was handed a page instead of JSON-RPC. The
+manifest page moved to `/mcp-manifest`, and the middleware permanently redirects `/mcp` on
+`paystage.xyz` and `www.paystage.xyz` to `https://api.paystage.xyz/mcp`. `402board.com/mcp` keeps its
+own page: it is a published list of MCP endpoints, not a claim to be one.
