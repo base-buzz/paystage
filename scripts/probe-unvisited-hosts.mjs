@@ -49,7 +49,7 @@ const argValue = (name, fallback) => {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 };
 const PROBE_HOSTS = argValue("hosts", 0);
-const CONCURRENCY = argValue("concurrency", 20);
+const CONCURRENCY = argValue("concurrency", 8);
 const TIMEOUT_MS = argValue("timeout-ms", 6000);
 const ATTEMPTS = argValue("attempts", 2);
 const USER_AGENT = "PayStage unvisited-host probe (+https://paystage.xyz/method)";
@@ -514,7 +514,7 @@ writeProvenArtefact({
   label: "unvisited-probe",
 });
 console.log(
-  `unvisited-probe: wrote ${OUT} — ${payload.population.hostCount} priced hosts with a listed path · ` +
+  `unvisited-probe: wrote ${OUT} — ${payload.population.hostCount} priced hosts with a listed path at ${CONCURRENCY}-parallel · ` +
     `priced ${payload.coverage.priced} · sampled-reachable ${payload.coverage.sampledReachable} · checked-not-reachable ${payload.coverage.checkedNotReachable} · ` +
     `probed ${payload.population.probed} at listed paths on ${payload.probeDate} · ` +
     `${payload.probeSummary.answered402} answered 402 (${payload.probeSummary.v2} v2, ${payload.probeSummary.v1} v1) · ` +

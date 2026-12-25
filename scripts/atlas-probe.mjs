@@ -38,6 +38,7 @@ import {
   rootUrl,
 } from "./lib/host-state.mjs";
 import { aggregateHostPayee, recordRoute402 } from "./lib/atlas-402-record.mjs";
+import { fetchRecorded } from "./lib/fetch-recording.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_UA = "PayStage host-liveness probe (+https://402board.com/method)";
@@ -112,19 +113,25 @@ function errorName(error) {
 }
 
 async function fetchGet(url, { fetchImpl = fetch, timeoutMs = 10_000, userAgent = DEFAULT_UA } = {}) {
-  try {
-    const response = await fetchImpl(url, {
-      method: "GET",
-      redirect: "follow",
-      headers: { accept: "application/json, */*", "user-agent": userAgent },
-      signal: AbortSignal.timeout(timeoutMs),
-      cache: "no-store",
-    });
-    const body = await response.text().catch(() => "");
-    return { status: response.status, body, headers: response.headers ?? null, error: null };
-  } catch (error) {
-    return { status: null, body: "", headers: null, error: errorName(error) };
-  }
+  const result = await fetchRecorded(url, {
+    method: "GET",
+    headers: { accept: "application/json, */*", "user-agent": userAgent },
+    redirect: "follow",
+    timeoutMs,
+    fetchImpl,
+    attempts: 2,
+    retryDelayMs: 500,
+    okStatuses: (status) => status >= 100 && status < 600,
+    allowEmptyBody: true,
+  });
+  return {
+    status: result.status,
+    body: result.body,
+    headers: result.headers,
+    error: result.outcome === "timeout" ? result.error : (result.status === null ? result.error : null),
+    outcome: result.outcome,
+    rateLimit: result.rateLimit ?? null,
+  };
 }
 
 function parseDiscoveryBody(body) {
@@ -206,8 +213,18 @@ export async function probeSnapshot(hosts, options = {}) {
   }
   const allResources = [...unique.values()].sort((a, b) => a.url.localeCompare(b.url));
   const sample = sampleResources(allResources, options.sample ?? 400);
-  const probed = await runPool(sample, options.concurrency ?? 16, async (entry) => {
-    const result = await fetchGet(entry.url, options);
+  const probed = await runPool(sample, options.concurrency ?? 8, async (entry) => {
+    const result = await fetchRecorded(entry.url, {
+      method: entry.method ?? "GET",
+      headers: { accept: "application/json, */*" },
+      redirect: "follow",
+      timeoutMs: options.timeoutMs,
+      attempts: 2,
+      retryDelayMs: 500,
+      okStatuses: (status) => status >= 100 && status < 600,
+      allowEmptyBody: true,
+      fetchImpl: options.fetchImpl,
+    });
     const record = recordRoute402({
       url: entry.url,
       method: entry.method ?? null,
@@ -215,7 +232,14 @@ export async function probeSnapshot(hosts, options = {}) {
       headers: result.headers,
       body: result.body,
     });
-    return { ...entry, ...record, error: result.error };
+    return {
+      ...entry,
+      ...record,
+      status: result.status,
+      error: result.error,
+      outcome: result.outcome,
+      rateLimit: result.rateLimit ?? null,
+    };
   });
   const probedByHost = new Map();
   for (const result of probed) {
@@ -224,6 +248,8 @@ export async function probeSnapshot(hosts, options = {}) {
       url: result.url,
       status: result.status,
       error: result.error,
+      outcome: result.outcome,
+      rateLimit: result.rateLimit ?? null,
       ...(result.status === 402
         ? {
             payTo: result.payTo,
@@ -300,7 +326,7 @@ async function main() {
   const argv = process.argv.slice(2);
   if (argv.includes("--help") || argv.includes("-h")) {
     console.log(`usage: node scripts/atlas-probe.mjs [--hosts host1,host2] [--input file] [--out file]
-       [--sample 400] [--concurrency 16] [--timeout-ms 10000]
+       [--sample 400] [--concurrency 8] [--timeout-ms 10000]
 
 Probes root https://<host>/, discovery https://<host>/.well-known/x402, and a deterministic
 sample of the listed resources with GET. Writes a paystage-host-liveness-probe/v1 snapshot.
@@ -333,7 +359,7 @@ Exit 0 wrote · 1 no hosts · 2 unreadable input or bad arguments.`);
   }
   if (hosts.length === 0) fail(1, "no hosts to probe");
   const sample = Number(readArg(argv, "sample") ?? 400);
-  const concurrency = Number(readArg(argv, "concurrency") ?? 16);
+  const concurrency = Number(readArg(argv, "concurrency") ?? 8);
   const timeoutMs = Number(readArg(argv, "timeout-ms") ?? 10_000);
   if (!Number.isInteger(sample) || sample < 0) fail(2, "--sample must be a non-negative integer");
   if (!Number.isInteger(concurrency) || concurrency < 1) fail(2, "--concurrency must be a positive integer");
@@ -344,7 +370,7 @@ Exit 0 wrote · 1 no hosts · 2 unreadable input or bad arguments.`);
   writeFileSync(out, `${JSON.stringify(snapshot, null, 2)}\n`);
   const states = snapshot.summary.states;
   console.log(
-    `atlas-probe: probed ${hosts.length} host(s), ${snapshot.summary.resourcesProbed} resource(s); ` +
+    `atlas-probe: probed ${hosts.length} host(s), ${snapshot.summary.resourcesProbed} resource(s) at ${concurrency}-parallel; ` +
       `states live ${states.live} · discovery-only ${states["discovery-only"]} · discovery-unprobed ${states["discovery-unprobed"]} · ` +
       `dead ${states.dead} · unknown ${states.unknown}; wrote ${out}`,
   );

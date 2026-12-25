@@ -286,6 +286,7 @@ const captured = {
   schema: "paystage-host-visits-capture/v1",
   id: "r137",
   sampledOn: readOn,
+  concurrency: CONCURRENCY,
   sampling: {
     mode: "stride",
     population: unvisited.length,
@@ -305,7 +306,7 @@ const captured = {
       note: "the listed path each host answered, or the observatory page when the record had no path",
     },
     method:
-      "one call at the first listed path the provider record carries (GET/POST as the record states), 8s deadline, at most one retry for a timeout or transport error; no retry for an HTTP answer. A host with no listed path is never called at its root.",
+      `one call at the first listed path the provider record carries (GET/POST as the record states), 8s deadline, at most one retry for a timeout or transport error; no retry for an HTTP answer. Per-host concurrency cap: ${CONCURRENCY}. A host with no listed path is never called at its root.`,
   },
   targets: finalTargets,
 };
