@@ -25,6 +25,7 @@
  * guard re-derives every row and count from the same functions.
  */
 import { aggregateHostPayee } from "./atlas-402-record.mjs";
+import { readManifestPriceShape } from "./host-manifest-price.mjs";
 
 export const HOST_LIVENESS_SCHEMA = "paystage-host-liveness-probe/v1";
 export const HOST_LIVENESS_VIEW_SCHEMA = "paystage-host-liveness/v1";
@@ -269,6 +270,18 @@ export const PROBED_URL_SENTENCE =
   "and the resource URLs that file lists with GET; no payment was made.";
 
 const RESOURCE_FIELD_NAMES = ["url", "resource", "endpoint"];
+
+/**
+ * Read the per-resource price out of a discovery manifest in whichever shape it uses (#1532).
+ *
+ * The three shapes R507 measured are `resources[].price_usd`, a top-level `accepts[].amount` and a
+ * `pricing` URL whose file lists `routes[].price`. A `method` of `GET-or-POST` is two methods (GET and
+ * POST), never an HTTP method by that name. The shape is returned with the resources so a page can name
+ * it, and each resource keeps its price in micro-USD for comparison with a 402.
+ */
+export function extractManifestPrices(manifest, host, { pricing = null } = {}) {
+  return readManifestPriceShape(manifest, { host: normalizeHost(host), pricing });
+}
 
 /** Lower-case a hostname and tolerate a pasted URL; keep a port when the host declares one. */
 export function normalizeHost(input) {

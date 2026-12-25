@@ -25,6 +25,15 @@ import {
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { LivenessHostRows } from "@/components/board-site/LivenessHostRows";
 import { attachPayeeQuiet, readPayeeActivity, PAYEE_QUIET_NOTE } from "@/lib/payee-quiet";
+import {
+  MANIFEST_PRICE,
+  MANIFEST_PRICE_AGREEMENT,
+  MANIFEST_PRICE_SUMMARY,
+  agreementLabel,
+  formatMicroUsd,
+  manifestMethodLabel,
+  manifestShapeLabel,
+} from "@/lib/host-manifest-price";
 
 export const dynamic = "force-dynamic";
 // #1903: the payee-quiet flag reads the dated market_supply payee sets at request time; the liveness rows stay the dated host probe snapshot.
@@ -92,6 +101,110 @@ export default async function LivenessPage() {
       <p className="bs-prose" data-liveness-live-resources>
         {liveResourceSentence(record)}
       </p>
+
+      <section
+        className="bs-section"
+        id="manifest-price"
+        aria-labelledby="manifest-price-heading"
+        data-manifest-price
+        data-manifest-price-read-at={MANIFEST_PRICE.readAt}
+        data-manifest-price-agreement={MANIFEST_PRICE_AGREEMENT}
+      >
+        <h2 id="manifest-price-heading">Manifest prices · a no-mark doc is not price-less</h2>
+        <p className="bs-prose" data-manifest-price-summary>
+          A doc with no <code>x-*</code> mark can still publish a price in its <code>/.well-known/x402</code> manifest.
+          Of the no-mark docs that charge, three publish one, and their price sits in three different shapes:
+          <code> resources[].price_usd</code>, a top-level <code>accepts[].amount</code>, or a <code>pricing</code> URL
+          whose file lists <code>routes[].price</code>. A USD manifest price maps to micro-USD (
+          <code>price_usd × 1e6</code>) and is compared with the 402&apos;s <code>accepts[0].amount</code> per resource.
+          A resource with no 402 to compare is <strong>unmeasured</strong>, never agreement; the 402 challenge stays
+          the authority for pay/deny.
+        </p>
+        <p className="bs-callout" data-manifest-price-agreement-line>
+          <strong>{MANIFEST_PRICE_AGREEMENT}</strong>
+        </p>
+        <p className="bs-prose" data-manifest-price-methods>
+          <strong>GET-or-POST is two methods.</strong> {MANIFEST_PRICE_SUMMARY.eitherMethodResources} listed resources
+          state the literal <code>GET-or-POST</code>; each was probed with GET and with POST, and both 402 amounts had
+          to agree. A probe that sent an HTTP method named <code>GET-or-POST</code> would get a 400 instead.
+        </p>
+        {MANIFEST_PRICE.hosts.map((host) => (
+          <article
+            className="bs-manifest-price-host"
+            key={host.host}
+            data-manifest-price-host={host.host}
+            data-manifest-price-shape={host.manifestShape ?? "none"}
+          >
+            <h3>
+              {host.host} ·{" "}
+              <span className="bs-manifest-price-shape" data-manifest-price-shape-label>
+                {manifestShapeLabel(host)}
+              </span>
+            </h3>
+            <p className="bs-prose">
+              <code>{host.manifestUrl}</code> answered {host.manifestStatus ?? "no answer"};{" "}
+              {host.pricingUrl ? (
+                <>
+                  pricing file <code>{host.pricingUrl}</code> answered {host.pricingStatus ?? "no answer"};{" "}
+                </>
+              ) : (
+                "no pricing URL; "
+              )}
+              read {host.readAt}.
+            </p>
+            <p className="bs-manifest-price-scroll-hint">The table scrolls sideways on a narrow screen.</p>
+            <div className="bs-manifest-price-table-wrap" tabIndex={0} role="region" aria-label={`${host.host} manifest prices`}>
+            <table className="bs-table" data-manifest-price-table>
+              <thead>
+                <tr>
+                  <th scope="col">Resource</th>
+                  <th scope="col">Method</th>
+                  <th scope="col">Manifest price</th>
+                  <th scope="col">402 amount</th>
+                  <th scope="col">priceAgrees</th>
+                </tr>
+              </thead>
+              <tbody>
+                {host.resources.map((resource) => (
+                  <tr
+                    key={resource.url}
+                    data-manifest-price-resource={resource.path}
+                    data-manifest-price-agrees={agreementLabel(resource)}
+                  >
+                    <td>
+                      <code>{resource.path}</code>
+                    </td>
+                    <td>{manifestMethodLabel(resource)}</td>
+                    <td>
+                      {formatMicroUsd(resource.manifestAmountMicroUsd)}
+                      {resource.priceKey ? <span className="bs-manifest-price-key"> · {resource.priceKey}</span> : null}
+                    </td>
+                    <td>{formatMicroUsd(resource.challengeAmountMicroUsd)}</td>
+                    <td>
+                      <span className={`bs-manifest-price-agrees bs-manifest-price-agrees-${agreementLabel(resource)}`}>
+                        {agreementLabel(resource)}
+                      </span>
+                      {resource.challenge?.bothMethodsAgree === true ? " · GET and POST agree" : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+            {host.notes.length > 0 ? (
+              <p className="bs-prose bs-manifest-price-notes" data-manifest-price-notes>
+                <strong>Read notes.</strong> {host.notes.join("; ")}.
+              </p>
+            ) : null}
+          </article>
+        ))}
+        <p className="bs-prose" data-manifest-price-source>
+          Source: <code>data/host-liveness/manifest-price-{MANIFEST_PRICE.readAt}.json</code>, read by{" "}
+          <code>scripts/capture-manifest-prices.mjs</code> and re-derived by{" "}
+          <code>scripts/lib/host-manifest-price.mjs</code>. A manifest price is a discovery figure, not a payability
+          verdict.
+        </p>
+      </section>
 
       {record.manifestSample ? (
         <section className="bs-section" id="manifest-sample" aria-labelledby="manifest-sample-heading" data-manifest-sample>

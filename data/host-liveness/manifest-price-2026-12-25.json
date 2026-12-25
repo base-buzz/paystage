@@ -1,0 +1,420 @@
+{
+  "schema": "manifest-price-capture/1",
+  "at": "2026-12-25",
+  "readAt": "2026-12-25",
+  "question": "For the no-mark docs that publish /.well-known/x402, what price does the manifest carry per resource in each of its three shapes, and does it agree with the 402 challenge amount?",
+  "source": "R507 (2026-12-16): three no-mark docs that publish /.well-known/x402 — latam.brunopompeo.com.br, maraventanoindex.com, toolguard.grindfree.net",
+  "method": {
+    "manifest": "GET /.well-known/x402 and read the per-resource price from resources[].price_usd, top-level accepts[].amount, or a pricing URL's routes[].price",
+    "pricing": "GET the pricing URL when the manifest carries one",
+    "challenge": "one 402 probe per listed resource with the method the manifest states (GET when it states none); compare the manifest price in micro-USD with the 402 accepts[0].amount",
+    "method": "GET-or-POST is either method (GET and POST), never an invalid HTTP method string; both 402 amounts must agree",
+    "authority": "the 402 challenge stays the authority for pay/deny; the manifest price is for discovery and sorting"
+  },
+  "summary": {
+    "hosts": 3,
+    "resources": 13,
+    "measured": 12,
+    "agree": 12,
+    "disagree": 0,
+    "unmeasured": 1,
+    "eitherMethodResources": 5,
+    "byShape": {
+      "resources[].price_usd": {
+        "hosts": 1,
+        "resources": 10,
+        "agree": 9
+      },
+      "accepts[].amount": {
+        "hosts": 1,
+        "resources": 2,
+        "agree": 2
+      },
+      "pricing -> routes[].price": {
+        "hosts": 1,
+        "resources": 1,
+        "agree": 1
+      }
+    }
+  },
+  "agreementLine": "12 of 12 measured resources agree with the 402 across 3 hosts (read 2026-12-25) · latam.brunopompeo.com.br accepts[].amount 2/2 · maraventanoindex.com resources[].price_usd 9/9 (1 unmeasured) · toolguard.grindfree.net pricing -> routes[].price 1/1 · 1 listed resource unmeasured (no 402 to compare).",
+  "hosts": [
+    {
+      "host": "latam.brunopompeo.com.br",
+      "origin": "https://latam.brunopompeo.com.br",
+      "readAt": "2026-12-25",
+      "manifestUrl": "https://latam.brunopompeo.com.br/.well-known/x402",
+      "manifestStatus": 200,
+      "manifestShape": "accepts[].amount",
+      "pricingUrl": null,
+      "pricingStatus": null,
+      "notes": [],
+      "resourceCount": 2,
+      "agreeCount": 2,
+      "disagrees": 0,
+      "resources": [
+        {
+          "url": "https://latam.brunopompeo.com.br/latam",
+          "path": "/latam",
+          "method": null,
+          "methods": [],
+          "methodEither": false,
+          "priceShape": "accepts[].amount",
+          "rawPrice": "8000",
+          "priceKey": "accepts[0].amount",
+          "manifestAmountMicroUsd": 8000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 8000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET"
+            ],
+            "bothMethods402": null,
+            "bothMethodsAgree": null
+          },
+          "challengeAmountMicroUsd": 8000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://latam.brunopompeo.com.br/validate",
+          "path": "/validate",
+          "method": null,
+          "methods": [],
+          "methodEither": false,
+          "priceShape": "accepts[].amount",
+          "rawPrice": "8000",
+          "priceKey": "accepts[0].amount",
+          "manifestAmountMicroUsd": 8000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 8000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET"
+            ],
+            "bothMethods402": null,
+            "bothMethodsAgree": null
+          },
+          "challengeAmountMicroUsd": 8000,
+          "priceAgrees": true
+        }
+      ]
+    },
+    {
+      "host": "maraventanoindex.com",
+      "origin": "https://maraventanoindex.com",
+      "readAt": "2026-12-25",
+      "manifestUrl": "https://maraventanoindex.com/.well-known/x402",
+      "manifestStatus": 200,
+      "manifestShape": "resources[].price_usd",
+      "pricingUrl": null,
+      "pricingStatus": null,
+      "notes": [],
+      "resourceCount": 10,
+      "agreeCount": 9,
+      "disagrees": 0,
+      "resources": [
+        {
+          "url": "https://maraventanoindex.com/api/report/founding",
+          "path": "/api/report/founding",
+          "method": "GET",
+          "methods": [
+            "GET"
+          ],
+          "methodEither": false,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 3000,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 3000000000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 3000000000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET"
+            ],
+            "bothMethods402": null,
+            "bothMethodsAgree": null
+          },
+          "challengeAmountMicroUsd": 3000000000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://maraventanoindex.com/api/report/30day",
+          "path": "/api/report/30day",
+          "method": "GET",
+          "methods": [
+            "GET"
+          ],
+          "methodEither": false,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 1000,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 1000000000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 1000000000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET"
+            ],
+            "bothMethods402": null,
+            "bothMethodsAgree": null
+          },
+          "challengeAmountMicroUsd": 1000000000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://maraventanoindex.com/api/report/30day-v2",
+          "path": "/api/report/30day-v2",
+          "method": "GET",
+          "methods": [
+            "GET"
+          ],
+          "methodEither": false,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 1000,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 1000000000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 1000000000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET"
+            ],
+            "bothMethods402": null,
+            "bothMethodsAgree": null
+          },
+          "challengeAmountMicroUsd": 1000000000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://maraventanoindex.com/api/report/30day-v1",
+          "path": "/api/report/30day-v1",
+          "method": "GET",
+          "methods": [
+            "GET"
+          ],
+          "methodEither": false,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 1000,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 1000000000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 1000000000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET"
+            ],
+            "bothMethods402": null,
+            "bothMethodsAgree": null
+          },
+          "challengeAmountMicroUsd": 1000000000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://maraventanoindex.com/api/x402-operator-census",
+          "path": "/api/x402-operator-census",
+          "method": "GET-or-POST",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "methodEither": true,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 0.5,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 500000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 500000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET",
+              "POST"
+            ],
+            "bothMethods402": true,
+            "bothMethodsAgree": true
+          },
+          "challengeAmountMicroUsd": 500000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://maraventanoindex.com/api/x402-operator-census/lookup",
+          "path": "/api/x402-operator-census/lookup",
+          "method": "GET-or-POST",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "methodEither": true,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 0.99,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 990000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 990000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET",
+              "POST"
+            ],
+            "bothMethods402": true,
+            "bothMethodsAgree": true
+          },
+          "challengeAmountMicroUsd": 990000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://maraventanoindex.com/api/mirror",
+          "path": "/api/mirror",
+          "method": "GET-or-POST",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "methodEither": true,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 0.25,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 250000,
+          "challenge": {
+            "status": 200,
+            "amountMicroUsd": null,
+            "amountField": null,
+            "methodsProbed": [
+              "GET",
+              "POST"
+            ],
+            "bothMethods402": false,
+            "bothMethodsAgree": false
+          },
+          "challengeAmountMicroUsd": null,
+          "priceAgrees": null
+        },
+        {
+          "url": "https://maraventanoindex.com/api/x402-failure-corpus",
+          "path": "/api/x402-failure-corpus",
+          "method": "GET-or-POST",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "methodEither": true,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 0.5,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 500000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 500000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET",
+              "POST"
+            ],
+            "bothMethods402": true,
+            "bothMethodsAgree": true
+          },
+          "challengeAmountMicroUsd": 500000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://maraventanoindex.com/api/x402-conformance/self/card",
+          "path": "/api/x402-conformance/self/card",
+          "method": "GET-or-POST",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "methodEither": true,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 0.33,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 330000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 330000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET",
+              "POST"
+            ],
+            "bothMethods402": true,
+            "bothMethodsAgree": true
+          },
+          "challengeAmountMicroUsd": 330000,
+          "priceAgrees": true
+        },
+        {
+          "url": "https://maraventanoindex.com/api/data-daily",
+          "path": "/api/data-daily",
+          "method": "GET",
+          "methods": [
+            "GET"
+          ],
+          "methodEither": false,
+          "priceShape": "resources[].price_usd",
+          "rawPrice": 1,
+          "priceKey": "price_usd",
+          "manifestAmountMicroUsd": 1000000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 1000000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET"
+            ],
+            "bothMethods402": null,
+            "bothMethodsAgree": null
+          },
+          "challengeAmountMicroUsd": 1000000,
+          "priceAgrees": true
+        }
+      ]
+    },
+    {
+      "host": "toolguard.grindfree.net",
+      "origin": "https://toolguard.grindfree.net",
+      "readAt": "2026-12-25",
+      "manifestUrl": "https://toolguard.grindfree.net/.well-known/x402",
+      "manifestStatus": 200,
+      "manifestShape": "pricing -> routes[].price",
+      "pricingUrl": "https://toolguard.grindfree.net/pricing.json",
+      "pricingStatus": 200,
+      "notes": [],
+      "resourceCount": 1,
+      "agreeCount": 1,
+      "disagrees": 0,
+      "resources": [
+        {
+          "url": "https://toolguard.grindfree.net/v1/evaluate",
+          "path": "/v1/evaluate",
+          "method": null,
+          "methods": [],
+          "methodEither": false,
+          "priceShape": "pricing -> routes[].price",
+          "rawPrice": "0.002",
+          "priceKey": "routes[].price_usd",
+          "manifestAmountMicroUsd": 2000,
+          "challenge": {
+            "status": 402,
+            "amountMicroUsd": 2000,
+            "amountField": "amount",
+            "methodsProbed": [
+              "GET"
+            ],
+            "bothMethods402": null,
+            "bothMethodsAgree": null
+          },
+          "challengeAmountMicroUsd": 2000,
+          "priceAgrees": true
+        }
+      ]
+    }
+  ]
+}
