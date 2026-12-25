@@ -1,5 +1,5 @@
 ROW: #1331
-SHA: cfe42f63
+SHA: 9560574b
 CHANGED: 0 code file(s) — the /charts work (apps/console/src/app/(admin)/charts/page.tsx, apps/console/src/lib/admin-charts.ts, apps/console/src/components/admin/tabs/ChartsTab.tsx, apps/console/tests/admin-charts.test.ts, apps/console/tests/admin-charts-page.test.ts) is already on origin/main from e2f15441 (merged via lane #1328); this branch's only file is RESULT.txt
 TESTS: 100 pass, 0 fail (cd apps/console && TMPDIR=/work/.wt/paystage-1331/tmp npx vitest run --run admin-charts admin-dashboard admin-tab admin-tabs)
 FAILED: none in the row's tests; root `npm run typecheck` fails only outside this row's files (packages/x402-guarded-client/src/hook.ts(166,11) 'ceilingAtomic' does not exist in 'VerdictLike', plus unresolved @paystage/* workspace builds) and full `npm test` fails only in other suites (x402-blind-pack, policy, payment-policy; console: 3126 pass, 3 fail in board-feed/directory/lists-api/hostile-reader/numeric-boundary/x402-list) — all present on origin/main, none in admin/charts files
