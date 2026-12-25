@@ -95,7 +95,7 @@ export default function PayeeMarketPage() {
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink/70">
         This page joins the dated 7-day volume onto the <strong>payTo address in the unpaid challenge</strong>, so the
         market is counted per payee rather than per hostname. It is derived from the{" "}
-        <Link className="underline underline-offset-2" href="https://paystage.xyz/price-index/advertised">
+        <Link className="underline underline-offset-2" href="/price-index/advertised">
           #803 payee sweep
         </Link>{" "}
         and the observatory capture of <strong>{market.sources.volume.captureAt ?? "an unstated date"}</strong>;{" "}
