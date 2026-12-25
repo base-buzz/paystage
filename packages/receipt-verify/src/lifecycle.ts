@@ -77,6 +77,23 @@ export async function receiptDigest(receipt: ReceiptLike): Promise<string> {
   return sha256Hex(canonicalize(receiptPayload(receipt)));
 }
 
+/**
+ * The batch-settlement anchor on a captured statement (#1052).
+ *
+ * A batch call has no per-call transaction. The channel id, the off-chain signed voucher
+ * (`authorizationHash` / `cumulativeAmount`), the batch transaction and its network travel in this
+ * block so they can never be read as exact-scheme `tx` / `amount`.
+ */
+export interface LifecycleBatchCapture {
+  /** bytes32 channel id the batch contract stores the voucher claim under. */
+  channelId: string;
+  voucher: { authorizationHash: string; cumulativeAmount: string };
+  /** The batch transaction (claim tx), never a per-call anchor. */
+  transaction: string;
+  /** CAIP-2 network the batch transaction settled on. */
+  network: string;
+}
+
 /** The signed body of one transition. Everything except `signed`, `alg`, `key_id` and `signature`. */
 export interface LifecycleEventBody {
   v: 1;
@@ -104,6 +121,11 @@ export interface LifecycleEventBody {
    * but a settled call names it.
    */
   tx?: string;
+  /**
+   * #1052: present only on a `captured` statement for `batch-settlement`. Absent on exact/upto, and
+   * when present the top-level `tx` is absent too so the batch hash cannot pass as a per-call anchor.
+   */
+  batch?: LifecycleBatchCapture;
   /** Human-readable reason (partial delivery, damaged goods, …). Never trusted for arithmetic. */
   reason?: string;
 }
@@ -120,8 +142,10 @@ export interface IssueLifecycleInput {
   state: LifecycleState;
   /** Atomic units, positive integer string. Required when `state` is `refunded` or `captured`. */
   amount?: string;
-  /** Settlement transaction hash, when the transition has one. */
+  /** Settlement transaction hash, when the transition has one. Ignored for a batch capture. */
   tx?: string;
+  /** #1052: batch-settlement capture fields; only with `state: "captured"`. */
+  batch?: LifecycleBatchCapture;
   reason?: string;
   /** Defaults to the supplied clock (`now`, or wall time). */
   at?: string | Date;
@@ -143,6 +167,28 @@ function positiveAtomic(value: unknown, field: string): string | null {
     return `${field} is not an atomic-unit integer string: ${JSON.stringify(value)}`;
   }
   if (BigInt(value) <= 0n) return `${field} must be greater than zero: ${JSON.stringify(value)}`;
+  return null;
+}
+
+function batchCaptureError(value: unknown): string | null {
+  if (!isRecord(value)) return "batch must be an object with channelId, voucher, transaction and network";
+  if (typeof value.channelId !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(value.channelId)) {
+    return "batch.channelId is not a bytes32 hex string";
+  }
+  if (typeof value.transaction !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(value.transaction)) {
+    return "batch.transaction is not a bytes32 hex string";
+  }
+  if (typeof value.network !== "string" || value.network.trim() === "") {
+    return "batch.network is not a non-empty CAIP-2 network";
+  }
+  const voucher = value.voucher;
+  if (!isRecord(voucher)) return "batch.voucher is not an object";
+  if (typeof voucher.authorizationHash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(voucher.authorizationHash)) {
+    return "batch.voucher.authorizationHash is not a bytes32 hex string";
+  }
+  if (typeof voucher.cumulativeAmount !== "string" || !/^[0-9]+$/.test(voucher.cumulativeAmount)) {
+    return "batch.voucher.cumulativeAmount is not an atomic-unit integer string";
+  }
   return null;
 }
 
@@ -185,6 +231,11 @@ export async function issueLifecycle(
   if (input.tx !== undefined && (typeof input.tx !== "string" || input.tx.trim() === "")) {
     throw new Error("tx must be a non-empty settlement transaction hash when supplied");
   }
+  if (input.batch !== undefined) {
+    if (input.state !== "captured") throw new Error("batch fields belong only on a captured statement");
+    const batchError = batchCaptureError(input.batch);
+    if (batchError !== null) throw new Error(batchError);
+  }
   if (input.reason !== undefined && typeof input.reason !== "string") throw new Error("reason must be a string");
   if (options.privateKey === undefined && !options.signingKeyPkcs8B64) {
     throw new Error("issueLifecycle() needs a signing key: pass signingKeyPkcs8B64 (or privateKey in tests)");
@@ -197,7 +248,9 @@ export async function issueLifecycle(
     at: toIso(input.at, options.now ?? new Date()),
     receipt: await receiptDigest(receipt),
     ...(input.amount === undefined ? {} : { amount: input.amount }),
-    ...(input.tx === undefined ? {} : { tx: input.tx }),
+    // A batch capture keeps its transaction inside `batch`; never also stamp the exact `tx` field.
+    ...(input.tx === undefined || input.batch !== undefined ? {} : { tx: input.tx }),
+    ...(input.batch === undefined ? {} : { batch: input.batch }),
     ...(input.reason === undefined ? {} : { reason: input.reason }),
   };
 
@@ -280,6 +333,14 @@ function validateEventBody(value: Record<string, unknown>): string | null {
   if (value.tx !== undefined && (typeof value.tx !== "string" || value.tx.trim() === "")) {
     return `tx is not a non-empty settlement transaction hash: ${JSON.stringify(value.tx)}`;
   }
+  if (value.batch !== undefined) {
+    if (value.state !== "captured") return "batch fields belong only on a captured statement";
+    const batchError = batchCaptureError(value.batch);
+    if (batchError !== null) return batchError;
+    if (value.tx !== undefined) {
+      return "a batch captured statement carries its batch transaction in batch.transaction, not tx";
+    }
+  }
   if (value.reason !== undefined && typeof value.reason !== "string") return "reason is not a string";
   return null;
 }
@@ -338,7 +399,10 @@ export interface ChainPayment {
  * authenticity and arithmetic rather than freshness. A caller whose policy needs a fresh receipt can
  * ask `verifyReceipt()` separately.
  */
-export type VerifyChainOptions = LifecycleKeyOptions;
+export type VerifyChainOptions = LifecycleKeyOptions & {
+  /** #1052: the batch contract's own read, when available, for a batch captured statement. */
+  channelRead?: BatchChannelReadLike | null;
+};
 
 /** Every way a lifecycle chain can fail, named by the link that broke rather than by a generic "invalid". */
 export type ChainFailureStatus =
@@ -349,7 +413,8 @@ export type ChainFailureStatus =
   | "illegal-transition"
   | "amount-exceeds-captured"
   | "already-refunded"
-  | "limit-broken";
+  | "limit-broken"
+  | "batch-voucher-mismatch";
 
 export type ChainVerification =
   | {
@@ -376,6 +441,8 @@ export type ChainVerification =
       state: LifecycleState;
       /** Human-readable one-liner: `authorised X, settled Y` (`not captured` when there is no statement). */
       report: string;
+      /** #1052: batch-voucher check output, only when the captured statement was a batch capture. */
+      batch?: BatchSettlementVerification;
     }
   | { ok: false; status: ChainFailureStatus; reason: string; /** Index of the statement that broke, when there is one. */ link?: number };
 
@@ -464,6 +531,7 @@ export async function verifyChain(
   let sawCaptured = false;
   let sawVoided = false;
   let lastAt: number | undefined;
+  let batchCheck: BatchSettlementVerification | undefined;
 
   for (let index = 0; index < supplied.length; index += 1) {
     const checked = await verifyLifecycleEvent(supplied[index], options);
@@ -555,6 +623,15 @@ export async function verifyChain(
           };
         }
         settled = settledAmount;
+        if (event.batch !== undefined) {
+          batchCheck = verifyBatchSettlement(event, { channelRead: options.channelRead });
+          if (batchCheck.status === "voucher-mismatch") {
+            return { ok: false, status: "batch-voucher-mismatch", reason: batchCheck.label, link: index };
+          }
+          if (batchCheck.status === "malformed") {
+            return { ok: false, status: "malformed", reason: batchCheck.label, link: index };
+          }
+        }
         sawCaptured = true;
         break;
       }
@@ -633,7 +710,10 @@ export async function verifyChain(
     refunded: refunded.toString(),
     remaining: (base - refunded).toString(),
     state,
-    report: `authorised ${authorisedText}, settled ${settledText}`,
+    report:
+      `authorised ${authorisedText}, settled ${settledText}` +
+      (batchCheck === undefined ? "" : `; ${batchCheck.label}`),
+    ...(batchCheck === undefined ? {} : { batch: batchCheck }),
   };
 }
 
@@ -732,11 +812,14 @@ export function verifyBatchSettlement(
       reason: "batch statement is not an object",
     };
   }
-  if (statement.scheme !== "batch-settlement") {
+  const isBatchStatement =
+    statement.scheme === "batch-settlement" ||
+    (statement.scheme === undefined && statement.state === "captured" && isRecord(statement.batch));
+  if (!isBatchStatement) {
     return {
       ok: false,
       status: "not-batch-settlement",
-      label: `batch — statement scheme is ${JSON.stringify(statement.scheme)}, not batch-settlement`,
+      label: `batch — statement scheme is ${JSON.stringify(statement.scheme ?? statement.state)}, not batch-settlement`,
       reason: "this check only applies to a batch-settlement statement",
     };
   }

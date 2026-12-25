@@ -62,6 +62,7 @@ export type {
   ChainVerification,
   IssueLifecycleInput,
   IssueLifecycleOptions,
+  LifecycleBatchCapture,
   LifecycleEvent,
   LifecycleEventBody,
   LifecycleEventStatus,

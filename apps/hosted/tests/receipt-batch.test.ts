@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildReceipt, publicKeyJwk, verifyReceipt, type ReceiptPayment } from "../src/receipt.js";
 import { buildCapturedStatement } from "../../../packages/mandate/src/statement.js";
-import { verifyBatchSettlement } from "../../../packages/receipt-verify/src/lifecycle.js";
+import { verifyBatchSettlement, verifyChain } from "../../../packages/receipt-verify/src/lifecycle.js";
+import { buildCapturedStatement as buildHostedCapturedStatement } from "../src/settlement.js";
 
 /**
  * #1052: a batch-settlement call has no per-call transaction. The captured statement carries the
@@ -165,5 +166,137 @@ describe("exact receipt keeps today's behaviour", () => {
       network: "eip155:8453",
       batch: null,
     });
+  });
+});
+
+describe("hosted captured statement carries the batch block (#1052)", () => {
+  async function batchReceipt(key: string) {
+    return buildReceipt({
+      decision,
+      request,
+      policy,
+      payment: {
+        scheme: "batch-settlement",
+        network: "eip155:8453",
+        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        amount: "2000",
+        payee: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      },
+      signingKeyPkcs8B64: key,
+      keyId: "k-1052",
+    });
+  }
+
+  it("signs a captured lifecycle event with channel and voucher apart from the exact tx", async () => {
+    const key = await makeKey();
+    const receipt = await batchReceipt(key);
+    const captured = await buildHostedCapturedStatement({
+      receipt,
+      settlement: {
+        success: true,
+        transaction: BATCH_TX,
+        network: "eip155:8453",
+        amount: "2000",
+        extra: {
+          chargedAmount: "2000",
+          channelState: { channelId: CHANNEL_ID },
+          authorizationHash: AUTH_HASH,
+          cumulativeAmount: "25000000",
+        },
+      },
+      signingKeyPkcs8B64: key,
+      kid: "k-1052",
+    });
+
+    expect(captured).not.toBeNull();
+    expect(captured?.state).toBe("captured");
+    expect(captured?.amount).toBe("2000");
+    expect(captured?.tx).toBeUndefined();
+    expect(captured?.batch).toEqual({
+      channelId: CHANNEL_ID,
+      voucher: { authorizationHash: AUTH_HASH, cumulativeAmount: "25000000" },
+      transaction: BATCH_TX,
+      network: "eip155:8453",
+    });
+  });
+
+  it("reads the voucher channel, hash and cumulative claim from the signed payment header", async () => {
+    const key = await makeKey();
+    const receipt = await batchReceipt(key);
+    const paymentHeader = btoa(
+      JSON.stringify({
+        x402Version: 2,
+        accepted: { scheme: "batch-settlement", network: "eip155:8453" },
+        payload: {
+          type: "voucher",
+          voucher: {
+            channelId: CHANNEL_ID,
+            maxClaimableAmount: "25000000",
+            authorizationHash: AUTH_HASH,
+            signature: "0xsig",
+          },
+        },
+      }),
+    );
+    const captured = await buildHostedCapturedStatement({
+      receipt,
+      paymentHeader,
+      settlement: { success: true, transaction: BATCH_TX, network: "eip155:8453", amount: "2000" },
+      signingKeyPkcs8B64: key,
+      kid: "k-1052",
+    });
+    expect(captured?.batch).toEqual({
+      channelId: CHANNEL_ID,
+      voucher: { authorizationHash: AUTH_HASH, cumulativeAmount: "25000000" },
+      transaction: BATCH_TX,
+      network: "eip155:8453",
+    });
+  });
+
+  it("verifyChain reports the honest batch label with no channel read and never 'settled on chain'", async () => {
+    const key = await makeKey();
+    const receipt = await batchReceipt(key);
+    const captured = await buildHostedCapturedStatement({
+      receipt,
+      settlement: {
+        success: true,
+        transaction: BATCH_TX,
+        network: "eip155:8453",
+        amount: "2000",
+        extra: {
+          chargedAmount: "2000",
+          channelState: { channelId: CHANNEL_ID },
+          authorizationHash: AUTH_HASH,
+          cumulativeAmount: "25000000",
+        },
+      },
+      signingKeyPkcs8B64: key,
+      kid: "k-1052",
+    });
+    expect(captured).not.toBeNull();
+    const jwk = await publicKeyJwk(key);
+    const chain = await verifyChain(receipt, [captured], { jwk: { ...(jwk as JsonWebKey), kid: "k-1052" } });
+    expect(chain.ok).toBe(true);
+    if (!chain.ok) throw new Error(chain.reason);
+    expect(chain.batch?.label).toBe("batch — voucher check not implemented");
+    expect(chain.report).toContain("batch — voucher check not implemented");
+    expect(chain.report).not.toContain("settled on chain");
+
+    const claimed = await verifyChain(receipt, [captured], {
+      jwk: { ...(jwk as JsonWebKey), kid: "k-1052" },
+      channelRead: { channelId: CHANNEL_ID, totalClaimed: "25000000" },
+    });
+    expect(claimed.ok).toBe(true);
+    if (!claimed.ok) throw new Error(claimed.reason);
+    expect(claimed.batch?.label).toBe(`batch — voucher claimed in tx ${BATCH_TX}`);
+
+    const mismatch = await verifyChain(receipt, [captured], {
+      jwk: { ...(jwk as JsonWebKey), kid: "k-1052" },
+      channelRead: { channelId: CHANNEL_ID, totalClaimed: "19000000" },
+    });
+    expect(mismatch.ok).toBe(false);
+    if (mismatch.ok) throw new Error("unreachable");
+    expect(mismatch.status).toBe("batch-voucher-mismatch");
+    expect(mismatch.reason).toContain("mismatch");
   });
 });
