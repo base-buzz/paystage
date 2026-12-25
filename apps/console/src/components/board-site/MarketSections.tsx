@@ -10,6 +10,7 @@ import {
 import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import { sellerPath } from "@/lib/board-site";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
@@ -81,7 +82,6 @@ export function MarketTabContent({
     </>
   );
 }
-import { sellerPath } from "@/lib/board-site";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {

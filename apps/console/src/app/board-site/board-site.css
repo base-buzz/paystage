@@ -351,6 +351,8 @@ html {
 
 .bs-section {
   margin: 34px 0 0;
+  /* A board row links straight to `#pay`; the sticky header would otherwise cover the heading it lands on. */
+  scroll-margin-top: 120px;
 }
 
 .bs-section h2 {
@@ -6022,10 +6024,6 @@ a.bs-member-host:hover {
   color: var(--lp-text, #eceef4);
 }
 
-  /* A board row links straight to `#pay`; the sticky header would otherwise cover the heading it lands on. */
-  scroll-margin-top: 120px;
-  overflow-wrap: anywhere;
-  grid-template-columns: minmax(0, 1fr);
 /* ---------- how to pay a seller (#1311) ---------- */
 
 .bs-pay {
@@ -6251,6 +6249,7 @@ a.bs-member-host:hover {
   background: transparent;
 }
 
+@media (max-width: 560px) {
   .bs-pay-terms {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -6284,3 +6283,8 @@ a.bs-member-host:hover {
     gap: 8px;
   }
 
+  /* The sticky header is 147px on a phone once the nav wraps, so the 120px margin leaves #pay under it. */
+  .bs-section {
+    scroll-margin-top: 200px;
+  }
+}
