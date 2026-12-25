@@ -463,8 +463,11 @@ export function evaluate(site) {
   for (const token of ["BOARD_METHOD_SUMMARY", "formatDuration(king.reignMs)", "board-bar-fill"]) {
     if (!sections.includes(token)) fail(`BoardSections.tsx is missing ${token}`);
   }
+  // #1093 moved the probe tab's figures into ProbeTabContent (BoardSections.tsx) so the tab can carry its
+  // source legend above them; the page must render that content and the content must render every figure.
+  if (!home.includes("<ProbeTabContent")) fail("the board page does not render the probe tab content");
   for (const token of ["KingCard", "SprintCard", "BoardTable", "Ticker", "BoardMethodNote", "Coverage"]) {
-    if (!home.includes(token)) fail(`the board page does not render ${token}`);
+    if (!sections.includes(token)) fail(`ProbeTabContent does not render ${token}`);
   }
   // #1278: our free index and x402scan's measured paid toll are published together, dated and with the method.
   if (!home.includes("<DiscoveryToll")) fail("the board page does not render DiscoveryToll beside the free-index line");
@@ -513,7 +516,7 @@ export function evaluate(site) {
   for (const token of [
     "data-headline-figure",
     "PAYEE_CLUSTERS",
-    "income.totalUsd",
+    "income7dUsd.totalUsd",
     "snapshot.at",
     "snapshot.window",
     "snapshot.withPayee",
