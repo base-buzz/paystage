@@ -145,6 +145,11 @@ export function payerProblems(block) {
   if (block.schema !== PAYER_SCHEMA) problems.push(`schema is ${JSON.stringify(block.schema)}, not ${PAYER_SCHEMA}`);
   if (!Array.isArray(block.apps)) return [...problems, "apps is not an array"];
   if (!block.window || typeof block.window.seconds !== "number" || block.window.seconds <= 0) problems.push("window.seconds is missing or not positive");
+  if (typeof block.window_seconds !== "number" || block.window_seconds <= 0) {
+    problems.push("window_seconds is missing or not positive (#1059)");
+  } else if (block.window && block.window_seconds !== block.window.seconds) {
+    problems.push(`window_seconds ${block.window_seconds} disagrees with window.seconds ${block.window.seconds} (#1059)`);
+  }
   if (!Array.isArray(block.sizing) || block.sizing.length === 0) problems.push("sizing is missing — a scan must state how its range was sized");
 
   const seenHosts = new Set();
