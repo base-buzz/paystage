@@ -46,9 +46,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: package-lock.json
+      - name: Pin one Node major (#1987)
+        run: node scripts/check-node-version.mjs
       # check-examples builds @paystage/policy before importing it, so this job needs node_modules even though it skips the
       # full build/typecheck/test suite. Without this step the fast path failed at `npm run build -w @paystage/policy`
       # with exit 127 on every docs-only change (2026-12-15).
@@ -80,11 +82,15 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           # #987: this job installs with the root lockfile, so the cache is keyed on it. It was off, so every run
           # re-downloaded the whole workspace tree (the install step took 23s on the 2026-12-10T18:08Z run).
           cache: npm
           cache-dependency-path: package-lock.json
+      - name: Pin one Node major (#1987)
+        run: |
+          node scripts/check-node-version.mjs
+          node --test scripts/check-node-version.test.mjs
       - name: Install dependencies
         run: npm ci
       - run: npm run build
@@ -401,7 +407,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "24"
       - name: Install workspace dependencies
         run: npm ci --ignore-scripts
       - name: Install hosted dependencies
@@ -421,7 +427,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "24"
           cache: npm
           cache-dependency-path: apps/hosted/package-lock.json
       - name: Install workspace dependencies

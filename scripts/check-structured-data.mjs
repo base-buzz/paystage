@@ -11,7 +11,8 @@
  *   2. it carries **no** `aggregateRating`, `review`, `offers` or `ratingValue`. Invented markup is the machine-readable
  *      version of a false claim, and it is the kind a search engine penalises rather than corrects.
  *
- * Exit 0 clean · 1 a problem · 2 nothing to read (no build), which is not a pass.
+ * Exit 0 clean or skipped (no build expected and run by the caller) · 1 a problem · 2 the build was expected and ran
+ * but produced no pages, which is not a pass.
  */
 import { existsSync, readFileSync } from "node:fs";
 
@@ -26,6 +27,21 @@ const PAGES = [
  * nobody has reviewed us and we are not going to author the review ourselves.
  */
 const FORBIDDEN_TYPES = ["AggregateRating", "Rating", "Review"];
+
+/**
+ * Only a caller that expected the build and saw it run sets `EXPECT_BUILT_HTML=1` (#1987).
+ *
+ * A prepared checkout can hold `.next` HTML left by an older build while a fresh worktree has none. Reading
+ * whatever happens to be on disk makes the same commit pass in one checkout and fail in the other. A stale
+ * file is not evidence that this run built the pages, so the check skips unless the build was expected and
+ * ran in this invocation; the caller that ran the build sets the variable after it succeeds.
+ */
+if (process.env.EXPECT_BUILT_HTML !== "1") {
+  console.log(
+    "structured-data: skipped — built HTML is checked only when the build was expected and ran in this invocation (no EXPECT_BUILT_HTML=1)",
+  );
+  process.exit(0);
+}
 
 const problems = [];
 let checked = 0;
@@ -82,20 +98,9 @@ for (const page of PAGES) {
 }
 
 if (checked === 0) {
-  /**
-   * "Nothing built" is two different situations and only one of them is a defect (#571).
-   *
-   * In CI and in `ci-local` after its build step, zero built pages means the build produced nothing — a real failure, and exit 2 is right.
-   * In a fresh `git worktree add` there is no `.next` at all, so the same codes fail a lane's proof-of-life gate for a reason that has nothing
-   * to do with its change. The caller says which situation it is: `ci-local` and CI export `EXPECT_BUILT_HTML=1` *after* building, so a
-   * missing artefact there still fails loudly, while a bare checkout skips and says so.
-   */
-  if (process.env.EXPECT_BUILT_HTML === "1") {
-    console.error("structured-data: no built HTML to read — the build ran but produced no pages (this is not a pass)");
-    process.exit(2);
-  }
-  console.log("structured-data: skipped — no built HTML in this checkout (run `npm run build`, or let ci-local build it)");
-  process.exit(0);
+  // The caller expected the build and it ran, so zero built pages means it produced nothing — never a pass.
+  console.error("structured-data: no built HTML to read — the build was expected and ran but produced no pages (this is not a pass)");
+  process.exit(2);
 }
 
 if (problems.length > 0) {

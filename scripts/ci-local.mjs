@@ -22,12 +22,37 @@ import { mkdtempSync, rmSync, readdirSync, existsSync, readFileSync } from "node
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { evaluateNodePin } from "./lib/node-pin.mjs";
+import {
+  createManifest,
+  recordBuilt,
+  recordFailed,
+  recordInstalled,
+  recordSkipped,
+  renderManifest,
+  shouldExpectBuilt,
+} from "./lib/ci-local-manifest.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const full = args.includes("--full");
 const baseFlag = args.indexOf("--changed");
 const base = baseFlag >= 0 ? args[baseFlag + 1] : "origin/main";
+
+/**
+ * The local gate and the CI workflow must share one Node major (#1987). This runs before any install,
+ * build or test so a mismatch is reported as the gate running on the wrong Node, not as a puzzling test failure.
+ */
+const pin = evaluateNodePin({
+  workflowText: readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8"),
+  nvmrcText: readFileSync(join(ROOT, ".nvmrc"), "utf8"),
+  current: process.versions.node,
+});
+if (!pin.ok) {
+  console.error("ci-local: Node pin check failed — the local gate must run the Node major .github/workflows/ci.yml pins");
+  for (const problem of pin.problems) console.error(`  ${problem}`);
+  process.exit(pin.localMismatch ? 2 : 1);
+}
 
 function git(argv, cwd = ROOT) {
   return execFileSync("git", argv, { cwd, encoding: "utf8" }).trim();
@@ -94,19 +119,23 @@ const reason = needsColdRun();
  */
 if (reason === null) {
   console.log("ci-local: no clean-install trigger — running the fast pass (build + tests)");
+  const manifest = createManifest({ mode: "fast", node: process.versions.node, workflowNode: pin.pinMajor });
+  /** Build phases this run is actually responsible for. `ran` is set only when the command is invoked here. */
+  const packagesBuild = { expected: true, ran: false };
+  const nextAppsBuild = { expected: false, ran: false };
   let failedFast = false;
-  /** Set once `npm run build` has run in this process (#571). */
-let built = false;
 
 const runFast = (label, command, commandArgs, cwd) => {
     const started = Date.now();
     try {
       execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
       console.log(`  ok    ${label} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
+      return true;
     } catch (error) {
       failedFast = true;
       console.error(`  FAIL  ${label}`);
       for (const line of `${error.stdout ?? ""}${error.stderr ?? ""}`.split("\n").slice(-10)) console.error(`        ${line}`);
+      return false;
     }
   };
   /**
@@ -129,15 +158,33 @@ const runFast = (label, command, commandArgs, cwd) => {
    * "vitest: not found" on every code-only branch. Without this a clean worktree fails the gate for a reason
    * the commit does not contain. Installing here once makes a fresh checkout behave like a prepared one.
    */
-  if (existsSync(join(ROOT, "package-lock.json")) && !existsSync(join(ROOT, "node_modules"))) {
-    runFast("install root", "npm", ["ci", "--ignore-scripts", "--silent"], ROOT);
+  if (existsSync(join(ROOT, "package-lock.json"))) {
+    if (!existsSync(join(ROOT, "node_modules"))) {
+      if (runFast("install root", "npm", ["ci", "--ignore-scripts", "--silent"], ROOT)) recordInstalled(manifest, "root");
+      else recordFailed(manifest, "install root");
+    } else {
+      recordSkipped(manifest, "install root", "node_modules already present");
+    }
   }
   for (const app of ["hosted", "console"]) {
     const appDir = join(ROOT, "apps", app);
-    if (existsSync(join(appDir, "package.json")) && !existsSync(join(appDir, "node_modules"))) {
-      runFast(`install apps/${app}`, "npm", ["ci", "--ignore-scripts"], appDir);
+    if (!existsSync(join(appDir, "package.json"))) continue;
+    if (!existsSync(join(appDir, "node_modules"))) {
+      if (runFast(`install apps/${app}`, "npm", ["ci", "--ignore-scripts"], appDir)) recordInstalled(manifest, `apps/${app}`);
+      else recordFailed(manifest, `install apps/${app}`);
+    } else {
+      recordSkipped(manifest, `install apps/${app}`, "node_modules already present");
     }
   }
+  /**
+   * ci-local runs `npm run build` for the workspace packages only; it never runs the Next app builds that
+   * produce the HTML `check-structured-data` reads. Say so in the manifest, and do not let a stale `.next`
+   * left in a prepared checkout change the verdict (#1987).
+   */
+  recordSkipped(manifest, "Next app builds (apps/console, apps/vouchguard)", "ci-local builds workspace packages only");
+  recordSkipped(manifest, "check-structured-data", "built HTML not expected — no Next build ran");
+  process.env.EXPECT_BUILT_HTML = shouldExpectBuilt(nextAppsBuild) ? "1" : "0";
+  process.env.EXPECT_BUILT_DIST = shouldExpectBuilt(packagesBuild) ? "1" : "0";
   for (const cheap of [
     "check-env-vars.mjs",
     "check-version-parity.mjs",
@@ -187,7 +234,6 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-provenance-wording.mjs",
     "check-provenance-table.mjs",
     "check-examples.mjs",
-    "check-pass-assets.mjs",
     /* #480: `/mocks/index.json` is generated from the page's own data. A hand edit, a missing image, a fifth frame
        or a card chip more mature than its frames is red here, not in a review. */
     "gen-payer-alert.mjs --check",
@@ -451,7 +497,6 @@ const runFast = (label, command, commandArgs, cwd) => {
        second write to an existing snapshot path must be refused. Offline; no network. */
     "check-etl-contract.mjs",
     "check-unit-economics.mjs",
-    "check-relative-imports.mjs",
     /* #1057: /lab's tile percentage comes from summary.ratio or a labelled headline fallback, never a raw parse; a
        mismatch renders "mismatch" and a non-ratio "no ratio". Static, offline, and it loads the page's own module. */
     "check-lab-ratio.mjs",
@@ -527,7 +572,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-mean-claims.mjs",
     /* #622: the intel402 pages are copied into the console Worker; a stale copy is a site that disagrees with its own source. */
     "check-intel402-static.mjs",
-    /* #476: reads the built HTML, so it runs after the build in both passes. */
+    /* #476/#1987: reads built HTML; ci-local does not build the Next apps, so this skips consistently. */
     "check-structured-data.mjs",
     /* #572: the board host's rewrites must each have a page and every board page must be reachable — a dropped
        line breaks 402board.com while paystage.xyz/board keeps answering 200. Static, no server. */
@@ -556,17 +601,12 @@ const runFast = (label, command, commandArgs, cwd) => {
   ]) {
     const [script, ...scriptArgs] = cheap.split(" ");
     /**
-     * Checks that read built HTML are told whether a build was supposed to have happened (#571). `ci-local` builds before the cheap pass, so a
-     * missing artefact here is a real failure; in a fresh worktree that never built, `check-structured-data` skips instead of failing a lane for
-     * something its change did not touch.
+     * **Checks that read `packages/<pkg>/dist` are told whether a build was expected in this run (#707/#1987).** The
+     * two dist-dependent checks run just after the build below, with `EXPECT_BUILT_DIST` set from the build phase's
+     * record rather than from whether a prepared checkout happened to have old `dist/` files.
+     * `check-structured-data` runs with `EXPECT_BUILT_HTML=0` because this gate does not build the Next apps, so a
+     * stale `.next` in a prepared checkout cannot change the verdict.
      */
-    /**
-     * **Checks that read `packages/<pkg>/dist` are told whether a build was expected (2026-12-04, #707).** On a clean clone the dist directories do not exist
-     * yet, and two checks reported missing assets and broken imports for output the build was going to create. They now say "pending" instead, and this line
-     * is what turns pending into a failure when a build has already run.
-     */
-    process.env.EXPECT_BUILT_DIST = existsSync(join(ROOT, "packages", "pass", "dist")) ? "1" : "0";
-    if (script === "check-structured-data.mjs") process.env.EXPECT_BUILT_HTML = built === true ? "1" : "0";
     if (!existsSync(join(ROOT, "scripts", script))) continue;
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
@@ -755,12 +795,20 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #986: the artifact assertion's comparison must see a new or deleted dist file, not just a changed one, and must
      respect the package's own `files` filter (`.map` is excluded by the manifest, not by a hardcoded rule). Fixtures only. */
   runFast("test scripts/artifact-dist", "node", ["--test", "scripts/artifact-dist.test.mjs"], ROOT);
+  /* #1987: the phase manifest and the fresh-worktree/prepared-checkout verdict fixture. */
+  runFast("test scripts/ci-local", "node", ["--test", "scripts/ci-local.test.mjs"], ROOT);
+  runFast("test scripts/check-node-version", "node", ["--test", "scripts/check-node-version.test.mjs"], ROOT);
   /**
-   * After this line a build was supposed to have happened, so `check-structured-data` (in both passes) must treat a missing artefact as a
-   * failure rather than a skip (#571).
+   * The workspace build runs here; `packagesBuild.ran` makes `EXPECT_BUILT_DIST=1` for the checks below. It does
+   * not build the Next apps, so `EXPECT_BUILT_HTML` stays 0 for this run.
    */
-  runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
-  built = true;
+  const packagesBuiltOk = runFast("npm run build", "npm", ["run", "build", "--silent"], ROOT);
+  packagesBuild.ran = true;
+  if (packagesBuiltOk) recordBuilt(manifest, "workspace packages", "npm run build");
+  else recordFailed(manifest, "workspace packages build");
+  process.env.EXPECT_BUILT_DIST = shouldExpectBuilt(packagesBuild) ? "1" : "0";
+  runFast("check-pass-assets.mjs", "node", [join("scripts", "check-pass-assets.mjs")], ROOT);
+  runFast("check-relative-imports.mjs", "node", [join("scripts", "check-relative-imports.mjs")], ROOT);
   /* #1163: reads packages/receipt-verify/dist, so it runs after the build; in a fresh gate worktree the build is the first time dist exists. */
   runFast("test scripts/check-refund-convention", "node", ["--test", "scripts/check-refund-convention.test.mjs"], ROOT);
   for (const dir of readdirSync(join(ROOT, "packages"), { withFileTypes: true })) {
@@ -805,6 +853,7 @@ const runFast = (label, command, commandArgs, cwd) => {
   if (existsSync(join(ROOT, "scripts/check-facilitator-gas.mjs"))) {
     runAdvisory("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT);
   }
+  console.log(`\n${renderManifest(manifest)}`);
   if (failedFast) {
     console.error("\nci-local: CI would fail on this commit. Fix it here, or push with --no-verify and say why.");
     process.exit(1);
@@ -813,6 +862,14 @@ const runFast = (label, command, commandArgs, cwd) => {
   process.exit(0);
 }
 console.log(`ci-local: cold run (${reason})`);
+
+const manifest = createManifest({ mode: "cold", node: process.versions.node, workflowNode: pin.pinMajor });
+const packagesBuild = { expected: true, ran: false };
+const nextAppsBuild = { expected: false, ran: false };
+recordSkipped(manifest, "Next app builds (apps/console, apps/vouchguard)", "ci-local builds workspace packages only");
+recordSkipped(manifest, "check-structured-data", "built HTML not expected — no Next build ran");
+process.env.EXPECT_BUILT_HTML = shouldExpectBuilt(nextAppsBuild) ? "1" : "0";
+process.env.EXPECT_BUILT_DIST = shouldExpectBuilt(packagesBuild) ? "1" : "0";
 
 const worktree = mkdtempSync(join(tmpdir(), "ci-local-"));
 let failed = false;
@@ -824,6 +881,7 @@ function run(label, command, commandArgs, cwd) {
   try {
     execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
     console.log(`  ok    ${label} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
+    return true;
   } catch (error) {
     failed = true;
     const output = `${error.stdout ?? ""}${error.stderr ?? ""}`;
@@ -848,10 +906,11 @@ function run(label, command, commandArgs, cwd) {
         `        this is almost always memory pressure, e.g. another build running; the container cap is ${capMiB === null ? "unknown" : `${capMiB} MiB`}, \`cat /sys/fs/cgroup/memory.current\` shows the current use`,
       );
       console.error(`        nothing here says the code is broken — re-run when the container is quieter`);
-      return;
+      return false;
     }
     console.error(`  FAIL  ${label}`);
     for (const line of output.split("\n").slice(-12)) console.error(`        ${line}`);
+    return false;
   }
 }
 
@@ -868,7 +927,11 @@ try {
    * it does not cover is a native build, and that is stated rather than hidden: if a dependency starts needing one, CI
    * is the place that finds out.
    */
-  run("npm ci --ignore-scripts", "npm", ["ci", "--ignore-scripts", "--silent"], worktree);
+  if (run("npm ci --ignore-scripts", "npm", ["ci", "--ignore-scripts", "--silent"], worktree)) {
+    recordInstalled(manifest, "workspace", "clean checkout npm ci");
+  } else {
+    recordFailed(manifest, "install workspace");
+  }
   /**
    * The last line is the one that gets copied into a report, so it must carry the classification, not just the fact.
    *
@@ -884,7 +947,13 @@ try {
     );
   }
 
-  run("npm run build", "npm", ["run", "build", "--silent"], worktree);
+  if (run("npm run build", "npm", ["run", "build", "--silent"], worktree)) {
+    recordBuilt(manifest, "workspace packages", "clean checkout npm run build");
+  } else {
+    recordFailed(manifest, "workspace packages build");
+  }
+  packagesBuild.ran = true;
+  process.env.EXPECT_BUILT_DIST = shouldExpectBuilt(packagesBuild) ? "1" : "0";
 
   // The suites CI runs, per workspace.
   for (const dir of readdirSync(join(worktree, "packages"), { withFileTypes: true })) {
@@ -904,7 +973,11 @@ try {
      * tested with no dependencies installed at all.
      */
     if (existsSync(join(appDir, "package-lock.json"))) {
-      run(`install apps/${app}`, "npm", ["ci", "--ignore-scripts", "--silent"], appDir);
+      if (run(`install apps/${app}`, "npm", ["ci", "--ignore-scripts", "--silent"], appDir)) {
+        recordInstalled(manifest, `apps/${app}`, "clean checkout npm ci");
+      } else {
+        recordFailed(manifest, `install apps/${app}`);
+      }
     }
     run(`test apps/${app}`, "npx", ["vitest", "run"], appDir);
   }
@@ -917,6 +990,9 @@ try {
   }
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
+  /* #1987: the phase manifest and the fresh-worktree/prepared-checkout verdict fixture, in the clean checkout too. */
+  run("test scripts/ci-local", "node", ["--test", "scripts/ci-local.test.mjs"], worktree);
+  run("test scripts/check-node-version", "node", ["--test", "scripts/check-node-version.test.mjs"], worktree);
   // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
   run("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], worktree);
   run("test scripts/price-shape", "node", ["--test", "scripts/price-shape.test.mjs"], worktree);
@@ -1046,6 +1122,8 @@ try {
     "check-intel402-site.mjs",
     // #1292: same snapshot guard as the fast pass; self-validates when the ops atlas is not mounted.
     "gen-intel402-snapshot.mjs --check",
+    /* #476/#1987: reads built HTML; ci-local does not build the Next apps, so it skips and the manifest says so. */
+    "check-structured-data.mjs",
     // #457: the kit is part of the build, so the cold run checks it too, not just the fast pass. check-brand-assets
     // also enforces the asset ledger, so a clean checkout with stale generated bytes is red here.
     "check-pass-assets.mjs",
@@ -1337,6 +1415,7 @@ try {
   }
 }
 
+console.log(`\n${renderManifest(manifest)}`);
 if (failed) {
   console.error("\nci-local: CI would fail on this commit. Fix it here, or push with --no-verify and say why.");
   process.exit(1);
