@@ -26,6 +26,9 @@ const RUN = JSON.parse(
 const REPEAT = JSON.parse(
   read("../../docs/conformance/x402-budget-conformance-vouchguard-run-2026-12-21.json"),
 );
+const LATEST = JSON.parse(
+  read("../../docs/conformance/x402-budget-conformance-vouchguard-run-2026-12-25.json"),
+);
 
 const SUITE = "https://github.com/proofofian/x402-budget-conformance";
 
@@ -101,6 +104,24 @@ test("the repeat run agrees with the same line, W-03 and c_cum-03 included", () 
       `${id} is refused by a named pass rule`,
     );
   }
+});
+
+test("the latest run after merging main agrees with the same line, W-03 and c_cum-03 included", () => {
+  const scenarios = LATEST.vouchguard;
+  assert.equal(scenarios.length, 14, "all 14 scenarios are in the latest run");
+  const byStatus = (status) => scenarios.filter((s) => s.status === status).length;
+  assert.equal(byStatus("pass"), 10);
+  assert.equal(byStatus("let through"), 0);
+  assert.equal(byStatus("not expressible"), 4);
+  for (const id of ["W-03", "c_cum-03"]) {
+    const scenario = scenarios.find((s) => s.scenario === id);
+    assert.equal(scenario?.status, "pass", `${id} is a pass in the latest run`);
+    assert.ok(
+      scenario.attempts.some((a) => a.actual === "deny" && /pass\./.test(a.detail)),
+      `${id} is refused by a named pass rule`,
+    );
+  }
+  assert.ok(RECORD.includes("2026-12-25"), "the record links the latest run");
 });
 
 test("the README and the record carry the same result", () => {
