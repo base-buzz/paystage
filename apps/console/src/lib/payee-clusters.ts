@@ -44,7 +44,7 @@ export interface PayeeClustersRecord {
     singleHostClusters: number;
     clustersOverHostThreshold: number;
   };
-  income: { totalUsd: number; topTenUsd: number; topTenShare: number };
+  income7dUsd: { totalUsd: number; topTenUsd: number; topTenShare: number };
   topClusters: PayeeClusterRow[];
   hostFleets: PayeeClusterRow[];
   source: { sweep: PayeeClusterSource; volume: PayeeClusterSource };
@@ -85,8 +85,8 @@ export function clusterHeadlineSentence(record: PayeeClustersRecord = PAYEE_CLUS
   const top = record.topClusters[0];
   const fleet = record.hostFleets[0];
   return (
-    `The top ${record.topClusters.length} payee clusters hold ${formatClusterShare(record.income.topTenShare)} of the ` +
-    `${formatClusterTotalUsd(record.income.totalUsd)} de-duplicated 7-day income, and the largest is ` +
+    `The top ${record.topClusters.length} payee clusters hold ${formatClusterShare(record.income7dUsd.topTenShare)} of the ` +
+    `${formatClusterTotalUsd(record.income7dUsd.totalUsd)} de-duplicated 7-day income, and the largest is ` +
     `${top.label}: ${formatClusterUsd(top.incomeUsd)} on ${top.hosts} host${top.hosts === 1 ? "" : "s"}. ` +
     `The cluster with the most hosts, ${fleet.label}, has ${formatClusterCount(fleet.hosts)} hosts and earns ` +
     `${formatClusterUsd(fleet.incomeUsd)}.`
