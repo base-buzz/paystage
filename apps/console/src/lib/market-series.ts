@@ -949,6 +949,8 @@ export interface PriceBandActivity {
   testnetOnlyNetworks: string[];
   /** Listings snapshot-wide that advertise any testnet network, for the scope sentence. */
   snapshotTestnetListings: number;
+  /** Every listing in the snapshot, the denominator of `snapshotTestnetListings`. */
+  snapshotListings: number;
 }
 
 const BASE_SEPOLIA_NETWORK = "eip155:84532";
@@ -1031,6 +1033,7 @@ export function priceBandActivity(
     snapshotTestnetListings: listings.filter((listing) =>
       listingNetworks(listing).some((network) => isTestnetNetwork(network)),
     ).length,
+    snapshotListings: listings.length,
   };
 }
 
@@ -1062,7 +1065,7 @@ export function priceBandActivitySentence(activity: PriceBandActivity): string {
       : " No testnet-only listing is in this band.";
   const snapshotScope =
     activity.snapshotTestnetListings > 0
-      ? ` Across the snapshot, ${activity.snapshotTestnetListings.toLocaleString("en-US")} listings advertise a testnet.`
+      ? ` Across the snapshot, ${activity.snapshotTestnetListings.toLocaleString("en-US")} of ${activity.snapshotListings.toLocaleString("en-US")} listings advertise a testnet, this band's excluded ones included.`
       : " No listing in the snapshot advertises a testnet.";
   return main + excluded + snapshotScope;
 }

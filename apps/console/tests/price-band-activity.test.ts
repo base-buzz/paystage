@@ -140,6 +140,8 @@ describe("#1395 price-band activity", () => {
     expect(sentence).toMatch(/\d+ of \d+ hosts have any payer \(\d+\.\d%\)/);
     expect(sentence).toMatch(/the top 10 hosts hold \d+ of \d+ payers \(\d+\.\d%\)/);
     expect(sentence).toMatch(/Excluded from this band: \d+ testnet-only listings? \(Base Sepolia\)/);
+    expect(sentence).toMatch(/Across the snapshot, \d+ of [\d,]+ listings advertise a testnet/);
+    expect(sentence).toContain(`of ${activity.snapshotListings.toLocaleString("en-US")} listings advertise a testnet`);
     expect(sentence).toContain(`${activity.allHostsWithAnyPayer} of ${activity.allHosts}`);
     expect(bandConversionViolations(sentence, activity)).toEqual([]);
   });
