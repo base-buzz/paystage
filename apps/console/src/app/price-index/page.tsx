@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
+import { formatWindowSeconds } from "@/lib/market-organic";
 import pricing from "@/lib/pricing.generated.json";
 import {
   HOST_LISTING_DISTRIBUTION,
@@ -17,18 +18,31 @@ import {
   PROVIDER_VERIFICATION,
   countText as tierCountText,
   distributionPopulation,
-  linkedProviders,
+  largestSharedActivityGroups,
+  linkedActivityGroups,
   sharePercent,
   underCentPercent,
   usdLabel,
 } from "@/lib/provider-resources";
 import { priceLabelWithSettlement, settlementCostNote, usdLabelWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
+import {
+  FACILITATOR_COSTS,
+  MULTIPLIERS,
+  breakEvenUsd,
+  feeUsd,
+  freeTierUsd,
+  marginTable,
+  percentOne,
+  providersBelowBreakEven,
+  usdAmount,
+} from "@/lib/facilitator-costs";
 import { PAGE_PATH_LIVENESS, coverageSentence, namedPublisher, withheldPagePrices } from "@/lib/page-path-liveness";
 import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreementRows, hostsWithoutChallenge, providerPathsSentence } from "@/lib/provider-paths";
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
+  OPEN_DATA_ROUTE_UNMEASURED,
   PILOT,
   PROVENANCE_ROWS,
   TWO_MEASUREMENTS,
@@ -119,8 +133,23 @@ export default function PriceIndexPage() {
   const precision = row("ok-precision");
   const latest = captures.at(-1) ?? null;
   const earliest = captures[0] ?? null;
-  const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
+  const windowSeconds = (observatory as { window_seconds?: unknown }).window_seconds;
+  const windowPhrase =
+    typeof windowSeconds === "number" && Number.isFinite(windowSeconds) && windowSeconds > 0
+      ? formatWindowSeconds(windowSeconds)
+      : "window unknown";
   const pricesSentence = priceDateSentence();
+  /**
+   * #1097: the facilitator cost is derived from the dated inputs on every render. The one figure the page states as
+   * a correction — the fee as a share of a 2¢ call — is computed here rather than typed, so a gas or ETH move updates
+   * the sentence and cannot leave a stale "30%" behind.
+   */
+  const facilitatorOne = feeUsd(FACILITATOR_COSTS, { gasPercentile: 50, multiplier: 1 });
+  const facilitatorShareOfTwoCents = (facilitatorOne / 0.02) * 100;
+  const facilitatorBelow = providersBelowBreakEven(FACILITATOR_COSTS);
+  const facilitatorMargins = marginTable(FACILITATOR_COSTS);
+  /** Counts are formatted on the page, not in a lib module, so the hostile-reader count registry stays honest. */
+  const wei = (value: number) => `${value.toLocaleString("en-US")} wei`;
   const incomeProvenance = (observatory as { income7dUsd?: { provenance?: string | null } }).income7dUsd?.provenance ?? null;
 
   return (
@@ -143,7 +172,7 @@ export default function PriceIndexPage() {
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">The series</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          Captured daily from the observatory&apos;s {windowDays}-day window. <strong>{captures.length} capture{captures.length === 1 ? "" : "s"}</strong> so far
+          Captured daily from the observatory, whose measurement window is {windowPhrase}. <strong>{captures.length} capture{captures.length === 1 ? "" : "s"}</strong> so far
           {earliest && latest ? `, ${earliest.at} to ${latest.at}` : ""}
           {captures.length < 7 ? ` — the window is comparable after seven, so treat today's rows as a baseline rather than a trend.` : "."}
         </p>
@@ -382,37 +411,89 @@ export default function PriceIndexPage() {
             answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
           </p>
         </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50" data-activity-population>
+          <strong>Population:</strong> {number(PROVIDER_RESOURCES.providers.length)} {HOST_LISTINGS_LABEL}, collapsed by
+          identical 7-day figures into {number(PROVIDER_PAYEE_GROUPS.payeeGroups.population)} payee groups — the
+          identical-figures proxy for a shared payee, not a payee census. The table ranks groups by recorded 7-day
+          transfers; a group of two or more host listings is one row, and its figure is a payee total.
+        </p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-2 text-left text-xs text-ink/50">
-              The twelve host listings with the most recorded 7-day transfers, from the same record — a{" "}
-              <strong>relative index</strong>, not settled value (R169). Every price links to the
-              resource path it quotes, and each was quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}.
+              The twelve activity groups with the most recorded 7-day transfers, from the same record — a{" "}
+              <strong>relative index</strong>, not settled value (R169). Host listings with identical recorded figures
+              are collapsed to one row and labelled as a payee total, with "possibly one payee" where the capture does
+              not ground a shared payout address. Every price links to the resource path it quotes, and each was quoted
+              on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}.
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
                 <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">host listing</th>
+                <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">7-day activity</th>
                 <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">cheapest call</th>
                 <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">priced resource</th>
                 <th className="whitespace-nowrap py-2 font-normal align-top">method</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
-              {linkedProviders().map((provider) => (
-                <tr key={provider.host} className="border-t border-ink/10">
-                  <td className="py-2 pr-4 align-top">{provider.host}</td>
-                  <td className="py-2 pr-4 align-top tabular-nums">{priceLabelWithSettlement(provider)}</td>
-                  <td className="py-2 pr-4 align-top break-words">
-                    <a className="text-deep hover:underline" href={provider.url} rel="noopener noreferrer">
-                      {provider.path}
-                    </a>
-                    {provider.tiedPathCount > 1 ? <span className="text-ink/40"> (+{provider.tiedPathCount - 1} at this price)</span> : null}
+              {linkedActivityGroups().map((group) => (
+                <tr
+                  key={group.key}
+                  data-activity-row="true"
+                  data-shared-payee={group.hostListings > 1 ? group.hostListings : undefined}
+                  className="border-t border-ink/10"
+                >
+                  <td className="py-2 pr-4 align-top">
+                    {group.provider.host}
+                    {group.hostListings > 1 ? (
+                      <span className="block text-xs text-ink/40">
+                        +{number(group.hostListings - 1)} more host listings in this group
+                      </span>
+                    ) : null}
                   </td>
-                  <td className="py-2 align-top">{provider.method}</td>
+                  <td className="py-2 pr-4 align-top tabular-nums" data-activity-label>
+                    {group.label}
+                  </td>
+                  <td className="py-2 pr-4 align-top tabular-nums">{priceLabelWithSettlement(group.provider)}</td>
+                  <td className="py-2 pr-4 align-top break-words">
+                    <a className="text-deep hover:underline" href={group.provider.url} rel="noopener noreferrer">
+                      {group.provider.path}
+                    </a>
+                    {group.provider.tiedPathCount > 1 ? (
+                      <span className="text-ink/40"> (+{group.provider.tiedPathCount - 1} at this price)</span>
+                    ) : null}
+                  </td>
+                  <td className="py-2 align-top">{group.provider.method}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="mt-6" data-shared-activity-groups>
+          <h3 className="text-base font-semibold tracking-tight text-ink">The largest shared-figure groups</h3>
+          <p className="mt-2 text-xs leading-relaxed text-ink/60" data-shared-activity-population>
+            <strong>Population:</strong> {number(PROVIDER_PAYEE_GROUPS.payeeGroups.hostsSharingFigures)}{" "}
+            {HOST_LISTINGS_LABEL} sit in {number(PROVIDER_PAYEE_GROUPS.payeeGroups.multiHostGroups)} multi-host
+            identical-figure groups. The ten below have the most host listings and at least one recorded transfer;
+            each row is one group, and its figure is a payee total.
+          </p>
+          <ul className="mt-3 space-y-2 text-sm text-ink/75">
+            {largestSharedActivityGroups().map((group) => (
+              <li
+                key={group.key}
+                data-activity-row="true"
+                data-shared-payee={group.hostListings}
+                className="flex flex-col gap-1 border-t border-ink/10 pt-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+              >
+                <span className="tabular-nums" data-activity-label>
+                  {group.label}
+                </span>
+                <span className="text-xs text-ink/50">
+                  {group.provider.host} — cheapest priced listing in the group
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
           <strong>The full record is downloadable:</strong>{" "}
@@ -565,6 +646,222 @@ export default function PriceIndexPage() {
         </p>
       </section>
 
+      <section className="mt-12" data-facilitator-costs>
+        <h2 className="text-xl font-bold tracking-tight text-ink">
+          What the facilitator charges: gas &times; 1.3, never 30% of the call
+        </h2>
+        {FACILITATOR_COSTS.unverified ? (
+          <p className="mt-3 rounded border border-amber-500/50 bg-amber-500/10 p-3 text-sm leading-relaxed text-ink/80" data-facilitator-unverified>
+            <strong>Unverified.</strong> This block was generated from fixtures because the network was unavailable when
+            it was built. The inputs are labelled with their intended sources and dates, but they were not re-fetched.
+          </p>
+        ) : null}
+        <p className="mt-2 rounded border border-ink/10 bg-ink/[0.02] p-4 text-sm leading-relaxed text-ink/80" data-facilitator-correction>
+          <strong>Correction.</strong> An earlier reading in this record described the facilitator&apos;s 30% as a share of
+          the call price. It is a share of the <strong>on-chain gas</strong>. At the inputs below the fee is{" "}
+          <strong>{usdAmount(facilitatorOne)}</strong> per settlement — <strong>{percentOne(facilitatorShareOfTwoCents)}</strong>{" "}
+          of a 2&cent; call, not 30%. The sentence says it plainly: <em>gas plus 30%</em>, so the fee is gas &times; 1.3.
+        </p>
+        <figure className="mt-4 border-l-2 border-ink/20 pl-4">
+          <blockquote className="text-sm italic leading-relaxed text-ink/80" data-facilitator-quote>
+            &ldquo;{FACILITATOR_COSTS.quote.text}&rdquo;
+          </blockquote>
+          <figcaption className="mt-2 text-xs leading-relaxed text-ink/50">
+            Quoted verbatim from{" "}
+            <a className="text-deep hover:underline" href={FACILITATOR_COSTS.quote.url} rel="noopener noreferrer">
+              {FACILITATOR_COSTS.quote.url}
+            </a>{" "}
+            and read on {FACILITATOR_COSTS.quote.readOn}. The generator asserts this sentence and exits 10 when it changes.
+          </figcaption>
+        </figure>
+
+        <p className="mt-4 text-sm leading-relaxed text-ink/70">
+          <strong>The formula.</strong>{" "}
+          <code className="rounded bg-ink/5 px-1 py-0.5 text-xs">
+            fee = gasUsed &times; gasPriceWei &times; ETH/USD &times; 1.3
+          </code>
+          . The first <strong>{FACILITATOR_COSTS.feeFormula.freeSettlementsPerReceivingWallet.toLocaleString("en-US")}</strong>{" "}
+          settlements per receiving wallet are free — worth <strong>{usdAmount(freeTierUsd())}</strong> at $
+          {FACILITATOR_COSTS.feeFormula.creditUsd} per credit, where $1 buys{" "}
+          {FACILITATOR_COSTS.feeFormula.creditsPerUsd.toLocaleString("en-US")} credits. The 30% is applied to the gas cost,
+          not to the amount the API charges.
+        </p>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm" data-facilitator-inputs>
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Every input carries the URL it was read from and the date it was read. No constant enters this block without
+              both; <code>scripts/gen-facilitator-costs.mjs --check</code> fails the record if one loses either.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">input</th>
+                <th className="py-2 pr-4 font-normal">value</th>
+                <th className="py-2 pr-4 font-normal">source</th>
+                <th className="py-2 font-normal">date read</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">facilitator sentence</td>
+                <td className="py-2 pr-4">verbatim above</td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.quote.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.quote.url}
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.quote.readOn}</td>
+              </tr>
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">Base gas price, spot (<code className="rounded bg-ink/5 px-1 py-0.5 text-xs">eth_gasPrice</code>)</td>
+                <td className="py-2 pr-4 tabular-nums">{wei(FACILITATOR_COSTS.gas.spotWei)}</td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gas.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.gas.url}
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.gas.readOn}</td>
+              </tr>
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4" data-population="blocks sampled">
+                  Base gas price, p50 / p95 (<code className="rounded bg-ink/5 px-1 py-0.5 text-xs">eth_feeHistory</code>, {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}{" "}
+                  blocks)
+                </td>
+                <td className="py-2 pr-4 tabular-nums">
+                  {wei(FACILITATOR_COSTS.gas.p50Wei)} / {wei(FACILITATOR_COSTS.gas.p95Wei)}
+                </td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gas.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.gas.url}
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.gas.readOn}</td>
+              </tr>
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">ETH/USD, spot</td>
+                <td className="py-2 pr-4 tabular-nums">${FACILITATOR_COSTS.ethUsd.value.toLocaleString("en-US")}</td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.ethUsd.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.ethUsd.url}
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.ethUsd.readOn}</td>
+              </tr>
+              <tr className="border-t border-ink/10">
+                <td className="py-2 pr-4">gas per settlement (planning figure)</td>
+                <td className="py-2 pr-4 tabular-nums">
+                  {FACILITATOR_COSTS.gasPerSettlement.value.toLocaleString("en-US")} gas
+                  <span className="block text-xs text-ink/40">
+                    rounded up from {FACILITATOR_COSTS.gasPerSettlement.measuredGasUsed.toLocaleString("en-US")} gas measured
+                    in a USDC transfer
+                  </span>
+                </td>
+                <td className="py-2 pr-4 break-all">
+                  <a className="text-deep hover:underline" href={FACILITATOR_COSTS.gasPerSettlement.url} rel="noopener noreferrer">
+                    {FACILITATOR_COSTS.gasPerSettlement.url}
+                  </a>
+                  <a
+                    className="block text-xs text-deep hover:underline"
+                    href={`https://basescan.org/tx/${FACILITATOR_COSTS.gasPerSettlement.sampleTxHash}`}
+                    rel="noopener noreferrer"
+                  >
+                    sample tx {FACILITATOR_COSTS.gasPerSettlement.sampleTxHash.slice(0, 10)}&hellip;
+                  </a>
+                </td>
+                <td className="py-2">{FACILITATOR_COSTS.gasPerSettlement.readOn}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 className="mt-8 text-lg font-bold tracking-tight text-ink">Break-even over the sampled blocks, with the percentile and multiplier named</h3>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-population="blocks sampled">
+          The break-even price is the fee itself: a call priced there returns zero before any provider margin. At the{" "}
+          <strong>p50</strong> of the {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample and a{" "}
+          <strong>1&times;</strong> multiplier, it is <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { gasPercentile: 50, multiplier: 1 }))}</strong>.
+          The p95 of the same {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample is {wei(FACILITATOR_COSTS.gas.p95Wei)}, a break-even of{" "}
+          <strong>{usdAmount(breakEvenUsd(FACILITATOR_COSTS, { gasPercentile: 95, multiplier: 1 }))}</strong> at 1&times;. The
+          multipliers below are stress cases, not a spot quote: the model carries the percentile of the sampled blocks and the multiplier so a
+          later gas spike cannot be mistaken for the fee.
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-sm" data-facilitator-break-even>
+            <caption className="pb-2 text-left text-xs text-ink/50" data-population="blocks sampled">
+              Break-even at the p50 of the same {FACILITATOR_COSTS.gas.blocksSampled.toLocaleString("en-US")}-block sample under four multipliers. “Providers below” compares the{" "}
+              {facilitatorBelow.rows[0]?.total.toLocaleString("en-US")} priced providers quoted on{" "}
+              {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"} — a dated price population, not a current
+              claim about who is losing money.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">percentile of the sampled blocks</th>
+                <th className="py-2 pr-4 font-normal">multiplier</th>
+                <th className="py-2 pr-4 font-normal">gas price</th>
+                <th className="py-2 pr-4 font-normal">break-even price</th>
+                <th className="py-2 font-normal">priced providers below</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {facilitatorBelow.rows.map((row) => (
+                <tr key={row.multiplier} className="border-t border-ink/10" data-population="blocks sampled">
+                  <td className="py-2 pr-4">p50</td>
+                  <td className="py-2 pr-4 tabular-nums">{row.multiplier}&times;</td>
+                  <td className="py-2 pr-4 tabular-nums">{wei(FACILITATOR_COSTS.gas.p50Wei)}</td>
+                  <td className="py-2 pr-4 tabular-nums font-semibold">{usdAmount(row.threshold)}</td>
+                  <td className="py-2 tabular-nums">
+                    {row.below.toLocaleString("en-US")} of {row.total.toLocaleString("en-US")} (
+                    {row.share === null ? "—" : `${(row.share * 100).toFixed(2)}%`})
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3 className="mt-8 text-lg font-bold tracking-tight text-ink">The fee against the call, 0.1&cent; to 5&cent;</h3>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-population="blocks sampled">
+          Margin is the call price minus the fee at the p50 gas price. A negative margin means the fee is larger than the
+          call. The <strong>1&times;</strong> column is the quoted fee; <strong>10&times;</strong>, <strong>30&times;</strong>{" "}
+          and <strong>100&times;</strong> are the same gas move applied, which is why the low end of the price index turns
+          negative first.
+        </p>
+        <div className="mt-4 max-h-[32rem] overflow-auto">
+          <table className="w-full border-collapse text-sm" data-facilitator-margin-table>
+            <caption className="pb-2 text-left text-xs text-ink/50">
+              Rows are call prices from 0.1&cent; to 5&cent;; columns are the margin at each multiplier. All values derive
+              from the inputs above, rounded for display.
+            </caption>
+            <thead>
+              <tr className="text-left text-ink/50">
+                <th className="py-2 pr-4 font-normal">call price</th>
+                <th className="py-2 pr-4 font-normal">fee at 1&times;</th>
+                <th className="py-2 pr-4 font-normal">margin at 1&times;</th>
+                <th className="py-2 pr-4 font-normal">margin at 10&times;</th>
+                <th className="py-2 pr-4 font-normal">margin at 30&times;</th>
+                <th className="py-2 font-normal">margin at 100&times;</th>
+              </tr>
+            </thead>
+            <tbody className="text-ink/75">
+              {facilitatorMargins.map((row) => (
+                <tr key={row.priceUsd} className="border-t border-ink/10">
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.priceUsd, 4)}</td>
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.feeOne)}</td>
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginOne)}</td>
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginTen)}</td>
+                  <td className="py-1.5 pr-4 tabular-nums">{usdAmount(row.marginThirty)}</td>
+                  <td className="py-1.5 tabular-nums">{usdAmount(row.marginHundred)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50">
+          <strong>The correction is the point.</strong> The same arithmetic at 2&cent; gives a fee of{" "}
+          {usdAmount(facilitatorOne)} — {percentOne(facilitatorShareOfTwoCents)} of the call. A model that applied the 30% to the call price
+          would read {usdAmount(0.006)} and would be wrong by roughly an order of magnitude; the 30% belongs to gas.
+        </p>
+      </section>
+
       <TailPopulationsPanel />
 
       <section className="mt-12">
@@ -590,11 +887,12 @@ export default function PriceIndexPage() {
             <tbody className="text-ink/75">
               {PROVENANCE_ROWS.map((row) => (
                 <tr key={row.id} className="border-t border-ink/10" data-population={row.basis}>
-                  <td className="py-2 pr-4">{row.figure}</td>
-                  <td className="py-2 pr-4">
-                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} · read {row.dateRead}
+                  <td className="py-2 pr-4 align-top">{row.figure}</td>
+                  <td className="py-2 pr-4 align-top">
+                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} ·{" "}
+                    <span className="whitespace-nowrap">read {row.dateRead}</span>
                   </td>
-                  <td className="py-2">{row.state}</td>
+                  <td className="py-2 align-top">{row.state}</td>
                 </tr>
               ))}
             </tbody>
@@ -603,6 +901,9 @@ export default function PriceIndexPage() {
         <p className="mt-3 text-sm leading-relaxed text-ink/70">
           <strong>{UNVERIFIED_ELSEWHERE}.</strong> {UNVERIFIED_ELSEWHERE_BASIS} The Oklahoma figures carry the same
           discipline: <strong>{OKLAHOMA_UNVERIFIED_ELSEWHERE}.</strong>
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-open-data-route>
+          <strong>Why there is no second state here.</strong> {OPEN_DATA_ROUTE_UNMEASURED}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">{TWO_MEASUREMENTS}</p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">

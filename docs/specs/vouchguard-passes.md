@@ -210,7 +210,9 @@ The dashboard computes, on the server, from `public.events` (`apps/vouchguard/sr
 - **spend total** — the sum of `amount_usdc` on `decision = settled`, `network = eip155:8453`, `pay_to` in the pass's EVM
   payees, since the pass was created;
 - **settled calls** — the number of those rows;
-- **remaining headroom** — `min(cap − spent, per-24h − spent in the last 24h)`, floored at zero.
+- **remaining headroom** — `min(cap − spent, per-24h − spent today)`, floored at zero, where "today" is
+  the fixed UTC day (00:00–24:00 UTC) the guard's `c_cum` rule enforces — the same `utcDayStartMs` boundary,
+  not a rolling 24 hours.
 
 `public.events` has **no `mandate_serial` column in this base** (#1046 is separate), so the source is the pass's EVM
 payees, and the dashboard labels that limitation. A pass with no EVM payee shows "spend not attributable", not `$0.00`; a

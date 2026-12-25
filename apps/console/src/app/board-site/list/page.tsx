@@ -29,8 +29,10 @@ export default function ListPage() {
       <header className="bs-page-head">
         <h1>Add your project</h1>
         <p>
-          If your x402 seller is not in our sweep, tell us the origin and we will measure it. This is not an
-          application for a rank: it adds you to the population the board measures.
+          Submit your host or paid resource URL. A resource that answers a live x402 402 with a positive price
+          and a resolvable payee is listed in the{" "}
+          <Link href="/market">marketplace directory</Link>; this is not an application for a rank, and a place
+          cannot be bought.
         </p>
       </header>
 
@@ -54,6 +56,10 @@ export default function ListPage() {
           <p>
             We add the origin to the next sweep and reply in the issue when it appears. The thread is public evidence,
             and nothing here creates an account.
+          </p>
+          <p>
+            <strong>Who takes the money:</strong> the seller&apos;s own payee receives each x402 payment directly.
+            402board lists the resource and takes no custody, no escrow and no float.
           </p>
           <p>
             Prefer not to use the form?{" "}

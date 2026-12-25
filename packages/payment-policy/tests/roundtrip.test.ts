@@ -42,6 +42,9 @@ describe("zero-loss policy round-trip", () => {
       "max_auth_validity_seconds",
       "allowed_spenders",
       "disallow_unlimited_approvals",
+      "required_terms",
+      "substitutes",
+      "valid_from",
       "velocity",
       "agents",
     ]) {
