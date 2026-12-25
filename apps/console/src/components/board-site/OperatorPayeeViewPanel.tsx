@@ -72,7 +72,7 @@ export function OperatorPayeeViewPanel({ record = OPERATOR_PAYEE_VIEW }: { recor
           </thead>
           <tbody>
             {rows.map((row, index) => (
-              <OperatorPayeeRowView key={row.payee} row={row} rank={index + 1} />
+              <OperatorPayeeRowView key={row.payee} row={row} rank={index + 1} at={record.at} />
             ))}
           </tbody>
         </table>
@@ -92,13 +92,15 @@ export function OperatorPayeeViewPanel({ record = OPERATOR_PAYEE_VIEW }: { recor
   );
 }
 
-function OperatorPayeeRowView({ row, rank }: { row: OperatorPayeeRow; rank: number }) {
+function OperatorPayeeRowView({ row, rank, at }: { row: OperatorPayeeRow; rank: number; at: string }) {
   const income = row.income7dUsd;
   const isHalowerk = row.operator === "HALOWERK";
   return (
     <tr data-operator-row={row.payee} data-operator={row.operator ?? ""}>
-      <td className="board-rank">{rank}</td>
-      <td data-label="Operator / payee">
+      <td className="board-rank" data-source="observatory" data-captured-at={at} data-label="Rank">
+        {rank}
+      </td>
+      <td data-source="observatory" data-captured-at={at} data-label="Operator / payee">
         {isHalowerk ? (
           <>
             <strong data-operator-label>{row.operator}</strong>{" "}
@@ -115,13 +117,13 @@ function OperatorPayeeRowView({ row, rank }: { row: OperatorPayeeRow; rank: numb
           payee card →
         </Link>
       </td>
-      <td className="board-num" data-label="Hosts">
+      <td className="board-num" data-source="observatory" data-captured-at={at} data-label="Hosts">
         <strong data-host-count>{formatOperatorPayeeCount(row.host_count)}</strong> hosts
         <span className="board-dim" style={{ display: "block", fontSize: 10.5, whiteSpace: "nowrap" }}>
           one payee, {formatOperatorPayeeCount(row.host_count)} hosts
         </span>
       </td>
-      <td className="board-num" data-label="CDP resources">
+      <td className="board-num" data-source="observatory" data-captured-at={at} data-label="CDP resources">
         <strong data-cdp-resources>{formatOperatorPayeeCount(row.resources_cdp)}</strong>
         {row.resources_circle > 0 ? (
           <span className="board-dim" style={{ display: "block", fontSize: 10.5 }}>
@@ -129,7 +131,7 @@ function OperatorPayeeRowView({ row, rank }: { row: OperatorPayeeRow; rank: numb
           </span>
         ) : null}
       </td>
-      <td className="board-num" data-label="Payee income 7d (once)">
+      <td className="board-num" data-source="observatory" data-captured-at={at} data-label="Payee income 7d (once)">
         {income === null ? (
           <span className="board-dim">unknown</span>
         ) : (
@@ -144,7 +146,7 @@ function OperatorPayeeRowView({ row, rank }: { row: OperatorPayeeRow; rank: numb
           </>
         )}
       </td>
-      <td className="board-num" data-label="If summed per host (not income)">
+      <td className="board-num" data-source="observatory" data-captured-at={at} data-label="If summed per host (not income)">
         {income === null ? (
           <span className="board-dim">—</span>
         ) : (
@@ -161,15 +163,15 @@ function OperatorPayeeRowView({ row, rank }: { row: OperatorPayeeRow; rank: numb
           </>
         )}
       </td>
-      <td data-label="Host rows">
+      <td data-source="observatory" data-captured-at={at} data-label="Host rows">
         <span className="board-shared-hosts">
-          {row.hosts.slice(0, 2).map((host) => (
+          {row.hosts.slice(0, 1).map((host) => (
             <span className="board-shared-host" key={host}>
               {host}
             </span>
           ))}
-          {row.hosts.length > 2 ? (
-            <span className="board-dim">+{formatOperatorPayeeCount(row.hosts.length - 2)} more host rows</span>
+          {row.hosts.length > 1 ? (
+            <span className="board-dim">+{formatOperatorPayeeCount(row.hosts.length - 1)} more host rows</span>
           ) : null}
         </span>
       </td>

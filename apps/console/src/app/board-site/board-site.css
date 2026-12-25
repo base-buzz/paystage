@@ -6895,3 +6895,82 @@ a.bs-member-host:hover {
 }
 =======
 >>>>>>> 7d01fdc1c (feat(402board): operator/payee view — one row per shared payee, income counted once (#1318))
+
+/* #1318: the operator/payee view. On a narrow screen each row becomes a stacked card, exactly as the
+   host-census table beside it does, so a host, an income and its caveat are readable at full width
+   instead of scrolled sideways. */
+.board-operator-payee-view .board-table th {
+  text-align: left;
+  vertical-align: bottom;
+  color: #aeb5c2;
+  font-size: 10.5px;
+}
+
+/* The numeric columns are right-aligned in the body, so their headers are too: a header that
+   sits left while its figures sit right reads as a misaligned column (a vision review named it). */
+.board-operator-payee-view .board-table th:nth-child(n + 3) {
+  text-align: right;
+}
+
+.board-operator-payee-view .board-table td {
+  vertical-align: top;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* A hostname is one token: break it only when it cannot fit, and prefer its dots and dashes over a
+   cut through the middle of a label. */
+.board-operator-payee-view .board-shared-host {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+
+@media (max-width: 700px) {
+  .board-operator-payee-view .board-table,
+  .board-operator-payee-view .board-table tbody,
+  .board-operator-payee-view .board-table tr,
+  .board-operator-payee-view .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .board-operator-payee-view .board-table {
+    min-width: 0;
+  }
+
+  .board-operator-payee-view .board-table thead {
+    display: none;
+  }
+
+  .board-operator-payee-view .board-table th:nth-child(n + 3) {
+    text-align: left;
+  }
+
+  .board-operator-payee-view .board-table tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 8px;
+    background: var(--lp-panel);
+  }
+
+  .board-operator-payee-view .board-table td {
+    padding: 3px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .board-operator-payee-view .board-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: #aeb5c2;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}

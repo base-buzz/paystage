@@ -7,7 +7,7 @@ import {
   type MarketRow,
   type MarketView,
 } from "@/lib/board-model";
-import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE, operatorOf } from "@/lib/market-operators";
+import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
@@ -532,9 +532,6 @@ function MarketRowView({
       </td>
       <td className="board-dim" title="Derived from this host's domain using the operator rule.">
         {operatorOf(row.host)}
-      </td>
-      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
-        {count(row.settlements7d)}
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {count(row.payers7d)}

@@ -58,7 +58,7 @@
   "hostSum7dUsd": 2646.8001,
   "halowerk_com_hostSum7dUsd": 2604.7874,
   "sentence": "HALOWERK reads as 126 hosts / 17,732 CDP resources / $21.01 income per 7d once — not $2,604.79 across the 124 halowerk.com host rows (or $2,646.80 across all 126). A shared settlement wallet is not proof of a single legal entity; one payee, 126 hosts.",
-  "resourceNote": "HALOWERK is 17,732 CDP resources in the 2026-12-15 R400/R411 CDP read (51,159 resources); the committed 09:37 discovery snapshot (51,140 deduped) lists 17,729 — the index moves. Resources are advertised URLs, not sellers.",
+  "resourceNote": "HALOWERK is 17,732 CDP resources in the 2026-12-15 R400/R411 CDP read (51,159 resources); the committed 09:37 discovery snapshot (51,140 deduped) lists 17,729 — the index moves. Resources are advertised URLs, not distinct payees or seller addresses.",
   "attribution": {
    "label": "HALOWERK",
    "site": "https://halowerk.com",
