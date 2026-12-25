@@ -94,6 +94,10 @@
       "sha256": "0d03b262812764cda607e372aadee500b3fa62db5c45fbd4a31863e9246ff036"
     },
     {
+      "file": "apps/console/src/lib/seller-payer-concentration.generated.json",
+      "sha256": "08fa7c719cbb8e7053927e74cecf249272d4fb367ca70b8a28a1d6ffba968959"
+    },
+    {
       "file": "apps/console/src/lib/x402-share.generated.json",
       "sha256": "5f2b10db1b1bf5a0218461d7a45e2298e6a17430e47b0385cebee1f7ca616533"
     }
@@ -114,6 +118,29 @@
     "apps/console/src/components/board-site/MarketSections.tsx"
   ],
   "figures": [
+    {
+      "id": "board.acceptsConcentration",
+      "label": "Accepts concentration",
+      "population": "the ten largest payees' share of the advertised payee catalogue's accepts; catalogue accept rows, not payer wallets",
+      "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "board.acceptsConcentration",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
+      "window": "catalogue capture 2026-12-05",
+      "source": "https://facilitator.payai.network/discovery/resources",
+      "page": "/board",
+      "value": 0.3987278665979027,
+      "valueFrom": {
+        "file": "apps/console/src/lib/census.generated.json",
+        "field": "supply.topTenShare",
+        "sha256": "0afc7e78889d4d4f65ed3b726ccb22cfa334bb0589bf392c33ba056d9ea3a4e1"
+      }
+    },
     {
       "id": "board.income7d",
       "label": "Payee's income 7d",
@@ -148,6 +175,25 @@
       ],
       "window": "7 days",
       "source": "our events index (Base mainnet, eip155:8453)",
+      "page": "/board",
+      "value": null,
+      "valueFrom": null
+    },
+    {
+      "id": "board.payerConcentration",
+      "label": "Payer concentration · 7 days",
+      "population": "top-1 and top-10 payer wallets' share of Base USDC transfers to the seller's payee; a host inherits its payee's measured shares; wallets, not buyers",
+      "unit": "share",
+      "unitId": "share",
+      "rows": [
+        {
+          "key": "board.payerConcentration",
+          "unitId": "share",
+          "unit": "share"
+        }
+      ],
+      "window": "7 days · Base only · 2026-12-09 → 2026-12-16",
+      "source": "the 7-day Base payer cohort joined to the 2026-12-06 sweep",
       "page": "/board",
       "value": null,
       "valueFrom": null
@@ -774,10 +820,16 @@
     }
   ],
   "placements": {
+    "board.acceptsConcentration": [
+      "apps/console/src/components/board-site/MarketSections.tsx"
+    ],
     "board.income7d": [
       "apps/console/src/components/board-site/MarketSections.tsx"
     ],
     "board.index7d": [
+      "apps/console/src/components/board-site/MarketSections.tsx"
+    ],
+    "board.payerConcentration": [
       "apps/console/src/components/board-site/MarketSections.tsx"
     ],
     "board.settledListings": [

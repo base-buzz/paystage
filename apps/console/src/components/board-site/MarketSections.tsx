@@ -31,6 +31,14 @@ import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel"
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import {
+  SELLER_PAYER_CONCENTRATION,
+  assertSellerPayerConcentration,
+  formatSellerPayerShare,
+  sellerPayerConcentrationByHost,
+  sellerPayerWindowLabel,
+  type SellerPayerConcentrationRow,
+} from "@/lib/seller-payer-concentration";
 import { REPEAT_SOURCE, formatRepeatShare, payerMixForHost } from "@/lib/market-repeat-payers";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
@@ -95,6 +103,15 @@ function share(part: number, whole: number): string {
   if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) return "not measured";
   return `${((part / whole) * 100).toFixed(1)}%`;
 }
+
+/**
+ * #1100 — the per-seller payer concentration is read once from the committed 7-day Base
+ * cohort artifact. A host outside the cohort is absent from the map and renders
+ * `not measured`, never 0; the window and Base-only scope travel on every header/cell.
+ */
+assertSellerPayerConcentration(SELLER_PAYER_CONCENTRATION);
+const SELLER_PAYER_BY_HOST = sellerPayerConcentrationByHost(SELLER_PAYER_CONCENTRATION);
+const SELLER_PAYER_WINDOW = sellerPayerWindowLabel(SELLER_PAYER_CONCENTRATION);
 
 /**
  * **#926: the R152 coverage sweep, quoted rather than recomputed.**
@@ -287,17 +304,37 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
       <X402ShareSeries />
+      <p className="board-note" data-table-scroll-hint>
+        On a narrow screen this table scrolls horizontally: <strong>Payer concentration · 7d</strong> sits beside{" "}
+        <strong>Wallets 7d</strong>.
+      </p>
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
             <tr>
               <th scope="col" data-source="observatory" data-captured-at={market.source.capturedOn}>#</th>
-              <th scope="col">Host listing</th>
+              <th scope="col" style={{ minWidth: "20ch" }}>Host listing</th>
               <th scope="col" data-figure="board.settlements7d" title="The observatory's source-reported 7-day transfer field, chain undocumented — no per-chain split.">
                 Settlements 7d
               </th>
               <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
                 Wallets 7d
+              </th>
+              <th
+                scope="col"
+                data-figure="board.payerConcentration"
+                style={{ whiteSpace: "normal", minWidth: "22ch" }}
+                title="Top-1 and top-10 payer wallets' share of the payee's Base USDC transfers over the 7-day cohort window. A wallet is not a buyer; a host outside the cohort reads not measured, never 0."
+              >
+                Payer concentration · 7d
+                <span style={{ display: "block", fontSize: 10.5, fontWeight: 400, lineHeight: 1.5, color: "var(--lp-dim, #b6bdcb)" }}>
+                  top-1 / top-10 share
+                  <span style={{ display: "block" }}>7 days · Base only · wallets, not buyers</span>
+                  <span style={{ display: "block", whiteSpace: "nowrap" }}>
+                    {SELLER_PAYER_CONCENTRATION.window.fromIso.slice(0, 10)} →{" "}
+                    {SELLER_PAYER_CONCENTRATION.window.toIso.slice(0, 10)}
+                  </span>
+                </span>
               </th>
               <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
                 Payee&apos;s income 7d
@@ -325,11 +362,27 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           </thead>
           <tbody>
             {rows.map((row) => (
-              <MarketRowView key={row.host} row={row} now={market.now} capturedOn={market.source.capturedOn} readOn={readOn} />
+              <MarketRowView
+                key={row.host}
+                row={row}
+                now={market.now}
+                capturedOn={market.source.capturedOn}
+                readOn={readOn}
+                payer={SELLER_PAYER_BY_HOST.get(row.host.toLowerCase())}
+              />
             ))}
           </tbody>
         </table>
       </div>
+      <p className="board-note" data-seller-payer-note>
+        <strong>Payer concentration is a per-payee 7-day Base sample.</strong>{" "}
+        {SELLER_PAYER_CONCENTRATION.rows.length.toLocaleString("en-US")} of{" "}
+        {market.summary.ranked.toLocaleString("en-US")} settled host listings map to the{" "}
+        {SELLER_PAYER_CONCENTRATION.scope.payees} payees in the cohort; those rows carry the payee&apos;s measured top-1
+        and top-10 payer wallet share of its Base USDC transfers ({SELLER_PAYER_WINDOW}). A wallet is an address, not a
+        buyer; a row outside the cohort reads <strong>not measured</strong> — never 0. Accepts concentration above counts
+        advertised accepts, a different denominator from payer wallets.
+      </p>
       <p className="board-note">{MARKET_NOTE}</p>
     </section>
   );
@@ -345,21 +398,21 @@ function PayerMixCell({ host }: { host: string }) {
   const mix = payerMixForHost(host);
   if (!mix) {
     return (
-      <span className="board-route" data-payer-mix="absent" style={{ display: "block", fontSize: 10.5 }}>
+      <span className="board-route" data-payer-mix="absent" style={{ display: "block", fontSize: 10.5, wordBreak: "normal", overflowWrap: "anywhere" }}>
         payer mix not measured
       </span>
     );
   }
   if (mix.status !== "measured") {
     return (
-      <span className="board-route" data-payer-mix="not measured" style={{ display: "block", fontSize: 10.5 }} title={mix.reason ?? undefined}>
+      <span className="board-route" data-payer-mix="not measured" style={{ display: "block", fontSize: 10.5, wordBreak: "normal", overflowWrap: "anywhere" }} title={mix.reason ?? undefined}>
         payer mix not measured
       </span>
     );
   }
   if (mix.distinctPayers === 0) {
     return (
-      <span className="board-route" data-payer-mix="measured" data-payer-mix-payers="0" style={{ display: "block", fontSize: 10.5 }}>
+      <span className="board-route" data-payer-mix="measured" data-payer-mix-payers="0" style={{ display: "block", fontSize: 10.5, wordBreak: "normal", overflowWrap: "anywhere" }}>
         payer mix: no paying wallet in {REPEAT_SOURCE.windowLabel} · {REPEAT_SOURCE.captureDate}
       </span>
     );
@@ -373,7 +426,7 @@ function PayerMixCell({ host }: { host: string }) {
       data-payer-mix-top-payer={mix.topPayerShare?.toFixed(4)}
       data-payer-mix-window={REPEAT_SOURCE.windowLabel}
       data-payer-mix-date={REPEAT_SOURCE.captureDate}
-      style={{ display: "block", fontSize: 10.5 }}
+      style={{ display: "block", fontSize: 10.5, wordBreak: "normal", overflowWrap: "anywhere" }}
       title={`${REPEAT_SOURCE.windowLabel} sample ending ${REPEAT_SOURCE.windowToIso}: ${mix.distinctPayers} paying wallets, ${(mix.transfersPerPayer as number).toFixed(1)} transfers per wallet, top payer ${formatRepeatShare(mix.topPayerShare)}, top 10 ${formatRepeatShare(mix.topTenShare)}. A wallet is an address, not a buyer.`}
     >
       payer mix: {formatRepeatShare(mix.oneOffShare)} one-off · {(mix.transfersPerPayer as number).toFixed(1)} tx/wallet · top {formatRepeatShare(mix.topPayerShare)} · top-10{" "}
@@ -382,16 +435,37 @@ function PayerMixCell({ host }: { host: string }) {
   );
 }
 
+/** Break a long hostname only at its dots, never mid-label. */
+function HostLabel({ host }: { host: string }) {
+  const parts = host.split(".");
+  return (
+    <>
+      {parts.map((part, index) => (
+        <span key={`${part}-${index}`}>
+          {part}
+          {index < parts.length - 1 ? (
+            <>
+              <wbr />.
+            </>
+          ) : null}
+        </span>
+      ))}
+    </>
+  );
+}
+
 function MarketRowView({
   row,
   now,
   capturedOn,
   readOn,
+  payer,
 }: {
   row: MarketRow;
   now: number;
   capturedOn: string;
   readOn: string;
+  payer?: SellerPayerConcentrationRow;
 }) {
   return (
     <tr data-row-key={row.host}>
@@ -400,7 +474,7 @@ function MarketRowView({
       </td>
       <td data-source="observatory" data-captured-at={capturedOn}>
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
-          {row.host}
+          <HostLabel host={row.host} />
         </a>
         <Link className="board-seller-card-link" href={`/routes?origin=${encodeURIComponent(row.host)}`}>
           advertised route prices →
@@ -444,6 +518,38 @@ function MarketRowView({
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {count(row.payers7d)}
+      </td>
+      <td
+        className="board-num"
+        data-source="probe"
+        data-captured-at={SELLER_PAYER_CONCENTRATION.measuredAt.slice(0, 10)}
+        data-label="Payer concentration"
+        data-seller-payer-window={SELLER_PAYER_WINDOW}
+      >
+        {payer ? (
+          payer.top1Share === null || payer.top10Share === null ? (
+            <span className="board-dim" style={{ display: "block", fontSize: 11, whiteSpace: "nowrap" }} title="The payee had zero Base USDC transfers in the 7-day cohort window.">
+              0 Base transfers
+            </span>
+          ) : (
+            <>
+              <span className="board-route" style={{ wordBreak: "normal", whiteSpace: "nowrap", lineHeight: 1.5 }}>
+                top-1 {formatSellerPayerShare(payer.top1Share)}
+              </span>
+              <span className="board-route" style={{ wordBreak: "normal", whiteSpace: "nowrap", lineHeight: 1.5 }}>
+                top-10 {formatSellerPayerShare(payer.top10Share)}
+              </span>
+            </>
+          )
+        ) : (
+          <span
+            className="board-dim"
+            style={{ display: "block", fontSize: 11, whiteSpace: "nowrap" }}
+            title="No 7-day Base payer sample for this host listing — its payee is outside the 59-payee cohort. not measured, never 0."
+          >
+            not measured
+          </span>
+        )}
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {money(row.income7dUsd)}
@@ -490,7 +596,13 @@ function MarketRowView({
         )}
       </td>
       <td data-source="observatory" data-captured-at={row.checkedAt ? row.checkedAt.slice(0, 10) : capturedOn}>
-        {row.checkedAt ? <span className="board-dim">{formatUtc(Date.parse(row.checkedAt))}</span> : <span className="board-dim">unknown</span>}
+        {row.checkedAt ? (
+          <span className="board-dim" style={{ whiteSpace: "nowrap" }}>
+            {formatUtc(Date.parse(row.checkedAt))}
+          </span>
+        ) : (
+          <span className="board-dim">unknown</span>
+        )}
       </td>
     </tr>
   );
@@ -548,7 +660,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
       </div>
       {/*
         #939: the market as four counted numbers, each derived from a committed artefact and carrying that
-        artefact's own capture date. The numbers are the market's supply (accepts, concentration), its settled
+        artefact's own capture date. The numbers are the market's supply (accepts, accepts concentration), its settled
         activity (payee transfers) and what our probe can join (coverage) — four different questions, so the
         four dates differ and each number says which date it is.
       */}
@@ -577,11 +689,13 @@ export function MarketCoverage({ market }: { market: MarketView }) {
             {PROBE_SNAPSHOT_DATE}
           </dd>
         </div>
-        <div data-metric="concentration" data-capture={CENSUS.at} data-source="observatory" data-captured-at={CENSUS.at}>
-          <dt>Concentration</dt>
+        <div data-metric="accepts-concentration" data-capture={CENSUS.at} data-source="observatory" data-captured-at={CENSUS.at}>
+          <dt>Accepts concentration</dt>
           <dd data-source="observatory" data-captured-at={CENSUS.at}>
-            <strong>{share(CENSUS.supply.topTenShare, 1)}</strong> top-10 share of accepts —{" "}
-            {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} · capture {CENSUS.at}
+            <strong data-figure="board.acceptsConcentration">{share(CENSUS.supply.topTenShare, 1)}</strong> top-10
+            share of accepts — {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} advertised
+            accepts · capture {CENSUS.at}. This counts catalogue accepts, not payer wallets; per-seller payer
+            concentration is in the table.
           </dd>
         </div>
       </dl>

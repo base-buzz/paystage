@@ -70,7 +70,7 @@ const coverageText = textOf(coverageHtml);
 
 describe("#939 the market tab's four counted numbers", () => {
   it("labels accepts, payee transfers, coverage and concentration as four numbers", () => {
-    for (const metric of ["accepts", "payee-transfers", "coverage", "concentration"]) {
+    for (const metric of ["accepts", "payee-transfers", "coverage", "accepts-concentration"]) {
       expect(coverageHtml, `data-metric="${metric}" is missing`).toContain(`data-metric="${metric}"`);
     }
     // Each figure is the artefact's own value, not a number typed into the component.
@@ -78,6 +78,8 @@ describe("#939 the market tab's four counted numbers", () => {
     expect(coverageText).toContain(SNAPSHOT.income7dUsd.validity.countedTransfers.toLocaleString("en-US"));
     expect(coverageText).toContain(`${((1200 / 3787) * 100).toFixed(1)}%`);
     expect(coverageText).toContain(`${(CENSUS.supply.topTenShare * 100).toFixed(1)}%`);
+    expect(coverageText).toContain("Accepts concentration");
+    expect(coverageText).not.toMatch(/(?:^|\s)Concentration(?:\s|$)/);
   });
 
   it("carries a capture date on every one of the four numbers", () => {

@@ -28,6 +28,7 @@ const LISTINGS = "apps/console/src/lib/listings.generated.json";
 const X402_SHARE = "apps/console/src/lib/x402-share.generated.json";
 const DISCOVERY = "apps/console/src/lib/discovery-shares.generated.json";
 const HEADER = "apps/console/src/lib/header-clients.generated.json";
+const SELLER_PAYER = "apps/console/src/lib/seller-payer-concentration.generated.json";
 
 const LAB_PAGE = "apps/console/src/app/lab/page.tsx";
 const PAYEES_PAGE = "apps/console/src/app/market/payees/page.tsx";
@@ -347,6 +348,25 @@ export const SURFACES = [
         unit: "count",
         window: "listings snapshot 2026-11-30",
         source: "the committed listings artefact",
+      },
+      {
+        id: "board.acceptsConcentration",
+        dataFile: CENSUS,
+        field: "supply.topTenShare",
+        label: "Accepts concentration",
+        population: "the ten largest payees' share of the advertised payee catalogue's accepts; catalogue accept rows, not payer wallets",
+        unit: "share",
+        window: "catalogue capture 2026-12-05",
+        source: "https://facilitator.payai.network/discovery/resources",
+      },
+      {
+        id: "board.payerConcentration",
+        dataFile: SELLER_PAYER,
+        label: "Payer concentration · 7 days",
+        population: "top-1 and top-10 payer wallets' share of Base USDC transfers to the seller's payee; a host inherits its payee's measured shares; wallets, not buyers",
+        unit: "share",
+        window: "7 days · Base only · 2026-12-09 → 2026-12-16",
+        source: "the 7-day Base payer cohort joined to the 2026-12-06 sweep",
       },
     ],
   },
