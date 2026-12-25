@@ -73,10 +73,22 @@ describe("the shared transfers label", () => {
   });
 });
 
+/**
+ * Two chain-measured artifacts also carry a 7-day transfer count named `transfers7d`
+ * (directory-income's Base USDC transfers and shared-payee attribution's matched transfers).
+ * They are not the observatory's reported index and carry their own source labels, so the
+ * observatory label import does not apply to those two components.
+ */
+const CHAIN_TRANSFERS_7D_SURFACES = new Set([
+  "components/SharedPayeeAttributionPanel.tsx",
+  "components/board-site/DirectoryIncomeTable.tsx",
+]);
+
 describe("no published surface prints the bare observatory transfer value", () => {
   it("makes every rendered file that names transfers7d import the shared label module", () => {
     const offenders: string[] = [];
     for (const file of renderedFiles("app").concat(renderedFiles("components"))) {
+      if (CHAIN_TRANSFERS_7D_SURFACES.has(file)) continue;
       const source = read(file);
       if (!source.includes("transfers7d")) continue;
       if (!source.includes("@/lib/transfers-index")) offenders.push(file);

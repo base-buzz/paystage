@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Emit the MCP manifest the `/mcp` page renders, so the page cannot drift from `packages/mcp`.
+ * Emit the MCP manifest the `/mcp-manifest` page renders, so the page cannot drift from `packages/mcp`.
  *
  * The page imports `src/lib/mcp-manifest.generated.json`; every figure on it (version, tool count,
  * tool names, install command, hosted URL) is read from the package by this script. A release bumps
@@ -33,7 +33,7 @@ const text = renderMcpManifest(manifest);
 
 if (CHECK) {
   if (!existsSync(OUT)) {
-    console.error(`mcp-manifest: ${MANIFEST_PATH} is missing — the /mcp page would not build`);
+    console.error(`mcp-manifest: ${MANIFEST_PATH} is missing — the /mcp-manifest page would not build`);
     process.exit(1);
   }
   if (readFileSync(OUT, "utf8") !== text) {

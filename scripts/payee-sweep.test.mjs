@@ -10,6 +10,8 @@
  *   - a partial sweep is refused unless `populated.sampled` and a written reason are both present.
  *   - #943: the per-row `payeeCount`, the raw-string count and the case-only duplicate count all
  *     re-derive from the rows, so a published payee total cannot stop being derived.
+ *   - #1749 / R694: a 402 row with `accepts: []` and a top-level `payTo` is a payee. The old
+ *     accepts-only helper misses it; the union summary counts it and reports it in `payToOnly`.
  *
  * Offline: no socket, fixtures and the committed artefact only.
  */
@@ -30,6 +32,7 @@ import {
   normalisePayee,
   payeeCountOf,
   payeesOfAccepts,
+  rowPayees,
 } from "./lib/payee-sweep.mjs";
 import { chainOfPayee as sharedChainOfPayee } from "./lib/payee-chains.mjs";
 
@@ -168,6 +171,91 @@ test("a host with no readable payTo is in the no-address line and never in the p
   assert.equal(noAddressCauseOf({ challengeClass: "unreachable" }), "no_answer");
 });
 
+test("#1749 a 402 row with accepts: [] and a top-level payTo is a payee; the accepts-only helper misses it", () => {
+  /**
+   * The exact row shape R694 found in the 12-19 sweep: a 402 answer whose `accepts` is empty but
+   * whose challenge still publishes the payee at the top level. The old helper reads `accepts` only
+   * and returns nothing; the union must include it in the payee set and in `distinctPayees`.
+   */
+  const payee = "0x1111111111111111111111111111111111111111";
+  const fixture = row({
+    host: "payto-only.example",
+    status: 402,
+    challengeClass: "parse_failure",
+    accepts: [],
+    payTo: payee,
+    payees: [],
+    payToAll: [payee],
+  });
+
+  assert.deepEqual(payeesOfAccepts(fixture.accepts), [], "the old accepts-only helper must miss the top-level payee");
+  assert.deepEqual(rowPayees(fixture), [payee], "the union helper must include the top-level payTo");
+  assert.equal(payeeCountOf(fixture), 1, "the row's payeeCount must include a top-level payTo");
+
+  const summary = derivePayeeSummary([fixture]);
+  assert.equal(summary.hostsSwept, 1);
+  assert.equal(summary.hostsWithPayTo, 1, "a top-level-payTo host is a payee host, not a no-address host");
+  assert.equal(summary.distinctPayees, 1, "the top-level payTo is included in distinctPayees");
+  assert.equal(summary.noAddress, 0);
+  assert.equal(summary.payToOnly, 1, "the union addition is reported beside distinctPayees");
+  assert.equal(summary.payToOnlyEvm, 1);
+  assert.equal(summary.payToOnlyNonEvm, 0);
+  assert.deepEqual(summary.payees.map((entry) => entry.address), [payee]);
+  assert.equal(summary.distinctPayeeStrings, 1);
+  assert.equal(summary.caseOnlyDuplicates, 0);
+  assert.equal(summary.zeroAddressStrings, 0);
+  assert.equal(summary.rawCloses, true);
+});
+
+test("#1749 payToOnly counts only the union addition, and a payee in accepts anywhere is not double-counted", () => {
+  const shared = "0x2222222222222222222222222222222222222222";
+  const only = "0x3333333333333333333333333333333333333333";
+  const rows = [
+    /** The same address is in accepts here, so its top-level appearance elsewhere adds nothing. */
+    row({ host: "shared.example", accepts: [{ payTo: shared, amount: "1", amountField: "amount" }], payTo: shared }),
+    row({ host: "only.example", status: 402, accepts: [], payTo: only }),
+  ];
+  const summary = derivePayeeSummary(rows);
+  assert.equal(summary.distinctPayees, 2);
+  assert.equal(summary.evmPayees, 2);
+  assert.equal(summary.payToOnly, 1, "only the address absent from every accepts[] is a union addition");
+  assert.equal(summary.payToOnlyEvm, 1);
+  assert.equal(summary.payToOnlyNonEvm, 0);
+  assert.deepEqual(rowPayees(rows[0]), [shared]);
+});
+
+test("#1749 payToOnly re-derives from a probe row's stored acceptsPayees", () => {
+  const accepted = "0x4444444444444444444444444444444444444444";
+  const top = "0x5555555555555555555555555555555555555555";
+  const fixture = row({
+    host: "probe-row.example",
+    status: 402,
+    accepts: [],
+    payees: [accepted, top],
+    acceptsPayees: [accepted],
+    payTo: top,
+  });
+  const summary = derivePayeeSummary([fixture]);
+  assert.equal(summary.distinctPayees, 2, "both the accepted and the top-level payee count");
+  assert.equal(summary.payToOnly, 1, "only the payee absent from accepts[] is a union addition");
+  assert.equal(summary.payToOnlyEvm, 1);
+  assert.equal(summary.rawCloses, true);
+});
+
+test("#1749 non-EVM payees keep their published case while EVM-40 case is normalised", () => {
+  const solana = "razjTyzT6gBVH86iduU8HuEiZ2YUorNQj8";
+  assert.equal(normalisePayee(solana), solana);
+  assert.equal(normalisePayee(solana.toLowerCase()), solana.toLowerCase(), "non-EVM case is identity, not presentation");
+  assert.equal(normalisePayee("0xAbC0000000000000000000000000000000000001"), "0xabc0000000000000000000000000000000000001");
+  const summary = derivePayeeSummary([
+    row({ host: "solana.example", status: 402, accepts: [], payTo: solana }),
+  ]);
+  assert.equal(summary.distinctPayees, 1);
+  assert.equal(summary.evmPayees, 0);
+  assert.equal(summary.nonEvmPayees, 1);
+  assert.equal(summary.payToOnlyNonEvm, 1);
+});
+
 test("an artefact that merges a no-address host into the payee count is refused", () => {
   const rows = [
     row({ host: "answered.example", payees: ["0xabc0000000000000000000000000000000000001"] }),
@@ -264,6 +352,10 @@ test("the committed sweep's published payee count is derived from its own rows",
   const retyped = structuredClone(committed);
   retyped.summary.distinctPayees += 1;
   assert.throws(() => assertPayeeArtefact(retyped), /published payees/);
+
+  const retypedPayToOnly = structuredClone(committed);
+  retypedPayToOnly.summary.payToOnly += 1;
+  assert.throws(() => assertPayeeArtefact(retypedPayToOnly), /payToOnly published/);
 
   const retypedRow = structuredClone(committed);
   retypedRow.rows[0].payeeCount += 1;
