@@ -227,6 +227,32 @@ export interface SeasonView {
   featuredPending: boolean;
 }
 
+/**
+ * The address-change evidence the per-payee store records (#1125). `new-address` is set only when the host
+ * sweep maps the new address to a host an older payee also served; `new (unmapped)` means the sweep cannot place
+ * the address, so a first-ever payee and a rotation are indistinguishable.
+ */
+export type AddressChangeKind = "new-address" | "new (unmapped)";
+
+export interface PayeeAddressChange {
+  kind: AddressChangeKind;
+  evidence?: string | null;
+  host?: string | null;
+  previousPayee?: string | null;
+  sweep?: string | null;
+}
+
+/** One record from `docs/state/payers-seen.json`, mirrored into `payer-first-observed.generated.json`. */
+export interface PayeeFirstObserved {
+  firstObservedAt: string;
+  lastObservedAt: string | null;
+  windowStart: string | null;
+  source: string;
+  addressChange: PayeeAddressChange | null;
+}
+
+export type PayeeFirstObservedMap = Record<string, PayeeFirstObserved>;
+
 export interface TickerLine {
   tx: string;
   href: string;
@@ -237,8 +263,48 @@ export interface TickerLine {
   provenance: ProvenanceLabel;
   /** The seller this settlement was attributed to, or null when no probed listing matched the payee. */
   seller: string | null;
-  /** True when this is the first settlement we ever recorded for its payee. */
+  /** Kept for older callers: true when this is the payee's earliest settlement in the loaded rows. */
   firstBlood: boolean;
+  /**
+   * True when this is the payee's earliest settlement in the loaded rows (and the view is not truncated). The
+   * label says whether that line is a true first observation or an older one the store can date.
+   */
+  firstObservedHere: boolean;
+  /** The store's first observation, in epoch ms, or null when the payee has no record. */
+  firstObservedAt: number | null;
+  /** The same instant as an ISO date, so the label can print `first observed 2026-12-01`. */
+  firstObservedAtIso: string | null;
+  /** The source the first observation came from (`supabase:public.events`, or a file for fixtures). */
+  firstObservedSource: string | null;
+  /** `new-address` / `new (unmapped)`, or null when the sweep proves no rotation. */
+  addressChange: PayeeAddressChange | null;
+  /** The banner sentence, or null when the view is truncated or this is not the payee's earliest loaded line. */
+  firstObservedLabel: string | null;
+}
+
+/**
+ * The sentence every "new" surface prints (#1125). The primary label is always "first observed …"; the address
+ * qualifier is appended, never substituted, because "new" alone is the claim this row retires.
+ */
+export function firstObservedSentence(
+  record: { firstObservedAt: string | null; addressChange: PayeeAddressChange | null },
+  windowStart: number,
+): string {
+  const first = record.firstObservedAt ? Date.parse(record.firstObservedAt) : NaN;
+  const primary = Number.isFinite(first) && first < windowStart
+    ? `First observed ${record.firstObservedAt!.slice(0, 10)}`
+    : "First observed in this window";
+  const change = record.addressChange;
+  if (change?.kind === "new-address") {
+    const prior = change.previousPayee ? shortAddress(change.previousPayee) : "an earlier payee";
+    return change.host
+      ? `${primary} · new-address — ${change.host} also served ${prior}`
+      : `${primary} · new-address — the host sweep links this address to ${prior}`;
+  }
+  if (change?.kind === "new (unmapped)") {
+    return `${primary} · new (unmapped) — the host sweep has no payTo for this address`;
+  }
+  return primary;
 }
 
 export interface UnmatchedPayee {
@@ -540,13 +606,14 @@ export function deriveBoard(
   now: number,
   truncated = false,
   seasonConfig: SeasonConfig | null = null,
+  firstObserved: PayeeFirstObservedMap = {},
 ): BoardView {
   const dayStart = now - DAY_MS;
   const hourStart = now - HOUR_MS;
   const sprintStart = startOfUtcDay(now);
   const nextSprint = sprintStart + DAY_MS;
 
-  // Newest first, whatever order the caller passed: the ticker and First Blood both depend on it.
+  // Newest first, whatever order the caller passed: the ticker and first-observed label both depend on it.
   const byTime = [...settlements].sort((a, b) => b.at - a.at);
   const ordered = [...sellers].sort((a, b) => a.host.localeCompare(b.host));
   const byPayee = new Map<string, Seller>();
@@ -644,14 +711,28 @@ export function deriveBoard(
     usd: group.usd,
   }));
 
-  // First Blood: for each payee we have ever recorded, the earliest settlement. The banner belongs on that line.
+  /**
+   * **First observed, not "first ever".** The per-payee store is the durable record: `byTime` is the rows this
+   * request loaded, so a payee first seen last week is not new just because its oldest loaded line is the first
+   * one here. The banner stays on the payee's earliest loaded line; the label says whether that is a true first
+   * observation ("first observed in this window") or an older one the store can date ("first observed 2026-12-01").
+   * Without a store record the honest fallback is the in-window phrase — the fact the rows can support.
+   *
+   * The loaded window starts at the oldest row the query returned, not at the 24h ranking boundary: the ticker
+   * is "the last 20 settlements", and a settlement older than a day is still in it.
+   */
   const firstSeen = new Map<string, number>();
   for (const settlement of byTime) {
     const existing = firstSeen.get(settlement.payee);
     if (existing === undefined || settlement.at < existing) firstSeen.set(settlement.payee, settlement.at);
   }
+  const loadedWindowStart = byTime.length > 0 ? byTime[byTime.length - 1].at : dayStart;
   const ticker: TickerLine[] = byTime.slice(0, 20).map((settlement) => {
     const seller = match(settlement);
+    const record = firstObserved[settlement.payee] ?? null;
+    const firstInWindow = firstSeen.get(settlement.payee) === settlement.at;
+    const recordFirst = record?.firstObservedAt ? Date.parse(record.firstObservedAt) : NaN;
+    const firstObservedHere = !truncated && firstInWindow;
     return {
       tx: settlement.tx,
       href: BASESCAN_TX(settlement.tx),
@@ -661,7 +742,18 @@ export function deriveBoard(
       amountUsd: settlement.amountUsd,
       provenance: settlement.provenance,
       seller: seller?.host ?? null,
-      firstBlood: !truncated && firstSeen.get(settlement.payee) === settlement.at,
+      firstBlood: !truncated && firstInWindow,
+      firstObservedHere,
+      firstObservedAt: Number.isFinite(recordFirst) ? recordFirst : null,
+      firstObservedAtIso: Number.isFinite(recordFirst) ? record!.firstObservedAt : null,
+      firstObservedSource: record?.source ?? null,
+      addressChange: record?.addressChange ?? null,
+      firstObservedLabel: firstObservedHere
+        ? firstObservedSentence(
+            { firstObservedAt: Number.isFinite(recordFirst) ? record!.firstObservedAt : null, addressChange: record?.addressChange ?? null },
+            loadedWindowStart,
+          )
+        : null,
     };
   });
 
@@ -878,7 +970,7 @@ export function deriveMarket(
     indexAttributed7d += 1;
     const entry = joined.get(host) ?? { settlements: 0, lastAt: settlement.at, lastTx: settlement.tx, firstAt: settlement.at, lastHour: 0 };
     entry.settlements += 1;
-    /** First blood (#605): the earliest settlement we can attribute to this seller inside the window — the clock a new seller's story starts from. */
+    /** First blood (#605): the earliest settlement we can attribute to this seller inside the window — the clock a first-observed seller's story starts from. */
     if (entry.firstAt === undefined || settlement.at < entry.firstAt) entry.firstAt = settlement.at;
     if (settlement.at > now - 3_600_000) entry.lastHour = (entry.lastHour ?? 0) + 1;
     if (settlement.at > entry.lastAt) {

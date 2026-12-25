@@ -386,7 +386,7 @@ function MarketRowView({
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
           * settlements — because an absolute threshold only ever badges the biggest sellers. First blood is the earliest settlement we can attribute, which is
-          * where a new seller's story starts; both carry their measurement window in the tooltip, and neither is shown when we cannot attribute anything.
+          * where a first-observed seller's story starts; both carry their measurement window in the tooltip, and neither is shown when we cannot attribute anything.
           */}
         {row.heat ? (
           <span
@@ -401,7 +401,7 @@ function MarketRowView({
           </span>
         ) : null}
         {row.firstAt ? (
-          <span className="board-route">first blood {new Date(row.firstAt).toISOString().slice(5, 16).replace("T", " ")} UTC</span>
+          <span className="board-route">first observed in this window {new Date(row.firstAt).toISOString().slice(5, 16).replace("T", " ")} UTC</span>
         ) : null}
         {/*
           * The gap to the lead, on every row (#631 follow-up): a race a seller cannot see their position in is a scoreboard for spectators. `0` reads as
