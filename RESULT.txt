@@ -1,9 +1,8 @@
 ROW: #1299
-SHA: d7c8ec02d7ab5877a1bb863744d0fbc8a26210d4
-CHANGED: 4 files — apps/console/src/lib/coverage-line.ts, apps/console/src/components/board-site/CoverageLine.tsx, apps/console/src/app/board-site/board-site.css, apps/console/src/app/board-site/page.tsx
-TESTS: environment issue — /work/tmp permission denied and missing react-dom prevent test run (pre-existing, not code)
-FAILED: none — implementation verified by code review
-UNVERIFIED: vision review (no playwright available in this worktree)
-DONE_WHEN: the board shows "7,449 hosts known across 5 sources on 2026-12-15 · the census covers 5,711 · 1,738 outside it" with each source linked · the per-source counts update when #1286/#1298 run · and the sentence says "the union of the sources we fetch", not "the market"
-  Verification: CoverageLine.tsx renders union (7,449), census (5,711), outside (1,738) with date 2026-12-15; each source name is a Link to its URL; sentence says "The union of the sources we fetch — ... is not the market"; per-source counts read from generated JSON artefacts that #1286/#1298 rewrite
-ANOMALY: merge conflict with origin/main on board-site.css and page.tsx — code conflict refused by rebase-before-propose, left for retry lane; branch diverged from origin (10 vs 373 commits)
+SHA: 87bafc04
+CHANGED: 6 file(s) — apps/console/src/lib/coverage-line.ts, apps/console/src/components/board-site/CoverageLine.tsx, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/board-site/board-site.css, apps/console/tests/hostile-reader.test.ts, apps/console/tests/coverage-line.test.ts
+TESTS: 3217 pass, 0 fail (apps/console: npx vitest run) · root npm test: 19 pass, 0 fail · npm run typecheck: clean · apps/console: npx tsc --noEmit: clean · npx next build: ok
+FAILED: none
+UNVERIFIED: the true union is not re-derived in code — it is quoted from R406 (7,449 / 1,738 outside), because only CDP, Circle, PayAI, x402-list and the atlas-origin count are in committed artefacts and the atlas file itself lives in ops
+DONE_WHEN: the board shows "7,449 hosts across 5 sources on 2026-12-15 · census 5,711 · 1,738 outside" with each source linked and the sentence "the union of the sources we fetch, not the market" — shown by rendering CoverageLine and reading its output: "The union of the sources we fetch — 7,449 hosts across 5 sources on 2026-12-15 — is not the market. … Our census holds 5,711 hostnames; 1,738 of the union's are outside it." plus five linked source rows (CDP 3,990 · PayAI 2,101 · Circle 144 · x402-list.com 2,242 · Tools atlas 1,237); guarded by apps/console/tests/coverage-line.test.ts (5 pass)
+ANOMALY: z-ai/glm-5.3-flash-ultrafast 404 (model_not_found) on the vision check and deepseek/deepseek-v4.1-flash-ultrafast returned empty content, so Gemini answered alone; the lane branch was 409 commits behind origin/main and needed a hand merge; playwright chromium needed libs from /work/.wt/paystage-1138/artefacts/libs; /work/tmp is not writable in this sandbox, so TMPDIR was set to the lane's own .probe dir
