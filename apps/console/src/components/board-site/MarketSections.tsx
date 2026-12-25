@@ -308,7 +308,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
                 title="Top-1 and top-10 address share of the seller's transfers in the committed 6-hour eth_getLogs sample. A host outside the sample reads not measured, never 0; an address is not a buyer."
               >
                 Address concentration · 6 hours
-                <span style={{ display: "block", fontSize: 10.5, fontWeight: 400, lineHeight: 1.5, color: "var(--lp-dim, #b6bdcb)" }}>
+                <span style={{ display: "block", fontSize: 10.5, fontWeight: 400, lineHeight: 1.5, color: "#b6bdcb" }}>
                   top-1 / top-10 address share of transfers
                   <span style={{ display: "block" }}>6-hour sample to {REPEAT_SOURCE.captureDate}</span>
                 </span>
