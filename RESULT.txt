@@ -1,8 +1,8 @@
 ROW: #1339
-SHA: 5dca3c25
-CHANGED: 1 file — .github/workflows/deploy-console.yml
-TESTS: YAML syntax valid; typecheck pre-existing errors in unrelated packages (mcp, x402-guarded-client); console tests pre-existing EACCES on /work/tmp
-FAILED: none in row scope
-UNVERIFIED: cannot run full CI deploy to verify end-to-end (requires Cloudflare credentials); the wrangler commands are verified by reading their help output and the regex extraction logic against the documented wrangler output format
-DONE_WHEN: the workflow sets MANIFEST_KEY in a way that works when the latest version is not deployed — uses `wrangler versions secret put` (not `wrangler secret put`) and deploys the version with the secret bound to it; the step now fails with the wrangler error text "There are currently no uploaded versions of this Worker" when there is nothing to patch, which is the check that catches the failure at deploy time rather than at production — verified by: YAML syntax valid; the error-matching logic adds a check for the exact wrangler error string before falling back to the generic extraction error
-ANOMALY: none
+SHA: 953c8743
+CHANGED: 5 file(s) — .github/workflows/deploy-console.yml, .github/workflows/ci.yml, scripts/ci-local.mjs, scripts/check-manifest-key-step.mjs, scripts/check-manifest-key-step.test.mjs
+TESTS: 0 fail (root `npm test` exit 0: 916 vitest + 32 node:test passed, 1 skipped; `npx vitest run` in apps/console exit 0: 3212 passed, 1 skipped; `npm run typecheck` exit 0; `node --test scripts/check-manifest-key-step.test.mjs` 10 passed)
+FAILED: none
+UNVERIFIED: the deploy itself cannot run from here (Cloudflare token is a GitHub secret and only origin/main triggers deploy-console), so the green-main deploy and the live-console-at-new-sha assertion are checked by the workflow's smoke step, not by me
+DONE_WHEN: MANIFEST_KEY is set with `wrangler versions secret put` and that exact UUID version is deployed in the same step, and scripts/check-manifest-key-step.mjs matches wrangler's own error text ("There are currently no uploaded versions of this Worker...", "Secret edit failed... isn't currently deployed") so a regression is red in CI before a deploy; live half verified now: `curl https://paystage.xyz/api/build` -> sha b3b19547 (latest deploy-console run success) and `curl -X POST https://paystage.xyz/api/seeds` -> 401 (MANIFEST_KEY configured, not 503)
+ANOMALY: the lane's earlier pushed commit (51710104 on origin/lane/1339) added a guard that treats `wrangler secret put` after the deploy as the only safe shape and is not an ancestor of this branch; its guard would not have caught the 2026-12-15 wedge (the deploy had uploaded a version, so the secret put ran after the deploy and was still refused). This branch instead matches wrangler's no-versions and not-deployed error text. Also: TMPDIR defaulted to /work/tmp (not writable here) and the checkout's stale node_modules made `npm run typecheck` red until `npm run build`; root typecheck is green after it, and the console suite needs `npm ci` in apps/console.
