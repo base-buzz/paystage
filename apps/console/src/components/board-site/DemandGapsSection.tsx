@@ -180,18 +180,24 @@ function DemandSupplyBlock() {
                   </td>
                   <td
                     data-demand-supply-asks={category.name}
+                    data-source="observatory"
+                    data-captured-at={DEMAND_SUPPLY.asOf}
                     style={{ padding: "10px 8px", textAlign: "right", verticalAlign: "top", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
                   >
                     {formatCount(category.asks)}
                   </td>
                   <td
                     data-demand-supply-sellers={category.name}
+                    data-source="observatory"
+                    data-captured-at={DEMAND_SUPPLY.capture.captureDate}
                     style={{ padding: "10px 8px", textAlign: "right", verticalAlign: "top", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
                   >
                     {formatCount(category.sellers)}
                   </td>
                   <td
                     data-demand-supply-ratio={category.name}
+                    data-source="observatory"
+                    data-captured-at={DEMAND_SUPPLY.asOf}
                     style={{ padding: "10px 4px 10px 8px", textAlign: "right", verticalAlign: "top", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
                   >
                     {ratioLabel(category)}
