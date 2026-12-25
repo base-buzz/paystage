@@ -439,6 +439,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-etl-contract.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
+    /* #1057: /lab's tile percentage comes from summary.ratio or a labelled headline fallback, never a raw parse; a
+       mismatch renders "mismatch" and a non-ratio "no ratio". Static, offline, and it loads the page's own module. */
+    "check-lab-ratio.mjs",
     "check-migrations-private.mjs",
     "check-tests-read-tracked.mjs",
     "check-workspace-pins.mjs",
@@ -1274,6 +1277,9 @@ try {
     "check-dataset-names.mjs",
     "check-unit-economics.mjs",
     "check-relative-imports.mjs",
+    /* #1057: /lab's tile percentage comes from summary.ratio or a labelled headline fallback, never a raw parse; a
+       mismatch renders "mismatch" and a non-ratio "no ratio". Static, offline, and it loads the page's own module. */
+    "check-lab-ratio.mjs",
     "check-migrations-private.mjs",
     "check-tests-read-tracked.mjs",
     "check-workspace-pins.mjs",
