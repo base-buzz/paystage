@@ -33,7 +33,7 @@ export const UNIT_PATTERN =
  * `p90 is $0.03` has none.
  */
 export const POPULATION_PATTERN =
-  /\b(?:host listings?|identical[- ]figure groups?|payee addresses?|shipping payees?|priced (?:host )?listings?|priced hosts?|priced providers?|property rows?|properties|rows?|hosts?|hostnames?|payees?|providers?|listings?|groups?|addresses?|sellers?|endpoints?)\b/i;
+  /\b(?:host listings?|identical[- ]figure groups?|payee addresses?|shipping payees?|priced (?:host )?listings?|priced hosts?|priced providers?|property rows?|properties|rows?|hosts?|hostnames?|payees?|providers?|listings?|groups?|addresses?|sellers?|endpoints?|blocks?)\b/i;
 
 /** Count-shaped uses of "sellers" — a numeral, an interpolation/JSX expression, or a count label. */
 export const SELLER_COUNT_PATTERNS = [

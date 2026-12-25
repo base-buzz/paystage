@@ -51,7 +51,9 @@ export const OBSERVATORY_TRANSFERS7D_NOTE =
   `(${OBSERVATORY_DEFINITION_URL}, read ${OBSERVATORY_DEFINITION_READ_ON}). The source does not document the event or chain of ` +
   `transfers7d: the field is source-reported, chain undocumented, and neither a Base-only nor a chain-complete market total. ` +
   `A 2026-12-17 read of Arbitrum, Polygon and Optimism found 4 of the 681 tail payees the field reports at 0 with a USDC receipt ` +
-  `on Arbitrum or Optimism; the unread chains are ${OBSERVATORY_UNREAD_CHAINS_LABEL}.`;
+  `on Arbitrum or Optimism; the unread chains are ${OBSERVATORY_UNREAD_CHAINS_LABEL}. ` +
+  `For a host with a multi-chain payee set the count is across the shared payee set, not Base: bitrefill's report is ` +
+  `1,644 transfers / $146,430.61 against 138 transfers / $16,988.42 measured on Base for the same set (R730, 2026-12-21).`;
 
 export type CoverageKind = "base-only" | "multi-chain" | "source-reported" | "unstated";
 

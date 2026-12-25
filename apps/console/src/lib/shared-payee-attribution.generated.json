@@ -40,57 +40,57 @@
         "label": "falcon"
       }
     ],
-    "transfers": 2006,
+    "transfers7d": 2006,
     "usdc": 110.041674,
     "recorded_path": {
       "unique": {
-        "transfers": 390,
+        "transfers7d": 390,
         "usdc": 1.595796
       },
       "ambiguous": {
-        "transfers": 287,
+        "transfers7d": 287,
         "usdc": 0.858
       },
       "unmatched": {
-        "transfers": 1329,
+        "transfers7d": 1329,
         "usdc": 107.587878
       }
     },
     "agentfuel_fizzl_correction": {
       "payee": "0x6b0f4651ed42893ab58139938175e4a69f175f25",
       "label": "agentfuel/fizzl",
-      "transfers": 58,
+      "transfers7d": 58,
       "usdc": 98.9478,
       "recorded_path": {
         "unique": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "ambiguous": {
-          "transfers": 26,
+          "transfers7d": 26,
           "usdc": 0.242
         },
         "unmatched": {
-          "transfers": 32,
+          "transfers7d": 32,
           "usdc": 98.7058
         }
       },
       "all_routes": {
         "probe_date": "2026-12-19",
         "matched": {
-          "transfers": 42,
+          "transfers7d": 42,
           "usdc": 0.767
         },
         "unmatched": {
-          "transfers": 16,
+          "transfers7d": 16,
           "usdc": 98.1808
         },
         "unique": {
-          "transfers": 15,
+          "transfers7d": 15,
           "usdc": 0.52
         },
         "ambiguous": {
-          "transfers": 27,
+          "transfers7d": 27,
           "usdc": 0.247
         },
         "unmatched_large": [
@@ -155,21 +155,21 @@
       "transfers_usdc": 0,
       "recorded_path": {
         "unique": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "ambiguous": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "unmatched": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         }
       },
       "unique_by_host": {},
       "other_routes": null,
-      "transfers": []
+      "transfer_records": []
     },
     {
       "payee": "0xf6c6e2e530bb311c14a49c1a07c720fc232c07c5",
@@ -197,30 +197,30 @@
       "transfers_usdc": 1.450796,
       "recorded_path": {
         "unique": {
-          "transfers": 27,
+          "transfers7d": 27,
           "usdc": 0.132796
         },
         "ambiguous": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "unmatched": {
-          "transfers": 41,
+          "transfers7d": 41,
           "usdc": 1.318
         }
       },
       "unique_by_host": {
         "api.mekler.ai": {
-          "transfers": 1,
+          "transfers7d": 1,
           "usdc": 0.002796
         },
         "static-page-extractor.mekler.ai": {
-          "transfers": 26,
+          "transfers7d": 26,
           "usdc": 0.13
         }
       },
       "other_routes": null,
-      "transfers": [
+      "transfer_records": [
         {
           "hash": "0x8f6b857bfc0e454465ee06f90007e3752e62775d8cba98dfe21bb8d77449d95c",
           "from": "0x20bba3132e2c2c756cf8d19da1d38376688fba1e",
@@ -1771,21 +1771,21 @@
       "transfers_usdc": 0.04,
       "recorded_path": {
         "unique": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "ambiguous": {
-          "transfers": 4,
+          "transfers7d": 4,
           "usdc": 0.04
         },
         "unmatched": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         }
       },
       "unique_by_host": {},
       "other_routes": null,
-      "transfers": [
+      "transfer_records": [
         {
           "hash": "0x09166f082ed9906e19f07b9be432a2f827b31477023c04b8d37d79612db1d553",
           "from": "0xeda6e1203f26d0e68a0d57c10317ae03a093d776",
@@ -1950,21 +1950,21 @@
       "transfers_usdc": 0,
       "recorded_path": {
         "unique": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "ambiguous": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "unmatched": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         }
       },
       "unique_by_host": {},
       "other_routes": null,
-      "transfers": []
+      "transfer_records": []
     },
     {
       "payee": "0xa9c371e166229aaaa4c3999fb8a203e43c7329f8",
@@ -2032,21 +2032,21 @@
       "transfers_usdc": 0.02,
       "recorded_path": {
         "unique": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "ambiguous": {
-          "transfers": 2,
+          "transfers7d": 2,
           "usdc": 0.02
         },
         "unmatched": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         }
       },
       "unique_by_host": {},
       "other_routes": null,
-      "transfers": [
+      "transfer_records": [
         {
           "hash": "0x254dff8e91d29724bdfa0e121d73024316ee3348c1c979fca3be496cdad545ad",
           "from": "0x679ecda12e6a1f9fbe16dd91f73c43b86a1f54b2",
@@ -2161,26 +2161,26 @@
       "transfers_usdc": 8.918,
       "recorded_path": {
         "unique": {
-          "transfers": 362,
+          "transfers7d": 362,
           "usdc": 1.448
         },
         "ambiguous": {
-          "transfers": 161,
+          "transfers7d": 161,
           "usdc": 0.161
         },
         "unmatched": {
-          "transfers": 1233,
+          "transfers7d": 1233,
           "usdc": 7.309
         }
       },
       "unique_by_host": {
         "surf.cascade.fyi": {
-          "transfers": 362,
+          "transfers7d": 362,
           "usdc": 1.448
         }
       },
       "other_routes": null,
-      "transfers": [
+      "transfer_records": [
         {
           "hash": "0x781e58f6043022bb7fa30832d47ec08c23ffcad7520cb59ea753b1c82538dd65",
           "from": "0xcf2b21a2a244a3be99720212f57cb2df7548b4f8",
@@ -42545,21 +42545,21 @@
       "transfers_usdc": 0.22,
       "recorded_path": {
         "unique": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "ambiguous": {
-          "transfers": 13,
+          "transfers7d": 13,
           "usdc": 0.13
         },
         "unmatched": {
-          "transfers": 3,
+          "transfers7d": 3,
           "usdc": 0.09
         }
       },
       "unique_by_host": {},
       "other_routes": null,
-      "transfers": [
+      "transfer_records": [
         {
           "hash": "0x17e1dbb0dfa110abe4944518711d964c36abfd93f4b9406272f07246f6cf17b2",
           "from": "0x4c29ec4f680ca88d0019edbfe3a8ff5c80499494",
@@ -43012,21 +43012,21 @@
       "transfers_usdc": 0.210078,
       "recorded_path": {
         "unique": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "ambiguous": {
-          "transfers": 45,
+          "transfers7d": 45,
           "usdc": 0.045
         },
         "unmatched": {
-          "transfers": 20,
+          "transfers7d": 20,
           "usdc": 0.165078
         }
       },
       "unique_by_host": {},
       "other_routes": null,
-      "transfers": [
+      "transfer_records": [
         {
           "hash": "0xebc458b34ad853c1161db2dcbb51107383109ab660ea6ace21dd0f03d14a7ef7",
           "from": "0xeda6e1203f26d0e68a0d57c10317ae03a093d776",
@@ -44739,15 +44739,15 @@
       "transfers_usdc": 98.9478,
       "recorded_path": {
         "unique": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         },
         "ambiguous": {
-          "transfers": 26,
+          "transfers7d": 26,
           "usdc": 0.242
         },
         "unmatched": {
-          "transfers": 32,
+          "transfers7d": 32,
           "usdc": 98.7058
         }
       },
@@ -44776,19 +44776,19 @@
           ]
         },
         "matched": {
-          "transfers": 42,
+          "transfers7d": 42,
           "usdc": 0.767
         },
         "unmatched": {
-          "transfers": 16,
+          "transfers7d": 16,
           "usdc": 98.1808
         },
         "unique": {
-          "transfers": 15,
+          "transfers7d": 15,
           "usdc": 0.52
         },
         "ambiguous": {
-          "transfers": 27,
+          "transfers7d": 27,
           "usdc": 0.247
         },
         "unmatched_large": [
@@ -44824,7 +44824,7 @@
           }
         ]
       },
-      "transfers": [
+      "transfer_records": [
         {
           "hash": "0x756842c22ed2b30f17f919a9f81c3f1098b28c0801722520efa941702b7f7b80",
           "from": "0x4998d0f55e97598e1711fac4eb196ec318d8e08c",
@@ -46932,26 +46932,26 @@
       "transfers_usdc": 0.235,
       "recorded_path": {
         "unique": {
-          "transfers": 1,
+          "transfers7d": 1,
           "usdc": 0.015
         },
         "ambiguous": {
-          "transfers": 36,
+          "transfers7d": 36,
           "usdc": 0.22
         },
         "unmatched": {
-          "transfers": 0,
+          "transfers7d": 0,
           "usdc": 0
         }
       },
       "unique_by_host": {
         "x402.nsgoods.org": {
-          "transfers": 1,
+          "transfers7d": 1,
           "usdc": 0.015
         }
       },
       "other_routes": null,
-      "transfers": [
+      "transfer_records": [
         {
           "hash": "0x18dbd73d8315d6fa946a4f32c0a17ba51d1551e13dc0d6990e142a4da73501eb",
           "from": "0x35fe83e85f949b7235595a76782296c6c9c3c030",

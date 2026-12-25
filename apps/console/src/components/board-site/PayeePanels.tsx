@@ -291,7 +291,7 @@ export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerC
         <div className="scan-panel" data-buyer-class-spend="monitor-test">
           <h3>Stellar · monitor/test spend</h3>
           <p>
-            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.monitor_test.transfers)} transfers</strong>{" "}
+            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.monitor_test.transfersAllTime)} transfers</strong>{" "}
             · <strong style={{ whiteSpace: "nowrap" }}>{stellar.monitor_test.usdc_display} USDC</strong>
           </p>
           <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
@@ -305,13 +305,13 @@ export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerC
         <div className="scan-panel" data-buyer-class-spend="demand">
           <h3>Stellar · demand (unlabelled senders)</h3>
           <p>
-            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.demand.transfers)} transfers</strong> ·{" "}
+            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.demand.transfersAllTime)} transfers</strong> ·{" "}
             <strong style={{ whiteSpace: "nowrap" }}>{stellar.demand.usdc_display} USDC</strong>
           </p>
           <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
             from unlabelled senders, beside the total{" "}
             <span style={{ whiteSpace: "nowrap" }}>
-              {stellar.total.transfers.toLocaleString("en-US")} transfers / {stellar.total.usdc_display} USDC
+              {stellar.total.transfersAllTime.toLocaleString("en-US")} transfers / {stellar.total.usdc_display} USDC
             </span>
             .
           </p>
