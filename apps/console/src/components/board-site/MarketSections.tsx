@@ -13,6 +13,7 @@ import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
+import { MARKET_LIVENESS, marketLivenessSentences } from "@/lib/market-liveness";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
@@ -595,6 +596,9 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         observatory&apos;s measurement, not ours, and it publishes no per-chain split. The source&apos;s own sentence for
         its 7-day income figure is &quot;{OBSERVATORY_INCOME_SOURCE_SENTENCE}&quot;; the unread chains are{" "}
         {OBSERVATORY_UNREAD_CHAINS_LABEL}. The figures on this tab are <strong>not</strong> a chain-complete market total.
+      </p>
+      <p className="board-summary" data-market-liveness>
+        <strong>The liveness definition.</strong> {MARKET_LIVENESS.definition} {marketLivenessSentences().join(" ")}
       </p>
       <p className="board-summary board-scope">
         Our own index is still <strong>Base mainnet</strong> (<code>eip155:8453</code>) and is joined by payee where we
