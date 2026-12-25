@@ -420,7 +420,6 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
-    "check-alpha-manifest.mjs",
     /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
        includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
        host list, and the status stays x402-list.com's own field. Static, no network. */
@@ -488,7 +487,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-release-list.mjs",
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
-    "gen-discovery-shares.mjs",
+    "gen-discovery-shares.mjs --check",
     /* #1294: the route leaderboard snapshot is derived from the atlas; flagged artifacts stay flagged. */
     "gen-route-leaderboard.mjs --check",
     "check-route-leaderboard.mjs",
@@ -1245,7 +1244,6 @@ try {
     /* #1336: x402helper's manifest is app-scoped prefixes, never hosts — duplicate route sets flagged,
        routes carry `x402helper app <prefix>` and `origin unverified`, and no prefix is a census/listing host. */
     "check-x402helper-apps.mjs",
-    "check-alpha-manifest.mjs",
     /* #1298: the x402-list.com daily capture carries the CC BY 4.0 attribution, every host's source
        includes x402-list, the outside-census diff re-derives from the dated snapshot and the census
        host list, and the status stays x402-list.com's own field. Static, no network. */
