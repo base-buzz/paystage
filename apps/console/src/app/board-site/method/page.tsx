@@ -19,6 +19,7 @@ import {
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { EnvelopeSection } from "@/components/board-site/EnvelopeCompatibility";
+import { CoinbaseWalletChannelsPanel } from "@/components/board-site/CoinbaseWalletChannelsPanel";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
@@ -583,6 +584,8 @@ export default async function MethodPage() {
           are recorded in <code>docs/specs/ax1-owner-agent-mapping.md</code>.
         </p>
       </section>
+
+      <CoinbaseWalletChannelsPanel />
 
       <DeadPathSection />
 
