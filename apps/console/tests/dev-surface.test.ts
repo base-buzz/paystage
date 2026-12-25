@@ -70,6 +70,8 @@ const PUBLIC_API_PREFIXES = [
   /** #923: the mint funnel's inspect and mint endpoints are the public page's own backend. */
   "/api/mint",
   "/api/board",
+  /** #1172: the marketplace listing submission — public by design, gated on a live 402, never on an account. */
+  "/api/market",
   "/api/arena",
   "/api/sift",
   /** #774: the provider record the price index links from — public data, generated and committed. */
@@ -88,6 +90,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/loop-series",
   /** #1268: the free liveness document behind the RFC 9727 catalogs' `status` links. */
   "/api/health",
+  /** #1806: the social sign-in routes beside SIWE, and the signed-in probe for the session cookie they mint. */
+  "/api/auth",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

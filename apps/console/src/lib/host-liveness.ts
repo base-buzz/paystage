@@ -123,7 +123,7 @@ export interface HostLivenessRow {
   /** Route URLs whose 402 was labelled `payTo: zero`. */
   payToLabels: { url: string; label: string }[];
   /** The free/sample answer from the 12-20 manifest + nine probe, or null when the host is outside it. */
-  sample: HostSampleRecord | null;
+  sample?: HostSampleRecord | null;
 }
 
 export interface HostLivenessSummary {

@@ -96,12 +96,30 @@ function base64Url(bytes: ArrayBuffer): string {
  * decision to the concrete payment terms — and giving it a lifetime — is what makes it checkable by someone
  * who was not there.
  */
+/**
+ * Whether `amount` is a charge or a ceiling.
+ *
+ * #1026: `upto` challenges put the signed **maximum** in `payment.amount`; treating it as the
+ * charge is an overstatement, and leaving the reader to infer it from `scheme` is a table to
+ * remember. Optional so receipts issued before the field existed keep verifying unchanged.
+ */
+export type ReceiptAmountKind = "exact" | "max";
+
+/** The label for one x402 scheme, or `undefined` when the scheme's semantics are not ours to name. */
+export function amountKindForScheme(scheme: string | undefined): ReceiptAmountKind | undefined {
+  if (scheme === "exact") return "exact";
+  if (scheme === "upto") return "max";
+  return undefined;
+}
+
 export interface ReceiptPayment {
   scheme: string;
   network: string;
   asset: string;
   /** Atomic units as a string: 1000000 is 1.00 USDC at 6 decimals. */
   amount: string;
+  /** #1026: `exact` when `amount` is the charge, `max` when it is the signed ceiling. */
+  amount_kind?: ReceiptAmountKind;
   payee: string;
   /**
    * For a `batch-settlement` payment: the channel contract/address named by the challenge. Absent

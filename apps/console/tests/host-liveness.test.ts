@@ -161,7 +161,7 @@ describe("the 402board host-liveness view", () => {
     expect(summary).toContain("32");
     expect(summary).toContain("90");
     expect(HOST_LIVENESS.summary.sampleRows).toBe(
-      HOST_LIVENESS.rows.filter((row) => row.sample !== null && row.sample.sampleSource !== null).length,
+      HOST_LIVENESS.rows.filter((row) => row.sample && row.sample.sampleSource !== null).length,
     );
     expect(HOST_LIVENESS.summary.manifestOnlyRows).toBe(manifestOnlyCount());
   });
