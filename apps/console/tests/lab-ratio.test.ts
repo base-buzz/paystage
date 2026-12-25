@@ -101,10 +101,10 @@ describe("resolveRatio", () => {
 
 describe("ratioPointOf", () => {
   it("carries the provenance into the series", () => {
-    expect(ratioPointOf("2026-12-13", "4/12", {})).toMatchObject({ value: 1 / 3, source: "headline" });
+    expect(ratioPointOf("2026-12-13", "4/12", {})).toMatchObject({ value: 1 / 3, origin: "headline" });
     expect(ratioPointOf("2026-12-13", "4/12", { ratio: { numerator: 4, denominator: 12 } })).toMatchObject({
       value: 1 / 3,
-      source: "typed",
+      origin: "typed",
     });
   });
 

@@ -198,7 +198,7 @@ function Delta({
       </div>
       <div style={{ fontSize: 11, opacity: 0.5 }}>
         vs {pct(before.value)}
-        {before.source === "headline" ? ` (${FALLBACK_LABEL})` : ""}
+        {before.origin === "headline" ? ` (${FALLBACK_LABEL})` : ""}
       </div>
     </div>
   );

@@ -35,7 +35,8 @@ export type LabRatioPoint = {
   day: string;
   value: number;
   headline: string;
-  source: "typed" | "headline";
+  /** Where the point came from — named `origin` so it cannot read as a traffic-provenance `source`. */
+  origin: "typed" | "headline";
   summary?: Record<string, unknown>;
 };
 
@@ -112,7 +113,7 @@ export function ratioPointOf(
     day,
     value: resolution.value,
     headline: headline ?? "",
-    source: resolution.kind === "typed" ? "typed" : "headline",
+    origin: resolution.kind === "typed" ? "typed" : "headline",
     summary: summary ?? undefined,
   };
 }
