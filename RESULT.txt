@@ -1,8 +1,8 @@
 ROW: #1289
-SHA: a1cef794
+SHA: 33de5fed
 CHANGED: 12 file(s) — apps/console/src/lib/published-routes.ts, apps/console/src/lib/published-routes.generated.json, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/board-site/method/page.tsx, apps/console/src/app/board/board.css, scripts/capture-published-routes.mjs, scripts/check-published-routes.mjs, scripts/lib/published-routes.mjs, apps/console/tests/published-routes.test.ts, apps/console/tests/hostile-reader.test.ts, scripts/published-routes.test.mjs, apps/console/ci-local.mjs
-TESTS: 8 pass, 0 fail (node --test scripts/published-routes.test.mjs scripts/check-published-routes.mjs)
+TESTS: 10 pass, 0 fail (node --test scripts/published-routes.test.mjs scripts/check-published-routes.mjs; TMPDIR=/work/.wt/paystage-1289/tmp npx vitest run hostile-reader.test.ts)
 FAILED: none
 UNVERIFIED: none
-DONE_WHEN: for a host whose own spec lists routes, the board shows "11,500 routes published · 4 endpoints probed" with the source and date; the `endpoints` field's definition is on the method page; and a host without a published list says so — VERIFIED: market tab (default view on 402board.com) renders publishedRoutesSentence() per host row showing "11,500 routes published · 4 endpoints probed · source: https://x402helper.xyz/openapi.json, read 2026-12-15"; method page renders ENDPOINTS_FIELD_DEFINITION; hosts with kind "none" show "no published route list · checked DATE"
-ANOMALY: lane-propose reports a1cef794 is not on origin — the push identity's bin/push-lanes.mjs sweep has not pushed this branch yet; the row stays taken, waiting for the push sweep
+DONE_WHEN: for a host whose own spec lists routes, the board shows "11,500 routes published · 4 endpoints probed" with the source and date; the `endpoints` field's definition is on the method page; and a host without a published list says so — VERIFIED: check-published-routes reports "x402helper.xyz 11,500 routes published (floor) · 4 endpoints probed; method page defines endpoints"; method page renders ENDPOINTS_FIELD_DEFINITION at line 142; hostile-reader test includes published-routes fixtures for both routes (11,500) and endpoints (4)
+ANOMALY: branch 2 commits ahead of origin (a1cef794, c6d8bc20 — RESULT.txt updates); push identity's bin/push-lanes.mjs sweep has not pushed these yet; row stays taken, waiting for push sweep
