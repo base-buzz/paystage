@@ -642,6 +642,8 @@ const block = {
   generatedAt: now.toISOString(),
   capture: latestWeek.capture.used,
   window: windowBlock,
+  /** The typed window beside the label (#1059): the panels read this number, never parse the label. */
+  window_seconds: windowSeconds,
   method: {
     source:
       "public RPC: on EVM, eth_getLogs Transfer topic filtered to topics[2] = the app's committed payout address, topics[1] is the payer; " +

@@ -14,6 +14,7 @@
     "toIso": "2026-12-22T10:30:46.487Z",
     "note": "A standalone eth_getLogs sample over the top apps by income; it is not a week and it is not x402 revenue."
   },
+  "window_seconds": 21600,
   "method": {
     "source": "public RPC: on EVM, eth_getLogs Transfer topic filtered to topics[2] = the app's committed payout address, topics[1] is the payer; on Solana, getSignaturesForAddress over the window, then the parsed SPL token transfer instruction whose destination account is owned by the payee, its source owner is the payer",
     "unit": "transfers per payer address; a payer is a wallet, not a buyer",

@@ -24,7 +24,7 @@
     },
     {
       "file": "apps/console/src/lib/market-observatory.generated.json",
-      "sha256": "5ed6a8dd6c57b1c2f70ca4e5b3a801f227f24f0fb6eebb417800aa0e460cf310"
+      "sha256": "db6a889c2d4a347114c2d55f73837b2e63d5b49d040f1d325cde567d97979048"
     },
     {
       "file": "apps/console/src/lib/market-payees.generated.json",
@@ -32,7 +32,7 @@
     },
     {
       "file": "apps/console/src/lib/market-payer-concentration.generated.json",
-      "sha256": "727c24a8feeee0f2827b5ac5b7ca55ed1d2eb8d02dbc84c000b1d161d2add8e1"
+      "sha256": "a486de27f0658a9b35537a9d26dd34db1f5fdba588262f5d7601738f98af4254"
     },
     {
       "file": "apps/console/src/lib/payee-view.generated.json",
@@ -61,8 +61,8 @@
   "figures": [
     {
       "id": "board.income7d",
-      "label": "Income 7d",
-      "population": "the observatory's all-networks income count for the host listing",
+      "label": "Payee's income 7d",
+      "population": "the payee's own all-networks 7-day USDC inflow, repeated on each host that shares the payee",
       "unit": "USD",
       "unitId": "usd",
       "rows": [

@@ -78,7 +78,7 @@ const ADMIN_HOST = "admin.paystage.xyz";
  * `paystage.xyz` — reachable there, deliberately absent here. Sign-in is `/signin`, a page that exists only to run the SIWE handshake and
  * redirect into the dashboard, so the two hosts share a session cookie and not a navigation (operator, 2026-12-10).
  */
-const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/distribution", "/admin/packages", "/api/siwe", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
+const ADMIN_ALLOWED_PREFIXES = ["/dashboard", "/charts", "/properties", "/documents", "/plan", "/prospects", "/products", "/sellers", "/costs", "/ops", "/improvements", "/distribution", "/admin/packages", "/api/siwe", "/api/auth", "/api/prospects", "/api/sellers", "/api/admin", "/signin", "/favicon.svg", "/favicon.ico"];
 function acceptsMarkdown(request: NextRequest): boolean {
   const accept = request.headers.get("accept") ?? "";
   return /\btext\/markdown\b/i.test(accept);
@@ -212,6 +212,19 @@ export async function middleware(request: NextRequest) {
   }
   if (request.nextUrl.pathname.startsWith(ARENA_PREFIX) && !onGameHost && FOREIGN_HOSTS.has(host)) {
     return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
+
+  /**
+   * `/mcp` on the PayStage hosts is the MCP endpoint, and the endpoint is on the API host (#1857).
+   *
+   * This path used to answer 200 HTML (the MCP manifest page), so a discovery client that found the endpoint
+   * convention here was handed a page instead of JSON-RPC. The page moved to `/mcp-manifest`; this path now
+   * permanently redirects to the real endpoint, preserving the method and body for a POST. It runs before the
+   * `www` canonicalisation so `www.paystage.xyz/mcp` lands on the endpoint in one hop, not two. The board host
+   * keeps its own `/mcp` page (`402board.com/mcp`), which is a published list, not an endpoint claim.
+   */
+  if (request.nextUrl.pathname === "/mcp" && (host === "paystage.xyz" || host === "www.paystage.xyz")) {
+    return NextResponse.redirect("https://api.paystage.xyz/mcp", 308);
   }
 
   if (host === "www.paystage.xyz") {

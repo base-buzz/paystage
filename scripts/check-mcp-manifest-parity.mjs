@@ -2,7 +2,7 @@
 /**
  * The page's figures must match the package npm actually publishes.
  *
- * `paystage.xyz/mcp` renders `apps/console/src/lib/mcp-manifest.generated.json`, generated from
+ * `paystage.xyz/mcp-manifest` renders `apps/console/src/lib/mcp-manifest.generated.json`, generated from
  * `packages/mcp`. That removes a typed number from the page, but it cannot prove the page describes
  * what a stranger installs: the repo can be a release ahead of npm (merged, not published) or behind
  * it (a release cut elsewhere). Both are real, both have happened, and neither is visible in a
@@ -194,7 +194,7 @@ console.log(
   `mcp-parity: page ${page.version} / ${page.tools.length} tool(s) · npm ${tarballVersion} / ${publishedTools.length} tool(s)`,
 );
 if (problems.length > 0) {
-  fail(1, ["mcp-parity: MISMATCH between the /mcp page and the published package:", ...problems.map((problem) => `  ${problem}`)]);
+  fail(1, ["mcp-parity: MISMATCH between the /mcp-manifest page and the published package:", ...problems.map((problem) => `  ${problem}`)]);
 }
 console.log(`mcp-parity: match — the page and npm @paystage/mcp@${tarballVersion} agree on version and all ${publishedTools.length} tool names`);
 process.exit(0);
