@@ -1,5 +1,5 @@
 ROW: #1291
-SHA: 323e289a54d3aa688eb87a1d477e2825833b2ac9
+SHA: 8ac588f7e0a88a53bda944e7a84303fdf6c29c0e
 CHANGED: 12 file(s) — apps/intel402/routes.html, apps/intel402/x402helper.xyz.html,
   apps/intel402/routes.js, apps/intel402/x402helper.js,
   apps/intel402/data/routes-directory.json, apps/intel402/data/x402helper-routes.json,
