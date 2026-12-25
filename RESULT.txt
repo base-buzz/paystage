@@ -1,9 +1,9 @@
-ROW: #930
-SHA: 72eb96ca9372f2e71cd43de7bd5305152aff200c
-CHANGED: 3 file(s) — apps/hosted/package.json (ws 8.23.1 override, no direct ws dependency), apps/hosted/package-lock.json (single ws 8.23.1 copy via lockfile), apps/hosted/tests/viem-websocket-protocol.test.ts (real-socket viem transport test)
-AREA: apps/hosted/package.json, apps/hosted/package-lock.json (hot lockfile/package files — 17-19 of the last 100 commits), apps/hosted/tests/viem-websocket-protocol.test.ts
-TESTS: 639 pass, 0 fail (cd apps/hosted && TMPDIR=/work/.wt/paystage-930/artefacts/tmp npm test; new transport test passes) + root npm test exit 0 (886 vitest pass + 19 node test pass, 0 fail) + root and hosted npm run typecheck exit 0
+ROW: #1096
+SHA: 21cf1b9e288025b4cd84bbf80333848188610e4d
+CHANGED: 5 file(s) — apps/console/src/lib/board-json.ts, apps/console/src/app/board.json/route.ts, apps/console/src/app/board.schema.json/route.ts, apps/console/src/app/board-site/llms.txt/route.ts, apps/console/tests/board-json.test.ts
+TESTS: 2904 pass, 0 fail (npm test with TMPDIR=/work/.wt/paystage-1096/artefacts/tmp); console 2904 pass, 0 fail (npx vitest run)
 FAILED: none
-UNVERIFIED: canary publish — this lane does not push or publish (push identity owns release.yml); latest npm canary tag observed is 0.8.19-canary.137 dated 2026-12-17, before this commit. No browser/UI review needed (no UI change).
-DONE_WHEN: close the ws advisory on the production tree — NOW `npm audit --omit=dev --json` reports no ws/isows advisory in root, apps/console, apps/hosted or apps/vouchguard (it was high in apps/hosted via ws 8.21.0), and all four production lockfiles resolve a single ws 8.23.1. Full audit is NOT globally zero on main (root 21, console 3, hosted 14, vouchguard 0 unrelated advisories, fix=false), out of this row's scope; canary publish verification is post-merge.
-ANOMALY: (1) DSH_SESSION_ID session-cef7e081-0acb-41f1-8890-2b0db9c44146 differs from the row's claimed session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092 and check-role exits 2 unassigned; (2) /work/ops is absent and default /work/tmp is unwritable so TMPDIR is artefacts/tmp; (3) branch started 31 commits behind origin/main and prior attempt was released as finished without proposing; (4) branch sha is not on origin because lanes do not push, so lane-propose will exit 4 until push-lanes sweeps it; (5) branch lane/930-ws-advisory (cc425d6b) remains unmerged though root/console ws pin landed on main earlier.
+UNVERIFIED: live 402board.com/board.json after deploy; verified locally through route handler and tests only
+DONE_WHEN: GET /board.json returns schema x402-board/v1 with capturedAt, metric and rows of host/payee/value/unit/source/capturedAt; $schema points to published /board.schema.json; 402board llms.txt names it; provenance test fails on null/empty source or capturedAt — shown by `npx vitest run tests/board-json.test.ts` = 6 passed and `node scripts/check-board-site.mjs` = ok.
+AREA: apps/console/src/app/board-site/llms.txt/route.ts
+ANOMALY: fresh worktree had no node_modules and root tests/typecheck needed `npm run build` first; default TMPDIR /work/tmp returned EACCES for mkdtemp, so tests were re-run with TMPDIR inside worktree artefacts/tmp and passed.
