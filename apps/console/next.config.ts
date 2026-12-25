@@ -174,6 +174,7 @@ const nextConfig: NextConfig = {
         mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
 
         boardRewrite("/", BOARD_PREFIX),
+        boardRewrite("/categories", `${BOARD_PREFIX}/categories`),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/routes", `${BOARD_PREFIX}/routes`),
         boardRewrite("/market", `${BOARD_PREFIX}/market`),
