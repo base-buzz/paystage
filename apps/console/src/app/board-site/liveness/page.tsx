@@ -20,6 +20,7 @@ import {
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { LivenessHostRows } from "@/components/board-site/LivenessHostRows";
 import { attachPayeeQuiet, readPayeeActivity, PAYEE_QUIET_NOTE } from "@/lib/payee-quiet";
+import { MANIFEST_PRICING, pricingShapeLabel } from "@/lib/manifest-pricing";
 
 export const dynamic = "force-dynamic";
 // #1903: the payee-quiet flag reads the dated market_supply payee sets at request time; the liveness rows stay the dated host probe snapshot.
@@ -144,6 +145,42 @@ export default async function LivenessPage() {
           </dd>
         </div>
       </dl>
+
+      <section className="bs-section" id="manifest-pricing" aria-labelledby="manifest-pricing-heading" data-manifest-pricing>
+        <h2 id="manifest-pricing-heading">The manifest&apos;s pricing field</h2>
+        <p className="bs-prose" data-pricing-cohort-line>
+          {MANIFEST_PRICING.summary.cohortLine}
+        </p>
+        <p className="bs-prose">{MANIFEST_PRICING.definition}</p>
+        <ul className="bs-pricing-list">
+          {MANIFEST_PRICING.hosts.map((host) => (
+            <li className="bs-pricing-row" data-pricing-shape={host.shape} key={host.host}>
+              <div className="bs-pricing-head">
+                <a className="bs-liveness-host" href={`https://${host.host}`} rel="nofollow noopener">
+                  {host.host}
+                </a>
+                <span className={`bs-liveness-state bs-pricing-shape bs-pricing-shape-${host.shape}`}>
+                  {pricingShapeLabel(host.shape)}
+                </span>
+                <span className="bs-pricing-display" data-pricing-display>
+                  {host.display}
+                </span>
+              </div>
+              <p className="bs-liveness-reason">{host.detail}</p>
+              {host.variantOnlyCount > 0 ? (
+                <ul className="bs-pricing-variants">
+                  {host.variantOnly.map((entry) => (
+                    <li data-pricing-variant={entry.classification} key={entry.rawKey}>
+                      <code>{entry.rawKey}</code>
+                      {entry.priceUsd !== null ? ` · $${entry.priceUsd}` : ""} · {entry.classification} · not a route
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="bs-section" aria-labelledby="liveness-states">
         <h2 id="liveness-states">What each state means</h2>

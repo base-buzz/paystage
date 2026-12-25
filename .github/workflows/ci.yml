@@ -310,6 +310,9 @@ jobs:
       # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
       # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
       - run: node scripts/check-board-site.mjs
+      # #1533: the manifest pricing field in three shapes; a variant-only entry is listed, never a route.
+      - run: node scripts/check-manifest-pricing.mjs
+      - run: node --test scripts/manifest-pricing.test.mjs
       # #1293: the MCP x402 superset — all four sources readable, deduped counts/overlap and the /mcp page.
       - run: node scripts/check-mcp-x402-superset.mjs
       - run: node --test scripts/check-mcp-x402-superset.test.mjs
