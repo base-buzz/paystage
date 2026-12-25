@@ -104,6 +104,8 @@ describe("the operator gate", () => {
     expect(isSiftPath("/documents")).toBe(true);
     expect(isSiftPath("/documents/docs/plan/loop-architecture.md")).toBe(true);
     expect(isSiftPath("/plan")).toBe(true);
+    expect(isSiftPath("/improvements")).toBe(true);
+    expect(isSiftPath("/improvementsish")).toBe(false);
     expect(isSiftPath("/documentsish")).toBe(false);
     expect(isSiftPath("/prospectsish")).toBe(false);
     expect(isSiftPath("/productsite")).toBe(false);

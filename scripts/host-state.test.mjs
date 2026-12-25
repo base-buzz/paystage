@@ -311,9 +311,18 @@ test("the guard catches a dead row called live", () => {
 
 test("the guard catches a page that stops stating the probed URL", () => {
   const site = loadHostStateSite();
-  site.pageSource = site.pageSource.replaceAll("row.probedUrl", "row.host");
+  // #1903: the row rendering lives in LivenessHostRows.tsx; mutating the page alone is caught by the
+  // "does not render LivenessHostRows" rule, and mutating the rows catches the probed-URL rule.
+  site.rowsSource = site.rowsSource.replaceAll("row.probedUrl", "row.host");
   const problems = evaluateHostState(site).join("\n");
-  assert.match(problems, /does not print each row's probed URL/);
+  assert.match(problems, /the liveness rows do not print each row's probed URL/);
+});
+
+test("the guard catches a page that stops rendering the liveness rows", () => {
+  const site = loadHostStateSite();
+  site.pageSource = site.pageSource.replaceAll("LivenessHostRows", "HostRows");
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /does not render LivenessHostRows/);
 });
 
 test("the guard catches a stale generated view", () => {

@@ -13,8 +13,8 @@ export interface DirectoryIncomeRow {
   host: string;
   howItCharges: string;
   payTo: string;
-  transfers: number;
-  payers: number;
+  transfers7d: number;
+  payers7d: number;
   /** Of this row's payers, how many also paid at least one other directory in the same window. */
   payersInMoreThanOneDirectory: number;
   /** Share of this row's USDC paid by its single largest payer wallet, as a whole percent. */
@@ -84,10 +84,10 @@ export function directoryIncomeTotals(data: DirectoryIncome = DIRECTORY_INCOME):
   );
   return {
     directories: data.directories.length,
-    transfers: data.directories.reduce((sum, row) => sum + row.transfers, 0),
+    transfers: data.directories.reduce((sum, row) => sum + row.transfers7d, 0),
     usdc: cents / 100,
     allPaid: data.directories.length > 0 && data.directories.every((row) => row.usdc > 0),
-    payerDirectoryAppearances: data.directories.reduce((sum, row) => sum + row.payers, 0),
+    payerDirectoryAppearances: data.directories.reduce((sum, row) => sum + row.payers7d, 0),
     multiDirectoryPayerAppearances: data.directories.reduce(
       (sum, row) => sum + row.payersInMoreThanOneDirectory,
       0,

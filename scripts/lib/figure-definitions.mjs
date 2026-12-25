@@ -327,8 +327,8 @@ export const SURFACES = [
       },
       {
         id: "board.income7d",
-        label: "Host-listing income · 7 days observatory",
-        population: "the observatory's source-reported income count for the host listing",
+        label: "Payee's income 7d · deduplicated per payee",
+        population: "the payee's own all-networks 7-day USDC inflow, repeated on each host that shares the payee",
         unit: "USD",
       },
       {
