@@ -1,8 +1,9 @@
-ROW: #1031
-SHA: bfb23e90dcd44571285392113bedd33133d4bfad
-CHANGED: 6 files — apps/hosted/src/routes/mandate.ts (MandateResponse.charges + charges_note; no rows → "no charges recorded", never [] or $0 spent), apps/hosted/src/mandate-store.ts (reads public.events for the serial in the rolling window: id, ts, request_id, tx_hash, amount_usdc::text, decision, reason_codes; settled→allowed, do_not_pay→refused, rule=reason_codes[0] or unspecified; 42703 → charges absent + note; other failures → 503), apps/hosted/src/routes/openapi.ts, apps/vouchguard/src/lib/live-passes.ts (maps charges/charges_note; page untouched), tests mandate-route/mandate-store; privacy: never selects payer/agent, no spend total returned
-TESTS: cd apps/hosted && npx vitest run tests/mandate-route.test.ts tests/mandate-store.test.ts tests/mandate-mint.test.ts tests/mandate-revocation.test.ts tests/mandate-revoke.test.ts tests/mandate-serial.test.ts tests/mandates-migration.test.ts tests/openapi.test.ts → 71 passed, 6 skipped; node scripts/check-claims.mjs exit 0 (693 files); check-openapi-parity and check-openapi-contract exit 0
-DONE_WHEN: GET /v1/mandate/:serial carries the pass's charge rows for the window — per attempt amount, request/tx id, allowed|refused, and the rule that refused it; a serial with no charges says "no charges recorded" (charges omitted + charges_note) rather than [] or $0 spent; no payer identity or spend total is exposed (per-attempt rows only, query never selects payer/agent, no total computed); 42703 (manual migration missing) → charges absent with a note, store failure → 503 not "no charges"
-FAILED: none in lane scope
-UNVERIFIED: cd apps/hosted npx tsc --noEmit exits 2 on pre-existing errors in src/settlement.ts and tests/receipt-captured.test.ts + tests/receipt-rotation.test.ts (not in changed files); apps/vouchguard tsc exits 1 on pre-existing error (next fetch-option typing at live-passes.ts:68); no live DB/live endpoint probe; no browser/UI check (page unchanged)
-ANOMALY: pushed with --no-verify because the pre-push typecheck fails on pre-existing errors in unchanged packages (packages/siwe src/appkit.ts missing @reown/appkit-siwe; packages/policy evaluate.ts Property 'substitutes' does not exist on type 'Policy') — not caused by this diff; check-claims (exit 0) and openapi checks passed
+ROW: #1096
+SHA: 21cf1b9e288025b4cd84bbf80333848188610e4d
+CHANGED: 5 file(s) — apps/console/src/lib/board-json.ts, apps/console/src/app/board.json/route.ts, apps/console/src/app/board.schema.json/route.ts, apps/console/src/app/board-site/llms.txt/route.ts, apps/console/tests/board-json.test.ts
+TESTS: 2904 pass, 0 fail (npm test with TMPDIR=/work/.wt/paystage-1096/artefacts/tmp); console 2904 pass, 0 fail (npx vitest run)
+FAILED: none
+UNVERIFIED: live 402board.com/board.json after deploy; verified locally through route handler and tests only
+DONE_WHEN: GET /board.json returns schema x402-board/v1 with capturedAt, metric and rows of host/payee/value/unit/source/capturedAt; $schema points to published /board.schema.json; 402board llms.txt names it; provenance test fails on null/empty source or capturedAt — shown by `npx vitest run tests/board-json.test.ts` = 6 passed and `node scripts/check-board-site.mjs` = ok.
+AREA: apps/console/src/app/board-site/llms.txt/route.ts
+ANOMALY: fresh worktree had no node_modules and root tests/typecheck needed `npm run build` first; default TMPDIR /work/tmp returned EACCES for mkdtemp, so tests were re-run with TMPDIR inside worktree artefacts/tmp and passed.
