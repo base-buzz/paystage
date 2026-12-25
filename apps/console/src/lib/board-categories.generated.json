@@ -1,0 +1,315 @@
+{
+  "schema": "paystage.board-categories/1",
+  "capture": {
+    "at": "2026-12-13",
+    "source": "https://logicnodes.io/v1/observatory/providers",
+    "snapshot": "docs/state/market-snapshots/2026-12-13-3cea1eb790a4337e.json.gz",
+    "sha256": "3cea1eb790a4337e21ff2a432a2061d9813701b621699a7433f4b9105d823397",
+    "fileSha256": "fa2049e55c30d8274bcf2c3e7cdf93be4f13d2095dbe5222029fc5a134497ad1",
+    "providers": 5635,
+    "windowDays": 7,
+    "definition": "USDC transfers to payout addresses over 7 days — the observatory's own reported count and income, multi-chain (all networks), not our Base-mainnet index and not HTTP calls. A shared payout address reports the same income on each host that advertises it."
+  },
+  "categories": [
+    {
+      "id": "stock-equity-rwa",
+      "label": "stock/equity/RWA",
+      "definition": "Host listings whose host or name names stocks, equities, RWA, tokenized assets or shares. Selected by a word-boundary search over host and name in the capture.",
+      "selection": {
+        "fields": [
+          "host",
+          "name"
+        ],
+        "pattern": "\\b(stock|stocks|equity|equities|rwa|tokenized|shares)\\b",
+        "flags": "i"
+      },
+      "totals": {
+        "hosts": 16,
+        "transfers7d": 798,
+        "payers7d": 106,
+        "income7dUsd": 47.795875,
+        "shareOfProviders": 0.002839396628216504
+      },
+      "tokenizedEquity": {
+        "hosts": [
+          "x402-accelerometer-feed.fly.dev"
+        ],
+        "definition": "Selected rows whose name names tokenized equities."
+      },
+      "hosts": [
+        {
+          "host": "rwa.rdxdata.xyz",
+          "name": "rwa.rdxdata.xyz",
+          "live": true,
+          "priceUsd": 0.05,
+          "transfers7d": 178,
+          "payers7d": 15,
+          "income7dUsd": 3.967,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": true,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "twin.unykorn.org",
+          "name": "RWA market readiness lookup",
+          "live": true,
+          "priceUsd": 0.001,
+          "transfers7d": 146,
+          "payers7d": 9,
+          "income7dUsd": 15.814,
+          "networks": [
+            "eip155:137",
+            "eip155:24101",
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "x402-stock-api.restockalarm.workers.dev",
+          "name": "x402-stock-api.restockalarm.workers.dev",
+          "live": true,
+          "priceUsd": 0.02,
+          "transfers7d": 108,
+          "payers7d": 13,
+          "income7dUsd": 4.135,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": true,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "api.stocktrends.com",
+          "name": "Stock Trends Market Intelligence",
+          "live": true,
+          "priceUsd": 0.0025,
+          "transfers7d": 85,
+          "payers7d": 10,
+          "income7dUsd": 17.155301,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "x402-stock-indicators.vercel.app",
+          "name": "Real-Time Market Quote",
+          "live": true,
+          "priceUsd": 0.005,
+          "transfers7d": 80,
+          "payers7d": 14,
+          "income7dUsd": 0.619574,
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "nojunk-stocks.mick8511.workers.dev",
+          "name": "nojunk-stocks.mick8511.workers.dev",
+          "live": true,
+          "priceUsd": 0.001,
+          "transfers7d": 69,
+          "payers7d": 13,
+          "income7dUsd": 0.322,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": true,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "equity.lonestaroracle.xyz",
+          "name": "EquityScope",
+          "live": true,
+          "priceUsd": 0.05,
+          "transfers7d": 57,
+          "payers7d": 10,
+          "income7dUsd": 2.825,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": true,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "rwa.lonestaroracle.xyz",
+          "name": "RWA Risk",
+          "live": true,
+          "priceUsd": 0.1,
+          "transfers7d": 57,
+          "payers7d": 10,
+          "income7dUsd": 2.825,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": true,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "x402-accelerometer-feed.fly.dev",
+          "name": "ST0x Tokenized Equities",
+          "live": true,
+          "priceUsd": 0.001,
+          "transfers7d": 8,
+          "payers7d": 5,
+          "income7dUsd": 0.016,
+          "networks": [
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "stockbloc.ai.studio",
+          "name": "Stock Bloc",
+          "live": true,
+          "priceUsd": 0.01,
+          "transfers7d": 7,
+          "payers7d": 4,
+          "income7dUsd": 0.11,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "agent-utils.threads-cron.workers.dev",
+          "name": "Stock Market Open/Closed",
+          "live": true,
+          "priceUsd": 0.003,
+          "transfers7d": 2,
+          "payers7d": 2,
+          "income7dUsd": 0.006,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "stockvaluelens.com",
+          "name": "Stock Value Lens",
+          "live": false,
+          "priceUsd": 0.001,
+          "transfers7d": 1,
+          "payers7d": 1,
+          "income7dUsd": 0.001,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 400,
+            "note": "HTTP 400 instead of 402"
+          }
+        },
+        {
+          "host": "navigator-stocks.up.railway.app",
+          "name": "NAVigator",
+          "live": false,
+          "priceUsd": 0.005,
+          "transfers7d": 0,
+          "payers7d": 0,
+          "income7dUsd": 0,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": null
+        },
+        {
+          "host": "osd.x402jp.com",
+          "name": "EDINET402 (Onchain Stock Data)",
+          "live": false,
+          "priceUsd": 0.001,
+          "transfers7d": 0,
+          "payers7d": 0,
+          "income7dUsd": 0,
+          "networks": [
+            "eip155:137",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": null
+        },
+        {
+          "host": "proofofstock.com",
+          "name": "Proof of Stock",
+          "live": true,
+          "priceUsd": 0.01,
+          "transfers7d": 0,
+          "payers7d": 0,
+          "income7dUsd": 0,
+          "networks": [
+            "eip155:8453"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 402,
+            "note": "valid x402 v2 terms"
+          }
+        },
+        {
+          "host": "rwa-data-api.dave-a-bear.workers.dev",
+          "name": "rwa-data-api.dave-a-bear.workers.dev",
+          "live": false,
+          "priceUsd": 0.01,
+          "transfers7d": 0,
+          "payers7d": 0,
+          "income7dUsd": 0,
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
+          "payoutAddressShared": false,
+          "lastCheck": {
+            "httpStatus": 404,
+            "note": "HTTP 404 instead of 402"
+          }
+        }
+      ]
+    }
+  ]
+}

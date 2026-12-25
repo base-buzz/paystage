@@ -104,8 +104,8 @@ describe("the x402-list agreement audit (#1691)", () => {
     const agreement = X402_LIST.agreement;
     expect(agreement).toBeTruthy();
     if (!agreement) return;
-    expect(X402_LIST.counts.importSharePct).toBe(20.3);
-    expect(X402_LIST.counts.imported).toBe(377);
+    expect(X402_LIST.counts.importSharePct).toBe(19.9);
+    expect(X402_LIST.counts.imported).toBe(376);
     expect(agreement.buckets.our402Ready).toBe(1157);
     expect(agreement.overlap).toBe(1169);
     expect(agreement.agreeSharePct).toBe(99);
@@ -124,7 +124,7 @@ describe("the x402-list agreement audit (#1691)", () => {
     expect(agreement.bodyOnlyV1.x402Version).toBe(1);
 
     expect(x402ListReadSentence()).toContain(X402_LIST.at);
-    expect(x402ListReadSentence()).toContain("1,854");
+    expect(x402ListReadSentence()).toContain("1,888");
     expect(x402ListAgreementSentence()).toContain("1,157");
     expect(x402ListAgreementSentence()).toContain("1,169");
     expect(x402ListAgreementSentence()).toContain("99.0%");
@@ -139,7 +139,7 @@ describe("the x402-list agreement audit (#1691)", () => {
     expect(x402ListPaymentReadySentence()).toContain("body-only v1");
     expect(x402ListPaymentReadySentence()).toContain("hibra-ai-swap");
     expect(x402ListPaymentReadySentence()).toContain("PAYMENT-REQUIRED");
-    expect(x402ListImportSentence()).toContain("20.3%");
+    expect(x402ListImportSentence()).toContain("19.9%");
   });
 
   it("is derived, not typed: changing the snapshot numbers changes the rendered sentences", () => {
@@ -225,7 +225,7 @@ describe("the x402-list agreement audit (#1691)", () => {
     for (const needle of [
       X402_LIST.at,
       "Data: x402-list.com (CC BY 4.0)",
-      "20.3%",
+      "19.9%",
       "second observation, not independent verification",
       "99.0%",
       "1,169",
