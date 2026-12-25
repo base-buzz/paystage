@@ -208,6 +208,13 @@ The hosted lookup (`GET /v1/mandate/:serial`) answers `unknown` for a serial nob
 mint route is the only creator and the revoke route the only state change, and `unknown` means do not
 trust the pass. Offline verification of a mandate you were handed does not depend on that endpoint.
 
+The lookup also carries a `charges` field: the linked VouchGuard pass's ledger rows for the mandate's
+rolling window, one per attempt — `amount`, `request_id`/`tx_id`, `verdict` (`allowed` or `refused`)
+and the stable `rule` id that refused it. A serial with no attempts answers the literal string
+`no charges recorded`, never an empty array or `$0 spent`; a deployment with no VouchGuard charge
+store says `charges unavailable — no charge store configured`. Neither form carries a payer, a payee
+list or an aggregate spend total, so the public read stays owner-free.
+
 ## What a verified mandate does not prove
 
 A verified mandate does not prove that the seller will deliver, that the caps are enforced on-chain

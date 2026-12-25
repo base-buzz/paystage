@@ -22,10 +22,24 @@
  *
  * **Never cache.** `cache-control: no-store, max-age=0` because a cached "active" would outlive a
  * revocation, and instant server-side revocation is the whole point of the QR.
+ *
+ * **Charges are per attempt, never a total (#1031).** The answer carries the linked pass's ledger rows
+ * for the mandate's rolling window — `amount`, `request_id`/`tx_id`, `verdict` and the refusing `rule`
+ * — from `vouchguard_pass_ledger` (#997/#1319), linked by `vouchguard_passes.mandate_serial`. A serial
+ * with no rows answers the literal `no charges recorded`; an empty array or `$0 spent` would be a
+ * measured zero that the ledger cannot support. The projection never carries a payer, a payee list or
+ * a spend total, and this route has no caller identity, so every caller gets the same owner-free view.
  */
 
 import { Hono } from "hono";
 import { PROBLEMS } from "../problem.js";
+import {
+  MANDATE_CHARGES_NONE,
+  MANDATE_CHARGES_UNAVAILABLE,
+  type MandateCharge,
+  type MandateChargeSource,
+  type MandateCharges,
+} from "../mandate-charges.js";
 
 export type MandateStatus = "active" | "revoked" | "expired" | "unknown";
 export type SellerVerdict = "trust" | "do_not_trust" | "unknown";
@@ -81,18 +95,51 @@ export interface MandateResponse {
   } | null;
   principal: MandatePrincipal | null;
   verdict_for_seller: SellerVerdict;
+  /**
+   * Per-attempt rows for the rolling window, or an explicit sentence explaining why there are none.
+   * Never an empty array and never a spend total; see the header note and `MANDATE_CHARGES_*`.
+   */
+  charges: MandateCharges;
   /** When this answer was computed. In the body so a verifier can tell live from stale even without headers. */
   as_of: string;
 }
 
+/**
+ * Keep only the five public charge fields.
+ *
+ * The store is a trust boundary, but the route is the last place a widened selection could leak:
+ * mapping field by field means a future `select=*` cannot put a payer, a payee or a running total on
+ * the answer. An allowed row cannot carry a refusal rule, and a refusal cannot carry a settlement id.
+ */
+export function publicCharges(rows: readonly MandateCharge[]): MandateCharge[] {
+  return rows.map((row) => {
+    const verdict: "allowed" | "refused" = row.verdict === "allowed" ? "allowed" : "refused";
+    const requestId = typeof row.request_id === "string" && row.request_id !== "" ? row.request_id : null;
+    const txId = typeof row.tx_id === "string" && row.tx_id !== "" ? row.tx_id : null;
+    const rule = typeof row.rule === "string" && row.rule !== "" ? row.rule : null;
+    return {
+      amount: String(row.amount),
+      request_id: requestId,
+      tx_id: verdict === "allowed" ? txId : null,
+      verdict,
+      rule: verdict === "refused" ? rule : null,
+    };
+  });
+}
+
 /** A serial we do not know is still a complete answer: unknown status, unknown verdict, no scope. */
-export function unknownMandate(serial: string, asOf: string): MandateResponse {
+export function unknownMandate(
+  serial: string,
+  asOf: string,
+  charges: MandateCharges = MANDATE_CHARGES_NONE,
+): MandateResponse {
   return {
     serial,
     status: "unknown",
     scope: null,
     principal: null,
     verdict_for_seller: "unknown",
+    charges,
     as_of: asOf,
   };
 }
@@ -104,7 +151,11 @@ export function unknownMandate(serial: string, asOf: string): MandateResponse {
  * has passed is `expired`, and a malformed expiry fails closed to `expired` rather than reading as
  * live. Revocation outranks expiry — a revoked mandate stays revoked after it expires.
  */
-export function mandateResponse(record: MandateRecord, asOf: string): MandateResponse {
+export function mandateResponse(
+  record: MandateRecord,
+  asOf: string,
+  charges: MandateCharges = MANDATE_CHARGES_UNAVAILABLE,
+): MandateResponse {
   const expiresAtMs = Date.parse(record.expires_at);
   const expired =
     record.status === "expired" || !Number.isFinite(expiresAtMs) || expiresAtMs <= Date.parse(asOf);
@@ -122,11 +173,15 @@ export function mandateResponse(record: MandateRecord, asOf: string): MandateRes
     },
     principal: record.principal,
     verdict_for_seller: status === "active" ? "trust" : "do_not_trust",
+    charges,
     as_of: asOf,
   };
 }
 
-export function createMandateRoutes(source: MandateSource | undefined): Hono {
+export function createMandateRoutes(
+  source: MandateSource | undefined,
+  chargeSource?: MandateChargeSource,
+): Hono {
   const routes = new Hono();
 
   routes.get("/v1/mandate/:serial", async (c) => {
@@ -164,7 +219,30 @@ export function createMandateRoutes(source: MandateSource | undefined): Hono {
       return c.json(unknownMandate(serial, asOf), 200, { "cache-control": "no-store, max-age=0" });
     }
 
-    return c.json(mandateResponse(record, asOf), 200, {
+    let charges: MandateCharges;
+    if (chargeSource === undefined) {
+      charges = MANDATE_CHARGES_UNAVAILABLE;
+    } else {
+      try {
+        const rows = await chargeSource.charges(record.serial, {
+          seconds: record.window_seconds,
+          asOf,
+        });
+        charges = rows.length === 0 ? MANDATE_CHARGES_NONE : publicCharges(rows);
+      } catch (error) {
+        console.log(
+          JSON.stringify({
+            level: "error",
+            msg: "mandate_charges_read_failed",
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+        // "Could not read" must not become the sentence "no charges recorded".
+        return c.json(PROBLEMS.mandateSourceUnavailable(), 503);
+      }
+    }
+
+    return c.json(mandateResponse(record, asOf, charges), 200, {
       "cache-control": "no-store, max-age=0",
     });
   });

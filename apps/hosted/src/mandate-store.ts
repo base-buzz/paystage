@@ -11,8 +11,10 @@
  *  2. **The public read is a projection, not a row.** A serial is a capability — anyone holding it can
  *     read the record — so this adapter never selects `agent`, never returns `scope.allowed_payees`,
  *     and has no spend-history column to leak. The endpoint's contract is the reason for the strip:
- *     no payee list, no spend history, no agent address on the public answer. Stripping happens here,
- *     not in the route, so a future route change cannot widen the answer by accident.
+ *     no payee list, no aggregate spend total, no payer, no agent address on the public answer.
+ *     Per-attempt charge rows are a separate projection (#1031, `mandate-charges.ts`) read from the
+ *     VouchGuard pass ledger; this table has no charge column to expose. Stripping happens here, not
+ *     in the route, so a future route change cannot widen the answer by accident.
  *
  *  3. **The envelope is the record.** The writer verifies the signature with `@paystage/mandate.verify`
  *     before inserting, and stores the verified object verbatim. Revocation is a second signed

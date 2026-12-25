@@ -41,6 +41,7 @@ import {
 import { createMandateRevokeRoutes, type MandateRevokeOptions } from "./routes/mandate-revoke.js";
 import { publishedReceiptJwks } from "./routes/receipt-key.js";
 import { supabaseMandateStore, type MandateStore } from "./mandate-store.js";
+import { supabaseMandateChargeSource, type MandateChargeSource } from "./mandate-charges.js";
 import { supabaseVouchguardPassSource, type VouchguardPassSource } from "./vouchguard-pass-store.js";
 import { BUNDLE_STORE_VAR, supabaseBundleStore, type BundleStore } from "./bundle-store.js";
 import {
@@ -219,6 +220,12 @@ export interface CreateAppOptions {
    * `unknown` for every serial rather than inventing one.
    */
   mandateSource?: MandateSource;
+  /**
+   * Test/deployment seam for the per-attempt charge history on the mandate read (#1031). Defaults to
+   * the VouchGuard pass ledger when `VOUCHGUARD_SUPABASE_URL` and its service-role key are set; with
+   * none the route says charges are unavailable rather than inventing an empty history.
+   */
+  mandateChargeSource?: MandateChargeSource;
   /**
    * Test/deployment seam for mandate writes (#455). Defaults to the same Supabase store the read
    * route uses; a test that injects a memory store gets both halves pointed at it.
@@ -583,6 +590,8 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   // injected memory store in a test is read back by the same route the production store is.
   const mandateStore = opts.mandateStore ?? supabaseMandateStore(env);
   const mandateSource = opts.mandateSource ?? mandateStore;
+  // #1031: the charge history is the VouchGuard pass ledger, a different Supabase project from the mandate.
+  const mandateChargeSource = opts.mandateChargeSource ?? supabaseMandateChargeSource(env);
   // #1079: the pass-revocation read is its own seam; the hosted project is not necessarily the VouchGuard one.
   const vouchguardPassSource = opts.vouchguardPassSource ?? supabaseVouchguardPassSource(env);
   // The roll-up (#471) reads the same table but a different column set; it gets its own seam so a test
@@ -859,7 +868,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   app.route("/", walletsRoutes);
   // Public and read-only: a QR scan asks whether an authority still exists, not for a new evaluation.
   // Mounted before the payment gate on purpose (#423).
-  const mandateRoutes = createMandateRoutes(mandateSource);
+  const mandateRoutes = createMandateRoutes(mandateSource, mandateChargeSource);
   app.route("/", mandateRoutes);
   // A roll-up is a read (#471): public, read-only, and mounted before the payment gate. No permission
   // model lives here; who may see a tree is a separate session's design.
