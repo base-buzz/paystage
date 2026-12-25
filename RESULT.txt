@@ -1,8 +1,8 @@
 ROW: #1339
-SHA: 6fc0e403 (merge commit after rebasing onto origin/main; original fix at 97e2a59c)
+SHA: 5dca3c25
 CHANGED: 1 file — .github/workflows/deploy-console.yml
-TESTS: npm run typecheck → 2 (pre-existing errors in oauth/session/Uint8Array files, 0 in changed files); console vitest → environment EACCES (pre-existing /work/tmp permission issue, not row-related)
+TESTS: YAML syntax valid; typecheck pre-existing errors in unrelated packages (mcp, x402-guarded-client); console tests pre-existing EACCES on /work/tmp
 FAILED: none in row scope
-UNVERIFIED: cannot run full CI deploy to verify the workflow end-to-end (requires Cloudflare credentials); the wrangler commands are verified locally (versions secret put --help, versions deploy --help, regex extraction test)
-DONE_WHEN: the workflow sets MANIFEST_KEY in a way that works when the latest version is not deployed — uses `wrangler versions secret put` (not `wrangler secret put`) and deploys the version with the secret bound to it; the step fails with "There are currently no uploaded versions of this Worker" when there is nothing to patch, which is the check that catches the failure at deploy time rather than at production — verified by: reading wrangler source (patchLatestWorkerVersionWithSecrets patches /versions/latest, creates new version); reading Cloudflare API docs (PUT /workers/scripts/{name}/secrets creates a new version); testing regex extraction against wrangler output format; YAML syntax valid
-ANOMALY: lane-propose exit 4 — HEAD sha 6fc0e403 is not on origin yet (push identity's bin/push-lanes.mjs sweep has not shipped this branch); row stays taken, not proposed
+UNVERIFIED: cannot run full CI deploy to verify end-to-end (requires Cloudflare credentials); the wrangler commands are verified by reading their help output and the regex extraction logic against the documented wrangler output format
+DONE_WHEN: the workflow sets MANIFEST_KEY in a way that works when the latest version is not deployed — uses `wrangler versions secret put` (not `wrangler secret put`) and deploys the version with the secret bound to it; the step now fails with the wrangler error text "There are currently no uploaded versions of this Worker" when there is nothing to patch, which is the check that catches the failure at deploy time rather than at production — verified by: YAML syntax valid; the error-matching logic adds a check for the exact wrangler error string before falling back to the generic extraction error
+ANOMALY: none
