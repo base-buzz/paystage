@@ -1,8 +1,8 @@
 ROW: #1051
-SHA: 5c5947c03071e4ff3e12f7f1e2e1ddbc9b3b6ad4
+SHA: 8bc7e7ba32c797cb9b5a43b49cc7b119187fbf4a
 CHANGED: 4 file(s) — packages/receipt-verify/src/lifecycle.ts, packages/receipt-verify/src/index.ts, packages/receipt-verify/README.md, packages/receipt-verify/tests/chain-check.test.ts
 TESTS: 55 pass, 0 fail (TMPDIR=/work/.wt/paystage-1051/.tmp npm test -w @paystage/receipt-verify); typecheck exit 0
 FAILED: none
 UNVERIFIED: live RPC chain read not exercised — ChainReader is injected and tested with fixtures; README documents the explorer tx link for manual checking
 DONE_WHEN: verifySettlement reports attestation issuer + settlement unchecked by default, optional chain reads the statement's named tx and reports confirmed/mismatch naming amount/asset/payee, unreachable RPC is unverified never valid, offline verifyChain output unchanged, and an amount mismatch names amount; check: TMPDIR=/work/.wt/paystage-1051/.tmp npm test -w @paystage/receipt-verify → 6 files, 55 passed including chain-check.test.ts 11 passed, exit 0
-ANOMALY: lane-propose exits 4 — HEAD 58f6f19b is not on origin yet; push identity (Master session) ships the branch; no UI change; implementation complete, tests green, typecheck green
+ANOMALY: lane-propose exits 4 — HEAD not on origin yet; push identity (Master session) ships the branch; no UI change; implementation complete, tests green, typecheck green
