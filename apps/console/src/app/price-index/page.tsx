@@ -18,7 +18,8 @@ import {
   PROVIDER_VERIFICATION,
   countText as tierCountText,
   distributionPopulation,
-  linkedProviders,
+  largestSharedActivityGroups,
+  linkedActivityGroups,
   sharePercent,
   underCentPercent,
   usdLabel,
@@ -409,37 +410,89 @@ export default function PriceIndexPage() {
             answered a 404 or published no priced endpoint — and are counted in the record as unresolved rather than dropped.
           </p>
         </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50" data-activity-population>
+          <strong>Population:</strong> {number(PROVIDER_RESOURCES.providers.length)} {HOST_LISTINGS_LABEL}, collapsed by
+          identical 7-day figures into {number(PROVIDER_PAYEE_GROUPS.payeeGroups.population)} payee groups — the
+          identical-figures proxy for a shared payee, not a payee census. The table ranks groups by recorded 7-day
+          transfers; a group of two or more host listings is one row, and its figure is a payee total.
+        </p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="pb-2 text-left text-xs text-ink/50">
-              The twelve host listings with the most recorded 7-day transfers, from the same record — a{" "}
-              <strong>relative index</strong>, not settled value (R169). Every price links to the
-              resource path it quotes, and each was quoted on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}.
+              The twelve activity groups with the most recorded 7-day transfers, from the same record — a{" "}
+              <strong>relative index</strong>, not settled value (R169). Host listings with identical recorded figures
+              are collapsed to one row and labelled as a payee total, with "possibly one payee" where the capture does
+              not ground a shared payout address. Every price links to the resource path it quotes, and each was quoted
+              on {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"}.
             </caption>
             <thead>
               <tr className="text-left text-ink/50">
                 <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">host listing</th>
+                <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">7-day activity</th>
                 <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">cheapest call</th>
                 <th className="whitespace-nowrap py-2 pr-4 font-normal align-top">priced resource</th>
                 <th className="whitespace-nowrap py-2 font-normal align-top">method</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
-              {linkedProviders().map((provider) => (
-                <tr key={provider.host} className="border-t border-ink/10">
-                  <td className="py-2 pr-4 align-top">{provider.host}</td>
-                  <td className="py-2 pr-4 align-top tabular-nums">{priceLabelWithSettlement(provider)}</td>
-                  <td className="py-2 pr-4 align-top break-words">
-                    <a className="text-deep hover:underline" href={provider.url} rel="noopener noreferrer">
-                      {provider.path}
-                    </a>
-                    {provider.tiedPathCount > 1 ? <span className="text-ink/40"> (+{provider.tiedPathCount - 1} at this price)</span> : null}
+              {linkedActivityGroups().map((group) => (
+                <tr
+                  key={group.key}
+                  data-activity-row="true"
+                  data-shared-payee={group.hostListings > 1 ? group.hostListings : undefined}
+                  className="border-t border-ink/10"
+                >
+                  <td className="py-2 pr-4 align-top">
+                    {group.provider.host}
+                    {group.hostListings > 1 ? (
+                      <span className="block text-xs text-ink/40">
+                        +{number(group.hostListings - 1)} more host listings in this group
+                      </span>
+                    ) : null}
                   </td>
-                  <td className="py-2 align-top">{provider.method}</td>
+                  <td className="py-2 pr-4 align-top tabular-nums" data-activity-label>
+                    {group.label}
+                  </td>
+                  <td className="py-2 pr-4 align-top tabular-nums">{priceLabelWithSettlement(group.provider)}</td>
+                  <td className="py-2 pr-4 align-top break-words">
+                    <a className="text-deep hover:underline" href={group.provider.url} rel="noopener noreferrer">
+                      {group.provider.path}
+                    </a>
+                    {group.provider.tiedPathCount > 1 ? (
+                      <span className="text-ink/40"> (+{group.provider.tiedPathCount - 1} at this price)</span>
+                    ) : null}
+                  </td>
+                  <td className="py-2 align-top">{group.provider.method}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="mt-6" data-shared-activity-groups>
+          <h3 className="text-base font-semibold tracking-tight text-ink">The largest shared-figure groups</h3>
+          <p className="mt-2 text-xs leading-relaxed text-ink/60" data-shared-activity-population>
+            <strong>Population:</strong> {number(PROVIDER_PAYEE_GROUPS.payeeGroups.hostsSharingFigures)}{" "}
+            {HOST_LISTINGS_LABEL} sit in {number(PROVIDER_PAYEE_GROUPS.payeeGroups.multiHostGroups)} multi-host
+            identical-figure groups. The ten below have the most host listings and at least one recorded transfer;
+            each row is one group, and its figure is a payee total.
+          </p>
+          <ul className="mt-3 space-y-2 text-sm text-ink/75">
+            {largestSharedActivityGroups().map((group) => (
+              <li
+                key={group.key}
+                data-activity-row="true"
+                data-shared-payee={group.hostListings}
+                className="flex flex-col gap-1 border-t border-ink/10 pt-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+              >
+                <span className="tabular-nums" data-activity-label>
+                  {group.label}
+                </span>
+                <span className="text-xs text-ink/50">
+                  {group.provider.host} — cheapest priced listing in the group
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-ink/50">
           <strong>The full record is downloadable:</strong>{" "}
