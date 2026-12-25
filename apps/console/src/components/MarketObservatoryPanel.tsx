@@ -5,7 +5,7 @@ import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { Figure } from "@/components/Figure";
-import { FIGURE_COPY, windowDays as parseWindowDays } from "@/lib/figure-fallback";
+import { FIGURE_COPY } from "@/lib/figure-fallback";
 import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
 import { MARKET_CONCENTRATION, formatCount } from "@/lib/market-concentration";
 import {
@@ -22,6 +22,7 @@ import {
   ORGANIC_DEFINITION,
   REPORTED_DEFINITION,
   HOSTS_WITH_ADDRESS,
+  formatWindowSeconds,
   organicForCommittedCapture,
   type OrganicFigures,
 } from "@/lib/market-organic";
@@ -45,7 +46,10 @@ import {
 
 export type MarketObservatorySnapshot = {
   at: string;
+  /** The display label the source reports; never parsed for a number (#1059). */
   window?: string;
+  /** The machine-readable window, in seconds. A snapshot without it renders "window unknown" and no cut. */
+  window_seconds?: number;
   source: string;
   providers: number;
   withTransfer: number;
@@ -60,6 +64,8 @@ export type MarketObservatorySnapshot = {
   history?: {
     at: string;
     window: string | null;
+    /** The typed window beside the label (#1059). */
+    window_seconds?: number;
     providers: number | null;
     withTransfer: number | null;
     incomeCountedUsd: number | null;
@@ -130,14 +136,18 @@ const share = (value: number) => `${(value * 100).toFixed(1)}%`;
  * equality is not evidence of an organic market, it is evidence that this capture could not identify the addresses.
  */
 export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures | null }) {
-  /* No verified window means no organic definition, so the block renders its reason and no number. */
+  /* No verified window means no organic definition (#1066 / R283 rule 4): the reason renders and no number. */
   if (figures === null) {
     return (
-      <div data-reported-organic="missing" style={{ marginTop: 14, padding: "10px 12px", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 6 }}>
-        <span style={{ fontSize: 13, opacity: 0.75 }}>
-          <strong>{FIGURE_COPY.windowUnknown}</strong> — the capture states no window, so reported and organic have no
-          definition here. No figure is printed rather than a 7-day one the source never claimed.
-        </span>
+      <div
+        data-reported-organic="unknown-window"
+        style={{ marginTop: 14, padding: "10px 12px", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 6 }}
+      >
+        <strong>{FIGURE_COPY.windowUnknown}</strong>
+        <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>
+          The snapshot carries no <code style={{ fontSize: 11 }}>window_seconds</code>, so no reported/organic cut is derived
+          from its display label.
+        </p>
       </div>
     );
   }
@@ -152,13 +162,13 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures | 
     >
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
         <div>
-          <div style={LABEL_STYLE}>Reported · {figures.windowDays} days</div>
+          <div style={LABEL_STYLE}>Reported · {formatWindowSeconds(figures.windowSeconds)}</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }} data-figure="observatory.reported">{usd(figures.reportedUsd)}</div>
           <CoverageLabel id="observatory.reported" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
         </div>
         <div>
-          <div style={LABEL_STYLE}>Organic · {figures.windowDays} days</div>
+          <div style={LABEL_STYLE}>Organic · {formatWindowSeconds(figures.windowSeconds)}</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }} data-figure="observatory.organic">{usd(figures.organicUsd)}</div>
           <CoverageLabel id="observatory.organic" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
@@ -214,11 +224,15 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
   const { income7dUsd: income, history } = snapshot;
   const unreproducibleDays = (history ?? []).filter((day) => day.unreproducible !== null && day.unreproducible !== undefined);
   /**
-   * The window is read, never defaulted. `?? 7` made a capture that never stated its window print a
-   * 7-day definition, which is the one thing a figure must not do (#1066 / R283). Null when unknown.
+   * The window is the typed number, read, never defaulted (#1059) and never a `?? 7` (#1066 / R283).
+   * Null when unknown, and the figure rules turn that into the reason instead of a number.
    */
-  const windowDays = parseWindowDays(snapshot.window) ?? parseWindowDays(history?.[0]?.window);
-  const organic = windowDays === null ? null : organicForCommittedCapture(income.countedUsd, windowDays);
+  const windowSeconds =
+    typeof snapshot.window_seconds === "number" && Number.isFinite(snapshot.window_seconds) && snapshot.window_seconds > 0
+      ? snapshot.window_seconds
+      : null;
+  const windowLabel = windowSeconds === null ? FIGURE_COPY.windowUnknown : formatWindowSeconds(windowSeconds);
+  const organic = windowSeconds === null ? null : organicForCommittedCapture(income.countedUsd, windowSeconds);
   const identity = `${usd(income.countedUsd)} counted + ${usd(income.excludedUsd)} excluded + ${usd(income.unattributedUsd)} unattributed = ${usd(income.naiveUsd)} naive`;
 
   return (
@@ -344,7 +358,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           ) : null}
           <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
             Each row is a <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> capture of the observatory&apos;s{" "}
-            <strong>{history[0]?.window ? `${history[0].window} day` : FIGURE_COPY.windowUnknown}</strong>{history[0]?.window ? " window" : ""} — the capture publishes no per-chain split — and every one excludes{" "}
+            <strong>{history[0]?.window ?? FIGURE_COPY.windowUnknown}</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
             {history.flatMap((day) => day.excluded.map((x) => x.host)).filter((host, i, all) => all.indexOf(host) === i).join(", ")} under the same rule as
             the totals above — displayed, never summed. {history.length < 7 ? `${history.length} capture${history.length === 1 ? "" : "s"} so far; the window is comparable after seven.` : null}
           </p>
@@ -356,7 +370,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         reason is printed and the number is not. A 7-day default here would be a definition the
         capture never stated.
       */}
-      {windowDays === null ? (
+      {windowSeconds === null ? (
         <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }} data-income-window="unknown">
           <strong>{FIGURE_COPY.windowUnknown}</strong> — the capture states no window, so the income figure has no
           definition and is not printed. The capture is <code style={{ fontSize: 12 }}>{snapshot.source}</code>, read{" "}
@@ -364,7 +378,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         </p>
       ) : (
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
-        <strong>Income, {windowDays} days to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
+        <strong>Income, {windowLabel} to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
         <strong data-figure="observatory.income">{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
         {income.excluded.map((provider) => (
           <span key={provider.host}>

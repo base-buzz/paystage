@@ -161,7 +161,7 @@ export function marketCounts(snapshot: ListingsSnapshot = MARKET): {
  */
 export function marketTabLabel(): string {
   // The tab names its population and its dimension (#907): a bare count read as "sellers".
-  return `Market · ${SNAPSHOT.withTransfer.toLocaleString("en-US")} host listings with a transfer in ${MARKET_WINDOW_DAYS}d · observatory ${SNAPSHOT.at}`;
+  return `Market · observatory-reported · ${SNAPSHOT.withTransfer.toLocaleString("en-US")} host listings with a transfer in ${MARKET_WINDOW_DAYS}d · capture ${SNAPSHOT.at}`;
 }
 
 export const MARKET_NOTE =
