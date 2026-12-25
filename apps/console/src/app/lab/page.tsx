@@ -506,7 +506,7 @@ export default async function LabPage() {
                                   count,
                                   probe: p.id,
                                   field: "headline.payees",
-                                  runAt: latestRow.day,
+                                  runAt: latestRow.run_at,
                                 }),
                               )} payees`;
                             })()
