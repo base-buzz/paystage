@@ -7,7 +7,7 @@ import { buildResearch } from "@/lib/admin-research";
 import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
 import type { TelemetryManagerRead } from "@/lib/admin-telemetry-manager";
 import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
-import type { QueueData } from "@/lib/admin-queue";
+import type { QueueData, QueueItem } from "@/lib/admin-queue";
 import type { ChangeRow } from "@/lib/competitors";
 import type { CompetitorsData } from "@/lib/competitors-read";
 import { summariseLanes, type LanesRead } from "@/lib/admin-lanes";
@@ -256,6 +256,25 @@ export function fixtureLanes(now: number = Date.parse("2026-12-14T08:00:00.000Z"
   };
 }
 
+const QUEUE_ITEMS: QueueItem[] = [
+  { id: 1160, title: "Ship the facilitator-cost block and schedule the generator", state: "queued", gate: "money", created_at: "2026-12-10T08:00:00.000Z", closed_at: null },
+  { id: 1174, title: "Count the market's repeat payers from chain rather than from the volume capture's own summary", state: "queued", gate: null, created_at: "2026-12-11T09:00:00.000Z", closed_at: null },
+  { id: 1188, title: "List the PayStage MCP server in awesome-mcp-servers so agents can find it", state: "blocked", gate: "identity", created_at: "2026-12-12T10:00:00.000Z", closed_at: null },
+  { id: 1201, title: "Archive the raw 402 challenge body and headers for every probed host — the longitudinal asset we are not keeping", state: "queued", gate: null, created_at: "2026-12-13T12:00:00.000Z", closed_at: null },
+  { id: 1222, title: "Fix the admin dashboard tabs: collapse empty cards, stop the overflow, and make each tab readable at a glance", state: "queued", gate: null, created_at: "2026-12-13T22:00:00.000Z", closed_at: null },
+  { id: 1230, title: "a row closed in one hour", state: "closed", gate: null, created_at: "2026-12-13T10:00:00.000Z", closed_at: "2026-12-13T11:00:00.000Z" },
+  { id: 1231, title: "a row closed in ninety minutes", state: "closed", gate: null, created_at: "2026-12-13T12:00:00.000Z", closed_at: "2026-12-13T13:30:00.000Z" },
+  { id: 1232, title: "a row closed in two hours", state: "closed", gate: null, created_at: "2026-12-13T14:00:00.000Z", closed_at: "2026-12-13T16:00:00.000Z" },
+  { id: 1233, title: "a row closed in three hours", state: "closed", gate: null, created_at: "2026-12-13T17:00:00.000Z", closed_at: "2026-12-13T20:00:00.000Z" },
+  { id: 1234, title: "a row closed in four hours", state: "closed", gate: null, created_at: "2026-12-14T01:00:00.000Z", closed_at: "2026-12-14T05:00:00.000Z" },
+  { id: 1235, title: "a row closed before the 24h window", state: "closed", gate: null, created_at: "2026-12-11T09:00:00.000Z", closed_at: "2026-12-12T09:00:00.000Z" },
+  { id: 1001, title: "a row that moves money", state: "blocked", gate: "money", created_at: "2026-12-12T08:55:00.000Z", closed_at: null },
+  { id: 1002, title: "List the PayStage MCP server in awesome-mcp-servers so agents can find it", state: "blocked", gate: "identity", created_at: "2026-12-11T08:55:00.000Z", closed_at: null },
+  { id: 1003, title: "Post the settlement count to the x402 board's public thread", state: "blocked", gate: "external", created_at: "2026-12-10T08:55:00.000Z", closed_at: null },
+  { id: 1004, title: "Publish the MCP server where agents can discover it", state: "blocked", gate: "identity", created_at: "2026-12-09T08:55:00.000Z", closed_at: null },
+  { id: 1005, title: "Re-run the capture after the announced release date", state: "blocked", gate: "date", created_at: "2026-12-13T08:55:00.000Z", closed_at: null },
+];
+
 export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
@@ -272,8 +291,6 @@ export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
           byState: [],
           closures: [],
           hoursCovered: null,
-          p50Merge: null,
-          p50Sample: null,
         }
       : {
           state: "ok",
@@ -294,8 +311,15 @@ export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
             { key: "2026-12-14", count: 1 },
           ],
           hoursCovered: 24,
-          p50Merge: { minutes: 41, hour: "2026-12-14T08:00:00.000Z" },
-          p50Sample: 24,
+        },
+    items: loopMissing
+      ? { state: "not_configured", generatedAt: null, rows: [], p50Close: null }
+      : {
+          state: "ok",
+          generatedAt: "2026-12-14T08:00:00.000Z",
+          rows: QUEUE_ITEMS,
+          // Closed in the 24h window ending at ANSWERED: 60, 90, 120, 180, 240 minutes → p50 = 120.
+          p50Close: { minutes: 120, n: 5 },
         },
     backlog: backlogMissing
       ? { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null }

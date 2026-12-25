@@ -2,23 +2,26 @@ import { BarChart } from "@/components/admin/BarChart";
 import { AbsenceBanner, AdminTable, Cell, EnumChip, Figure, FigureGrid, Panel, PanelGrid, TextCell } from "@/components/admin/tabs/parts";
 import type { OverviewWindow } from "@/lib/admin-overview";
 import { formatNzt } from "@/lib/admin-format";
-import { loopFailureSentence, readQueue, type QueueData } from "@/lib/admin-queue";
+import { ageLabel, loopFailureSentence, readQueue, type QueueData } from "@/lib/admin-queue";
 import { formatLaneAge, lanesFailureSentence, lanesSummaryLine } from "@/lib/admin-lanes";
 import { adminFixtureMode, fixtureQueue } from "@/lib/admin-fixtures";
 
 /**
  * `?tab=queue` — what is open, what is blocked, what closed.
  *
- * Two live reads, each named on its panel: the loop API's `/telemetry` (queue states, daily closures,
- * the hourly merge median) and `backlog_rows` (gate counts, the oldest row per gate, the five oldest
- * claimable rows). **A source that cannot be read becomes one banner at the top of the tab and its
- * panels are not rendered** — the loop sentence used to appear in three separate cards, which is the
- * rendering bug #1222 is about.
+ * Three live reads, each named on its panel: the loop API's `/telemetry` (queue states, daily
+ * closures), its `/items` (row-level id, title, state, gate, created_at and closed_at), the
+ * `loop_lanes` view over `loop.items`, and `backlog_rows` (gate counts, the oldest row per gate, the
+ * five oldest claimable rows). **A source that cannot be read becomes one banner at the top of the
+ * tab and its panels are not rendered** — the loop sentence used to appear in three separate cards,
+ * which is the rendering bug #1222 is about.
  *
- * The source is the loop API, not `loop.items`: the loop schema is deliberately unexposed, so item
- * rows cannot be read from the Worker. `blocked by gate` therefore has counts and the oldest **id**.
- * Both "oldest" columns order on `backlog_rows.filed_at` — the row's filing time, backfilled from the
- * earliest import that carried it (#1167), not the row's import/insert timestamp.
+ * `/items` is what lets this tab show **age** on the open rows it names, and compute a true
+ * **time-to-close p50** (`percentile_cont(0.5)` of closed_at − created_at over rows closed in the
+ * window) rather than borrowing the hourly rollup's time-to-merge median. `created_at` is the row's
+ * first loop event, or `updated_at` for rows that predate the event log; `loop.items` has no
+ * created_at column. Both "oldest" columns order on `backlog_rows.filed_at` — the row's filing time,
+ * backfilled from the earliest import that carried it (#1167), not the row's import/insert timestamp.
  */
 
 const BACKLOG_FAILURE: Record<string, string> = {
@@ -35,10 +38,16 @@ export interface TabBanner {
 
 export function queueBanners(data: QueueData): TabBanner[] {
   const banners: TabBanner[] = [];
-  if (data.telemetry.state !== "ok") {
+  const loopFailure =
+    data.telemetry.state !== "ok"
+      ? data.telemetry.state
+      : data.items.state !== "ok"
+        ? data.items.state
+        : null;
+  if (loopFailure) {
     banners.push({
-      source: "Loop API · /telemetry",
-      what: `${loopFailureSentence(data.telemetry.state)}. Open items by state, closures per day and time-to-merge p50 would be filled from it.`,
+      source: "Loop API · /telemetry + /items",
+      what: `${loopFailureSentence(loopFailure)}. Open items by state, closures per day, row age and time-to-close p50 would be filled from it.`,
     });
   }
   if (data.backlog.state !== "ok") {
@@ -57,12 +66,13 @@ export function queueBanners(data: QueueData): TabBanner[] {
 }
 
 export function QueueView({ data }: { data: QueueData }) {
-  const { telemetry, backlog, lanes, window } = data;
+  const { telemetry, items, backlog, lanes, window } = data;
   const banners = queueBanners(data);
-  const loopOk = telemetry.state === "ok";
+  const loopOk = telemetry.state === "ok" && items.state === "ok";
   const backlogOk = backlog.state === "ok";
   const lanesOk = lanes.state === "ok" && lanes.summary !== null;
   const openTotal = loopOk ? telemetry.byState.reduce((sum, row) => sum + row.count, 0) : null;
+  const itemsById = new Map(items.rows.map((row) => [row.id, row]));
 
   return (
     <>
@@ -113,7 +123,7 @@ export function QueueView({ data }: { data: QueueData }) {
             id="queue-open-by-state"
             title="Open items by state"
             meaning="How many loop items sit in each queue state right now."
-            source="loop API /telemetry · loop.items aggregate"
+            source="loop /telemetry · queue states"
             meta={{ asOf: telemetry.generatedAt, window, n: openTotal, nLabel: "items" }}
           >
             {telemetry.byState.length === 0 ? (
@@ -139,19 +149,20 @@ export function QueueView({ data }: { data: QueueData }) {
           <Panel
             id="queue-blocked-by-gate"
             title="Blocked by gate"
-            meaning="Open rows per blocking gate and the earliest-filed row in each."
-            source="backlog_rows · status=open · filed_at"
+            meaning="Open rows per blocking gate, the earliest-filed row in each, and its age."
+            source="backlog_rows open + loop /items age"
             meta={{ asOf: data.readAt, window, n: backlog.n, nLabel: "open rows" }}
-            note="Oldest is earliest filed_at — filing time, not import time; undated rows fall back to id."
+            note="Oldest is earliest filed_at; age = first loop event, or last update."
           >
             {backlog.openByGate.length === 0 ? (
               <p className="admin-meta" style={{ margin: 0 }}>
                 no open row is blocked by a gate in the backlog index
               </p>
             ) : (
-              <AdminTable head={["Gate", "Open", "Oldest row"]}>
+              <AdminTable head={["Gate", "Open", "Oldest row", "Age"]}>
                 {backlog.openByGate.map((row) => {
                   const oldest = backlog.oldestByGate.find((entry) => entry.gate === row.key);
+                  const age = oldest ? ageLabel(itemsById.get(oldest.id)?.created_at, data.readAt) : null;
                   return (
                     <tr key={row.key}>
                       <Cell label="Gate">
@@ -163,6 +174,7 @@ export function QueueView({ data }: { data: QueueData }) {
                         value={oldest ? `#${oldest.id}` : "—"}
                         title={oldest ? `#${oldest.id} ${oldest.title}` : "no row recorded for this gate"}
                       />
+                      <TextCell label="Age" value={age ?? "—"} />
                     </tr>
                   );
                 })}
@@ -176,7 +188,7 @@ export function QueueView({ data }: { data: QueueData }) {
             id="queue-closures-per-day"
             title="Closures per day"
             meaning="Rows the loop closed on each day of the window."
-            source="loop API /telemetry · hours[].closed_total"
+            source="loop /telemetry · closed_total"
             meta={{ asOf: telemetry.generatedAt, window, n: telemetry.hoursCovered, nLabel: "hourly rows reported" }}
             note={
               telemetry.hoursCovered !== null && telemetry.hoursCovered < (window === "24h" ? 24 : window === "7d" ? 168 : 720)
@@ -193,19 +205,24 @@ export function QueueView({ data }: { data: QueueData }) {
           </Panel>
         )}
 
-        {loopOk && telemetry.p50Merge && (
+        {loopOk && (
           <Panel
             id="queue-time-to-close"
-            title="Time to merge p50"
-            meaning="The newest hourly median minutes from claim to merge across merged rows."
-            source="loop API /telemetry · hours[].median_minutes_to_merge"
-            meta={{ asOf: telemetry.p50Merge.hour, window, n: telemetry.p50Sample, nLabel: "hourly medians" }}
-            note="This is the loop's time to merge (the hourly rollup's own median), not an item's open→close duration; item-level close time is not exposed."
+            title="Time to close p50"
+            meaning="Median minutes from a row's first event to closure: percentile_cont(0.5) over closed rows in the window."
+            source="loop /items · closed_at − created_at"
+            meta={{ asOf: items.generatedAt ?? data.readAt, window, n: items.p50Close?.n ?? 0, nLabel: "closed rows" }}
           >
-            <Figure
-              value={String(telemetry.p50Merge.minutes)}
-              label={`median minutes, newest hourly row at ${formatNzt(telemetry.p50Merge.hour)}`}
-            />
+            {items.p50Close ? (
+              <Figure
+                value={String(Number(items.p50Close.minutes.toFixed(1)))}
+                label={`median minutes over ${items.p50Close.n} closed rows, percentile_cont(0.5)`}
+              />
+            ) : (
+              <p className="admin-meta" style={{ margin: 0 }}>
+                no row closed in this window
+              </p>
+            )}
           </Panel>
         )}
 
@@ -213,26 +230,30 @@ export function QueueView({ data }: { data: QueueData }) {
           <Panel
             id="queue-oldest-claimable"
             title="Five oldest claimable rows"
-            meaning="The five open rows nobody holds that were filed earliest."
-            source="backlog_rows · status=open + claim lease · filed_at"
+            meaning="The five open rows nobody holds that were filed earliest, with their age."
+            source="backlog_rows open + claim lease + loop /items age"
             meta={{ asOf: data.readAt, window, n: backlog.claimableN, nLabel: "claimable rows" }}
-            note="Claimable means no claim or expired lease. Oldest is earliest filed_at — filing time, not import time; ties by id."
+            note="Claimable = no claim or expired lease. Oldest = earliest filed_at; age = first loop event."
           >
             {backlog.claimable.length === 0 ? (
               <p className="admin-meta" style={{ margin: 0 }}>
                 no row is claimable in the backlog index
               </p>
             ) : (
-              <AdminTable head={["Row", "Title", "Gate"]}>
-                {backlog.claimable.map((row) => (
-                  <tr key={row.id}>
-                    <TextCell label="Row" value={`#${row.id}`} />
-                    <TextCell label="Title" value={row.title} />
-                    <Cell label="Gate">
-                      <EnumChip kind="gate" value={row.gate} />
-                    </Cell>
-                  </tr>
-                ))}
+              <AdminTable head={["Row", "Title", "Gate", "Age"]}>
+                {backlog.claimable.map((row) => {
+                  const age = ageLabel(itemsById.get(row.id)?.created_at, data.readAt);
+                  return (
+                    <tr key={row.id}>
+                      <TextCell label="Row" value={`#${row.id}`} />
+                      <TextCell label="Title" value={row.title} />
+                      <Cell label="Gate">
+                        <EnumChip kind="gate" value={row.gate} />
+                      </Cell>
+                      <TextCell label="Age" value={age ?? "—"} />
+                    </tr>
+                  );
+                })}
               </AdminTable>
             )}
           </Panel>
