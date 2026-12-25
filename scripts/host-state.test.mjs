@@ -17,7 +17,7 @@ import {
   classifyHostState,
   extractManifestResources,
 } from "./lib/host-state.mjs";
-import { parseHostList, probeHost, probeSnapshot, sampleResources } from "./atlas-probe.mjs";
+import { createHostGate, parseHostList, probeHost, probeSnapshot, sampleResources } from "./atlas-probe.mjs";
 import { evaluateHostState, loadHostStateSite } from "./check-host-state.mjs";
 
 test("a root-404 host with a 402 resource is live with its count", () => {
@@ -54,6 +54,28 @@ test("a discovery file whose resources all 404/405 is discovery-only, not live",
   assert.equal(row.live, false);
   assert.equal(row.resourceCount, 0);
   assert.match(row.reason, /none answered 402/);
+});
+
+test("a rate-limited host is discovery-only with the 429 named, never 'no 402' and never dead", () => {
+  const row = classifyHostState({
+    host: "limited.example",
+    rootStatus: 404,
+    discoveryStatus: 200,
+    resourcesTotal: 1,
+    resources: [
+      {
+        url: "https://limited.example/paid",
+        status: 429,
+        outcome: "rate-limited",
+        rateLimit: { limit: "120", remaining: "0", reset: "60", retryAfter: null },
+      },
+    ],
+  });
+  assert.equal(row.state, HOST_STATES.DISCOVERY_ONLY);
+  assert.equal(row.live, false);
+  assert.match(row.reason, /rate-limited \(HTTP 429\)/);
+  assert.match(row.reason, /limit 120, remaining 0, reset 60/);
+  assert.match(row.reason, /not "no x402"/);
 });
 
 test("a root-404 host with no discovery file stays dead", () => {
@@ -144,6 +166,76 @@ test("probeHost reads the root, the discovery file and its resources through fet
     row.resources.map((resource) => resource.url),
     ["https://p.example/paid", "https://p.example/other"],
   );
+});
+
+test("the per-host gate holds 8 in flight to one host while other hosts keep running", async () => {
+  const gate = createHostGate(8);
+  let busy = 0;
+  let peak = 0;
+  const task = async () => {
+    busy += 1;
+    peak = Math.max(peak, busy);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    busy -= 1;
+  };
+  await Promise.all(Array.from({ length: 40 }, () => gate.run("one.example", task)));
+  assert.equal(peak, 8, `peak per host was ${peak}, not 8`);
+  assert.deepEqual(gate.inFlight(), {});
+
+  /** A second host is not blocked by the first host's queue. */
+  let otherRan = false;
+  const held = Array.from({ length: 8 }, () => gate.run("first.example", () => new Promise((resolve) => setTimeout(resolve, 20))));
+  await gate.run("second.example", async () => {
+    otherRan = true;
+  });
+  assert.equal(otherRan, true);
+  await Promise.all(held);
+});
+
+test("probeSnapshot caps concurrent requests per host and states the cap in its summary", async () => {
+  let inFlight = 0;
+  let peak = 0;
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    if (target === "https://cap.example/") return new Response("nope", { status: 404 });
+    if (target === "https://cap.example/.well-known/x402") {
+      const resources = Array.from({ length: 24 }, (_, i) => `https://cap.example/r${i}`);
+      return new Response(JSON.stringify({ resources }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    inFlight += 1;
+    peak = Math.max(peak, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    inFlight -= 1;
+    return new Response("pay", { status: 402 });
+  };
+  /** A global pool of 24 is the R497 fleet setting; the per-host cap must still be 8. */
+  const snapshot = await probeSnapshot(["cap.example"], { fetchImpl, sample: 0, concurrency: 24, timeoutMs: 1000 });
+  assert.equal(snapshot.summary.perHostConcurrency, 8);
+  assert.equal(snapshot.summary.globalConcurrency, 24);
+  assert.equal(peak, 8, `peak per host was ${peak}, not 8`);
+});
+
+test("a 429 on a resource is kept as rate-limited with the host's limits in the snapshot", async () => {
+  const fetchImpl = async (url) => {
+    const target = String(url);
+    if (target === "https://limited.example/") return new Response("nope", { status: 404 });
+    if (target === "https://limited.example/.well-known/x402") {
+      return new Response(JSON.stringify({ resources: ["https://limited.example/paid"] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response("slow down", {
+      status: 429,
+      headers: { "retry-after": "0", "x-ratelimit-limit": "120", "x-ratelimit-reset": "60" },
+    });
+  };
+  const snapshot = await probeSnapshot(["limited.example"], { fetchImpl, sample: 0, concurrency: 2, timeoutMs: 1000 });
+  const resource = snapshot.hosts[0].resources[0];
+  assert.equal(resource.status, 429);
+  assert.equal(resource.outcome, "rate-limited");
+  assert.equal(resource.rateLimit.limit, "120");
+  assert.deepEqual(snapshot.summary.rateLimitedHosts, ["limited.example"]);
 });
 
 test("probeSnapshot classifies resources and writes the committed snapshot schema", async () => {

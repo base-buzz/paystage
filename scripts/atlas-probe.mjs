@@ -199,48 +199,105 @@ async function runPool(items, concurrency, worker) {
   return out;
 }
 
+/** The most requests #1508 allows in flight to one host at once: a 20-burst made one of 36 hosts answer 429. */
+export const PER_HOST_CONCURRENCY = 8;
+
+/**
+ * A per-key concurrency gate (#1508).
+ *
+ * `runPool` caps the whole run, which is not the same promise: with a global pool of 8 and one host
+ * owning 8 of the sampled resources, that host still sees 8 at once, and a global pool raised to 24
+ * (the R497 fleet test) would let one host see 24. This gate counts in flight per key, so the cap
+ * holds for a host whatever the global pool is:
+ *
+ *   const gate = createHostGate(8);
+ *   await runPool(sample, 24, (entry) => gate.run(hostOf(entry.url), () => probe(entry)));
+ *
+ * A slot is released in `finally`, so a thrown worker cannot leak it and stall the host's queue.
+ */
+export function createHostGate(perHost = PER_HOST_CONCURRENCY) {
+  const cap = Math.max(1, Number.isInteger(perHost) && perHost > 0 ? perHost : PER_HOST_CONCURRENCY);
+  const state = new Map();
+  return {
+    cap,
+    /** Keys with a request in flight right now, for a caller that reports what it did. */
+    inFlight() {
+      const counts = {};
+      for (const [key, entry] of state) if (entry.active > 0) counts[key] = entry.active;
+      return counts;
+    },
+    async run(key, task) {
+      const entry = state.get(key) ?? { active: 0, queue: [] };
+      state.set(key, entry);
+      if (entry.active >= cap) await new Promise((resolve) => entry.queue.push(resolve));
+      entry.active += 1;
+      try {
+        return await task();
+      } finally {
+        entry.active -= 1;
+        const nextInLine = entry.queue.shift();
+        if (nextInLine) nextInLine();
+      }
+    },
+  };
+}
+
+/** The host a URL belongs to, for the per-host gate; an unparseable URL is its own key. */
+export function hostOfUrl(url) {
+  try {
+    return new URL(String(url)).host;
+  } catch {
+    return String(url);
+  }
+}
+
 /** Probe a list of hosts and return the committed snapshot shape. */
 export async function probeSnapshot(hosts, options = {}) {
   const cleanHosts = [...new Set((Array.isArray(hosts) ? hosts : []).map(normalizeHost).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b),
   );
-  const perHost = await runPool(cleanHosts, options.concurrency ?? 16, (host) => probeHost(host, options));
+  const hostRows = await runPool(cleanHosts, options.concurrency ?? PER_HOST_CONCURRENCY, (host) => probeHost(host, options));
   const unique = new Map();
-  for (const row of perHost) {
+  for (const row of hostRows) {
     for (const resource of row.resources) {
       if (!unique.has(resource.url)) unique.set(resource.url, { url: resource.url, host: row.host, method: resource.method });
     }
   }
   const allResources = [...unique.values()].sort((a, b) => a.url.localeCompare(b.url));
   const sample = sampleResources(allResources, options.sample ?? 400);
-  const probed = await runPool(sample, options.concurrency ?? 8, async (entry) => {
-    const result = await fetchRecorded(entry.url, {
-      method: entry.method ?? "GET",
-      headers: { accept: "application/json, */*" },
-      redirect: "follow",
-      timeoutMs: options.timeoutMs,
-      attempts: 2,
-      retryDelayMs: 500,
-      okStatuses: (status) => status >= 100 && status < 600,
-      allowEmptyBody: true,
-      fetchImpl: options.fetchImpl,
-    });
-    const record = recordRoute402({
-      url: entry.url,
-      method: entry.method ?? null,
-      status: result.status,
-      headers: result.headers,
-      body: result.body,
-    });
-    return {
-      ...entry,
-      ...record,
-      status: result.status,
-      error: result.error,
-      outcome: result.outcome,
-      rateLimit: result.rateLimit ?? null,
-    };
-  });
+  /** #1508: the global pool bounds the run; the gate bounds each host inside it. */
+  const hostCap = Math.max(1, Number.isInteger(options.perHostConcurrency) ? options.perHostConcurrency : PER_HOST_CONCURRENCY);
+  const gate = createHostGate(hostCap);
+  const probed = await runPool(sample, options.concurrency ?? 8, (entry) =>
+    gate.run(hostOfUrl(entry.url), async () => {
+      const result = await fetchRecorded(entry.url, {
+        method: entry.method ?? "GET",
+        headers: { accept: "application/json, */*" },
+        redirect: "follow",
+        timeoutMs: options.timeoutMs,
+        attempts: 2,
+        retryDelayMs: 500,
+        okStatuses: (status) => status >= 100 && status < 600,
+        allowEmptyBody: true,
+        fetchImpl: options.fetchImpl,
+      });
+      const record = recordRoute402({
+        url: entry.url,
+        method: entry.method ?? null,
+        status: result.status,
+        headers: result.headers,
+        body: result.body,
+      });
+      return {
+        ...entry,
+        ...record,
+        status: result.status,
+        error: result.error,
+        outcome: result.outcome,
+        rateLimit: result.rateLimit ?? null,
+      };
+    }),
+  );
   const probedByHost = new Map();
   for (const result of probed) {
     const list = probedByHost.get(result.host) ?? [];
@@ -263,7 +320,7 @@ export async function probeSnapshot(hosts, options = {}) {
     });
     probedByHost.set(result.host, list);
   }
-  const snapshotHosts = perHost.map((row) => {
+  const snapshotHosts = hostRows.map((row) => {
     const resources = (probedByHost.get(row.host) ?? []).slice().sort((a, b) => a.url.localeCompare(b.url));
     const payeeRecord = aggregateHostPayee(resources);
     return {
@@ -286,7 +343,8 @@ export async function probeSnapshot(hosts, options = {}) {
     discoveryPath: DISCOVERY_PATH,
     method:
       `GET; root https://<host>/, discovery file https://<host>/.well-known/x402, then a deterministic ` +
-      `${sample.length}/${allResources.length} sample of the listed resource URLs; ${options.timeoutMs ?? 10_000} ms timeout; no payment was made. ` +
+      `${sample.length}/${allResources.length} sample of the listed resource URLs; ${options.timeoutMs ?? 10_000} ms timeout; ` +
+      `${hostCap} requests in flight per host at most (#1508); no payment was made. ` +
       "A 402's payTo is recorded per route; the zero address is labelled payTo: zero and is never a payee; a host's payee is recorded once with its sample count and multiPayee flips only on a second distinct payTo across routes.",
     sources: {
       generatedBy: "scripts/atlas-probe.mjs",
@@ -312,6 +370,12 @@ export async function probeSnapshot(hosts, options = {}) {
     hostsWithPayee: snapshotHosts.filter((row) => row.payee !== null).length,
     multiPayeeHosts: snapshotHosts.filter((row) => row.multiPayee).length,
     zeroPayToRoutes: snapshotHosts.reduce((n, row) => n + row.zeroPayToRoutes, 0),
+    /** #1508: the cap this run kept, so a reader of the snapshot knows what the burst could have been. */
+    perHostConcurrency: hostCap,
+    globalConcurrency: Math.max(1, Number.isInteger(options.concurrency) ? options.concurrency : 8),
+    rateLimitedHosts: snapshotHosts
+      .filter((row) => row.resources.some((resource) => resource.status === 429))
+      .map((row) => row.host),
     states: view.summary.counts,
   };
   return snapshot;
@@ -329,7 +393,8 @@ async function main() {
        [--sample 400] [--concurrency 8] [--timeout-ms 10000]
 
 Probes root https://<host>/, discovery https://<host>/.well-known/x402, and a deterministic
-sample of the listed resources with GET. Writes a paystage-host-liveness-probe/v1 snapshot.
+sample of the listed resources with GET, keeping at most 8 requests in flight to any one host
+(#1508). Writes a paystage-host-liveness-probe/v1 snapshot.
 Exit 0 wrote · 1 no hosts · 2 unreadable input or bad arguments.`);
     return;
   }
@@ -370,9 +435,14 @@ Exit 0 wrote · 1 no hosts · 2 unreadable input or bad arguments.`);
   writeFileSync(out, `${JSON.stringify(snapshot, null, 2)}\n`);
   const states = snapshot.summary.states;
   console.log(
-    `atlas-probe: probed ${hosts.length} host(s), ${snapshot.summary.resourcesProbed} resource(s) at ${concurrency}-parallel; ` +
+    `atlas-probe: probed ${hosts.length} host(s), ${snapshot.summary.resourcesProbed} resource(s) at ${concurrency}-parallel, ` +
+      `${snapshot.summary.perHostConcurrency} per host at most; ` +
       `states live ${states.live} · discovery-only ${states["discovery-only"]} · discovery-unprobed ${states["discovery-unprobed"]} · ` +
-      `dead ${states.dead} · unknown ${states.unknown}; wrote ${out}`,
+      `dead ${states.dead} · unknown ${states.unknown}` +
+      (snapshot.summary.rateLimitedHosts.length > 0
+        ? ` · rate-limited ${snapshot.summary.rateLimitedHosts.length} host(s): ${snapshot.summary.rateLimitedHosts.join(", ")}`
+        : " · no host rate-limited") +
+      `; wrote ${out}`,
   );
 }
 

@@ -490,6 +490,16 @@ export function extractManifestResources(manifest, host) {
   return out;
 }
 
+/** The limits a rate-limited host published, for the row's reason: `(limit 120, remaining 0, reset 60)`. */
+function rateLimitNote(resources) {
+  const limits = resources.find((resource) => resource.rateLimit && typeof resource.rateLimit === "object")?.rateLimit;
+  if (!limits) return "";
+  const parts = ["limit", "remaining", "reset", "retryAfter"]
+    .filter((field) => limits[field] !== null && limits[field] !== undefined)
+    .map((field) => `${field} ${limits[field]}`);
+  return parts.length > 0 ? ` (${parts.join(", ")})` : "";
+}
+
 function statusList(resources) {
   const counts = new Map();
   for (const resource of resources) {
@@ -524,6 +534,9 @@ export function classifyHostState(input = {}) {
             }
           }
           const record = { url, status: statusOf(row.status) };
+          /** #1508: a 429 is kept as rate-limited (never folded into "no 402"), with the host's limits beside it. */
+          if (typeof row.outcome === "string" && row.outcome !== "") record.outcome = row.outcome;
+          if (row.rateLimit !== undefined && row.rateLimit !== null) record.rateLimit = row.rateLimit;
           if (typeof row.method === "string") record.method = row.method;
           if (typeof row.error === "string" || row.error === null) record.error = row.error ?? null;
           if (row.payTo !== undefined) record.payTo = row.payTo;
@@ -607,6 +620,7 @@ export function classifyHostState(input = {}) {
       };
     }
     if (resourcesProbed > 0) {
+      const rateLimited = resources.filter((resource) => resource.status === 429 || resource.outcome === "rate-limited");
       return {
         ...base,
         state: HOST_STATES.DISCOVERY_ONLY,
@@ -616,7 +630,10 @@ export function classifyHostState(input = {}) {
         probedUrls: [],
         reason:
           `root 404; discovery file answered 200; its ${resourcesProbed} probed ` +
-          `resource${resourcesProbed === 1 ? "" : "s"} answered ${statusList(resources)} — none answered 402`,
+          `resource${resourcesProbed === 1 ? "" : "s"} answered ${statusList(resources)} — none answered 402` +
+          (rateLimited.length > 0
+            ? `; ${rateLimited.length} rate-limited (HTTP 429)${rateLimitNote(rateLimited)} — the challenge sits behind the limiter, so this is not "no x402"`
+            : ""),
       };
     }
     if (resourcesTotal > 0) {

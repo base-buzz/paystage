@@ -146,6 +146,15 @@ async function probeTarget(target, probeDate) {
         ? `timeout after ${result.attempts} attempt(s)${cause ? ` (${cause})` : ""}`
         : `${result.error ?? result.outcome}${cause ? ` (${cause})` : ""}`;
     failure = `no answer on ${readOn} — ${detail}`;
+  } else if (result.outcome === "rate-limited" || result.status === 429) {
+    /** #1508 / R481: the challenge sits behind the limiter, so a 429 is "slow down", never "no x402". */
+    const limits = result.rateLimit
+      ? Object.entries(result.rateLimit)
+          .filter(([, value]) => value !== null)
+          .map(([name, value]) => `${name}=${value}`)
+          .join(" ")
+      : "no rate-limit headers";
+    failure = `rate-limited (HTTP 429, retried once, ${limits}) on ${readOn} — not "no x402"`;
   } else if (!answered402) failure = `answered HTTP ${result.status} with ${result.bytes} bytes, not a 402 challenge`;
   else if (parsed.accepts.length === 0) failure = `answered 402 without a readable accepts[] block (${result.bytes} bytes)`;
   else if (result.outcome !== "ok") failure = `${result.outcome}: ${result.error} (HTTP ${result.status}, ${result.bytes} bytes)`;
@@ -165,6 +174,8 @@ async function probeTarget(target, probeDate) {
     causes: result.causes ?? [],
     attemptCauses: result.attemptCauses ?? [],
     challengeClass: classification.class,
+    /** #1508: the host's published limits, kept beside the answer (a 429 is a rate limit, not a verdict). */
+    rateLimit: result.rateLimit ?? null,
     x402Version: parsed.version ?? null,
     acceptCount: Array.isArray(parsed.accepts) ? parsed.accepts.length : 0,
     /** The task's word for a probe that did not reach a 402, with the status kept beside it. */
@@ -427,6 +438,7 @@ if (REPROBE) {
         elapsedMs: probe.elapsedMs,
         outcome: probe.outcome,
         challengeClass: probe.challengeClass,
+        rateLimit: probe.rateLimit ?? null,
         x402Version: probe.x402Version,
         acceptCount: probe.acceptCount,
         unreachable: probe.unreachable,
@@ -493,7 +505,7 @@ const targets = sampleRows(
 );
 const startedAt = new Date().toISOString();
 console.error(
-  `unvisited-probe: probing ${targets.length}/${population.never.length} never-checked priced hosts at their listed path, ${CONCURRENCY}-parallel, ${TIMEOUT_MS} ms, ${ATTEMPTS} attempt(s)`,
+  `unvisited-probe: probing ${targets.length}/${population.never.length} never-checked priced hosts at their listed path, ${CONCURRENCY}-parallel (one host, one request at a time), ${TIMEOUT_MS} ms, ${ATTEMPTS} attempt(s)`,
 );
 const probes = await runPool(targets, (target) => probeTarget(target, probeDate), CONCURRENCY);
 const finishedAt = new Date().toISOString();

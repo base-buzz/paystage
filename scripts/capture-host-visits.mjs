@@ -175,6 +175,7 @@ async function resolvePathFromPage(host) {
     url: page,
     status: result.status,
     outcome: result.outcome,
+    rateLimit: result.rateLimit ?? null,
     error: result.error ?? null,
     readOn,
   };
@@ -211,6 +212,8 @@ async function probeTarget(target) {
     url: listedPath.url,
     path: listedPath.path,
     status: result.status,
+    /** #1508: a host's published limits stay beside its answer, and a 429 is labelled by `outcome`. */
+    rateLimit: result.rateLimit ?? null,
     error: result.error ?? null,
     errorCode: result.errorCode ?? null,
     challenge,
