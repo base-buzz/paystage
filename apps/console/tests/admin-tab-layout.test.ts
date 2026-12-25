@@ -257,8 +257,8 @@ describe("one absence, one banner — per tab", () => {
     const meanings = panels
       .map((panel) => /data-panel-meaning="true">(.*?)<\/p>/.exec(panel)?.[1] ?? "")
       .filter(Boolean);
-    expect(meanings.length).toBe(5);
-    expect(new Set(meanings).size).toBe(5);
+    expect(meanings.length).toBe(6);
+    expect(new Set(meanings).size).toBe(6);
     for (const meaning of meanings) expect(meaning.length).toBeGreaterThan(10);
   });
 

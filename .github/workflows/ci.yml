@@ -147,6 +147,11 @@ jobs:
       # percentile without a population are red. Static, with fixtures.
       - run: node scripts/check-market-count-units.mjs
       - run: node --test scripts/check-market-count-units.test.mjs
+      # #1136: the three market denominators re-derive from the sweep index, and every published share
+      # names its own denominator (probed / answered402 / realPayee) and its cell's window.
+      - run: node bin/market-population.mjs --check
+      - run: node bin/check-market-population.mjs
+      - run: node --test scripts/market-population.test.mjs
       # #1321: the daily x402helper discovery log — one dated line per day.
       - run: node scripts/check-x402helper-discovery.mjs --check
       - run: node --test scripts/check-x402helper-discovery.test.mjs

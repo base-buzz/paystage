@@ -32,6 +32,7 @@ import { describe, expect, it } from "vitest";
 import { marketCounts } from "@/lib/listings";
 import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
+import { MARKET_POPULATION } from "@/lib/market-population";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
 import { PAYEE_MARKET } from "@/lib/market-payees";
 import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
@@ -315,6 +316,79 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/payto-watchlist.generated.json",
     derivation: "population().addresses",
     derive: () => population().addresses,
+  },
+  // #1136: the three market denominators and the two no-address counts, from the 2026-12-06 sweep.
+  {
+    id: "market-population.probed",
+    surface: "402board method page and admin Market tab — probed hosts",
+    module: "market-population.ts",
+    value: 5113,
+    population: "hosts the 2026-12-06 host sweep called, whether or not they answered",
+    captureDate: "2026-12-06",
+    exclusions: "none — every called host stays in the probed denominator; it is a probe population, not a seller count",
+    artefact: "apps/console/src/lib/market-population.generated.json",
+    derivation: "MARKET_POPULATION.probed",
+    derive: () => MARKET_POPULATION.probed,
+  },
+  {
+    id: "market-population.answered402",
+    surface: "402board method page and admin Market tab — answered 402 hosts",
+    module: "market-population.ts",
+    value: 4250,
+    population: "hosts in the 2026-12-06 sweep that answered HTTP 402 with an x402 challenge",
+    captureDate: "2026-12-06",
+    exclusions: "863 probed hosts that never returned a 402 are outside this denominator",
+    artefact: "apps/console/src/lib/market-population.generated.json",
+    derivation: "MARKET_POPULATION.answered402",
+    derive: () => MARKET_POPULATION.answered402,
+  },
+  {
+    id: "market-population.withPayee",
+    surface: "402board method page and admin Market tab — 402 hosts with a decoded payTo",
+    module: "market-population.ts",
+    value: 4122,
+    population: "402-answering hosts in the 2026-12-06 sweep whose challenge decoded any payTo",
+    captureDate: "2026-12-06",
+    exclusions: "none excluded from this count — it includes the two zero-address hosts; 128 answered 402 with a null payTo",
+    artefact: "apps/console/src/lib/market-population.generated.json",
+    derivation: "MARKET_POPULATION.withPayee",
+    derive: () => MARKET_POPULATION.withPayee,
+  },
+  {
+    id: "market-population.realPayee",
+    surface: "402board method page and admin Market tab — real (non-zero) payee hosts",
+    module: "market-population.ts",
+    value: 4120,
+    population: "402-answering hosts in the 2026-12-06 sweep whose challenge decoded a non-zero payTo",
+    captureDate: "2026-12-06",
+    exclusions: "the two zero-address hosts (api.cleave.fi, witan.markets) are excluded; 128 answered 402 with a null payTo",
+    artefact: "apps/console/src/lib/market-population.generated.json",
+    derivation: "MARKET_POPULATION.realPayee",
+    derive: () => MARKET_POPULATION.realPayee,
+  },
+  {
+    id: "market-population.never402",
+    surface: "402board method page and admin Market tab — hosts that never returned a 402",
+    module: "market-population.ts",
+    value: 863,
+    population: "hosts in the 2026-12-06 sweep that never answered HTTP 402",
+    captureDate: "2026-12-06",
+    exclusions: "none — all 863 have a null payTo; they are outside the answered-402 and real-payee denominators",
+    artefact: "apps/console/src/lib/market-population.generated.json",
+    derivation: "MARKET_POPULATION.never402",
+    derive: () => MARKET_POPULATION.never402,
+  },
+  {
+    id: "market-population.null402",
+    surface: "402board method page and admin Market tab — 402 hosts with a null payTo",
+    module: "market-population.ts",
+    value: 128,
+    population: "hosts in the 2026-12-06 sweep that answered 402 without a decoded payTo",
+    captureDate: "2026-12-06",
+    exclusions: "the two zero-address hosts are not here — they decoded a payTo; this count is null payTo only",
+    artefact: "apps/console/src/lib/market-population.generated.json",
+    derivation: "MARKET_POPULATION.null402",
+    derive: () => MARKET_POPULATION.null402,
   },
   {
     id: "observatory.providers",
