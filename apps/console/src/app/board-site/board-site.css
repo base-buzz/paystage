@@ -7662,3 +7662,102 @@ a.bs-member-host:hover {
     text-transform: uppercase;
   }
 }
+
+/* #1545 — the AX1 Console partner app card: the overlap first, the two payees kept distinct. */
+.bs-partner {
+  margin: 26px 0 0;
+  padding: 20px;
+  border: 1px solid var(--lp-line);
+  border-left: 3px solid var(--lp-amber);
+  border-radius: 12px;
+  background: var(--lp-panel);
+}
+
+.bs-partner h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.bs-partner .bs-prose {
+  margin: 0 0 10px;
+  max-width: 78ch;
+  line-height: 1.65;
+}
+
+.bs-partner-kv {
+  display: grid;
+  gap: 10px 24px;
+  margin: 14px 0 0;
+}
+
+@media (min-width: 720px) {
+  /* Each row is the two-column grid, not the dl: a grid on the dl would put every row in column one. */
+  .bs-partner-kv > div {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 0 24px;
+    align-items: baseline;
+  }
+}
+
+.bs-partner-kv dt {
+  color: var(--lp-faint);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bs-partner-kv dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.bs-partner-limits {
+  margin: 14px 0 0;
+  padding-left: 22px;
+  list-style-position: outside;
+  color: var(--lp-dim);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bs-partner-limits li {
+  margin: 0 0 6px;
+}
+
+/* The quoted artefact file names are long; let them break instead of running past the card edge. */
+.bs-partner-window-time {
+  white-space: nowrap;
+}
+
+.bs-partner-source code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.bs-partner-source {
+  margin-top: 14px;
+  max-width: 78ch;
+  color: var(--lp-dim);
+  font-size: 12.5px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.bs-partner-source a {
+  color: var(--lp-mint);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
+}
+
+@media (max-width: 720px) {
+  .bs-partner {
+    padding: 14px;
+  }
+
+  .bs-partner h2 {
+    font-size: 17px;
+    letter-spacing: 0.08em;
+  }
+}
+
