@@ -92,6 +92,12 @@ const INTERNAL = new Set([
    */
   "DEVELOPER_FIXTURES",
   /**
+   * #1731 intel402 site check override: points `check-intel402-site.mjs` at a different wrangler.toml (the
+   * `--wrangler` flag's env form) so the check can compare a fixture or another deployment's config. Read only by
+   * that script; nothing deployed reads it and a reader cannot supply it to a production process.
+   */
+  "INTEL402_WRANGLER",
+  /**
    * #1293 MCP x402 superset generator/guard overrides: point the builder and its check at the ops artefacts, a
    * fixture directory or a narrower sweep. Read only by `scripts/gen-mcp-x402-superset.mjs` and
    * `scripts/check-mcp-x402-superset.mjs`; nothing deployed reads them and a reader cannot set them.
@@ -103,26 +109,6 @@ const INTERNAL = new Set([
   "MCP_SUPERSET_TIMEOUT_MANIFEST",
   "MCP_SUPERSET_TIMEOUT_MCP",
   "MCP_SUPERSET_DIR",
-  /**
-   * #1172 marketplace directory test/ops override: points `/market` and `/market.json` at committed sample listings
-   * for local rendering and vision screenshots. The deployed app never sets it; a reader cannot supply it and the
-   * page prints its own fixture-mode notice when it is on.
-   */
-  "MARKETPLACE_FIXTURES",
-  /**
-   * #1198 facilitator-costs generator test/ops overrides: PAYSTAGE_FACILITATOR_FIXTURES points the generator at
-   * committed fixture inputs instead of the live fetch; PAYSTAGE_FACILITATOR_OUT redirects its output record.
-   * Both are read only by scripts/gen-facilitator-costs.mjs; the deployed app never sets them and a reader cannot
-   * supply them to a production process.
-   */
-  "PAYSTAGE_FACILITATOR_FIXTURES",
-  "PAYSTAGE_FACILITATOR_OUT",
-  /**
-   * #1731 intel402 site check override: points `check-intel402-site.mjs` at a different wrangler.toml (the
-   * `--wrangler` flag's env form) so the check can compare a fixture or another deployment's config. Read only by
-   * that script; nothing deployed reads it and a reader cannot supply it to a production process.
-   */
-  "INTEL402_WRANGLER",
 ]);
 
 function walk(dir, out = []) {
