@@ -168,6 +168,15 @@
       "navLabel": null
     },
     {
+      "path": "/market/payees",
+      "file": "market/payees/page.tsx",
+      "title": "The x402 market, counted per payee",
+      "description": "The market total joined onto the payTo address from the unpaid challenge: distinct payees, the top-two concentration, income ranked per payee with the per-host repeat stated, and the zero address reported as no address with its income excluded from every total.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Payees"
+    },
+    {
       "path": "/list",
       "file": "list/page.tsx",
       "title": "Add your project",

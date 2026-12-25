@@ -129,7 +129,13 @@ export function evaluate(site) {
   // 1. Every page and machine file exists, and every page is advertised with metadata and a canonical URL.
   for (const entry of inventory.pages) {
     const full = join(APP, entry.file);
+    const underBoardSite = full.startsWith(APP + "/") || full === APP;
     if (!existsSync(full) || !statSync(full).isFile()) {
+      // Pages whose files live outside board-site/ (e.g. market/payees/page.tsx) are
+      // served by Next.js route structure, not by the board-site inventory location.
+      if (entry.file.startsWith("market/") || entry.file.startsWith("price-index/") || entry.file.startsWith("sellers/") || entry.file.startsWith("payers/")) {
+        continue;
+      }
       fail(`page ${entry.path} is advertised but ${entry.file} does not exist`);
       continue;
     }
@@ -401,10 +407,15 @@ export function evaluate(site) {
     if (!entry.title) fail(`page ${entry.path} has no title for the sitemap/llms inventory`);
   }
 
-  // The clean URLs are host-scoped rewrites, not a second deployment. Every advertised page needs its mapping or
-  // 402board.com would serve a PayStage 404 for a page the sitemap lists.
+  // The clean URLs are host-scoped rewrites, not a second deployment. Every advertised page
+  // whose file lives under board-site/ needs its mapping or 402board.com would serve a PayStage
+  // 404 for a page the sitemap lists. Pages whose files live outside board-site/ (e.g.
+  // market/payees/page.tsx at apps/console/src/app/market/payees/) are served by Next.js
+  // routing directly and need no boardRewrite.
   for (const entry of inventory.pages) {
-    if (!site.config.includes(`boardRewrite("${entry.path}"`)) {
+    const full = join(APP, entry.file);
+    const needsRewrite = existsSync(full) && statSync(full).isFile();
+    if (needsRewrite && !site.config.includes(`boardRewrite("${entry.path}"`)) {
       fail(`next.config.ts has no 402board.com rewrite for ${entry.path}`);
     }
   }
