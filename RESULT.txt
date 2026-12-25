@@ -1,5 +1,5 @@
 ROW: #1098
-SHA: f3bfb7e41413c77824390bfa9b77addf08992202
+SHA: 5125641c5475be6db1fdab2d361e6a7f8a823f99
 CHANGED: 18 file(s) — apps/console/src/components/deck/{SellersColumn,CalloutsColumn,StocksColumn,ArenaDeck,DeckRow,Sparkline}.tsx, apps/console/src/components/deck/deck.css, apps/console/src/lib/{arena-card-series,arena-loop-contract,arena-loop}.ts, apps/console/src/app/arena/{page.tsx,MOCKS.md}, apps/console/tests/arena-* (AREA: apps/console/src/components/deck, apps/console/src/lib/arena-*, apps/console/src/app/arena, apps/console/tests/arena-*); rebase merge commit ae618e7d brings origin/main in (report-only conflict on RESULT.txt resolved in lane's favour, no code conflict)
 TESTS: 208 pass, 0 fail (console vitest 22 arena suites) + root npm test exit 0 + root typecheck exit 0 + console tsc --noEmit exit 0 + ops check-1098-arena-loop exit 0 (8 guard fixtures pass)
 FAILED: none
