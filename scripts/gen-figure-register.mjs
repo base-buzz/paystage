@@ -79,9 +79,9 @@ function scopeOf(surfaces) {
   const total = appPageCount();
   return {
     statement:
-      `The register covers ${scannedPages.length} app pages (${pages.join(", ")}) and ${components.length} components. ` +
-      `The other ${total - scannedPages.length} of the app's ${total} pages are out of scope: each is either declared below ` +
-      "with the ids it renders, or has no literal data-figure id. A page becomes a figure surface by being scanned, not by reusing an id.",
+      `The register covers ${scannedPages.length} app pages and ${components.length} components, rendering ${pages.length} routes ` +
+      `(${pages.join(", ")}). The other ${total - scannedPages.length} of the app's ${total} pages are out of scope: each is either ` +
+      "declared below with the ids it renders, or has no literal data-figure id. A page becomes a figure surface by being scanned, not by reusing an id.",
     pages,
     scannedPages,
     components,
