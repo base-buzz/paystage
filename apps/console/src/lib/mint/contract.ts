@@ -30,6 +30,12 @@ export const MINT402_DISCOVERY_PATH = "/.well-known/x402";
 export const MINT402_CONTRACT_PATH = "/api/mint/contract";
 export const MINT402_WELL_KNOWN_CONTRACT_PATH = "/.well-known/mint402.json";
 export const MINT402_PER_ENDPOINT_DISCOVERY_PATH = "/api/hosted/<slug>/contract";
+export const MINT402_MCP_CARD_PATH = "/.well-known/mcp.json";
+
+/** The per-endpoint MCP server card path (#1260). */
+export function mintedEndpointMcpCardPath(slug: string): string {
+  return `/api/hosted/${slug}/.well-known/mcp.json`;
+}
 
 export const MINT402_SCHEMA_IDS = {
   discovery: MINT402_DISCOVERY_SCHEMA_ID,
@@ -427,12 +433,21 @@ export function hostedEndpointView(
   const successes = health ? Math.min(checks, Math.max(0, Math.floor(health.successes))) : 0;
   const uptimePct = checks > 0 ? Math.round((successes / checks) * 10000) / 100 : null;
   const endpointUrl = new URL(`/api/hosted/${endpoint.slug}`, origin).href;
+  /**
+   * The per-endpoint MCP card and the registry-shaped `remotes` entry (#1260). An MCP-native crawler reads
+   * `remotes`, not `transports`; the card and the discovery document both name the endpoint's own hosted URL,
+   * never PayStage's parent MCP URL.
+   */
   const discoveryUrl = new URL(`/api/hosted/${endpoint.slug}/contract`, origin).href;
+  const mcpCardUrl = new URL(mintedEndpointMcpCardPath(endpoint.slug), origin).href;
+  const remotes = [{ type: "streamable-http", url: endpointUrl }];
   return {
     slug: endpoint.slug,
     schema_id: MINT402_ENVELOPE_SCHEMA_ID,
     url: endpointUrl,
     discovery: discoveryUrl,
+    mcp_card: mcpCardUrl,
+    remotes,
     price_micro_usd: endpoint.price_micro_usd,
     handler: endpoint.handler,
     pay_to: endpoint.pay_to,

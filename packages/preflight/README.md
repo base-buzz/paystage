@@ -120,6 +120,33 @@ trigger, the threshold, the non-interactive `answers` and `fallback: "human"`. P
 treated as no evidence, so novelty thresholds fire rather than silently passing. `step_up` does not add a fourth
 verdict: it is a reason for `review`.
 
+## Securities settlement (#1272)
+
+A challenge whose asset is a regulated instrument returns `review` unless the caller supplies a
+verifiable credential or an explicit geography and KYC statement. The rule refuses nothing
+automatically and is evaluated as a claim: the evaluator does not verify identity or credentials.
+
+Mark an asset in the policy with `regulated: true`:
+
+```json
+"allowed_assets": [
+  { "symbol": "NVDAc", "decimals": 18, "address": "0xb20000000000000000000078ee7ce2fE4908108C", "network": "eip155:8453", "regulated": true }
+]
+```
+
+The curated Base tokenized-stock list (`REGULATED_INSTRUMENTS`) is recognised without the flag. Pass the
+claim on `evaluatePayment`:
+
+```ts
+evaluatePayment(challenge, policy, {
+  securitiesSettlement: { geography: "SG", kyc: "accredited investor attestation" },
+});
+```
+
+A non-empty `credential` satisfies the rule on its own; otherwise both `geography` and `kyc` are required.
+The `review` reason names whichever of `credential`, `geography` or `KYC` is missing. A non-security asset
+adds no step and no reason, so existing verdicts and transcripts are unchanged.
+
 ## Solana
 
 A `solana:*` accept is evaluated when the policy lists that network (or `solana:*`) and a
@@ -152,7 +179,7 @@ entry in [KNOWN_DRAINERS.md](./KNOWN_DRAINERS.md).
 ## Links
 
 - Website: <https://paystage.xyz?channel=npm>
-- X: <https://x.com/paystage_xyz>
+- X: [@paystage_xyz](https://x.com/paystage_xyz) — bio "paystage | agent payments"; last post 2026-11-18: mcp.so listing `https://mcp.so/servers/paystage-6d8a8f`; ownership asserted by Dave, not API-verified; no posts since.
 - Source: <https://github.com/base-buzz/paystage?channel=github>
 - License: MIT
 

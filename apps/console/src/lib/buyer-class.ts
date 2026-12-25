@@ -32,7 +32,7 @@ export interface BuyerClassWallet {
 }
 
 export interface BuyerClassBucket {
-  transfers: number;
+  transfersAllTime: number;
   usdc: string;
   usdc_display: string;
   share_transfers_pct: number;
@@ -61,7 +61,7 @@ export interface BuyerClassRecord {
       source_file: string;
       source_at: string | null;
       measured_at: string;
-      total: { transfers: number; usdc: string; usdc_display: string };
+      total: { transfersAllTime: number; usdc: string; usdc_display: string };
       classes: Record<BuyerClassOrUnlabelled, BuyerClassBucket & { wallets: string[] }>;
       monitor_test: BuyerClassBucket;
       demand: BuyerClassBucket & { note: string };
@@ -184,10 +184,10 @@ export function buyerClassDefinitionsSentence(record: BuyerClassRecord = BUYER_C
 export function stellarMonitorTestSentence(record: BuyerClassRecord = BUYER_CLASS): string {
   const s = record.chain_spend.stellar;
   return (
-    `Stellar: ${s.monitor_test.transfers.toLocaleString("en-US")} of ${s.total.transfers.toLocaleString("en-US")} transfers ` +
+    `Stellar: ${s.monitor_test.transfersAllTime.toLocaleString("en-US")} of ${s.total.transfersAllTime.toLocaleString("en-US")} transfers ` +
     `(${s.monitor_test.share_transfers_pct}%) and ${s.monitor_test.usdc_display} of ${s.total.usdc_display} USDC ` +
     `(${s.monitor_test.share_usdc_pct}%) come from labelled monitor/test/integration-test wallets; ` +
-    `${s.demand.transfers.toLocaleString("en-US")} transfers / ${s.demand.usdc_display} USDC are from unlabelled senders. ` +
+    `${s.demand.transfersAllTime.toLocaleString("en-US")} transfers / ${s.demand.usdc_display} USDC are from unlabelled senders. ` +
     `Shown beside demand and never summed into it.`
   );
 }

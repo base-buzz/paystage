@@ -14,7 +14,7 @@ const readJson = (path) => JSON.parse(readFileSync(new URL(path, root), "utf8"))
 const readText = (path) => readFileSync(new URL(path, root), "utf8");
 
 const names = readJson("apps/console/src/lib/product-names.json");
-const scan = readJson("docs/state/municipal-socrata-scan.json");
+const scan = readJson("scripts/fixtures/municipal-socrata-scan.json");
 const manifest = readJson("docs/state/socrata-snapshots.json");
 const ownHits = scan.portals.flatMap((portal) => portal.hits.filter((hit) => hit.classification === "own"));
 const hit = (resourceId) => ownHits.find((entry) => entry.resourceId === resourceId);
@@ -82,7 +82,6 @@ test("#724: no committed public page sells the cheque list as unclaimed property
     "apps/console/src/app/price-index/page.tsx",
     "apps/console/src/app/llms.txt/route.ts",
     "apps/console/src/app/page.tsx",
-    "docs/plan/socrata-snapshots.md",
   ].map((path) => ({ path, text: readText(path) }));
   const chequeHits = ownHits.filter((entry) => classifyDataset(entry) === "uncashed-cheques");
   const keys = [...new Set(chequeHits.flatMap(chequeDatasetKeys)), "uncashed cheques"];

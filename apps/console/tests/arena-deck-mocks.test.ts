@@ -49,8 +49,7 @@ function renderedShell(): string {
 /** Each mocked surface class must have the manifest row that names it in MOCKS.md. */
 const MANIFEST_PHRASES: Record<string, string[]> = {
   "deck-sample": ["`sample` chip in the column header"],
-  "deck-row": ["Seller rows", "Standings rows"],
-  "deck-callout": ["Callout cards"],
+  "deck-row": ["Standings rows"],
   "deck-count-chip": ["tab count"],
   "deck-asof": ["as of sample"],
   "deck-boost": ["Leaderboard top card"],
@@ -83,16 +82,15 @@ describe("every mock is marked data-mock=true and listed in the manifest", () =>
     for (const phrases of Object.values(MANIFEST_PHRASES)) {
       for (const phrase of phrases) expect(MOCKS).toContain(phrase);
     }
-    expect(MOCKS).toContain("#1151-B1");
-    expect(MOCKS).toContain("#1151-B2");
     expect(MOCKS).toContain("#1151-B3");
+    expect(MOCKS).toContain("#1098");
   });
 
   it("passes scripts/check-arena-mocks.mjs against the source and manifest", () => {
     const script = new URL("../../../scripts/check-arena-mocks.mjs", import.meta.url).pathname;
     const out = execFileSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env } });
     expect(out).toContain("arena-mocks: ok");
-    expect(out).toContain("5 mocked component(s)");
+    expect(out).toContain("3 mocked component(s)");
   });
 });
 

@@ -181,7 +181,7 @@ export const SURFACES = [
       },
       {
         id: "lab.movement.concentration",
-        label: "Top-10 concentration, movement series",
+        label: "Accepts concentration, movement series",
         population: "top-10 payees' share of accepts, one point per series day",
         unit: "share",
         window: "each series day",
@@ -209,7 +209,7 @@ export const SURFACES = [
       const captured = market.sources?.volume?.captureAt;
       const sweep = market.sources?.payeeSweep?.sweepDate;
       return {
-        window: captured ? `7-day market join (volume captured ${captured})` : null,
+        window: captured ? `market join (volume captured ${captured})` : null,
         source: sweep ? `the ${sweep} payee sweep joined to the ${captured} observatory volume capture` : null,
       };
     },
@@ -239,7 +239,7 @@ export const SURFACES = [
         id: "market.payees.concentration.topTwo",
         field: "concentration.topTwo.share",
         label: "Top-two concentration (share of transfers)",
-        population: "the two largest payees' share of the 7-day market join's de-duplicated transfers",
+        population: "the two largest payees' share of the market join's de-duplicated transfers",
         unit: "share",
       },
       {
@@ -320,10 +320,31 @@ export const SURFACES = [
         unit: "count",
       },
       {
-        id: "board.wallets7d",
-        label: "Wallets 7d",
-        population: "distinct payer wallet addresses in the same 7-day window; a wallet is not a buyer",
+        id: "board.addresses7d",
+        label: "Addresses 7d",
+        population: "distinct addresses that paid the seller in the same 7-day window; an address is not a buyer",
         unit: "count",
+      },
+      {
+        id: "board.acceptsConcentration",
+        dataFile: CENSUS,
+        field: "supply.topTenShare",
+        label: "Accepts concentration",
+        population:
+          "the ten largest payees' share of the catalogue's advertised accepts; catalogue accept rows, not addresses",
+        unit: "share",
+        window: "catalogue capture 2026-12-05",
+        source: "https://facilitator.payai.network/discovery/resources",
+      },
+      {
+        id: "board.addressConcentration",
+        dataFile: PAYER_CONCENTRATION,
+        label: "Address concentration · 6 hours",
+        population:
+          "top-1 and top-10 addresses' share of a seller's transfers in the committed 6-hour eth_getLogs sample; measured for the 10 sampled apps, every other host reads not measured; an address is not a buyer",
+        unit: "share",
+        window: "6 hours",
+        source: "public RPC eth_getLogs over the apps' committed payout addresses",
       },
       {
         id: "board.income7d",
@@ -349,6 +370,48 @@ export const SURFACES = [
         source: "the committed listings artefact",
       },
     ],
+  },
+];
+
+/**
+ * The register's scope (#1917), stated where the definitions live.
+ *
+ * `SURFACES` scans 3 app pages and 10 components. Every other app page is out of scope until the
+ * scope decision in R883, and a page that renders a literal `data-figure` id outside the register
+ * must be declared here with that id and a reason. `check-figure-labels.mjs` fails an undeclared
+ * file, an undeclared id, and a declared id that is no longer rendered (a stale declaration is a
+ * scope claim nobody is checking).
+ *
+ * The counts are derived by the generator, not typed: the page and component numbers come from the
+ * `scanFiles` above, and the total page count from the app tree. `numericDisplayPagesOutOfScope` is
+ * quoted from R862 (2026-12-23) because "does this page display a number" is not a property a
+ * source scan can settle; R883 decides which of those pages become registered figures.
+ */
+export const OUT_OF_SCOPE = [
+  {
+    file: "apps/console/src/app/before-payload/page.tsx",
+    ids: ["x402stats", "observatory"],
+    reason:
+      "the ids name two whole cards (each card holds several figures with their own windows), not one number per id; the scope decision is R883",
+  },
+  {
+    file: "apps/console/src/components/arena/ArenaPanels.tsx",
+    ids: [
+      "chain-host-listings",
+      "chain-sellers",
+      "external-usd",
+      "gross-usd",
+      "points",
+      "self-funded-usd",
+      "seller-delta",
+      "seller-reported-transfers-7d",
+      "settlement-usd",
+      "standing-delta",
+      "unknown-usd",
+      "window-settlements",
+    ],
+    reason:
+      "the arena's live settlement surfaces (tape, ledger, standings) carry per-render numbers and dynamic ids; the scope decision is R883",
   },
 ];
 

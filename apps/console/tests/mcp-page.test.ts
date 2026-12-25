@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import McpPage, { metadata } from "@/app/mcp/page";
+import McpPage, { metadata } from "@/app/mcp-manifest/page";
 import manifest from "@/lib/mcp-manifest.generated.json";
 
 /**
@@ -80,7 +80,7 @@ describe("the /mcp page renders the package's manifest", () => {
 
   it("has a title and canonical URL for a public page", () => {
     expect(String(metadata.title)).toContain("MCP server");
-    expect(metadata.alternates?.canonical).toBe("https://paystage.xyz/mcp");
+    expect(metadata.alternates?.canonical).toBe("https://paystage.xyz/mcp-manifest");
   });
 });
 
@@ -102,7 +102,7 @@ describe("the generated manifest is the package, and nothing is typed", () => {
   });
 
   it("does not type the version or the tool count into the page source", () => {
-    const source = readFileSync(join(REPO, "apps/console/src/app/mcp/page.tsx"), "utf8");
+    const source = readFileSync(join(REPO, "apps/console/src/app/mcp-manifest/page.tsx"), "utf8");
     expect(source).not.toContain(pkg.version);
     expect(source).not.toMatch(new RegExp(`\\b${TOOLS.length}\\b`));
   });

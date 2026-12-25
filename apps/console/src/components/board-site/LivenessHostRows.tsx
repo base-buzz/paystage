@@ -1,6 +1,7 @@
 import {
   formatLivenessCount,
   handlerLabel,
+  sampleText,
   stateLabel,
   type HostLivenessRow,
 } from "@/lib/host-liveness";
@@ -94,6 +95,10 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
             {row.mcp?.status !== null && row.mcp?.status !== 404 && row.mcp?.toolsCount != null && row.mcp.toolsCount === 0 ? (
               <span className="bs-liveness-mcp bs-liveness-mcp-empty">MCP endpoint answered — no tools listed</span>
             ) : null}
+          </div>
+          <div className="bs-liveness-sample" data-sample-source={row.sample?.sampleSource ?? "none"}>
+            <span className="bs-liveness-label">Free sample</span>{" "}
+            <span className="bs-liveness-sample-text">{sampleText(row)}</span>
           </div>
           <div className="bs-liveness-probed">
             <span>

@@ -540,7 +540,7 @@ tools it bundles.
 ## Links
 
 - Website: https://paystage.xyz?channel=readme
-- X: https://x.com/paystage_xyz
+- X: https://x.com/paystage_xyz — @paystage_xyz — bio "paystage | agent payments"; last post 2026-11-18: mcp.so listing `https://mcp.so/servers/paystage-6d8a8f`; ownership asserted by Dave, not API-verified; no posts since.
 - GitHub: https://github.com/base-buzz/paystage?channel=github
 - npm: https://www.npmjs.com/org/paystage?channel=npm
 - Machine-readable: https://paystage.xyz/llms.txt?channel=readme

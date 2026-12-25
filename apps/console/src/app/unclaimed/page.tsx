@@ -74,7 +74,12 @@ import {
   percent,
   shortHash,
 } from "@/lib/unclaimed-hit-rate";
-import { OKLAHOMA_UNVERIFIED_ELSEWHERE, PROVENANCE_ROWS, UNVERIFIED_ELSEWHERE } from "@/lib/hit-rate-provenance";
+import {
+  OKLAHOMA_UNVERIFIED_ELSEWHERE,
+  OPEN_DATA_ROUTE_UNMEASURED,
+  PROVENANCE_ROWS,
+  UNVERIFIED_ELSEWHERE,
+} from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
 
 /** #724: this page prices the escheated-property list, the product sold as unclaimed property. */
@@ -490,6 +495,10 @@ export default function UnclaimedPricingPage() {
         {provenanceValue("wi-median")} and a p90 of {provenanceValue("wi-p90")} — and it is published on{" "}
         <Link href="/price-index">the price page</Link> with its own file and date: <strong>{UNVERIFIED_ELSEWHERE}.</strong>{" "}
         That owner share and the recall and precision above are never merged into one hit rate.
+      </p>
+
+      <p data-open-data-route>
+        <strong>Why there is no second state here.</strong> {OPEN_DATA_ROUTE_UNMEASURED}
       </p>
 
       <h2>What would settle the 1–5%</h2>

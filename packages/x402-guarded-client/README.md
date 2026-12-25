@@ -77,7 +77,7 @@ All functions take the policy and these optional settings:
 | `policy` | Policy document or pre-parsed policy, same schema as `@paystage/policy`. |
 | `onReview` | Retained for source compatibility; a blanket `"pay"` no longer authorises a `review` (#1032). |
 | `stepUpInstruments` | Pre-authorised answers for a `step_up` review. A valid match proceeds and records `stepUpAnswer`; anything else refuses with a named reason. |
-| `onVerdict` | Called with every decision. A throw from it never changes the verdict. |
+| `onVerdict` | Called once per paid call, after the final response. Carries the signed `ceilingAtomic` from `selectedRequirements`, the `settledAtomic` decoded from `PAYMENT-RESPONSE`, and `deltaAtomic` when both are known. An absent or unreadable settlement header reports `settledAtomic: null` — never `0`, never the ceiling. A throw from it never changes the verdict. |
 | `timeoutMs` | How long the check may take before the payment is refused. Default `10_000`. |
 
 ## What this does not do

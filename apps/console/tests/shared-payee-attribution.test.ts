@@ -71,11 +71,11 @@ describe("#1670 the attribution artifact and the split it feeds to the payee vie
   it("carries the 10 shared payees and the 390/1.5958, 287/0.858, 1,329/107.5879 split", () => {
     expect(SHARED_PAYEE_ATTRIBUTION.summary.shared_payees).toBe(10);
     expect(SHARED_PAYEE_ATTRIBUTION.summary.active_payees).toBe(8);
-    expect(SHARED_PAYEE_ATTRIBUTION.summary.transfers).toBe(2006);
+    expect(SHARED_PAYEE_ATTRIBUTION.summary.transfers7d).toBe(2006);
     expect(formatAttributionUsd(SHARED_PAYEE_ATTRIBUTION.summary.usdc)).toBe("110.0417");
-    expect(SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unique).toEqual({ transfers: 390, usdc: 1.595796 });
-    expect(SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.ambiguous).toEqual({ transfers: 287, usdc: 0.858 });
-    expect(SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unmatched).toEqual({ transfers: 1329, usdc: 107.587878 });
+    expect(SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unique).toEqual({ transfers7d: 390, usdc: 1.595796 });
+    expect(SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.ambiguous).toEqual({ transfers7d: 287, usdc: 0.858 });
+    expect(SHARED_PAYEE_ATTRIBUTION.summary.recorded_path.unmatched).toEqual({ transfers7d: 1329, usdc: 107.587878 });
     expect(sharedPayeeSummarySentence()).toContain("2,006 transfers / 110.0417 USDC");
     expect(sharedPayeeSummarySentence()).toContain("390 / 1.5958 unique");
     expect(sharedPayeeSummarySentence()).toContain("287 / 0.858 ambiguous");
@@ -91,7 +91,7 @@ describe("#1670 the attribution artifact and the split it feeds to the payee vie
       ["surf.cascade.fyi", 0.004],
       ["twitter.surf.cascade.fyi", 0.001],
     ]);
-    expect(glim!.unique_by_host["surf.cascade.fyi"]).toEqual({ transfers: 362, usdc: 1.448 });
+    expect(glim!.unique_by_host["surf.cascade.fyi"]).toEqual({ transfers7d: 362, usdc: 1.448 });
     expect(sharedPayeeFor(`0x${"1".repeat(40)}`)).toBeNull();
     expect(decode(SHARED_PAYEE_ATTRIBUTION_RULE)).toContain("never shown as one host's volume");
   });
@@ -107,12 +107,12 @@ describe("#1670 the attribution artifact and the split it feeds to the payee vie
       "x402-doctor.onrender.com",
     ]);
     expect(agentfuel!.recorded_path).toEqual({
-      unique: { transfers: 0, usdc: 0 },
-      ambiguous: { transfers: 26, usdc: 0.242 },
-      unmatched: { transfers: 32, usdc: 98.7058 },
+      unique: { transfers7d: 0, usdc: 0 },
+      ambiguous: { transfers7d: 26, usdc: 0.242 },
+      unmatched: { transfers7d: 32, usdc: 98.7058 },
     });
-    expect(agentfuel!.other_routes?.matched).toEqual({ transfers: 42, usdc: 0.767 });
-    expect(agentfuel!.other_routes?.unmatched).toEqual({ transfers: 16, usdc: 98.1808 });
+    expect(agentfuel!.other_routes?.matched).toEqual({ transfers7d: 42, usdc: 0.767 });
+    expect(agentfuel!.other_routes?.unmatched).toEqual({ transfers7d: 16, usdc: 98.1808 });
     const sentence = agentfuelCorrectionSentence();
     expect(sentence).toContain("98.9478 USDC");
     expect(sentence).toContain("not x402 at advertised prices");

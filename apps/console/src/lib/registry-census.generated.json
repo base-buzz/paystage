@@ -1,0 +1,80 @@
+{
+  "source": {
+    "file": "latest.json",
+    "measuredAt": "2026-12-01T17:28:46.173Z",
+    "measuredDate": "2026-12-01",
+    "sourceUrl": "https://facilitator.payai.network/discovery/resources",
+    "sha256": "9b4838a7fac8624d27382e616851df330c9c1ad016669f1482660eab160ed2cf",
+    "bytes": 7118440,
+    "shape": "rows"
+  },
+  "registry": {
+    "rows": 18706,
+    "duplicates": 0,
+    "servers": 18706,
+    "remote": 1868,
+    "remoteShare": 0.09986100716347696,
+    "remoteSharePercent": "10.0%",
+    "safetyVocabulary": 726,
+    "vocabulary": [
+      "preflight",
+      "guard",
+      "policy",
+      "spend control",
+      "spend limit",
+      "allowlist",
+      "allow-list"
+    ],
+    "networks": 14,
+    "operators": 235,
+    "uniqueNames": 18547,
+    "repeatedNames": 159,
+    "versionCounts": {},
+    "unversioned": 18706,
+    "versions": [],
+    "checks": {
+      "rowsMinusDuplicatesEqualsServers": true,
+      "remoteMatchesRows": true,
+      "networksMatchesRows": true,
+      "operatorsMatchesRows": true,
+      "versionCountsPlusUnversionedEqualsRows": true,
+      "uniqueNamesPlusRepeatedNamesEqualsRows": true,
+      "remoteNotOverServers": true
+    }
+  },
+  "copy": {
+    "stats": [
+      {
+        "value": "18,706",
+        "label": "servers in the discovery census",
+        "note": "18,706 rows; 159 repeated endpoint names each count as a separate advertised resource"
+      },
+      {
+        "value": "1,868",
+        "label": "with a remote endpoint",
+        "note": "10.0% — the rest record no remote URL"
+      },
+      {
+        "value": "726",
+        "label": "using safety vocabulary",
+        "note": "preflight, guard, policy, spend control, spend limit, allowlist, allow-list"
+      },
+      {
+        "value": "—",
+        "label": "servers by version",
+        "note": "the census records no version for any of the 18,706 rows (all null)"
+      }
+    ],
+    "versionNote": "The census records no version for any of the 18,706 rows (all null), so version counts are not printed.",
+    "percentages": [
+      {
+        "id": "remoteShare",
+        "label": "remote endpoint share",
+        "text": "10.0%",
+        "numerator": 1868,
+        "denominator": 18706,
+        "digits": 1
+      }
+    ]
+  }
+}

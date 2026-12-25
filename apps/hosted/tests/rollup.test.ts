@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
-import { buildRollup, formatMinor, type RollupSnapshot } from "../src/rollup.js";
+import { buildRollup, formatMinor, type RollupEventRow, type RollupSnapshot } from "../src/rollup.js";
 import { createMemoryRollupStore, type RollupStore } from "../src/rollup-store.js";
 
 /**
@@ -244,6 +246,53 @@ describe("buildRollup — subtree totals, exactly once", () => {
       }),
     );
     expect(body.spend_minor).toBe(300_000);
+  });
+
+  /**
+   * #1046 fixture: one settled payment carries a mandate, one carries none.
+   *
+   * The store's read filters `mandate_serial=not.is.null`, so the null row never reaches the
+   * aggregation. This test applies the same filter and proves the total counts only the attributed
+   * payment: 0.25 USDC, not 9.25. Nothing is assigned to the nearest mandate or a default unit.
+   */
+  it("never attributes the no-mandate payment in the fixture", () => {
+    const fixture = JSON.parse(
+      readFileSync(join(import.meta.dirname, "fixtures", "rollup-no-mandate.json"), "utf8"),
+    ) as {
+      unit: string;
+      as_of: string;
+      mandates: Array<{ serial: string; org_unit: string | null; state: string }>;
+      events: Array<{
+        id: string;
+        mandate_serial: string | null;
+        decision: string;
+        amount_usdc: string | null;
+        network: string;
+      }>;
+      expected_rollup: Record<string, unknown>;
+    };
+
+    const unattributed = fixture.events.find((event) => event.mandate_serial === null);
+    expect(unattributed?.id).toBe("e-no-mandate");
+    expect(unattributed?.amount_usdc).toBe("9.000000");
+
+    // Exactly what `readEvents` keeps: a null serial is not an attribution and is not passed on.
+    const rows = fixture.events.filter(
+      (event) => typeof event.mandate_serial === "string" && event.mandate_serial !== "",
+    ) as unknown as RollupEventRow[];
+    expect(rows.map((event) => event.id)).toEqual(["e-attributed"]);
+
+    const body = buildRollup(
+      fixture.unit,
+      snapshot({ mandates: fixture.mandates, events: { available: true, rows } }),
+      fixture.as_of,
+    );
+
+    expect(body).toEqual(fixture.expected_rollup);
+    expect(body.spend_minor).toBe(250_000);
+    // The unattributed payment is not in the total under any unit.
+    expect(body.spend_minor).not.toBe(9_250_000);
+    expect(body.descendants.map((child) => child.spend_minor)).toEqual([250_000]);
   });
 });
 

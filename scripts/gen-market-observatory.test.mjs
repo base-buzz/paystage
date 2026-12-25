@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import {
   MAX_RESIDUAL_USD,
   MEDIAN_UNKNOWN_REASON,
+  OBSERVATORY_WINDOW_SECONDS,
   deriveObservatory,
   latestRowLine,
   rowProblems,
@@ -186,4 +187,20 @@ test("negative: a row with no snapshot and no marker fails the check", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("#1059: the snapshot carries window_seconds beside the display label", () => {
+  assert.equal(snapshot.window, "7 days");
+  assert.equal(snapshot.window_seconds, OBSERVATORY_WINDOW_SECONDS);
+  assert.equal(snapshot.window_seconds, 7 * 24 * 60 * 60);
+});
+
+test("#1059: a label other than the constant's window without window_seconds fails rather than becoming seven days", () => {
+  const doctored = structuredClone(row);
+  delete doctored.window_seconds;
+  doctored.window = "6 hours";
+  assert.ok(
+    rowProblems(doctored).some((problem) => /window_seconds/.test(problem)),
+    "the generator must not silently emit its 7-day constant for a different label",
+  );
 });

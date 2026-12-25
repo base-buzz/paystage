@@ -1,0 +1,396 @@
+{
+  "schema": "paystage-sweep-rotations/v1",
+  "rule": "A rotation is a host whose payTo differs between two adjacent dated sweeps, with a decoded non-null payTo in both. A host present in only one sweep is an add or a remove, never a rotation. A host with a null payTo in either sweep is a coverage change, not a rotation. The denominator is the hosts with a decoded payTo in both sweeps. EVM-40 addresses are compared as written, so a checksum re-casing is a differing payTo and is reported separately.",
+  "sweeps": [
+    {
+      "date": "2026-12-06",
+      "file": "docs/state/host-sweep-2026-12-06.json",
+      "rows": 5113,
+      "at": "2026-12-06T03:01:43.914Z",
+      "complete": true,
+      "fetched": 5113,
+      "sourceTotal": 5113,
+      "sha256": "4b651be3d08d5957dbc80a556b45ffa498c93cce3c25440b701ece8bdd31e966",
+      "duplicateHosts": 0
+    },
+    {
+      "date": "2026-12-19",
+      "file": "docs/state/host-sweep-2026-12-19.json",
+      "rows": 6036,
+      "at": "2026-12-19T01:36:24.818Z",
+      "complete": true,
+      "fetched": 6036,
+      "sourceTotal": 6036,
+      "sha256": "bf442b8a639f4ee6757f82775a7fda09e041d95a13fcfb4658ec1cf68a2732a5",
+      "duplicateHosts": 0
+    }
+  ],
+  "pairs": [
+    {
+      "from": "2026-12-06",
+      "to": "2026-12-19",
+      "hostsInBoth": 4604,
+      "hostsWithPayToInBoth": 3420,
+      "rotationsObserved": 55,
+      "rotations": [
+        {
+          "host": "agent-token-check.pages.dev",
+          "from": "0x9135e7Fe5b6ca7ace03c6A9d983629A8fa00A3f6",
+          "to": "0xC9579Eb539409DD38A13Eb18BD1eA3Fd3985b521"
+        },
+        {
+          "host": "agentropolis-quantum-exposure.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "ai-data-marketplace-1042299154756.us-central1.run.app",
+          "from": "0x8647F7D7a1368a467Ad1FF757fBc2e7167973558",
+          "to": "0xf44e37d216479395406B43C2FA0632c80f8dA391"
+        },
+        {
+          "host": "aiutino-contract-scan.aiutino-sfida.workers.dev",
+          "from": "0x71dE735a5FEa5A7eb1257396Ea4067e42aBbe92f",
+          "to": "0xf6C8EdA067CAd4784F1DfB0bf17498795D6C3D60"
+        },
+        {
+          "host": "api.cardhedger.com",
+          "from": "0x94e311f3e7c52578d9fe40e15217b77302c82df2",
+          "to": "0x9d335242d0ba2b6e23c1f6f189a99f23ef662b64"
+        },
+        {
+          "host": "api.mankatowebsolutions.com",
+          "from": "r9KZhKgRwVEVMemHjCXSYemSJs9ourb5NY",
+          "to": "0xe9834a23261cfc658322c5c560B3d2B97970C10f"
+        },
+        {
+          "host": "api.paygentic.market",
+          "from": "0xcf6dd2751164D2400d9818538be9A7a708739a65",
+          "to": "0xB3eF57045f6b2cdEfaB0F51e3029F201A884a470"
+        },
+        {
+          "host": "api.quorumz.com",
+          "from": "0x9ce92953d33237af061c6b1aa29c597c8656b547",
+          "to": "0xb8C1bFF820BB819607873De46F2001B64c7DD42E"
+        },
+        {
+          "host": "api.serpgrab.com",
+          "from": "0xF6e600d91Cb685d39F55d9a10C52BF5e6381450e",
+          "to": "0x4a56B59f1A29dEBb15091e0766A1361ec4cBE542"
+        },
+        {
+          "host": "api.vextorium.com",
+          "from": "0xb9f06D2734B7E9D7b21B64C4D8b95bd774b71aCf",
+          "to": "0x9b9B3F22BEBD1e3E528C2759a2ca34cD2e0184A1"
+        },
+        {
+          "host": "api.xynaptic.io",
+          "from": "0x4ff893dF9aB8603d5460FbbAeE0D9B8c0fa4D5e9",
+          "to": "0xA8dC430237B350aC4A0f7947230533B3F6A68Ca9"
+        },
+        {
+          "host": "apix402data.com",
+          "from": "0x17ea1c2afc105d8e9c976ed65aa97c65cf5720f6",
+          "to": "0x76E142933e3ca09d3108BFa02facfEc7abD879ff"
+        },
+        {
+          "host": "archtools.dev",
+          "from": "0x2583aAc89f58a63D9CCbeDaa5e3BaF2196Aa967e",
+          "to": "0xBb8bc2ddf014cF2662d1e48783e20095D154eDC2"
+        },
+        {
+          "host": "authority.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "catnat.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "clia.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "coinop-one.vercel.app",
+          "from": "0x312e8Efd90C134f6E54A0B612dF4f55775eC2Bd7",
+          "to": "0x27501C6B06cA445579488b8d4E44998222171d74"
+        },
+        {
+          "host": "creances.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "crowdcode.app",
+          "from": "0x34AeCf90cDE0907667AcfDad480C5DaD003b4fB2",
+          "to": "0xa88070B8A4e2b1e3cD63f401b6429DB7c089a8f8"
+        },
+        {
+          "host": "disasters.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "fiatdock.com",
+          "from": "0x2d42f48d8DabD263Dfca580480F41316fC3110db",
+          "to": "0xCCa2Db85028e0C671a108e2CE50273fc770Be7ac"
+        },
+        {
+          "host": "filing-deadlines.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "how.is",
+          "from": "0xa76a0E93C5af3fd43521300B0a58eF5F70fC44F6",
+          "to": "0x652DfB43CaD82a97711cD34AE681D091d61b41D5"
+        },
+        {
+          "host": "list-smith-production.up.railway.app",
+          "from": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+          "to": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
+        },
+        {
+          "host": "lock-smith-production.up.railway.app",
+          "from": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+          "to": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
+        },
+        {
+          "host": "mcs150.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "mosn-safety-api.onrender.com",
+          "from": "4tGi5dJXt9nbR4aMvb8vFqpcQxqDJUHUo9TKsM9LM3k2",
+          "to": "0xe10DE3055E997bF06e550719cED4E39CaF2436B2"
+        },
+        {
+          "host": "mpp.hyreagent.fun",
+          "from": "Su6cezknh5eLgNGLUiHYYWMx4ZeAEffjzSSTJbGnVS3",
+          "to": "7G73PLhKvAPBGTzG5ESAE4coE7QrVeTTKfhTxQZbyGgC"
+        },
+        {
+          "host": "next.moonbeam.network",
+          "from": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+          "to": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b"
+        },
+        {
+          "host": "nightshift-x402.nightshift-labs.workers.dev",
+          "from": "0xb5aFc89b57Fa8270bB7261348179D28099BEa2a0",
+          "to": "0xd3F350F64291A685234e1F24b73eC700C0A4b142"
+        },
+        {
+          "host": "npdes.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "oppositions.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "oraclepost.higgsfield.app",
+          "from": "0xb6011C789c6C48952aC142056900D7ce0f15E1eB",
+          "to": "0x913805A5419C573075FC05bfb0133462e8fFBd69"
+        },
+        {
+          "host": "phyto.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "revalidation.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "route-verdict-production.up.railway.app",
+          "from": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+          "to": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
+        },
+        {
+          "host": "scdo.com.au",
+          "from": "0x105c14379874e0ff5287a2f5214146ed1b9fc866",
+          "to": "0x105c14379874E0Ff5287a2f5214146ed1b9FC866"
+        },
+        {
+          "host": "seenly-due-diligence.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "seenly-injection-screen.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "seenly-pay-guard.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "seenly-payload-check.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "seenly-pitch-kit.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "seenly-skill-scan.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "seenly-token-preflight.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "seenly-transcript-plus.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "seenly-video-clip.vercel.app",
+          "from": "0xeE6239F3E17bEBe5e89F21F29D74D68CAa0d78CE",
+          "to": "0x9690e09D4d713e30735b0AC98F37B4dc0d9d995c"
+        },
+        {
+          "host": "skyapl.duckdns.org",
+          "from": "0x7dCA1C0A2B7Fb167157344E0E17c75970b7ecbCA",
+          "to": "0xc04a3E79d7272aBa52344Fe9BB2E8f1BAc6715d4"
+        },
+        {
+          "host": "stall-row-production.up.railway.app",
+          "from": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+          "to": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
+        },
+        {
+          "host": "syndic.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "token-verdict-production.up.railway.app",
+          "from": "0x4e31ec77ca099fd95cbc1c4042ca26a249a38181",
+          "to": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5"
+        },
+        {
+          "host": "trademypage.com",
+          "from": "DoZpy8g96PZ6zq2pZeFLp5eeAzAwPL9w2W9mW354boaS",
+          "to": "0xDcCa11446Bba1f5dF116d953B955E0D0fa213283"
+        },
+        {
+          "host": "weverlabs.com",
+          "from": "0xc3837428F0e36E2573025c4A22E0F774FB3Cee3e",
+          "to": "0x982762F5116A85B63202D86f2342eB0Af6e85aF2"
+        },
+        {
+          "host": "x402-gateway.blackwoodstate8.workers.dev",
+          "from": "0x1cB6AaC2eAbF9644a22f17B0E758061f8412a7E1",
+          "to": "0xe9f11c62A66890a72AC21E35ee9b924324773Ad7"
+        },
+        {
+          "host": "x402.voidly.ai",
+          "from": "0xb0b3fca940e04f99367f08e665e1c2cb4ebd4912",
+          "to": "0xb3feb88a48046f054b6160ba9ee09e38134a24b8"
+        },
+        {
+          "host": "x402apis.dev",
+          "from": "0x761e2024534Cf5119e92dd01432721eb92cB6cdc",
+          "to": "0x565255615971e4bd1db6eaDEC4500db0013271Fe"
+        }
+      ],
+      "caseOnlyRotations": 13,
+      "caseOnly": [
+        {
+          "host": "authority.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "catnat.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "clia.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "creances.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "disasters.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "filing-deadlines.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "mcs150.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "npdes.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "oppositions.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "phyto.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "revalidation.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        },
+        {
+          "host": "scdo.com.au",
+          "from": "0x105c14379874e0ff5287a2f5214146ed1b9fc866",
+          "to": "0x105c14379874E0Ff5287a2f5214146ed1b9FC866"
+        },
+        {
+          "host": "syndic.amacunia.fr",
+          "from": "0xa1caaece13804f600df4affd88455395422d5eac",
+          "to": "0xa1CaAEcE13804f600dF4aFfd88455395422d5eac"
+        }
+      ],
+      "added": 1432,
+      "removed": 509,
+      "payeeAppeared": 339,
+      "payeeDisappeared": 411,
+      "nullPayeeBoth": 434
+    }
+  ],
+  "rotationsObserved": 55,
+  "hostsCompared": 3420,
+  "pairsCompared": 1,
+  "caseOnlyRotations": 13,
+  "newPayerCorrection": {
+    "allowed": true,
+    "reason": "permitted: 55 rotations observed; the guard requires at least one"
+  },
+  "line": "rotations observed: 55 — 3,420 hosts with a decoded payTo in both sweeps (2026-12-06 → 2026-12-19; 1 adjacent pair)"
+}
