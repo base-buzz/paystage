@@ -572,6 +572,17 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
         freePool: [
           { name: "runcomputer-free", provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1", state: "enabled", cooling: false, cooldownUntil: null, usable: true, lastProbeAt: ANSWERED, latencyMs: 5813, lastError: null, laneOnly: null },
         ],
+        pool: {
+          at: ANSWERED,
+          counts: { live: 2, cooling: 1, removed: 1, candidates: 1 },
+          rows: [
+            { category: "live", kind: "account", name: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", keyEnv: "OPENGATEWAY_KEY", state: "enabled", cooling: false, cooldownUntil: null, date: ANSWERED, limitsLine: "max concurrent not set · limits not recorded" },
+            { category: "cooling", kind: "account", name: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY", state: "cooling", cooling: true, cooldownUntil: ANSWERED, date: ANSWERED, limitsLine: "limits not recorded" },
+            { category: "removed", kind: "free-pool", name: "runcomputer-free", provider: "runcomputer", model: "deepseek-v4.1-flash-1214-free", keyEnv: "API_RUNCOMPUTER_ID_V1", state: "removed", cooling: false, cooldownUntil: null, date: ANSWERED, limitsLine: "limits not recorded" },
+            { category: "candidate", kind: "candidate", name: "candidate-new-free", provider: "runcomputer", model: "new-free", keyEnv: "NEW_RUNCOMPUTER", state: "candidate", cooling: false, cooldownUntil: null, date: ANSWERED, limitsLine: "tools yes · context 131k ok · 429 unhit (5m→6h backoff)" },
+          ],
+          scan: { at: ANSWERED, added: ["new-free"], removed: [] },
+        },
       },
       modelRouting: {
         syncedAt: ANSWERED,

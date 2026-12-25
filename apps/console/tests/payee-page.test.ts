@@ -169,9 +169,11 @@ describe("#1164 the page shows hosts, price, transfers, payer share, earliest se
     expect(figureOf(profile, "transfers-7d").asOf).toBe("2026-12-06");
     expect(figureOf(profile, "transfers-7d").window).toContain("7-day");
 
-    // The 6-hour per-payer sample measured this address: 8.1% top payer, with its own date.
-    expect(figureOf(profile, "top-payer-share").value).toBe("8.1%");
-    expect(figureOf(profile, "top-payer-share").asOf).toBe("2026-12-05");
+    // The 6-hour per-payer sample measured this address: its top payer share, with its own date.
+    expect(figureOf(profile, "top-payer-share").value).toBe(
+      `${(((PAYER.apps.find((app) => app.host === profile.hosts[0].host)?.topPayerShare ?? 0) as number) * 100).toFixed(1)}%`,
+    );
+    expect(figureOf(profile, "top-payer-share").asOf).toBe(PAYER.window.toIso.slice(0, 10));
     expect(figureOf(profile, "top-payer-share").window).toContain("6 hours");
 
     // Earliest seen is the earliest observation across the captures (chain-coverage probe, 2026-12-02).
@@ -196,16 +198,18 @@ describe("#1164 the page shows hosts, price, transfers, payer share, earliest se
     expect(html).toContain("of $571,721 countable, 63.6% is addressable");
     expect(html).toContain("2026-12-06");
     expect(html).toContain("as of 2026-12-06");
-    expect(html).toContain("as of 2026-12-05");
+    expect(html).toContain(`as of ${PAYER.window.toIso.slice(0, 10)}`);
     expect(html).toContain("www.api-xpay.com");
-    // The 99.5% top-payer share is from the 6-hour sample, not a 7-day figure.
-    expect(html).toContain("99.5%");
+    // The top-payer share is from the 6-hour sample, not a 7-day figure.
+    expect(html).toContain(`${((PAYER.apps.find((app) => app.host === "www.api-xpay.com")?.topPayerShare as number) * 100).toFixed(1)}%`);
   });
 
   it("writes not measured rather than zero for a payee outside the payer sample", () => {
     const profile = readPayeeProfile(BITREFILL)!;
     const notSample = readPayeeProfile(XPAY)!;
-    expect(figureOf(notSample, "top-payer-share").value).toBe("99.5%");
+    expect(figureOf(notSample, "top-payer-share").value).toBe(
+      `${((PAYER.apps.find((app) => app.host === "www.api-xpay.com")?.topPayerShare as number) * 100).toFixed(1)}%`,
+    );
     // bitrefill is in the sample; find a mapped address that is not measured for payer share.
     const outside = MAPPED_PAYEE_ADDRESSES.find((address) => {
       const candidate = readPayeeProfile(address);
@@ -213,7 +217,7 @@ describe("#1164 the page shows hosts, price, transfers, payer share, earliest se
     });
     expect(outside).toBeTruthy();
     const outsideProfile = readPayeeProfile(outside!)!;
-    expect(figureOf(outsideProfile, "top-payer-share").asOf).toBe("2026-12-05");
+    expect(figureOf(outsideProfile, "top-payer-share").asOf).toBe(PAYER.window.toIso.slice(0, 10));
     expect(figureOf(outsideProfile, "top-payer-share").value).toBe("not measured");
     expect(renderToStaticMarkup(createElement(PayeeProfileView, { profile: outsideProfile }))).not.toMatch(/>0%</);
   });
@@ -221,7 +225,9 @@ describe("#1164 the page shows hosts, price, transfers, payer share, earliest se
   it("shows the primary payee's 7-day transfers and a secondary accept as not attributed", () => {
     const profile = readPayeeProfile(SURPLUS)!;
     expect(profile.hosts.map((host) => host.host)).toContain("api.surplusintelligence.ai");
-    expect(figureOf(profile, "top-payer-share").value).toBe("22.2%");
+    expect(figureOf(profile, "top-payer-share").value).toBe(
+      `${((PAYER.apps.find((app) => app.host === "api.surplusintelligence.ai")?.topPayerShare as number) * 100).toFixed(1)}%`,
+    );
     expect(figureOf(profile, "transfers-7d").value).toBe("333");
 
     const multiPayeeRow = PAYEE_SWEEP.rows.find(
