@@ -127,29 +127,36 @@ const pageContext = {
 
 test("#1867 a page quoting the rate without the Wisconsin population is a problem", () => {
   const page = { path: "apps/console/src/app/example/page.tsx", text: `export default function Page() { return <p>hit rate 10.1%</p>; }` };
-  const problems = hitRatePageProblems([page], pageContext);
-  assert.equal(problems.length, 1);
-  assert.match(problems[0], /without naming Wisconsin/);
+  const problems = hitRatePageProblems([page], pageContext).join("\n");
+  assert.match(problems, /without naming Wisconsin/);
+  assert.match(problems, /Texas 2021 file as unmeasured/);
 });
 
+const labelledText = `<p>{UNVERIFIED_ELSEWHERE}</p><p>{OPEN_DATA_ROUTE_UNMEASURED}</p>`;
+
 test("#1867 a page with the Wisconsin sentence passes, and a generic hit rate is not the unclaimed one", () => {
-  const page = { path: "apps/console/src/app/example/page.tsx", text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>10.1%</p>` };
+  const page = { path: "apps/console/src/app/example/page.tsx", text: `${labelledText}<p>10.1%</p>` };
   assert.deepEqual(hitRatePageProblems([page], pageContext), []);
   const unrelated = { path: "apps/console/src/app/other/page.tsx", text: "<p>a 2% hit rate would be the surprising number</p>" };
   assert.deepEqual(hitRatePageProblems([unrelated], pageContext), []);
 });
 
+test("#1867 a quoted rate without the Texas 2021 unmeasured caveat is a problem", () => {
+  const page = { path: "apps/console/src/app/example/page.tsx", text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>10.1%</p>` };
+  assert.match(hitRatePageProblems([page], pageContext).join("\n"), /Texas 2021 file as unmeasured/);
+});
+
 test("#1867 a page that says 'measured in Texas' presents a second population and is red", () => {
-  const page = { path: "apps/console/src/app/example/page.tsx", text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>measured in Texas</p><p>10.1%</p>` };
+  const page = { path: "apps/console/src/app/example/page.tsx", text: `${labelledText}<p>measured in Texas</p><p>10.1%</p>` };
   const problems = hitRatePageProblems([page], pageContext);
   assert.equal(problems.length, 1);
   assert.match(problems[0], /measured in Texas/);
 });
 
 test("#1867 the labelled Oklahoma sentence is allowed, the bare state name is not", () => {
-  const labelled = { path: "apps/console/src/app/example/page.tsx", text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>{OKLAHOMA_UNVERIFIED_ELSEWHERE}</p><p>10.1%</p>` };
+  const labelled = { path: "apps/console/src/app/example/page.tsx", text: `${labelledText}<p>{OKLAHOMA_UNVERIFIED_ELSEWHERE}</p><p>10.1%</p>` };
   assert.deepEqual(hitRatePageProblems([labelled], pageContext), []);
-  const bare = { path: "apps/console/src/app/example/page.tsx", text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>measured in Oklahoma</p><p>10.1%</p>` };
+  const bare = { path: "apps/console/src/app/example/page.tsx", text: `${labelledText}<p>measured in Oklahoma</p><p>10.1%</p>` };
   assert.match(hitRatePageProblems([bare], pageContext).join("\n"), /measured in Oklahoma/);
 });
 
@@ -158,7 +165,7 @@ test("#1867 a page quoting the $271 median or the p90 without the Wisconsin popu
     const page = { path: "apps/console/src/app/example/page.tsx", text: `<p>median ${figure}</p>` };
     assert.match(hitRatePageProblems([page], pageContext).join("\n"), /without naming Wisconsin/, figure);
     assert.deepEqual(
-      hitRatePageProblems([{ ...page, text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>${figure}</p>` }], pageContext),
+      hitRatePageProblems([{ ...page, text: `${labelledText}<p>${figure}</p>` }], pageContext),
       [],
       figure,
     );
@@ -170,10 +177,11 @@ test("#1867 an open-data route without the 'Texas file is unmeasured' caveat is 
     path: "apps/console/src/app/example/page.tsx",
     text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>the state open-data portal publishes the rows</p><p>10.1%</p>`,
   };
-  assert.match(hitRatePageProblems([implies], pageContext).join("\n"), /Texas file is unmeasured/);
+  const problems = hitRatePageProblems([implies], pageContext).join("\n");
+  assert.match(problems, /Texas 2021 file as unmeasured/);
   const qualified = {
     path: "apps/console/src/app/example/page.tsx",
-    text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>the open-data portal's Texas listing is a 2021 non-tabular file</p><p>10.1%</p>`,
+    text: `<p>{UNVERIFIED_ELSEWHERE}</p><p>the open-data portal's Texas 2021 listing is a non-tabular file</p><p>10.1%</p>`,
   };
   assert.deepEqual(hitRatePageProblems([qualified], pageContext), []);
 });

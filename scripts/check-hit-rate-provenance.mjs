@@ -187,6 +187,10 @@ if (!/UNVERIFIED_ELSEWHERE/.test(lib) || !/OKLAHOMA_UNVERIFIED_ELSEWHERE/.test(l
 }
 if (!/never combined|never merged/.test(lib)) problems.push(`${PATHS.lib}: the module does not say the measurements are never combined`);
 if (!/provenanceGaps/.test(lib)) problems.push(`${PATHS.lib}: no gap checker for a row missing its state, file or date`);
+if (!/OPEN_DATA_ROUTE_UNMEASURED/.test(lib)) problems.push(`${PATHS.lib}: the Texas 2021 open-data caveat is not exported as a shared sentence`);
+if (!/Texas[^.\n]{0,160}2021/i.test(lib) || !/unmeasured|non-tabular/i.test(lib)) {
+  problems.push(`${PATHS.lib}: the open-data caveat does not name the Texas 2021 file as unmeasured`);
+}
 
 /**
  * 5. Every page that quotes the hit rate names Wisconsin as its single population (#1867).
