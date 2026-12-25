@@ -15,6 +15,15 @@
       "navLabel": "Board"
     },
     {
+      "path": "/categories",
+      "file": "categories/page.tsx",
+      "title": "Categories",
+      "description": "Dated categories over the x402 provider capture: stock/equity/RWA, its 16 hosts, the tokenized-equity endpoint and the measured volumes with their capture date.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Categories"
+    },
+    {
       "path": "/sellers",
       "file": "sellers/page.tsx",
       "title": "Sellers",
