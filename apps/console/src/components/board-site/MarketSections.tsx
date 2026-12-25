@@ -44,6 +44,7 @@ import {
   sellerCoverage,
 } from "@/lib/network-coverage";
 import { HostCoveragePanel } from "@/components/board-site/HostCoveragePanel";
+import { OperatorPayeeView } from "./OperatorPayeeView";
 
 /**
  * **#1093: the market tab's complete content, legend first.**
@@ -79,6 +80,7 @@ export function MarketTabContent({
       <MarketShapeCurve />
       <LastHourStrip market={market} />
       <RaceStrip market={market} />
+      <OperatorPayeeView />
       <MarketTable market={market} order={order} />
       <DirectoryIncomeTable />
       <FacilitatorSettlingPanel methodHref="/method" />
