@@ -84,7 +84,10 @@ export function PayerOverlapTop8() {
                     <code>{payee.addressShort}</code>
                   </a>
                   {payee.ax1SupplyRunPartner ? (
-                    <span className="board-tag board-tag-axiom" data-ax1-supply-run="true">AX1 Supply Run</span>
+                    <>
+                      {" "}
+                      <span className="board-tag board-tag-axiom" data-ax1-supply-run="true">AX1 Supply Run</span>
+                    </>
                   ) : null}
                 </td>
                 <td data-label="hostnames">
@@ -117,11 +120,11 @@ export function PayerOverlapTop8() {
             ))}
             <tr className="board-total-row" data-payer-overlap-total>
               <td className="board-num" data-label="rank">—</td>
-              <td data-label="payee">All eight</td>
+              <td data-label="payee">All eight · distinct payers</td>
               <td data-label="hostnames">8 sellername units, 11 Base payees</td>
               <td className="board-num board-col-num" data-label="Observatory payers 7d">—</td>
               <td className="board-num board-col-num" data-label="Our payers 7d">
-                <strong>{count2(OVERLAP.totalDistinctPayers)}</strong> distinct
+                <strong>{count2(OVERLAP.totalDistinctPayers)}</strong>
               </td>
               <td className="board-num board-col-num" data-label="Transfers 7d">
                 {count2(OVERLAP.totalTransfers)}
@@ -137,11 +140,11 @@ export function PayerOverlapTop8() {
       {/* Overlap summary */}
       <p className="board-summary" data-payer-overlap-finding>
         <strong>Overlap:</strong> {count2(OVERLAP.overlapWallets)} of {count2(OVERLAP.totalDistinctPayers)} distinct payers
-        ({pct1.format(OVERLAP.overlapSharePct / 100)}) paid more than one of the eight.
-        {OVERLAP.byCount.filter((r) => r.payeesPaid >= 2).reduce((s, r) => s + r.wallets, 0)} paid exactly two;
+        ({pct1.format(OVERLAP.overlapSharePct / 100)}) paid more than one of the eight.{" "}
+        {OVERLAP.byCount.filter((r) => r.payeesPaid >= 2).reduce((s, r) => s + r.wallets, 0)} paid exactly two;{" "}
         {OVERLAP.byCount.filter((r) => r.payeesPaid >= 3).reduce((s, r) => s + r.wallets, 0)} paid three or more.
-        Multi-seller wallets carry {money2(OVERLAP.overlapUsd)} of {money2(OVERLAP.totalUsd)}
-        ({pct1.format(OVERLAP.overlapUsdSharePct / 100)}).
+        Multi-seller wallets carry {money2(OVERLAP.overlapUsd)} of {money2(OVERLAP.totalUsd)} (
+        {pct1.format(OVERLAP.overlapUsdSharePct / 100)}).
       </p>
 
       {/* The ax1+clashofcoins pair */}
@@ -166,7 +169,7 @@ export function PayerOverlapTop8() {
           <div>
             <dt>Shared wallets</dt>
             <dd>
-              {count2(AX1_CLASH_OVERLAP.sharedWallets)} of {count2(AX1_CLASH_OVERLAP.ofTotalOverlap)} overlap wallets;
+              {count2(AX1_CLASH_OVERLAP.sharedWallets)} of {count2(AX1_CLASH_OVERLAP.ofTotalOverlap)} overlap wallets;{" "}
               {count2(AX1_CLASH_OVERLAP.sharedWallets)} of {count2(AX1_CLASH_OVERLAP.clashPayersTotal)} Clash payers
               ({pct1.format(AX1_CLASH_OVERLAP.clashPayersAlsoPayAx1Pct / 100)}) also pay AX1.
             </dd>
@@ -214,7 +217,7 @@ export function PayerOverlapTop8() {
             <dd>
               {money2(R637_PROGRAM.programUsd)} = {pct1.format(R637_PROGRAM.programShareOfPairPct / 100)} of the pair&apos;s{" "}
               {money2(PAIR_7D.usd7d)} combined (AX1 {money2(PAYEE_7D.ax1.usd7d)} + Clash {money2(PAYEE_7D.clash.usd7d)}).
-              Split by payee: {pct1.format(R637_PROGRAM.programShareOfClashPct / 100)} of Clash&apos;s,
+              Split by payee: {pct1.format(R637_PROGRAM.programShareOfClashPct / 100)} of Clash&apos;s,{" "}
               {pct1.format(R637_PROGRAM.programShareOfAx1Pct / 100)} of AX1&apos;s.
             </dd>
           </div>
@@ -223,7 +226,7 @@ export function PayerOverlapTop8() {
             <dd>
               {count2(R637_PROGRAM.walletsWithBoth)} of {count2(AX1_CLASH_OVERLAP.sharedWallets)} have both the pack and the fee;
               {count2(R637_PROGRAM.walletsRunning)} run at a {R637_PROGRAM.medianGapMinutes.toFixed(2)}-minute median
-              (every one of the {count2(R637_PROGRAM.walletsWithAtLeast3Packs)} wallets with ≥3 packs is 60.07–60.08 min);
+              (every one of the {count2(R637_PROGRAM.walletsWithAtLeast3Packs)} wallets with ≥3 packs is 60.07–60.08 min);{" "}
               {count2(R637_PROGRAM.within5MinFeePairs)} of {count2(R637_PROGRAM.clashPacks)} packs have the AX1 fee within 5 minutes.
             </dd>
           </div>
@@ -232,14 +235,14 @@ export function PayerOverlapTop8() {
             <dd>
               {count2(R637_PROGRAM.pureProgramWallets)} pure program wallets (no other AX1, no other Clash);
               {count2(R637_PROGRAM.walletsWithOtherAx1Actions)} also buy other AX1 actions
-              ({count2(R637_PROGRAM.otherAx1Transfers)} transfers / {money2(R637_PROGRAM.otherAx1Usd)} —
+              ({count2(R637_PROGRAM.otherAx1Transfers)} transfers / {money2(R637_PROGRAM.otherAx1Usd)} —{" "}
               {pct1.format(R637_PROGRAM.otherAx1ShareOfPairUsd / 100)} of the pair&apos;s USD).
             </dd>
           </div>
           <div>
             <dt>Caveat</dt>
             <dd>
-              The 449&apos;s total to the pair is {money2(R637_PROGRAM.overlapWalletsTotalUsd)} —
+              The 449&apos;s total to the pair is {money2(R637_PROGRAM.overlapWalletsTotalUsd)} —{" "}
               {money2(R637_PROGRAM.programUsd)} is the program; the rest ({money2(R637_PROGRAM.otherAx1Usd)}) is other AX1
               actions. The 449&apos;s {money2(R637_PROGRAM.overlapWalletsTotalUsd)} is{" "}
               <strong>not program demand</strong> — do not show it as such.

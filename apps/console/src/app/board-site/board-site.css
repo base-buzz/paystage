@@ -4140,7 +4140,7 @@ a.scan-result-title:hover {
 
 .bs-verdict-kind {
   color: var(--lp-mint);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -6571,5 +6571,114 @@ a.bs-member-host:hover {
   .coverage-source-secondary,
   .coverage-source-outside {
     padding-left: 0;
+  }
+}
+
+/* ---------- cross-seller payer overlap panel (#1371) ---------- */
+
+[data-payer-overlap] .board-payto code {
+  white-space: nowrap;
+}
+
+[data-payer-overlap] .board-host-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+[data-payer-overlap] .board-host-list-note {
+  color: var(--lp-dim);
+  font-size: 11px;
+}
+
+[data-payer-overlap] .board-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border: 1px solid var(--lp-line);
+  border-radius: 3px;
+  color: var(--lp-mint);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+[data-payer-overlap] .board-callout {
+  margin: 24px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--lp-line);
+  border-left: 3px solid var(--lp-amber);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+[data-payer-overlap] .board-callout-axiom {
+  border-left-color: var(--lp-mint);
+}
+
+[data-payer-overlap] .board-callout-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+[data-payer-overlap] .board-callout-head h3 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+[data-payer-overlap] .board-kv {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+[data-payer-overlap] .board-kv > div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--lp-line-soft);
+}
+
+[data-payer-overlap] .board-kv dt {
+  color: var(--lp-dim);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+[data-payer-overlap] .board-kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-payer-overlap] .board-col-num,
+[data-payer-overlap] th.board-col-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-payer-overlap] .board-total-row td {
+  color: var(--lp-dim);
+  border-top: 1px solid var(--lp-line);
+}
+
+[data-payer-overlap] .board-total-row strong {
+  color: var(--lp-text);
+}
+
+@media (max-width: 720px) {
+  [data-payer-overlap] .board-kv > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
   }
 }
