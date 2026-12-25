@@ -4,6 +4,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+// The seller page reaches `server-only` through the route index (Supabase helper); no test opens a socket.
+vi.mock("server-only", () => ({}));
+
 import { MarketTable } from "@/components/board-site/MarketSections";
 import SellerPage from "@/app/board-site/seller/[address]/page";
 import { deriveBoard, deriveMarket, sellersFromDirectory } from "@/lib/board-model";
@@ -135,6 +138,7 @@ describe("the seller page renders the snippet with a copy button", () => {
     boardMock.read = {
       ok: true,
       board: deriveBoard([], sellers, Date.parse("2026-12-15T00:00:00Z")),
+      market: deriveMarket(marketSellers(), [], Date.parse("2026-12-15T00:00:00Z")),
       query: "",
       settlements: [],
     };
