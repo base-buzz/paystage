@@ -132,6 +132,12 @@ jobs:
       # cannot be filed from a phone). Setting it at deploy time is the same pattern as the receipt signing key below: the value comes from a repository secret, it is piped
       # into wrangler's stdin, and it is never echoed. The step is skipped, not failed, when the repository secret is absent — a fork or a secret-less environment should
       # deploy a read-only manifest rather than no console at all.
+      #
+      # Uses `wrangler versions secret put` (not `wrangler secret put`) so the secret is bound to a specific
+      # version rather than the currently-deployed version. This survives the case where the latest uploaded
+      # version is not the deployed version — e.g. a prior deploy failed after uploading but before activating.
+      # The command fails with "There are currently no uploaded versions of this Worker" when there is nothing to
+      # patch, which is the check that catches the failure at deploy time rather than at production.
       - name: Set manifest key (seeds API)
         if: env.KEY != ''
         working-directory: apps/console
@@ -139,7 +145,29 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           KEY: ${{ secrets.MANIFEST_KEY }}
-        run: printf '%s' "$KEY" | npx wrangler secret put MANIFEST_KEY
+        run: |
+          set -euo pipefail
+          VERSION_OUTPUT=$(printf '%s' "$KEY" | npx wrangler versions secret put MANIFEST_KEY 2>&1)
+          echo "$VERSION_OUTPUT"
+          VERSION_ID=$(echo "$VERSION_OUTPUT" | grep -oP 'Created version \K[a-f0-9]+' || true)
+          if [ -z "$VERSION_ID" ]; then
+            echo "ERROR: Could not extract version ID from wrangler output"
+            echo "$VERSION_OUTPUT"
+            exit 1
+          fi
+          echo "VERSION_ID=$VERSION_ID" >> "$GITHUB_ENV"
+      # Deploy the version that has the manifest key bound to it. Without this step the secret is on an
+      # uploaded-but-not-activated version, which is the same failure mode as `wrangler secret put` targeting
+      # a version that is not the deployed one — the /api/seeds endpoint answers 503 at production.
+      - name: Deploy version with manifest key
+        if: env.KEY != ''
+        working-directory: apps/console
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler versions deploy --version-id "$VERSION_ID" --message "Manifest key set at deploy time"
 
       # #1099: the scheduled conversion-producer workflow authenticates to `/api/property-sync` with this bearer
       # token. Same pattern as MANIFEST_KEY: piped from a repository secret into wrangler's stdin, never echoed, and
