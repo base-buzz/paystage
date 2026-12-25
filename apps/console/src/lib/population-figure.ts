@@ -98,6 +98,13 @@ export const SUPPLY_HOSTNAMES = populationFigure({
   date: SUPPLY_DATE,
 });
 
+export const SUPPLY_PAYEES = populationFigure({
+  count: CENSUS.supply.payees,
+  population: "payees",
+  source: { file: "census.generated.json", field: "supply.payees" },
+  date: SUPPLY_DATE,
+});
+
 /** `supply.listingTotals` splits the same accepts by network verdict; the field is `supply.listingTotals.*`. */
 export const LISTING_ALL_ACCEPTS = populationFigure({
   count: CENSUS.supply.listingTotals.all,

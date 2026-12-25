@@ -45,6 +45,7 @@ import {
   SUPPLY_ACCEPTS,
   SUPPLY_DATE_READ,
   SUPPLY_HOSTNAMES,
+  SUPPLY_PAYEES,
   SUPPLY_RESOURCES,
   SUPPLY_SOURCE_URL,
   formatPopulation,
@@ -618,7 +619,15 @@ export default async function LabPage() {
         </p>
 
         <p style={{ marginTop: 10, fontSize: 13, lineHeight: 1.65, opacity: 0.85 }}>
-          <strong>Request method.</strong> {supplyMethodSentence(supplyCensus, CHECKED_SELLERS.methodSplit)}
+          <strong>Request method.</strong> {supplyMethodSentence(
+            {
+              rowFields: supplyCensus.rowFields,
+              methods: supplyCensus.methods,
+              resources: SUPPLY_RESOURCES,
+              accepts: SUPPLY_ACCEPTS,
+            },
+            CHECKED_SELLERS.methodSplit,
+          )}
         </p>
 
         <MarketSupplyPanel rows={supplyMarket.rows} reason={supplyMarket.reason} />

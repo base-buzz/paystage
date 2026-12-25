@@ -6,6 +6,7 @@ import ORIGINS from "@/lib/origin-categories.generated.json";
 import REGISTRY from "@/lib/registry-census.generated.json";
 import { CHECKED_SELLERS } from "@/lib/checked-sellers";
 import { supplyMethodSentence } from "@/lib/census-method";
+import { SUPPLY_RESOURCES, SUPPLY_ACCEPTS } from "@/lib/population-figure";
 import { SUPPLY_TOTALS } from "@/lib/supply-totals";
 import { NetworkVerdictChip } from "@/components/NetworkVerdictChip";
 
@@ -237,7 +238,15 @@ export default function StateOfX402() {
         whose 402 challenge we have read ourselves.
       </p>
       <p>
-        <strong>Request method.</strong> {supplyMethodSentence(supply, CHECKED_SELLERS.methodSplit)}
+        <strong>Request method.</strong> {supplyMethodSentence(
+          {
+            rowFields: supply.rowFields,
+            methods: supply.methods,
+            resources: SUPPLY_RESOURCES,
+            accepts: SUPPLY_ACCEPTS,
+          },
+          CHECKED_SELLERS.methodSplit,
+        )}
       </p>
       <p>
         Source: PayAI&apos;s public discovery endpoint, queried in full — {count(registry.rows)} rows, one per advertised
