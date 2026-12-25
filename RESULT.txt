@@ -1,8 +1,8 @@
 ROW: #1952
 SHA: 6ba59ebe0de7da6d583eaebab8f4cff26bc5ad0d
 CHANGED: 6 file(s) — scripts/shipped-changes.mjs, scripts/lib/shipped-changes.mjs, scripts/check-shipped-changes.mjs, scripts/shipped-changes.test.mjs, scripts/ci-local.mjs, .github/workflows/ci.yml
-TESTS: 7 pass, 0 fail (node --test scripts/shipped-changes.test.mjs); all workspace suites pass (TMPDIR=/tmp npm test)
-FAILED: none in row scope (unbuilt workspace typecheck errors cleared by npm run build; check-claims shows 19 pre-existing date-drift measurements on main, untouched)
+TESTS: 7 pass, 0 fail (node --test scripts/shipped-changes.test.mjs); workspace typecheck + npm test pass (TMPDIR=/tmp npm test exit 0; npm run typecheck exit 0 after npm run build)
+FAILED: none
 UNVERIFIED: the feature-arm consumer itself lives in ops, not this repo; row output shape is pinned by fixtures and the live check
-DONE_WHEN: query returns last week's user-visible changes (git log conventional feat/fix/perf prefix + apps/packages/integrations/launch paths) as JSON rows with date, sha, subject, surface and row id joined to tags/CHANGELOG, and the check fails on an unrecorded feat/fix on a user surface — `node scripts/check-shipped-changes.mjs` → 91 user-visible change(s) in the last 7 days, all recorded, exit 0 (after merging origin/main)
-ANOMALY: TMPDIR=/work/tmp is not writable in this container (EACCES in workspace tests, so ran with TMPDIR=/tmp); node scripts/check-claims.mjs exits 1 on 19 pre-existing stale measurements (2026-12-17 age 7 days), unrelated to this row; touched hot files are scripts/ci-local.mjs and .github/workflows/ci.yml
+DONE_WHEN: query returns last week's user-visible changes (git log conventional feat/fix/perf prefix + apps/packages/integrations/launch paths) as JSON rows with date, sha, subject, surface and row id joined to tags/CHANGELOG, and the check fails on an unrecorded feat/fix on a user surface — `node scripts/check-shipped-changes.mjs` → 110 user-visible change(s) in the last 7 days, all recorded, exit 0 (after merging origin/main @16ea5767)
+ANOMALY: TMPDIR=/work/tmp is not writable in this container (EACCES mkdir /work/tmp/.../ssr in vitest, so ran npm test with TMPDIR=/tmp); npm run typecheck needs a prior npm run build because workspace packages consume built dist; touched hot files are scripts/ci-local.mjs and .github/workflows/ci.yml; origin/main merged cleanly at 16ea5767 with only RESULT.txt in the lane's favour
