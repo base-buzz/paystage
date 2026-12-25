@@ -1,6 +1,6 @@
 "use client";
 
-import { clipCell, EnumChip } from "@/components/admin/tabs/parts";
+import { EnumChip } from "@/components/admin/tabs/parts";
 import type { ActionRow } from "@/lib/admin-actions";
 
 /**
@@ -33,9 +33,7 @@ export function ActionTable({ rows }: { rows: readonly ActionRow[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
-            const what = clipCell(row.title);
-            return (
+          {rows.map((row) => (
             <tr
               key={`${row.kind}-${row.id}`}
               tabIndex={0}
@@ -56,12 +54,8 @@ export function ActionTable({ rows }: { rows: readonly ActionRow[] }) {
               <td data-label="Row" style={{ fontVariantNumeric: "tabular-nums" }}>
                 <span style={{ display: "block" }}>#{row.id}</span>
               </td>
-              <td
-                data-label="What"
-                data-clipped={what.clipped ? "true" : undefined}
-                title={what.clipped ? what.full : undefined}
-              >
-                <span style={{ display: "block" }}>{what.text}</span>
+              <td data-label="What" data-long-cell="true">
+                <span style={{ display: "block" }}>{row.title}</span>
               </td>
               <td data-label="Gate">
                 <span style={{ display: "block" }}>
@@ -83,8 +77,7 @@ export function ActionTable({ rows }: { rows: readonly ActionRow[] }) {
                 </span>
               </td>
             </tr>
-            );
-          })}
+          ))}
         </tbody>
       </table>
     </div>

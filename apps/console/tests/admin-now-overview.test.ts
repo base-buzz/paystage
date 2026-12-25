@@ -96,6 +96,8 @@ describe("the Now tab's founder instrument (#1138)", () => {
     }
     // The row's destination is the backlog anchor, not a per-cell link.
     expect(markup).toContain('data-href="/backlog#n1160"');
+    // Titles render whole: an ellipsis in the actionable table hides the thing to do.
+    expect(markup).toContain("Ship the facilitator-cost block and schedule the generator");
     expect(markup).toContain('data-action-kind="blocked"');
     expect(markup).toContain('data-action-kind="claimable"');
   });

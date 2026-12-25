@@ -192,9 +192,9 @@ export function AreaLine({
             x: categories[run.start],
             x2: categories[Math.min(run.end + 1, categories.length - 1)],
             fillColor: tokens.muted,
-            opacity: 0.26,
-            borderColor: tokens.muted,
-            borderWidth: 1,
+            opacity: 0.42,
+            borderColor: tokens.text,
+            borderWidth: 1.5,
             // No in-band label: a two-hour band on a phone is narrower than the word "jam", so the
             // text rotated and clipped. The card prints the jam hours and names the shading instead.
             ...(shadeLabel ? { label: { text: shadeLabel, orientation: "horizontal", textAnchor: "middle", style: { color: tokens.muted, fontSize: "10px", background: "transparent" } } } : {}),
@@ -237,7 +237,7 @@ export function AreaLine({
               options: {
                 chart: { height },
                 grid: { padding: { top: 8, right: hasSplit ? 46 : 18, left: hasSplit ? 10 : 10 } },
-                xaxis: { tickAmount: Math.min(3, Math.max(2, categories.length)) },
+                xaxis: { tickAmount: categories.length > 6 ? 2 : Math.min(3, categories.length) },
               },
             },
           ],
@@ -245,8 +245,9 @@ export function AreaLine({
     series: apexSeries as ApexOptions["series"],
     stroke: {
       ...base.stroke,
-      width: decorative ? 1.5 : splitAxes ? 2.5 : 2,
-      dashArray: [...primary.map(() => 0), ...other.map(() => 5)],
+      width: decorative ? 1.5 : kind === "stacked-area" ? 1.5 : splitAxes ? 2.5 : 2,
+      // Stacked bands differ by stroke pattern as well as luminance: solid, long-dash, dotted.
+      dashArray: kind === "stacked-area" ? [0, 6, 2] : [...primary.map(() => 0), ...other.map(() => 5)],
       ...(splitAxes ? { show: true } : {}),
     },
     markers: {
@@ -263,10 +264,16 @@ export function AreaLine({
     fill: isStackedArea
       ? {
           ...base.fill,
-          // Three solid luminance steps (light theme: light / dark / mid; dark theme: dark / light /
-          // mid). Hatching at this width produced moiré and merged in greyscale, so the separation is
-          // pure opacity + the palette's own luminance step.
-          opacity: [0.35, 0.55, 0.65],
+          // Greyscale legibility is geometry, not hue: the three bands step in luminance *and* carry
+          // a fill pattern (solid / diagonal hatch / dots), so the stack survives a monochrome print.
+          type: ["solid", "pattern", "pattern"],
+          pattern: {
+            style: ["solid", "slantedLines", "circles"],
+            width: 7,
+            height: 7,
+            strokeWidth: 2,
+          },
+          opacity: [0.85, 0.85, 0.85],
         }
       : kind === "line"
         ? {

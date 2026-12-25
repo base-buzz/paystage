@@ -264,8 +264,10 @@ function DecisionsChartCard({ chart }: { chart: DecisionChart }) {
         Decisions over time <span className="admin-title-note">stacked area</span>
       </h2>
       <p className="admin-meaning" style={{ margin: 0 }}>
-        Every guard decision, stacked per UTC hour. Refusals rising while pay stays flat is the story; the printed
-        totals are the window sum and the y-axis is per hour.
+        Every guard decision, stacked per UTC {chart.window === "24h" ? "hour" : "day"}. Refusals rising while pay
+        stays flat is the story; the printed totals are the window sum and the y-axis is per{" "}
+        {chart.window === "24h" ? "hour" : "day"}. The bands differ by luminance and fill pattern (solid, hatched,
+        ringed), so the stack reads in greyscale.
       </p>
       <div className="admin-chips" data-printed-values="decisions" style={{ margin: 0 }} aria-label="Printed series totals">
         {totals.map((band, index) => (
@@ -274,21 +276,32 @@ function DecisionsChartCard({ chart }: { chart: DecisionChart }) {
               aria-hidden="true"
               style={{
                 display: "inline-block",
-                width: 10,
-                height: 10,
+                width: 14,
+                height: 11,
                 marginRight: 6,
-                verticalAlign: "-1px",
-                border: "1px solid var(--border)",
-                // The exact composited fill over the card, so the key matches the band in both themes.
-                background:
-                  index === 0
-                    ? "color-mix(in srgb, var(--accent) 35%, var(--panel))"
-                    : index === 1
-                      ? "color-mix(in srgb, color-mix(in srgb, var(--accent) 55%, var(--text)) 55%, var(--panel))"
-                      : "color-mix(in srgb, var(--text) 65%, var(--panel))",
+                verticalAlign: "-2px",
+                border: "1px solid var(--text)",
+                // The same fill pattern as the band in AreaLine (solid / diagonal hatch / dots), so the
+                // key stays distinguishable in greyscale as well as colour.
+                ...(index === 0
+                  ? { background: "var(--accent)" }
+                  : index === 1
+                    ? {
+                        backgroundColor: "var(--panel)",
+                        backgroundImage:
+                          "repeating-linear-gradient(45deg, color-mix(in srgb, var(--text) 75%, var(--panel)) 0 2px, var(--panel) 2px 6px)",
+                      }
+                    : {
+                        backgroundColor: "var(--panel)",
+                        backgroundImage:
+                          "radial-gradient(circle at 3px 3px, transparent 0 1.1px, var(--text) 1.4px 1.9px, transparent 2.2px) 0 0 / 6px 6px",
+                      }),
               }}
             />
-            {band.label} {band.total.toLocaleString("en-NZ")}
+            {band.label} {band.total.toLocaleString("en-NZ")}{" "}
+            <span className="admin-meta" style={{ margin: 0 }}>
+              · {index === 0 ? "solid" : index === 1 ? "hatched" : "ringed"}
+            </span>
           </span>
         ))}
         <span className="admin-chip">total {chart.total.toLocaleString("en-NZ")}</span>

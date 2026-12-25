@@ -165,7 +165,7 @@ export function themeColors(tokens: ApexThemeTokens = readThemeTokens()): string
  * panel without competing with the data; a chart whose gridlines vanish cannot be read by eye.
  */
 export function gridLineColor(tokens: ApexThemeTokens = readThemeTokens()): string {
-  return mix(tokens.border, tokens.muted, 0.35);
+  return mix(tokens.border, tokens.muted, 0.5);
 }
 
 /** Palette entry `i`, cycling through the small theme palette. */

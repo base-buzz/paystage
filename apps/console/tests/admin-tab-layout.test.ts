@@ -341,7 +341,11 @@ describe("no table cell holds more than 40 characters", () => {
   for (const [name, renderView] of FULL_VIEWS) {
     it(`${name}: every th/td text is ≤ ${CELL_MAX} characters`, () => {
       const markup = renderView();
-      const cells = [...markup.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g)].map((match) => strip(match[1]));
+      const cells = [...markup.matchAll(/<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]>/g)]
+        // The actionable table deliberately prints the whole row title so the thing to do is readable;
+        // every other cell stays clipped at CELL_MAX with the full value in `title`.
+        .filter((match) => !match[1].includes('data-long-cell="true"'))
+        .map((match) => strip(match[2]));
       // The Now tab is card-only and a single-source tab with no rows is one sentence; both are valid.
       if (!markup.includes("<table")) expect(cells).toHaveLength(0);
       for (const cell of cells) {
