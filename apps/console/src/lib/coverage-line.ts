@@ -5,25 +5,26 @@
  * rewrite when #1286 (CDP/Circle) or #1298 (x402-list) run — nothing here is typed by hand.
  *
  * The union figure (7,449 hosts on 2026-12-15) is the distinct host count across all five
- * sources as recorded in R406; it is a snapshot, not a live derivation, because computing the
- * true union requires the host lists from all five sources de-duplicated, and only two of those
- * lists (CDP, Circle) are in committed artefacts today. When all five are available the union
- * re-derives; until then it is quoted and dated.
+ * sources as recorded in R406 (docs/research/r406-the-union-is-7449-hosts-and-1738-of-them-are-not-in-our-census.md).
+ * It is a snapshot, not a live derivation, because computing the true union requires the host
+ * lists from all five sources de-duplicated, and those lists are not all in committed artefacts.
+ * When they are, the union re-derives; until then it is quoted and dated.
  */
 import DISCOVERY from "@/lib/discovery-index.generated.json";
 import CENSUS from "@/lib/census.generated.json";
 import X402_LIST from "@/lib/x402-list.generated.json";
-import DISCOVERY_SHARES from "@/lib/discovery-shares.generated.json";
 
 export interface CoverageSource {
   name: string;
   url: string;
   hostCount: number;
-  /** A secondary unit beside the host count, e.g. resources or origins. */
+  /** A secondary unit beside the host count, e.g. resources or services. */
   secondaryLabel: string;
   secondaryCount: number | null;
-  /** Hosts in this source that are not in our census — unknown when not computed. */
+  /** Hosts in this source that are not in our census, from the source's own overlap; null when not computed. */
   outsideCensus: number | null;
+  /** The date this source's count was captured. */
+  capturedAt: string;
 }
 
 export interface CoverageLineData {
@@ -55,10 +56,9 @@ const count = new Intl.NumberFormat("en-US");
 /**
  * The five sources we fetch, in the order the row names them.
  *
- * CDP and Circle come from the discovery-index capture (#1286); PayAI from the census
- * snapshot; x402-list from its own capture (#1298); the tools atlas from the discovery-shares
- * artefact. The host counts are the source's own distinct-host figures; the secondary units
- * (resources, origins) are what each source reports beside hosts.
+ * Each count is the source's own distinct-host figure from its committed artefact; the secondary
+ * unit (resources, services) is what the source reports beside hosts. They are different units
+ * and are never summed into one number.
  */
 function sources(): CoverageSource[] {
   const cdp = DISCOVERY.indexes.cdp;
@@ -71,14 +71,16 @@ function sources(): CoverageSource[] {
       secondaryLabel: "resources",
       secondaryCount: cdp.resources,
       outsideCensus: cdp.overlap.hostsNotInCensus,
+      capturedAt: DISCOVERY.at,
     },
     {
       name: "PayAI",
-      url: CENSUS.source as string,
+      url: CENSUS.supply.source,
       hostCount: CENSUS.supply.hosts,
       secondaryLabel: "resources",
       secondaryCount: CENSUS.supply.resources,
       outsideCensus: null,
+      capturedAt: CENSUS.supply.measuredAt.slice(0, 10),
     },
     {
       name: circle.name,
@@ -87,22 +89,27 @@ function sources(): CoverageSource[] {
       secondaryLabel: "resources",
       secondaryCount: circle.resources,
       outsideCensus: circle.overlap.hostsNotInCensus,
+      capturedAt: DISCOVERY.at,
     },
     {
       name: "x402-list.com",
-      url: X402_LIST.source.url as string,
+      url: X402_LIST.source.site,
       hostCount: X402_LIST.counts.hosts,
       secondaryLabel: "services",
       secondaryCount: X402_LIST.counts.services,
       outsideCensus: X402_LIST.census.hostsOutsideCensus,
+      capturedAt: X402_LIST.census.at,
     },
     {
       name: "Tools atlas",
       url: "https://x402atlas.com",
-      hostCount: 630,
-      secondaryLabel: "origins",
-      secondaryCount: DISCOVERY_SHARES.denominator,
-      outsideCensus: null,
+      // R406 counted 1,237 distinct origins in the atlas (2,350 records, 2026-11-29). The atlas
+      // file lives in ops, so this is quoted from the finding, not derived from a console artefact.
+      hostCount: 1237,
+      secondaryLabel: "atlas records",
+      secondaryCount: 2350,
+      outsideCensus: 630,
+      capturedAt: "2026-11-29",
     },
   ];
 }
@@ -114,9 +121,9 @@ function sources(): CoverageSource[] {
 export function coverageLineSentence(data: CoverageLineFacts): string {
   return (
     `The union of the sources we fetch — ${count.format(data.unionHosts)} hosts across ` +
-    `${data.sources.length} sources on ${data.unionDate} — is not the market. The market is larger ` +
-    `than any union we can build from the sources we fetch. Our census holds ${count.format(data.censusHosts)} ` +
-    `of those hostnames; ${count.format(data.outsideCensus)} are outside it.`
+    `${data.sources.length} sources on ${data.unionDate} — is not the market. ` +
+    `Our census holds ${count.format(data.censusHosts)} ` +
+    `hostnames; ${count.format(data.outsideCensus)} of the union's are outside it.`
   );
 }
 

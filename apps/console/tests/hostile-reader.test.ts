@@ -1936,6 +1936,8 @@ const EXCLUDED: Record<string, string> = {
   "unclaimed-hit-rate.ts": "sample counts for a municipal-portal experiment, outside the market-count fixture",
   "scan.ts":
     "per-result facts read from payee-sweep.generated.json and market-payees.generated.json, whose aggregates are registered under payee-sweep.ts and market-payees.ts; the scan module adds no new market-wide count, and every result prints its own source and capture date",
+  "coverage-line.ts":
+    "every figure it formats is either re-printed from a module already registered here (CDP/Circle hosts and resources under discovery-index.ts, the census under population-figure.ts, x402-list hosts and services under x402-list.ts) or quoted from the dated R406 finding (2026-12-15: the 7,449-host union, 1,738 outside the census, and the 1,237-origin tool atlas on 2026-11-29) whose source host lists are not all committed in this repo; the module states each number with its source and capture date rather than deriving a union it cannot re-derive from committed bytes",
   "arena-live.ts":
     "formats the committed arena capture's own totals for the degraded live strip (hosts and the sum of the observatory's reported transfers7d); the bytes are arena-capture.generated.json and the capture date is printed beside them, so no new market count is published",
 };
