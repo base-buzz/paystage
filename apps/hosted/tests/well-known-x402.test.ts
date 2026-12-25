@@ -60,6 +60,7 @@ describe("GET /.well-known/x402", () => {
         "https://api.paystage.xyz/v1/intel402/seller",
         "https://api.paystage.xyz/v1/intel402/category",
         "https://api.paystage.xyz/v1/intel402/cost",
+        "https://api.paystage.xyz/v1/intel402/wallet",
       ]),
     );
     // /mcp is free and answers no 402, so it is never advertised as a paid resource.

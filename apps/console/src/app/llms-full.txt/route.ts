@@ -261,14 +261,17 @@ https://paystage.xyz/glossary
 MCP 工具、USDC、Base。
 
 
-## What the three intel402 routes take
+## What the four intel402 routes take
 
 \`/v1/intel402/seller\` takes \`?host=<seller host>\` and answers one seller's certificate. \`/v1/intel402/category\` takes \`?c=<category slug>\` and answers that
 category's price distribution, p50 and p90 over each seller's lowest advertised price, plus the three sellers with the most attributed payments. An unknown
 slug answers 404 with the list of slugs that exist rather than an empty distribution — an empty distribution would read as "this category is empty", which is a
 different and usually false claim. \`/v1/intel402/cost\` takes \`?host=<seller host>&calls=<1..1000000>\` and answers arithmetic: the total for N calls, the
 per-call price, the category median and the percentage difference. It is arithmetic on an advertised price, not a quote, and it excludes the buyer's gas and
-any upstream surcharge; the body's notes say so.
+any upstream surcharge; the body's notes say so. \`/v1/intel402/wallet\` takes \`?address=<0x-prefixed 40-hex EVM address>\` and returns the stored payee-category
+observations for that address pinned to one Base block height: \`labels\`, \`observations\` and \`disagreements\` with per-source provenance, the
+\`blockNumber\` and snapshot date, and an \`unknown\` list of expected sources with no row at that height (never a \`false\`). There is no score and no combined
+verdict; an address with no stored observations answers 404 before settlement.
 
 ## The free keyed ask route
 

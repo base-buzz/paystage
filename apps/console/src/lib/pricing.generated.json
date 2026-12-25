@@ -4,7 +4,7 @@
     "passCap": "apps/vouchguard/public/demo/vouch-demo.pkpass",
     "passCapProvenance": "apps/vouchguard/public/demo/vouch-demo.provenance.json"
   },
-  "pricedEndpointCount": 7,
+  "pricedEndpointCount": 8,
   "pricedEndpoints": [
     {
       "path": "/v1/evaluate_mcp_payment",
@@ -38,6 +38,13 @@
       "path": "/v1/intel402/seller",
       "method": "post",
       "summary": "What is this seller",
+      "priceUsd": 0.02,
+      "priceText": "$0.02"
+    },
+    {
+      "path": "/v1/intel402/wallet",
+      "method": "post",
+      "summary": "What was observed about this wallet",
       "priceUsd": 0.02,
       "priceText": "$0.02"
     },

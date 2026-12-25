@@ -1108,7 +1108,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     );
     /**
      * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware: for a well-formed unpaid preview call it labels,
-     * meters and logs the free answer and sets `paystageFree` so the gate is skipped. With the switch on, the three routes still stay in the price table,
+     * meters and logs the free answer and sets `paystageFree` so the gate is skipped. With the switch on, the four routes still stay in the price table,
      * so an empty unpaid probe receives the 402 challenge, and a caller who sends a payment signature is charged normally. With the switch off it is a
      * pass-through and the paid behaviour is byte-identical to before.
      */
@@ -1130,7 +1130,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   }
 
   app.route("/", createEvaluateRoutes({ mandateSource, ...(vouchguardPassSource === undefined ? {} : { vouchguardPassSource }) }));
-  app.route("/", createIntel402Routes({ network: cfg.network }));
+  app.route("/", createIntel402Routes({ network: cfg.network, payeeObservationStore }));
   // Mounted after the payment middleware so an unpaid (and free-tier-exhausted) request reaches the
   // x402 challenge; its readiness middleware above already proved the record exists. UNPUBLISHED:
   // see docs/nz-entity-unpublished.md.
