@@ -1,5 +1,5 @@
 ROW: #1331
-SHA: a796eaacdf0b17fe9b1e785914d3e296799822a1
+SHA: 2241aa19d95c3a6da218058406cb4b71672e2e3a
 CHANGED: 5 file(s) — apps/console/src/app/(admin)/charts/page.tsx, apps/console/src/lib/admin-charts.ts, apps/console/src/components/admin/tabs/ChartsTab.tsx, apps/console/tests/admin-charts.test.ts, apps/console/tests/admin-charts-page.test.ts
 TESTS: 100 pass, 0 fail (cd apps/console && TMPDIR=/work/.wt/paystage-1331/tmp npx vitest run --run admin-charts admin-dashboard admin-tab)
 FAILED: none
