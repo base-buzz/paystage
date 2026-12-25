@@ -125,12 +125,15 @@ describe("the register's scope is stated and enforced (#1917)", () => {
     const { record } = buildRegister();
     expect(record.scope.scannedPages).toHaveLength(3);
     expect(record.scope.components).toHaveLength(10);
-    expect(record.scope.appPages).toBe(110);
+    /* The app page count drifts as pages land on main; the statement must derive it, not type a snapshot. */
+    expect(record.scope.appPages).toBeGreaterThan(3);
     expect(record.scope.statement).toContain("3 app pages");
     expect(record.scope.statement).toContain("10 components");
     expect(record.scope.pages).toHaveLength(4);
     expect(record.scope.statement).toContain("rendering 4 routes");
-    expect(record.scope.statement).toContain("107 of the app's 110 pages are out of scope");
+    expect(record.scope.statement).toContain(
+      `${record.scope.appPages - 3} of the app's ${record.scope.appPages} pages are out of scope`,
+    );
   });
 
   it("passes the real tree: every literal id is registered or declared", () => {
