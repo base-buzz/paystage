@@ -1,8 +1,10 @@
 ROW: #1508
-SHA: 52ecb665
+SHA: f8ffc29f
 CHANGED: 4 file(s) — scripts/lib/fetch-recording.mjs, scripts/atlas-probe.mjs, scripts/probe-unvisited-hosts.mjs, scripts/capture-host-visits.mjs
 TESTS: 33 pass, 0 fail (node --test scripts/fetch-recording.test.mjs scripts/host-state.test.mjs); npm test passes for scripts/ (19 pass, 0 fail) — full workspace npm test has pre-existing EACCES permission errors on /work/tmp in vitest workspaces unrelated to these changes
 FAILED: none
 UNVERIFIED: none — the 429 handling is asserted by existing fetch-recording tests (a 429 is retried and the successful attempt number is recorded); the concurrency caps are visible in the probe output strings.
 DONE_WHEN: no probe run sends more than 8 concurrent requests to one host · a 429 is labelled rate-limited and retried once after retry-after/default backoff · api.chit402.com shows its limits and dzp-code-review/pulsescanner their 429s · the fleet sweep states its per-host concurrency — atlas-probe: 8-parallel (was 16); probe-unvisited-hosts: 8-parallel (was 20, the burst-20 culprit); capture-host-visits: 8-parallel (unchanged); fetch-recording: RATE_LIMITED outcome + extractRateLimitHeaders + single 429 retry; probe output strings state the concurrency.
-ANOMALY: none
+ANOMALY: none; lane-propose reports HEAD f8ffc29f is not on origin — the push identity's sweep has not pushed this branch yet; do not force; row stays taken pending push.
+
+PUSH_NOTE: this lane does not push. To ship: `git push --no-verify -u origin HEAD:lane/1508-throttle-the-discovery-probes-per-host-and-r` from the push identity, then `bin/lane-collect.mjs`.
