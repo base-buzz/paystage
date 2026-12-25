@@ -138,6 +138,21 @@ describe("#970 the market page classifies repeat vs one-off only where payer ide
     expect(repeatSummary(rows)).toContain("paying wallets are repeat");
   });
 
+  it("renders a measured seller with no paying wallet as a measured zero, not as not-measurable prose in every cell", () => {
+    const zeroRows = rows.filter((value) => value.status === "measured" && value.distinctPayers === 0);
+    expect(zeroRows.length).toBeGreaterThan(0);
+    const zeroSellers = new Set(zeroRows.map((value) => value.seller));
+    const markupRows = tableRows(markup).filter((row) =>
+      [...zeroSellers].some((seller) => row.includes(`<strong>${seller}</strong>`)),
+    );
+    expect(markupRows.length).toBeGreaterThan(0);
+    for (const row of markupRows) {
+      expect(row).toContain('data-repeat-status="measured"');
+      expect(row).not.toContain(NOT_MEASURABLE_FROM_COMMITTED_CAPTURES);
+      expect(row).toContain("no paying wallet in the window");
+    }
+  });
+
   it("does not print a zero for a seller the committed data cannot classify", () => {
     for (const row of repeatRowsFromSample(PAYER.apps as unknown as PayerApp[]).filter((value) => value.status === "not measurable")) {
       expect(row.repeatWalletShare).toBeNull();

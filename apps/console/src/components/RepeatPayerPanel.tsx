@@ -86,39 +86,38 @@ export function RepeatPayerPanel({
         <p className="mt-4 max-w-4xl text-xs leading-relaxed text-ink/50">
           Every measured seller in {scope}, one row per payout address. A wallet that paid the seller twice or more
           inside the capture window is repeat, exactly once is one-off. The wallet counts are the sample&apos;s, not
-          the seller&apos;s 7-day count. On a narrow screen the payout-address column and the repeat/one-off wallet counts are hidden
-          (the address is an identifier, and one-off share carries the split); every hidden cell is shown from
-          the sm breakpoint up.
+          the seller&apos;s 7-day count. On a narrow screen each seller is stacked as its own card with every figure
+          labelled, so nothing scrolls sideways or is cut off; from the sm breakpoint up it is a table.
         </p>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
+          <table className="block w-full border-collapse text-sm sm:table">
+            <thead className="hidden sm:table-header-group">
               <tr className="text-left text-ink/50">
                 <th className="py-2 pr-4 font-normal">seller</th>
-                <th className="hidden py-2 pr-4 font-normal sm:table-cell">payout address</th>
+                <th className="py-2 pr-4 font-normal">payout address</th>
                 <th className="py-2 pr-4 font-normal">paying wallets</th>
-                <th className="hidden py-2 pr-4 font-normal sm:table-cell">repeat wallets</th>
-                <th className="hidden py-2 pr-4 font-normal sm:table-cell">one-off wallets</th>
+                <th className="py-2 pr-4 font-normal">repeat wallets</th>
+                <th className="py-2 pr-4 font-normal">one-off wallets</th>
                 <th className="py-2 pr-4 font-normal">one-off share</th>
                 <th className="py-2 pr-4 font-normal">transfers per payer</th>
                 <th className="py-2 pr-4 font-normal">top-payer share</th>
-                <th className="hidden py-2 pr-4 font-normal sm:table-cell">top-10 share</th>
+                <th className="py-2 pr-4 font-normal">top-10 share</th>
                 <th className="py-2 font-normal">source · capture</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block sm:table-row-group">
               {rows.map((row) => {
                 const isMeasured = row.status === "measured" && row.source !== null;
                 return (
                   <tr
                     key={`${row.seller}:${row.payoutAddress ?? "no-address"}`}
-                    className="border-t border-ink/10"
+                    className="block border-t border-ink/10 py-2 sm:table-row sm:py-0"
                     data-repeat-row
                     data-repeat-status={row.status}
                     data-repeat-source={isMeasured ? row.source?.artefact : undefined}
                     data-repeat-capture-date={isMeasured ? row.source?.captureDate : undefined}
                   >
-                    <td className="py-2 pr-4">
+                    <td className="block py-1 sm:table-cell sm:py-2 sm:pr-4">
                       <strong>{row.seller}</strong>
                       {row.hosts.length > 1 ? (
                         <span className="ml-1 text-xs text-ink/50">({row.hosts.length} hostnames, one address)</span>
@@ -129,45 +128,59 @@ export function RepeatPayerPanel({
                         </span>
                       ) : null}
                     </td>
-                    <td className="hidden py-2 pr-4 font-mono text-xs sm:table-cell" title={row.payoutAddress ?? undefined}>
+                    <td className="flex items-baseline justify-between gap-3 py-1 font-mono text-xs sm:table-cell sm:py-2 sm:pr-4" title={row.payoutAddress ?? undefined}>
+                      <span className="shrink-0 text-ink/50 sm:hidden">payout address</span>
                       {row.payoutAddress ? (
-                        <>
-                          <span className="hidden break-all xl:inline">{row.payoutAddress}</span>
-                          <span className="xl:hidden">{shortAddress(row.payoutAddress)}</span>
-                        </>
+                        <span className="text-right">{shortAddress(row.payoutAddress)}</span>
                       ) : (
                         <span className="text-ink/50">no address</span>
                       )}
                     </td>
                     {isMeasured ? (
                       <>
-                        <td className="py-2 pr-4" data-repeat-figure="distinct-payers">
-                          {formatCount(row.distinctPayers as number)}
+                        <td className="flex items-baseline justify-between gap-3 py-1 sm:table-cell sm:py-2 sm:pr-4" data-repeat-figure="distinct-payers">
+                          <span className="shrink-0 text-ink/50 sm:hidden">paying wallets</span>
+                          <span>{formatCount(row.distinctPayers as number)}</span>
                         </td>
-                        <td className="hidden py-2 pr-4 sm:table-cell" data-repeat-figure="repeat-wallets">
-                          {formatCount(row.repeatWallets as number)}
+                        {row.distinctPayers === 0 ? (
+                          <td className="block py-1 text-xs text-ink/60 sm:table-cell sm:py-2 sm:pr-4" colSpan={6} data-repeat-zero-shares>
+                            measured zero: no paying wallet in the window, so there is no one-off vs repeat split, transfers per payer or top-payer share to compute.
+                          </td>
+                        ) : (
+                        <>
+                        <td className="flex items-baseline justify-between gap-3 py-1 sm:table-cell sm:py-2 sm:pr-4" data-repeat-figure="repeat-wallets">
+                          <span className="shrink-0 text-ink/50 sm:hidden">repeat wallets</span>
+                          <span>{formatCount(row.repeatWallets as number)}</span>
                         </td>
-                        <td className="hidden py-2 pr-4 sm:table-cell" data-repeat-figure="one-off-wallets">
-                          {formatCount(row.oneOffWallets as number)}
+                        <td className="flex items-baseline justify-between gap-3 py-1 sm:table-cell sm:py-2 sm:pr-4" data-repeat-figure="one-off-wallets">
+                          <span className="shrink-0 text-ink/50 sm:hidden">one-off wallets</span>
+                          <span>{formatCount(row.oneOffWallets as number)}</span>
                         </td>
-                        <td className="py-2 pr-4" data-repeat-figure="one-off-share">
-                          {formatRepeatShare(row.distinctPayers ? (row.oneOffWallets as number) / (row.distinctPayers as number) : null)}
+                        <td className="flex items-baseline justify-between gap-3 py-1 sm:table-cell sm:py-2 sm:pr-4" data-repeat-figure="one-off-share">
+                          <span className="shrink-0 text-ink/50 sm:hidden">one-off share</span>
+                          <span>{formatRepeatShare((row.oneOffWallets as number) / (row.distinctPayers as number))}</span>
                         </td>
-                        <td className="py-2 pr-4" data-repeat-figure="transfers-per-payer">
-                          {formatPerPayer(row.transfersPerPayer)}
+                        <td className="flex items-baseline justify-between gap-3 py-1 sm:table-cell sm:py-2 sm:pr-4" data-repeat-figure="transfers-per-payer">
+                          <span className="shrink-0 text-ink/50 sm:hidden">transfers per payer</span>
+                          <span>{formatPerPayer(row.transfersPerPayer)}</span>
                         </td>
-                        <td className="py-2 pr-4" data-repeat-figure="top-payer-share">
-                          {formatRepeatShare(row.topPayerShare)}
+                        <td className="flex items-baseline justify-between gap-3 py-1 sm:table-cell sm:py-2 sm:pr-4" data-repeat-figure="top-payer-share">
+                          <span className="shrink-0 text-ink/50 sm:hidden">top-payer share</span>
+                          <span>{formatRepeatShare(row.topPayerShare)}</span>
                         </td>
-                        <td className="hidden py-2 pr-4 sm:table-cell" data-repeat-figure="top-ten-share">
-                          {formatRepeatShare(row.topTenShare)}
+                        <td className="flex items-baseline justify-between gap-3 py-1 sm:table-cell sm:py-2 sm:pr-4" data-repeat-figure="top-ten-share">
+                          <span className="shrink-0 text-ink/50 sm:hidden">top-10 share</span>
+                          <span>{formatRepeatShare(row.topTenShare)}</span>
                         </td>
-                        <td className="py-2 text-xs text-ink/55" data-repeat-source-cell>
-                          {row.source?.captureDate} · {row.source?.windowLabel} sample
+                        </>
+                        )}
+                        <td className="flex items-baseline justify-between gap-3 py-1 text-xs text-ink/55 sm:table-cell sm:py-2 sm:pr-4" data-repeat-source-cell>
+                          <span className="shrink-0 text-ink/50 sm:hidden">source · capture</span>
+                          <span><span className="whitespace-nowrap">{row.source?.captureDate}</span> · {row.source?.windowLabel} sample</span>
                         </td>
                       </>
                     ) : (
-                      <td className="py-2 pr-4 text-xs text-ink/60" colSpan={6} data-repeat-not-measurable-cell>
+                      <td className="block py-2 text-xs text-ink/60 sm:table-cell sm:pr-4" colSpan={9} data-repeat-not-measurable-cell>
                         <strong>{NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}</strong> — {row.reason ?? NOT_MEASURABLE_REASON}{" "}
                         Missing field: <code className="font-mono">{row.missingFields.join(", ") || MISSING_PAYER_FIELD}</code>.
                       </td>
