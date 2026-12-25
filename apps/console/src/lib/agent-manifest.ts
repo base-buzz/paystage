@@ -387,6 +387,8 @@ export const PAYSTAGE_MANIFEST = {
     evidence_bundle: "GET /runs/:id — the events.jsonl, proof, receipt and summary.md for one decision",
     payee_categories:
       "GET /wallets/:address — stored observations about one payee with source and read date; no score or combined verdict",
+    intel402_wallet:
+      "POST /v1/intel402/wallet?address=<0x…> — $0.02 paid read of the stored payee categories for one EVM address at a pinned Base blockNumber, with per-source provenance, snapshot date and unknown sources (never false); no score or combined verdict",
     statement:
       "GET /statement?period=YYYY-MM — settled payments for one month in integer cents, with call count, first/last settlement, per-buyer and per-seller CSV, and the rounding residual posted to rounding:period",
     mandate:
