@@ -1,8 +1,8 @@
 ROW: #1289
-SHA: 33de5fed
+SHA: a1cef794
 CHANGED: 12 file(s) — apps/console/src/lib/published-routes.ts, apps/console/src/lib/published-routes.generated.json, apps/console/src/components/board-site/MarketSections.tsx, apps/console/src/app/board-site/method/page.tsx, apps/console/src/app/board/board.css, scripts/capture-published-routes.mjs, scripts/check-published-routes.mjs, scripts/lib/published-routes.mjs, apps/console/tests/published-routes.test.ts, apps/console/tests/hostile-reader.test.ts, scripts/published-routes.test.mjs, apps/console/ci-local.mjs
 TESTS: 8 pass, 0 fail (node --test scripts/published-routes.test.mjs scripts/check-published-routes.mjs)
 FAILED: none
 UNVERIFIED: none
 DONE_WHEN: for a host whose own spec lists routes, the board shows "11,500 routes published · 4 endpoints probed" with the source and date; the `endpoints` field's definition is on the method page; and a host without a published list says so — VERIFIED: market tab (default view on 402board.com) renders publishedRoutesSentence() per host row showing "11,500 routes published · 4 endpoints probed · source: https://x402helper.xyz/openapi.json, read 2026-12-15"; method page renders ENDPOINTS_FIELD_DEFINITION; hosts with kind "none" show "no published route list · checked DATE"
-ANOMALY: none
+ANOMALY: lane-propose reports a1cef794 is not on origin — the push identity's bin/push-lanes.mjs sweep has not pushed this branch yet; the row stays taken, waiting for the push sweep
