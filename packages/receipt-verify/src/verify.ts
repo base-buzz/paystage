@@ -72,7 +72,7 @@ export interface ReceiptLike {
   issuer?: string;
   issued_at?: string;
   expires_at?: string;
-  payment?: { scheme?: string; network?: string; asset?: string; amount?: string; payee?: string };
+  payment?: { scheme?: string; network?: string; asset?: string; amount?: string; amount_kind?: "exact" | "max"; payee?: string };
   /**
    * #443: the signed digest of the payment terms. Optional so every receipt issued before the field
    * existed still verifies; when present it must be lowercase 64-hex, with or without `0x`.
@@ -104,7 +104,7 @@ export interface VerifyOptions {
   /** Injectable clock, so freshness tests do not depend on wall time. */
   now?: Date;
   /** The payment this receipt is being checked against. */
-  payment?: { scheme?: string; network?: string; asset?: string; amount?: string; payee?: string };
+  payment?: { scheme?: string; network?: string; asset?: string; amount?: string; amount_kind?: "exact" | "max"; payee?: string };
   /** Override for tests and point-in-time checks. */
   keyUrl?: string;
   fetchImpl?: typeof fetch;

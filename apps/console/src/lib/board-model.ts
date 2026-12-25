@@ -1011,7 +1011,7 @@ export function directoryPayees(snapshot: DirectorySnapshot = DIRECTORY): Map<st
 
 /** The tab label for the probe population — the second tab, never the default. */
 export function probeTabLabel(probedSellers: number): string {
-  return `Probed sample · ${probedSellers} hosts`;
+  return `Probed sample · our probe · ${probedSellers} hosts`;
 }
 
 /**

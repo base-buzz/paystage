@@ -47,6 +47,7 @@ export {
   issueLifecycle,
   receiptDigest,
   refund,
+  settledAmount,
   verifyChain,
   verifyLifecycleEvent,
 } from "./lifecycle.js";

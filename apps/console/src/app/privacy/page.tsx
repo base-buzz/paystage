@@ -74,6 +74,12 @@ export default function PrivacyPage() {
           <strong>network</strong> — the CAIP-2 id, e.g. <code>eip155:8453</code>
         </li>
         <li>
+          <strong>mandate serial</strong> — <code>mandate_serial</code>, the serial of the mandate a call was judged
+          under when the caller supplied one, recorded on the decision and on the settlement row so a payment can be
+          joined to the mandate that authorised it. A call with no mandate records null, never a guess or an empty
+          string (#1046).
+        </li>
+        <li>
           <strong>latency</strong> — how long the evaluation took, in milliseconds
         </li>
         <li>

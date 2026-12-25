@@ -3,11 +3,12 @@
  *
  * ## What is attributable, and what is not
  *
- * `public.mandates` carries `org_unit` after the migration; `public.events` carries no mandate serial.
- * That is the central fact of this file. A settled payment row says `amount_usdc` and `payer`, but there
- * is no column that says *which mandate* authorised it, and no column that says which unit. Joining on
- * `payer`/`agent` would be a guess dressed as an allocation — the same guess #474 refused for cost
- * centres — so this roll-up does **not** make it.
+ * `public.mandates` carries `org_unit` after its migration. `public.events.mandate_serial` is defined by
+ * `apps/hosted/sql/events_mandate_serial.sql` (#1046), which is applied by hand like every other schema
+ * file here, so it may or may not exist when this code runs. That is the central fact of this file. A
+ * settled payment row says `amount_usdc` and `payer`, and only when the column exists does it also say
+ * *which mandate* authorised it. Joining on `payer`/`agent` would be a guess dressed as an allocation —
+ * the same guess #474 refused for cost centres — so this roll-up does **not** make it.
  *
  * Therefore:
  *
@@ -15,9 +16,11 @@
  *  - when events carry no `mandate_serial`, `spend_minor` and `refusals` are `0` **with an explicit
  *    `spend_unavailable_reason` / `refusals_unavailable_reason`**. Zero is the only number that cannot
  *    be mistaken for a measured total, and the reason names the missing join;
- *  - when a future deployment adds `events.mandate_serial`, the same endpoint starts computing spend
- *    and refusals without a contract change. The store reports availability per read, so the two modes
- *    are distinguishable rather than one silently becoming the other.
+ *  - when the column exists, the store's `42703` probe reports the events read as available and the same
+ *    endpoint computes spend and refusals per mandate without a contract change. The probe is in
+ *    `rollup-store.ts` (`isUndefinedColumn`), because a missing column is a schema property, not an
+ *    aggregation rule. `buildRollup` only ever sees rows it may attribute, and it never prints the
+ *    "not computable" sentence beside an available read.
  *
  * ## Exactly once
  *

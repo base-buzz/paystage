@@ -17,6 +17,12 @@ export interface BundleRecord {
   events: string;
   proof: string;
   receipt: string | null;
+  /**
+   * #1026: signed lifecycle statements for the receipt, as a JSON array string. Written after
+   * settlement (the receipt is signed before the amount is known), so it lives beside the
+   * receipt rather than inside its signature.
+   */
+  lifecycle?: string;
   summary: string;
 }
 
@@ -78,6 +84,7 @@ export function supabaseBundleStore(env: BundleStorageEnv): BundleStore | undefi
           events: bundle.events,
           proof: bundle.proof,
           receipt: bundle.receipt,
+          ...(bundle.lifecycle === undefined ? {} : { lifecycle: bundle.lifecycle }),
           summary: bundle.summary,
         }),
       });
@@ -92,7 +99,7 @@ export function supabaseBundleStore(env: BundleStorageEnv): BundleStore | undefi
       if (!BUNDLE_ID_RE.test(id)) return null;
       const query =
         `?id=eq.${id}` +
-        "&select=id,decision,events,proof,receipt,summary,created_at&limit=1";
+        "&select=id,decision,events,proof,receipt,lifecycle,summary,created_at&limit=1";
       const res = await fetch(`${endpoint}${query}`, {
         headers: { ...headers(key), Prefer: "count=none" },
       });

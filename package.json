@@ -11,6 +11,7 @@
     "check:dep-pins": "node scripts/check-dep-pins.mjs",
     "check:closure-pir": "node scripts/check-closure-pir.mjs",
     "check:numeric-decode": "node scripts/check-numeric-decode.mjs",
+    "check:numeric-boundary": "node scripts/check-numeric-boundary.mjs",
     "check:registry-remotes": "node scripts/check-registry-remotes.mjs && node --test scripts/check-registry-remotes.test.mjs && node scripts/mcp-registry-playback.mjs",
     "conformance": "node scripts/conformance.mjs",
     "check:live": "node scripts/check-deployed-sha.mjs --remote && node scripts/check-mcp-live.mjs && node scripts/check-receipt-live.mjs && node scripts/check-sanctions-live.mjs && node scripts/check-faucet-live.mjs && node scripts/interop-check.mjs && node scripts/check-board-sitemap.mjs",

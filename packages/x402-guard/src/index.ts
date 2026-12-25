@@ -38,8 +38,25 @@ import {
 } from "./step-up.js";
 import { PASS_RULES, evaluatePass, evaluatePassOptions, type PassLedger, type VouchPassSpec } from "./pass.js";
 import { createTrustGuardCheck, type TrustGuardCheckOptions, type TrustGuardContext } from "./trust-guard.js";
+import {
+  atomicAmount,
+  applySettlement,
+  decodeSettlementAmount,
+  formatSettlementLine,
+  settlementFields,
+  type SettlementAmounts,
+} from "./amounts.js";
 
 export type Verdict = "pay" | "review" | "do_not_pay";
+
+export {
+  atomicAmount,
+  applySettlement,
+  decodeSettlementAmount,
+  formatSettlementLine,
+  settlementFields,
+  type SettlementAmounts,
+} from "./amounts.js";
 
 export {
   resolveStepUp,
@@ -164,7 +181,7 @@ export interface GuardOptions {
   ) => (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 }
 
-export interface GuardVerdict {
+export interface GuardVerdict extends SettlementAmounts {
   verdict: Verdict;
   reasonCodes: string[];
   payTo?: string;
@@ -277,7 +294,10 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
     verdict: Verdict,
     reasonCodes: string[],
     payTo?: string,
-    extra: Pick<GuardVerdict, "category" | "stepUp" | "packet" | "stepUpAnswer" | "refusal"> = {},
+    extra: Pick<GuardVerdict, "category" | "stepUp" | "packet" | "stepUpAnswer" | "refusal"> & {
+      ceiling?: unknown;
+      settled?: unknown;
+    } = {},
   ) => {
     const record: GuardVerdict = {
       verdict,
@@ -289,6 +309,9 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
       ...(extra.packet !== undefined ? { packet: extra.packet } : {}),
       ...(extra.stepUpAnswer !== undefined ? { stepUpAnswer: extra.stepUpAnswer } : {}),
       ...(extra.refusal !== undefined ? { refusal: extra.refusal } : {}),
+      // A refusal has a ceiling and no settlement; a paid call has both. `settledAtomic` is
+      // `null` whenever the final response carried no readable amount — never the ceiling.
+      ...settlementFields(extra.ceiling, extra.settled),
     };
     try {
       options.onVerdict?.(record);
@@ -340,10 +363,15 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         return withVerdict(first, "review", ["unreadable_challenge"]);
       }
 
-      // The payee is on the challenge; keep it for the verdict record so a denial names who it was
-      // about. Absent is fine — a challenge with no payee is its own finding.
-      const payTo =
-        (challenge as { accepts?: Array<{ payTo?: string }> })?.accepts?.[0]?.payTo ?? undefined;
+      // The payee and the signed maximum are on the challenge; keep both for the verdict record so
+      // a denial names who it was about and what the caller was authorised to spend.
+      const accepted = (
+        challenge as {
+          accepts?: Array<{ payTo?: string; amount?: string; maxAmountRequired?: string }>;
+        }
+      )?.accepts?.[0];
+      const payTo = accepted?.payTo ?? undefined;
+      const ceilingAtomic = accepted?.amount ?? accepted?.maxAmountRequired;
 
       // Opt-in payout-proof check, before policy evaluation. A seller's signed `_x402-payto` DNS
       // proof that does not list the quoted payTo is a refusal with its own reason; an unreadable
@@ -378,7 +406,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             verdict: "do_not_pay",
             reasonCodes: refusal.reasons,
           };
-          announce("do_not_pay", refusal.reasons, refusal.payTo ?? payTo);
+          announce("do_not_pay", refusal.reasons, refusal.payTo ?? payTo, { ceiling: ceilingAtomic });
           return withVerdict(first, "do_not_pay", refusal.reasons);
         }
       }
@@ -428,7 +456,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         // If the challenge cannot be evaluated, refuse rather than guess. An agent that
         // pays what it could not parse is the failure this package exists to prevent.
         lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: ["evaluation_failed"] };
-        announce("do_not_pay", ["evaluation_failed"]);
+        announce("do_not_pay", ["evaluation_failed"], payTo, { ceiling: ceilingAtomic });
         return withVerdict(first, "do_not_pay", ["evaluation_failed"]);
       }
 
@@ -468,6 +496,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
             ...(stepUp !== undefined ? { stepUp } : {}),
             ...(packet !== undefined ? { packet } : {}),
             refusal,
+            ceiling: ceilingAtomic,
           });
           return withVerdict(first, "review", refusalCodes, attested);
         }
@@ -479,7 +508,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
           reasonCodes: codes,
           ...(attested === undefined ? {} : { category: attested }),
         };
-        announce(verdict, codes, payTo, attested === undefined ? {} : { category: attested });
+        announce(verdict, codes, payTo, { ...(attested === undefined ? {} : { category: attested }), ceiling: ceilingAtomic });
         return withVerdict(first, verdict, codes, attested);
       }
 
@@ -527,7 +556,7 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         if (!passResult.allowed) {
           const passCodes = passResult.reasonCodes.length > 0 ? passResult.reasonCodes : [PASS_RULES.malformed];
           lastResult.current = { response: first, verdict: "do_not_pay", reasonCodes: passCodes };
-          announce("do_not_pay", passCodes, payTo);
+          announce("do_not_pay", passCodes, payTo, { ceiling: ceilingAtomic });
           return withVerdict(first, "do_not_pay", passCodes);
         }
       }
@@ -551,6 +580,11 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         );
       }
       const paid = await wrap(fetchImpl, options.walletClient, options.maxValue)(input, init);
+      const settledAtomic = decodeSettlementAmount(
+        paid.headers.get("payment-response") ??
+          paid.headers.get("PAYMENT-RESPONSE") ??
+          paid.headers.get("X-PAYMENT-RESPONSE"),
+      );
       lastResult.current = {
         response: paid,
         verdict,
@@ -565,6 +599,8 @@ export function guardFetch(fetchImpl: typeof fetch, options: GuardOptions) {
         ...(stepUp !== undefined ? { stepUp } : {}),
         ...(packet !== undefined ? { packet } : {}),
         ...(stepUpAnswer !== undefined ? { stepUpAnswer } : {}),
+        ceiling: ceilingAtomic,
+        settled: settledAtomic,
       });
       return withVerdict(
         paid,

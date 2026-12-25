@@ -95,6 +95,16 @@ export interface VelocityWindow {
   per_payee_max_amount?: VelocityAmountSpec;
 }
 
+/**
+ * A policy map from an allowed payee to the addresses that may stand in for it (#1323).
+ *
+ * The keys are payees already present in `allowed_pay_to`; the values are the stand-ins the
+ * principal authorised for that payee. A challenge naming one of the stand-ins is accepted as a
+ * substitution for its principal. Anything outside the map is refused — a substitution is a
+ * caller-side choice, not an on-chain fact, and it must be explicit.
+ */
+export type Substitutes = Record<string, string[]>;
+
 export interface Policy {
   version: 1;
   max_amount: AmountSpec;
@@ -105,7 +115,7 @@ export interface Policy {
   max_timeout_seconds: number;
   require_human_above?: AmountSpec;
   /**
-   * Categories the principal allows a purchase to be in (#1325), e.g. `["data", "verification"]`.
+   * Categories the principal allows a purchase to be in (#1325, #1323), e.g. `["data", "verification"]`.
    *
    * The 402 challenge carries no category, so a category only exists when a party attests it —
    * in this project a seller-declared category from a manifest or directory record, recorded
@@ -114,6 +124,24 @@ export interface Policy {
   allowed_categories?: string[];
   /** `deny` (default) or `review` for an undeclared, unattested or disallowed category (#1325). */
   category_action?: CategoryAction;
+  /**
+   * Terms the 402 resource description must contain (#1323).
+   *
+   * Every term must appear in `resource.description` (case-insensitive substring match). A
+   * missing description or a missing term is refused rather than guessed at.
+   */
+  required_terms?: string[];
+  /**
+   * Allowed payee → stand-in addresses (#1323). A payee outside `allowed_pay_to` is accepted only
+   * when it is a mapped stand-in for an allowed payee.
+   */
+  substitutes?: Substitutes;
+  /**
+   * The instant from which this policy is valid (#1323, W-02). An ISO 8601 date or timestamp;
+   * a payment evaluated before it is refused. There is no `valid_until` here: expiry lives on
+   * the mandate/pass, and the evaluator's clock is supplied by the caller.
+   */
+  valid_from?: string;
   /**
    * Optional risk-based friction (#414). Each configured threshold turns a would-be `pay` into a `review` whose
    * reason names the threshold, and whose requirement lists the principal's non-interactive answers.

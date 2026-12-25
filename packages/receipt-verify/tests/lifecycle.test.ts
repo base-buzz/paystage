@@ -119,9 +119,12 @@ describe("@paystage/receipt-verify — receipt lifecycle", () => {
     expect(chain).toEqual({
       ok: true,
       captured: "1000000",
+      authorised: "1000000",
+      settled: "1000000",
       refunded: "400000",
       remaining: "600000",
       state: "refunded",
+      report: "authorised 1000000, settled 1000000",
     });
   });
 
@@ -185,9 +188,12 @@ describe("@paystage/receipt-verify — receipt lifecycle", () => {
     await expect(verifyChain({ receipt }, [], { jwk: keys.jwk })).resolves.toEqual({
       ok: true,
       captured: "1000000",
+      authorised: "1000000",
+      settled: "not captured",
       refunded: "0",
       remaining: "1000000",
       state: "captured",
+      report: "authorised 1000000, settled not captured",
     });
   });
 
@@ -247,9 +253,12 @@ describe("@paystage/receipt-verify — receipt lifecycle", () => {
     await expect(verifyChain({ receipt }, [voided, first, second], { jwk: keys.jwk })).resolves.toEqual({
       ok: true,
       captured: "1000000",
+      authorised: "1000000",
+      settled: "not captured",
       refunded: "500000",
       remaining: "500000",
       state: "refunded",
+      report: "authorised 1000000, settled not captured",
     });
   });
 

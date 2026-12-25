@@ -18,6 +18,15 @@
 export type TelemetrySource = "dev-loadgen" | "our-probe" | "operator-agent" | "unknown-agent";
 
 /**
+ * The Hono context variable the evaluate route sets once it has read a mandate (#1046).
+ *
+ * The request logger and the settlement capture both read it on the way back out, so the decision row and
+ * the settlement row carry the same serial. It is set only from a mandate the route itself parsed — an
+ * absent key means "no mandate", and the event row records `null`.
+ */
+export const MANDATE_SERIAL_VAR = "mandateSerial";
+
+/**
  * Stored values that predate the vocabulary. Read for one release, never written again.
  *
  * `real` was the default for an absent or invalid header, so it never proved the caller was external;
@@ -221,6 +230,14 @@ export interface TelemetryEvent {
    * referrer. An external caller is indistinguishable from an unlabelled one and both are `unknown`.
    */
   caller_provenance?: CallerProvenance;
+  /**
+   * The mandate this decision is about (#1046), read from the request's own `mandate.mandate.serial`.
+   *
+   * `null` is the honest value for every call that carried no mandate — never `""`, never a nearest match
+   * and never an inferred org unit. The roll-up joins on exactly this value, so an invented serial would
+   * attribute a payment to a mandate that did not authorise it.
+   */
+  mandate_serial?: string | null;
   facilitator_status?: string | null;
   error_class?: string | null;
 }
@@ -232,6 +249,18 @@ export interface TelemetryEnv {
 
 function nonEmpty(v: string | undefined | null): v is string {
   return typeof v === "string" && v.length > 0;
+}
+
+/**
+ * A mandate serial, or `null` — never an empty string (#1046).
+ *
+ * The serial is opaque, so it is returned exactly as the caller sent it when it has any non-whitespace
+ * content. An absent, non-string or blank value is `null`: it is the only value the roll-up treats as
+ * "no mandate", and writing `""` would put a row in the column that joins to no envelope.
+ */
+export function normaliseMandateSerial(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return value.trim() === "" ? null : value;
 }
 
 const NEW_SOURCE_VALUES: ReadonlySet<string> = new Set([
@@ -351,6 +380,7 @@ export function recordEvent(
     settlement_statement: event.settlement_statement ?? null,
     demand_host: event.demand_host ?? null,
     caller_provenance: event.caller_provenance ?? "unknown",
+    mandate_serial: normaliseMandateSerial(event.mandate_serial),
     facilitator_status: event.facilitator_status ?? null,
     error_class: event.error_class ?? null,
   };
@@ -358,8 +388,10 @@ export function recordEvent(
    * Fields this file may silently drop when the table lacks them.
    *
    * `payer` was added 2026-11-14, `channel` on 2026-11-21, `caller_provenance` on 2026-11-25 (#430),
-   * and the batch-settlement columns on 2026-12-15 (#1283). A field the table does not have must not
-   * silence telemetry for the whole window between code and schema.
+   * the batch-settlement columns on 2026-12-15 (#1283), and `mandate_serial` on 2026-12-13 (#1046):
+   * its migration is hand-applied (`apps/hosted/sql/events_mandate_serial.sql`), so between this build
+   * and that apply the field is dropped rather than silencing telemetry. A field the table does not
+   * have must not silence telemetry for the whole window between code and schema.
    *
    * Every entry should be deleted once its column exists everywhere. The columns are names, not
    * guesses: only those named in PostgREST's PGRST204 answer are dropped, one at a time.
@@ -371,6 +403,7 @@ export function recordEvent(
     "channel_id",
     "settlement_kind",
     "settlement_statement",
+    "mandate_serial",
   ]);
 
   const post = (payload: Record<string, unknown>) =>
