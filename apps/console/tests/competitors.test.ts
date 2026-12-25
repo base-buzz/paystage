@@ -157,7 +157,8 @@ describe("C is stored unverified and never asserted in the row", () => {
     expect(markup).toContain('data-unverified="true"');
     expect(markup).toContain("third party reports");
     expect(markup).toContain("unverified, not asserted");
-    expect(markup).toContain("C — third party, unverified");
+    expect(markup).toContain("C — third party");
+    expect(markup).toContain("unverified");
     // The asserted grammar ("membership:Circle: not listed → listed") must not be the only sentence.
     expect(markup).not.toMatch(/<span data-asserted="true">membership:Circle/);
   });

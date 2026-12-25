@@ -218,7 +218,7 @@ export interface FeedRow extends ChangeRow {
 const GRADE_LABEL: Record<Classification, string> = {
   A: "A — fetched dependency, tag or changelog",
   B: "B — their own notes",
-  C: "C — third party, unverified",
+  C: "C — third party",
 };
 
 /**
