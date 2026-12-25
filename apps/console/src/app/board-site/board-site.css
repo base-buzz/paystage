@@ -6623,7 +6623,7 @@ a.bs-member-host:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
 }
 
@@ -6676,9 +6676,67 @@ a.bs-member-host:hover {
   color: var(--lp-text);
 }
 
+[data-payer-overlap] .board-host-list a {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
 @media (max-width: 720px) {
   [data-payer-overlap] .board-kv > div {
     grid-template-columns: 1fr;
     gap: 2px;
+  }
+
+  [data-payer-overlap] .board-tag {
+    margin-left: 0;
+    white-space: normal;
+  }
+
+  /* the seven-column table becomes one card per payee, like the directory unit table (#1087) */
+  [data-payer-overlap] .board-table-wrap {
+    overflow-x: visible;
+  }
+
+  [data-payer-overlap] .board-table thead {
+    display: none;
+  }
+
+  [data-payer-overlap] .board-table,
+  [data-payer-overlap] .board-table tbody,
+  [data-payer-overlap] .board-table tr,
+  [data-payer-overlap] .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  [data-payer-overlap] .board-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+
+  [data-payer-overlap] .board-table td {
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  [data-payer-overlap] .board-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-dim);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  [data-payer-overlap] .board-table td[data-label="rank"]::before,
+  [data-payer-overlap] .board-table td[data-label="payee"]::before {
+    display: none;
+  }
+
+  [data-payer-overlap] .board-table td[data-label="payee"] {
+    font-size: 15px;
   }
 }

@@ -224,7 +224,7 @@ export function PayerOverlapTop8() {
           <div>
             <dt>Wallets</dt>
             <dd>
-              {count2(R637_PROGRAM.walletsWithBoth)} of {count2(AX1_CLASH_OVERLAP.sharedWallets)} have both the pack and the fee;
+              {count2(R637_PROGRAM.walletsWithBoth)} of {count2(AX1_CLASH_OVERLAP.sharedWallets)} have both the pack and the fee;{" "}
               {count2(R637_PROGRAM.walletsRunning)} run at a {R637_PROGRAM.medianGapMinutes.toFixed(2)}-minute median
               (every one of the {count2(R637_PROGRAM.walletsWithAtLeast3Packs)} wallets with ≥3 packs is 60.07–60.08 min);{" "}
               {count2(R637_PROGRAM.within5MinFeePairs)} of {count2(R637_PROGRAM.clashPacks)} packs have the AX1 fee within 5 minutes.
