@@ -6,10 +6,11 @@
  *  1. every mandate for the tenant, with `org_unit` when the migration is applied;
  *  2. the event rows that carry a mandate attribution, when such a column exists.
  *
- * The second read is the honest part. `public.events` has no `mandate_serial` today, so the select is
- * attempted and a `42703` (undefined column) becomes `{ available: false, reason }` rather than an empty
- * list. An empty list would mean "no settled payments carried an attribution"; an absent column means
- * "attribution is impossible", and the endpoint's `spend_unavailable_reason` says which one happened.
+ * The second read is the honest part. `apps/hosted/sql/events_mandate_serial.sql` (#1046) adds
+ * `mandate_serial`, but it is applied by hand, so the select is attempted and a `42703` (undefined
+ * column) becomes `{ available: false, reason }` rather than an empty list. An empty list would mean
+ * "no settled payments carried an attribution"; an absent column means "attribution is impossible",
+ * and the endpoint's `spend_unavailable_reason` says which one happened.
  *
  * The same tolerance covers `mandates.org_unit` before the operator applies the migration: the read is
  * retried without the column and every row is treated as the tenant root. That makes the endpoint

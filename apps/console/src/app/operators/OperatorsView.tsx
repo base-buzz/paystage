@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { RouteAcceptsLine } from "@/components/RouteAcceptsLine";
 import { WrappedValue } from "@/components/WrappedValue";
 
 import {
@@ -7,7 +8,6 @@ import {
   describeHandler,
   declaredSource,
   formatPriceMicros,
-  networkLabel,
   shortAddress,
   type HostedEndpoint,
 } from "@/lib/hosted-endpoints";
@@ -17,7 +17,7 @@ import { historyBasis } from "@/lib/mint/kind";
  * The rendered list. Kept as a plain component (no data fetching) so the label test can render markup with fixture
  * rows and assert that the sentence is inside **every** listing, not merely somewhere on the page.
  */
-export function OperatorsView({ rows }: { rows: HostedEndpoint[] }) {
+export function OperatorsView({ rows, readAt = null }: { rows: HostedEndpoint[]; readAt?: string | null }) {
   if (rows.length === 0) {
     return (
       <p className="mt-8 rounded-lg border border-white/10 p-4 text-sm text-ink/70">
@@ -49,13 +49,17 @@ export function OperatorsView({ rows }: { rows: HostedEndpoint[] }) {
                 {HOSTED_BY_LABEL}
               </span>
               <span className="text-sm font-semibold">{formatPriceMicros(row.price_micro_usd)}</span>
-              <span className="text-xs text-ink/60">{networkLabel(row.network)}</span>
               {row.data_kind ? (
                 <span className="rounded border border-amber-400/40 px-2 py-0.5 text-xs uppercase tracking-wide text-amber-200">
                   {row.data_kind === "history" ? "history series" : "current value"}
                 </span>
               ) : null}
             </div>
+            <RouteAcceptsLine
+              networks={[row.network]}
+              readAt={readAt}
+              className="mt-1 font-mono text-xs leading-relaxed text-ink/70"
+            />
             <p
               className="mt-2 break-words text-xs leading-relaxed text-ink/70"
               data-source-provenance={source.kind}
