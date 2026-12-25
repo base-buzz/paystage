@@ -278,3 +278,146 @@ describe("the endpoint's injected seam serves what the writer stored", () => {
     expect(serialised).not.toContain("envelope");
   });
 });
+
+/**
+ * #1031: the charge read on the same adapter.
+ *
+ * The charge source is the existing `public.events` rows the logger and settlement capture already
+ * write (`mandate_serial`, #1046), not a new table. The three pins: a settled row is `allowed` with no
+ * rule, a `do_not_pay` row is `refused` naming its first failing rule; a missing `mandate_serial`
+ * column is `available: false` (schema, not "no charges"); and the read never selects `payer` or
+ * `agent` and never returns a total.
+ */
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+describe("the mandate charge read (#1031)", () => {
+  it("reads settled and do_not_pay rows for the serial and maps outcome and rule", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+      const url = String(input);
+      calls.push(url);
+      return jsonResponse([
+        {
+          id: "e-allowed",
+          ts: "2026-12-25T09:00:00.000Z",
+          request_id: "req-allowed",
+          tx_hash: "0xtx-allowed",
+          amount_usdc: "1.500000",
+          decision: "settled",
+          reason_codes: [],
+          // Present on the wire to prove the store's projection drops it rather than the caller's.
+          payer: "0xpayerpayerpayerpayerpayerpayerpayerpayerpayer",
+          agent: "agent-wallet-1",
+        },
+        {
+          id: "e-refused",
+          ts: "2026-12-25T09:05:00.000Z",
+          request_id: "req-refused",
+          tx_hash: null,
+          amount_usdc: null,
+          decision: "do_not_pay",
+          reason_codes: ["accept.mandate.per-payment", "request.valid"],
+          payer: "0xpayerpayerpayerpayerpayerpayerpayerpayerpayer",
+        },
+        {
+          id: "e-review",
+          ts: "2026-12-25T09:06:00.000Z",
+          request_id: "req-review",
+          tx_hash: null,
+          amount_usdc: "9.000000",
+          decision: "review",
+          reason_codes: [],
+        },
+      ]);
+    });
+
+    const store = supabaseMandateStore({
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role",
+    });
+    expect(store).toBeDefined();
+    const read = await store!.charges!("vch_0123456789abcdefghij_KL", 86_400);
+
+    expect(read).toEqual({
+      available: true,
+      charges: [
+        {
+          at: "2026-12-25T09:00:00.000Z",
+          amount: "1.500000",
+          request_id: "req-allowed",
+          tx_hash: "0xtx-allowed",
+          outcome: "allowed",
+          rule: null,
+        },
+        {
+          at: "2026-12-25T09:05:00.000Z",
+          amount: null,
+          request_id: "req-refused",
+          tx_hash: null,
+          outcome: "refused",
+          rule: "accept.mandate.per-payment",
+        },
+      ],
+    });
+    // A `review` evaluation is not a charge and is not returned; no payer/agent and no total.
+    const serialised = JSON.stringify(read);
+    expect(serialised).not.toContain("0xpayer");
+    expect(serialised).not.toContain("agent-wallet-1");
+    expect(serialised).not.toMatch(/payer|total/i);
+    expect(serialised).not.toContain("req-review");
+
+    const query = calls[0] ?? "";
+    expect(query).toContain("mandate_serial=eq.vch_0123456789abcdefghij_KL");
+    expect(query).toContain("decision=in.(settled,do_not_pay)");
+    expect(query).toContain("ts=gte.");
+    expect(query).toContain("amount_usdc::text");
+    expect(query).toContain("order=ts.asc,id.asc");
+    expect(query).not.toContain("payer");
+    expect(query).not.toContain("agent");
+  });
+
+  it("says the charges are unavailable when events.mandate_serial is not migrated", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ code: "42703", message: "column events.mandate_serial does not exist" }, 400),
+      ),
+    );
+    const store = supabaseMandateStore({
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role",
+    });
+    const read = await store!.charges!("vch-7F3", 86_400);
+    expect(read.available).toBe(false);
+    if (!read.available) {
+      expect(read.reason).toContain("no mandate_serial column");
+      expect(read.reason).not.toBe("no charges recorded");
+    }
+  });
+
+  it("throws on a non-42703 failure, so the endpoint answers 503 rather than no charges", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+    const store = supabaseMandateStore({
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role",
+    });
+    await expect(store!.charges!("vch-7F3", 86_400)).rejects.toThrow(/HTTP 500/);
+  });
+
+  it("returns an empty list (not unavailable) for a pass with no event rows", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse([])));
+    const store = supabaseMandateStore({
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role",
+    });
+    await expect(store!.charges!("vch-7F3", 86_400)).resolves.toEqual({
+      available: true,
+      charges: [],
+    });
+  });
+});

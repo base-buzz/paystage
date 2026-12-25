@@ -36,6 +36,36 @@ export interface MandatePrincipal {
   assertion: "self";
 }
 
+/** One allowed or refused attempt under the mandate. Never carries a payer or an agent. */
+export interface MandateCharge {
+  /** When the attempt was recorded, ISO 8601. */
+  at: string;
+  /** Whole-USDC decimal string from the event's `amount_usdc`, or null when the row carried none. */
+  amount: string | null;
+  /** The request id the attempt carried, or null. */
+  request_id: string | null;
+  /** The settlement transaction hash for an allowed charge, or null. */
+  tx_hash: string | null;
+  outcome: "allowed" | "refused";
+  /** The rule that refused the attempt (`reason_codes[0]`), or null when the attempt was allowed. */
+  rule: string | null;
+}
+
+/** What the event read returned. A missing `mandate_serial` column is schema, not "no charges". */
+export type MandateChargesRead =
+  | { available: true; charges: MandateCharge[] }
+  | { available: false; reason: string };
+
+/** The sentence a serial with no charge rows answers with — never an empty array, never `$0 spent`. */
+export const NO_CHARGES_SENTENCE = "no charges recorded";
+
+/**
+ * The reason the endpoint gives instead of a charge list when `public.events.mandate_serial` is not
+ * there yet (#1046 is applied by hand). Mirrors the roll-up's `spend_unavailable_reason`.
+ */
+export const CHARGES_UNAVAILABLE_NO_MANDATE_SERIAL =
+  "events carries no mandate serial: public.events has no mandate_serial column, so this pass's charges cannot be read. charges is absent because it is not computable, not because none were recorded.";
+
 /** One stored mandate. The table and writer live in `mandate-store.ts` (#453). */
 export interface MandateRecord {
   serial: string;
@@ -59,6 +89,13 @@ export interface MandateRecord {
  */
 export interface MandateSource {
   get(serial: string): Promise<MandateRecord | null> | MandateRecord | null;
+  /**
+   * The pass's allowed and refused attempts in its rolling window. Optional so a source that keeps no
+   * charge history (or a test seam written before #1031) still satisfies the interface; a source that
+   * omits it answers `no charges recorded`. Throws only for an outage — the route answers 503, never
+   * "no charges".
+   */
+  charges?(serial: string, windowSeconds: number): Promise<MandateChargesRead> | MandateChargesRead;
 }
 
 /**
@@ -83,6 +120,20 @@ export interface MandateResponse {
   verdict_for_seller: SellerVerdict;
   /** When this answer was computed. In the body so a verifier can tell live from stale even without headers. */
   as_of: string;
+  /**
+   * One row per allowed or refused attempt in the mandate's rolling window. Absent when there are no
+   * rows (then `charges_note` says `no charges recorded`) and when the events column is not migrated.
+   * Deliberately no payer, no agent and no spend total: this endpoint is a capability read.
+   */
+  charges?: MandateCharge[];
+  /** Why `charges` is absent: no rows recorded, or the events column has not been migrated yet. */
+  charges_note?: string;
+}
+
+/** The charge projection the route hands to `mandateResponse`. */
+export interface MandateChargesProjection {
+  charges?: MandateCharge[];
+  charges_note?: string;
 }
 
 /** A serial we do not know is still a complete answer: unknown status, unknown verdict, no scope. */
@@ -94,6 +145,7 @@ export function unknownMandate(serial: string, asOf: string): MandateResponse {
     principal: null,
     verdict_for_seller: "unknown",
     as_of: asOf,
+    charges_note: NO_CHARGES_SENTENCE,
   };
 }
 
@@ -104,7 +156,11 @@ export function unknownMandate(serial: string, asOf: string): MandateResponse {
  * has passed is `expired`, and a malformed expiry fails closed to `expired` rather than reading as
  * live. Revocation outranks expiry — a revoked mandate stays revoked after it expires.
  */
-export function mandateResponse(record: MandateRecord, asOf: string): MandateResponse {
+export function mandateResponse(
+  record: MandateRecord,
+  asOf: string,
+  chargeProjection: MandateChargesProjection = {},
+): MandateResponse {
   const expiresAtMs = Date.parse(record.expires_at);
   const expired =
     record.status === "expired" || !Number.isFinite(expiresAtMs) || expiresAtMs <= Date.parse(asOf);
@@ -123,6 +179,8 @@ export function mandateResponse(record: MandateRecord, asOf: string): MandateRes
     principal: record.principal,
     verdict_for_seller: status === "active" ? "trust" : "do_not_trust",
     as_of: asOf,
+    ...(chargeProjection.charges === undefined ? {} : { charges: chargeProjection.charges }),
+    ...(chargeProjection.charges_note === undefined ? {} : { charges_note: chargeProjection.charges_note }),
   };
 }
 
@@ -164,7 +222,40 @@ export function createMandateRoutes(source: MandateSource | undefined): Hono {
       return c.json(unknownMandate(serial, asOf), 200, { "cache-control": "no-store, max-age=0" });
     }
 
-    return c.json(mandateResponse(record, asOf), 200, {
+    /**
+     * #1031: the pass's charge rows for its rolling window, read from the same public `events` store
+     * the roll-up and the statement read. The read is separate from the mandate row because a missing
+     * `events.mandate_serial` column is a schema state (no charges computable) rather than an outage
+     * (503) or an empty history (`no charges recorded`).
+     */
+    let chargeProjection: MandateChargesProjection;
+    if (source.charges === undefined) {
+      // A source that keeps no charge history cannot say a pass was charged; the honest answer is the
+      // same sentence as an empty history, not a fabricated row or a zero total.
+      chargeProjection = { charges_note: NO_CHARGES_SENTENCE };
+    } else {
+      let chargeRead: MandateChargesRead;
+      try {
+        chargeRead = await source.charges(serial, record.window_seconds);
+      } catch (error) {
+        console.log(
+          JSON.stringify({
+            level: "error",
+            msg: "mandate_charges_read_failed",
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+        // A failed charge read is not "no charges recorded": that would hide history behind an outage.
+        return c.json(PROBLEMS.mandateSourceUnavailable(), 503);
+      }
+      chargeProjection = !chargeRead.available
+        ? { charges_note: chargeRead.reason }
+        : chargeRead.charges.length === 0
+          ? { charges_note: NO_CHARGES_SENTENCE }
+          : { charges: chargeRead.charges };
+    }
+
+    return c.json(mandateResponse(record, asOf, chargeProjection), 200, {
       "cache-control": "no-store, max-age=0",
     });
   });

@@ -17,6 +17,16 @@ import { configuredApiBase, mandateJsonUrl } from "./verify.ts";
 
 export type LiveStatus = "active" | "revoked" | "expired" | "unknown";
 
+/** One charge attempt as the mandate read returns it (#1031). No payer and no total. */
+export interface LivePassCharge {
+  at: string;
+  amount: string | null;
+  requestId: string | null;
+  txHash: string | null;
+  outcome: "allowed" | "refused";
+  rule: string | null;
+}
+
 export interface LivePass {
   serial: string;
   status: LiveStatus;
@@ -26,6 +36,10 @@ export interface LivePass {
   windowLabel: string;
   expiresAt: string | null;
   verdictForSeller: string | null;
+  /** Per-attempt rows for the rolling window; empty when `chargesNote` is set. */
+  charges: LivePassCharge[];
+  /** `no charges recorded`, or the migration reason when charges cannot be computed. */
+  chargesNote: string | null;
 }
 
 export interface LivePassesResult {
@@ -60,7 +74,28 @@ async function one(serial: string): Promise<LivePass | { serial: string; error: 
       principal?: { display?: string } | null;
       scope?: { per_payment?: string; window_amount?: string; window_seconds?: number; expires_at?: string } | null;
       verdict_for_seller?: string | null;
+      charges?: Array<{
+        at?: unknown;
+        amount?: unknown;
+        request_id?: unknown;
+        tx_hash?: unknown;
+        outcome?: unknown;
+        rule?: unknown;
+      }>;
+      charges_note?: unknown;
     };
+    const charges: LivePassCharge[] = [];
+    for (const row of Array.isArray(body.charges) ? body.charges : []) {
+      if (typeof row?.at !== "string" || (row.outcome !== "allowed" && row.outcome !== "refused")) continue;
+      charges.push({
+        at: row.at,
+        amount: typeof row.amount === "string" ? row.amount : null,
+        requestId: typeof row.request_id === "string" ? row.request_id : null,
+        txHash: typeof row.tx_hash === "string" ? row.tx_hash : null,
+        outcome: row.outcome,
+        rule: typeof row.rule === "string" ? row.rule : null,
+      });
+    }
     return {
       serial,
       status: body.status ?? "unknown",
@@ -70,6 +105,8 @@ async function one(serial: string): Promise<LivePass | { serial: string; error: 
       windowLabel: body.scope?.window_seconds ? windowLabel(body.scope.window_seconds) : "",
       expiresAt: body.scope?.expires_at ?? null,
       verdictForSeller: body.verdict_for_seller ?? null,
+      charges,
+      chargesNote: typeof body.charges_note === "string" ? body.charges_note : null,
     };
   } catch (error) {
     const reason = error instanceof Error ? error.message.split("\n")[0] : "unknown error";
