@@ -1,8 +1,8 @@
 ROW: #1393
 SHA: ec0e6f51
 CHANGED: 1 file — docs/research/r1393-mcp-host-paid-surface.md
-TESTS: 0 fail (npm run typecheck exit 0; npm test exit 0)
+TESTS: 33 pass, 0 fail (npm run typecheck exit 0; npm test exit 0)
 FAILED: none
 UNVERIFIED: the sample of 11 unmatched tools (4 paid / 2 free / 5 argument-required) came from the earlier live probe and cannot be re-run from this worktree; the documented timestamp host appears in apps/hosted/src/intel402-snapshot.generated.json, which is the committed evidence quoted
 DONE_WHEN: unstated; the finding is recorded in docs/research/r1393-mcp-host-paid-surface.md (POST /mcp/<tool> 402, POST /mcp/timestamp x402 0.01 USDC, 11-tool sample 4 paid / 2 free / 5 argument-required) and `git log --all --oneline -- docs/research/r1393-mcp-host-paid-surface.md` shows ec0e6f51 with the file present in HEAD
-ANOMALY: (1) default TMPDIR=/work/tmp is not writable from this sandbox (EACCES), so checks ran with TMPDIR=$PWD/artefacts/tmp; (2) `npm run typecheck` failed in @paystage/preflight (asset.regulated) until @paystage/policy was rebuilt locally — the checked-in node_modules dist was stale, not the source; (3) lane-propose exit 4 expected: branch lane/1393-an-mcp-host-s-paid-surface-can-be-post-mcp-t is not on origin and this lane does not push
+ANOMALY: (1) default TMPDIR=/work/tmp is not writable from this sandbox (EACCES), so checks ran with TMPDIR=$PWD/artefacts/tmp; (2) resumed worktree had RESULT.txt deleted in the working tree, restored before the merge; (3) branch was 23 commits behind origin/main, brought in through bin/rebase-before-propose.mjs (RESULT.txt conflict resolved in the lane's favour, no code conflict); (4) lane-propose refused earlier with exit 4 because branch lane/1393-an-mcp-host-s-paid-surface-can-be-post-mcp-t is not on origin and this lane does not push
