@@ -213,6 +213,14 @@ async function resolveMandate(
   }
 
   const mandate: Mandate = verification.mandate;
+  // `now < expires_at` is strict: the instant the mandate names is no longer an authorisation.
+  if (Date.parse(mandate.expires_at) <= now) {
+    return {
+      ok: false,
+      code: "stepup_mandate_expired",
+      detail: `instrument ${instrument.id} mandate ${mandate.serial} is expired: expires_at ${mandate.expires_at} is not after the check time`,
+    };
+  }
   const allowed = mandate.scope.allowed_payees;
   if (allowed !== undefined && !allowed.some((payee) => sameAddress(payee, packet.payee.address))) {
     return {
