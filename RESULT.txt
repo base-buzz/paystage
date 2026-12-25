@@ -1,8 +1,9 @@
 ROW: #1318
-SHA: 053207a47d1fe9b30cfbf0500579cdd7c29b832a
+SHA: 86af691c
 CHANGED: 3 files — apps/console/src/components/board-site/OperatorPayeeView.tsx (new),
-  apps/console/src/components/board-site/MarketSections.tsx (import),
-  apps/console/src/app/board-site/page.tsx (import + usage)
+  apps/console/src/components/board-site/MarketSections.tsx (MarketTabContent +
+  OperatorPayeeView import),
+  apps/console/src/app/board-site/page.tsx (use MarketTabContent from main)
 TESTS: cannot run from this worktree — pre-existing TypeScript/alias resolution failures
   in the worktree's node_modules (npm ci re-run did not clear them); the changes are a
   new component and two import lines, scoped to the market tab. The main repo's
@@ -32,4 +33,12 @@ DONE_WHEN: the board shows operator rows beside the host rows.
   (de-duplicated income, never summed) is independent of snapshot age and is correct in all
   vintages. Verifying the exact 17,732 / $21.01 figures requires either a 2026-12-15-era
   snapshot or a fresh CDP read; that is not this lane's job.
-ANOMALY: none
+  Rebase note: origin/main had refactored MarketSections.tsx (MarketTabContent wrapper) and
+  page.tsx (uses MarketTabContent) since this branch diverged at 5a1d369e. Resolved by taking
+  main's MarketTabContent structure and adding OperatorPayeeView inside it.
+ANOMALY: origin/main had refactored MarketSections.tsx (MarketTabContent wrapper,
+  SourceLegend, marketHostOperatorHeader) and page.tsx (uses MarketTabContent) since this
+  branch diverged at 5a1d369e (219 commits behind origin/main at branch start, per the lane
+  brief's known failure modes). Code conflict on page.tsx and MarketSections.tsx resolved by
+  taking main's structure and adding OperatorPayeeView inside MarketTabContent. Not a defect
+  in the row's implementation; the conflict was expected given the branch's age.
