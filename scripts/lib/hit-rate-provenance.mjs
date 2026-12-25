@@ -420,6 +420,10 @@ export function hitRatePageProblems(
   const OPEN_DATA_ROUTE = /open[- ]data|socrata|data\.[a-z]{2}\.gov/i;
   /** The qualification R851 supports: Texas's listing is a file, so it is not a measurement of the rows. */
   const TEXAS_UNMEASURED = /(?:unmeasured|not measured|no measurement|non-tabular)/i;
+  /** The same qualification declared as a shared constant and rendered by the two quoting pages. */
+  const namesTexasUnmeasured = (text) =>
+    /\bOPEN_DATA_ROUTE_UNMEASURED\b/.test(text) ||
+    (TEXAS_UNMEASURED.test(text) && /Texas[^.\n]{0,160}2021|2021[^.\n]{0,160}Texas/i.test(text));
 
   for (const { path, text } of pages) {
     if (!quotesRate(text)) continue;
@@ -436,11 +440,11 @@ export function hitRatePageProblems(
       if (state === "Oklahoma" && oklahoma && text.includes(oklahoma)) continue;
       problems.push(`${path}: says "measured in ${state}", which presents a second population as the rate's source`);
     }
-    /* The open-data route is not a second population, but it must not read as one: R851 found only Texas's 2021
-       non-tabular file, so a page mentioning that route has to say it is unmeasured. */
-    if (OPEN_DATA_ROUTE.test(text) && !TEXAS_UNMEASURED.test(text)) {
+    /* A page quoting the rate must also name the Texas 2021 file as unmeasured: R851 found the open-data route gives
+       one 2021 non-tabular file (row API 403) and four municipal/demo datasets, not a second observation. */
+    if (!namesTexasUnmeasured(text)) {
       problems.push(
-        `${path}: mentions an open-data/Socrata route without saying the Texas file is unmeasured — that route gives one 2021 non-tabular file, not the rows`,
+        `${path}: quotes the unclaimed hit rate without naming the Texas 2021 file as unmeasured — the open-data route gives one non-tabular 2021 file, not a second population`,
       );
     }
   }
