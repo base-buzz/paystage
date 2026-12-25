@@ -1,0 +1,8 @@
+{
+  "artifact": "add-to-apple-wallet.svg",
+  "source": "https://developer.apple.com/assets/elements/badges/add-to-apple-wallet/add-to-apple-wallet.svg",
+  "guidelines": "https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/",
+  "fetched": "2026-12-25",
+  "sha256": "052b3b446860fd2f9b49c2f0336038947623a5a9433ee3583585b8552ff6f506",
+  "why": "Apple's own badge artwork, unmodified: the guidelines say to use the provided badge and never to create your own version. The sha256 is the fetched file's, so a drift check can tell an edit from a refresh. Apple asks for a credit line wherever legal information is shown; the vouchguard footer carries it."
+}
