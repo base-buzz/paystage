@@ -47,7 +47,7 @@ describe("a label may name exactly one definition (#1101 / R306)", () => {
   it("fails two 'concentration' entries on different windows", () => {
     const problems = audit({
       entries: [
-        entry({ id: "market.payees.concentration", window: "7-day market join", page: "/market/payees" }),
+        entry({ id: "market.payees.concentration", window: "market join (volume captured 2026-12-05)", page: "/market/payees" }),
         entry({ id: "market.chainSplit.payerConcentration", window: "6 hours", page: "/market/chain-split" }),
       ],
       sources: {

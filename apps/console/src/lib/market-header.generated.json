@@ -1,0 +1,35 @@
+{
+  "schema": "x402-market-header/v1",
+  "generatedAt": "2026-12-14T02:53:30.658Z",
+  "source": "docs/state/listings.json",
+  "capture": "2026-11-30T22:00:37.633Z",
+  "asOf": "2026-11-30",
+  "staleAfterDays": 7,
+  "population": "settled host listings",
+  "hosts": 3787,
+  "totalTransfers": 5011498,
+  "staleTransfers": 4504430,
+  "freshTransfers": 0,
+  "unclassifiedTransfers": 507068,
+  "staleShare": 0.898819075653627,
+  "staleHosts": 2932,
+  "noCheckTime": 855,
+  "cutoff": "2026-11-23",
+  "windows": {
+    "oldest": "2026-11-20",
+    "newest": "2026-11-20"
+  },
+  "header": "3,787 hosts · windows ending 2026-11-20 → 2026-11-20 · 89.9% of transfers from rows older than 7 days · 855 rows with no check time",
+  "definition": "Each host's transfers7d counts the seven days ending at that host's own checkedAt. A total summed across hosts is a sum over windows that end on different days; checkedAt is the source's field and the window ending there is inferred.",
+  "allListed": {
+    "population": "listed host listings",
+    "hosts": 5705,
+    "totalTransfers": 5011498,
+    "staleShare": 0.898819075653627,
+    "noCheckTime": 1632,
+    "windows": {
+      "oldest": "2026-11-20",
+      "newest": "2026-11-20"
+    }
+  }
+}

@@ -209,7 +209,7 @@ export const SURFACES = [
       const captured = market.sources?.volume?.captureAt;
       const sweep = market.sources?.payeeSweep?.sweepDate;
       return {
-        window: captured ? `7-day market join (volume captured ${captured})` : null,
+        window: captured ? `market join (volume captured ${captured})` : null,
         source: sweep ? `the ${sweep} payee sweep joined to the ${captured} observatory volume capture` : null,
       };
     },
@@ -239,7 +239,7 @@ export const SURFACES = [
         id: "market.payees.concentration.topTwo",
         field: "concentration.topTwo.share",
         label: "Top-two concentration (share of transfers)",
-        population: "the two largest payees' share of the 7-day market join's de-duplicated transfers",
+        population: "the two largest payees' share of the market join's de-duplicated transfers",
         unit: "share",
       },
       {

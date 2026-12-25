@@ -499,7 +499,7 @@
     {
       "id": "market.payees.concentration.topTwo",
       "label": "Top-two concentration (share of transfers)",
-      "population": "the two largest payees' share of the 7-day market join's de-duplicated transfers",
+      "population": "the two largest payees' share of the market join's de-duplicated transfers",
       "unit": "share",
       "unitId": "share",
       "rows": [
@@ -509,7 +509,7 @@
           "unit": "share"
         }
       ],
-      "window": "7-day market join (volume captured 2026-12-05)",
+      "window": "market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees",
       "value": 0.7761,
@@ -532,7 +532,7 @@
           "unit": "count"
         }
       ],
-      "window": "7-day market join (volume captured 2026-12-05)",
+      "window": "market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees",
       "value": 2397,
@@ -555,7 +555,7 @@
           "unit": "USD"
         }
       ],
-      "window": "7-day market join (volume captured 2026-12-05)",
+      "window": "market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees",
       "value": 246455.89,
@@ -578,7 +578,7 @@
           "unit": "count"
         }
       ],
-      "window": "7-day market join (volume captured 2026-12-05)",
+      "window": "market join (volume captured 2026-12-05)",
       "source": "the 2026-12-06 payee sweep joined to the 2026-12-05 observatory volume capture",
       "page": "/market/payees",
       "value": 1743142,
