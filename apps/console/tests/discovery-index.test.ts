@@ -101,7 +101,7 @@ describe("the discovery-index scale beside the host count", () => {
       join(import.meta.dirname, "../src/components/board-site/MarketSections.tsx"),
       "utf8",
     );
-    expect(page).toContain("discoveryIndexScaleSentence(marketCounts().total)");
+    // The scale sentence lives in the market tab's content after #1093 moved the tab's figures into MarketSections.
     expect(sections).toContain("discoveryIndexScaleSentence(marketCounts().total)");
     expect(page).not.toContain("{MARKET_TOTAL}-host market");
   });
