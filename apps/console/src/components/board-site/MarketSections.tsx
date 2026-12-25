@@ -21,6 +21,7 @@ import { marketSources } from "@/lib/listings";
 import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
+import { X402StatsParityPanel } from "@/components/X402StatsParityPanel";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
@@ -311,6 +312,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
       <X402ShareSeries />
+      <X402StatsParityPanel />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>

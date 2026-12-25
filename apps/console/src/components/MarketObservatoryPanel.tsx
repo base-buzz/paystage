@@ -6,6 +6,7 @@ import { INFLOW_CAPTURE_DATE, INFLOW_CAVEAT, INFLOW_LABEL, topInflowSentence } f
 import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
+import { X402StatsParityPanel } from "@/components/X402StatsParityPanel";
 import { MARKET_CONCENTRATION, formatCount } from "@/lib/market-concentration";
 import { MARKET_POPULATION } from "@/lib/market-population";
 import {
@@ -365,6 +366,8 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           </p>
         </div>
       ) : null}
+
+      <X402StatsParityPanel />
 
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
         <strong>{INFLOW_LABEL}, {windowLabel} to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
