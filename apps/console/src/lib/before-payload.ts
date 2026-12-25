@@ -5,8 +5,9 @@
  * a reader can check from committed files, and the four 2026-12-16/17 findings that passed the R496 claim
  * audit. After #1680 the observatory carries its 2026-12-19 row beside the 2026-12-16 row, the counted
  * income carries the `developers.ethos.network` caveat (39.9% of the 12-19 total; 39.6% of 12-16), and
- * the deny-list coverage is printed against the 2026-12-05 catalogue (230/1,573 = 14.6%), the historical
- * 2026-12-16 payee collection (230/2,570 = 8.95%) and the current collection (230/2,997 = 7.67%). The page derives every displayed figure from
+ * the deny-list match block is printed against the dated 2026-12-16 EVM payee collection: 0 of
+ * 2,463 tracked EVM payees match the 230 listed addresses, with the 230 shown as a 9.3% list-size
+ * comparison rather than coverage (#1708). The page derives every displayed figure from
  * `before-payload.source.json`; nothing is typed into the JSX.
  *
  * x402stats' unfiltered top-10 share (a raw-wallet share that includes facilitator settlement flow, not a
