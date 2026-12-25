@@ -314,9 +314,10 @@ function StoreCoverage({ coverage }: { coverage: PayeeStoreCoverage }) {
       <h3>Duplicate rows in this run</h3>
       <p data-duplicates-note>
         {d.address_count} addresses were collected twice in the same run ({twice7} with 14 rows, {twice6} with 12 rows),
-        adding {d.extra_rows} duplicate rows: {d.eth_getCode_extra_rows} duplicate <code>eth_getCode</code> rows (one per
-        duplicated address on each of the six network/list sources) and {d.first_seen_extra_rows} duplicate{" "}
-        <code>first_seen</code> rows. Both copies carry the same values at two different <code>observed_at</code>{" "}
+        adding {d.extra_rows} duplicate rows: all six network/list sources were written twice for each of the five
+        addresses ({d.extra_rows - d.first_seen_extra_rows} rows, including {d.eth_getCode_extra_rows} duplicate{" "}
+        <code>eth_getCode</code> rows) and {d.first_seen_extra_rows} duplicate <code>first_seen</code> rows. Both copies
+        carry the same values at two different <code>observed_at</code>{" "}
         timestamps; the store keeps both because rows are keyed by id, so {formatCount(coverage.rows)} rows are{" "}
         {formatCount(coverage.distinct_observations)} distinct (address, source, field) observations for{" "}
         {formatCount(coverage.distinct_addresses)} addresses.
@@ -390,7 +391,7 @@ export default async function WalletsPage({
 
       {view.kind === "idle" ? (
         <p>
-          Enter an EVM address to read the observations recorded for it. This page reads stored observations; it does not
+          Enter an EVM, Solana or Stellar address to read the observations recorded for it. This page reads stored observations; it does not
           collect them itself.
         </p>
       ) : null}
