@@ -295,6 +295,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #803/R144: the published seller count re-derives from the payee sweep's stored addresses, the
        sample size is present beside it, and a host with no readable payTo is never counted as one. */
     "sweep-payees.mjs --check",
+    /* #1137: the payee-rotation count re-derives from the retained dated host sweeps, the payee
+       surface prints `rotations observed: N` with the denominator and dates, and no new-payer
+       correction factor exists while rotations are 0. Static, no network. */
+    "gen-sweep-rotations.mjs --check",
+    "check-sweep-rotations.mjs",
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
@@ -664,6 +669,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #803/R144: the seller count is distinct payees, a host without a payTo is a no-address host and
      never a seller, and a partial sweep must carry its sample size and reason. Offline fixtures. */
   runFast("test scripts/payee-sweep", "node", ["--test", "scripts/payee-sweep.test.mjs"], ROOT);
+  /* #1137: a differing payTo is a rotation, an add/remove and a null are not; the committed
+     2026-12-06 → 2026-12-19 pair re-derives, and the correction guard refuses at zero. Offline. */
+  runFast("test scripts/sweep-rotations", "node", ["--test", "scripts/sweep-rotations.test.mjs"], ROOT);
   /* #809/R146: the zero address is no address, one row per distinct payee, and the top-two share
      re-derives from the payee rows and the committed sweep + volume capture. Offline. */
   runFast("test scripts/market-payees", "node", ["--test", "scripts/market-payees.test.mjs"], ROOT);
@@ -1158,6 +1166,11 @@ try {
     /* #803/R144: the published seller count re-derives from the payee sweep's stored addresses, the
        sample size is present beside it, and a host with no readable payTo is never counted as one. */
     "sweep-payees.mjs --check",
+    /* #1137: the payee-rotation count re-derives from the retained dated host sweeps, the payee
+       surface prints `rotations observed: N` with the denominator and dates, and no new-payer
+       correction factor exists while rotations are 0. Static, no network. */
+    "gen-sweep-rotations.mjs --check",
+    "check-sweep-rotations.mjs",
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
