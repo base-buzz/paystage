@@ -53,21 +53,21 @@
         "name": "Arbitrum",
         "payeesRead": 681,
         "payeesWithReceipt": 3,
-        "transfers": 8
+        "transfers7d": 8
       },
       {
         "chain": "optimism",
         "name": "Optimism",
         "payeesRead": 681,
         "payeesWithReceipt": 1,
-        "transfers": 1
+        "transfers7d": 1
       },
       {
         "chain": "polygon",
         "name": "Polygon",
         "payeesRead": 681,
         "payeesWithReceipt": 0,
-        "transfers": 0
+        "transfers7d": 0
       }
     ],
     "payeesWithReceipt": 4,
@@ -90,7 +90,7 @@
         "chains": [
           "arbitrum"
         ],
-        "transfers": 2,
+        "transfers7d": 2,
         "amountUsd": 0.01,
         "atListedPrice": true,
         "shape": "2 × EIP-3009 transferWithAuthorization at the listed 0.005 USDC price on Arbitrum"
@@ -107,7 +107,7 @@
         "chains": [
           "arbitrum"
         ],
-        "transfers": 5,
+        "transfers7d": 5,
         "amountUsd": 1148.800044,
         "atListedPrice": false,
         "shape": "receiveMessage bridge call plus 4 plain transfers on Arbitrum"
@@ -124,7 +124,7 @@
         "chains": [
           "optimism"
         ],
-        "transfers": 1,
+        "transfers7d": 1,
         "amountUsd": 6.9979,
         "atListedPrice": false,
         "shape": "withdrawV2 withdrawal on Optimism"
@@ -141,7 +141,7 @@
         "chains": [
           "arbitrum"
         ],
-        "transfers": 1,
+        "transfers7d": 1,
         "amountUsd": 0.009972,
         "atListedPrice": false,
         "shape": "ERC-4337 EntryPoint handleOps on Arbitrum"

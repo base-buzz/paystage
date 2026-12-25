@@ -61,3 +61,19 @@ export function payerPath(address: string): string {
 export function boardUrl(path: string): string {
   return `${BOARD_SITE.host}${path === "/" ? "/" : path}`;
 }
+
+/**
+ * #1732 — the intel402 seller certificate, sold at $0.02 on the POST route.
+ *
+ * intel402.xyz is a static site and has no GET record page, so the clickable address is the paid route itself:
+ * `POST /v1/intel402/seller?host=<host>`. A page that knows the host names it; a shared/unresolved payee links the
+ * bare route so the reader supplies the host rather than the board guessing one.
+ */
+export const INTEL402_SELLER_PRICE = "$0.02";
+export const INTEL402_SELLER_ROUTE = "https://api.paystage.xyz/v1/intel402/seller";
+export const CERTIFY_SELLER_LABEL = `Certify this seller — ${INTEL402_SELLER_PRICE}`;
+
+export function intel402SellerRecordUrl(host?: string | null): string {
+  const clean = host?.trim().toLowerCase();
+  return clean ? `${INTEL402_SELLER_ROUTE}?host=${encodeURIComponent(clean)}` : INTEL402_SELLER_ROUTE;
+}
