@@ -197,6 +197,7 @@ export const COVERAGE_LIMITS = [
   "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
   "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
   "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
+  "The join is transaction-level, not transfer-log: the 20-address Coinbase sending pool (R801/R802) is a transaction sender, and it is 0 of 20 among the 266 token senders and 0 among the 407 payees of the R756 logs. A USDC Transfer log's `from` (buyer) or `to` (seller payTo) never identifies a facilitator, so the facilitator share is never read from a transfer-log column.",
   "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
   "A facilitator that pays gas only, or settles off-chain / nets balances, produces no Transfer and is invisible here.",
   "Reorgs, failed chunks and unresolved transaction-sender lookups are bounded by the recorded head and named as gaps; nothing is filled in from another source.",

@@ -96,7 +96,40 @@ describe("the TM snapshot parser keeps absence null and measured zero as zero", 
     ]);
     expect(rm.accounts![0]).toMatchObject({ name: "account-1", cooling: true });
     expect(rm.freePool![0]).toMatchObject({ name: "runcomputer-free", usable: true, latencyMs: 5813 });
+    expect(rm.pool).toBeNull();
     expect(parseTelemetryManagerSnapshot({ generated_at: ANSWERED })!.routerModel).toBeNull();
+  });
+
+  it("parses the model pool status rows with a date and limits line; absence is null", () => {
+    const snap = parseTelemetryManagerSnapshot({
+      generated_at: ANSWERED,
+      routerModel: {
+        at: ANSWERED,
+        error: null,
+        chosen: null,
+        accounts: null,
+        freePool: null,
+        pool: {
+          at: "2026-12-25T03:00:00.000Z",
+          counts: { live: 1, cooling: 1, removed: 1, candidates: 1 },
+          rows: [
+            { category: "live", kind: "account", name: "opengateway", provider: "opengateway", model: "m", keyEnv: "OPENGATEWAY_KEY", state: "enabled", cooling: false, cooldownUntil: null, date: ANSWERED, limitsLine: "limits not recorded" },
+            { category: "cooling", kind: "account", name: "account-1", provider: "open-design-ai", model: "m2", keyEnv: "OPEN_DESIGN_AI_API_KEY", state: "cooling", cooling: true, cooldownUntil: ANSWERED, date: ANSWERED, limitsLine: "limits not recorded" },
+            { category: "removed", kind: "free-pool", name: "runcomputer-free", provider: "runcomputer", model: "m3", keyEnv: "NEW_RUNCOMPUTER", state: "removed", cooling: false, cooldownUntil: null, date: ANSWERED, limitsLine: "limits not recorded" },
+            { category: "candidate", kind: "candidate", name: "candidate-new-free", provider: "runcomputer", model: "new-free", keyEnv: "NEW_RUNCOMPUTER", state: "candidate", cooling: false, cooldownUntil: null, date: ANSWERED, limitsLine: "tools yes · context 131k ok · 429 unhit (5m→6h backoff)" },
+          ],
+          scan: { at: "2026-12-25T03:00:00.000Z", added: ["new-free"], removed: [] },
+        },
+      },
+    });
+    const pool = snap!.routerModel!.pool!;
+    expect(pool.at).toBe("2026-12-25T03:00:00.000Z");
+    expect(pool.counts).toEqual({ live: 1, cooling: 1, removed: 1, candidates: 1 });
+    expect(pool.rows).toHaveLength(4);
+    expect(pool.rows!.find((r) => r.category === "candidate")).toMatchObject({ name: "candidate-new-free", model: "new-free", limitsLine: "tools yes · context 131k ok · 429 unhit (5m→6h backoff)" });
+    expect(pool.scan).toEqual({ at: "2026-12-25T03:00:00.000Z", added: ["new-free"], removed: [] });
+    const missing = parseTelemetryManagerSnapshot({ generated_at: ANSWERED, routerModel: { at: ANSWERED, error: null } })!;
+    expect(missing.routerModel!.pool).toBeNull();
   });
 
   it("parses the model routing, scorecard and endpoint fields, keeping absence null", () => {
@@ -316,6 +349,12 @@ describe("the Machine tab renders the TM snapshot", () => {
 
   it("shows the model router preferences, the 24h scorecard and the endpoint probes", () => {
     expect(markup).toContain('data-panel="machine-tm-model-router"');
+    expect(markup).toContain('data-panel="machine-tm-model-pool"');
+    expect(markup).toContain('data-tm-pool-row="live"');
+    expect(markup).toContain('data-tm-pool-row="cooling"');
+    expect(markup).toContain('data-tm-pool-row="removed"');
+    expect(markup).toContain('data-tm-pool-row="candidate"');
+    expect(markup).toContain("tools yes · context 131k ok · 429 unhit (5m→6h backoff)");
     expect(markup).toContain('data-tm-routing-role="lane"');
     expect(markup).toContain("OPENGATEWAY_KEY");
     expect(markup).toContain('data-panel="machine-tm-model-scorecard"');
@@ -353,6 +392,7 @@ describe("missing TM fields render not recorded, never zero", () => {
     expect(markup).toContain("The current alert set was not recorded");
     expect(markup).toContain("Per-zone traffic was not recorded");
     expect(markup).toContain("Schedule health was not recorded");
+    expect(markup).toContain("Model pool status was not recorded");
     expect(markup).not.toContain('data-value="0"');
     expect(markup).not.toContain('data-count-state="zero"');
   });

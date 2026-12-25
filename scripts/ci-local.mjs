@@ -142,6 +142,8 @@ const runFast = (label, command, commandArgs, cwd) => {
        only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
     "check-finding-predicates.mjs",
     "check-claims.mjs",
+    /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
+    "check-numeric-boundary.mjs",
     /* #699: /unclaimed publishes a price band, its statutory fee cap and the arithmetic between them. The page may not
        type a derived figure, the ceiling may not drift above the buyer's expected value, and the hit rate may not be
        called measured. Static, no network. */
@@ -320,6 +322,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-soak-mesh.mjs",
     /* #498: the census page's figures are derived from the raw rows, not trusted from a JSON copy. */
     "derive-census.mjs",
+    /* #1063: the registry half of /state-of-x402 is generated from the census rows; the computed remote share and the
+       printed copy must still agree with those inputs. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     /* #1626: every census payTo host's address must be in the committed payee set; the additions list
        and the 441 uncovered merged hosts carry probe dates. Static, no network. */
     "check-census-payee-set.mjs",
@@ -380,6 +386,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
+       set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
+    "check-income-scope.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",
@@ -963,6 +972,8 @@ try {
     // Also enforces docs/state/measurements.json (#388): a registry entry past refresh_days, or a number a page
     // renders with no entry, is red here — the registry is committed, so this works in a clean checkout.
     "check-claims.mjs",
+    /* #1106: amount_usdc reads select ::text and decode exactly; a float coercion or an uncast select is red. */
+    "check-numeric-boundary.mjs",
     /* #956: the generated seller list behind /.well-known/x402 must re-derive from its committed
        artefacts, and the document must not render an empty list or a seller with no price/chain/asset. */
     "gen-x402-sellers.mjs --check",
@@ -1148,6 +1159,9 @@ try {
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
        median rule (3,140 + 3,144 = 3,142). The committed fixture makes it a clean-checkout check, not an ops-volume one. */
     "derive-census.mjs",
+    /* #1063: the registry manifest and its percentage are the same check in the full pass. */
+    "gen-registry-census.mjs --check",
+    "check-issue-figures.mjs",
     "check-doc-links.mjs",
     "check-published-links.mjs",
     "check-badges.mjs",
@@ -1196,6 +1210,9 @@ try {
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
+    /* #1801/R730: an income count for a multi-chain payee set is labelled across the shared payee
+       set (N chains), never Base, and a report count 10x the Base count refuses the Base label. */
+    "check-income-scope.mjs",
     /* #1101: the figures register re-derives from the pages' data files, and no label may name two
        definitions. Every published figure carries a data-figure id on its surface. Static, no network. */
     "gen-figure-register.mjs --check",

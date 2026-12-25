@@ -59,6 +59,7 @@ jobs:
           node scripts/check-provenance-wording.mjs
           node scripts/check-count-claims.mjs
           node scripts/check-claims.mjs
+          node scripts/check-numeric-boundary.mjs
       - name: links, examples and the queue's own invariants
         run: |
           node scripts/check-examples.mjs
@@ -155,6 +156,8 @@ jobs:
       # Every shipped policy example must parse with the product's own validator (#406 A6).
       - run: node scripts/check-examples.mjs
       - run: node scripts/check-claims.mjs
+      # #1106: the statement, accrual, roll-up and board read one column; it is selected ::text and decoded exactly.
+      - run: node scripts/check-numeric-boundary.mjs
       # #1196: a per-settlement cost is a dated third-party observation. A page may read the dated
       # module or print its own read date + source, but no surface may quote the fee undated.
       - run: node scripts/check-settlement-cost.mjs
@@ -276,6 +279,10 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #1063: the registry half of /state-of-x402 is a generated manifest; the committed copy must match the census
+      # and every printed percentage must recompute from its stated numerator and denominator.
+      - run: node scripts/gen-registry-census.mjs --check
+      - run: node scripts/check-issue-figures.mjs
       # #1298: the daily x402-list.com capture — attribution, host source tag, outside-census diff
       # and third-party status re-derive from committed bytes; a licence change fails the guard.
       - run: node scripts/check-x402-list.mjs

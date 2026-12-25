@@ -84,7 +84,8 @@ interface PayerApp {
   status: "measured" | "not measured";
   topPayerShare: number | null;
   distinctPayers: number | null;
-  transfers: number | null;
+  /** The artefact's transfer count for the sample window; named with the window so it cannot be read as 7-day. */
+  transfers6h: number | null;
   income7dUsd: number | null;
 }
 
@@ -135,7 +136,7 @@ function dateOnly(value: unknown, fallback: string): string {
 const HOST_SWEEP_DATE = dateOnly(HOST_SWEEP.at, "2026-12-06");
 const PAYEE_SWEEP_DATE = PAYEE_SWEEP.sweepDate ?? "2026-12-06";
 const OBSERVATORY_DATE = dateOnly(OBSERVATORY.at, "2026-12-06");
-const PAYER_DATE = dateOnly(PAYER.capture?.at, "2026-12-05");
+const PAYER_DATE = dateOnly(PAYER.window?.toIso ?? PAYER.capture?.at, "2026-12-21");
 const PAYER_WINDOW_LABEL = PAYER.window?.label ?? "6 hours";
 const PAYER_WINDOW_END = PAYER.window?.toIso ?? PAYER_DATE;
 const DIRECTORY_DATE = dateOnly(DIRECTORY.verifiedOn, "2026-11-27");
@@ -660,10 +661,13 @@ export function readPayeeProfile(addressRaw: string): PayeeProfile | null {
       ? payerApp.topPayerShare
       : null;
   const topPayerValue = topShare === null ? "not measured" : `${(topShare * 100).toFixed(1)}%`;
+  const payerTransfers = payerApp?.transfers6h ?? null;
   const topPayerNote =
     topShare === null
-      ? "this address is not in the committed per-payer sample; not measured is not 0%"
-      : `top payer's share of ${formatCount(payerApp?.transfers ?? 0)} transfers from ${formatCount(payerApp?.distinctPayers ?? 0)} payer addresses on ${payerApp?.host ?? "its host"}`;
+      ? payerApp?.status === "measured"
+        ? `the scan measured no paying wallet in the window on ${payerApp.host} — not a claim of zero customers`
+        : "this address is not in the committed per-payer sample; not measured is not 0%"
+      : `top payer's share of ${formatCount(payerTransfers as number)} transfers from ${formatCount(payerApp?.distinctPayers ?? 0)} payer addresses on ${payerApp?.host ?? "its host"}`;
 
   const earliest = earliestSeenFor(key);
 
