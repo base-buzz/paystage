@@ -1,5 +1,5 @@
 ROW: #1304
-SHA: PENDING_SELF
+SHA: 02511855
 CHANGED: 44 file(s) vs origin/main (6 in this attempt) — scripts/check-count-unit.mjs, scripts/lib/count-unit.mjs, scripts/check-host-coverage.mjs, scripts/gen-host-coverage.mjs, scripts/lib/host-coverage.mjs, apps/console/src/lib/host-coverage.ts, apps/console/src/lib/host-coverage.generated.json, apps/console/src/components/board-site/HostCoveragePanel.tsx, apps/console/src/lib/{market-rankings,market-series,directory,payee-map,tail-populations}.ts, apps/console/src/app/board-site/{page,method,scan,sellers,status,measurements}/page.tsx, apps/console/src/app/{board/method,glossary,price-index}/page.tsx, apps/console/tests/{host-coverage,hostile-reader,market-rankings,payee-last-seen,population,seller-count-population,tail-populations,x402-list}.test.ts, docs/glossary.md
 TESTS: 3218 pass, 1 skipped, 0 fail (apps/console npm test); root npm test pass; node --test scripts/check-count-unit.test.mjs 4 pass 0 fail; apps/console npx tsc --noEmit clean
 FAILED: none
