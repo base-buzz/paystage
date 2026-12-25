@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import observatory from "@/lib/market-observatory.generated.json";
+import { formatWindowSeconds } from "@/lib/market-organic";
 import pricing from "@/lib/pricing.generated.json";
 import {
   HOST_LISTING_DISTRIBUTION,
@@ -41,6 +42,7 @@ import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreemen
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
+  OPEN_DATA_ROUTE_UNMEASURED,
   PILOT,
   PROVENANCE_ROWS,
   TWO_MEASUREMENTS,
@@ -131,7 +133,11 @@ export default function PriceIndexPage() {
   const precision = row("ok-precision");
   const latest = captures.at(-1) ?? null;
   const earliest = captures[0] ?? null;
-  const windowDays = (observatory as { window?: { days?: number } }).window?.days ?? 7;
+  const windowSeconds = (observatory as { window_seconds?: unknown }).window_seconds;
+  const windowPhrase =
+    typeof windowSeconds === "number" && Number.isFinite(windowSeconds) && windowSeconds > 0
+      ? formatWindowSeconds(windowSeconds)
+      : "window unknown";
   const pricesSentence = priceDateSentence();
   /**
    * #1097: the facilitator cost is derived from the dated inputs on every render. The one figure the page states as
@@ -166,7 +172,7 @@ export default function PriceIndexPage() {
       <section className="mt-12">
         <h2 className="text-xl font-bold tracking-tight text-ink">The series</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
-          Captured daily from the observatory&apos;s {windowDays}-day window. <strong>{captures.length} capture{captures.length === 1 ? "" : "s"}</strong> so far
+          Captured daily from the observatory, whose measurement window is {windowPhrase}. <strong>{captures.length} capture{captures.length === 1 ? "" : "s"}</strong> so far
           {earliest && latest ? `, ${earliest.at} to ${latest.at}` : ""}
           {captures.length < 7 ? ` — the window is comparable after seven, so treat today's rows as a baseline rather than a trend.` : "."}
         </p>
@@ -881,11 +887,12 @@ export default function PriceIndexPage() {
             <tbody className="text-ink/75">
               {PROVENANCE_ROWS.map((row) => (
                 <tr key={row.id} className="border-t border-ink/10" data-population={row.basis}>
-                  <td className="py-2 pr-4">{row.figure}</td>
-                  <td className="py-2 pr-4">
-                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} · read {row.dateRead}
+                  <td className="py-2 pr-4 align-top">{row.figure}</td>
+                  <td className="py-2 pr-4 align-top">
+                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} ·{" "}
+                    <span className="whitespace-nowrap">read {row.dateRead}</span>
                   </td>
-                  <td className="py-2">{row.state}</td>
+                  <td className="py-2 align-top">{row.state}</td>
                 </tr>
               ))}
             </tbody>
@@ -894,6 +901,9 @@ export default function PriceIndexPage() {
         <p className="mt-3 text-sm leading-relaxed text-ink/70">
           <strong>{UNVERIFIED_ELSEWHERE}.</strong> {UNVERIFIED_ELSEWHERE_BASIS} The Oklahoma figures carry the same
           discipline: <strong>{OKLAHOMA_UNVERIFIED_ELSEWHERE}.</strong>
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-open-data-route>
+          <strong>Why there is no second state here.</strong> {OPEN_DATA_ROUTE_UNMEASURED}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">{TWO_MEASUREMENTS}</p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">

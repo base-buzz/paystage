@@ -1,0 +1,12 @@
+{
+  "$comment": "A request log from the api host, replayed by countCardReads in check-agent-discovery.mjs (#1857). A client reads the canonical card, follows the 308, and fetches the pinned URL: one card read, two requests. Also a client that pins the version directly, and one that gets the redirect and stops.",
+  "host": "api.paystage.xyz",
+  "requests": [
+    { "at": "2026-12-20T01:00:00Z", "method": "GET", "path": "/.well-known/mcp.json", "status": 308, "location": "/.well-known/mcp/v0.8.19.json" },
+    { "at": "2026-12-20T01:00:00.120Z", "method": "GET", "path": "/.well-known/mcp/v0.8.19.json", "status": 200 },
+    { "at": "2026-12-20T02:00:00Z", "method": "GET", "path": "/.well-known/mcp/v0.8.19.json", "status": 200 },
+    { "at": "2026-12-20T03:00:00Z", "method": "GET", "path": "/.well-known/mcp.json", "status": 308, "location": "/.well-known/mcp/v0.8.19.json" },
+    { "at": "2026-12-20T04:00:00Z", "method": "GET", "path": "/.well-known/mcp/server-card.json", "status": 200 },
+    { "at": "2026-12-20T05:00:00Z", "method": "GET", "path": "/.well-known/x402", "status": 200 }
+  ]
+}

@@ -1,10 +1,11 @@
 {
   "schema": "paystage-market-chain-split-addresses/v1",
-  "generatedAt": "2026-12-05T02:16:01.989Z",
+  "generatedAt": "2026-12-21T09:15:00.000Z",
   "sources": [
     "docs/research/r57-chain-coverage.json",
     "docs/state/payto-sweep-method-2026-12-02.jsonl",
-    "docs/state/harvest-models-raw.jsonl"
+    "docs/state/harvest-models-raw.jsonl",
+    "live 402 challenge probe 2026-12-21"
   ],
   "note": "Payout addresses advertised by the seller's 402 challenge. Only addresses observed in a probe are listed; a seller absent here has no committed payout address, not a zero. Base addresses recovered by the 2026-12-02 sweep are used on Base only.",
   "sellers": [
@@ -72,6 +73,17 @@
       ]
     },
     {
+      "host": "api.gondola-ai.com",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "live 402 challenge probe 2026-12-21"
+        }
+      ]
+    },
+    {
       "host": "api.messari.io",
       "chains": [
         {
@@ -102,6 +114,17 @@
           "address": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "source": "/work/ops/docs/state/payto-sweep-method-2026-12-02.jsonl (2026-12-02 402 probe)"
+        }
+      ]
+    },
+    {
+      "host": "api.slamai.dev",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "live 402 challenge probe 2026-12-21"
         }
       ]
     },
@@ -244,6 +267,29 @@
       ]
     },
     {
+      "host": "next.moonbeam.network",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "live 402 challenge probe 2026-12-21"
+        },
+        {
+          "chain": "eip155:42161",
+          "address": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "source": "live 402 challenge probe 2026-12-21"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "source": "live 402 challenge probe 2026-12-21"
+        }
+      ]
+    },
+    {
       "host": "signals.incomefather.com",
       "chains": [
         {
@@ -346,6 +392,23 @@
           "address": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
           "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
           "source": "docs/research/r57-chain-coverage.json (2026-12-02 probe)"
+        }
+      ]
+    },
+    {
+      "host": "x402.dtelecom.org",
+      "chains": [
+        {
+          "chain": "eip155:8453",
+          "address": "0x47d3394c7234714E4B9e9b74827c12bE847F9DDA",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "source": "live 402 challenge probe 2026-12-21"
+        },
+        {
+          "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "address": "8MPzJeXx1RipFmRADE4xptc3UK4EV3nhEFN6NRSx7ojm",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "source": "live 402 challenge probe 2026-12-21"
         }
       ]
     }

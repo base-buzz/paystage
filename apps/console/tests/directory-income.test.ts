@@ -41,8 +41,8 @@ describe("#1288 the directory-income table carries six paid x402 directories", (
     for (const row of DIRECTORY_INCOME.directories) {
       expect(row.host).toMatch(/\S/);
       expect(row.payTo).toMatch(/^0x[0-9a-fA-F]{40}$/);
-      expect(row.transfers).toBeGreaterThan(0);
-      expect(row.payers).toBeGreaterThan(0);
+      expect(row.transfers7d).toBeGreaterThan(0);
+      expect(row.payers7d).toBeGreaterThan(0);
       expect(row.usdc).toBeGreaterThan(0);
     }
     expect(new Set(DIRECTORY_INCOME.directories.map((row) => row.payTo.toLowerCase())).size).toBe(6);
@@ -84,12 +84,14 @@ describe("#1288 the directory-income table carries six paid x402 directories", (
   });
 
   it("is rendered by the 402board home page on the market tab", () => {
-    const page = readFileSync(
-      new URL("../src/app/board-site/page.tsx", import.meta.url),
+    // The market tab's figures moved into MarketSections' MarketTabContent so the tab can carry its source
+    // legend above them (#1093); the table must still sit directly below the market table in that tab.
+    const tab = readFileSync(
+      new URL("../src/components/board-site/MarketSections.tsx", import.meta.url),
       "utf8",
     );
-    expect(page).toContain("DirectoryIncomeTable");
-    expect(page).toMatch(/<MarketTable[^>]*\/>\s*<DirectoryIncomeTable\s*\/>/);
+    expect(tab).toContain("DirectoryIncomeTable");
+    expect(tab).toMatch(/<MarketTable[^>]*\/>\s*<DirectoryIncomeTable\s*\/>/);
   });
 });
 
@@ -115,7 +117,7 @@ describe("#1314 the directory-income table carries payer counts and the overlap 
       expect(row.topPayerSharePct).toBe(expected[row.host].topShare);
       expect(row.selfPayment).toBe(expected[row.host].self);
       expect(row.payersInMoreThanOneDirectory).toBeGreaterThanOrEqual(0);
-      expect(row.payersInMoreThanOneDirectory).toBeLessThanOrEqual(row.payers);
+      expect(row.payersInMoreThanOneDirectory).toBeLessThanOrEqual(row.payers7d);
       expect(row.topPayerSharePct).toBeGreaterThan(0);
       expect(row.topPayerSharePct).toBeLessThanOrEqual(100);
     }

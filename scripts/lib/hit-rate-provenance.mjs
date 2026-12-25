@@ -385,3 +385,68 @@ export function artefactDriftProblems(committed, derived) {
 
   return problems;
 }
+
+/**
+ * The pages that quote the unclaimed hit rate, and whether each names Wisconsin as its single population (#1867).
+ *
+ * The open-data-portal route produced one state-level file (Texas 2021, non-tabular, row API 403) and no API, and the
+ * Socrata federation search for unclaimed property returns five datasets, four of them municipal/demo. None of them is
+ * a second comparable observation, so a page that quotes the unclaimed hit rate has exactly one population it may
+ * name: Wisconsin. A page that prints a measured rate, an owner count or the price band's hit-rate input must carry the
+ * dated Wisconsin sentence, and any "measured in <state>" on it must be Wisconsin or the labelled Oklahoma sentence.
+ *
+ * A page quotes the rate when it reads the provenance module, prints one of the measured rate values, prints an owner
+ * count, or prints one of the money figures (the median, the p90, the total) the rate is sold beside. Generic talk about
+ * a different hit rate (payee address matching on `/state-of-x402`) is not this rate.
+ *
+ * The open-data route is the second half of the rule: R851 found one state-level listing (Texas, a 2021 non-tabular file
+ * whose row API answers 403) and four municipal/demo datasets in the Socrata federation search, so a page that mentions
+ * an open-data/Socrata route must say the Texas file is unmeasured rather than imply that route yields the rows.
+ *
+ * `pages` is `[{ path, text }]`. Returns human-readable problems; empty means every quoting page names Wisconsin.
+ */
+export function hitRatePageProblems(
+  pages,
+  { wisconsin, oklahoma, measuredValues = [], ownerCounts = [], moneyValues = [] } = {},
+) {
+  const problems = [];
+  const quotesRate = (text) =>
+    /@\/lib\/(?:hit-rate-provenance|unclaimed-hit-rate)/.test(text) ||
+    measuredValues.some((value) => text.includes(value)) ||
+    ownerCounts.some((count) => text.includes(count)) ||
+    moneyValues.some((value) => text.includes(value));
+
+  /** An open-data portal, the federation search, or a state's Socrata host. */
+  const OPEN_DATA_ROUTE = /open[- ]data|socrata|data\.[a-z]{2}\.gov/i;
+  /** The qualification R851 supports: Texas's listing is a file, so it is not a measurement of the rows. */
+  const TEXAS_UNMEASURED = /(?:unmeasured|not measured|no measurement|non-tabular)/i;
+  /** The same qualification declared as a shared constant and rendered by the two quoting pages. */
+  const namesTexasUnmeasured = (text) =>
+    /\bOPEN_DATA_ROUTE_UNMEASURED\b/.test(text) ||
+    (TEXAS_UNMEASURED.test(text) && /Texas[^.\n]{0,160}2021|2021[^.\n]{0,160}Texas/i.test(text));
+
+  for (const { path, text } of pages) {
+    if (!quotesRate(text)) continue;
+    /* The literal sentence, or the exported constant that carries it (`\b` keeps `OKLAHOMA_UNVERIFIED_ELSEWHERE` from
+       counting). The generated sentence itself is checked above, so referencing the constant is naming Wisconsin. */
+    const namesWisconsin = typeof wisconsin === "string" && (text.includes(wisconsin) || /\bUNVERIFIED_ELSEWHERE\b/.test(text));
+    if (!namesWisconsin) {
+      problems.push(`${path}: quotes the unclaimed hit rate without naming Wisconsin as its population${typeof wisconsin === "string" ? ` ("${wisconsin}")` : ""}`);
+    }
+    /* "measured in X" is the phrase that names a population. Only Wisconsin and the labelled Oklahoma sentence may appear. */
+    for (const match of text.matchAll(/measured in ([A-Z][a-z]+)/g)) {
+      const state = match[1];
+      if (state === "Wisconsin") continue;
+      if (state === "Oklahoma" && oklahoma && text.includes(oklahoma)) continue;
+      problems.push(`${path}: says "measured in ${state}", which presents a second population as the rate's source`);
+    }
+    /* A page quoting the rate must also name the Texas 2021 file as unmeasured: R851 found the open-data route gives
+       one 2021 non-tabular file (row API 403) and four municipal/demo datasets, not a second observation. */
+    if (!namesTexasUnmeasured(text)) {
+      problems.push(
+        `${path}: quotes the unclaimed hit rate without naming the Texas 2021 file as unmeasured — the open-data route gives one non-tabular 2021 file, not a second population`,
+      );
+    }
+  }
+  return problems;
+}

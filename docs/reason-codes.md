@@ -23,13 +23,14 @@ max_amount {value} USDC` arrives as `amount 1.00 USDC exceeds max_amount 0.05 US
 | `accept.payee_placeholder` | `payTo {value} is the zero-address placeholder (no payable payee was provided)` | packages/preflight/src/evaluate.ts |
 | `accept.payee_shape` | `invalid payTo address: expected 0x plus 40 hex characters, got {value}` | packages/preflight/src/evaluate.ts |
 | `accept.payer_age` | `payer_age not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
-| `accept.require_human_above` | `amount {value} {value} exceeds require_human_above {value} {value}` | packages/preflight/src/evaluate.ts |
+| `accept.require_human_above` | `require_human_above not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
 | `accept.result` | `all accept rules allowed this option` | packages/preflight/src/evaluate.ts |
 | `accept.sanctions` | `sanctioned address (OFAC SDN)` | packages/preflight/src/evaluate.ts |
 | `accept.scheme.batch_settlement` | `<dynamic — assembled from values, see the source>` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.amount` | `step_up.amount_above not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.first_payment` | `the payer has {value} recorded settled payments, so this is not its first` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.unknown_payee` | `payTo {value} is in the payer's recorded payment history` | packages/preflight/src/evaluate.ts |
+| `accept.substitutes` | `payTo {value} is not in allowed_pay_to and not a stand-in in the policy's substitutes map — refusing a substitution outside the policy's map` | packages/preflight/src/evaluate.ts |
 | `accept.timeout` | `maxTimeoutSeconds {value} exceeds policy max_timeout_seconds {value}` | packages/preflight/src/evaluate.ts |
 | `accept.verified_payee` | `the verified-payee registry holds EVM addresses; it was not compared to this Solana payee` | packages/preflight/src/evaluate.ts |
 
