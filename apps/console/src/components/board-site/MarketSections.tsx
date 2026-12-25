@@ -3,9 +3,12 @@ import {
   PROBE_SNAPSHOT_DATE,
   formatAgo,
   formatUtc,
+  formatValuePerTransfer,
   type MarketRow,
   type MarketView,
 } from "@/lib/board-model";
+import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
+import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
 import { OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
@@ -202,22 +205,21 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       : market.rows.slice(0, 25);
   /** The request-time read date for our settlements join — not an observatory capture. */
   const readOn = formatUtc(market.now).slice(0, 10);
+  /**
+   * **The pair is printed together, or not at all (#1083).** `marketHostOperatorHeader` returns `null` when the operator count is missing, so the header can
+   * never fall back to a host count alone — a number that reads as a seller count on its own, which is the defect #625 fixed one level up.
+   */
+  const operatorSummary = market.summary.operatorSummary;
+  const operatorHeader = marketHostOperatorHeader(operatorSummary);
   return (
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
-        <h2 id="market-heading">The full host-listing table — ranked by each host&apos;s reported transfers</h2>
-        {/*
-          #1092 / R299: the total is a sum over per-host windows. Print the spread beside it, from the same
-          generated artifact the total comes from; never substitute a row count for the stale share.
-        */}
-        <span className="board-section-sub" data-market-window-spread style={{ display: "block" }}>
-          {MARKET_HEADER.header}
-        </span>
-        {market.summary.operatorSummary ? (
+        <h2 id="market-heading">The full host-listing table — ranked by transfers (7-day)</h2>
+        {operatorHeader && operatorSummary ? (
           <span className="board-section-sub" style={{ display: "block" }} data-source="observatory" data-captured-at={market.source.capturedOn}>
-            <strong>{market.summary.operatorSummary.hostnames.toLocaleString("en-US")} hostnames</strong> ·{" "}
-            <strong>{market.summary.operatorSummary.operators.toLocaleString("en-US")} operators</strong> — {OPERATOR_RULE_DISCLOSURE}. Largest:{" "}
-            {market.summary.operatorSummary.top.map((o, i) => (
+            <strong>{operatorHeader.text}</strong> — {OPERATOR_RULE_DISCLOSURE}; <strong>or</strong> two hostnames with identical{" "}
+            <code title={TRANSFERS_INDEX_LABEL}>transfers7d</code> and <code>income7dUsd</code> and a shared payee or hostname stem. Largest:{" "}
+            {operatorSummary.top.map((o, i) => (
               <span key={o.operator}>
                 {i > 0 ? " · " : ""}
                 <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} host{o.hostnames === 1 ? "" : "s"}
@@ -267,6 +269,14 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>
+      <p className="board-note" data-value-per-transfer>
+        <strong>Value per transfer is not size.</strong> It is income ÷ transfers for the same host listing. Ranking by
+        transfers rewards the cheapest price tier — the three cheapest hosts price at exactly <strong>$0.001 a call</strong>{" "}
+        — so the top of this table can be a metered utility rather than a large business. <strong>$0.001</strong> is a
+        metered utility, <strong>$0.02</strong> a normal API, <strong>$1.15</strong> a product; the column says which kind
+        of business a row looks like, not how big it is. A row with no transfers has no value per transfer and says{" "}
+        <strong>unknown</strong> rather than <strong>$0.00</strong>.
+      </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
       <X402ShareSeries />
@@ -284,6 +294,12 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               </th>
               <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
                 Payee&apos;s income 7d
+              </th>
+              <th
+                scope="col"
+                title="Income 7d ÷ transfers 7d for the same host listing. A price-shaped figure, not a size measure: $0.001 is a metered utility, $0.02 a normal API, $1.15 a product. unknown when there were no transfers."
+              >
+                Value / transfer
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks
@@ -425,6 +441,9 @@ function MarketRowView({
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {money(row.income7dUsd)}
         <PayerMixCell host={row.host} />
+      </td>
+      <td className="board-num" data-source="observatory" data-captured-at={capturedOn} title="Income 7d ÷ transfers 7d for this same host listing — a price-shaped figure, not a size measure.">
+        {formatValuePerTransfer(row.valuePerTransferUsd)}
       </td>
       <td data-source="observatory" data-captured-at={capturedOn}>
         {row.networks.length === 0 ? (

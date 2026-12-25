@@ -25,7 +25,7 @@ import {
 } from "@/lib/directory";
 import { withSettlementCost } from "@/lib/settlement-cost";
 import { asAmount } from "@/lib/numeric";
-import { summariseOperators } from "./market-operators";
+import { summariseOperatorFacts } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
 import { EXCLUDED_ADDRESSES } from "@/lib/market-organic";
@@ -763,6 +763,11 @@ export interface MarketRow {
   settlements7d: number | null;
   payers7d: number | null;
   income7dUsd: number | null;
+  /**
+   * **Income ÷ settlements for this same host listing (#1083).** A price-shaped field, not a size field: it separates a metered utility ($0.001/call) from a
+   * product ($1.15/call) when volume alone rewards the cheapest tier. `null` when either input is unknown or there were no transfers — never a fabricated 0.
+   */
+  valuePerTransferUsd: number | null;
   networks: string[];
   base: boolean;
   checkedAt: string | null;
@@ -815,7 +820,13 @@ export interface MarketView {
      * Hostnames and operators, published together (#625): a seller can list many hosts and many hosts share one operator, so "providers" alone was ambiguous in
      * exactly the way a count without a denominator is.
      */
-    operatorSummary?: { hostnames: number; operators: number; sharedHostnames: number; top: { operator: string; hostnames: number }[] };
+    operatorSummary?: {
+      hostnames: number;
+      operators: number;
+      sharedHostnames: number;
+      duplicatesCollapsed?: number;
+      top: { operator: string; hostnames: number }[];
+    };
     /**
      * The race (#631): the leader in the last hour, the gap to the next seller, and when the current run began.
      */
@@ -890,8 +901,16 @@ export function deriveMarket(
 
   /**
    * The pair, computed from the same listing set the ranking uses (#625) — so the two figures can never describe different populations.
+   * The facts carry the duplicate rule's two inputs (#1083): identical figures plus a shared payee or hostname stem.
    */
-  const operatorSummary = summariseOperators(rankedSellers.map((seller) => seller.host));
+  const operatorSummary = summariseOperatorFacts(
+    rankedSellers.map((seller) => ({
+      host: seller.host,
+      transfers7d: seller.settlements7d,
+      income7dUsd: seller.income7dUsd,
+      payees: payeesByHost.get(seller.host.toLowerCase()) ?? [],
+    })),
+  );
 
   /** A seller's own hourly baseline over the window — the only fair comparison for "is this hot right now". */
   const hourlyBaseline = (settlements7d: number | null) => (settlements7d && settlements7d > 0 ? settlements7d / (7 * 24) : 0);
@@ -905,6 +924,7 @@ export function deriveMarket(
       settlements7d: seller.settlements7d,
       payers7d: seller.payers7d,
       income7dUsd: seller.income7dUsd,
+      valuePerTransferUsd: valuePerTransfer(seller.income7dUsd, seller.settlements7d),
       networks: seller.networks,
       base: seller.base,
       checkedAt: seller.checkedAt,
@@ -1090,6 +1110,31 @@ export function formatLongCountdown(ms: number): string {
 /** `$0.1620` — four decimals, because settlement amounts on x402 live at the sub-cent end. */
 export function formatUsd(value: number): string {
   return `$${value.toFixed(4)}`;
+}
+
+/**
+ * **Income ÷ transfers for one host listing (#1083).** The field that says what kind of business a row is: $0.001 is a metered utility, $0.02 a normal API,
+ * $1.15 a product. It is deliberately `null` when either input is unknown or the denominator is zero — a missing measurement is not a price of zero.
+ */
+export function valuePerTransfer(income7dUsd: number | null, settlements7d: number | null): number | null {
+  if (typeof income7dUsd !== "number" || typeof settlements7d !== "number") return null;
+  if (!Number.isFinite(income7dUsd) || !Number.isFinite(settlements7d)) return null;
+  if (settlements7d <= 0) return null;
+  return income7dUsd / settlements7d;
+}
+
+/**
+ * `$0.000973` / `$0.0189` / `$1.15` — enough decimals to keep a sub-cent value from rounding to `$0.00`.
+ *
+ * The four-decimal `formatUsd` is right for a settlement amount and wrong here: the whole point of the column is the $0.000973 tier. This keeps six
+ * decimals below a cent, four below a dollar, and two above it, so the figure's precision matches its magnitude rather than one format pretending to fit all.
+ */
+export function formatValuePerTransfer(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return "unknown";
+  if (value === 0) return "$0.000000";
+  if (value < 0.000001) return "<$0.000001";
+  const digits = value < 0.01 ? 6 : value < 1 ? 4 : 2;
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
 /** `0xc64a…43bc`. */

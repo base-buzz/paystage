@@ -1599,6 +1599,7 @@ const EXCLUDED: Record<string, string> = {
   "unclaimed-fanout.ts": "input constants for a cost estimate (states/portals), not a measured market count",
   "transfers-index.ts": "labels the observatory's transfers7d as a relative index with its unit and range; it formats a label, not a count — the observed transfers are the observatory capture, and the index is what makes them non-comparable to a chain count",
   "board-model.ts": "labels the probed-host population the directory capture already registers under population.ts; the count re-derives from DIRECTORY.verifiedOn bytes rather than introducing a second source",
+  "market-operators.ts": "formats the computed N hosts · M operators pair in the market table header from the live market listing population; the population-level hostname and operator counts are registered under population.ts, and this module only formats the same live population the board table renders rather than introducing a second published source (#1083)",
   "market-repeat-payers.ts": "a cohort split of the payer rows already covered by payee-transfers.wallets and market-payer-concentration (#720); it re-derives repeat vs one-off from the same committed bytes rather than introducing a new published count",
   "unclaimed-hit-rate.ts": "sample counts for a municipal-portal experiment, outside the market-count fixture",
   "scan.ts":
