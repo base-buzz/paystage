@@ -6331,3 +6331,84 @@ a.bs-member-host:hover {
     white-space: normal;
   }
 
+
+/* #1368: the shared-payout-address table on /method. One payee, N hosts, counted once — readable at 390px. */
+.bs-payout-table caption {
+  caption-side: top;
+  padding: 0 0 12px;
+  text-align: left;
+  color: var(--lp-dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bs-payout-table code {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.bs-payout-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .bs-payout-table {
+    display: block;
+    width: 100%;
+  }
+  .bs-payout-table caption {
+    display: block;
+    width: 100%;
+  }
+  .bs-payout-table thead {
+    display: none;
+  }
+  .bs-payout-table tbody,
+  .bs-payout-table tr,
+  .bs-payout-table td {
+    display: block;
+    width: 100%;
+  }
+  .bs-payout-table tr {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 10px;
+    background: var(--lp-panel);
+  }
+  .bs-payout-table td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+  .bs-payout-table td:last-child {
+    border-bottom: 0;
+  }
+  .bs-payout-table td::before {
+    content: attr(data-label);
+    color: var(--lp-faint);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .bs-payout-table td:first-child {
+    display: block;
+  }
+  .bs-payout-table td:first-child::before {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .bs-payout-table td:first-child code {
+    padding: 4px 6px;
+    line-height: 1.5;
+  }
+}

@@ -10,6 +10,12 @@ import {
   formatUtc,
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import {
+  PAYOUT_ADDRESS_DATE,
+  TOP_SHARED_ADDRESSES,
+  flagLabel,
+  formatPayoutUsd,
+} from "@/lib/payout-address-clusters";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
@@ -165,6 +171,87 @@ export default async function MethodPage() {
           </li>
         </ol>
       </section>
+
+      {/* payout-address-attribution:start */}
+      <section
+        className="bs-section"
+        aria-labelledby="payout-address"
+        data-payout-address-attribution
+        data-measured={PAYOUT_ADDRESS_DATE}
+      >
+        <h2 id="payout-address">The unit is the payout address</h2>
+        <div className="bs-prose">
+          <p>
+            <strong>One address is one payee, not necessarily one seller.</strong> A single address can be a reseller
+            proxy, a fleet payee or a template/zero address, so the unit of an address-level figure is the payout
+            address and the label says <strong>one payee, N hosts</strong>. We never call a host a seller.
+          </p>
+          <p>
+            <strong>A shared address&rsquo;s income is counted once, and never summed per host.</strong> The
+            observatory repeats one payee&rsquo;s 7-day total on every host listing that pays it, so summing those host
+            rows repeats the same money. Across the addressable set the host rows total $370,431.44 while the
+            addresses total $208,465.66 once — $161,965.78 (43.7%) is the same payee total repeated. The 340 shared
+            addresses hold 2,031 host rows and $149,357.00 counted once (their host rows would total $311,322.77).
+          </p>
+          <p>
+            <strong>Every address-level figure carries its coverage.</strong> The 2026-12-16 join matches{" "}
+            <strong>3,937 of the 5,801</strong> host rows to <strong>2,246</strong> distinct payout addresses;{" "}
+            <strong>1,864 of 5,801</strong> hosts are outside the address map (1,047 had no sweep row and 817 had no
+            usable non-zero <code>payTo</code>). The map is a lower bound on payees, not a complete list of them.
+          </p>
+          <p>
+            <strong>
+              The observatory&rsquo;s <code>payoutAddressShared</code> is its own per-host boolean, not the grouping
+              key and not the address set.
+            </strong>{" "}
+            It is false on every host of <strong>230 of the 340</strong> shared addresses (497 of the 2,031 hosts); it
+            marks 107 clusters shared and 3 mixed. The grouping key is the address from the sweep&rsquo;s
+            host&rarr;payTo join, so the flag cannot be the address set.
+          </p>
+        </div>
+
+        <div className="board-table-wrap">
+          <table className="board-table bs-payout-table">
+            <caption>
+              The 15 largest shared payout addresses by address-level 7-day income in the {PAYOUT_ADDRESS_DATE} sweep
+              join. Every row is one payee counted once, with the hosts that quote it.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Payout address</th>
+                <th scope="col">One payee, N hosts</th>
+                <th scope="col">Income 7d, counted once</th>
+                <th scope="col">
+                  <code>payoutAddressShared</code>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {TOP_SHARED_ADDRESSES.map((cluster) => (
+                <tr key={cluster.payTo}>
+                  <td data-label="Payout address">
+                    <code>{cluster.payTo}</code>
+                  </td>
+                  <td data-label="One payee, N hosts">
+                    <strong>{cluster.hostCount} hosts</strong>
+                  </td>
+                  <td data-label="Income 7d, counted once">{formatPayoutUsd(cluster.income7dUsd)}</td>
+                  <td data-label="payoutAddressShared">{flagLabel(cluster)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="bs-prose">
+          <a href="https://402board.com/payout-address-clusters-2026-12-16.json">
+            The 2026-12-16 member list — every shared payout address and its hosts
+          </a>{" "}
+          carries all 340 clusters with each host and the per-host flag. One address is one payee, not one company:
+          counting an address once is the rule; calling it one operator is not.
+        </p>
+      </section>
+      {/* payout-address-attribution:end */}
 
       <section className="bs-section" aria-labelledby="query">
         <h2 id="query">The query</h2>
