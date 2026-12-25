@@ -130,6 +130,9 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #1924: a page listing a paying wallet beside a K level must say the K level is the owner's, not the wallet's.
+      - run: node scripts/check-ax1-key-attribution.mjs
+      - run: node --test scripts/check-ax1-key-attribution.test.mjs
       # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
       # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
       - run: node --test scripts/check-closure-pir.test.mjs
