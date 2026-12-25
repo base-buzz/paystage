@@ -1,7 +1,7 @@
 ROW: #1318
 SHA: e7d683dd
 CHANGED: 1 file — apps/console/src/components/board-site/MarketSections.tsx
-TESTS: 19 pass, 0 fail (TMPDIR=/work/.wt/paystage-1318/.tmp npx vitest run board-market.test.ts board-live-pipeline.test.ts)
+TESTS: 19 pass, 0 fail (cd apps/console && TMPDIR=/work/.wt/paystage-1318/.tmp npx vitest run board-market.test.ts board-live-pipeline.test.ts)
 FAILED: none
 UNVERIFIED: Cannot render the UI — no browser available in this lane; the operator column is a server-rendered table cell, tested by the board-market tests which pass.
 DONE_WHEN: the board shows operator rows beside host rows · the market table now has an Operator column showing each host's operator derived from its domain · income column title warns "one payee's income shown per host, not one figure per host" · checked by vitest board-market.test.ts (7 pass) and board-live-pipeline.test.ts (12 pass)
