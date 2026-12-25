@@ -68,6 +68,7 @@ describe("#1291 the route index query is host AND path AND advertised price, pag
       network: null,
       payTo: "0x1111111111111111111111111111111111111111",
       description: "Curated JSON directory",
+      sizeHint: null,
       sources: ["mcp", "openapi"],
       snapshotDate: "2026-11-29",
     });
