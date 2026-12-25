@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-15",
+  "measuredAt": "2026-12-22",
   "method": "npm pack <package> from packages/; npm install --ignore-scripts --no-audit --no-fund <tarball> in an empty temp project; npm ls --all --parseable, dropping the temp project's own root line. The count includes the package itself and every resolved copy, hoisted or nested.",
   "packages": {
     "@paystage/ai-sdk": {
@@ -109,7 +109,7 @@
       ]
     },
     "@paystage/x402-guard": {
-      "budget": 37,
+      "budget": 39,
       "reason": "mostly the @x402/extensions -> viem stack; 37 rather than 33 from 2026-12-11 is x402-trust-guard@0.13.0 (the opt-in free-mode payout-proof check, #1340) plus the older @noble/post-quantum, curves and hashes copies it resolves beside the existing ones; the earlier 33 rather than 32 was @noble/post-quantum, pulled in by ox (viem's signature library) when it added post-quantum support — upstream, not first-party, and it arrived without a lockfile change, which is the drift this check exists to surface; +1 is @paystage/receipt-verify, the first-party ES256 receipt verifier the signer subpath checks before signing (it has no transitive dependencies); the zod entry is the published @paystage/policy 0.3.1 dependency, gone once the #181 policy release is published.",
       "resolvedPackages": [
         "node_modules/@adraffy/ens-normalize",
@@ -141,11 +141,13 @@
         "node_modules/json-schema-traverse",
         "node_modules/ox",
         "node_modules/ox/node_modules/@noble/curves",
+        "node_modules/ox/node_modules/@noble/hashes",
         "node_modules/ox/node_modules/@noble/post-quantum",
         "node_modules/require-from-string",
         "node_modules/tweetnacl",
         "node_modules/viem",
         "node_modules/viem/node_modules/@noble/curves",
+        "node_modules/viem/node_modules/@noble/hashes",
         "node_modules/ws",
         "node_modules/x402-trust-guard",
         "node_modules/zod"

@@ -238,3 +238,35 @@ test("a short walk cannot build a snapshot", () => {
     /PARTIAL WALK/,
   );
 });
+
+test("the census block counts distinct host payees and shared payees (#1305)", () => {
+  const row = (host, payees) => ({
+    index: "cdp",
+    host,
+    accepts: payees.map((payTo) => ({ payTo, network: "eip155:8453" })),
+  });
+  const census = {
+    at: "2026-12-15",
+    hosts: new Set(["a.example", "b.example", "c.example", "d.example"]),
+    payees: new Set(["0x1111111111111111111111111111111111111111", "0x2222222222222222222222222222222222222222", "0x3333333333333333333333333333333333333333"]),
+    hostAt: "2026-12-15",
+    payeeAt: "2026-12-13",
+  };
+  const overlap = deriveOverlap(
+    {
+      cdp: [
+        row("a.example", ["0x1111111111111111111111111111111111111111", "0x2222222222222222222222222222222222222222"]),
+        row("b.example", ["0x1111111111111111111111111111111111111111"]),
+      ],
+      circle: [row("c.example", ["0x3333333333333333333333333333333333333333"])],
+    },
+    census,
+  );
+  assert.equal(overlap.census.hostPayees, 3);
+  assert.equal(overlap.census.sharedPayees, 1);
+  assert.equal(overlap.census.hostsWithPayeeSet, 3);
+  assert.equal(overlap.census.hostsWithoutPayeeSet, 1, "d.example has no address and is unknown, not zero payees");
+  assert.equal(overlap.census.hostsWithMultiplePayees, 1);
+  assert.equal(overlap.census.hostAt, "2026-12-15");
+  assert.equal(overlap.census.payeeAt, "2026-12-13");
+});
