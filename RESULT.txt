@@ -1,8 +1,8 @@
 ROW: #1037
-SHA: b78f65dca44b24b095dc9345ec12ae2f9d6b1994
-CHANGED: 7 file(s) — packages/mandate/src/types.ts (optional scope.allowed_networks), packages/mandate/src/envelope.ts (issue/verify validate CAIP-2 ids with NETWORK_ID), packages/policy/src/schema.ts (export existing NETWORK_ID), packages/mandate/tests/mandate.test.ts, packages/pass/tests/pass.test.ts (empty array prints no line, ["eip155:8453"] prints Base), docs/specs/mandate.md, docs/specs/pass.md
-TESTS: 890 vitest pass (1 skipped) + 19 skill pass (1 skipped), 0 fail (TMPDIR=$PWD/.tmp npm test); npm run typecheck exit 0; targeted npm test -w @paystage/mandate -w @paystage/pass -w @paystage/policy pass 150
+SHA: abc0500c
+CHANGED: 8 file(s) — packages/mandate/src/types.ts, packages/mandate/src/envelope.ts, packages/policy/src/schema.ts, packages/mandate/tests/mandate.test.ts, packages/pass/tests/pass.test.ts, docs/specs/mandate.md, docs/specs/pass.md, packages/policy/README.md
+TESTS: 891 vitest pass (1 skipped) + 19 skill pass (1 skipped), 0 fail (TMPDIR=$PWD/.tmp npm test); npm run typecheck exit 0
 FAILED: none
 UNVERIFIED: none
-DONE_WHEN: mandate scope gains optional allowed_networks validated by NETWORK_ID; pass face renders Base for ["eip155:8453"] and no network line for [] or absent — proved by `npm test -w @paystage/pass` test "prints Base for [\"eip155:8453\"] and prints no network line for an empty array" (27 pass) and mandate tests 27 pass
-ANOMALY: branch started 193 commits behind origin/main (HEAD 5a1d369e ancestor of origin/main 9c935686) and was fast-forwarded before work; prior unmerged attempt f8336eb6 on origin/lane/1037 also implemented #1037; /work/tmp unwritable in this lane so TMPDIR was moved to .tmp
+DONE_WHEN: MandateScope gains optional allowed_networks validated by NETWORK_ID; passFace renders "Base" for ["eip155:8453"] and null for absent/empty — proved by `TMPDIR=$PWD/.tmp npm test -w @paystage/pass` (28 pass, including both the stored-record and signed-mandate network-line tests)
+ANOMALY: /work/tmp is unwritable in this lane so tests ran with TMPDIR=$PWD/.tmp; attempt-2 worktree already carried attempt-1 commit b78f65dc + f6e4c20d, and RESULT.txt was deleted in the working tree at start; branch was 31 commits behind origin/main and merged cleanly via rebase-before-propose
