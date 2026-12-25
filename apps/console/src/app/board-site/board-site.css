@@ -8115,3 +8115,62 @@ a.bs-member-host:hover {
     white-space: normal;
   }
 }
+
+/* #1564 — our own 7-route x402-list self-check beside the directory observation. */
+.x402-list-self-check {
+  min-width: 0;
+}
+
+.x402-list-self-check .x402-self-listing {
+  border-left: 2px solid #f5b544;
+  padding-left: 10px;
+}
+
+.x402-list-self-check .x402-self-labels ol {
+  columns: 2;
+  column-gap: 24px;
+  list-style: decimal inside;
+}
+
+.x402-list-self-check .x402-self-labels li {
+  break-inside: avoid;
+  margin: 0 0 4px;
+}
+
+.x402-list-self-check .board-table-wrap {
+  margin: 12px 0 16px;
+  overflow-wrap: break-word;
+}
+
+.x402-list-self-check .board-table code {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 640px) {
+  .x402-list-self-check .x402-self-labels ol {
+    columns: 1;
+  }
+
+  .x402-list-self-check .board-table thead {
+    display: none;
+  }
+
+  .x402-list-self-check .board-table,
+  .x402-list-self-check .board-table tbody,
+  .x402-list-self-check .board-table tr,
+  .x402-list-self-check .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .x402-list-self-check .board-table tr {
+    border-bottom: 1px solid var(--lp-line-soft, #171a22);
+    padding: 10px 0;
+  }
+
+  .x402-list-self-check .board-table td {
+    border: 0;
+    padding: 4px 0;
+  }
+}

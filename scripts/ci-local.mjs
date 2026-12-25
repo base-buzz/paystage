@@ -504,6 +504,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-atlas-route-prices.mjs --check",
     "check-atlas-route-prices.mjs",
     "check-alpha-manifest.mjs",
+    /* #1564/R547: our own seven paid routes against x402-list's 14 published checks, offline half
+       (the capture re-derives from the frozen labels, the page renders every piece and claims no
+       directory grade). The live re-probe is a separate run: no network here. */
+    "check-x402-list-self-check.mjs --artifact-only",
     /* #732: the first-product manifest publishes a statute's amount and window, so every threshold must
        carry its state, citation, URL and read date and its quote must still contain the number. The shape
        must require evidence of sending, and the compliance boundary may not weaken. Offline. */
@@ -648,6 +652,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
      licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
   runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
+  /* #1564/R547: the self-check's 14 checks on a v2 envelope, a missing header, a v1 body payload, a
+     changed amount/payTo/second-call envelope, and a capture that drifts from the labels or claims a grade. */
+  runFast("test scripts/x402-list-self-check", "node", ["--test", "scripts/x402-list-self-check.test.mjs"], ROOT);
   /* #1626: the census payTo/payee-set disagreement guard. */
   runFast("test scripts/check-census-payee-set", "node", ["--test", "scripts/check-census-payee-set.test.mjs"], ROOT);
   /* #466: one fixture per price shape, and a shape that matches none must stay unknown rather than become a number. */

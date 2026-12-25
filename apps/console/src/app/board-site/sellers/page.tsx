@@ -16,6 +16,7 @@ import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermInline } from "@/components/board-site/RefundTerm";
 import { PayeeFleetPanel } from "@/components/board-site/PayeeFleetPanel";
 import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
+import { X402ListSelfCheck } from "@/components/board-site/X402ListSelfCheck";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { EnvelopeCompatibility, SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { sellerDiscovery } from "@/lib/seller-discovery";
@@ -98,6 +99,7 @@ export default async function SellersPage() {
       </header>
 
       <CensusFunnel />
+      <X402ListSelfCheck />
 
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
 

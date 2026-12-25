@@ -1,0 +1,882 @@
+{
+ "schema": "paystage-x402-list-self-check/v1",
+ "at": "2026-12-25T22:15:20.538Z",
+ "readOn": "2026-12-25",
+ "readAt": "2026-12-25T22:15:20.538Z",
+ "source": {
+  "list": "https://x402-list.com",
+  "checks": "https://x402-list.com/api/v1/services/x402pulse",
+  "labelsReadOn": "2026-12-25",
+  "attribution": "Data: x402-list.com (CC BY 4.0)",
+  "note": "The 14 check ids/labels are x402-list's published assessment.compliance.checks (https://x402-list.com/api/v1/services/x402pulse); each result is our reading of that label against our seven paid routes at https://api.paystage.xyz. The checklist is our self-check, not a directory grade."
+ },
+ "method": {
+  "ids": [
+   "payload_captured",
+   "accepts_present",
+   "payto_recoverable",
+   "payto_conformant",
+   "payto_shape",
+   "price_present",
+   "price_sane",
+   "asset_declared",
+   "network_caip2",
+   "scheme_declared",
+   "transport_https",
+   "x402_version_current",
+   "eip712_domain_extra",
+   "version_channel_coherent"
+  ],
+  "labels": [
+   "402 payload captured",
+   "accepts[] array present",
+   "payTo address recoverable",
+   "payTo at accepts[0].payTo (conformant shape)",
+   "payTo is a valid on-chain address",
+   "atomic price declared",
+   "atomic price in a sane range",
+   "asset (token) address declared",
+   "network resolves to CAIP-2",
+   "payment scheme declared",
+   "served over HTTPS",
+   "declares the current x402 version (2)",
+   "EIP-712 domain parameters present on every EVM entry",
+   "x402 v2 envelope delivered in the payment-required header"
+  ],
+  "termsUnchanged": {
+   "statement": "402 terms unchanged since",
+   "dateField": "assessment.compliance.staleness.envelope_captured_at",
+   "isCheck": false,
+   "countedInChecks": false,
+   "date": "2026-12-18T14:29:36.172Z",
+   "note": "\"402 terms unchanged since <date>\" is a dated statement printed below x402-list's checklist, not one of the 14 scored checks; its date is assessment.compliance.staleness.envelope_captured_at."
+  }
+ },
+ "routes": [
+  {
+   "path": "/v1/evaluate_mcp_payment",
+   "method": "POST",
+   "url": "https://api.paystage.xyz/v1/evaluate_mcp_payment",
+   "statusFirst": 402,
+   "statusSecond": 402,
+   "headerName": "payment-required",
+   "x402Version": 2,
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2"
+    },
+    {
+     "scheme": "batch-settlement",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2",
+     "channel": "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003",
+     "receiverAuthorizer": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "withdrawDelay": 900,
+     "minDeposit": "20000"
+    }
+   ],
+   "checks": [
+    {
+     "id": "payload_captured",
+     "label": "402 payload captured",
+     "ok": true
+    },
+    {
+     "id": "accepts_present",
+     "label": "accepts[] array present",
+     "ok": true
+    },
+    {
+     "id": "payto_recoverable",
+     "label": "payTo address recoverable",
+     "ok": true
+    },
+    {
+     "id": "payto_conformant",
+     "label": "payTo at accepts[0].payTo (conformant shape)",
+     "ok": true
+    },
+    {
+     "id": "payto_shape",
+     "label": "payTo is a valid on-chain address",
+     "ok": true
+    },
+    {
+     "id": "price_present",
+     "label": "atomic price declared",
+     "ok": true
+    },
+    {
+     "id": "price_sane",
+     "label": "atomic price in a sane range",
+     "ok": true
+    },
+    {
+     "id": "asset_declared",
+     "label": "asset (token) address declared",
+     "ok": true
+    },
+    {
+     "id": "network_caip2",
+     "label": "network resolves to CAIP-2",
+     "ok": true
+    },
+    {
+     "id": "scheme_declared",
+     "label": "payment scheme declared",
+     "ok": true
+    },
+    {
+     "id": "transport_https",
+     "label": "served over HTTPS",
+     "ok": true
+    },
+    {
+     "id": "x402_version_current",
+     "label": "declares the current x402 version (2)",
+     "ok": true
+    },
+    {
+     "id": "eip712_domain_extra",
+     "label": "EIP-712 domain parameters present on every EVM entry",
+     "ok": true
+    },
+    {
+     "id": "version_channel_coherent",
+     "label": "x402 v2 envelope delivered in the payment-required header",
+     "ok": true
+    }
+   ],
+   "passed": 14,
+   "total": 14,
+   "failed": [],
+   "envelopeSha256": "ab9e1299c36b4a486420a074902f08d011d975751a418754b2d6af9ba42b8888",
+   "secondEnvelopeSha256": "ab9e1299c36b4a486420a074902f08d011d975751a418754b2d6af9ba42b8888",
+   "byteIdentical": true,
+   "secondFailed": []
+  },
+  {
+   "path": "/v1/paid/evaluate_mcp_payment",
+   "method": "POST",
+   "url": "https://api.paystage.xyz/v1/paid/evaluate_mcp_payment",
+   "statusFirst": 402,
+   "statusSecond": 402,
+   "headerName": "payment-required",
+   "x402Version": 2,
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2"
+    },
+    {
+     "scheme": "batch-settlement",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2",
+     "channel": "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003",
+     "receiverAuthorizer": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "withdrawDelay": 900,
+     "minDeposit": "20000"
+    }
+   ],
+   "checks": [
+    {
+     "id": "payload_captured",
+     "label": "402 payload captured",
+     "ok": true
+    },
+    {
+     "id": "accepts_present",
+     "label": "accepts[] array present",
+     "ok": true
+    },
+    {
+     "id": "payto_recoverable",
+     "label": "payTo address recoverable",
+     "ok": true
+    },
+    {
+     "id": "payto_conformant",
+     "label": "payTo at accepts[0].payTo (conformant shape)",
+     "ok": true
+    },
+    {
+     "id": "payto_shape",
+     "label": "payTo is a valid on-chain address",
+     "ok": true
+    },
+    {
+     "id": "price_present",
+     "label": "atomic price declared",
+     "ok": true
+    },
+    {
+     "id": "price_sane",
+     "label": "atomic price in a sane range",
+     "ok": true
+    },
+    {
+     "id": "asset_declared",
+     "label": "asset (token) address declared",
+     "ok": true
+    },
+    {
+     "id": "network_caip2",
+     "label": "network resolves to CAIP-2",
+     "ok": true
+    },
+    {
+     "id": "scheme_declared",
+     "label": "payment scheme declared",
+     "ok": true
+    },
+    {
+     "id": "transport_https",
+     "label": "served over HTTPS",
+     "ok": true
+    },
+    {
+     "id": "x402_version_current",
+     "label": "declares the current x402 version (2)",
+     "ok": true
+    },
+    {
+     "id": "eip712_domain_extra",
+     "label": "EIP-712 domain parameters present on every EVM entry",
+     "ok": true
+    },
+    {
+     "id": "version_channel_coherent",
+     "label": "x402 v2 envelope delivered in the payment-required header",
+     "ok": true
+    }
+   ],
+   "passed": 14,
+   "total": 14,
+   "failed": [],
+   "envelopeSha256": "98c7f46fd9d38e2f0515a02898d451f52fc8c69edbae0a157b8582bc8f8544ca",
+   "secondEnvelopeSha256": "98c7f46fd9d38e2f0515a02898d451f52fc8c69edbae0a157b8582bc8f8544ca",
+   "byteIdentical": true,
+   "secondFailed": []
+  },
+  {
+   "path": "/v1/evaluate_outstanding_auths",
+   "method": "POST",
+   "url": "https://api.paystage.xyz/v1/evaluate_outstanding_auths",
+   "statusFirst": 402,
+   "statusSecond": 402,
+   "headerName": "payment-required",
+   "x402Version": 2,
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2"
+    },
+    {
+     "scheme": "batch-settlement",
+     "network": "eip155:8453",
+     "amount": "2000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2",
+     "channel": "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003",
+     "receiverAuthorizer": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "withdrawDelay": 900,
+     "minDeposit": "20000"
+    }
+   ],
+   "checks": [
+    {
+     "id": "payload_captured",
+     "label": "402 payload captured",
+     "ok": true
+    },
+    {
+     "id": "accepts_present",
+     "label": "accepts[] array present",
+     "ok": true
+    },
+    {
+     "id": "payto_recoverable",
+     "label": "payTo address recoverable",
+     "ok": true
+    },
+    {
+     "id": "payto_conformant",
+     "label": "payTo at accepts[0].payTo (conformant shape)",
+     "ok": true
+    },
+    {
+     "id": "payto_shape",
+     "label": "payTo is a valid on-chain address",
+     "ok": true
+    },
+    {
+     "id": "price_present",
+     "label": "atomic price declared",
+     "ok": true
+    },
+    {
+     "id": "price_sane",
+     "label": "atomic price in a sane range",
+     "ok": true
+    },
+    {
+     "id": "asset_declared",
+     "label": "asset (token) address declared",
+     "ok": true
+    },
+    {
+     "id": "network_caip2",
+     "label": "network resolves to CAIP-2",
+     "ok": true
+    },
+    {
+     "id": "scheme_declared",
+     "label": "payment scheme declared",
+     "ok": true
+    },
+    {
+     "id": "transport_https",
+     "label": "served over HTTPS",
+     "ok": true
+    },
+    {
+     "id": "x402_version_current",
+     "label": "declares the current x402 version (2)",
+     "ok": true
+    },
+    {
+     "id": "eip712_domain_extra",
+     "label": "EIP-712 domain parameters present on every EVM entry",
+     "ok": true
+    },
+    {
+     "id": "version_channel_coherent",
+     "label": "x402 v2 envelope delivered in the payment-required header",
+     "ok": true
+    }
+   ],
+   "passed": 14,
+   "total": 14,
+   "failed": [],
+   "envelopeSha256": "ebfed4539bee9a13beb3a04be9ac0b3759071d87ab1a8d3c1a71347ccf1107fe",
+   "secondEnvelopeSha256": "ebfed4539bee9a13beb3a04be9ac0b3759071d87ab1a8d3c1a71347ccf1107fe",
+   "byteIdentical": true,
+   "secondFailed": []
+  },
+  {
+   "path": "/v1/gleif/entity",
+   "method": "GET",
+   "url": "https://api.paystage.xyz/v1/gleif/entity",
+   "statusFirst": 402,
+   "statusSecond": 402,
+   "headerName": "payment-required",
+   "x402Version": 2,
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2"
+    },
+    {
+     "scheme": "batch-settlement",
+     "network": "eip155:8453",
+     "amount": "50000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2",
+     "channel": "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003",
+     "receiverAuthorizer": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "withdrawDelay": 900,
+     "minDeposit": "500000"
+    }
+   ],
+   "checks": [
+    {
+     "id": "payload_captured",
+     "label": "402 payload captured",
+     "ok": true
+    },
+    {
+     "id": "accepts_present",
+     "label": "accepts[] array present",
+     "ok": true
+    },
+    {
+     "id": "payto_recoverable",
+     "label": "payTo address recoverable",
+     "ok": true
+    },
+    {
+     "id": "payto_conformant",
+     "label": "payTo at accepts[0].payTo (conformant shape)",
+     "ok": true
+    },
+    {
+     "id": "payto_shape",
+     "label": "payTo is a valid on-chain address",
+     "ok": true
+    },
+    {
+     "id": "price_present",
+     "label": "atomic price declared",
+     "ok": true
+    },
+    {
+     "id": "price_sane",
+     "label": "atomic price in a sane range",
+     "ok": true
+    },
+    {
+     "id": "asset_declared",
+     "label": "asset (token) address declared",
+     "ok": true
+    },
+    {
+     "id": "network_caip2",
+     "label": "network resolves to CAIP-2",
+     "ok": true
+    },
+    {
+     "id": "scheme_declared",
+     "label": "payment scheme declared",
+     "ok": true
+    },
+    {
+     "id": "transport_https",
+     "label": "served over HTTPS",
+     "ok": true
+    },
+    {
+     "id": "x402_version_current",
+     "label": "declares the current x402 version (2)",
+     "ok": true
+    },
+    {
+     "id": "eip712_domain_extra",
+     "label": "EIP-712 domain parameters present on every EVM entry",
+     "ok": true
+    },
+    {
+     "id": "version_channel_coherent",
+     "label": "x402 v2 envelope delivered in the payment-required header",
+     "ok": true
+    }
+   ],
+   "passed": 14,
+   "total": 14,
+   "failed": [],
+   "envelopeSha256": "c6d90d58ede1022bbb88f2ddbc4716283ec3230e047bcedcc4c422bef990fecf",
+   "secondEnvelopeSha256": "c6d90d58ede1022bbb88f2ddbc4716283ec3230e047bcedcc4c422bef990fecf",
+   "byteIdentical": true,
+   "secondFailed": []
+  },
+  {
+   "path": "/v1/intel402/seller",
+   "method": "POST",
+   "url": "https://api.paystage.xyz/v1/intel402/seller",
+   "statusFirst": 402,
+   "statusSecond": 402,
+   "headerName": "payment-required",
+   "x402Version": 2,
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2"
+    },
+    {
+     "scheme": "batch-settlement",
+     "network": "eip155:8453",
+     "amount": "20000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2",
+     "channel": "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003",
+     "receiverAuthorizer": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "withdrawDelay": 900,
+     "minDeposit": "200000"
+    }
+   ],
+   "checks": [
+    {
+     "id": "payload_captured",
+     "label": "402 payload captured",
+     "ok": true
+    },
+    {
+     "id": "accepts_present",
+     "label": "accepts[] array present",
+     "ok": true
+    },
+    {
+     "id": "payto_recoverable",
+     "label": "payTo address recoverable",
+     "ok": true
+    },
+    {
+     "id": "payto_conformant",
+     "label": "payTo at accepts[0].payTo (conformant shape)",
+     "ok": true
+    },
+    {
+     "id": "payto_shape",
+     "label": "payTo is a valid on-chain address",
+     "ok": true
+    },
+    {
+     "id": "price_present",
+     "label": "atomic price declared",
+     "ok": true
+    },
+    {
+     "id": "price_sane",
+     "label": "atomic price in a sane range",
+     "ok": true
+    },
+    {
+     "id": "asset_declared",
+     "label": "asset (token) address declared",
+     "ok": true
+    },
+    {
+     "id": "network_caip2",
+     "label": "network resolves to CAIP-2",
+     "ok": true
+    },
+    {
+     "id": "scheme_declared",
+     "label": "payment scheme declared",
+     "ok": true
+    },
+    {
+     "id": "transport_https",
+     "label": "served over HTTPS",
+     "ok": true
+    },
+    {
+     "id": "x402_version_current",
+     "label": "declares the current x402 version (2)",
+     "ok": true
+    },
+    {
+     "id": "eip712_domain_extra",
+     "label": "EIP-712 domain parameters present on every EVM entry",
+     "ok": true
+    },
+    {
+     "id": "version_channel_coherent",
+     "label": "x402 v2 envelope delivered in the payment-required header",
+     "ok": true
+    }
+   ],
+   "passed": 14,
+   "total": 14,
+   "failed": [],
+   "envelopeSha256": "76b00f8594928940d49f81172ed6d07ac333f6e37f132efb8c4717f42f5b8819",
+   "secondEnvelopeSha256": "76b00f8594928940d49f81172ed6d07ac333f6e37f132efb8c4717f42f5b8819",
+   "byteIdentical": true,
+   "secondFailed": []
+  },
+  {
+   "path": "/v1/intel402/category",
+   "method": "POST",
+   "url": "https://api.paystage.xyz/v1/intel402/category",
+   "statusFirst": 402,
+   "statusSecond": 402,
+   "headerName": "payment-required",
+   "x402Version": 2,
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "30000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2"
+    },
+    {
+     "scheme": "batch-settlement",
+     "network": "eip155:8453",
+     "amount": "30000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2",
+     "channel": "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003",
+     "receiverAuthorizer": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "withdrawDelay": 900,
+     "minDeposit": "300000"
+    }
+   ],
+   "checks": [
+    {
+     "id": "payload_captured",
+     "label": "402 payload captured",
+     "ok": true
+    },
+    {
+     "id": "accepts_present",
+     "label": "accepts[] array present",
+     "ok": true
+    },
+    {
+     "id": "payto_recoverable",
+     "label": "payTo address recoverable",
+     "ok": true
+    },
+    {
+     "id": "payto_conformant",
+     "label": "payTo at accepts[0].payTo (conformant shape)",
+     "ok": true
+    },
+    {
+     "id": "payto_shape",
+     "label": "payTo is a valid on-chain address",
+     "ok": true
+    },
+    {
+     "id": "price_present",
+     "label": "atomic price declared",
+     "ok": true
+    },
+    {
+     "id": "price_sane",
+     "label": "atomic price in a sane range",
+     "ok": true
+    },
+    {
+     "id": "asset_declared",
+     "label": "asset (token) address declared",
+     "ok": true
+    },
+    {
+     "id": "network_caip2",
+     "label": "network resolves to CAIP-2",
+     "ok": true
+    },
+    {
+     "id": "scheme_declared",
+     "label": "payment scheme declared",
+     "ok": true
+    },
+    {
+     "id": "transport_https",
+     "label": "served over HTTPS",
+     "ok": true
+    },
+    {
+     "id": "x402_version_current",
+     "label": "declares the current x402 version (2)",
+     "ok": true
+    },
+    {
+     "id": "eip712_domain_extra",
+     "label": "EIP-712 domain parameters present on every EVM entry",
+     "ok": true
+    },
+    {
+     "id": "version_channel_coherent",
+     "label": "x402 v2 envelope delivered in the payment-required header",
+     "ok": true
+    }
+   ],
+   "passed": 14,
+   "total": 14,
+   "failed": [],
+   "envelopeSha256": "fca6ea2dda00b64645421615a528974bf3e472b4ada7474f343003464c414817",
+   "secondEnvelopeSha256": "fca6ea2dda00b64645421615a528974bf3e472b4ada7474f343003464c414817",
+   "byteIdentical": true,
+   "secondFailed": []
+  },
+  {
+   "path": "/v1/intel402/cost",
+   "method": "POST",
+   "url": "https://api.paystage.xyz/v1/intel402/cost",
+   "statusFirst": 402,
+   "statusSecond": 402,
+   "headerName": "payment-required",
+   "x402Version": 2,
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2"
+    },
+    {
+     "scheme": "batch-settlement",
+     "network": "eip155:8453",
+     "amount": "10000",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "payTo": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "maxTimeoutSeconds": 300,
+     "extraName": "USD Coin",
+     "extraVersion": "2",
+     "channel": "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003",
+     "receiverAuthorizer": "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE",
+     "withdrawDelay": 900,
+     "minDeposit": "100000"
+    }
+   ],
+   "checks": [
+    {
+     "id": "payload_captured",
+     "label": "402 payload captured",
+     "ok": true
+    },
+    {
+     "id": "accepts_present",
+     "label": "accepts[] array present",
+     "ok": true
+    },
+    {
+     "id": "payto_recoverable",
+     "label": "payTo address recoverable",
+     "ok": true
+    },
+    {
+     "id": "payto_conformant",
+     "label": "payTo at accepts[0].payTo (conformant shape)",
+     "ok": true
+    },
+    {
+     "id": "payto_shape",
+     "label": "payTo is a valid on-chain address",
+     "ok": true
+    },
+    {
+     "id": "price_present",
+     "label": "atomic price declared",
+     "ok": true
+    },
+    {
+     "id": "price_sane",
+     "label": "atomic price in a sane range",
+     "ok": true
+    },
+    {
+     "id": "asset_declared",
+     "label": "asset (token) address declared",
+     "ok": true
+    },
+    {
+     "id": "network_caip2",
+     "label": "network resolves to CAIP-2",
+     "ok": true
+    },
+    {
+     "id": "scheme_declared",
+     "label": "payment scheme declared",
+     "ok": true
+    },
+    {
+     "id": "transport_https",
+     "label": "served over HTTPS",
+     "ok": true
+    },
+    {
+     "id": "x402_version_current",
+     "label": "declares the current x402 version (2)",
+     "ok": true
+    },
+    {
+     "id": "eip712_domain_extra",
+     "label": "EIP-712 domain parameters present on every EVM entry",
+     "ok": true
+    },
+    {
+     "id": "version_channel_coherent",
+     "label": "x402 v2 envelope delivered in the payment-required header",
+     "ok": true
+    }
+   ],
+   "passed": 14,
+   "total": 14,
+   "failed": [],
+   "envelopeSha256": "450ffe29fcc5b3f52c0810b1ab39eacb391d28e60139be7811c125a4bd052b0c",
+   "secondEnvelopeSha256": "450ffe29fcc5b3f52c0810b1ab39eacb391d28e60139be7811c125a4bd052b0c",
+   "byteIdentical": true,
+   "secondFailed": []
+  }
+ ],
+ "summary": {
+  "routes": 7,
+  "all14": 7,
+  "failures": [],
+  "minPassed": 14,
+  "termsUnchangedCounted": false
+ },
+ "listing": {
+  "read": true,
+  "checkedOn": "2026-12-25",
+  "source": "https://x402-list.com/api/v1/services",
+  "attribution": "Data: x402-list.com (CC BY 4.0)",
+  "search": "https://x402-list.com/api/v1/services?search=paystage",
+  "searchResult": "1 result",
+  "listed": true,
+  "url": "https://x402-list.com/services/paystage",
+  "grade": "A",
+  "passed": 14,
+  "total": 14,
+  "failedChecks": [],
+  "envelopeCapturedAt": "2026-12-18T14:29:36.172Z",
+  "lastSuccessAt": "2026-12-25T22:01:15.578Z",
+  "gradeNote": "x402-list's own compliance field for its listing of PayStage, carried as published; it is not our self-check.",
+  "line": "PayStage is listed in x402-list at https://x402-list.com/services/paystage: x402-list's own record shows grade A (14/14 checks, its field, read 2026-12-25). The 7 × 14/14 above is our own self-check, not that grade."
+ },
+ "termsUnchangedCaveat": "\"402 terms unchanged since\" is not one of x402-list's 14 scored checks: it is a dated statement whose date is assessment.compliance.staleness.envelope_captured_at, and it is not counted in 14/14. Our half of it is that our two calls per route are byte-identical (envelope sha256 recorded per route); x402-list's historical monitor capture is theirs (envelope_captured_at 2026-12-18T14:29:36.172Z).",
+ "note": "Our seven paid routes (POST /v1/evaluate_mcp_payment, POST /v1/paid/evaluate_mcp_payment, POST /v1/evaluate_outstanding_auths, GET /v1/gleif/entity, POST /v1/intel402/seller, POST /v1/intel402/category, POST /v1/intel402/cost) read against x402-list's 14 published checks, two 402 calls each, no payment. Base mainnet USDC 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, payTo 0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE on eip155:8453."
+}
