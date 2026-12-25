@@ -1,5 +1,5 @@
 ROW: #1228
-SHA: acbc7857d9402f6b943b3ce1762e8a716d41bdb2
+SHA: e9c0b8d9c5dc8c629798e9cdd11d39a681537a5b
 CHANGED: 3 file(s) — bin/demand-supply-gap.mjs, bin/check-demand-supply.mjs, bin/check-demand-supply.test.mjs
 TESTS: 5 pass, 0 fail (node --test bin/check-demand-supply.test.mjs); 18 pass, 0 fail (npx vitest run tests/demand-supply.test.ts tests/demand-gaps.test.ts)
 FAILED: none
