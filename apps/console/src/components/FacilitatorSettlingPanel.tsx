@@ -90,8 +90,8 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
                 data-settling-label={row.label}
                 data-settling-mapped={row.mapped ? "true" : "false"}
               >
-                <td style={{ fontWeight: 600 }}>{row.facilitator}</td>
-                <td>
+                <td data-source="settlements-index" data-captured-at={capture.readOn} style={{ fontWeight: 600 }}>{row.facilitator}</td>
+                <td data-source="settlements-index" data-captured-at={capture.readOn}>
                   {row.label === SETTLING_LABELS.observed ? (
                     <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
                       {row.addresses.map((entry) => (
@@ -114,10 +114,10 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
                     </span>
                   )}
                 </td>
-                <td>
+                <td data-source="settlements-index" data-captured-at={capture.readOn}>
                   <strong>{row.label}</strong>
                 </td>
-                <td style={{ fontSize: 12.5 }}>
+                <td data-source="settlements-index" data-captured-at={capture.readOn} style={{ fontSize: 12.5 }}>
                   <Evidence row={row} />
                   {row.label === SETTLING_LABELS.observed ? (
                     <div style={{ fontSize: 11.5, opacity: 0.55, marginTop: 2 }}>
