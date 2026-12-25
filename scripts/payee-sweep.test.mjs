@@ -20,9 +20,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  PAYEE_CHAINS,
   ZERO_ADDRESS,
   assertPayeeArtefact,
+  chainOfPayee,
+  decodeBase58,
   derivePayeeSummary,
+  isUnsupportedPayeeChain,
   noAddressCauseOf,
   nonPayeeCauseOf,
   normalisePayee,
@@ -30,6 +34,7 @@ import {
   payeesOfAccepts,
   rowPayees,
 } from "./lib/payee-sweep.mjs";
+import { chainOfPayee as sharedChainOfPayee } from "./lib/payee-chains.mjs";
 
 const baseRow = (overrides) => ({
   host: "a.example",
@@ -355,4 +360,53 @@ test("the committed sweep's published payee count is derived from its own rows",
   const retypedRow = structuredClone(committed);
   retypedRow.rows[0].payeeCount += 1;
   assert.throws(() => assertPayeeArtefact(retypedRow), /payeeCount/);
+});
+
+/**
+ * #1739: the sweep and `GET /wallets/:address` share one shape classifier. Every sample below is a
+ * real census payee from the 12-19 sweep (raw, case-preserved), so the sweep labels the same chains
+ * the route answers `unsupported_chain` for. BSV is base58 too, and must not be read as Solana.
+ */
+test("the sweep's chain classifier is the shared /wallets classifier (#1739)", () => {
+  assert.equal(chainOfPayee, sharedChainOfPayee);
+
+  const cases = [
+    ["0x209693Bc6afc0C5328bA36FaF03C514EF312287C", "evm"],
+    ["13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6", "solana"],
+    ["GAROVY3KM7MSM44NXTWXQPHBGJAVX3JXT3Q3M43NGMJNSS2DPAYWMOIV", "stellar"],
+    ["C7IIHG7SPLPZ5H7ZT6HW3UV2OQMQQE6Y2HBNGZXSLRJULE42BEE2OY2XIE", "algorand"],
+    ["rDxNZCDfLxUzeMWGGwsY3sjQT8eoZCf8UJ", "xrp"],
+    ["raTbdVWE3VHZFod848Y5DWh9fJh3LHq6b", "xrp"],
+    ["0.0.10911827", "hedera"],
+    ["nodetrail.near", "near"],
+    ["addr1qx20n6qqgczkdyvv0w7j7fq7dm5qjqwjast458j8z3jdlwwz6l8rwv5q9fjyu8hzu2xvfdmgw4se9g6w654t3rzuwdwss852z6", "cardano"],
+    ["3h5FxEBUs4x14GbB7MJDyQ1An12Lr7d74EkqAGsnUmpkh2vcaG", "concordium"],
+    ["03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80", "lightning"],
+    ["c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae", "icp"],
+    ["SP23XKWSEQ9D4CVPT0H39N2TYVEE5AJECPKW6CZ3C", "stacks"],
+    ["erd1wz6yvu3yqe7fsvw6mryuq5zx8k52ql2yk4j3v75e36dyylkm4r8qpzhx2y", "multiversx"],
+    ["nano_31pdfnays5z7gu1tfpjpqdyfzm1ncm8h4q73g5q5w9i1u6x1kx3d3znf5rdy", "nano"],
+    ["1N9HGAJiSs22uFLkcvbwVhARec6r8DZSt2", "bsv"],
+    ["u12aqzh5mc270u33zhz6xjah4cl4zmc6g2rfzxxv8ywaxzxt50j975v38x3dsakw7e7wfkg657s2p8rv6ne4p6njlw68tlwws2aunumuc5", "zcash"],
+    ["k:bad65546c7a8217b3506f7e2a1fc60e557b4a1e1a1c3c13b2fcd2e4519d9ef70", "kadena"],
+    ["urn:x402:agentic-commerce:see-quote", "aws"],
+    ["0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d", "other"],
+    ["not-an-address", "other"],
+    ["", "other"],
+  ];
+  for (const [address, chain] of cases) {
+    assert.equal(chainOfPayee(address), chain, `${address} should label ${chain}`);
+    assert.ok(PAYEE_CHAINS.includes(chain), `${chain} is in the published vocabulary`);
+  }
+
+  assert.equal(decodeBase58("1N9HGAJiSs22uFLkcvbwVhARec6r8DZSt2")?.length, 25);
+  assert.equal(decodeBase58("13TR2nE8wUB5QEV5p4fdpa5UNatwyATfzoKJeZ3FSyM6")?.length, 32);
+  assert.equal(decodeBase58("not base58"), null);
+
+  for (const chain of ["xrp", "algorand", "hedera", "near", "cardano", "concordium", "lightning", "icp", "stacks", "multiversx", "nano", "bsv", "zcash", "kadena", "aws"]) {
+    assert.equal(isUnsupportedPayeeChain(chain), true, `${chain} is unsupported by the collectors`);
+  }
+  for (const chain of ["evm", "solana", "stellar", "other"]) {
+    assert.equal(isUnsupportedPayeeChain(chain), false, `${chain} is not an unsupported-chain document`);
+  }
 });
