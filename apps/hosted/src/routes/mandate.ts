@@ -77,6 +77,11 @@ export interface MandateRecord {
   window_amount: string;
   /** Length of that rolling window in seconds, e.g. 86400 for 24h. */
   window_seconds: number;
+  /**
+   * CAIP-2 ids the signed scope allows (#1037), projected from `scope.allowed_networks`. Absent when
+   * the scope names none; the public answer carries no default.
+   */
+  allowed_networks?: string[];
   /** ISO 8601 instant. */
   expires_at: string;
   principal: MandatePrincipal;
@@ -115,6 +120,11 @@ export interface MandateResponse {
     window_amount: string;
     window_seconds: number;
     expires_at: string;
+    /**
+     * The signed network allow-list (#1037). Omitted when the scope names none — never defaulted
+     * to Base, and never a placeholder.
+     */
+    allowed_networks?: string[];
   } | null;
   principal: MandatePrincipal | null;
   verdict_for_seller: SellerVerdict;
@@ -175,6 +185,9 @@ export function mandateResponse(
       window_amount: record.window_amount,
       window_seconds: record.window_seconds,
       expires_at: record.expires_at,
+      ...(record.allowed_networks === undefined
+        ? {}
+        : { allowed_networks: record.allowed_networks }),
     },
     principal: record.principal,
     verdict_for_seller: status === "active" ? "trust" : "do_not_trust",

@@ -10,9 +10,11 @@
  *
  *  2. **The public read is a projection, not a row.** A serial is a capability — anyone holding it can
  *     read the record — so this adapter never selects `agent`, never returns `scope.allowed_payees`,
- *     and has no spend-history column to leak. The endpoint's contract is the reason for the strip:
- *     no payee list, no spend history, no agent address on the public answer. Stripping happens here,
- *     not in the route, so a future route change cannot widen the answer by accident.
+ *     and has no spend-history column to leak. `scope.allowed_networks` is a scope policy field, not a
+ *     payer identity, so #1037 adds it to the projection; it is the signed field and carries no
+ *     default. The endpoint's contract is the reason for the strip: no payee list, no spend history,
+ *     no agent address on the public answer. Stripping happens here, not in the route, so a future
+ *     route change cannot widen the answer by accident.
  *
  *  3. **The envelope is the record.** The writer verifies the signature with `@paystage/mandate.verify`
  *     before inserting, and stores the verified object verbatim. Revocation is a second signed
@@ -155,21 +157,42 @@ async function isUndefinedColumn(res: Response): Promise<boolean> {
 const CHARGE_PAGE_SIZE = 1000;
 
 /**
- * The scope the public endpoint may see: the two caps and the window, nothing else.
+ * The scope the public endpoint may see: the two caps, the window and the signed network list (#1037).
  *
  * The signed scope can carry `allowed_payees`. That list stays inside `envelope`/`scope` in storage and
- * is removed here because the endpoint contract says the public answer has no payee list. A malformed
- * scope is an unreadable record (the caller answers 503), never a fabricated zero-limit one.
+ * is removed here because the endpoint contract says the public answer has no payee list.
+ * `allowed_networks` is a scope policy field, not a payer identity, so it is returned exactly as the
+ * signed scope carries it: absent stays absent, and no default is supplied. A malformed scope is an
+ * unreadable record (the caller answers 503), never a fabricated zero-limit one.
  */
-function publicScope(value: unknown): { per_payment: string; window_amount: string; window_seconds: number } {
+function publicScope(value: unknown): {
+  per_payment: string;
+  window_amount: string;
+  window_seconds: number;
+  allowed_networks?: string[];
+} {
   if (!isRecord(value)) throw new Error("mandate scope is not an object");
-  const { per_payment, window_amount, window_seconds } = value;
+  const { per_payment, window_amount, window_seconds, allowed_networks } = value;
   if (typeof per_payment !== "string" || per_payment === "") throw new Error("mandate scope has no per_payment");
   if (typeof window_amount !== "string" || window_amount === "") throw new Error("mandate scope has no window_amount");
   if (typeof window_seconds !== "number" || !Number.isInteger(window_seconds) || window_seconds <= 0) {
     throw new Error("mandate scope has no positive window_seconds");
   }
-  return { per_payment, window_amount, window_seconds };
+  if (allowed_networks !== undefined) {
+    if (
+      !Array.isArray(allowed_networks) ||
+      allowed_networks.length === 0 ||
+      allowed_networks.some((entry) => typeof entry !== "string" || entry.trim() === "")
+    ) {
+      throw new Error("mandate scope has an unreadable allowed_networks");
+    }
+  }
+  return {
+    per_payment,
+    window_amount,
+    window_seconds,
+    ...(allowed_networks === undefined ? {} : { allowed_networks: allowed_networks as string[] }),
+  };
 }
 
 function isState(value: unknown): value is MandateState {
@@ -197,6 +220,7 @@ function toPublicRecord(row: unknown): MandateRecord {
     per_payment: scope.per_payment,
     window_amount: scope.window_amount,
     window_seconds: scope.window_seconds,
+    ...(scope.allowed_networks === undefined ? {} : { allowed_networks: scope.allowed_networks }),
     expires_at: row.expires_at,
     principal: { display: row.principal, assertion: "self" },
   };

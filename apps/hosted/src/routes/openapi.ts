@@ -378,6 +378,15 @@ const MANDATE_SCHEMA = {
         window_amount: { type: "string", description: "Rolling-window ceiling in whole USDC, e.g. `20.00`." },
         window_seconds: { type: "integer", description: "Rolling-window length in seconds." },
         expires_at: { type: "string", format: "date-time" },
+        allowed_networks: {
+          type: "array",
+          items: {
+            type: "string",
+            pattern: "^(eip155:\\d+|solana:\\*|solana:[1-9A-HJ-NP-Za-km-z]{32,44})$",
+          },
+          description:
+            "The CAIP-2 ids the signed scope allows (#1037). Absent when the mandate names no network; the public answer carries no default.",
+        },
       },
     },
     principal: {

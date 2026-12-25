@@ -12,7 +12,7 @@
  *   3. **the fetch time is part of the answer.** "active" without "as of when" is a claim about the past dressed as the
  *      present.
  */
-import brand from "../../../../brand.json";
+import brand from "../../../../brand.json" with { type: "json" };
 import { configuredApiBase, mandateJsonUrl } from "./verify.ts";
 
 export type LiveStatus = "active" | "revoked" | "expired" | "unknown";
@@ -35,6 +35,8 @@ export interface LivePass {
   windowAmount: string | null;
   windowLabel: string;
   expiresAt: string | null;
+  /** The signed scope's CAIP-2 allow-list (#1037); empty when the mandate names no network. */
+  allowedNetworks: string[];
   verdictForSeller: string | null;
   /** Per-attempt rows for the rolling window; empty when `chargesNote` is set. */
   charges: LivePassCharge[];
@@ -72,7 +74,13 @@ async function one(serial: string): Promise<LivePass | { serial: string; error: 
     const body = (await res.json()) as {
       status?: LiveStatus;
       principal?: { display?: string } | null;
-      scope?: { per_payment?: string; window_amount?: string; window_seconds?: number; expires_at?: string } | null;
+      scope?: {
+        per_payment?: string;
+        window_amount?: string;
+        window_seconds?: number;
+        expires_at?: string;
+        allowed_networks?: unknown;
+      } | null;
       verdict_for_seller?: string | null;
       charges?: Array<{
         at?: unknown;
@@ -104,6 +112,11 @@ async function one(serial: string): Promise<LivePass | { serial: string; error: 
       windowAmount: body.scope?.window_amount ?? null,
       windowLabel: body.scope?.window_seconds ? windowLabel(body.scope.window_seconds) : "",
       expiresAt: body.scope?.expires_at ?? null,
+      allowedNetworks: Array.isArray(body.scope?.allowed_networks)
+        ? body.scope.allowed_networks.filter(
+            (network): network is string => typeof network === "string" && network.trim() !== "",
+          )
+        : [],
       verdictForSeller: body.verdict_for_seller ?? null,
       charges,
       chargesNote: typeof body.charges_note === "string" ? body.charges_note : null,

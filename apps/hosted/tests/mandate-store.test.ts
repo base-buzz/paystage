@@ -117,6 +117,27 @@ describe("the Supabase adapter strips the public path", () => {
     }
   });
 
+  it("projects allowed_networks from the signed scope but still never the payee list (#1037)", async () => {
+    const row = {
+      serial: "vch_0123456789abcdefghij_KL",
+      state: "active",
+      scope: { ...SCOPE, allowed_networks: ["eip155:8453", "solana:*"] },
+      expires_at: "2027-01-31T23:59:59Z",
+      principal: "Northwind Ltd",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([row]), { status: 200 })));
+
+    const store = supabaseMandateStore({
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role",
+    });
+    const record = await store!.get("vch_0123456789abcdefghij_KL");
+
+    expect(record).toMatchObject({ allowed_networks: ["eip155:8453", "solana:*"] });
+    expect(record).not.toHaveProperty("allowed_payees");
+    expect(JSON.stringify(record)).not.toContain("0x1111111111111111111111111111111111111111");
+  });
+
   it("is undefined without both Supabase bindings, so the endpoint keeps answering unknown", () => {
     expect(supabaseMandateStore({})).toBeUndefined();
     expect(supabaseMandateStore({ SUPABASE_URL: "https://example.supabase.co" })).toBeUndefined();

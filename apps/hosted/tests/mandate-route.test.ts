@@ -118,6 +118,21 @@ describe("GET /v1/mandate/:serial", () => {
     expect(source.calls).toEqual(["vch-7F3"]);
   });
 
+  it("returns the signed allowed_networks in scope and omits the field when the mandate names none (#1037)", async () => {
+    const withNetworks = await appWith(
+      sourceOf([mandate({ allowed_networks: ["eip155:8453", "solana:*"] })]),
+    ).request("/v1/mandate/vch-7F3");
+    expect(withNetworks.status).toBe(200);
+    const body = (await withNetworks.json()) as {
+      scope: { allowed_networks?: string[] };
+    };
+    expect(body.scope.allowed_networks).toEqual(["eip155:8453", "solana:*"]);
+
+    const without = await appWith(sourceOf([mandate()])).request("/v1/mandate/vch-7F3");
+    const plain = (await without.json()) as { scope: Record<string, unknown> };
+    expect(plain.scope).not.toHaveProperty("allowed_networks");
+  });
+
   it("returns an explicit unknown with HTTP 200 for a serial the source does not know", async () => {
     const app = appWith(sourceOf([mandate()]));
 
