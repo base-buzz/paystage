@@ -107,6 +107,42 @@ describe("supabaseRollupStore", () => {
     expect(eventsCall).toContain("mandate_serial=not.is.null");
   });
 
+  /**
+   * #1046: even if a page carried a null serial (the query filters it, so this is defence in depth),
+   * the store must drop it. A null is "no mandate", not an attribution to be defaulted.
+   */
+  it("drops a row with a null mandate serial instead of attributing it", async () => {
+    vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("/mandates?")) return jsonResponse([]);
+      if (url.includes("/events?")) {
+        return jsonResponse([
+          {
+            id: "e-attributed",
+            mandate_serial: "m-1",
+            decision: "settled",
+            amount_usdc: "0.250000",
+            network: "eip155:8453",
+          },
+          {
+            id: "e-no-mandate",
+            mandate_serial: null,
+            decision: "settled",
+            amount_usdc: "9.000000",
+            network: "eip155:8453",
+          },
+        ]);
+      }
+      throw new Error(`unexpected URL ${url}`);
+    });
+
+    const snapshot = await supabaseRollupStore(env)!.read("paystage");
+    expect(snapshot.events.available).toBe(true);
+    if (snapshot.events.available) {
+      expect(snapshot.events.rows.map((row) => row.id)).toEqual(["e-attributed"]);
+    }
+  });
+
   it("returns undefined when the deployment has no Supabase bindings", () => {
     expect(supabaseRollupStore({})).toBeUndefined();
   });
