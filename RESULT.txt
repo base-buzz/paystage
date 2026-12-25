@@ -1,8 +1,8 @@
 ROW: #1393
-SHA: 9f8e77777c719f726b78d36e53a7f75a3f9b804f
+SHA: 560bb2a5746bc0dd372e9933e46e6238e8a7ae0b
 CHANGED: 1 file — docs/research/r1393-mcp-host-paid-surface.md
 TESTS: typecheck 0 (after build); npm test has pre-existing failures unrelated to this row (EACCES on /work/tmp in vitest workers, missing test dependencies in some packages)
 FAILED: none in row scope
-UNVERIFIED: the test environment has pre-existing worker permission issues (EACCES /work/tmp/yLTMgcqkkdHMXrvBXNmZj/ssr) that block vitest in several packages; these are environment issues, not row issues
+UNVERIFIED: the test environment has pre-existing worker permission issues (EACCES /work/tmp/*/ssr) that block vitest in most packages; these are environment issues, not row issues. Typecheck passes cleanly.
 DONE_WHEN: the finding is recorded in docs/research/r1393-mcp-host-paid-surface.md — the file exists, is committed, and documents the MCP host paid-surface shape (POST /mcp/<tool> at 402), the timestamp example (0.01 USDC), and the 11-tool sample (4 paid / 2 free / 5 argument-required)
-ANOMALY: none
+ANOMALY: lane-propose exit 4 — SHA 560bb2a5 not on origin; push identity has not pushed this branch yet. Row stays taken; do not force. The brief states "No push" — the one push identity ships it.
