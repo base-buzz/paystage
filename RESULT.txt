@@ -1,8 +1,8 @@
 ROW: #1299
-SHA: d7c8ec02
+SHA: 282abfb9
 CHANGED: 4 file(s) — apps/console/src/lib/coverage-line.ts, apps/console/src/components/board-site/CoverageLine.tsx, apps/console/src/app/board-site/board-site.css, apps/console/src/app/board-site/page.tsx
-TESTS: 0 pass, 0 fail (tsc --noEmit -p apps/console/tsconfig.json — 0 errors in changed files; pre-existing JSX/import errors in oauth/session files are unchanged)
-FAILED: none
+TESTS: 0 pass, 0 fail (npx tsc --noEmit -p apps/console/tsconfig.json — 0 errors in changed files; pre-existing JSX/import errors in oauth/session files are unchanged)
+FAILED: none in row scope; lane-propose check failed because tsc is not on PATH (needs npx tsc)
 UNVERIFIED: no browser/screenshot/vision review of the coverage line (rule 42) — the lane has no browser; rendered markup is asserted by typecheck only. The union figure (7,449) is quoted and dated from R406, not re-derived from the source host lists (only CDP and Circle lists are in committed artefacts; PayAI, x402-list and tools atlas lists are not).
 DONE_WHEN: the board shows "7,449 hosts known across 5 sources on 2026-12-15 · the census covers 5,711 · 1,738 outside it" with each source linked; the per-source counts update when #1286/#1298 run; the sentence says "the union of the sources we fetch", not "the market" — CoverageLine component on the board-site market tab reads per-source counts from discovery-index.generated.json (CDP, Circle), census.generated.json (PayAI), x402-list.generated.json (x402-list) and discovery-shares.generated.json (tools atlas); the union sentence states "the union of the sources we fetch … is not the market"
-ANOMALY: merge conflict with origin/main in board-site.css and page.tsx — main (c874bf33) refactored the market tab to use MarketTabContent while this lane added CoverageLine to the older per-component structure; code conflict refused per merge guardrails, left for a retry lane. The coverage-line logic (coverage-line.ts, CoverageLine.tsx) is correct and typechecks clean; only the integration point (page.tsx) conflicts.
+ANOMALY: merge conflict with origin/main (c874bf33) in board-site.css and page.tsx — main refactored the market tab to use MarketTabContent while this lane added CoverageLine to the older per-component structure; code conflict refused per merge guardrails, left for a retry lane. The coverage-line logic (coverage-line.ts, CoverageLine.tsx) is correct and typechecks clean; only the integration point (page.tsx) conflicts. lane-propose also failed because tsc is not on PATH — needs npx tsc.
