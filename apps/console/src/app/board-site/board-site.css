@@ -2073,6 +2073,13 @@ html {
   .bs-route-date {
     white-space: normal;
   }
+
+  /* At 390px the sort pill's one-line label is 11px wider than its toolbar (#1291). Let it wrap rather than
+     spill past the section edge; the toolbar already wraps between the heading and the link. */
+  .bs-sort-link {
+    max-width: 100%;
+    white-space: normal;
+  }
 }
 
 /* ---------- /p/<address> payee page (#1164) ---------- */
