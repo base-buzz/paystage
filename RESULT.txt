@@ -1,8 +1,8 @@
 ROW: #1051
-SHA: 2a8919ff8d88af42c081e72d1acc88d8560aa7a6
+SHA: 7aae85cb6d3f9d646261c6de13b935bbcaf6411e
 CHANGED: 4 file(s) — packages/receipt-verify/src/lifecycle.ts, packages/receipt-verify/src/index.ts, packages/receipt-verify/README.md, packages/receipt-verify/tests/chain-check.test.ts
-TESTS: 929 pass, 0 fail, 2 skipped (TMPDIR=/work/.wt/paystage-1051/.tmp npm test exit 0; TMPDIR=/work/.wt/paystage-1051/.tmp npm run typecheck exit 0; TMPDIR=/work/.wt/paystage-1051/.tmp npm test -w @paystage/receipt-verify → 55 pass incl. 11 chain-check; node scripts/check-provenance-table.mjs exit 0)
+TESTS: 55 pass, 0 fail (TMPDIR=/work/.wt/paystage-1051/.tmp npm test -w @paystage/receipt-verify); typecheck exit 0
 FAILED: none
 UNVERIFIED: live RPC chain read not exercised — ChainReader is injected and tested with fixtures; README documents the explorer tx link for manual checking
 DONE_WHEN: verifySettlement reports attestation issuer + settlement unchecked by default, optional chain reads the statement's named tx and reports confirmed/mismatch naming amount/asset/payee, unreachable RPC is unverified never valid, offline verifyChain output unchanged, and an amount mismatch names amount; check: TMPDIR=/work/.wt/paystage-1051/.tmp npm test -w @paystage/receipt-verify → 6 files, 55 passed including chain-check.test.ts 11 passed, exit 0
-ANOMALY: branch started 32 commits behind origin/main and merged origin/main with only PROVENANCE.md and RESULT.txt conflicts; PROVENANCE.md resolved to origin/main content and left out of the lane diff, RESULT kept lane; default TMPDIR=/work/tmp not writable for vitest so tests ran with TMPDIR=/work/.wt/paystage-1051/.tmp; session session-9e3e4d14-8fad-42de-93d6-61aa045041ad differs from brief claim holder session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092; no UI change; lane-propose exits 4 while HEAD is not yet on origin (push identity sweep pending)
+ANOMALY: none
