@@ -138,6 +138,8 @@ const runFast = (label, command, commandArgs, cwd) => {
       runFast(`install apps/${app}`, "npm", ["ci", "--ignore-scripts"], appDir);
     }
   }
+  /* #2016: the env-vars scanner reads code, not text (the seller-pay snippet), and a real read still fails. */
+  runFast("test scripts/check-env-vars", "node", ["--test", "scripts/check-env-vars.test.mjs"], ROOT);
   for (const cheap of [
     "check-env-vars.mjs",
     "check-version-parity.mjs",
@@ -1124,6 +1126,8 @@ try {
   run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
   // #1958: the social-claim negative fixture — dropping the account, last-post date or caveat must be red.
   run("test scripts/check-social-claims", "node", ["--test", "scripts/check-social-claims.test.mjs"], worktree);
+  // #2016: the env-vars scanner's text-vs-code fixtures, in the clean checkout too.
+  run("test scripts/check-env-vars", "node", ["--test", "scripts/check-env-vars.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
