@@ -34,6 +34,7 @@ import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { MARKET_POPULATION } from "@/lib/market-population";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
+import { MARKET_LIVENESS } from "@/lib/market-liveness";
 import { PAYEE_MARKET } from "@/lib/market-payees";
 import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { PAYEE_SPLIT } from "@/lib/market-payee-split";
@@ -742,6 +743,66 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/dead-path-probe.generated.json",
     derivation: "rows where statusClass === 'other'",
     derive: () => DEAD_PATH_PROBE.rows.filter((row) => row.statusClass === "other").length,
+  },
+  {
+    id: "market-liveness.path-live",
+    surface: "market liveness — hosts answering at a listed path",
+    module: "market-liveness.ts",
+    value: 4569,
+    population: "hosts in the 2026-12-13 capture whose listed-path probe answered (live === true)",
+    captureDate: "2026-12-13",
+    exclusions: "none — the 1,066 not-live hosts are counted separately and queued for a dated path re-check",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.pathProbe.live",
+    derive: () => MARKET_LIVENESS.pathProbe.live,
+  },
+  {
+    id: "market-liveness.path-not-live",
+    surface: "market liveness — hosts not live at their listed path",
+    module: "market-liveness.ts",
+    value: 1066,
+    population: "hosts in the 2026-12-13 capture whose listed-path probe did not answer (live !== true)",
+    captureDate: "2026-12-13",
+    exclusions: "480 have no check date yet and are still queued for a dated path re-check; not replaced by a root probe",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.pathProbe.notLive",
+    derive: () => MARKET_LIVENESS.pathProbe.notLive,
+  },
+  {
+    id: "market-liveness.root-dead",
+    surface: "market liveness — root-sweep dead count",
+    module: "market-liveness.ts",
+    value: 945,
+    population: "hosts in the 2026-12-13 capture whose host root failed in the 2026-12-16 root sweep",
+    captureDate: "2026-12-16",
+    exclusions: "a root probe, not the path-probe liveness; never replaces the listed-path state",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.rootSweep.rootDead",
+    derive: () => MARKET_LIVENESS.rootSweep.rootDead,
+  },
+  {
+    id: "market-liveness.live-but-root-dead",
+    surface: "market liveness — live at listed path, dead at root",
+    module: "market-liveness.ts",
+    value: 578,
+    population: "hosts live at their listed path in the 2026-12-13 capture whose root failed on 2026-12-16",
+    captureDate: "2026-12-16",
+    exclusions: "these hosts stay live because liveness is the listed-path probe, not the root probe",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.crossTab.liveButRootDead",
+    derive: () => MARKET_LIVENESS.crossTab.liveButRootDead,
+  },
+  {
+    id: "market-liveness.not-live-but-root-alive",
+    surface: "market liveness — not live at listed path, root answers 200",
+    module: "market-liveness.ts",
+    value: 699,
+    population: "hosts not live at their listed path in the 2026-12-13 capture whose root answered 200 on 2026-12-16",
+    captureDate: "2026-12-16",
+    exclusions: "a root 200 does not make them live; they remain queued for a dated path re-check",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.crossTab.notLiveButRootAlive",
+    derive: () => MARKET_LIVENESS.crossTab.notLiveButRootAlive,
   },
   {
     id: "market-payees.totals.payees",

@@ -103,13 +103,13 @@ export function deadPathShapesPhrase(record: DeadPathProbeRecord = DEAD_PATH_PRO
   return record.summary.shapesTried.join(" → ");
 }
 
-/** The one sentence that publishes the dead count and the shapes that produced it. */
+/** The one sentence that publishes the dead count, its listed-path probe, its date and the shapes tried. */
 export function deadPathCountSentence(record: DeadPathProbeRecord = DEAD_PATH_PROBE): string {
   const s = record.summary;
   return (
-    `Of the ${count.format(s.recorded)} hosts the 2026-12-06 sweep recorded as 404, ` +
-    `${count.format(s.dead)} are dead after trying GET, then POST with an empty JSON body, then redirects followed. ` +
-    `A 405 is recorded as alive-method-mismatch and is never counted dead.`
+    `Of the ${count.format(s.recorded)} hosts the 2026-12-06 sweep recorded as 404 at their listed path, ` +
+    `${count.format(s.dead)} are dead at that listed path after trying GET, then POST with an empty JSON body, then redirects followed. ` +
+    `A 405 is recorded as alive-method-mismatch and is never counted dead; a host root answering 200 is not this probe.`
   );
 }
 
