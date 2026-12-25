@@ -1,0 +1,8 @@
+ROW: #1804
+SHA: 1a3785e436ec8f69b08cf6bd91006bbf5869b4d8
+CHANGED: 2 file(s) — patches/1804-observatory-price-column/ops-1804.patch, patches/1804-observatory-price-column/README.md (+ RESULT.txt)
+TESTS: 833 pass, 0 fail (npm test with TMPDIR in artefacts/tmp, 2 skipped; npm run typecheck exit 0; ops patch applied to clean ops main 30aeab062: node --test test/observatory-page.test.mjs test/page-vs-accept.test.mjs -> 15 pass, 0 fail; node bin/check-page-vs-accept.mjs -> ok)
+FAILED: none
+UNVERIFIED: the ops patch is not applied to /work/.wt/ops-run (this lane cannot write that tree); verified by git am onto clean ops main 30aeab062 in artefacts/verify-1804
+DONE_WHEN: the price column is parsed with its span and an unsourced asset is un-normalised; fixture description-$ page yields 0.001 not 500 (node --test test/observatory-page.test.mjs -> 7 pass), World Chain USDC is 6 and no World Chain host has an exact 10x pair (node --test test/page-vs-accept.test.mjs -> 15 pass total), check-page-vs-accept ok; the done-when's 117 does not reproduce (WC-only fix -> 125, fully sourced decimals -> 56) and the record publishes the measured 56
+ANOMALY: row is stored repo=paystage but names only ops-repo files, so the change ships as patches/1804-observatory-price-column/ ops patch; claim holder session-c61e9e87-9a4f-4897-9686-c7c1a5a0b092 differs from this lane session session-4c452f51-1a94-44ee-81c1-1c664865488d (not registered in loop.sessions), so this lane cannot tick, release or call loop.propose; the branch is not pushed so lane-propose will report no-sha-on-origin; the done-when's 117 is R671's 246-129 slip (actual WC-USDC-only count 125)
