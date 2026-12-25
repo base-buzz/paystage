@@ -98,7 +98,10 @@ describe("the 402board host-liveness view", () => {
   });
 
   it("has a label and definition for every state in display order", () => {
-    expect(HOST_STATE_ORDER).toHaveLength(5);
+    expect(HOST_STATE_ORDER).toHaveLength(6);
+    expect(HOST_STATE_ORDER).toContain("outage");
+    expect(HOST_STATE_DEFINITIONS.outage).toContain("5xx");
+    expect(HOST_STATE_DEFINITIONS.outage).toContain("not a stale 402");
     for (const state of HOST_STATE_ORDER) {
       expect(HOST_STATE_LABELS[state]).toBeTruthy();
       expect(HOST_STATE_DEFINITIONS[state]).toBeTruthy();
@@ -134,6 +137,20 @@ describe("the 402board host-liveness view", () => {
     }
     expect(HOST_LIVENESS.summary.hostsWithPayee).toBe(HOST_LIVENESS.rows.filter((row) => row.payee !== null).length);
     expect(HOST_LIVENESS.summary.multiPayeeHosts).toBe(HOST_LIVENESS.rows.filter((row) => row.multiPayee).length);
+  });
+
+  it("carries the #1960 outage note: 5xx not a stale 402, 8 hosts, recovery and mechanisms", () => {
+    const outage = HOST_LIVENESS.outageClass;
+    expect(outage).not.toBeNull();
+    expect(outage?.hosts).toBe(8);
+    expect(outage?.recovered).toBe(3);
+    expect(outage?.still5xx).toBe(5);
+    expect(outage?.statement).toContain("not a stale 402");
+    expect(outage?.note).toContain("cloudflare-502");
+    expect(outage?.note).toContain("cloudflare-530");
+    expect(outage?.facts).toHaveLength(5);
+    expect(outage?.facts.map((fact) => fact.label)).toEqual(["Hosts", "Recovery", "Mechanisms", "New hosts", "Caveats"]);
+    expect(livenessSummarySentence()).toContain("0 hosts outage");
   });
 
   it("gives every row the probed URL that decided its state", () => {

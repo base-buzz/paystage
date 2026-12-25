@@ -74,6 +74,7 @@ export function loadHostStateSite(root = ROOT) {
     snapshot: snapshotPath ? parse(snapshotRelative) : null,
     handlerProbe: parse("docs/state/r657-handler-live-2026-12-19.json"),
     manifestSample: parse("data/host-liveness/manifest-sample-2026-12-20.json"),
+    outageClass: parse("data/host-liveness/outage-class-2026-12-18.json"),
     censusSweep: parse("docs/state/host-sweep-2026-12-19.json"),
     generated: parse("apps/console/src/lib/host-liveness.generated.json"),
     pageSource: read("apps/console/src/app/board-site/liveness/page.tsx"),
@@ -90,7 +91,7 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-  const { fixture, snapshot, handlerProbe, manifestSample, censusSweep, generated, pageSource, rowsSource, libSource, buyerGuide, inventory, config } = site;
+  const { fixture, snapshot, handlerProbe, manifestSample, outageClass, censusSweep, generated, pageSource, rowsSource, libSource, buyerGuide, inventory, config } = site;
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
@@ -174,6 +175,108 @@ export function evaluateHostState(site) {
       )
     ) {
       fail("the fixture has no healthy 200 sample case pinning the challenge-only sub-state");
+    }
+    // #1960: root/discovery 200 with a 5xx paid route must not be an up verdict; a 402 paid route still is.
+    if (
+      !cases.some(
+        (c) =>
+          c.expect?.state === HOST_STATES.OUTAGE &&
+          c.expect?.live === false &&
+          Number(c.input?.rootStatus) === 200 &&
+          Number(c.input?.discoveryStatus) === 200 &&
+          Array.isArray(c.input?.resources) &&
+          c.input.resources.some((r) => Number(r.status) >= 500 && Number(r.status) < 600),
+      )
+    ) {
+      fail("the fixture has no root/discovery-200 + 5xx-paid-route case that expects outage, not live");
+    }
+    if (
+      !cases.some(
+        (c) =>
+          c.expect?.state === HOST_STATES.OUTAGE &&
+          c.expect?.live === false &&
+          Number(c.input?.rootStatus) === 404 &&
+          Number(c.input?.discoveryStatus) === 200 &&
+          Array.isArray(c.input?.resources) &&
+          c.input.resources.some((r) => Number(r.status) >= 500 && Number(r.status) < 600),
+      )
+    ) {
+      fail("the fixture has no root-404/discovery-200 + 5xx-paid-route case that expects outage, not live");
+    }
+    if (
+      !cases.some(
+        (c) =>
+          c.expect?.state === HOST_STATES.LIVE &&
+          c.expect?.live === true &&
+          Number(c.input?.rootStatus) === 200 &&
+          Array.isArray(c.input?.resources) &&
+          c.input.resources.some((r) => Number(r.status) === 402),
+      )
+    ) {
+      fail("the fixture has no root-200 + 402-paid-route case that still expects live");
+    }
+  }
+
+  // 1a. The #1960 availability note states the outage class: 5xx not a stale 402, root/discovery may
+  // still be 200, and the 8-host class, its recovery and the mechanisms. Re-derived from the dates.
+  if (!outageClass || outageClass.schema !== "paystage-host-outage-class/v1") {
+    fail("the outage class note data/host-liveness/outage-class-2026-12-18.json is missing or has the wrong schema");
+  } else {
+    const o = outageClass;
+    const statement = String(o.statement ?? "");
+    if (
+      !statement.includes("5xx") ||
+      !statement.includes("not a stale 402") ||
+      !statement.includes("root") ||
+      !statement.includes("discovery") ||
+      !statement.includes("200")
+    ) {
+      fail("the outage note statement does not say a down backend returns 5xx (not a stale 402) while root/discovery may still be 200");
+    }
+    if (o.hosts !== 8) fail(`the outage class records ${o.hosts} hosts, expected 8`);
+    if (o.recovered !== 3) fail(`the outage class records ${o.recovered} recovered hosts, expected 3`);
+    if (o.still5xx !== 5) fail(`the outage class records ${o.still5xx} hosts still 5xx, expected 5`);
+    if (o.recovered + o.still5xx !== o.hosts) fail("the outage class recovered + still5xx does not equal hosts");
+    const domainTotal = Object.values(o.domains ?? {}).reduce((n, value) => n + Number(value), 0);
+    if (domainTotal !== o.hosts) fail(`the outage class domain counts sum to ${domainTotal}, expected ${o.hosts}`);
+    if (o.domains?.["themonexus.com"] !== 4 || o.domains?.["sevenfourone.studio"] !== 3 || o.domains?.["grok.me"] !== 1) {
+      fail("the outage class domains are not 4 themonexus.com + 3 sevenfourone.studio + 1 grok.me");
+    }
+    const expectedMechanisms = {
+      "cloudflare-530": 3,
+      "cloudflare-502": 5,
+      "origin-502-nginx": 1,
+      "app-500-vercel": 1,
+      "app-502": 1,
+      "tcp-502": 1,
+    };
+    for (const [key, value] of Object.entries(expectedMechanisms)) {
+      if (o.mechanisms?.[key] !== value) {
+        fail(`the outage class mechanism ${key} is ${JSON.stringify(o.mechanisms?.[key])}, expected ${value}`);
+      }
+    }
+    const mech8Total = Object.values(o.mechanismsOf8 ?? {}).reduce((n, value) => n + Number(value), 0);
+    if (mech8Total !== o.hosts) fail(`the outage class mechanismsOf8 sum to ${mech8Total}, expected ${o.hosts}`);
+    if (!Array.isArray(o.recoveredHosts) || o.recoveredHosts.length !== 3) fail("the outage class does not name its 3 recovered hosts");
+    if (!Array.isArray(o.still5xxHosts) || o.still5xxHosts.length !== 5) fail("the outage class does not name its 5 still-5xx hosts");
+    if (!Array.isArray(o.new5xx) || o.new5xx.length !== 2) fail("the outage class does not record the 2 new 12-18 5xx hosts");
+    if (o.noSnapshot !== "2026-12-17") fail(`the outage class noSnapshot is ${JSON.stringify(o.noSnapshot)}, expected "2026-12-17"`);
+    const note = String(o.note ?? "");
+    for (const needle of ["8 hosts", "402 on 2026-12-14", "5xx on 2026-12-16", "3 recovered", "5 remain 5xx", "cloudflare-502", "cloudflare-530", "origin-502-nginx", "app-500-vercel", "app-502", "tcp-502"]) {
+      if (!note.includes(needle)) fail(`the outage note does not state "${needle}"`);
+    }
+    if (!Array.isArray(o.facts) || o.facts.length !== 5) {
+      fail("the outage note does not carry its 5 labelled facts (class, recovery, mechanisms, new hosts, caveats)");
+    } else {
+      const text = o.facts.map((fact) => String(fact?.text ?? "")).join(" ");
+      for (const needle of ["8 hosts", "3 recovered", "5 remain 5xx", "cloudflare-502", "cloudflare-530", "no stale 402"]) {
+        if (!text.includes(needle)) fail(`the outage note facts do not state "${needle}"`);
+      }
+      for (const fact of o.facts) {
+        if (typeof fact?.label !== "string" || fact.label.trim() === "" || typeof fact?.text !== "string" || fact.text.trim() === "") {
+          fail("an outage note fact has no label or text");
+        }
+      }
     }
   }
 
@@ -332,7 +435,7 @@ export function evaluateHostState(site) {
   } else {
     let derived = null;
     try {
-      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample);
+      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample, outageClass);
     } catch (error) {
       fail(`the snapshot does not build a view — ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -348,6 +451,16 @@ export function evaluateHostState(site) {
       }
       if (typeof derived.definition !== "string" || !derived.definition.includes("402 challenge answered, not the handler")) {
         fail("the generated view definition does not say live = the 402 challenge answered, not the handler");
+      }
+      if (
+        typeof derived.definition !== "string" ||
+        !derived.definition.includes("5xx is outage") ||
+        !derived.definition.includes("never live")
+      ) {
+        fail("the generated view definition does not say a 5xx paid route is outage, never live");
+      }
+      if (!derived.outageClass || derived.outageClass.schema !== "paystage-host-outage-class/v1") {
+        fail("the generated view does not carry the #1960 outage class note");
       }
       if (
         !derived.handlerProbe ||
@@ -441,6 +554,10 @@ export function evaluateHostState(site) {
         if (row.resourceCount !== 0 || row.resourcesProbed !== 0 || !(row.resourcesTotal > 0)) {
           fail(`${host}: discovery-unprobed row has inconsistent counts`);
         }
+      } else if (row.state === HOST_STATES.OUTAGE) {
+        if (row.live !== false) fail(`${host}: outage row is flagged live`);
+        if (row.resourceCount !== 0) fail(`${host}: outage row has resourceCount ${row.resourceCount}, expected 0`);
+        if (source402 !== 0) fail(`${host}: outage row has ${source402} 402 probes in the snapshot`);
       } else if (row.state === HOST_STATES.UNKNOWN) {
         if (row.live !== false || row.resourceCount !== 0) fail(`${host}: unknown row is flagged live or carries a 402 count`);
       } else {
@@ -497,6 +614,13 @@ export function evaluateHostState(site) {
     if (!pageSource.includes("NOT_A_CHALLENGE_RULE")) {
       fail("the liveness page does not print the 402-is-not-a-challenge rule (#1519)");
     }
+    if (
+      !pageSource.includes("outageClassStatement") ||
+      !pageSource.includes("outageClassFacts") ||
+      !pageSource.includes("data-outage-note")
+    ) {
+      fail("the liveness page does not print the #1960 outage availability note");
+    }
     if (/\bfetch\s*\(/.test(pageSource)) fail("the liveness page calls fetch() — it must read the committed view");
   }
   if (!libSource) fail("apps/console/src/lib/host-liveness.ts is missing or unreadable");
@@ -509,6 +633,12 @@ export function evaluateHostState(site) {
     if (!libSource.includes("payToLabels")) fail("host-liveness.ts does not carry the route payTo labels");
     if (!libSource.includes("handler-broken") || !libSource.includes("challenge-only")) {
       fail("host-liveness.ts does not carry the handler-broken / challenge-only sub-states");
+    }
+    if (!libSource.includes("outage") || !libSource.includes("not a stale 402")) {
+      fail("host-liveness.ts does not carry the outage state / 5xx-not-a-stale-402 definition");
+    }
+    if (!libSource.includes("outageClassStatement") || !libSource.includes("outageClassFacts")) {
+      fail("host-liveness.ts does not carry the outage availability note helpers");
     }
     if (!/live:\s*"[^"]*402 challenge answered[^"]*not the handler/.test(libSource)) {
       fail("HOST_STATE_DEFINITIONS.live does not say live = the 402 challenge answered, not the handler");

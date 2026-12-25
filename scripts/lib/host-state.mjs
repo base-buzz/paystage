@@ -7,6 +7,9 @@
  *
  *   live               root 404, discovery file 200, and at least one listed resource answered 402
  *                      (the row carries the count of its 402 resources)
+ *   outage             a paid route answered 5xx (502/530/500) while the root and/or discovery file may
+ *                      still answer 200 — a down backend returns 5xx, not a stale 402, and never an up verdict
+ *                      from the root or discovery file alone
  *   discovery-only     root 404, discovery file 200, resources probed and none answered 402
  *                      (all 404/405 and other non-402s), or the discovery file lists no resources
  *   discovery-unprobed root 404, discovery file 200 and resources listed, but none probed in the sample
@@ -41,6 +44,7 @@ export const DISCOVERY_URL_TEMPLATE = "https://<host>/.well-known/x402";
 
 export const HOST_STATES = Object.freeze({
   LIVE: "live",
+  OUTAGE: "outage",
   DISCOVERY_ONLY: "discovery-only",
   DISCOVERY_UNPROBED: "discovery-unprobed",
   DEAD: "dead",
@@ -50,6 +54,7 @@ export const HOST_STATES = Object.freeze({
 /** Display order: the live class first, then the classes that are not live. */
 export const HOST_STATE_ORDER = Object.freeze([
   HOST_STATES.LIVE,
+  HOST_STATES.OUTAGE,
   HOST_STATES.DISCOVERY_ONLY,
   HOST_STATES.DISCOVERY_UNPROBED,
   HOST_STATES.DEAD,
@@ -57,7 +62,8 @@ export const HOST_STATE_ORDER = Object.freeze([
 ]);
 
 export const HOST_STATE_DEFINITIONS = Object.freeze({
-  live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
+  live: "The 402 challenge answered — a listed resource (or the root itself) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
+  outage: "A paid route answered 5xx (502/530/500) while the root and/or discovery file may still answer 200 — a down backend returns 5xx, not a stale 402. Not live and not dead; the root or discovery file alone is not an up verdict when the paid route is 5xx.",
   "discovery-only": "Root 404 and the discovery file answered 200, but none of its probed resources answered 402 (404/405 or other non-402 answers), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of its resources were in the dated probe sample. Not counted live and not counted dead.",
   dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
@@ -631,6 +637,24 @@ export function classifyHostState(input = {}) {
     : resourcesProbed;
   const root = rootUrl(host);
   const discovery = discoveryUrl(host);
+  const explicitPaid = statusOf(
+    input.paidStatus ??
+      input.paidRouteStatus ??
+      input.paidNow ??
+      (input.paidRoute && typeof input.paidRoute === "object" ? input.paidRoute.status : null),
+  );
+  const explicitPaidUrl =
+    typeof input.paidRouteUrl === "string"
+      ? input.paidRouteUrl
+      : typeof input.paidRoute?.url === "string"
+        ? input.paidRoute.url
+        : typeof input.paidRoute?.path === "string"
+          ? `https://${host}${input.paidRoute.path.startsWith("/") ? "" : "/"}${input.paidRoute.path}`
+          : "";
+  const paid5xx = resources.filter((resource) => is5xx(resource.status));
+  if (paid5xx.length === 0 && is5xx(explicitPaid)) {
+    paid5xx.push({ url: explicitPaidUrl || root, status: explicitPaid });
+  }
   const payeeRecord = aggregateHostPayee(resources);
   const observedHandler = input.handler ? classifyHandlerLive(input.handler) : null;
   const liveHandler =
@@ -665,17 +689,73 @@ export function classifyHostState(input = {}) {
 
   if (rootStatus !== 404) {
     const rootAlive = (rootStatus >= 200 && rootStatus < 300) || rootStatus === 402;
+    const paidResources = resources.filter((resource) => resource.status === 402);
+    if (paidResources.length > 0) {
+      const probedUrls = paidResources.map((resource) => resource.url).filter(Boolean);
+      return {
+        ...base,
+        ...liveHandler,
+        state: HOST_STATES.LIVE,
+        live: true,
+        resourceCount: paidResources.length,
+        probedUrl: probedUrls[0] ?? root,
+        probedUrls,
+        reason:
+          `root answered ${rootStatus}; ${paidResources.length} paid route${paidResources.length === 1 ? "" : "s"} ` +
+          `answered 402${handlerReason(liveHandler)}`,
+      };
+    }
+    // A paid route answering 5xx is a down backend, not an up verdict — the root (200/403) or a
+    // discovery file answering 200 does not turn it live. A root that is itself 5xx is whole-host
+    // down, a separate class, and stays unknown here rather than being called live or an outage.
+    if (paid5xx.length > 0 && !is5xx(rootStatus)) {
+      const probedUrls = paid5xx.map((resource) => resource.url).filter(Boolean);
+      const status = paid5xx[0].status;
+      return {
+        ...base,
+        state: HOST_STATES.OUTAGE,
+        live: false,
+        resourceCount: 0,
+        probedUrl: probedUrls[0] || explicitPaidUrl || root,
+        probedUrls,
+        reason: `root answered ${rootStatus} but the paid route answered ${status} — 5xx is a down backend, not an up verdict from the root alone`,
+      };
+    }
+    if (rootStatus === 402) {
+      return {
+        ...base,
+        ...liveHandler,
+        state: HOST_STATES.LIVE,
+        live: true,
+        resourceCount: 0,
+        probedUrl: root,
+        probedUrls: [],
+        reason: `root answered 402${handlerReason(liveHandler)}`,
+      };
+    }
+    if (rootAlive || resourcesProbed > 0) {
+      const detail =
+        resourcesProbed > 0
+          ? `its ${resourcesProbed} probed paid resource${resourcesProbed === 1 ? "" : "s"} answered ${statusList(resources)} — none answered 402`
+          : "no paid route was probed and the root did not answer 402";
+      return {
+        ...base,
+        state: HOST_STATES.UNKNOWN,
+        live: false,
+        resourceCount: 0,
+        probedUrl: resources[0]?.url || root,
+        probedUrls: [],
+        reason: `root answered ${rootStatus} but ${detail} — the root alone is not an up verdict`,
+      };
+    }
     return {
       ...base,
-      ...(rootAlive ? liveHandler : {}),
-      state: rootAlive ? HOST_STATES.LIVE : HOST_STATES.UNKNOWN,
-      live: rootAlive,
+      state: HOST_STATES.UNKNOWN,
+      live: false,
       resourceCount: 0,
       probedUrl: root,
       probedUrls: [],
-      reason: rootAlive
-        ? `root answered ${rootStatus}${handlerReason(liveHandler)}`
-        : `root answered ${rootStatus}; neither live nor a root 404`,
+      reason: `root answered ${rootStatus}; neither live nor a root 404`,
     };
   }
 
@@ -694,6 +774,20 @@ export function classifyHostState(input = {}) {
         reason:
           `root 404; discovery file answered 200; ${paid.length} of ${resourcesProbed} probed ` +
           `resource${resourcesProbed === 1 ? "" : "s"} answered 402${handlerReason(liveHandler)}`,
+      };
+    }
+    if (paid5xx.length > 0) {
+      const probedUrls = paid5xx.map((resource) => resource.url).filter(Boolean);
+      return {
+        ...base,
+        state: HOST_STATES.OUTAGE,
+        live: false,
+        resourceCount: 0,
+        probedUrl: probedUrls[0] || discovery,
+        probedUrls,
+        reason:
+          `root 404; discovery file answered 200; the paid route answered ${statusList(paid5xx)} — ` +
+          `5xx is a down backend, not an up verdict from discovery alone`,
       };
     }
     if (resourcesProbed > 0) {
@@ -828,7 +922,7 @@ export function summarizeHostStates(rows) {
 }
 
 /** Build the committed view record from a probe snapshot and the recorded handler probe (#1720). Pure. */
-export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample = null) {
+export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample = null, outageClass = null) {
   if (!snapshot || typeof snapshot !== "object") throw new Error("host-state: snapshot is not an object");
   if (snapshot.schema !== HOST_LIVENESS_SCHEMA) {
     throw new Error(`host-state: snapshot schema is ${JSON.stringify(snapshot.schema)}, expected ${HOST_LIVENESS_SCHEMA}`);
@@ -864,9 +958,11 @@ export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample 
       "A root-404 host is live when its discovery file lists a resource that answered 402 — live means the 402 challenge " +
       "answered, not the handler. A live row carries a handler sub-state: challenge-only by default, or handler-broken when a " +
       "free/sample path answered 5xx/410 (strict when a control path answered 404, host-wide when root/control also 5xx). " +
-      "A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead.",
+      "A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead. " +
+      "A paid route answering 5xx is outage, never live, even when the root or discovery file answers 200.",
     probedUrlSentence: PROBED_URL_SENTENCE,
     payeeRule: PAYEE_RECORD_DEFINITION,
+    outageClass: outageClass ?? null,
     handlerProbe: summarizeHandlerProbe(handlerProbe),
     manifestSample: sample ? sample.summary : null,
     sources: snapshot.sources ?? null,

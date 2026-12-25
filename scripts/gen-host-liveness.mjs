@@ -40,6 +40,9 @@ const HANDLER_PROBE = resolve(
 const MANIFEST_SAMPLE = resolve(
   flag("--manifest-sample") ?? join(ROOT, "data/host-liveness/manifest-sample-2026-12-20.json"),
 );
+const OUTAGE_CLASS = resolve(
+  flag("--outage-class") ?? join(ROOT, "data/host-liveness/outage-class-2026-12-18.json"),
+);
 const OUT = resolve(flag("--out") ?? join(ROOT, "apps/console/src/lib/host-liveness.generated.json"));
 
 const fail = (code, message) => {
@@ -68,9 +71,16 @@ try {
 } catch (error) {
   fail(2, `cannot parse ${MANIFEST_SAMPLE}: ${error instanceof Error ? error.message : String(error)}`);
 }
+if (!existsSync(OUTAGE_CLASS)) fail(2, `no recorded outage class at ${OUTAGE_CLASS}`);
+let outageClass;
+try {
+  outageClass = JSON.parse(readFileSync(OUTAGE_CLASS, "utf8"));
+} catch (error) {
+  fail(2, `cannot parse ${OUTAGE_CLASS}: ${error instanceof Error ? error.message : String(error)}`);
+}
 let view;
 try {
-  view = buildHostLiveness(snapshot, handlerProbe, manifestSample);
+  view = buildHostLiveness(snapshot, handlerProbe, manifestSample, outageClass);
 } catch (error) {
   fail(2, error instanceof Error ? error.message : String(error));
 }

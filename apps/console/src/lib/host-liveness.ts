@@ -34,6 +34,7 @@ export const NOT_A_CHALLENGE_EVIDENCE =
   "On 2026-12-16, a re-probe of 20 sellers selected from an outage list (10 previously returning 402/no payTo, 10 previously 5xx) found 10 returned a platform 402 with no PAYMENT-REQUIRED header and no payTo.";
 
 export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "dead" | "unknown";
+export type HostState = "live" | "outage" | "discovery-only" | "discovery-unprobed" | "dead" | "unknown";
 export type HandlerState = "handler-broken" | "challenge-only";
 export type HandlerKind = "strict" | "host-wide";
 
@@ -167,6 +168,28 @@ export interface HostLivenessSummary {
   manifestOnlyRows: number;
 }
 
+/** The #1960 outage-class note: a down backend returns 5xx, not a stale 402. */
+export interface OutageClassRecord {
+  schema: string;
+  measuredOn: string;
+  probedAt: string;
+  source: string;
+  statement: string;
+  hosts: number;
+  domains: Record<string, number>;
+  recovered: number;
+  recoveredOn: string;
+  recoveredHosts: string[];
+  still5xx: number;
+  still5xxHosts: string[];
+  mechanisms: Record<string, number>;
+  mechanismsOf8: Record<string, number>;
+  new5xx: { host: string; status: number; rootStatus: number; class: string; mechanism: string }[];
+  noSnapshot: string;
+  note: string;
+  facts: { label: string; text: string }[];
+}
+
 export interface HostLivenessRecord {
   schema: string;
   probeDate: string | null;
@@ -179,6 +202,7 @@ export interface HostLivenessRecord {
   payeeRule: string;
   handlerProbe: HandlerProbeSummary | null;
   manifestSample: ManifestSampleSummary | null;
+  outageClass: OutageClassRecord | null;
   sources: Record<string, unknown> | null;
   summary: HostLivenessSummary;
   rows: HostLivenessRow[];
@@ -186,10 +210,11 @@ export interface HostLivenessRecord {
 
 export const HOST_LIVENESS = generated as unknown as HostLivenessRecord;
 
-export const HOST_STATE_ORDER: HostState[] = ["live", "discovery-only", "discovery-unprobed", "dead", "unknown"];
+export const HOST_STATE_ORDER: HostState[] = ["live", "outage", "discovery-only", "discovery-unprobed", "dead", "unknown"];
 
 export const HOST_STATE_LABELS: Record<HostState, string> = {
   live: "Live",
+  outage: "Outage",
   "discovery-only": "Discovery-only",
   "discovery-unprobed": "Discovery unprobed",
   dead: "Dead",
@@ -198,6 +223,7 @@ export const HOST_STATE_LABELS: Record<HostState, string> = {
 
 export const HOST_STATE_DEFINITIONS: Record<HostState, string> = {
   live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410. A platform 402 with no PAYMENT-REQUIRED header and no payTo is not a challenge and is not counted live.",
+  outage: "A paid route answered 5xx (502/530/500) while the root and/or discovery file may still answer 200 — a down backend returns 5xx, not a stale 402. Not live and not dead; the root or discovery file alone is not an up verdict when the paid route is 5xx.",
   "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer; a platform 402 with no PAYMENT-REQUIRED/payTo is not a challenge), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of those resources were in the dated probe sample. Not counted live and not counted dead.",
   dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
@@ -293,6 +319,7 @@ export function livenessSummarySentence(record: HostLivenessRecord = HOST_LIVENE
   return (
     `${hosts(s.hosts)} recorded a root 404 in the ${record.probeDate ?? "undated"} probe: ` +
     `${hosts(s.counts.live)} live (at least one 402 resource), ` +
+    `${hosts(s.counts.outage)} outage (paid route 5xx, not live), ` +
     `${hosts(s.counts["discovery-only"])} discovery-only, ` +
     `${hosts(s.counts["discovery-unprobed"])} discovery-unprobed, ` +
     `${hosts(s.counts.dead)} dead (no discovery file), and ` +
@@ -310,6 +337,19 @@ export function liveResourceSentence(record: HostLivenessRecord = HOST_LIVENESS)
     `${NOT_A_CHALLENGE_RULE} ${NOT_A_CHALLENGE_EVIDENCE} ` +
     `x402 is early, and this is one dated probe rather than a market verdict.`
   );
+}
+
+/** The #1960 availability note: 5xx not a stale 402, the 8-host class, its recovery and mechanisms. */
+export function outageClassStatement(record: HostLivenessRecord = HOST_LIVENESS): string {
+  return record.outageClass?.statement ?? "";
+}
+
+/** The #1960 outage note facts, rendered as labelled lines so the note stays readable on mobile and desktop. */
+export function outageClassFacts(record: HostLivenessRecord = HOST_LIVENESS): { label: string; text: string }[] {
+  const outage = record.outageClass;
+  if (!outage) return [];
+  if (Array.isArray(outage.facts) && outage.facts.length > 0) return outage.facts;
+  return [{ label: `Outage class · ${outage.measuredOn}`, text: outage.note }];
 }
 
 export function probeDateLine(record: HostLivenessRecord = HOST_LIVENESS): string {

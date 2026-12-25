@@ -3388,6 +3388,11 @@ html {
   overflow-wrap: anywhere;
 }
 
+.bs-outage-facts dd {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
 .bs-liveness-group-head {
   display: grid;
   gap: 4px;
@@ -3486,6 +3491,12 @@ html {
   color: var(--lp-mint);
   border-color: color-mix(in srgb, var(--lp-mint) 40%, var(--lp-line));
   background: color-mix(in srgb, var(--lp-mint) 9%, var(--lp-panel));
+}
+
+.bs-liveness-state-outage {
+  color: var(--lp-red);
+  border-color: color-mix(in srgb, var(--lp-red) 36%, var(--lp-line));
+  background: color-mix(in srgb, var(--lp-red) 7%, var(--lp-panel));
 }
 
 .bs-liveness-state-discovery-only,

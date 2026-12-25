@@ -401,6 +401,90 @@
         "handlerSamplePath": null,
         "handlerSampleStatus": null
       }
+    },
+    {
+      "name": "a root and discovery 200 with a 5xx paid route is outage, never live (#1960)",
+      "input": {
+        "host": "outage-root-up.example",
+        "rootStatus": 200,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://outage-root-up.example/paid",
+            "status": 502
+          }
+        ]
+      },
+      "expect": {
+        "state": "outage",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://outage-root-up.example/paid"
+      }
+    },
+    {
+      "name": "a root 404 and discovery 200 with a 5xx paid route is outage, not discovery-only (#1960)",
+      "input": {
+        "host": "outage-discovery-up.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://outage-discovery-up.example/paid",
+            "status": 503
+          }
+        ]
+      },
+      "expect": {
+        "state": "outage",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://outage-discovery-up.example/paid"
+      }
+    },
+    {
+      "name": "a root 200 with a 402 paid route is live, not outage (#1960)",
+      "input": {
+        "host": "root-up-paid-402.example",
+        "rootStatus": 200,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://root-up-paid-402.example/paid",
+            "status": 402
+          }
+        ]
+      },
+      "expect": {
+        "state": "live",
+        "live": true,
+        "resourceCount": 1,
+        "probedUrl": "https://root-up-paid-402.example/paid"
+      }
+    },
+    {
+      "name": "a root 200 with only a non-402 paid route is not live (#1960)",
+      "input": {
+        "host": "root-up-paid-404.example",
+        "rootStatus": 200,
+        "discoveryStatus": 200,
+        "resourcesTotal": 1,
+        "resources": [
+          {
+            "url": "https://root-up-paid-404.example/paid",
+            "status": 404
+          }
+        ]
+      },
+      "expect": {
+        "state": "unknown",
+        "live": false,
+        "resourceCount": 0,
+        "probedUrl": "https://root-up-paid-404.example/paid"
+      }
     }
   ],
   "manifestSample": {

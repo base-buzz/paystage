@@ -100,6 +100,64 @@ test("a discovery file without a resource sample is not live and not dead", () =
   assert.equal(row.resourceCount, 0);
 });
 
+test("a 5xx paid route is outage, not live, even when the root and discovery file answer 200 (#1960)", () => {
+  const rootUp = classifyHostState({
+    host: "outage-root-up.example",
+    rootStatus: 200,
+    discoveryStatus: 200,
+    resourcesTotal: 1,
+    resources: [{ url: "https://outage-root-up.example/paid", status: 502 }],
+  });
+  assert.equal(rootUp.state, HOST_STATES.OUTAGE);
+  assert.equal(rootUp.live, false);
+  assert.equal(rootUp.resourceCount, 0);
+  assert.equal(rootUp.probedUrl, "https://outage-root-up.example/paid");
+  assert.match(rootUp.reason, /paid route answered 502/);
+  assert.match(rootUp.reason, /not an up verdict/);
+
+  const discoveryUp = classifyHostState({
+    host: "outage-discovery-up.example",
+    rootStatus: 404,
+    discoveryStatus: 200,
+    resourcesTotal: 1,
+    resources: [{ url: "https://outage-discovery-up.example/paid", status: 503 }],
+  });
+  assert.equal(discoveryUp.state, HOST_STATES.OUTAGE);
+  assert.equal(discoveryUp.live, false);
+  assert.match(discoveryUp.reason, /5xx is a down backend/);
+
+  const explicit = classifyHostState({
+    host: "outage-explicit.example",
+    rootStatus: 200,
+    discoveryStatus: 200,
+    paidStatus: 500,
+  });
+  assert.equal(explicit.state, HOST_STATES.OUTAGE);
+  assert.equal(explicit.live, false);
+
+  const stillLive = classifyHostState({
+    host: "root-up-paid-402.example",
+    rootStatus: 200,
+    discoveryStatus: 200,
+    resourcesTotal: 1,
+    resources: [{ url: "https://root-up-paid-402.example/paid", status: 402 }],
+  });
+  assert.equal(stillLive.state, HOST_STATES.LIVE);
+  assert.equal(stillLive.live, true);
+  assert.equal(stillLive.resourceCount, 1);
+
+  const notLive = classifyHostState({
+    host: "root-up-paid-404.example",
+    rootStatus: 200,
+    discoveryStatus: 200,
+    resourcesTotal: 1,
+    resources: [{ url: "https://root-up-paid-404.example/paid", status: 404 }],
+  });
+  assert.equal(notLive.state, HOST_STATES.UNKNOWN);
+  assert.equal(notLive.live, false);
+  assert.match(notLive.reason, /root alone is not an up verdict/);
+});
+
 test("the manifest reader extracts URL strings, relative paths, METHOD /path and object shapes", () => {
   const resources = extractManifestResources(
     {
@@ -458,4 +516,21 @@ test("the guard catches a stale generated view", () => {
   const site = loadHostStateSite();
   site.generated.summary.counts.live += 1;
   assert.match(evaluateHostState(site).join("\n"), /disagrees with the snapshot/);
+});
+
+test("the guard catches an outage note that drops the 5xx-not-a-stale-402 or the 8-host class", () => {
+  const site = loadHostStateSite();
+  site.outageClass = { ...site.outageClass, statement: "A down backend returns a stale 402.", hosts: 6 };
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /does not say a down backend returns 5xx/);
+  assert.match(problems, /records 6 hosts, expected 8/);
+});
+
+test("the guard catches an outage fixture case promoted to live", () => {
+  const site = loadHostStateSite();
+  const testCase = site.fixture.cases.find((c) => c.expect?.state === HOST_STATES.OUTAGE && c.input?.rootStatus === 200);
+  testCase.expect.state = HOST_STATES.LIVE;
+  testCase.expect.live = true;
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /expected state="live"|classifyHostState|fixture/);
 });

@@ -20,6 +20,9 @@ function countText(row: HostLivenessRow): string {
   if (row.state === "live") {
     return `${resources} 402 resource${row.resourceCount === 1 ? "" : "s"} of ${probed} probed`;
   }
+  if (row.state === "outage") {
+    return "paid route 5xx · not live";
+  }
   if (row.state === "discovery-only") {
     return row.resourcesProbed > 0 ? `0 402 resources of ${probed} probed` : "0 402 resources · none listed";
   }

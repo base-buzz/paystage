@@ -5,9 +5,91 @@
   "rootUrlTemplate": "https://<host>/",
   "discoveryUrlTemplate": "https://<host>/.well-known/x402",
   "discoveryPath": "/.well-known/x402",
-  "definition": "A root-404 host is live when its discovery file lists a resource that answered 402 — live means the 402 challenge answered, not the handler. A live row carries a handler sub-state: challenge-only by default, or handler-broken when a free/sample path answered 5xx/410 (strict when a control path answered 404, host-wide when root/control also 5xx). A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead.",
+  "definition": "A root-404 host is live when its discovery file lists a resource that answered 402 — live means the 402 challenge answered, not the handler. A live row carries a handler sub-state: challenge-only by default, or handler-broken when a free/sample path answered 5xx/410 (strict when a control path answered 404, host-wide when root/control also 5xx). A discovery file whose resources all 404/405 is discovery-only, not live; a root-404 host with no discovery file stays dead. A paid route answering 5xx is outage, never live, even when the root or discovery file answers 200.",
   "probedUrlSentence": "Each host's root was probed at https://<host>/, its discovery file at https://<host>/.well-known/x402, and the resource URLs that file lists with GET; no payment was made.",
   "payeeRule": "A 402 whose accepts[].payTo is the zero address is refused and labelled payTo: zero, never recorded as a payee. A host's payee is recorded once with its sample count (the sampled routes that named a payTo); a second distinct payTo across routes flips multiPayee, and one route alone never does.",
+  "outageClass": {
+    "schema": "paystage-host-outage-class/v1",
+    "measuredOn": "2026-12-18",
+    "probedAt": "2026-12-18T21:24:48.975Z",
+    "source": "paystage-ops docs/state/census-outage-2026-12-18.json (#1655) and docs/state/r667-mechanism-2026-12-20.json (#1753); 12-14 sweep, 12-16 clean pass, 12-18 probe",
+    "statement": "A down backend on a 402 seller returns 5xx (502/530/500), not a stale 402; the root and discovery files may still answer 200.",
+    "hosts": 8,
+    "domains": {
+      "themonexus.com": 4,
+      "sevenfourone.studio": 3,
+      "grok.me": 1
+    },
+    "recovered": 3,
+    "recoveredOn": "2026-12-18",
+    "recoveredHosts": [
+      "api.sevenfourone.studio",
+      "jobs.sevenfourone.studio",
+      "research.sevenfourone.studio"
+    ],
+    "still5xx": 5,
+    "still5xxHosts": [
+      "k2so.grok.me",
+      "agentvet.themonexus.com",
+      "botcheck.themonexus.com",
+      "rentcheck.themonexus.com",
+      "terminal.themonexus.com"
+    ],
+    "mechanisms": {
+      "cloudflare-530": 3,
+      "cloudflare-502": 5,
+      "origin-502-nginx": 1,
+      "app-500-vercel": 1,
+      "app-502": 1,
+      "tcp-502": 1
+    },
+    "mechanismsOf8": {
+      "cloudflare-530": 3,
+      "cloudflare-502": 3,
+      "origin-502-nginx": 1,
+      "app-500-vercel": 1
+    },
+    "new5xx": [
+      {
+        "host": "mizan-bazar.higgsfield.app",
+        "status": 502,
+        "rootStatus": 200,
+        "class": "outage",
+        "mechanism": "app-502"
+      },
+      {
+        "host": "desktop-e0tud1n.tail4e5538.ts.net",
+        "status": 502,
+        "rootStatus": 502,
+        "class": "whole-host",
+        "mechanism": "tcp-502"
+      }
+    ],
+    "noSnapshot": "2026-12-17",
+    "note": "8 hosts were 402 on 2026-12-14 and 5xx on 2026-12-16 across 3 domains (4 themonexus.com 502, 3 sevenfourone.studio 530, 1 k2so.grok.me 500), while the root still served (200 except agentvet 403) and the discovery files answered 200. By 2026-12-18, 3 recovered to 402 (api, jobs and research.sevenfourone.studio) and 5 remain 5xx (k2so.grok.me; agentvet, botcheck, rentcheck and terminal.themonexus.com). The 12-20 mechanism read: cloudflare-502 x5, origin-502-nginx, app-500-vercel, app-502, tcp-502; the recovered sevenfourone hosts were cloudflare-530. New on 12-18: mizan-bazar.higgsfield.app 402->502 (root 200, outage) and desktop-e0tud1n.tail4e5538.ts.net 402->502 (root 502, whole-host). No 2026-12-17 per-host snapshot exists and no stale 402 was observed.",
+    "facts": [
+      {
+        "label": "Hosts",
+        "text": "8 hosts answered 402 on 2026-12-14 and 5xx on 2026-12-16 across 3 domains (4 themonexus.com 502, 3 sevenfourone.studio 530, 1 k2so.grok.me 500), while the root still served (200 except agentvet 403) and the discovery files answered 200."
+      },
+      {
+        "label": "Recovery",
+        "text": "By 2026-12-18, 3 recovered to 402 (api, jobs and research.sevenfourone.studio); 5 remain 5xx (k2so.grok.me; agentvet, botcheck, rentcheck and terminal.themonexus.com)."
+      },
+      {
+        "label": "Mechanisms",
+        "text": "2026-12-20 read: cloudflare-502 x5, origin-502-nginx, app-500-vercel, app-502, tcp-502; the recovered sevenfourone hosts were cloudflare-530."
+      },
+      {
+        "label": "New hosts",
+        "text": "On 2026-12-18: mizan-bazar.higgsfield.app 402->502 (root 200, outage) and desktop-e0tud1n.tail4e5538.ts.net 402->502 (root 502, whole-host)."
+      },
+      {
+        "label": "Caveats",
+        "text": "No 2026-12-17 per-host snapshot exists; no stale 402 was observed."
+      }
+    ]
+  },
   "handlerProbe": {
     "id": "R657",
     "at": "2026-12-19T23:41–00:00Z",
@@ -175,6 +257,7 @@
     "root404": 698,
     "counts": {
       "live": 74,
+      "outage": 0,
       "discovery-only": 120,
       "discovery-unprobed": 148,
       "dead": 350,

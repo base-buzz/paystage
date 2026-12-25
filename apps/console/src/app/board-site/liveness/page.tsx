@@ -17,6 +17,8 @@ import {
   livenessSummarySentence,
   liveResourceSentence,
   manifestSampleSentence,
+  outageClassFacts,
+  outageClassStatement,
   probeDateLine,
   probedUrlSentence,
   rowsInState,
@@ -74,6 +76,20 @@ export default async function LivenessPage() {
           answered 402. {livenessSummarySentence(record)}
         </p>
       </header>
+
+      <div className="bs-callout" data-outage-note>
+        <p>
+          <strong>Outage class: 5xx, not a stale 402.</strong> {outageClassStatement(record)}
+        </p>
+        <dl className="bs-liveness-states bs-outage-facts" data-outage-facts>
+          {outageClassFacts(record).map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
       <p className="bs-callout" data-probed-url>
         <strong>Probed URLs.</strong> {probedUrlSentence(record)}{" "}
