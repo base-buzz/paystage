@@ -351,6 +351,11 @@ jobs:
       - run: node scripts/check-board-hosts.mjs
       # #1294: the route leaderboard's sanity rule, advertised-price copy, sortable price column and host-row link.
       - run: node scripts/check-route-leaderboard.mjs
+      # #1326: the atlas route prices — x-payment-info docPrice, 402 challengePrice converted by asset decimals,
+      # priceAgrees with disagreements visible, and the 11-of-34 no-price paths still carrying a challenge price.
+      - run: node scripts/gen-atlas-route-prices.mjs --check
+      - run: node scripts/check-atlas-route-prices.mjs
+      - run: node --test scripts/atlas-route-prices.test.mjs
       - run: node --test scripts/check-board-site.test.mjs
       # #1268: RFC 9727 /.well-known/api-catalog on the board, mint and paystage hosts, and the free
       # query-driven /directory.json search. Static source assertions plus the negative fixture.
