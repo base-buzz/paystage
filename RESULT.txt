@@ -1,5 +1,5 @@
 ROW: #1179
-SHA: cfb430b3
+SHA: 79fab5ed
 CHANGED: 4 file(s) — apps/vouchguard/src/app/approve/[id]/page.tsx (fix hex/serial overflow), apps/console/src/lib/build-info.generated.ts, apps/vouchguard/src/lib/build-info.generated.ts (rebuilt), RESULT.txt (this file)
 TESTS: 11 pass, 0 fail (cd apps/hosted && TMPDIR=/work/.wt/paystage-1179/artefacts/tmp npx vitest run tests/mandate-approval.test.ts) and typecheck exit 0
 FAILED: none
