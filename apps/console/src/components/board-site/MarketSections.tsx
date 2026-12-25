@@ -24,6 +24,7 @@ import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
+import { CoverageLine } from "@/components/board-site/CoverageLine";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
@@ -70,6 +71,7 @@ export function MarketTabContent({
       {/* #1273 / rule 48 — the dated trend beside the level, before the ranking tables. */}
       <MarketTrendPanel />
       <DiscoveryIndexPanel />
+      <CoverageLine />
       <MarketRankings />
       <MarketShapeCurve />
       <LastHourStrip market={market} />

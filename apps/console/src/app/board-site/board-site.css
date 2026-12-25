@@ -6412,3 +6412,164 @@ a.bs-member-host:hover {
     line-height: 1.5;
   }
 }
+
+/* ---------- coverage line (#1299) ---------- */
+
+.board-coverage-line {
+  margin: 28px 0 0;
+  padding: 18px 20px;
+  border: 1px solid var(--lp-line);
+  border-left: 3px solid var(--lp-mint);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.board-coverage-sentence {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--lp-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.board-coverage-sentence strong {
+  color: var(--lp-mint);
+  font-weight: 600;
+}
+
+.coverage-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.coverage-number {
+  padding: 14px 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: var(--lp-panel-2);
+}
+
+.coverage-number-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-faint);
+  margin-bottom: 6px;
+}
+
+.coverage-number-value {
+  display: block;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--lp-text);
+  line-height: 1.1;
+}
+
+.coverage-union .coverage-number-value {
+  color: var(--lp-mint);
+}
+
+.coverage-census .coverage-number-value {
+  color: var(--lp-text);
+}
+
+.coverage-outside .coverage-number-value {
+  color: var(--lp-amber);
+}
+
+.coverage-number-date {
+  display: block;
+  font-size: 11px;
+  color: var(--lp-dim);
+  margin-top: 4px;
+}
+
+.coverage-sources-label {
+  font-size: 12px;
+  color: var(--lp-dim);
+  margin: 0 0 10px;
+}
+
+.coverage-sources-list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.coverage-source {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--lp-line-soft);
+  border-radius: 6px;
+  background: var(--lp-panel-2);
+  flex-wrap: wrap;
+}
+
+.coverage-source-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.coverage-source-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--lp-text);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coverage-source-name:hover {
+  color: var(--lp-mint);
+}
+
+.coverage-source-count {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-source-unit {
+  font-size: 12px;
+  color: var(--lp-dim);
+}
+
+.coverage-source-secondary {
+  font-size: 12px;
+  color: var(--lp-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-source-outside {
+  font-size: 12px;
+  color: var(--lp-amber);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .coverage-numbers {
+    grid-template-columns: 1fr;
+  }
+
+  .coverage-source {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .coverage-source-secondary,
+  .coverage-source-outside {
+    padding-left: 0;
+  }
+}
