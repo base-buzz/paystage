@@ -253,7 +253,13 @@ An agent that reads only the API misses the pages a person reads. These are cano
 ## Links
 
 - Website: https://paystage.xyz
-${m.socials.map((social) => `- ${social.label}: ${social.url}`).join("\n")}
+${m.socials
+  .map((social) =>
+    social.lastPost
+      ? `- ${social.label}: ${social.url} — ${social.handle} — bio: "${social.bio}" — last post ${social.lastPost.date}: ${social.lastPost.text} (${social.lastPost.url}); ownership ${social.ownership}; no posts since.`
+      : `- ${social.label}: ${social.url} — ${social.handle}`,
+  )
+  .join("\n")}
 - Security policy: https://github.com/base-buzz/paystage/blob/main/SECURITY.md
 - Drainer list + sources: https://github.com/base-buzz/paystage/blob/main/packages/preflight/KNOWN_DRAINERS.md
 - Changelog: https://github.com/base-buzz/paystage/blob/main/CHANGELOG.md

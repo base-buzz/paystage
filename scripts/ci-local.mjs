@@ -482,9 +482,14 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1275: the drop-in AGENTS.md block lives in docs/, @paystage/skill and /agents.md, names the evaluator and
        says it is a routing instruction, not a guarantee; paystage.xyz links it beside llms.txt. Source only. */
     "check-agents-md.mjs",
+    /* #1958: a social note names @paystage_xyz, its bio and 2026-11-18 last post, and never claims an active
+       presence or verified ownership; the landing page and /llms.txt render the account and last-post date. */
+    "check-social-claims.mjs",
     /* The agent-facing endpoint lists and the OpenAPI document must be the same list. Sub-second, no network, and
        exactly the kind of hand-maintained surface that drifts while every local run is green. */
     "check-route-docs.mjs",
+    /* #1958: social claims carry @paystage_xyz, its bio and last-post date, never active presence or verified ownership. */
+    "check-social-claims.mjs",
     /* The release list must name only packages that exist on npm: a missing one cannot be skipped by the publish step, and
        it takes every later package down with it in dependency order. */
     "check-release-list.mjs",
@@ -971,6 +976,8 @@ try {
   run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
   run("test scripts/check-agents-md", "node", ["--test", "scripts/check-agents-md.test.mjs"], worktree);
+  // #1958: the social-claim negative fixture — dropping the account, last-post date or caveat must be red.
+  run("test scripts/check-social-claims", "node", ["--test", "scripts/check-social-claims.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   for (const check of [
