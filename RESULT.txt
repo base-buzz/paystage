@@ -5,4 +5,4 @@ TESTS: 19 pass, 0 fail (TMPDIR=/work/.wt/paystage-1318/.tmp npx vitest run board
 FAILED: none
 UNVERIFIED: Cannot render the UI — no browser available in this lane; the operator column is a server-rendered table cell, tested by the board-market tests which pass.
 DONE_WHEN: the board shows operator rows beside host rows · the market table now has an Operator column showing each host's operator derived from its domain · income column title warns "one payee's income shown per host, not one figure per host" · checked by vitest board-market.test.ts (7 pass) and board-live-pipeline.test.ts (12 pass)
-ANOMALY: none
+ANOMALY: merge conflict — origin/main has diverged significantly (324 commits behind) and modified the same file (MarketSections.tsx) with new columns (valuePerTransfer, AddressShareCell, AddressMixCell) and data-source attributes. This is a code conflict, not a report-only conflict, so the row is left for a retry lane per the merge guardrails. The lane's change (operator column) is committed at e7d683dd.
