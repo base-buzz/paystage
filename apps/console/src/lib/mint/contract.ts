@@ -391,6 +391,22 @@ export function buildContractDescriptor() {
       well_known: MINT402_WELL_KNOWN_CONTRACT_PATH,
       per_endpoint_discovery: MINT402_PER_ENDPOINT_DISCOVERY_PATH,
       endpoint: "/api/hosted/<slug>",
+      private_rail_pack: "/api/hosted/<slug>/pack",
+    },
+    private_rail: {
+      rail: "blind-pack",
+      available: "only on an endpoint whose seller selected it at mint (private_rail = blind-pack)",
+      standards: ["RFC 9474", "RFC 9576", "RFC 9577", "RFC 9578"],
+      purchase: "one x402 payment at /api/hosted/<slug>/pack buys 100 Privacy Pass tokens; without PAYMENT-SIGNATURE the pack route answers 402",
+      call_header: 'Authorization: PrivateToken token="…"',
+      unlinked: "the on-chain payment from the call",
+      not_hidden: [
+        "the seller (also the issuer and verifier) still sees the connection, timestamp and call content",
+        "bearer tokens are not refundable",
+        "unlinkability holds against the issuer's stored record and the chain only, and only when buyers' tokens mix",
+      ],
+      redemption_log: ["at", "tokenId (SHA-256 of the token)", "outcome", "reason"],
+      replay_store: "in-memory per isolate; a shared store across instances is not built",
     },
     handshake: {
       protocol: "x402",
@@ -453,6 +469,9 @@ export function hostedEndpointView(
     pay_to: endpoint.pay_to,
     network: endpoint.network,
     created_at: endpoint.created_at ?? null,
+    private_rail: endpoint.private_rail ?? null,
+    private_rail_pack:
+      endpoint.private_rail === "blind-pack" ? new URL(`/api/hosted/${endpoint.slug}/pack`, origin).href : null,
     uptime_pct: uptimePct,
     last_success_at: health?.last_success_at ?? null,
     observations: checks,

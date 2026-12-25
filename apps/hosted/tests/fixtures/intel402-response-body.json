@@ -27,6 +27,13 @@
       "required": ["host", "calls", "question", "answer", "price_paid", "receipt"],
       "question": "what will 100 calls cost",
       "answer_required": ["total_usd", "per_call_usd", "category_median_usd", "difference_pct", "notes"]
+    },
+    "/v1/intel402/wallet": {
+      "query": "?address=0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+      "price_atomic": "20000",
+      "required": ["schema", "address", "question", "blockNumber", "chain", "snapshot", "answer", "price_paid", "receipt"],
+      "question": "what was observed about this wallet",
+      "answer_required": ["labels", "observations", "disagreements", "unknown", "notes"]
     }
   }
 }

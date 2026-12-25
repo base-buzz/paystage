@@ -78,6 +78,65 @@ Inside the certificate block, directly under the specimen: **left column the cur
 agent receives, syntax-quoted, no truncation. Caption: *"The answer, for $0.02 — the body an agent receives, real fields from the
 live dataset, dated."*
 
+## The wallet-observation route (#1277) — $0.02
+
+The same x402 shape, over the stored payee categories for one EVM address at one pinned Base block height:
+
+```json
+{
+  "schema": "paystage.wallet-observation.v1",
+  "address": "0x209693bc6afc0c5328b36faf03c514ef312287c",
+  "question": "what was observed about this wallet",
+  "blockNumber": 31000000,
+  "chain": "eip155:8453",
+  "snapshot": {
+    "observed_at": "2026-12-15T00:00:00.000Z",
+    "date": "2026-12-15",
+    "blockNumber": 31000000,
+    "source": "payee_observations"
+  },
+  "answer": {
+    "labels": [
+      {
+        "field": "kind",
+        "value": "eoa",
+        "provenance": [{ "source": "base-rpc eth_getCode", "observed_at": "2026-12-15T00:00:00.000Z" }]
+      }
+    ],
+    "observations": [
+      { "source": "base-rpc eth_getCode", "observed_at": "2026-12-15T00:00:00.000Z", "field": "code", "value": false }
+    ],
+    "disagreements": [],
+    "unknown": [
+      {
+        "source": "GoPlus address_security",
+        "fields": ["goplus"],
+        "status": "unknown",
+        "reason": "no observation row exists for this source at Base height 31000000"
+      }
+    ],
+    "notes": ["observations are stored per-source rows pinned to Base height 31000000; this is not a request-time chain read"]
+  },
+  "price_paid": { "amount_atomic": "20000", "network": "eip155:8453", "asset": "USDC" },
+  "receipt": { "tx": "0x…", "settled_at": "2026-12-15T00:00:01Z" }
+}
+```
+
+The rules that separate this route from a risk feed:
+
+1. **No score, no risk level and no combined verdict.** The answer is the classifier's `labels`,
+   `observations` and `disagreements`; provenance is beside every label, and no field adds them up.
+2. **Pinned to one block height.** `blockNumber` and `snapshot` identify the newest pinned height in the
+   stored snapshot; rows from earlier or unpinned heights are excluded and the exclusion is named in `notes`.
+   There is no request-time chain read.
+3. **Absence is `unknown`, never `false`.** Every expected collector source with no row at the pinned height
+   appears in `answer.unknown` with `status: "unknown"`. The answer never synthesises a negative observation.
+4. **The snapshot date is stated.** `snapshot.date` is the newest observation read date in the pinned snapshot.
+5. **No empty sale.** An address with no stored observations answers `404 not_observed`, and a snapshot whose
+   rows carry no pinned height answers `503 observation_not_pinned`; neither settles a payment.
+6. **`@paystage/preflight` stays local and keyless.** The chain and store reads belong to the hosted route;
+   the evaluator is untouched and makes no network call.
+
 ## Acceptance
 
 - [ ] `POST /v1/intel402/seller?host=ax1-new.vercel.app` returns **402** with a valid challenge, and a paid retry returns the body

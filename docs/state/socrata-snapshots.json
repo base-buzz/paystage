@@ -1,33 +1,27 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T18:03:21.517Z",
+  "generatedAt": "2026-12-21T11:59:42.990Z",
   "cap": 250,
   "refused": [
     {
       "slug": "nyc-housing-violations",
       "domain": "data.cityofnewyork.us",
       "resourceId": "wvxf-dwi5",
+      "at": "2026-12-21T11:59:35.491Z",
+      "reason": "licence not stated: the licence field is absent",
       "keyField": "violationid",
-      "at": "2026-12-15T08:24:09.000Z",
-      "licenceId": null,
       "report": "licence not stated",
-      "reason": "the licence field is absent",
-      "priorSnapshots": [
-        "nyc-housing-violations@2026-12-03"
-      ]
+      "licenceId": null
     },
     {
       "slug": "chicago-crimes",
       "domain": "data.cityofchicago.org",
       "resourceId": "ijzp-q8t2",
+      "at": "2026-12-21T11:59:38.603Z",
+      "reason": "licence not stated: a pointer to a terms page, not a licence (licenseId SEE_TERMS_OF_USE)",
       "keyField": "id",
-      "at": "2026-12-15T08:24:09.000Z",
-      "licenceId": "SEE_TERMS_OF_USE",
       "report": "licence not stated",
-      "reason": "a pointer to a terms page, not a licence",
-      "priorSnapshots": [
-        "chicago-crimes@2026-12-03"
-      ]
+      "licenceId": "SEE_TERMS_OF_USE"
     }
   ],
   "note": "Dated, hashed captures of public Socrata datasets. A dataset is admitted only when its licenseId is on docs/state/licence-allowlist.json; SEE_TERMS_OF_USE and an absent field are refused as 'licence not stated'. The diff is a change record between two captures, not a claim about the source's accuracy. A first capture is a baseline with an empty diff; no second snapshot is seeded.",
@@ -49,9 +43,9 @@
         "termsLink": null,
         "note": null
       },
-      "sourceRowCount": 732,
-      "sourceRowCountAt": "2026-12-12T18:01:59.191Z",
-      "rowsUpdatedAt": "2026-11-12T20:26:32.000Z",
+      "sourceRowCount": 751,
+      "sourceRowCountAt": "2026-12-21T11:59:34.512Z",
+      "rowsUpdatedAt": "2026-12-15T17:25:31.000Z",
       "apiUrl": "https://data.ramseycountymn.gov/resource/ea8s-irrm.json?%24order=payee_id&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -90,6 +84,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "ramsey-unclaimed-money@2026-12-21",
+          "date": "2026-12-21",
+          "capturedAt": "2026-12-21T11:59:34.512Z",
+          "file": "docs/state/socrata/ramsey-unclaimed-money/2026-12-21.json",
+          "contentHash": "sha256:57cf6ac9895731286ec6c71312a3f7209ab075292b65bc7d310dba354c607044",
+          "capturedRows": 250,
+          "sourceRowCount": 751,
+          "rowsUpdatedAt": "2026-12-15T17:25:31.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "ramsey-unclaimed-money@2026-12-12",
+            "file": "docs/state/socrata/ramsey-unclaimed-money/2026-12-21.diff.json",
+            "added": 41,
+            "removed": 41,
+            "changed": 30
+          }
         }
       ],
       "datasetClass": "uncashed-cheques"
@@ -112,7 +124,7 @@
         "note": null
       },
       "sourceRowCount": 35,
-      "sourceRowCountAt": "2026-12-12T18:02:00.483Z",
+      "sourceRowCountAt": "2026-12-21T11:59:35.391Z",
       "rowsUpdatedAt": "2016-08-04T18:46:25.000Z",
       "apiUrl": "https://data.sfgov.org/resource/sfnk-6tdn.json?%24order=objectid&%24limit=250",
       "cap": 250,
@@ -152,6 +164,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "sf-green-roofs@2026-12-21",
+          "date": "2026-12-21",
+          "capturedAt": "2026-12-21T11:59:35.391Z",
+          "file": "docs/state/socrata/sf-green-roofs/2026-12-21.json",
+          "contentHash": "sha256:5f10532c3b00aac8db1fffb2e04bc9342083ba88935a7879e046218d9503be49",
+          "capturedRows": 35,
+          "sourceRowCount": 35,
+          "rowsUpdatedAt": "2016-08-04T18:46:25.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "sf-green-roofs@2026-12-12",
+            "file": "docs/state/socrata/sf-green-roofs/2026-12-21.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -172,9 +202,9 @@
         "termsLink": null,
         "note": null
       },
-      "sourceRowCount": 194800,
-      "sourceRowCountAt": "2026-12-12T18:02:24.436Z",
-      "rowsUpdatedAt": "2026-12-12T02:27:12.000Z",
+      "sourceRowCount": 194984,
+      "sourceRowCountAt": "2026-12-21T11:59:36.212Z",
+      "rowsUpdatedAt": "2026-12-21T02:05:09.000Z",
       "apiUrl": "https://data.seattle.gov/resource/76t5-zqzr.json?%24order=permitnum&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -213,6 +243,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "seattle-building-permits@2026-12-21",
+          "date": "2026-12-21",
+          "capturedAt": "2026-12-21T11:59:36.212Z",
+          "file": "docs/state/socrata/seattle-building-permits/2026-12-21.json",
+          "contentHash": "sha256:fbdd5aaff56fa5a7098f7081764df513f4d6ea886e235cda87671acd83d84616",
+          "capturedRows": 250,
+          "sourceRowCount": 194984,
+          "rowsUpdatedAt": "2026-12-21T02:05:09.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "seattle-building-permits@2026-12-12",
+            "file": "docs/state/socrata/seattle-building-permits/2026-12-21.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -233,9 +281,9 @@
         "termsLink": null,
         "note": null
       },
-      "sourceRowCount": 3152067,
-      "sourceRowCountAt": "2026-12-12T18:02:34.095Z",
-      "rowsUpdatedAt": "2026-12-12T13:33:19.000Z",
+      "sourceRowCount": 3155321,
+      "sourceRowCountAt": "2026-12-21T11:59:38.511Z",
+      "rowsUpdatedAt": "2026-12-20T12:52:29.000Z",
       "apiUrl": "https://data.colorado.gov/resource/4ykn-tg5h.json?%24order=entityid&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -274,6 +322,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "colorado-business-entities@2026-12-21",
+          "date": "2026-12-21",
+          "capturedAt": "2026-12-21T11:59:38.511Z",
+          "file": "docs/state/socrata/colorado-business-entities/2026-12-21.json",
+          "contentHash": "sha256:c72e7cc281c32166caa885cf5d7459e7c175d51dd533d189f48334ac59d530cb",
+          "capturedRows": 250,
+          "sourceRowCount": 3155321,
+          "rowsUpdatedAt": "2026-12-20T12:52:29.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "colorado-business-entities@2026-12-12",
+            "file": "docs/state/socrata/colorado-business-entities/2026-12-21.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          }
         }
       ]
     },
@@ -294,9 +360,9 @@
         "termsLink": "http://creativecommons.org/publicdomain/zero/1.0/legalcode",
         "note": null
       },
-      "sourceRowCount": 634397,
-      "sourceRowCountAt": "2026-12-12T18:02:43.645Z",
-      "rowsUpdatedAt": "2026-11-16T22:11:04.000Z",
+      "sourceRowCount": 647214,
+      "sourceRowCountAt": "2026-12-21T11:59:41.593Z",
+      "rowsUpdatedAt": "2026-12-16T16:16:19.000Z",
       "apiUrl": "https://data.lacity.org/resource/6rrh-rzua.json?%24order=location_account&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -335,6 +401,24 @@
             "removed": 0,
             "changed": 0
           }
+        },
+        {
+          "snapshotId": "la-active-businesses@2026-12-21",
+          "date": "2026-12-21",
+          "capturedAt": "2026-12-21T11:59:41.593Z",
+          "file": "docs/state/socrata/la-active-businesses/2026-12-21.json",
+          "contentHash": "sha256:d58132b1f7d4aec19977e3bc7c3c37dcfc2b17f1c57e1e4a9be1c00866126948",
+          "capturedRows": 250,
+          "sourceRowCount": 647214,
+          "rowsUpdatedAt": "2026-12-16T16:16:19.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "la-active-businesses@2026-12-12",
+            "file": "docs/state/socrata/la-active-businesses/2026-12-21.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 108
+          }
         }
       ]
     },
@@ -355,9 +439,9 @@
         "termsLink": null,
         "note": null
       },
-      "sourceRowCount": 2479383,
-      "sourceRowCountAt": "2026-12-12T18:03:21.496Z",
-      "rowsUpdatedAt": "2026-12-12T10:51:27.000Z",
+      "sourceRowCount": 2481642,
+      "sourceRowCountAt": "2026-12-21T11:59:42.988Z",
+      "rowsUpdatedAt": "2026-12-21T10:26:50.000Z",
       "apiUrl": "https://data.wa.gov/resource/qxh8-f4bd.json?%24order=credentialnumber&%24limit=250",
       "cap": 250,
       "snapshots": [
@@ -396,16 +480,34 @@
             "removed": 0,
             "changed": 4
           }
+        },
+        {
+          "snapshotId": "wa-provider-credentials@2026-12-21",
+          "date": "2026-12-21",
+          "capturedAt": "2026-12-21T11:59:42.988Z",
+          "file": "docs/state/socrata/wa-provider-credentials/2026-12-21.json",
+          "contentHash": "sha256:191d94a20b2b3b2835e873b4d3d6c4f0409c6b3e65ae7c5dc1a0a3bbdb391d0a",
+          "capturedRows": 250,
+          "sourceRowCount": 2481642,
+          "rowsUpdatedAt": "2026-12-21T10:26:50.000Z",
+          "diff": {
+            "status": "computed",
+            "base": "wa-provider-credentials@2026-12-12",
+            "file": "docs/state/socrata/wa-provider-credentials/2026-12-21.diff.json",
+            "added": 0,
+            "removed": 0,
+            "changed": 2
+          }
         }
       ]
     }
   ],
   "historyWindow": {
     "from": "2026-12-03",
-    "to": "2026-12-12",
-    "captures": 2,
-    "days": 9,
+    "to": "2026-12-21",
+    "captures": 3,
+    "days": 18,
     "status": "open",
-    "label": "2026-12-03 → 2026-12-12"
+    "label": "2026-12-03 → 2026-12-21"
   }
 }

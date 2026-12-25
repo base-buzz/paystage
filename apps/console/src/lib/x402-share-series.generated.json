@@ -1,6 +1,6 @@
 {
   "schema": "paystage-x402-share-series/v1",
-  "generatedAt": "2026-12-16T04:03:40.480Z",
+  "generatedAt": "2026-12-23T09:49:29.515Z",
   "slot": {
     "weekday": "Wednesday",
     "weekdayUtc": 3,
@@ -177,6 +177,44 @@
       "toBlockTime": "2026-12-16T02:59:59.000Z",
       "blockSeconds": 0.2,
       "measuredAt": "2026-12-16T03:59:03.346Z"
+    },
+    {
+      "week": "2026-12-23",
+      "window": {
+        "from": "2026-12-23T02:00:00.000Z",
+        "to": "2026-12-23T03:00:00.000Z"
+      },
+      "blockRange": {
+        "from": 74004122,
+        "to": 74022121
+      },
+      "mapSize": 826,
+      "x402Count": 3248,
+      "allUsdcCount": 196204,
+      "value": {
+        "x402Usd": 53.397212,
+        "allUsdcUsd": 471890577.307704
+      },
+      "shareByCount": 0.016554198691158182,
+      "shareByValue": 1.1315591912143961e-7,
+      "countInterval": [
+        0.015999002641716935,
+        0.017128325741268546
+      ],
+      "valueInterval": [
+        6.358264890050632e-8,
+        1.9394354222310635e-7
+      ],
+      "chunks": 18,
+      "failedChunks": 0,
+      "partial": false,
+      "endpoints": [
+        "https://base-rpc.publicnode.com"
+      ],
+      "fromBlockTime": "2026-12-23T02:00:00.000Z",
+      "toBlockTime": "2026-12-23T02:59:59.000Z",
+      "blockSeconds": 0.2,
+      "measuredAt": "2026-12-23T09:49:29.488Z"
     }
   ]
 }
