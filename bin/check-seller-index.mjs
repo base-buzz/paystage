@@ -381,7 +381,7 @@ function renderIndexJson(profiles) {
 function renderRootCountBlock(totals) {
   return [
     "<!-- seller-index:start -->",
-    `**Sellers:** ${totals.sellers} sellers · ${totals.endpoints} endpoints — add yours — [one file per seller](sellers/README.md). Self-declared profiles; [402board.com](https://402board.com/) is the measured board.`,
+    `**Sellers:** ${totals.sellers} sellers · ${totals.endpoints} endpoints — add yours — [one file per seller](sellers/README.md). Self-declared profiles; [402board.com](https://402board.com/?channel=readme) is the measured board.`,
     "<!-- seller-index:end -->",
   ].join("\n");
 }

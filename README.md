@@ -24,7 +24,7 @@ x402), not by partnership: nothing here implies we are embedded in those product
 graded row by row in [the integration table](docs/integrations/README.md).
 
 <!-- seller-index:start -->
-**Sellers:** 13 sellers · 15 endpoints — add yours — [one file per seller](sellers/README.md). Self-declared profiles; [402board.com](https://402board.com/) is the measured board.
+**Sellers:** 13 sellers · 15 endpoints — add yours — [one file per seller](sellers/README.md). Self-declared profiles; [402board.com](https://402board.com/?channel=readme) is the measured board.
 <!-- seller-index:end -->
 
 The canary date is the day the **scheduled** `release` run last published `@paystage/mcp@canary` — the workflow rewrites `badges/canary.json` after a successful canary publish,
