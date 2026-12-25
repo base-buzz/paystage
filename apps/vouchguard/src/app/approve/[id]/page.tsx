@@ -90,9 +90,20 @@ export default async function ApprovePage({
   );
 }
 
-/** Let an address or host wrap naturally without inserting a mid-address break. */
+/** Let an address or host wrap naturally without inserting a mid-address break.
+ * Long hex strings and serials need word-break so they do not overflow their container
+ * on narrow screens (gemini-3-flash-preview found 0x... and vch_... overflowing on mobile). */
 function AddressText({ value, className }: { value: string; className?: string }) {
-  return <span className={className}>{value}</span>;
+  return (
+    <span
+      className={className}
+      style={{
+        wordBreak: value.startsWith("0x") || value.startsWith("vch_") ? "break-all" : "normal",
+      }}
+    >
+      {value}
+    </span>
+  );
 }
 
 /** Keep an ISO date together inside a prose note so "2026-11-17" never splits across two lines. */
@@ -334,9 +345,9 @@ function ApprovalCard({ view, actionError }: { view: ApprovalView; actionError?:
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Serial</p>
               <p
                 data-serial
-                className="mt-1 break-all font-mono text-[10px] leading-relaxed text-ink sm:text-[11px]"
+                className="mt-1 font-mono text-[10px] leading-relaxed text-ink sm:text-[11px]"
               >
-                {view.mandate.serial}
+                <AddressText value={view.mandate.serial} className="break-all" />
               </p>
             </div>
             <dl className="grid gap-4 sm:grid-cols-3">
