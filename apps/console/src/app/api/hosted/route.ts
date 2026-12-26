@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { HOSTED_BY_LABEL, parseHostedEndpointInput, type HostedEndpoint } from "@/lib/hosted-endpoints";
+import { lookupSnapshot } from "@/lib/mint/snapshot-store";
 import { isSupabaseConfigured, upsertRow } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -24,8 +25,10 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ ok: false, errors: ["the body is not JSON"] }, { status: 400, headers: NO_STORE });
   }
 
-  const parsed = parseHostedEndpointInput(body);
-  if (!parsed.ok) return NextResponse.json({ ok: false, errors: parsed.errors }, { status: 400, headers: NO_STORE });
+  const parsed = await parseHostedEndpointInput(body, { lookupSnapshot });
+  if (!parsed.ok) {
+    return NextResponse.json({ ok: false, errors: parsed.errors }, { status: parsed.status ?? 400, headers: NO_STORE });
+  }
 
   if (!isSupabaseConfigured()) {
     // The registry is a deployment fact. Saying "saved" without a store would be the lie this route exists to avoid.

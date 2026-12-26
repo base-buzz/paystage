@@ -1,0 +1,261 @@
+{
+  "schema": "paystage-non-fleet-buyers/v1",
+  "row": 1851,
+  "subject": "R810",
+  "measured_on": "2026-12-21",
+  "captured_at": "2026-12-21T08:15:47.699127+00:00",
+  "source": {
+    "subject": "R810",
+    "file": "ops-run/docs/research/r810-non-fleet-buyers-payees-2026-12-21.json",
+    "sha256": "ed7407cdff9041d1d599cde69a582440e7c7abc14a9569e4a5990280898b9a5a",
+    "note": "ops-run/docs/research/r810-the-68-non-fleet-senders-are-general-buyers-of-many-sellers-328-distinct-payees-over-615-transfers-median-7-payees-per-sender-none-pays-one-278-of-328-payees-map-to-1129-hosts-top-payees-are-named-sellers-kadec0-teppi-blockrun-exa-bitrefill.md",
+    "question": "R810 — the 68 neither-payee senders: which sellers do their long-tail payees belong to — are they one-off buyers of other sellers (not the fleet)?",
+    "method": "68 senders from the R756 logs that pay neither fleet payee (ax1.vc, clashofcoins.com), their payees counted, and each payee mapped to hosts through the 2026-12-20 host sweep's payTo / accepts[].payTo.",
+    "inputs": [
+      {
+        "file": "ops-run/artefacts/r756/logs.json",
+        "at": "2026-12-21T02:16:26.621Z",
+        "block_range": [
+          70103067,
+          73127067
+        ],
+        "sha256": "014d31a37da9a3a0335a535eaf740f7df4cacff5ca229438c2c7689defa5ad14"
+      },
+      {
+        "file": "ops-run/docs/state/host-sweep-2026-12-20.json",
+        "at": "2026-12-20T01:40:53.473Z",
+        "sha256": "c3d2ab7b80496e22308652161643b1a1d9ec21ffb1c29d0c58aa7b7b14344218"
+      }
+    ]
+  },
+  "class": {
+    "id": "multi-seller-buyer",
+    "label": "multi-seller buyers",
+    "definition": "A multi-seller buyer is a sender whose payees are many distinct sellers, not one pair. This class is the 68 senders in the R756 capture that pay neither fleet payee.",
+    "not_fleet": "Not a fleet: the fleet is the hourly pair-payer class — senders that pay both fleet payees (ax1.vc and clashofcoins.com) on the hourly grid. The R805 note counts the fleet at 192 wallets; these 68 pay neither fleet payee.",
+    "not_one_off": "Not one-off: a one-off buyer pays exactly one payee. None of the 68 does — median 7 payees per sender — so they are not a collection of one-off buyers."
+  },
+  "figures": {
+    "senders": 68,
+    "distinct_payees": 328,
+    "transfers": 615,
+    "median_payees_per_sender": 7,
+    "senders_with_one_payee": 0,
+    "payees_in_sweep_map": 278,
+    "unmapped_payees": 50,
+    "hosts": 1129
+  },
+  "units": {
+    "transfers": "R810's `transfers` field is distinct sender→payee links (615), not transfer log rows (the same 68 senders have 895 rows in the R756 logs). The top-payee `transfers` values are distinct senders paying that payee.",
+    "hosts": "distinct hosts behind the 278 payees in the sweep's payee → host map; the 50 unmapped payees contribute no hosts."
+  },
+  "top_payees": [
+    {
+      "payee": "0x4df66b6c140778fe0717880a7c6dde5ea53acdea",
+      "transfers": 23,
+      "hosts": [
+        "api.kadec0.xyz"
+      ]
+    },
+    {
+      "payee": "0x2a462db85807f0ff497ddd15f5978317d079a3a1",
+      "transfers": 21,
+      "hosts": [
+        "api.teppi.xyz"
+      ]
+    },
+    {
+      "payee": "0xe9030014f5dae217d0a152f02a043567b16c1abf",
+      "transfers": 19,
+      "hosts": [
+        "blockrun.ai"
+      ]
+    },
+    {
+      "payee": "0xf732ea490c5766071785a2310523f7fa2cebb829",
+      "transfers": 16,
+      "hosts": [
+        "agent.pocket.network"
+      ]
+    },
+    {
+      "payee": "0x0e84ddedaae6a779c462c22a59f301ec31b6b808",
+      "transfers": 15,
+      "hosts": [
+        "api.aidress.ai",
+        "x402.ottoai.services"
+      ]
+    },
+    {
+      "payee": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+      "transfers": 15,
+      "hosts": [
+        "agent402.tools"
+      ]
+    },
+    {
+      "payee": "0x6d6e695b09861467c7d462f5aaf31cf3540b9192",
+      "transfers": 14,
+      "hosts": [
+        "api.exa.ai"
+      ]
+    },
+    {
+      "payee": "0xb8491f953e6860d3b5840b73c60883ff099ceafa",
+      "transfers": 13,
+      "hosts": [
+        "api.chainmarket-api.workers.dev",
+        "api.companyrecords-api.workers.dev",
+        "api.fadeandco.workers.dev"
+      ]
+    },
+    {
+      "payee": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+      "transfers": 10,
+      "hosts": [
+        "api.bitrefill.com"
+      ]
+    },
+    {
+      "payee": "0xd5ba9711a3d052846a3695c70e7fcb8b3168fe7d",
+      "transfers": 9,
+      "hosts": [
+        "api.losbeto.xyz",
+        "losbeto-production-dd7c.up.railway.app"
+      ]
+    },
+    {
+      "payee": "0x38c063312719220c676e988f0dee14b4ec0e44c8",
+      "transfers": 7,
+      "hosts": [
+        "vibesprings.net"
+      ]
+    },
+    {
+      "payee": "0x325bdf6f7efab24a2210c48c1b64cab2eae1d430",
+      "transfers": 7,
+      "hosts": [
+        "enrichx402.com",
+        "stableenrich.dev"
+      ]
+    },
+    {
+      "payee": "0x6b7b3cb62a2d7d232bf5e0d030676bfb4f9ba4e5",
+      "transfers": 7,
+      "hosts": [
+        "api-staging.vapinetwork.ai"
+      ]
+    },
+    {
+      "payee": "0x970007590acc5c938cd51345b17af51b1b40d3ab",
+      "transfers": 6,
+      "hosts": [
+        "api.oblique.markets"
+      ]
+    },
+    {
+      "payee": "0xb41cf7b6ef68b193f56d17928d9fe11afbed66c5",
+      "transfers": 6,
+      "hosts": [
+        "llmrt-companion.manhliemcn4euwlu.workers.dev"
+      ]
+    }
+  ],
+  "unmapped": {
+    "count": 50,
+    "definition": "Unmapped means a payee in the 68 senders' payee set (the R756 payer capture) that is not in the 2026-12-20 host sweep's payee → host map (the sweep's payTo and accepts[].payTo). These are payees the sweep could not join to an operator or host — unlabelled sellers or non-x402 addresses. They are a gap in the host join, not a separate market.",
+    "payees": [
+      "0x0a2854fbbd9b3ef66f17d47284e7f899b9509330",
+      "0x110cdbba7fe6434ec4ce3464cc523942ad6fb784",
+      "0x13580b9c6a9afbfe4c739e74136c1da174db9891",
+      "0x1622b2035b51b12f27393adfc6e7b7e5177d9fa4",
+      "0x16dde7b0a9b092c4dd985af5d9ca04e389b3c87e",
+      "0x24a5ec14de5dbf0ed1e27784d63d22dc9451998f",
+      "0x29a57013bbf3fdbe2ccd6d3612fd45fd7ef27984",
+      "0x2afe303f4abd285631872c5a971e5d32fbf1e087",
+      "0x2e882b5f4d97c2acceb7d68c97582e8c8dae6f22",
+      "0x3078368e0740fa5f8d9b900ea428c946a1006cb7",
+      "0x3291e96b3bff7ed56e3ca8364273c5b4654b2b37",
+      "0x35a9dd3fae03ae16dd93a67d185569ec0aa3e6c3",
+      "0x36038e1d712c5e39f35952164ec58ec2b96caee7",
+      "0x36942f10cd4d76d5791e793f908b7addb342ddea",
+      "0x415693fb8f81292187a4335a3ead599c5fd6a4b8",
+      "0x47d3394c7234714e4b9e9b74827c12be847f9dda",
+      "0x49d445c472e3af8c149d9d36b16c84b7db30b70b",
+      "0x525f6ddce9af7a7179d7696aabfcd5fcd15a21e6",
+      "0x52d046b281e630aa20f89e7e82d9b1f5cbc0cac4",
+      "0x593857a4a4f619543ea12394137c3004ce841720",
+      "0x672f9e44b7ab65bde0285cc7a4f1d22559bfe0cb",
+      "0x67b0b2e00842ec6fa031189af9687db62939a17f",
+      "0x67cd43fcfce8ab2d6477a1f6bf8dff67aa5e86e1",
+      "0x6e007731870ede419cfb31889cd5c4493cecb04c",
+      "0x6f565a90e71333aeb318b50548d6b1dd9eca8a38",
+      "0x71c3e0d4da9f027765314c6e297dfda65c7f5ba8",
+      "0x754bd2a6799e766b1e2b9f1ae7fbdc0ced96ef13",
+      "0x79379351f733b36fdad6cf459e7012e469a46835",
+      "0x7a33000372f3f028f074182ccb9d16cbeefbf920",
+      "0x7ff3390ad828d909f52d9ded1e7d0e0765c12fcc",
+      "0x8214d0295ca1633a0230f3fdcb437e8a03b44e5a",
+      "0x836be278f1739fb4308091cd1852f7971bc19ee2",
+      "0x8fcb04444e8757306f77728a068d2b327685f978",
+      "0x90eb67757bed72a825b45f4b50828a635474cab0",
+      "0x90ee1ebccfa2021711c595e1410e22401570b4ac",
+      "0x9173fc7aca730ae34838f08dfe85d4a608f38c38",
+      "0x988702fe529a3461ec7fd09eea3f962856709fd9",
+      "0xa0679946b8f74c778566b5250a345932259be0c4",
+      "0xa123e634f9555bf67d028c7e242a942d50dc8f25",
+      "0xacd134d2aad0b868edb395f7d151864188caaf1a",
+      "0xc22f9caebac37fe72d5142f35f21f6696ea9ef69",
+      "0xc48ca4968ae049dd426bad8bcb1ea15e83bc2ba8",
+      "0xc48cab17fcb3eb38030bc4ea54b62353d2802ba8",
+      "0xccc88a9d1b4ed6b0eaba998850414b24f1c315be",
+      "0xd593832ce9c2b13b192ba50b55dd9af44e96700d",
+      "0xe47c28707b40838fb08526aa677072dd3459fb48",
+      "0xe6c34b8e58c8bea609415f4d0c1ce01da48f3a34",
+      "0xf08e0d1dc12420e22122e630e5bd4b2a1d2b43b2",
+      "0xf206fae21ba2e3cef8a8eb5744b71107402fd8a9",
+      "0xffa76529d7e733c7671190b374819d8eda2b9d04"
+    ],
+    "list_derived_on": "2026-12-26",
+    "list_derivation": "The R810 capture records the count (50) and not the addresses. The 50 addresses were re-derived from the same R756 logs and 2026-12-20 sweep using R810's predicate (68 neither-payee senders, payees mapped by payTo/accepts[].payTo); the re-derivation matches every count in the R810 capture (68 / 328 / 278 / 1,129 / median 7 / 0 one-payee)."
+  },
+  "fleet_context": {
+    "subject": "R805",
+    "file": "ops-run/docs/research/r805-the-71-non-both-senders-2026-12-21.json",
+    "sha256": "818b535417ba0545c91b78160ab8b9aa3d3ed2836788865e1d28893bcabbf63a",
+    "captured_at": "2026-12-21T07:15:43.578063+00:00",
+    "senders": 266,
+    "both_fleet_payees": 195,
+    "fleet_hourly": 192,
+    "irregular_pair_payers": 3,
+    "rest": 71,
+    "rest_breakdown": {
+      "pay_neither_fleet_payee": 68,
+      "pay_clashofcoins_only": 3,
+      "pay_ax1_only": 0,
+      "on_grid_gt_0_8": 5,
+      "off_grid": 66,
+      "transfers": 917,
+      "median_transfers": 7,
+      "in_x402scan_buyer_list": 56
+    },
+    "note": "The fleet is 192 · pair-payers 195 · the rest 71 (R805 note); the 3 non-grid both-payers are the irregular pair-payers."
+  },
+  "derivation": {
+    "r756_sender_count": 266,
+    "r756_transfer_log_rows": 53767,
+    "block_range": [
+      70103067,
+      73127067
+    ],
+    "fleet_payees": {
+      "ax1": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+      "clashofcoins": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d"
+    },
+    "neither_transfer_log_rows": 895,
+    "sender_payee_links": 615,
+    "mapped_payees": 278,
+    "unmapped_payees": 50,
+    "hosts": 1129
+  }
+}

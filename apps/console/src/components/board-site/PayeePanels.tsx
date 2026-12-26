@@ -48,10 +48,12 @@ export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
             <dd>{held.transferRank === null ? "not ranked" : `#${count.format(held.transferRank)}`}</dd>
           </div>
           <div>
-            <dt>7-day USDC inflow</dt>
+            <dt>7-day USDC inflow (the payee&apos;s income)</dt>
             <dd data-inflow-caveat>
               {money(market.incomeUsd)}
-              <span className="scan-fact-note">the observatory&apos;s relative index, not settled value and not x402 revenue. {INCOME_REPEAT_WARNING}</span>
+              <span className="scan-fact-note" data-income-repeat-sentence>
+                the observatory&apos;s relative index, not settled value and not x402 revenue. {INCOME_REPEAT_WARNING}
+              </span>
             </dd>
           </div>
           <div>

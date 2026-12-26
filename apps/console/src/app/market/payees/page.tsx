@@ -3,8 +3,11 @@ import Link from "next/link";
 
 import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
+import { ProviderPayoutPanel } from "@/components/ProviderPayoutPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
+import { SharedSellerOverlapPanel } from "@/components/SharedSellerOverlapPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
 import { IncomeScopePanel } from "@/components/IncomeScopePanel";
 import { INFLOW_LABEL, money as inflowMoney, perTransferIncome } from "@/lib/market-inflow";
 
@@ -53,6 +56,7 @@ import {
   formatClusterCount,
   formatClusterShare,
   formatClusterUsd,
+  incomeExclusionSentence,
 } from "@/lib/payee-clusters";
 import {
   PAYEE_VIEW,
@@ -157,6 +161,8 @@ export default function PayeeMarketPage() {
         reproduced from the USDC transfers it describes (R169, 2026-12-06). The ranking below is still a fair comparison —
         one measure applied to every payee — but a dollar figure here is not money that settled.
       </p>
+
+      <ProviderPayoutPanel />
 
       {/*
         #1801 / R730: the income field is one count per payout address, summed over every chain the
@@ -360,6 +366,9 @@ export default function PayeeMarketPage() {
         <h2 className="text-xl font-bold tracking-tight text-ink">USDC inflow by payee cluster, with the host count beside it</h2>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-headline>
           {clusterHeadlineSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl border-l-2 border-ink/20 pl-4 text-sm font-semibold leading-relaxed text-ink" data-income-exclusion>
+          {incomeExclusionSentence()}
         </p>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-names>
           {clusterNamesSentence()}
@@ -593,6 +602,14 @@ export default function PayeeMarketPage() {
         </div>
       </section>
 
+      {/*
+        #1949 / R807: the shared seller row and its overlap. The 6 senders paying both 0x480cd4 and
+        0x3574 are multi-seller x402scan buyers (unique_sellers 24–352); only 27 of their 15,912
+        transfers go to the shared address. x402scan's seller rows are address-only and the overlap
+        is not the shared payee's demand.
+      */}
+      <SharedSellerOverlapPanel />
+
       <SharedPayeeAttributionSection />
 
       {/*
@@ -622,6 +639,13 @@ export default function PayeeMarketPage() {
         gapLabel={`other payees in this market are ${NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}`}
         gapCount={repeatCoverage.unmeasured}
       />
+
+      {/*
+        #1851 / R810: the third buyer class beside the payee fleets and one-off wallets above.
+        The 68 neither-payee senders are multi-seller buyers, not a fleet and not one-off; the
+        50 payees outside the sweep's host map are surfaced beside the class.
+      */}
+      <NonFleetBuyerPanel />
 
       <section className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5">
         <h2 className="text-sm font-bold text-ink">What this measurement can and cannot say</h2>

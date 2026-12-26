@@ -129,14 +129,14 @@ describe("the BLS registration key is injected server-side", () => {
     expect(upstream.toString()).not.toContain("leaked-key");
   });
 
-  it("refuses a new handler URL that carries a BLS registration key", () => {
+  it("refuses a new handler URL that carries a BLS registration key", async () => {
     const parsed = parseHandler(
       "fetch:https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0?registrationkey=leaked-key",
     );
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(parsed.reason).toContain("BLS_API_REGISTRATION_KEY");
 
-    const input = parseHostedEndpointInput({
+    const input = await parseHostedEndpointInput({
       slug: "bls-cpi",
       price: "0.001",
       handler: "fetch:https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0?registrationkey=leaked-key",

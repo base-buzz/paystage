@@ -59,6 +59,36 @@ res.headers.get("x-paystage-verdict"); // "pay" | "review" | "do_not_pay"
 A refusal returns the server's real challenge, not a manufactured error, so the caller can
 log what was actually asked for.
 
+## Over-cap warning (#1854)
+
+A documented request cap is a seller's documentation, not enforcement in the price: R822 measured
+`x402.orthogonal.com` quoting past documented caps on 2026-12-21 — scrapegraphai `numResults=200`
+→ **$2.00** against a cap of **20**, tavily `limit=200` → **$0.20** against **100**. Crustdata's
+documented cap is `limit` **1000**; R822's `limit=200` → $1.875 is below it, and a live re-read
+on 2026-12-26 (limit 1000/1001/2000) all quote **$9.375**, so the cap is where that seller's
+price stops while the body field can still exceed it.
+
+`guardFetch` reads the request body it was given and, before signing, calls
+`onOverCap(warnings)` if a capped field is above its cap. The same warnings ride on the verdict
+record (`overCapWarnings`) and, on a paid response, on the `x-paystage-over-cap` header. They
+**never change the verdict and never block** an allowed payment. `overCapWarnings` from
+`@paystage/preflight` is the pure helper (and `DOCUMENTED_CAPS` the dated table with source and
+date) for callers that evaluate the 402 themselves.
+
+**The cap does not clamp the 402.** The 402 amount is the price signed: under the x402 `exact`
+scheme the transfer settles at `maxAmountRequired`, so **settlement equals the quote, with no
+refund in the exact scheme** (a refund would be a separate transfer the scheme does not make).
+Read the warning as a buyer caution — "you are about to sign $2.00 for a request documented as
+1-20 results" — not as a corrected price.
+
+```ts
+const guarded = guardFetch(fetch, {
+  walletClient: account,
+  policy,
+  onOverCap: (warnings) => console.warn(warnings[0]?.message),
+});
+```
+
 ## Seller-declared categories (#1325)
 
 The 402 challenge carries no category, and no third-party attester exists. A policy can still

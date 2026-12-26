@@ -138,7 +138,8 @@ export function IncomeScopePanel() {
         {record.payeeSetSource}
       </p>
       <p className="mt-2 text-xs leading-relaxed text-ink/50" data-income-repeat-sentence>
-        <strong>Income is per payee.</strong> {INCOME_REPEAT_WARNING}
+        <strong>Income is per payee.</strong> The provider report figure is the payee&apos;s income, repeated on
+        each host that shares its payee. {INCOME_REPEAT_WARNING}
       </p>
     </section>
   );

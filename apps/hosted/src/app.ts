@@ -1093,7 +1093,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // #667: the VouchGuard pass authorises an intel402 call before x402 would ask for a
     // payment. It only reads a pass row, checks the cap/expiry/revoke/allowlist and sets a
     // context flag; it never moves money or touches the settlement rail.
-    app.use("/v1/intel402/*", intel402PassMiddleware({ source: passSource, prices: INTEL402_PRICES }));
+    app.use(
+      "/v1/intel402/*",
+      intel402PassMiddleware({
+        source: passSource,
+        prices: INTEL402_PRICES,
+        // #1904: the quote join carries the network the x402 rail would name.
+        network: env.PAYSTAGE_NETWORK ?? "eip155:8453",
+      }),
+    );
 
     // Free tier first: a caller without a payment signature may still be served, up to a
     // daily per-IP allowance. Marked on the context so the payment middleware steps aside

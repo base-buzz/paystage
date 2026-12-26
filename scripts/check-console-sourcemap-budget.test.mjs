@@ -91,6 +91,29 @@ test("a map exactly at the limit passes (the limit is inclusive)", () => {
   }
 });
 
+/**
+ * #1995: the console had `upload_source_maps = false` while its dry-run maps were 67,304 KiB, and the first version of
+ * this check still failed on the budget and blocked the deploy. Over budget with maps off is a warning, not a failure;
+ * the same app with maps on must still fail. Without this fixture the fix had no test, so it could come back silently.
+ */
+test("over the limit with upload_source_maps = false warns and passes, and the same app with maps on fails", () => {
+  const app = fakeApp(3000);
+  try {
+    writeFileSync(join(app, "wrangler.toml"), 'name = "maps-off"\nupload_source_maps = false\n');
+    const off = runCheck(app, ["--limit-bytes", "2000"]);
+    assert.equal(off.status, 0, off.out);
+    assert.match(off.out, /3000 bytes/);
+    assert.match(off.out, /upload_source_maps = false, so they are not uploaded and the deploy is not blocked/);
+
+    writeFileSync(join(app, "wrangler.toml"), 'name = "maps-on"\nupload_source_maps = true\n');
+    const on = runCheck(app, ["--limit-bytes", "2000"]);
+    assert.equal(on.status, 1, on.out);
+    assert.match(on.out, /10021/);
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
+});
+
 test("no sourcemap produced is a failure, not a pass", () => {
   const app = fakeApp(null);
   try {
