@@ -9,7 +9,10 @@
  * This verifier is **ES256 only** (ECDSA P-256 + SHA-256): it validates what it knows and refuses
  * the rest rather than following the issuer upward.
  */
-const webcrypto = globalThis.crypto;
+// `globalThis.crypto` is present in every runtime this package targets (browsers, Workers, Node 20+),
+// but a consumer whose tsconfig has no DOM lib (apps/hosted compiles this source for its tests) sees
+// `typeof globalThis` without it. Type the access locally so the source typechecks either way.
+const webcrypto = (globalThis as unknown as { crypto: Crypto }).crypto;
 const RECEIPT_VERSION = 1;
 /** The `alg` the issuer writes into a receipt. */
 export const RECEIPT_ALG = "ECDSA-P256-SHA256";
@@ -72,7 +75,7 @@ export interface ReceiptLike {
   issuer?: string;
   issued_at?: string;
   expires_at?: string;
-  payment?: { scheme?: string; network?: string; asset?: string; amount?: string; payee?: string };
+  payment?: { scheme?: string; network?: string; asset?: string; amount?: string; amount_kind?: "exact" | "max"; payee?: string };
   /**
    * #443: the signed digest of the payment terms. Optional so every receipt issued before the field
    * existed still verifies; when present it must be lowercase 64-hex, with or without `0x`.
@@ -104,7 +107,7 @@ export interface VerifyOptions {
   /** Injectable clock, so freshness tests do not depend on wall time. */
   now?: Date;
   /** The payment this receipt is being checked against. */
-  payment?: { scheme?: string; network?: string; asset?: string; amount?: string; payee?: string };
+  payment?: { scheme?: string; network?: string; asset?: string; amount?: string; amount_kind?: "exact" | "max"; payee?: string };
   /** Override for tests and point-in-time checks. */
   keyUrl?: string;
   fetchImpl?: typeof fetch;

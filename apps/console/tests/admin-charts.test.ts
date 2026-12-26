@@ -11,6 +11,7 @@ import {
   moneyCharts,
   nowCharts,
   propertiesCharts,
+  competitorsCharts,
   queueCharts,
   researchCharts,
   spendCharts,
@@ -25,6 +26,7 @@ import {
   fixtureMoney,
   fixtureOverview,
   fixturePropertyPerformance,
+  fixtureCompetitors,
   fixtureQueue,
   fixtureResearch,
   fixtureSpend,
@@ -69,6 +71,8 @@ function chartsFor(tab: TabId, window: OverviewWindow = WINDOW): TabCharts {
       return spendCharts(fixtureSpend());
     case "properties":
       return propertiesCharts(fixturePropertyPerformance());
+    case "competitors":
+      return competitorsCharts(fixtureCompetitors());
   }
 }
 
@@ -76,7 +80,7 @@ function panels(markup: string): string[] {
   return markup.split(/<section\b/).slice(1).filter((chunk) => chunk.includes("data-chart="));
 }
 
-describe("all nine tabs render from fixtures with scorecards and a chart grid", () => {
+describe("all ten tabs render from fixtures with scorecards and a chart grid", () => {
   for (const tab of TABS.map((entry) => entry.id)) {
     it(`${tab}: scorecards and charts render, each chart prints window/as-of/n and a value`, () => {
       const charts = chartsFor(tab);

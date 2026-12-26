@@ -15,13 +15,13 @@ import {
   MARKET_COUNT_UNITS,
   MARKET_COUNTS_RECORDED_ON,
   PAYEE_JOIN_SELLER_COUNT,
-  formatPayeeCount,
   marketCount,
   marketCountLine,
   marketCountsSentence,
   sellerCountLine,
 } from "@/lib/payee-figures";
 import { PROVIDER_RESOURCES } from "@/lib/provider-resources";
+import { formatPopulation } from "@/lib/population-figure";
 import type { MarketView } from "@/lib/board-model";
 
 /**
@@ -86,7 +86,14 @@ describe("#1117 the four market counts are side by side with their units and win
     const host = marketCount("host-listings");
     expect(host.value).toBe(4723);
     expect(host.value).toBe(PROVIDER_RESOURCES.population.withPricedPath);
-    expect(formatPayeeCount({ count: host.value, date: "", joinedDate: null, label: "", population: "host-side sweep", source: { file: "", field: "" } })).toBe("4,723");
+    expect(
+      formatPopulation({
+        count: host.value,
+        population: "hostnames",
+        source: { file: "provider-resources.generated.json", field: "population.withPricedPath" },
+        date: "",
+      }),
+    ).toBe("4,723");
 
     const proxy = marketCount("identical-figure-groups");
     expect(proxy.value).toBe(1310);

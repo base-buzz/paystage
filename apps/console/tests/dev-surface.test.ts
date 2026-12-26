@@ -99,6 +99,8 @@ const PUBLIC_API_PREFIXES = [
    * here deliberately rather than left to fail the route-tree test.
    */
   "/api/offers",
+  /** #1099: the scheduled conversion producers' server-to-server endpoint; it authenticates PROPERTY_CONVERSION_TOKEN itself. */
+  "/api/property-sync",
 ] as const;
 
 function request(path: string, cookie?: string, host = "paystage.xyz"): NextRequest {

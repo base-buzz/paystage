@@ -6,7 +6,8 @@
  * Three published lists measure three different things (R84): a state's escheated-property
  * file, a municipality's uncashed-cheques list, and a name-only index. The names live in
  * `apps/console/src/lib/product-names.json`; the dataset classification is *reused* from
- * `docs/state/municipal-socrata-scan.json` (#723), never re-invented by a second scan.
+ * the committed #723 municipal scan fixture (`scripts/fixtures/municipal-socrata-scan.json`), never
+ * re-invented by a second scan. The full scan moved to loop.documents under MOAT.md.
  *
  * It is offline. It reads the committed artefact, the committed manifest, and the public
  * page sources; it also runs the rule against a deliberate mismatch so a guard that stopped
@@ -29,7 +30,7 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NAMES = join(ROOT, "apps/console/src/lib/product-names.json");
-const SCAN = join(ROOT, "docs/state/municipal-socrata-scan.json");
+const SCAN = join(ROOT, "scripts/fixtures/municipal-socrata-scan.json");
 const MANIFEST = join(ROOT, "docs/state/socrata-snapshots.json");
 const PAGES = [
   "apps/console/src/app/history/page.tsx",
@@ -38,7 +39,6 @@ const PAGES = [
   "apps/console/src/app/llms.txt/route.ts",
   "apps/console/src/app/page.tsx",
   "apps/console/src/app/sitemap.xml/route.ts",
-  "docs/plan/socrata-snapshots.md",
 ];
 
 const failures = [];
@@ -63,7 +63,7 @@ function readJson(path, label) {
 }
 
 const names = readJson("apps/console/src/lib/product-names.json", "the product-names file");
-const scan = readJson("docs/state/municipal-socrata-scan.json", "the municipal scan artefact");
+const scan = readJson("scripts/fixtures/municipal-socrata-scan.json", "the municipal scan fixture");
 const manifest = readJson("docs/state/socrata-snapshots.json", "the Socrata manifest");
 
 /* ---- 1. The naming decision itself: one product, three classes, three definitions. ---- */

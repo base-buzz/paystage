@@ -41,21 +41,28 @@ export type {
  * above is unchanged and `verifyChain()` calls it for every link.
  */
 export {
+  BATCH_VOUCHER_CHECK_NOT_IMPLEMENTED,
   LIFECYCLE_KIND,
   LIFECYCLE_KEY_ID,
   LIFECYCLE_STATES,
   issueLifecycle,
   receiptDigest,
   refund,
+  settledAmount,
+  verifyBatchSettlement,
   verifyChain,
   verifyLifecycleEvent,
 } from "./lifecycle.js";
 export type {
+  BatchChannelReadLike,
+  BatchSettlementFailureStatus,
+  BatchSettlementVerification,
   ChainFailureStatus,
   ChainPayment,
   ChainVerification,
   IssueLifecycleInput,
   IssueLifecycleOptions,
+  LifecycleBatchCapture,
   LifecycleEvent,
   LifecycleEventBody,
   LifecycleEventStatus,

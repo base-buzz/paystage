@@ -1,0 +1,671 @@
+{
+  "source": "https://x402.org/members/",
+  "listPublished": "2026-06-18T20:14:43+00:00",
+  "listModified": "2026-12-08T20:26:34+00:00",
+  "probedOn": "2026-12-15",
+  "probedAt": "2026-12-15T09:22:59Z",
+  "paths": [
+    "/",
+    "/.well-known/x402",
+    "/x402",
+    "/mcp",
+    "/.well-known/mcp.json",
+    "/api/x402",
+    "/v1/x402",
+    "/openapi.json"
+  ],
+  "pathsPerHost": 8,
+  "payToHits": 0,
+  "payToNote": "No member publishes a payment address (payTo) in any of the 84 HTTP-200 bodies. The two string hits are not recipients: Adyen\u2019s root HTML is an article about Australia\u2019s PayTo bank-payment scheme, and Monad\u2019s root HTML has a code sample (PAY_TO_ADDRESS env var) beside the testnet USDC contract.",
+  "correctionNote": "The 56 reachable hostnames include four Foundation page links (GitHub, Slack, LFX enrollment and events), so 52 are reachable member cards; the six discovery members are all member cards. R389's table listed five OpenAPI specs and omitted arkm.com/openapi.json, which was one of its 84 HTTP-200 bodies. The count here is six OpenAPI specs and one MCP file, from six members.",
+  "members": [
+    {
+      "name": "Adyen N.V",
+      "tier": "premier",
+      "host": "adyen.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Amazon Web Services, Inc.",
+      "tier": "premier",
+      "host": "aws.amazon.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "American Express",
+      "tier": "premier",
+      "host": "americanexpress.com",
+      "kind": "member",
+      "reachable": false,
+      "paths200": 0,
+      "discovery": [],
+      "unreachableStatus": "no response"
+    },
+    {
+      "name": "Circle Internet Contract Services LLC",
+      "tier": "premier",
+      "host": "circle.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Cloudflare, Inc.",
+      "tier": "premier",
+      "host": "cloudflare.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 3,
+      "discovery": [
+        {
+          "path": "/.well-known/mcp.json",
+          "type": "mcp",
+          "title": "Cloudflare Site MCP",
+          "bytes": 369,
+          "paths": null
+        },
+        {
+          "path": "/openapi.json",
+          "type": "openapi",
+          "title": "Cloudflare Public Site API",
+          "bytes": 1901,
+          "paths": 5
+        }
+      ]
+    },
+    {
+      "name": "Coinbase Inc.",
+      "tier": "premier",
+      "host": "coinbase.com",
+      "kind": "member",
+      "reachable": false,
+      "paths200": 0,
+      "discovery": [],
+      "unreachableStatus": "403"
+    },
+    {
+      "name": "Fiserv",
+      "tier": "premier",
+      "host": "fiserv.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Google LLC",
+      "tier": "premier",
+      "host": "google.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "MasterCard Incorporated",
+      "tier": "premier",
+      "host": "mastercard.us",
+      "kind": "member",
+      "reachable": false,
+      "paths200": 0,
+      "discovery": [],
+      "unreachableStatus": "403"
+    },
+    {
+      "name": "Monad Foundation",
+      "tier": "premier",
+      "host": "monad.xyz",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 2,
+      "discovery": [
+        {
+          "path": "/openapi.json",
+          "type": "openapi",
+          "title": "monad.xyz site API",
+          "bytes": 5804,
+          "paths": 1
+        }
+      ]
+    },
+    {
+      "name": "MoonPay USA LLC",
+      "tier": "premier",
+      "host": "moonpay.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 2,
+      "discovery": [
+        {
+          "path": "/openapi.json",
+          "type": "openapi",
+          "title": "MoonPay",
+          "bytes": 132207,
+          "paths": 16
+        }
+      ]
+    },
+    {
+      "name": "PayPal Holdings, Inc.",
+      "tier": "premier",
+      "host": "paypal.com",
+      "kind": "member",
+      "reachable": false,
+      "paths200": 0,
+      "discovery": [],
+      "unreachableStatus": "403"
+    },
+    {
+      "name": "Ripple Labs Inc.",
+      "tier": "premier",
+      "host": "ripple.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Shopify Inc.",
+      "tier": "premier",
+      "host": "shopify.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Solana Foundation",
+      "tier": "premier",
+      "host": "solana.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Stellar Development Foundation",
+      "tier": "premier",
+      "host": "stellar.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 2,
+      "discovery": []
+    },
+    {
+      "name": "Stripe, LLC",
+      "tier": "premier",
+      "host": "stripe.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Sui",
+      "tier": "premier",
+      "host": "sui.io",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Visa Inc.",
+      "tier": "premier",
+      "host": "visa.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Aleo",
+      "tier": "general",
+      "host": "aleo.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 8,
+      "discovery": []
+    },
+    {
+      "name": "Arkham",
+      "tier": "general",
+      "host": "arkm.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": [
+        {
+          "path": "/openapi.json",
+          "type": "openapi",
+          "title": "Arkham Intel API",
+          "bytes": 2244444,
+          "paths": 133
+        }
+      ]
+    },
+    {
+      "name": "Basis Theory",
+      "tier": "general",
+      "host": "basistheory.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Blockdaemon, Inc.",
+      "tier": "general",
+      "host": "blockdaemon.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Block, Inc.",
+      "tier": "general",
+      "host": "block.xyz",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Cyclops",
+      "tier": "general",
+      "host": "cyclops.io",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Digital Garage, Inc.",
+      "tier": "general",
+      "host": "garage.co.jp",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "ETHGas",
+      "tier": "general",
+      "host": "ethgas.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 2,
+      "discovery": []
+    },
+    {
+      "name": "Fireblocks",
+      "tier": "general",
+      "host": "fireblocks.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Galaxia Moneytree Co., Ltd.",
+      "tier": "general",
+      "host": "galaxiamoneytree.co.kr",
+      "kind": "member",
+      "reachable": false,
+      "paths200": 0,
+      "discovery": [],
+      "unreachableStatus": "no response"
+    },
+    {
+      "name": "Hecto Financial Co.",
+      "tier": "general",
+      "host": "hectofinancial.co.kr",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Injective",
+      "tier": "general",
+      "host": "injective.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Kakaopay inc.,",
+      "tier": "general",
+      "host": "kakaopay.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 0,
+      "discovery": [],
+      "note": "No HTTP 200 on any of the eight paths; counted among the 56 reachable hosts in the R384/R389 scan."
+    },
+    {
+      "name": "Kite AI",
+      "tier": "general",
+      "host": "gokite.ai",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "LayerZero Labs Ltd.",
+      "tier": "general",
+      "host": "layerzero.network",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Ledger",
+      "tier": "general",
+      "host": "ledger.fr",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Merit Systems",
+      "tier": "general",
+      "host": "merit.systems",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Monoma Ltd.",
+      "tier": "general",
+      "host": "celestia.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 2,
+      "discovery": [
+        {
+          "path": "/openapi.json",
+          "type": "openapi",
+          "title": "Celestia Website API",
+          "bytes": 8478,
+          "paths": 3
+        }
+      ]
+    },
+    {
+      "name": "NEAR Foundation",
+      "tier": "general",
+      "host": "near.foundation",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Orthogonal",
+      "tier": "general",
+      "host": "orthogonal.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 2,
+      "discovery": [
+        {
+          "path": "/openapi.json",
+          "type": "openapi",
+          "title": "Orthogonal API Marketplace",
+          "bytes": 5652825,
+          "paths": 1815,
+          "recheckPaths": 1744,
+          "recheckBytes": 5551897,
+          "protocols": [
+            "mpp",
+            "x402",
+            "np"
+          ],
+          "payableLead": true
+        }
+      ]
+    },
+    {
+      "name": "Polygon Labs Services (Switzerland) AG",
+      "tier": "general",
+      "host": "polygon.technology",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Quant Network",
+      "tier": "general",
+      "host": "quant.network",
+      "kind": "member",
+      "reachable": false,
+      "paths200": 0,
+      "discovery": [],
+      "unreachableStatus": "403"
+    },
+    {
+      "name": "Satoshi Holdings Co., Ltd.",
+      "tier": "general",
+      "host": "bitpal.io",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "t54 labs",
+      "tier": "general",
+      "host": "t54.ai",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "utexo",
+      "tier": "general",
+      "host": "utexo.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "World Liberty Financial Inc",
+      "tier": "general",
+      "host": "worldlibertyfinancial.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "zerohash us llc",
+      "tier": "general",
+      "host": "zerohash.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "AI Grants India Foundation",
+      "tier": "associate",
+      "host": "aigrants.in",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "BSV Association",
+      "tier": "associate",
+      "host": "bsvassociation.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Cardano Foundation",
+      "tier": "associate",
+      "host": "cardanofoundation.org",
+      "kind": "member",
+      "reachable": false,
+      "paths200": 0,
+      "discovery": [],
+      "unreachableStatus": "429"
+    },
+    {
+      "name": "Casper",
+      "tier": "associate",
+      "host": "casper.network",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Celo",
+      "tier": "associate",
+      "host": "celo.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Concordium",
+      "tier": "associate",
+      "host": "concordium.com",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "FIO Protocol",
+      "tier": "associate",
+      "host": "fio.net",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Hedera Foundation SEZC",
+      "tier": "associate",
+      "host": "hedera.foundation",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "INFTF MTU",
+      "tier": "associate",
+      "host": "inftf.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "Japan Contents Blockchain Initiative",
+      "tier": "associate",
+      "host": "japan-contents-blockchain-initiative.org",
+      "kind": "member",
+      "reachable": false,
+      "paths200": 0,
+      "discovery": [],
+      "unreachableStatus": "no response"
+    },
+    {
+      "name": "Merchant Advisory Group",
+      "tier": "associate",
+      "host": "merchantadvisorygroup.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "OMA3",
+      "tier": "associate",
+      "host": "oma3.org",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "PPPA",
+      "tier": "associate",
+      "host": "pppa.lv",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "WalletConnect Foundation",
+      "tier": "associate",
+      "host": "walletconnect.network",
+      "kind": "member",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "x402 Foundation on GitHub",
+      "tier": "link",
+      "host": "github.com",
+      "kind": "page-link",
+      "reachable": true,
+      "paths200": 3,
+      "discovery": []
+    },
+    {
+      "name": "x402 Foundation on Slack",
+      "tier": "link",
+      "host": "join.slack.com",
+      "kind": "page-link",
+      "reachable": true,
+      "paths200": 1,
+      "discovery": []
+    },
+    {
+      "name": "LFX enrollment link",
+      "tier": "link",
+      "host": "enrollment.lfx.linuxfoundation.org",
+      "kind": "page-link",
+      "reachable": true,
+      "paths200": 8,
+      "discovery": []
+    },
+    {
+      "name": "Linux Foundation events link",
+      "tier": "link",
+      "host": "events.linuxfoundation.org",
+      "kind": "page-link",
+      "reachable": true,
+      "paths200": 6,
+      "discovery": []
+    }
+  ]
+}

@@ -889,7 +889,7 @@ export function concentrationNotice(row: MarketSupplyRow | null): string {
   const accepts = asCount(row?.accepts);
   const top = topTenAccepts(row);
   if (share === null || accepts === null || top === null) {
-    return "Top-10 concentration unavailable — this catalogue row has no readable accepts total.";
+    return "Accepts concentration unavailable — this catalogue row has no readable accepts total.";
   }
   return `The top 10 payees account for ${formatMetricValue("concentration", share)} of the ${accepts.toLocaleString(
     "en-US",

@@ -27,7 +27,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { percentile, usdFromMicro, formatUsd, httpsHost, percentileSourceProblems } from "./lib/provider-resources.mjs";
-import { PAYEE_FIGURES_SCHEMA, PAYEE_GROUPS_SCHEMA, payeeGroupProblems } from "./lib/provider-payee-groups.mjs";
+import {
+  PAYEE_FIGURES_SCHEMA,
+  PAYEE_GROUPS_SCHEMA,
+  deriveSharedPayeeActivityGroups,
+  payeeGroupProblems,
+  sharedPayeeAggregateProblems,
+  sharedPayeeAggregateSourceProblems,
+} from "./lib/provider-payee-groups.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = {
@@ -38,6 +45,7 @@ const FILES = {
   verify: join(ROOT, "apps/console/src/lib/provider-resources.verify.json"),
   figures: join(ROOT, "apps/console/src/lib/provider-payee-figures.volume.json"),
   payeeGroups: join(ROOT, "apps/console/src/lib/provider-payee-groups.generated.json"),
+  sharedLabelTest: join(ROOT, "apps/console/tests/shared-payee-labels.test.ts"),
 };
 
 const failures = [];
@@ -167,6 +175,33 @@ if (data) {
       if (typeof payee[key] !== "number") fail(`payee groups do not publish ${key}`);
     }
     payeeSummary = { population: payee.population, p50Usd: payee.p50Usd, p90Usd: payee.p90Usd, p95Usd: payee.p95Usd };
+
+    /**
+     * #1115: a shared-figure activity row carries a payee-total label, and a naive aggregate over the
+     * committed shared group must fail the aggregate guard — the guard is tested against real rows on
+     * every run, not only against a fixture.
+     */
+    const activityGroups = deriveSharedPayeeActivityGroups(data, payeeGroups);
+    const sharedGroups = activityGroups.filter((group) => group.hostListings > 1);
+    if (sharedGroups.length === 0) {
+      fail("no shared-figure activity group exists — the shared-payee label guard is untested by this data");
+    }
+    for (const group of sharedGroups) {
+      if (!/host listings/.test(group.label)) fail(`shared group ${group.key}: label does not name host listings`);
+      if (!/(?:1 payee|possibly one payee)/.test(group.label)) fail(`shared group ${group.key}: label does not name a payee or possibly one payee`);
+      if (!/\(payee total\)/.test(group.label)) fail(`shared group ${group.key}: label does not mark the figure as a payee total`);
+      if (group.payoutAddressShared && !/· 1 payee ·/.test(group.label)) {
+        fail(`shared group ${group.key}: grounded group does not say "1 payee"`);
+      }
+      if (!group.payoutAddressShared && /· 1 payee ·/.test(group.label)) {
+        fail(`shared group ${group.key}: ungrounded group says "1 payee" instead of "possibly one payee"`);
+      }
+      if (sharedPayeeAggregateProblems(group.rows).length === 0) {
+        fail(
+          `shared group ${group.key}: a naive aggregate over ${group.hostListings} host listings did not fail the aggregate guard`,
+        );
+      }
+    }
   }
 }
 
@@ -186,6 +221,64 @@ if (page) {
   if (!/payee groups/i.test(page)) fail("the price-index page does not publish the payee-group distribution beside the host-listing one");
   if (!/identical-figures proxy/i.test(page)) fail("the price-index page does not label the identical-figures grouping as a proxy");
   for (const problem of percentileSourceProblems(page)) fail(`price-index percentile without a population — ${problem}`);
+}
+
+/**
+ * #1115: a shared-payee row is rendered once with its label, the activity population line names host
+ * listings rather than sellers, and no source sums transfers7d/income7dUsd over host rows.
+ */
+if (page) {
+  for (const marker of [
+    "linkedActivityGroups",
+    "largestSharedActivityGroups",
+    "data-activity-row",
+    "data-activity-label",
+    "data-shared-payee",
+    "data-activity-population",
+    "data-shared-activity-groups",
+    "data-shared-activity-population",
+    "group.label",
+  ]) {
+    if (!page.includes(marker)) fail(`the price-index page does not render ${marker}`);
+  }
+  if (/linkedProviders\(\)/.test(page)) {
+    fail("the price-index page still ranks host listings with linkedProviders() — a shared payee would appear once per host listing");
+  }
+  const populationLine = /data-activity-population[^>]*>([\s\S]*?)<\/p>/.exec(page)?.[1] ?? "";
+  if (populationLine === "") fail("the price-index page has no activity population line");
+  if (!/HOST_LISTINGS_LABEL|host listings/.test(populationLine)) {
+    fail("the activity population line does not name host listings");
+  }
+  if (/seller/i.test(populationLine)) fail("the activity population line names sellers instead of host listings");
+  const sharedPopulationLine = /data-shared-activity-population[^>]*>([\s\S]*?)<\/p>/.exec(page)?.[1] ?? "";
+  if (sharedPopulationLine === "") fail("the price-index page has no shared-activity population line");
+  if (!/HOST_LISTINGS_LABEL|host listings/.test(sharedPopulationLine)) {
+    fail("the shared-activity population line does not name host listings");
+  }
+  if (/seller/i.test(sharedPopulationLine)) {
+    fail("the shared-activity population line names sellers instead of host listings");
+  }
+  for (const problem of sharedPayeeAggregateSourceProblems(page)) fail(`price-index page: ${problem}`);
+}
+if (lib) {
+  for (const phrase of ["possibly one payee", "(payee total)", "host listings"]) {
+    if (!lib.includes(phrase)) fail(`the typed module does not carry the shared-payee label phrase "${phrase}"`);
+  }
+  if (!/sharedPayeeActivityLabel/.test(lib)) fail("the typed module does not carry the one shared-payee label function");
+  if (!/auditSharedPayeeMarkup/.test(lib)) fail("the typed module does not carry the rendered shared-payee row guard");
+  for (const problem of sharedPayeeAggregateSourceProblems(lib)) fail(`provider-resources module: ${problem}`);
+}
+const sharedLabelTest = read(FILES.sharedLabelTest, "shared-payee label test");
+if (sharedLabelTest) {
+  for (const marker of [
+    "data-shared-payee",
+    "sharedPayeeAggregateProblems",
+    "auditSharedPayeeMarkup",
+    "possibly one payee",
+    "(payee total)",
+  ]) {
+    if (!sharedLabelTest.includes(marker)) fail(`the shared-payee label test does not cover ${marker}`);
+  }
 }
 
 /** A committed verification block, when present, must be about these records. */

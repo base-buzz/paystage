@@ -25,7 +25,9 @@ create table if not exists public.hosted_endpoints (
   -- the seller never chose.
   data_kind text check (data_kind in ('current', 'history')),
   -- The sentence that travels with the price onto the listing: for history it names the measured pair.
-  price_basis text
+  price_basis text,
+  -- #1287: the private rail selected at mint. Null = standard x402. One rail is built: blind-pack.
+  private_rail text check (private_rail in ('blind-pack'))
 );
 
 alter table public.hosted_endpoints add column if not exists source_url text;
@@ -33,6 +35,9 @@ alter table public.hosted_endpoints add column if not exists source_provenance t
 -- Existing deployments created the table before #1249; add the columns in place without inventing a kind for old rows.
 alter table public.hosted_endpoints add column if not exists data_kind text check (data_kind in ('current', 'history'));
 alter table public.hosted_endpoints add column if not exists price_basis text;
+-- #1287: the private rail the seller selected at mint; the route serves PrivateToken calls through the blind-pack
+-- middleware only when this is 'blind-pack'. The registry reads it best-effort (absent column = null = standard rail).
+alter table public.hosted_endpoints add column if not exists private_rail text check (private_rail in ('blind-pack'));
 
 alter table public.hosted_endpoints enable row level security;
 
@@ -48,3 +53,5 @@ comment on column public.hosted_endpoints.data_kind is
   'current (one value) or history (a series); history mints default to 2.5× the comparable current price (#1249).';
 comment on column public.hosted_endpoints.price_basis is
   'The sentence carried from the mint onto the listing; a history listing names the one measured pair, not a market rate (#1249).';
+comment on column public.hosted_endpoints.private_rail is
+  'Private rail the seller selected at mint (#1287): blind-pack. Null = standard x402 per-call rail.';

@@ -1,0 +1,77 @@
+{
+  "schema": "paystage-market-income-scope/v1",
+  "recordedOn": "2026-12-21",
+  "host": "api.bitrefill.com",
+  "payeeSet": [
+    "0x480cd46e6fade651a0437deadda53d5c8e7d846a (eip155:137, eip155:42161, eip155:8453)",
+    "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp)",
+    "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80 (lnbtc:000000000019d6689c085ae165831e93)"
+  ],
+  "payeeSetSource": "apps/console/src/lib/market-chain-split-addresses.json (the 2026-12-02 probe of this host's 402 challenge)",
+  "scope": {
+    "label": "across the shared payee set",
+    "note": "The observatory's 7-day income field is one count for a host's whole payout set. This host publishes an address on five chains, so the count is the set's combined figure, not a Base-chain figure."
+  },
+  "providerReport": {
+    "source": "x402 provider report (POST https://logicnodes.io/v1/tools/x402_provider_report), read 2026-12-21",
+    "reportedFieldName": "incomeOnBase",
+    "transfers7d": 1644,
+    "income7dUsd": 146430.61,
+    "payers7d": 1155,
+    "windowDays": 8,
+    "windowNote": "the report's day rows span 2026-12-13 to 2026-12-20, eight day labels"
+  },
+  "perChain": [
+    {
+      "chain": "eip155:8453",
+      "chainName": "Base",
+      "status": "measured",
+      "transfers7d": 138,
+      "income7dUsd": 16988.42,
+      "windowLabel": "7 days to 2026-12-21",
+      "measurement": "Base USDC Transfer logs, topics[2] = 0x480cd46e…, Base RPC publicnode (R729)",
+      "note": "ticket-sized: average $123.10; 94 transfers are $5–$500 and 27 are sub-cent x402 scale"
+    },
+    {
+      "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "chainName": "Solana",
+      "status": "measured-count-only",
+      "signatures": 100,
+      "fromIso": "2026-12-20T18:00:58Z",
+      "toIso": "2026-12-20T23:38:42Z",
+      "windowHours": 5.6,
+      "pacePerDay": 430,
+      "income7dUsd": null,
+      "measurement": "getSignaturesForAddress on 5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn, limit 100 (R730)",
+      "note": "amounts unread (getTransaction not run); the count is a floor at the RPC's 100-signature page"
+    },
+    {
+      "chain": "eip155:137",
+      "chainName": "Polygon PoS",
+      "status": "partial",
+      "transfers7d": 2,
+      "income7dUsd": 125.51,
+      "windowLabel": "partial scan to 2026-12-21",
+      "measurement": "USDC Transfer logs to 0x480cd46e…, 1 of 11 30k-block chunks read (R730)",
+      "note": "both ticket-sized ($56.17 and $69.34); 10 of 11 chunks errored, so this is a floor"
+    },
+    {
+      "chain": "eip155:42161",
+      "chainName": "Arbitrum One",
+      "status": "unread",
+      "transfers7d": null,
+      "income7dUsd": null,
+      "measurement": "eth_getLogs to 0x480cd46e… (R730)",
+      "note": "25 of 25 chunks errored on range limits — unread, not zero"
+    },
+    {
+      "chain": "lnbtc:000000000019d6689c085ae165831e93",
+      "chainName": "Lightning",
+      "status": "unread",
+      "transfers7d": null,
+      "income7dUsd": null,
+      "measurement": "none",
+      "note": "no public counter for Lightning payments to a node"
+    }
+  ]
+}

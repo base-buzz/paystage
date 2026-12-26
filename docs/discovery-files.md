@@ -1,8 +1,9 @@
-# The four discovery files, and the two hosts that must serve them (#951, #957)
+# The four discovery files our hosts assert, and the six the probe measures (#951, #957, #1247)
 
 There is no single file in the tree that enumerates "the discovery files"; the names appear one per
-route header. This page records the set #951 asserts, where each name comes from, and the two hosts
-that must answer it. The check is [`scripts/check-agent-discovery.mjs`](../scripts/check-agent-discovery.mjs);
+route header. This page records the four files #951 asserts on our two hosts, the six files the
+discovery probe measures across the top sellers, where each name comes from, and the two hosts that
+must answer the four. The check is [`scripts/check-agent-discovery.mjs`](../scripts/check-agent-discovery.mjs);
 the fixture that proves it can fail is
 [`scripts/check-agent-discovery.test.mjs`](../scripts/check-agent-discovery.test.mjs).
 
@@ -24,6 +25,30 @@ the fixture that proves it can fail is
 `grep -rn "discovery file" docs/ apps/ scripts/` finds no list that fixes four; the set above is the
 one those headers support. If the intended set was different, the table in the checker is the one
 place to change it.
+
+## The six the probe measures (#1247)
+
+R363 found that R344's probe and this page asserted different sets: R344 measured `llms.txt`,
+`sitemap.xml`, `/.well-known/x402` and `/openapi.json` on the top 20 host listings, while this page asserts
+the four on our own hosts. The discovery probe (`bin/discovery-probe.mjs`) now covers all six
+crawler-facing files on the top sellers and records `{file, status, real, clientFamily}` per host in a
+dated `docs/state/discovery-probe-YYYY-MM-DD.json`.
+
+| File | Client family that reads it first | What it gives |
+| --- | --- | --- |
+| `llms.txt` | LLM-agent crawlers | prose guidance and a question-to-call map |
+| `sitemap.xml` | search / site crawlers | pages, not endpoints |
+| `/.well-known/x402` | x402-native indexers | the protocol-native resource and price manifest |
+| `/openapi.json` | OpenAPI tooling / API agents | operations and schemas, not the x402 prices |
+| `/.well-known/mcp.json` | MCP-native crawlers | the server card: name and transports |
+| `/.well-known/agent-registration.json` | agent registries / standards completeness | operator identity; published for completeness (#611) |
+
+**Set note (#1247):** this page asserts the four files our two hosts declare, while the probe covers six — the same MCP card, `/.well-known/x402` and `/.well-known/agent-registration.json` plus the three general crawler files `llms.txt`, `sitemap.xml` and `/openapi.json` — because `llms.txt`, `sitemap.xml` and `/openapi.json` are general crawler conventions rather than PayStage-only declarations, and `/.well-known/paystage.json` is ours alone so it is not probed on other sellers.
+
+**The payment client reads the 402, not a discovery file.** `@x402/fetch` fetches no discovery file
+(a grep of its `dist` finds no `well-known`, `llms.txt` or `openapi`): it calls the resource URL and
+reads the 402 challenge, which carries scheme, network, asset, amount and `payTo`. The files above
+are for crawlers and agents still choosing a seller, and no single one of them is universal.
 
 ## The two hosts
 
@@ -64,3 +89,23 @@ Tests: `apps/console/tests/apex-x402-parity.test.ts` asserts equal `generatedAt`
 same seller hosts and the whole seller array against the committed document, and equality with the
 hosted builder apart from `ownershipProofs`; `apps/hosted/tests/well-known-x402.test.ts` asserts the
 API route is the shared builder's output.
+
+## The MCP card: one canonical URL, one read (#1857)
+
+`api.paystage.xyz/.well-known/mcp.json` used to answer a `308` to
+`/.well-known/mcp/v<version>.json`. R809 measured the cost: 251 card reads on that host in seven
+days meant 251 extra requests, and a client that does not follow a redirect got no card at all.
+
+The canonical path now answers the card at `200`. The versioned URL stays as the pinned address (its
+bytes never change for a version, so it keeps the one-year immutable cache), and
+[`scripts/check-agent-discovery.mjs`](../scripts/check-agent-discovery.mjs) counts it as the same
+card: `isMcpCardPath` matches both, and `countCardReads` scores a followed redirect as **one** card
+read, not zero and not two. The fixture that proves it is
+[`scripts/fixtures/discovery/card-read-redirect.json`](../scripts/fixtures/discovery/card-read-redirect.json),
+replayed by `scripts/check-agent-discovery.test.mjs`.
+
+`paystage.xyz/mcp` is the other half: it answered `200` HTML (the manifest page), so a discovery
+client that found the endpoint convention on the apex was handed a page instead of JSON-RPC. The
+manifest page moved to `/mcp-manifest`, and the middleware permanently redirects `/mcp` on
+`paystage.xyz` and `www.paystage.xyz` to `https://api.paystage.xyz/mcp`. `402board.com/mcp` keeps its
+own page: it is a published list of MCP endpoints, not a claim to be one.

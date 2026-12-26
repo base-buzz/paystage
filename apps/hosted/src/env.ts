@@ -33,6 +33,8 @@ export interface Bindings {
   MANDATE_MINT_TOKEN?: string;
   /** The tenant a minted mandate row belongs to (#455). Deployment config, not a request field. */
   MANDATE_TENANT_ID?: string;
+  /** Public base an approval card is linked at (#1179); unset defaults to https://vouchguard.app. */
+  VOUCHGUARD_APPROVAL_BASE?: string;
   /**
    * #719: the HMAC key that derives a per-pass `authenticationToken` for Wallet's web-service calls.
    * Unset means the pass web service answers 503 rather than accepting an unverifiable token.

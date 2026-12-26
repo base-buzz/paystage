@@ -185,13 +185,12 @@
       "source_at": "2026-12-18T05:32:06.489Z",
       "measured_at": "2026-12-18",
       "total": {
-        "transfers": 1278,
         "usdc": "19.1731566",
-        "usdc_display": "19.1732"
+        "usdc_display": "19.1732",
+        "transfersAllTime": 1278
       },
       "classes": {
         "monitor": {
-          "transfers": 678,
           "usdc": "5.795",
           "usdc_display": "5.7950",
           "share_transfers_pct": 53.1,
@@ -199,10 +198,10 @@
           "wallets": [
             "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
             "GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L"
-          ]
+          ],
+          "transfersAllTime": 678
         },
         "test": {
-          "transfers": 430,
           "usdc": "0.7266",
           "usdc_display": "0.7266",
           "share_transfers_pct": 33.6,
@@ -211,20 +210,20 @@
             "GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
             "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
             "GBCVQCNFWPM3GDO4GPT4YEQ42ZHPY67QTJA3WN5ERQIKQDXKBX62SLNJ"
-          ]
+          ],
+          "transfersAllTime": 430
         },
         "integration-test": {
-          "transfers": 89,
           "usdc": "0.089",
           "usdc_display": "0.0890",
           "share_transfers_pct": 7,
           "share_usdc_pct": 0.5,
           "wallets": [
             "GA5WN2JBYTPARINB7YCAVGBHPV65475GY37DN7VDKU2VXYSY6MQAIUA3"
-          ]
+          ],
+          "transfersAllTime": 89
         },
         "unlabelled": {
-          "transfers": 81,
           "usdc": "12.5625566",
           "usdc_display": "12.5626",
           "share_transfers_pct": 6.3,
@@ -254,23 +253,24 @@
             "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
             "GDR5GH2CZXHCWXLRSQP37OBHWWR64D6BIC2RC62SVQKRSCIGGOUPFM73",
             "GDTTCWJNGIWNTYVU2WY7UOEJSGJTCJYOE2B3YPM7T36PYTD3IT7VXSBV"
-          ]
+          ],
+          "transfersAllTime": 81
         }
       },
       "monitor_test": {
-        "transfers": 1197,
         "usdc": "6.6106",
         "usdc_display": "6.6106",
         "share_transfers_pct": 93.7,
-        "share_usdc_pct": 34.5
+        "share_usdc_pct": 34.5,
+        "transfersAllTime": 1197
       },
       "demand": {
-        "transfers": 81,
         "usdc": "12.5625566",
         "usdc_display": "12.5626",
         "share_transfers_pct": 6.3,
         "share_usdc_pct": 65.5,
-        "note": "a wallet with no public monitor/test/integration-test label; shown beside labelled spend as demand, never merged with it, and still including funding, refunds or classic payments where unclassified"
+        "note": "a wallet with no public monitor/test/integration-test label; shown beside labelled spend as demand, never merged with it, and still including funding, refunds or classic payments where unclassified",
+        "transfersAllTime": 81
       },
       "caveat": "R597: the residual 81 transfers / 12.5625566 USDC include funding, refunds and classic payments, so the unlabelled bucket is demand-adjacent, not clean paid-call demand; the Stellar total is not quoted as demand without the monitor class."
     },

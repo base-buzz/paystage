@@ -59,10 +59,12 @@ jobs:
           node scripts/check-provenance-wording.mjs
           node scripts/check-count-claims.mjs
           node scripts/check-claims.mjs
+          node scripts/check-numeric-boundary.mjs
       - name: links, examples and the queue's own invariants
         run: |
           node scripts/check-examples.mjs
           node scripts/check-strikes.mjs || true
+          node scripts/check-social-claims.mjs
 
   ci:
     needs: changes
@@ -129,6 +131,16 @@ jobs:
       # with a reason in scripts/lib/wallet-noun-allowlist.json.
       - run: node scripts/check-wallet-noun.mjs
       - run: node --test scripts/check-wallet-noun.test.mjs
+      # #1057: a /lab tile renders a percentage only from summary.ratio or a labelled headline fallback; a mismatch
+      # renders "mismatch" and a non-ratio "no ratio". Static and offline, and it loads the page's own module.
+      - run: node scripts/check-lab-ratio.mjs
+      # #1033: every population count on /lab is sourced from a PopulationFigure — never a raw
+      # .toLocaleString() or a bare literal near a population noun. Static, with fixtures.
+      - run: node scripts/check-lab-denominators.mjs
+      - run: node --test scripts/check-lab-denominators.test.mjs
+      # #1924: a page listing a paying wallet beside a K level must say the K level is the owner's, not the wallet's.
+      - run: node scripts/check-ax1-key-attribution.mjs
+      - run: node --test scripts/check-ax1-key-attribution.test.mjs
       # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
       # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
       - run: node --test scripts/check-closure-pir.test.mjs
@@ -139,6 +151,11 @@ jobs:
       # percentile without a population are red. Static, with fixtures.
       - run: node scripts/check-market-count-units.mjs
       - run: node --test scripts/check-market-count-units.test.mjs
+      # #1136: the three market denominators re-derive from the sweep index, and every published share
+      # names its own denominator (probed / answered402 / realPayee) and its cell's window.
+      - run: node bin/market-population.mjs --check
+      - run: node bin/check-market-population.mjs
+      - run: node --test scripts/market-population.test.mjs
       # #1321: the daily x402helper discovery log — one dated line per day.
       - run: node scripts/check-x402helper-discovery.mjs --check
       - run: node --test scripts/check-x402helper-discovery.test.mjs
@@ -152,6 +169,8 @@ jobs:
       # Every shipped policy example must parse with the product's own validator (#406 A6).
       - run: node scripts/check-examples.mjs
       - run: node scripts/check-claims.mjs
+      # #1106: the statement, accrual, roll-up and board read one column; it is selected ::text and decoded exactly.
+      - run: node scripts/check-numeric-boundary.mjs
       # #1196: a per-settlement cost is a dated third-party observation. A page may read the dated
       # module or print its own read date + source, but no surface may quote the fee undated.
       - run: node scripts/check-settlement-cost.mjs
@@ -273,6 +292,10 @@ jobs:
       # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
       - run: node scripts/derive-census.mjs
       - run: node --test scripts/derive-census.test.mjs
+      # #1063: the registry half of /state-of-x402 is a generated manifest; the committed copy must match the census
+      # and every printed percentage must recompute from its stated numerator and denominator.
+      - run: node scripts/gen-registry-census.mjs --check
+      - run: node scripts/check-issue-figures.mjs
       # #1298: the daily x402-list.com capture — attribution, host source tag, outside-census diff
       # and third-party status re-derive from committed bytes; a licence change fails the guard.
       - run: node scripts/check-x402-list.mjs
@@ -353,11 +376,23 @@ jobs:
       - run: node scripts/check-version-parity.mjs
       - run: node scripts/check-env-vars.mjs
       - run: node scripts/check-workflows.mjs
+      # #1991: the deploy-console workflow must check the encoded sourcemap budget after the build
+      # and before the deploy, or a 60 MiB overflow is a red deploy on main instead of a red check.
+      - run: node scripts/check-console-sourcemap-budget.mjs --wiring
+      - run: node --test scripts/check-console-sourcemap-budget.test.mjs
+      # #1339: the MANIFEST_KEY step must survive a Worker whose latest version is not deployed, and must
+      # deploy the version it binds the key to. The fixtures prove each red shape (the 2026-12-15 error).
+      - run: node scripts/check-manifest-key-step.mjs
+      - run: node --test scripts/check-manifest-key-step.test.mjs
       - run: node scripts/check-script-bins.mjs
       - run: node scripts/check-route-docs.mjs
       - run: node scripts/check-openapi-parity.mjs
       - run: node scripts/check-openapi-contract.mjs
       - run: node scripts/check-agent-discovery.mjs
+      # #1958: every social note names @paystage_xyz, its bio and 2026-11-18 last post, and claims neither
+      # an active presence nor verified ownership; the landing page and /llms.txt render the handle and date.
+      - run: node scripts/check-social-claims.mjs
+      - run: node --test scripts/check-social-claims.test.mjs
       # #1275: the drop-in AGENTS.md block is one block in docs/, @paystage/skill and /agents.md, names the
       # evaluator and the rule, and says it is a routing instruction, not a guarantee. Static, no network.
       - run: node scripts/check-agents-md.mjs

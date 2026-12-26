@@ -59,6 +59,8 @@ export type PayerConcentration = {
   generatedAt: string;
   capture: { at: string; file: string; sha256: string; rows: number };
   window: { label: string; seconds: number; fromIso: string; toIso: string; note: string };
+  /** The typed window beside the label (#1059). */
+  window_seconds: number;
   requestedWindow: { label: string; seconds: number };
   method: {
     source: string;

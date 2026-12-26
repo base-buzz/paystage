@@ -35,6 +35,14 @@ Not shipped, deliberately: any claim that `@paystage_xyz` is ours beyond Dave's
 word. There is no API that proves handle ownership to us without a logged-in
 session, so the assertion lives in `SOCIALS` where one edit fixes it.
 
+Reachability note (measured 2026-12-24, R814): the account is `@paystage_xyz`, bio
+"paystage | agent payments", location x402, 11 followers, following 184, 12 posts,
+joined Mar 2025. Its last post is 2026-11-18 and links the mcp.so listing at
+`https://mcp.so/servers/paystage-6d8a8f`; the other captured posts are three 2025
+seeds and one earlier Nov-2026 listing link. Nothing has been posted after
+2026-11-18, so this is not an active presence. Ownership is asserted by Dave, not
+API-verified — r.jina.ai returns an X login wall and Wayback has no snapshot.
+
 ## Channel inventory
 
 Status checked by hand on 2026-11-09. "Unverified" means nobody has looked yet —

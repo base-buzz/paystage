@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const selectRows = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/supabase", () => ({ selectRows }));
+const selectRowsStrict = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase", () => ({ selectRows, selectRowsStrict }));
 
 import { GET } from "@/app/api/prospects/route";
 import { queryProspects } from "@/lib/prospects-query";
@@ -15,6 +16,9 @@ import { queryProspects } from "@/lib/prospects-query";
 beforeEach(() => {
   selectRows.mockReset();
   selectRows.mockResolvedValue([]);
+  // The prospects query also joins unserved demand (#1011); an empty, successful read keeps these cases about the product filter.
+  selectRowsStrict.mockReset();
+  selectRowsStrict.mockResolvedValue({ ok: true, rows: [] });
 });
 
 describe("product filtering on the prospects query", () => {
