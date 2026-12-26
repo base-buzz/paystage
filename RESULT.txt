@@ -1,5 +1,5 @@
 ROW: #1560
-SHA: 69b7377dc
+SHA: 7f30b1d65
 CHANGED: 8 file(s) — apps/console/src/app/unclaimed/page.tsx, apps/console/src/lib/unclaimed-fanout.json, apps/console/src/lib/unclaimed-fanout.ts, apps/console/src/lib/unclaimed-query-class.ts, apps/console/src/lib/unclaimed-query-class.generated.json, apps/console/tests/unclaimed-fanout.test.ts, scripts/check-unclaimed-fanout.mjs, RESULT.txt
 TESTS: 3307 pass, 1 skipped, 0 fail (apps/console npx vitest run, TMPDIR in artefacts/tmp; scripts/check-unclaimed-fanout.mjs exit 0; apps/console npx tsc --noEmit exit 0)
 FAILED: npm run typecheck (root) exits 2 in packages/x402-guarded-client only (e.g. src/fetch.ts TS2305 'applySettlement' not exported by @paystage/x402-guard) — a workspace this lane does not touch, same failure on clean origin/main
