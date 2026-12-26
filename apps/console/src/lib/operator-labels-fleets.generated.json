@@ -1,0 +1,429 @@
+{
+  "schema": "operator-labels-fleets/1",
+  "row": 1683,
+  "date": "2026-12-19",
+  "measuredAt": "2026-12-19T05:02:49.570Z",
+  "definition": "One payee = one seller: the 63 Vercel hosts in the 12-14 sweep are 63 host listings on 19 payees — 19 sellers, not 63 sellers.",
+  "source": {
+    "r627": {
+      "path": "docs/state/r627-vercel-fleets-2026-12-19.json",
+      "at": "2026-12-19T05:02:49.570Z",
+      "date": "2026-12-19"
+    },
+    "sweep1214": {
+      "path": "docs/state/host-sweep-2026-12-14.json",
+      "at": "2026-12-14T14:23:47.017Z",
+      "date": "2026-12-14"
+    },
+    "sweep1219": {
+      "path": "docs/state/host-sweep-2026-12-19.json",
+      "at": "2026-12-19T01:36:24.818Z",
+      "date": "2026-12-19",
+      "checkedHosts": 61,
+      "missingHosts": [
+        "brokenkey-api-link-ruby.vercel.app",
+        "mintguard-x402-api.vercel.app"
+      ]
+    }
+  },
+  "totals": {
+    "fleets": 19,
+    "sellers": 19,
+    "hostListings": 63,
+    "shapes": {
+      "402": 2,
+      "resources": 47,
+      "no-manifest": 12,
+      "services": 2
+    }
+  },
+  "counting": {
+    "unit": "distinct payee",
+    "sellerByPayee": 1,
+    "fleets": 19,
+    "sellers": 19,
+    "hostListings": 63,
+    "censusOperatorTenants": 63,
+    "note": "The 63 Vercel hosts are 63 host listings / 63 census hostname-tenants on 19 payees — 19 sellers, not 63 sellers. A host listing is not a seller."
+  },
+  "fleets": [
+    {
+      "payee": "0x9690e09d4d713e30735b0ac98f37b4dc0d9d995c",
+      "hosts": [
+        "agentropolis-quantum-exposure.vercel.app",
+        "seenly-due-diligence.vercel.app",
+        "seenly-injection-screen.vercel.app",
+        "seenly-pay-guard.vercel.app",
+        "seenly-payload-check.vercel.app",
+        "seenly-pitch-kit.vercel.app",
+        "seenly-skill-scan.vercel.app",
+        "seenly-token-preflight.vercel.app",
+        "seenly-transcript-plus.vercel.app",
+        "seenly-video-clip.vercel.app"
+      ],
+      "hostListings": 10,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 10
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "agentropolis-quantum-exposure.vercel.app",
+        "seenly-due-diligence.vercel.app",
+        "seenly-injection-screen.vercel.app"
+      ]
+    },
+    {
+      "payee": "0xea8b7221507d1a0549e1ab96000a54401a7fdac1",
+      "hosts": [
+        "agent-menu.vercel.app",
+        "california-conditions.vercel.app",
+        "crypto-intel-agent.vercel.app",
+        "first-call-agent-five.vercel.app",
+        "hawaii-conditions.vercel.app",
+        "librarymcp.vercel.app",
+        "new-york-state-conditions.vercel.app",
+        "nyc-conditions.vercel.app",
+        "top-gun-mcp-server.vercel.app",
+        "x402-web-reader.vercel.app"
+      ],
+      "hostListings": 10,
+      "sellerCount": 1,
+      "shapes": {
+        "no-manifest": 1,
+        "resources": 9
+      },
+      "shapeKind": "mixed",
+      "shape": "resources[] ×9, no manifest ×1",
+      "examples": [
+        "agent-menu.vercel.app",
+        "california-conditions.vercel.app",
+        "crypto-intel-agent.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x5e2023b1d1366d6366e768fe432ad627bfaa5d57",
+      "hosts": [
+        "argonaut-base-network-pulse.vercel.app",
+        "argonaut-bounty-signal.vercel.app",
+        "argonaut-crypto-headline-pulse.vercel.app",
+        "argonaut-schedule-fit.vercel.app",
+        "official-fx-reference.vercel.app"
+      ],
+      "hostListings": 5,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 5
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "argonaut-base-network-pulse.vercel.app",
+        "argonaut-bounty-signal.vercel.app",
+        "argonaut-crypto-headline-pulse.vercel.app"
+      ]
+    },
+    {
+      "payee": "0xb5afc89b57fa8270bb7261348179d28099bea2a0",
+      "hosts": [
+        "basename-x402.vercel.app",
+        "basenft-x402.vercel.app",
+        "baseprice-x402.vercel.app",
+        "baseshield-x402-ojil.vercel.app",
+        "baseyield-x402.vercel.app"
+      ],
+      "hostListings": 5,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 5
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "basename-x402.vercel.app",
+        "basenft-x402.vercel.app",
+        "baseprice-x402.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x4b5887b6e399c2e104becd01f7c406229c15891d",
+      "hosts": [
+        "aaron-protocol-radar.vercel.app",
+        "btc-radar.vercel.app",
+        "preipo-feed.vercel.app"
+      ],
+      "hostListings": 3,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 3
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "aaron-protocol-radar.vercel.app",
+        "btc-radar.vercel.app",
+        "preipo-feed.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x9720950d3e4d9e8c9e23e84e04e683b00204874c",
+      "hosts": [
+        "agent-artifact-eta.vercel.app",
+        "linklens-sand.vercel.app",
+        "wallet-intelligence-three.vercel.app"
+      ],
+      "hostListings": 3,
+      "sellerCount": 1,
+      "shapes": {
+        "no-manifest": 3
+      },
+      "shapeKind": "no-manifest",
+      "shape": "no x402 manifest",
+      "examples": [
+        "agent-artifact-eta.vercel.app",
+        "linklens-sand.vercel.app",
+        "wallet-intelligence-three.vercel.app"
+      ]
+    },
+    {
+      "payee": "0xe813d34c0525e0fbb1e6478b86d40b83603c2008",
+      "hosts": [
+        "jev-systemone.vercel.app",
+        "jev-x402-evil.vercel.app",
+        "jev-x402.vercel.app"
+      ],
+      "hostListings": 3,
+      "sellerCount": 1,
+      "shapes": {
+        "no-manifest": 3
+      },
+      "shapeKind": "no-manifest",
+      "shape": "no x402 manifest",
+      "examples": [
+        "jev-systemone.vercel.app",
+        "jev-x402-evil.vercel.app",
+        "jev-x402.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x0d25a44f74868ece53b305c97139cf4b62963410",
+      "hosts": [
+        "alpha-sentinel-mcp.vercel.app",
+        "apexseo-geo-mcp.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 2
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "alpha-sentinel-mcp.vercel.app",
+        "apexseo-geo-mcp.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x259e68b2271a934a4eadcf4b4c53711c314d5f30",
+      "hosts": [
+        "klowor-token-check-kingklowor-project.vercel.app",
+        "klowor-token-check.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 2
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "klowor-token-check-kingklowor-project.vercel.app",
+        "klowor-token-check.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x2a15c6a98324e179dd9adf87bdd59f9c77f19d12",
+      "hosts": [
+        "x402-toolbox.vercel.app",
+        "x402-wallet-balances.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "no-manifest": 2
+      },
+      "shapeKind": "no-manifest",
+      "shape": "no x402 manifest",
+      "examples": [
+        "x402-toolbox.vercel.app",
+        "x402-wallet-balances.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x4e05971e2551d4b20d4001998623d015c65e00b2",
+      "hosts": [
+        "mintguard-x402-api.vercel.app",
+        "vapi-list-api.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "no-manifest": 1,
+        "resources": 1
+      },
+      "shapeKind": "mixed",
+      "shape": "resources[] ×1, no manifest ×1",
+      "examples": [
+        "mintguard-x402-api.vercel.app",
+        "vapi-list-api.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x712c78928080adb009e31315c0c3c7473da9648a",
+      "hosts": [
+        "deadchannel.vercel.app",
+        "hosaka-agents.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 2
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "deadchannel.vercel.app",
+        "hosaka-agents.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x8686bd9bc270df09240e7d220a4bd4c627dccb03",
+      "hosts": [
+        "x402-ofac-api.vercel.app",
+        "x402-paid-mcp.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 2
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "x402-ofac-api.vercel.app",
+        "x402-paid-mcp.vercel.app"
+      ]
+    },
+    {
+      "payee": "0x925ae18af11b68861f5e3959118ea2f0e486e481",
+      "hosts": [
+        "lanescrypt.vercel.app",
+        "lemscrypt.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 2
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "lanescrypt.vercel.app",
+        "lemscrypt.vercel.app"
+      ]
+    },
+    {
+      "payee": "0xa75cc8545b169f0bef2f29c9ccf86bc686d039e8",
+      "hosts": [
+        "veriton-pay402.vercel.app",
+        "veriton-x402-proxy.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 2
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "veriton-pay402.vercel.app",
+        "veriton-x402-proxy.vercel.app"
+      ]
+    },
+    {
+      "payee": "0xb91504d6f77d36923376c302ccc0237df0efaa35",
+      "hosts": [
+        "brokenkey-api-link-ruby.vercel.app",
+        "brokenkey-api-link-tau.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "no-manifest": 2
+      },
+      "shapeKind": "no-manifest",
+      "shape": "no x402 manifest",
+      "examples": [
+        "brokenkey-api-link-ruby.vercel.app",
+        "brokenkey-api-link-tau.vercel.app"
+      ]
+    },
+    {
+      "payee": "0xc93f84490fd4f0dbbb1899313d7facca7ce0e081",
+      "hosts": [
+        "x402-etf-macro-intelligence.vercel.app",
+        "x402-sand.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "services": 2
+      },
+      "shapeKind": "services",
+      "shape": "services[], 3 entries each, payment_status: not_enabled",
+      "servicesEach": 3,
+      "paymentStatus": "not_enabled",
+      "examples": [
+        "x402-etf-macro-intelligence.vercel.app",
+        "x402-sand.vercel.app"
+      ]
+    },
+    {
+      "payee": "0xef200fc4633b474afb3fce869bf73edf60a5d01a",
+      "hosts": [
+        "agentready-websec-x402-api.vercel.app",
+        "mcpguard-x402-api.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 2
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "agentready-websec-x402-api.vercel.app",
+        "mcpguard-x402-api.vercel.app"
+      ]
+    },
+    {
+      "payee": "hd1ryr3dysxbvngfjzydbpmnchie1wraqkupwwtht4pm",
+      "hosts": [
+        "deal-radar-x402.vercel.app",
+        "solana-wallet-intel-phi.vercel.app"
+      ],
+      "hostListings": 2,
+      "sellerCount": 1,
+      "shapes": {
+        "402": 2
+      },
+      "shapeKind": "402",
+      "shape": "402 wall on all four discovery files and the root",
+      "examples": [
+        "deal-radar-x402.vercel.app",
+        "solana-wallet-intel-phi.vercel.app"
+      ]
+    }
+  ]
+}

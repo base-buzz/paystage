@@ -144,10 +144,10 @@ export function incomeRankingCaption(): string {
   return (
     `Population: ${formatCount(PAYEE_CLUSTERS.population.hostsWithReceivablePayee)} hostnames (providers) with a receivable payee in the ` +
     `${PAYEE_CLUSTERS.source.volume.at} observatory capture, across ${formatCount(PAYEE_CLUSTERS.population.volumeRows)} ` +
-    `providers (hostnames) and ${formatCount(PAYEE_CLUSTERS.population.payees)} payees. Income is de-duplicated per payee cluster: ` +
+    `providers (hostnames) and ${formatCount(PAYEE_CLUSTERS.population.payees)} payees. USDC inflow is de-duplicated per payee cluster: ` +
     `${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters hold $${formatCount(Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd))} ` +
-    `of 7-day income, and the top ${formatCount(PAYEE_CLUSTERS.topClusters.length)} hold ` +
+    `of 7-day USDC inflow (not x402 revenue), and the top ${formatCount(PAYEE_CLUSTERS.topClusters.length)} hold ` +
     `${(PAYEE_CLUSTERS.income7dUsd.topTenShare * 100).toFixed(1)}%. The row is a payee cluster, not a host listing; ` +
-    `income7dUsd is the payee's own inflow repeated on every host that shares the payee (R726).`
+    `income7dUsd is the payee's own USDC inflow repeated on every host that shares the payee (R726) and includes non-x402 receipts.`
   );
 }

@@ -18,12 +18,16 @@ import {
 } from "@/lib/payout-address-clusters";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
+import { EnvelopeSection } from "@/components/board-site/EnvelopeCompatibility";
+import { CoinbaseWalletChannelsPanel } from "@/components/board-site/CoinbaseWalletChannelsPanel";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
 import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
 import { ENDPOINTS_FIELD_DEFINITION, publishedRoutesMethodSentence } from "@/lib/published-routes";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -187,8 +191,13 @@ export default async function MethodPage() {
             proxy, a fleet payee or a template/zero address, so the unit of an address-level figure is the payout
             address and the label says <strong>one payee, N hosts</strong>. We never call a host a seller.
           </p>
+          <p data-inflow-caveat>
+            <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}. The observatory publishes no per-transfer
+            transfer count for this address join, so a per-transfer average is not measured here.
+          </p>
           <p>
-            <strong>A shared address&rsquo;s income is counted once, and never summed per host.</strong> The
+            <strong>A shared address&rsquo;s 7-day USDC inflow is counted once, and never summed per host.</strong>{" "}
+            {INCOME_REPEAT_WARNING} The
             observatory repeats one payee&rsquo;s 7-day total on every host listing that pays it, so summing those host
             rows repeats the same money. Across the addressable set the host rows total $370,431.44 while the
             addresses total $208,465.66 once — $161,965.78 (43.7%) is the same payee total repeated. The 340 shared
@@ -214,14 +223,14 @@ export default async function MethodPage() {
         <div className="board-table-wrap">
           <table className="board-table bs-payout-table">
             <caption>
-              The 15 largest shared payout addresses by address-level 7-day income in the {PAYOUT_ADDRESS_DATE} sweep
+              The 15 largest shared payout addresses by address-level 7-day USDC inflow in the {PAYOUT_ADDRESS_DATE} sweep
               join. Every row is one payee counted once, with the hosts that quote it.
             </caption>
             <thead>
               <tr>
                 <th scope="col">Payout address</th>
                 <th scope="col">One payee, N hosts</th>
-                <th scope="col">Income 7d, counted once</th>
+                <th scope="col">{INFLOW_LABEL} 7d, counted once</th>
                 <th scope="col">
                   <code>payoutAddressShared</code>
                 </th>
@@ -236,7 +245,7 @@ export default async function MethodPage() {
                   <td data-label="One payee, N hosts">
                     <strong>{cluster.hostCount} hosts</strong>
                   </td>
-                  <td data-label="Income 7d, counted once">{formatPayoutUsd(cluster.income7dUsd)}</td>
+                  <td data-label="USDC inflow 7d, counted once">{formatPayoutUsd(cluster.income7dUsd)}</td>
                   <td data-label="payoutAddressShared">{flagLabel(cluster)}</td>
                 </tr>
               ))}
@@ -346,6 +355,19 @@ export default async function MethodPage() {
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.catalog.parameterisedTemplateLines)} parameterised); adding the{" "}
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.expansionPaths)} expansion paths gives{" "}
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.concretePaths)} concrete paths.
+        </p>
+        <p className="bs-prose" data-method-fleet-model-probe>
+          The {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.routes)} per-model routes were each POSTed once with{" "}
+          <code>{"{}"}</code> at <time dateTime={FLEET_ENDPOINT_EXPANSION.modelProbe.probedAt}>{FLEET_ENDPOINT_EXPANSION.modelProbe.probedAt}</time>:{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.answer402)} answered 402,{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.amountMatchesList)} 402 amounts equal the{" "}
+          <code>/v1/models</code> list price and{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.amountDiffersFromList)} differ;{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.descriptionNamesAnotherModel)} name another model in the 402
+          description. The board shows the 402 amount, never the list price where the two differ, and marks a route that
+          names another model. The model count is the llmmodels list read at{" "}
+          <time dateTime={FLEET_ENDPOINT_EXPANSION.readAt}>{FLEET_ENDPOINT_EXPANSION.readAt}</time> — a dated read, not a
+          stored constant. Source: <code>{FLEET_ENDPOINT_EXPANSION.modelProbe.source}</code>.
         </p>
       </section>
 
@@ -542,28 +564,34 @@ export default async function MethodPage() {
       </section>
 
       <section className="bs-section" aria-labelledby="ax1-owner-agent" data-ax1-owner-agent>
-        <h2 id="ax1-owner-agent">AX1: the owner holds the Key, the agent wallet pays</h2>
-        <p className="bs-prose">
+        <h2 id="ax1-owner-agent">AX1: the funding trace reads the owner→agent link; the price tier is per paying wallet</h2>
+        <p className="bs-prose" data-ax1-funding-trace>
           AX1&apos;s per-wallet console pages are login-gated and there is no public API for them, so the owner wallet
-          → agent wallets → each agent&apos;s K level map is not published. The public token page exposes the $AX1 Key
-          ladder only — levels K0 through K3 and their weekly scored-run caps — with no wallet, owner or agent field.
+          → agent wallets → each agent&apos;s K level map is not published. The owner→agent link is readable on chain
+          as a funding trace: the first inbound Base USDC transfer to a paying wallet names its funder. R885 traced
+          the four price groups over R658&apos;s window and found one wallet — 0x3dd6f35c…1af7, which held 186,040
+          $AX1 at the window start (K3) — funded 29 of 48 wallets paying $0.0185, 12 of 14 sampled at $0.019 and
+          14 of 14 sampled at $0.0195.
         </p>
         <p className="bs-prose" data-ax1-k-level-attribution>
-          <strong>The K level is the owner&apos;s, not the paying wallet&apos;s.</strong> The owner wallet holds the
-          $AX1 Key and sets the owner&apos;s K level; the paying wallet is the agent&apos;s wallet and pays the Verdict
-          price. The billed K level belongs to the owner (the Key holder), even when the paying wallet&apos;s own $AX1
-          balance is zero.
+          <strong>Funding does not set the price; the tier is per paying wallet.</strong> The same wallet also funded
+          8 of 8 sampled $0.02 control wallets, so a discounted wallet is not discounted because of its funder — the
+          paying wallet&apos;s own $AX1 balance sets its price tier. A K0 paying wallet in a discounted group is
+          therefore not explained by its funder: R658 measured paying-wallet balances at the window start and found
+          K0 wallets at each discounted price point while all $0.02 payers were K0.
         </p>
         <p className="bs-prose" data-ax1-k0-case>
-          A K0 paying wallet in a discounted group is therefore expected: R658 measured the paying agent wallets&apos;
-          own balances, not their owners&apos; Keys, and found K0 wallets at each discounted price point while all
-          $0.02 payers were K0. The price steps matching the Key thresholds are inferred from that data; AX1 documents
-          the $0.02 list price and the weekly caps, not the discount. The mapping and the dated public-surface probe
-          are recorded in <code>docs/specs/ax1-owner-agent-mapping.md</code>.
+          The price steps matching the Key thresholds are inferred from that data; AX1 documents the $0.02 list price
+          and the weekly caps, not the discount. The mapping, funding trace and dated probes are recorded in{" "}
+          <code>docs/specs/ax1-owner-agent-mapping.md</code>.
         </p>
       </section>
 
+      <CoinbaseWalletChannelsPanel />
+
       <DeadPathSection />
+
+      <EnvelopeSection />
 
       <section className="bs-section" aria-labelledby="not">
         <h2 id="not">What the numbers do not mean</h2>

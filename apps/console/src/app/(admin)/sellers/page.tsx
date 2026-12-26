@@ -12,6 +12,7 @@ import {
 } from "@/lib/sift-prospects";
 import { TableFilter } from "@/components/admin/TableFilter";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL, money as inflowMoney, perTransferIncome } from "@/lib/market-inflow";
 import { transfersIndexCount } from "@/lib/transfers-index";
 
 /**
@@ -61,7 +62,13 @@ function demand(row: ProspectRow): string {
 
 function settlements(row: ProspectRow): string {
   if (!row.listing) return "not in the market snapshot";
-  return `${transfersIndexCount(row.listing.transfers7d)} · ${number(row.listing.payers7d)} payers · ${row.listing.income7dUsd === null ? "income unknown" : `$${row.listing.income7dUsd.toFixed(2)}`}`;
+  const income = row.listing.income7dUsd;
+  const average = income === null ? null : perTransferIncome(income, row.listing.transfers7d);
+  const incomePart =
+    income === null
+      ? `${INFLOW_LABEL} unknown`
+      : `${INFLOW_LABEL} $${income.toFixed(2)} (${average === null ? "per-transfer not measured" : `${inflowMoney(average)}/reported transfer`})`;
+  return `${transfersIndexCount(row.listing.transfers7d)} · ${number(row.listing.payers7d)} payers · ${incomePart}`;
 }
 
 function scoreCell(row: ProspectRow): string {
@@ -109,12 +116,15 @@ export default async function ProspectsPage() {
           <p className="lp-note" data-income-repeat-sentence style={{ marginBottom: 10 }}>
             <strong>Observatory income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
           </p>
-          <TableFilter head={["Host", "Category", "Price", "x402scan demand", "Observatory 7d", "Score", "Verified"]}>
+          <p className="lp-note" data-inflow-caveat style={{ marginBottom: 10 }}>
+            <strong>USDC inflow, not x402 revenue.</strong> {INFLOW_CAVEAT}.
+          </p>
+          <TableFilter head={["Host", "Category", "Price", "x402scan demand", `${INFLOW_LABEL} 7d`, "Score", "Verified"]}>
           <table className="admin-table" style={{ width: "100%", fontSize: 13 }}>
             <caption className="visually-hidden">Prospects from the checked-seller catalogue with market demand and operator score</caption>
             <thead>
               <tr>
-                {["Host", "Category", "Price", "x402scan demand", "Observatory 7d", "Score", "Verified"].map((heading) => (
+                {["Host", "Category", "Price", "x402scan demand", `${INFLOW_LABEL} 7d`, "Score", "Verified"].map((heading) => (
                   <th key={heading} scope="col">
                     {heading}
                   </th>
@@ -138,7 +148,7 @@ export default async function ProspectsPage() {
                     </td>
                     <td data-label="Price" style={{ verticalAlign: "top" }}>{price(row.minPriceUsd)}</td>
                     <td data-label="x402scan demand" style={{ verticalAlign: "top" }}>{demand(row)}</td>
-                    <td data-label="Observatory 7d" style={{ verticalAlign: "top" }}>{settlements(row)}</td>
+                    <td data-label="USDC inflow 7d" style={{ verticalAlign: "top" }}>{settlements(row)}</td>
                     <td data-label="Score" style={{ verticalAlign: "top" }}>
                       <div>{scoreCell(row)}</div>
                       <form action={`/api/prospects/${encodeURIComponent(row.host)}/score`} method="post" style={{ display: "flex", gap: 4, marginTop: 4 }}>

@@ -203,7 +203,7 @@ describe("R241 payer overlap — top eight payees", () => {
       expect(R637_PROGRAM.walletsWithBoth).toBe(445);
     });
 
-    it("wallets running at 60.07-min median: 429", () => {
+    it("wallets running at 60.07-min median gap between pack rows: 429", () => {
       expect(R637_PROGRAM.walletsRunning).toBe(429);
       expect(R637_PROGRAM.medianGapMinutes).toBe(60.07);
     });

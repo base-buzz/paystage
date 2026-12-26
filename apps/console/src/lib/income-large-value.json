@@ -1,0 +1,19 @@
+{
+  "schema": "paystage.income-large-value.v1",
+  "source": "docs/state/market-series.jsonl (2026-12-20 line) + payee-clusters.generated.json (2026-12-20 capture)",
+  "at": "2026-12-20",
+  "window": "7 days",
+  "rule": "largeValueAddress-exclusion",
+  "provider": "developers.ethos.network",
+  "largeValueAddress": true,
+  "income7dUsd": 391432.94,
+  "income7dCounted": 606583,
+  "income7dCountedWithLargeValue": 998016,
+  "largeValueExcludedUsd": 391433,
+  "shareOfCountedWithLargeValue": 0.39221127273427275,
+  "payeeClustersIncomeUsd": 705049.51,
+  "shareOfPayeeClusters": 0.5552,
+  "sourceUrl": "https://logicnodes.io/observatory/p/developers.ethos.network",
+  "readAt": "2026-12-19",
+  "definition": "largeValueAddress-exclusion: a provider the observatory flags largeValueAddress: true is a treasury, exchange or trading address, not API sales — the observatory's sentence \"large-value address averages over $20,000 per payer: a treasury, exchange or trading address, not API sales\" (https://logicnodes.io/observatory/p/developers.ethos.network, read 2026-12-19) — is excluded from income7dCounted and named in largeValueProviders with its exact 7-day income and its share of the counted total with large-value providers"
+}

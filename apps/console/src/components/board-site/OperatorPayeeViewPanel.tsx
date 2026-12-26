@@ -10,6 +10,8 @@ import {
   type OperatorPayeeRow,
   type OperatorPayeeViewRecord,
 } from "@/lib/operator-payee-view";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 
 function shortPayee(address: string): string {
   return address.length <= 16 ? address : `${address.slice(0, 8)}…${address.slice(-6)}`;
@@ -61,8 +63,8 @@ export function OperatorPayeeViewPanel({ record = OPERATOR_PAYEE_VIEW }: { recor
               <th scope="col">Operator / payee</th>
               <th scope="col" title="Census host rows carrying this payee.">Hosts</th>
               <th scope="col" title="Advertised CDP discovery resources carrying this payee (one resource is one URL).">CDP resources</th>
-              <th scope="col" title="The payee's own 7-day observatory income, counted once. Repeated on every host sharing the payee; never summed per host.">
-                Payee income 7d (once)
+              <th scope="col" title="The payee's own 7-day observatory USDC inflow, counted once. Repeated on every host sharing the payee; never summed per host and not x402 revenue.">
+                Payee {INFLOW_LABEL} 7d (once)
               </th>
               <th scope="col" title="What summing the repeated figure over the host rows would give — shown as the overstatement it would be, never as income.">
                 If summed per host (not income)
@@ -84,9 +86,14 @@ export function OperatorPayeeViewPanel({ record = OPERATOR_PAYEE_VIEW }: { recor
       <p className="board-note" data-operator-payee-resource-note>
         <strong>Resource count note.</strong> {record.headline.resourceNote}
       </p>
+      <p className="board-note" data-inflow-caveat>
+        <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}. No per-transfer average is shown here: the
+        census rows carry no transfer count for these payees, so the ratio is not measured.
+      </p>
       <p className="board-note" data-operator-payee-source>
         Sources: the {record.at} census host rows and CDP/Circle payee sets, the {record.at} discovery index and the{" "}
-        {record.at} observatory snapshot; HALOWERK&apos;s own site is quoted, not measured. Method: {record.method.income}.
+        {record.at} observatory snapshot; HALOWERK&apos;s own site is quoted, not measured. Method: {record.method.income}{" "}
+        <span data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</span>
       </p>
     </section>
   );
@@ -131,7 +138,7 @@ function OperatorPayeeRowView({ row, rank, at }: { row: OperatorPayeeRow; rank: 
           </span>
         ) : null}
       </td>
-      <td className="board-num" data-source="observatory" data-captured-at={at} data-label="Payee income 7d (once)">
+      <td className="board-num" data-source="observatory" data-captured-at={at} data-label="Payee USDC inflow 7d (once)">
         {income === null ? (
           <span className="board-dim">unknown</span>
         ) : (
