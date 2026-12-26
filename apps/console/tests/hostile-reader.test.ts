@@ -71,7 +71,6 @@ import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
 import { OPERATOR_FLEETS, OPERATOR_LABELS } from "@/lib/operator-labels";
-import { OPERATOR_LABELS } from "@/lib/operator-labels";
 import { OPERATOR_PAYEE_VIEW, halowerkRow } from "@/lib/operator-payee-view";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
@@ -2343,6 +2342,8 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/operator-payee-view.generated.json",
     derivation: "halowerkRow(OPERATOR_PAYEE_VIEW).resources_cdp",
     derive: () => halowerkRow().resources_cdp,
+  },
+  {
     id: "operator-labels.fleet-sellers",
     surface: "402board /sellers — the 19 non-mint Vercel payee fleets, sellers by distinct payee",
     module: "operator-labels.ts",

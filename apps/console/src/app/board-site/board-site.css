@@ -1347,8 +1347,10 @@ html {
   overflow-wrap: anywhere;
 }
 
-.bs-fleet-host + .bs-fleet-host::before {
-  content: "· ";
+/* The separator trails its host instead of leading the next one: when the list wraps, a leading dot
+ * started the new line (named by both vision readers on 2026-12-26), a trailing one does not. */
+.bs-fleet-host:not(:last-child)::after {
+  content: " ·";
   word-break: normal;
 }
 

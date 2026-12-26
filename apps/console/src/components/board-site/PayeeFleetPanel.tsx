@@ -156,6 +156,9 @@ export function PayeeFleetPanel({
                           {host}
                         </span>
                       ))}
+                      {hosts > examples.length ? (
+                        <span className="bs-fleet-host bs-fleet-more">+{formatOperatorCount(hosts - examples.length)} more</span>
+                      ) : null}
                     </span>
                   </td>
                   <td data-label="Shape">{fleet.shape}</td>
