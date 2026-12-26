@@ -306,9 +306,6 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             <tr>
               <th scope="col" data-source="observatory" data-captured-at={market.source.capturedOn}>#</th>
               <th scope="col">Host listing</th>
-              <th scope="col" title="The operator this host belongs to, derived from its domain — multi-tenant hosts keep their full hostname, others collapse to the registrable domain.">
-                Operator
-              </th>
               <th scope="col" data-figure="board.settlements7d" title="The observatory's source-reported 7-day transfer field, chain undocumented — no per-chain split.">
                 Settlements 7d
               </th>
@@ -529,9 +526,6 @@ function MarketRowView({
         >
           {publishedRoutesSentence(row.host)}
         </span>
-      </td>
-      <td className="board-dim" title="Derived from this host's domain using the operator rule.">
-        {operatorOf(row.host)}
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {count(row.payers7d)}
