@@ -120,7 +120,7 @@ const ask = {
   period: "day",
   trust: { verifiedPayee: true, denyList: "clear", boardRow: "https://402board.com/seller/0x2096" },
   issuer: "stablecoin",
-  presentedAt: "2026-12-14T08:52:11.000Z",
+  as_of: "2026-12-14T08:52:11.000Z",
 };
 const parsed = parseAsk(ask);
 const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -212,7 +212,7 @@ const ask = {
   cap: "5.00",
   period: "day",
   issuer: "stablecoin",
-  presentedAt: "2026-12-14T08:52:11.000Z",
+  as_of: "2026-12-14T08:52:11.000Z",
 };
 const response = await handleFetch(new Request("https://worker.example/decide", { method: "POST", body: JSON.stringify({ ask, decision: "approve-for-period" }), headers: { "content-type": "application/json" } }));
 const result = await response.json();
@@ -266,7 +266,7 @@ el.ask = {
   period: "day",
   issuer: { kind: "card" },
   trust: { verifiedPayee: true, denyList: "clear", boardRow: "https://402board.com/seller/0x2096" },
-  presentedAt: "2026-12-14T08:52:11.000Z",
+  as_of: "2026-12-14T08:52:11.000Z",
 };
 await new Promise((resolve) => setTimeout(resolve, 0));
 const html = el.shadow.innerHTML;

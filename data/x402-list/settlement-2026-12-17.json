@@ -1,0 +1,26 @@
+{
+  "schema": "paystage-x402-list-settlement/v1",
+  "at": "2026-12-17",
+  "measuredAt": "2026-12-17T11:38:00.000Z",
+  "sourceUrl": "https://x402-list.com/",
+  "readAt": "2026-12-17T11:38:00.000Z",
+  "paidToServicesUsd30d": 386979,
+  "shareOfFacilitatorPct": 15.1,
+  "measuredServices": 1458,
+  "topServiceSharePct": 53.0,
+  "denominatorNote": "x402-list's own 'How we measure this' text (read 2026-12-17): the volume is counted net per address and never summed from per-service figures; the denominator is the settlement it measures across every facilitator snapshot it holds, enabled or not, over the same 30 days, a sum per facilitator, not deduplicated.",
+  "x402stats": {
+    "volumeUsd30d": 2114080,
+    "readAt": "2026-12-17T11:38:00.000Z",
+    "note": "x402stats 30-day raw facilitator volume, read beside x402-list's home page in R551; the R656 traction input carries the same value (read 2026-12-20)"
+  },
+  "statsJson": {
+    "url": "https://x402-list.com/api/v1/stats",
+    "readAt": "2026-12-17T11:38:00.000Z",
+    "status": 402,
+    "error": "metering_fee_required",
+    "acceptAmountAtomic": "10000",
+    "priceUsd": 0.01,
+    "note": "the free daily quota was exceeded when read, so the per-facilitator JSON could not be re-read without paying; accepts[0] amount 10000 at 6 decimals is $0.01 per call."
+  }
+}

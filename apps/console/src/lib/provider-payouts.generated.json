@@ -1,0 +1,223 @@
+{
+  "schema": "paystage-provider-payouts/v1",
+  "capturedAt": "2026-12-20T22:16:32.425186+00:00",
+  "source": {
+    "operation": "POST https://logicnodes.io/v1/tools/x402_provider_report",
+    "report": "docs/research/r728-bitrefill-moonbeam-chains-2026-12-21.json",
+    "snapshot": "docs/state/market-snapshots/2026-12-20-3133a18b48c1f914.json.gz",
+    "snapshotAt": "2026-12-20",
+    "selection": "R728 measured api.bitrefill.com and next.moonbeam.network on 2026-12-20; payoutAddresses, incomeOnBase.days and provider totals copied verbatim"
+  },
+  "rule": "payoutAddressShared is derived from the provider report's payoutAddresses: a host is shared when any non-zero payout address in its set also appears on another captured host. Source flags are kept beside the derived flag as upstreamPayoutAddressShared. Income is summed over hosts as rawHostIncomeUsd, and counted once per overlapping payout address set as dedupedIncomeUsd: two hosts whose payout sets overlap are one payee group even when their single/primary payTo differs.",
+  "population": {
+    "requested": 2,
+    "captured": 2,
+    "errors": 0,
+    "hostsWithDays": 2
+  },
+  "payoutAddressShared": {
+    "derivedHosts": 2,
+    "upstreamTrueHosts": 1,
+    "mismatchCount": 1,
+    "mismatches": [
+      {
+        "host": "api.bitrefill.com",
+        "payoutAddressShared": true,
+        "upstreamPayoutAddressShared": false
+      }
+    ]
+  },
+  "incomeTotals": {
+    "rawHostIncomeUsd": 292861.59,
+    "dedupedIncomeUsd": 146430.98,
+    "duplicateIncomeUsd": 146430.61,
+    "sharedHosts": 2,
+    "sharedGroups": 1
+  },
+  "hosts": [
+    {
+      "host": "api.bitrefill.com",
+      "payoutAddressShared": true,
+      "upstreamPayoutAddressShared": false,
+      "flagMismatch": true,
+      "payoutAddresses": [
+        "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+        "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+        "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+      ],
+      "income7dUsd": 146430.610873,
+      "incomeOnBase": {
+        "days": [
+          {
+            "day": "2026-12-13",
+            "transfers": 164,
+            "usdc": 19013.84
+          },
+          {
+            "day": "2026-12-14",
+            "transfers": 162,
+            "usdc": 19034.17
+          },
+          {
+            "day": "2026-12-15",
+            "transfers": 178,
+            "usdc": 16937.39
+          },
+          {
+            "day": "2026-12-16",
+            "transfers": 191,
+            "usdc": 17246.52
+          },
+          {
+            "day": "2026-12-17",
+            "transfers": 348,
+            "usdc": 17640.03
+          },
+          {
+            "day": "2026-12-18",
+            "transfers": 217,
+            "usdc": 17481.55
+          },
+          {
+            "day": "2026-12-19",
+            "transfers": 227,
+            "usdc": 19793.51
+          },
+          {
+            "day": "2026-12-20",
+            "transfers": 157,
+            "usdc": 19283.6
+          }
+        ]
+      }
+    },
+    {
+      "host": "next.moonbeam.network",
+      "payoutAddressShared": true,
+      "upstreamPayoutAddressShared": true,
+      "flagMismatch": false,
+      "payoutAddresses": [
+        "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+        "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
+        "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+        "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+        "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+        "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+        "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae"
+      ],
+      "income7dUsd": 146430.980483,
+      "incomeOnBase": {
+        "days": [
+          {
+            "day": "2026-12-13",
+            "transfers": 270,
+            "usdc": 19013.99
+          },
+          {
+            "day": "2026-12-14",
+            "transfers": 237,
+            "usdc": 19034.3
+          },
+          {
+            "day": "2026-12-15",
+            "transfers": 182,
+            "usdc": 16937.39
+          },
+          {
+            "day": "2026-12-16",
+            "transfers": 202,
+            "usdc": 17246.55
+          },
+          {
+            "day": "2026-12-17",
+            "transfers": 355,
+            "usdc": 17640.04
+          },
+          {
+            "day": "2026-12-18",
+            "transfers": 251,
+            "usdc": 17481.59
+          },
+          {
+            "day": "2026-12-19",
+            "transfers": 235,
+            "usdc": 19793.52
+          },
+          {
+            "day": "2026-12-20",
+            "transfers": 163,
+            "usdc": 19283.61
+          }
+        ]
+      }
+    }
+  ],
+  "windowless": {
+    "hosts[].incomeOnBase.days[].transfers": "per-day transfer count in the provider report's incomeOnBase.days; the sibling day field names the day",
+    "sharedGroups[].incomeOnBase.days[].transfers": "per-day transfer count in the provider report's incomeOnBase.days; the sibling day field names the day"
+  },
+  "sharedGroups": [
+    {
+      "hosts": [
+        "api.bitrefill.com",
+        "next.moonbeam.network"
+      ],
+      "hostCount": 2,
+      "sharedAddresses": [
+        "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+        "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+        "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn"
+      ],
+      "payoutSetKey": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80|0x480cd46e6fade651a0437deadda53d5c8e7d846a|5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+      "incomeHostSumUsd": 292861.59,
+      "incomeOnceUsd": 146430.98,
+      "duplicateUsd": 146430.61,
+      "incomeSpreadUsd": 0.37,
+      "representativeHost": "next.moonbeam.network",
+      "incomeOnBase": {
+        "days": [
+          {
+            "day": "2026-12-13",
+            "transfers": 270,
+            "usdc": 19013.99
+          },
+          {
+            "day": "2026-12-14",
+            "transfers": 237,
+            "usdc": 19034.3
+          },
+          {
+            "day": "2026-12-15",
+            "transfers": 182,
+            "usdc": 16937.39
+          },
+          {
+            "day": "2026-12-16",
+            "transfers": 202,
+            "usdc": 17246.55
+          },
+          {
+            "day": "2026-12-17",
+            "transfers": 355,
+            "usdc": 17640.04
+          },
+          {
+            "day": "2026-12-18",
+            "transfers": 251,
+            "usdc": 17481.59
+          },
+          {
+            "day": "2026-12-19",
+            "transfers": 235,
+            "usdc": 19793.52
+          },
+          {
+            "day": "2026-12-20",
+            "transfers": 163,
+            "usdc": 19283.61
+          }
+        ]
+      }
+    }
+  ]
+}

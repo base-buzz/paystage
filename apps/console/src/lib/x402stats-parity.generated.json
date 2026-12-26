@@ -1,0 +1,410 @@
+{
+  "schema": "x402stats-parity/v1",
+  "row": 1546,
+  "source": {
+    "url": "https://x402stats.io/api/stats",
+    "methodologyUrl": "https://x402stats.io/methodology",
+    "methodologyVersion": "2026-07-01.v1",
+    "updatedAt": "2026-12-17T10:58:42.751Z",
+    "readOn": "2026-12-17",
+    "readAt": "2026-12-17T10:58Z",
+    "sourceSeriesFile": "docs/state/market-series.jsonl"
+  },
+  "window": {
+    "x402statsDays": 30,
+    "oursDays": 7,
+    "impliedWeeklyFormula": "30-day volume × 7/30",
+    "note": "The implied weekly is a scaling of the 30-day volume, not a measured week; the 30-day and 7-day windows differ."
+  },
+  "definition": "x402stats (https://x402stats.io/api/stats, 30-day rolling window, unfiltered on-chain USDC received by indexed seller wallets across 10+ facilitators) compared with docs/state/market-series.jsonl (7-day window, logicnodes provider income, count excludes the api.cleave.fi outlier and largeValueAddress: true providers under the largeValueAddress-exclusion rule). The implied weekly scales x402stats' 30-day volume by 7/30 against our 7-day window — a scaling, not a measured week; both windows are printed beside every ratio.",
+  "snapshot": {
+    "windowDays": 30,
+    "computedAt": "2026-12-17T10:58:42.767Z",
+    "sellers": 12594,
+    "volumeUsd": 2114079.65,
+    "organicSellers": 81,
+    "organicVolumeUsd": 1573965.48,
+    "organicShare": 0.7445,
+    "medianSellerRevenueUsd": 0.042,
+    "top10VolumeShare": 0.8944205443698936
+  },
+  "history": [
+    {
+      "date": "2026-07-01",
+      "windowDays": 30,
+      "sellers": 32000,
+      "volumeUsd": 965926,
+      "organicSellers": 173,
+      "organicVolumeUsd": 432169,
+      "organicActive60d": 173,
+      "organicShare": 0.4474,
+      "impliedWeeklyUsd": 225382.73
+    },
+    {
+      "date": "2026-07-02",
+      "windowDays": 30,
+      "sellers": 31652,
+      "volumeUsd": 955114.9,
+      "organicSellers": 173,
+      "organicVolumeUsd": 428270.42,
+      "organicActive60d": 173,
+      "organicShare": 0.4484,
+      "impliedWeeklyUsd": 222860.14
+    },
+    {
+      "date": "2026-07-06",
+      "windowDays": 30,
+      "sellers": 28960,
+      "volumeUsd": 882119.58,
+      "organicSellers": 184,
+      "organicVolumeUsd": 399575.04,
+      "organicActive60d": 184,
+      "organicShare": 0.453,
+      "impliedWeeklyUsd": 205827.9
+    },
+    {
+      "date": "2026-07-13",
+      "windowDays": 30,
+      "sellers": 42650,
+      "volumeUsd": 837279.17,
+      "organicSellers": 179,
+      "organicVolumeUsd": 374747.98,
+      "organicActive60d": 179,
+      "organicShare": 0.4476,
+      "impliedWeeklyUsd": 195365.14
+    },
+    {
+      "date": "2026-07-20",
+      "windowDays": 30,
+      "sellers": 70428,
+      "volumeUsd": 795693.98,
+      "organicSellers": 157,
+      "organicVolumeUsd": 528718.01,
+      "organicActive60d": 157,
+      "organicShare": 0.6645,
+      "impliedWeeklyUsd": 185661.93
+    },
+    {
+      "date": "2026-07-27",
+      "windowDays": 30,
+      "sellers": 83138,
+      "volumeUsd": 690574.91,
+      "organicSellers": 124,
+      "organicVolumeUsd": 503118.76,
+      "organicActive60d": 124,
+      "organicShare": 0.7286,
+      "impliedWeeklyUsd": 161134.15
+    },
+    {
+      "date": "2026-08-03",
+      "windowDays": 30,
+      "sellers": 85359,
+      "volumeUsd": 718243.54,
+      "organicSellers": 111,
+      "organicVolumeUsd": 568295.42,
+      "organicActive60d": 111,
+      "organicShare": 0.7912,
+      "impliedWeeklyUsd": 167590.16
+    },
+    {
+      "date": "2026-08-10",
+      "windowDays": 30,
+      "sellers": 71924,
+      "volumeUsd": 864443.56,
+      "organicSellers": 104,
+      "organicVolumeUsd": 692085.22,
+      "organicActive60d": 104,
+      "organicShare": 0.8006,
+      "impliedWeeklyUsd": 201703.5
+    },
+    {
+      "date": "2026-08-17",
+      "windowDays": 30,
+      "sellers": 47303,
+      "volumeUsd": 1021394.58,
+      "organicSellers": 84,
+      "organicVolumeUsd": 840871.16,
+      "organicActive60d": 84,
+      "organicShare": 0.8233,
+      "impliedWeeklyUsd": 238325.4
+    },
+    {
+      "date": "2026-08-24",
+      "windowDays": 30,
+      "sellers": 28621,
+      "volumeUsd": 1241037.71,
+      "organicSellers": 74,
+      "organicVolumeUsd": 1010013.41,
+      "organicActive60d": 74,
+      "organicShare": 0.8138,
+      "impliedWeeklyUsd": 289575.47
+    },
+    {
+      "date": "2026-08-31",
+      "windowDays": 30,
+      "sellers": 19015,
+      "volumeUsd": 1408639.26,
+      "organicSellers": 78,
+      "organicVolumeUsd": 1168967.11,
+      "organicActive60d": 78,
+      "organicShare": 0.8299,
+      "impliedWeeklyUsd": 328682.49
+    },
+    {
+      "date": "2026-09-07",
+      "windowDays": 30,
+      "sellers": 17771,
+      "volumeUsd": 1332187.93,
+      "organicSellers": 77,
+      "organicVolumeUsd": 1150429.7,
+      "organicActive60d": 77,
+      "organicShare": 0.8636,
+      "impliedWeeklyUsd": 310843.85
+    },
+    {
+      "date": "2026-09-14",
+      "windowDays": 30,
+      "sellers": 14568,
+      "volumeUsd": 1302264.83,
+      "organicSellers": 83,
+      "organicVolumeUsd": 1119881.92,
+      "organicActive60d": 83,
+      "organicShare": 0.8599,
+      "impliedWeeklyUsd": 303861.79
+    },
+    {
+      "date": "2026-09-21",
+      "windowDays": 30,
+      "sellers": 13049,
+      "volumeUsd": 990497.67,
+      "organicSellers": 90,
+      "organicVolumeUsd": 869079.01,
+      "organicActive60d": 90,
+      "organicShare": 0.8774,
+      "impliedWeeklyUsd": 231116.12
+    },
+    {
+      "date": "2026-09-28",
+      "windowDays": 30,
+      "sellers": 37495,
+      "volumeUsd": 959533.47,
+      "organicSellers": 91,
+      "organicVolumeUsd": 793307.7,
+      "organicActive60d": 91,
+      "organicShare": 0.8268,
+      "impliedWeeklyUsd": 223891.14
+    },
+    {
+      "date": "2026-10-05",
+      "windowDays": 30,
+      "sellers": 37971,
+      "volumeUsd": 947696.58,
+      "organicSellers": 94,
+      "organicVolumeUsd": 715180.91,
+      "organicActive60d": 94,
+      "organicShare": 0.7547,
+      "impliedWeeklyUsd": 221129.2
+    },
+    {
+      "date": "2026-10-12",
+      "windowDays": 30,
+      "sellers": 39123,
+      "volumeUsd": 1056292.86,
+      "organicSellers": 94,
+      "organicVolumeUsd": 684899.53,
+      "organicActive60d": 94,
+      "organicShare": 0.6484,
+      "impliedWeeklyUsd": 246468.33
+    },
+    {
+      "date": "2026-10-19",
+      "windowDays": 30,
+      "sellers": 38162,
+      "volumeUsd": 1226015.49,
+      "organicSellers": 92,
+      "organicVolumeUsd": 710273.3,
+      "organicActive60d": 92,
+      "organicShare": 0.5793,
+      "impliedWeeklyUsd": 286070.28
+    },
+    {
+      "date": "2026-10-26",
+      "windowDays": 30,
+      "sellers": 13650,
+      "volumeUsd": 1551544.4,
+      "organicSellers": 93,
+      "organicVolumeUsd": 663730.22,
+      "organicActive60d": 93,
+      "organicShare": 0.4278,
+      "impliedWeeklyUsd": 362027.03
+    },
+    {
+      "date": "2026-11-02",
+      "windowDays": 30,
+      "sellers": 13283,
+      "volumeUsd": 1465400.95,
+      "organicSellers": 94,
+      "organicVolumeUsd": 583735.63,
+      "organicActive60d": 94,
+      "organicShare": 0.3983,
+      "impliedWeeklyUsd": 341926.89
+    },
+    {
+      "date": "2026-11-09",
+      "windowDays": 30,
+      "sellers": 13498,
+      "volumeUsd": 1681940.61,
+      "organicSellers": 97,
+      "organicVolumeUsd": 754201.37,
+      "organicActive60d": 97,
+      "organicShare": 0.4484,
+      "impliedWeeklyUsd": 392452.81
+    },
+    {
+      "date": "2026-11-16",
+      "windowDays": 30,
+      "sellers": 14744,
+      "volumeUsd": 1890927.21,
+      "organicSellers": 93,
+      "organicVolumeUsd": 1113922.17,
+      "organicActive60d": 93,
+      "organicShare": 0.5891,
+      "impliedWeeklyUsd": 441216.35
+    },
+    {
+      "date": "2026-11-23",
+      "windowDays": 30,
+      "sellers": 14142,
+      "volumeUsd": 1806551.7,
+      "organicSellers": 91,
+      "organicVolumeUsd": 1446257.49,
+      "organicActive60d": 91,
+      "organicShare": 0.8006,
+      "impliedWeeklyUsd": 421528.73
+    },
+    {
+      "date": "2026-11-30",
+      "windowDays": 30,
+      "sellers": 13933,
+      "volumeUsd": 2096722.43,
+      "organicSellers": 88,
+      "organicVolumeUsd": 1729032.4,
+      "organicActive60d": 88,
+      "organicShare": 0.8246,
+      "impliedWeeklyUsd": 489235.23
+    },
+    {
+      "date": "2026-12-07",
+      "windowDays": 30,
+      "sellers": 12876,
+      "volumeUsd": 2119919.17,
+      "organicSellers": 88,
+      "organicVolumeUsd": 1749841.89,
+      "organicActive60d": 88,
+      "organicShare": 0.8254,
+      "impliedWeeklyUsd": 494647.81
+    },
+    {
+      "date": "2026-12-14",
+      "windowDays": 30,
+      "sellers": 12594,
+      "volumeUsd": 2114079.65,
+      "organicSellers": 81,
+      "organicVolumeUsd": 1573965.48,
+      "organicActive60d": 81,
+      "organicShare": 0.7445,
+      "impliedWeeklyUsd": 493285.25
+    }
+  ],
+  "overlaps": [
+    {
+      "x402statsDate": "2026-11-30",
+      "x402statsRawUsd": 2096722.43,
+      "x402statsSellers": 13933,
+      "x402statsOrganicUsd": 1729032.4,
+      "x402statsOrganicShare": 0.8246,
+      "impliedWeeklyUsd": 489235.23,
+      "ourDate": "2026-11-30",
+      "ourDateGapDays": 0,
+      "ourCountedUsd": 521539,
+      "ourProviders": 5073,
+      "ourVsImpliedPct": 6.6
+    },
+    {
+      "x402statsDate": "2026-12-07",
+      "x402statsRawUsd": 2119919.17,
+      "x402statsSellers": 12876,
+      "x402statsOrganicUsd": 1749841.89,
+      "x402statsOrganicShare": 0.8254,
+      "impliedWeeklyUsd": 494647.81,
+      "ourDate": "2026-12-06",
+      "ourDateGapDays": -1,
+      "ourCountedUsd": 586811,
+      "ourProviders": 5113,
+      "ourVsImpliedPct": 18.6
+    },
+    {
+      "x402statsDate": "2026-12-14",
+      "x402statsRawUsd": 2114079.65,
+      "x402statsSellers": 12594,
+      "x402statsOrganicUsd": 1573965.48,
+      "x402statsOrganicShare": 0.7445,
+      "impliedWeeklyUsd": 493285.25,
+      "ourDate": "2026-12-14",
+      "ourDateGapDays": 0,
+      "ourCountedUsd": 607851,
+      "ourProviders": 5680,
+      "ourVsImpliedPct": 23.2
+    }
+  ],
+  "threeWeek": {
+    "from": "2026-11-30",
+    "to": "2026-12-14",
+    "overlaps": 3,
+    "x402statsRawPct": 0.8,
+    "x402statsOrganicPct": -9,
+    "x402statsOrganicShareFrom": 82.5,
+    "x402statsOrganicShareTo": 74.5,
+    "x402statsSellersPct": -9.6,
+    "ourCountedPct": 16.5,
+    "ourProvidersPct": 12,
+    "levelGapFromPct": 6.6,
+    "levelGapToPct": 23.2,
+    "levelGapWideningPp": 16.6
+  },
+  "fullWindow": {
+    "from": "2026-07-01",
+    "to": "2026-12-14",
+    "points": 26,
+    "x402statsRawPct": 118.9,
+    "x402statsOrganicPct": 264.2,
+    "x402statsSellersPct": -60.6,
+    "organicShareMin": 39.8,
+    "organicShareMinDate": "2026-11-02",
+    "organicShareMax": 87.7,
+    "organicShareMaxDate": "2026-09-21"
+  },
+  "lastWeekOneSided": {
+    "lastX402statsDate": "2026-12-14",
+    "ourLatestDate": "2026-12-16",
+    "ourLatestCountedUsd": 596815,
+    "ourLatestProviders": 5801,
+    "ourLatestVsPriorCapturePct": 0.5,
+    "ourDatesAfterLastWeekly": [
+      "2026-12-15",
+      "2026-12-16"
+    ],
+    "snapshotUnchangedFromLastHistory": true
+  },
+  "copy": {
+    "definition": "x402stats (https://x402stats.io/api/stats, 30-day rolling window, unfiltered on-chain USDC received by indexed seller wallets across 10+ facilitators) compared with docs/state/market-series.jsonl (7-day window, logicnodes provider income, count excludes the api.cleave.fi outlier and largeValueAddress: true providers under the largeValueAddress-exclusion rule). The implied weekly scales x402stats' 30-day volume by 7/30 against our 7-day window — a scaling, not a measured week; both windows are printed beside every ratio.",
+    "windowNote": "Windows differ and must be stated with every parity line: x402stats is a 30-day rolling window and ours is a 7-day window. The implied weekly is x402stats' 30-day volume × 7/30, a scaling, not a measured week; both windows (30-day vs 7-day) are printed beside every ratio.",
+    "sellerDefinitionNote": "Different definitions, not like-for-like: on the 30-day x402stats window sellers are on-chain active seller wallets (12,594 on 2026-12-14); on our 7-day providers window providers are listed directory hostnames (5,680 on 2026-12-14). The seller and provider columns are two different populations, not one trend.",
+    "levelSentence": "Over the three overlapping weeks in the 30-day x402stats window and our 7-day window (2026-11-30, 2026-12-07, 2026-12-14), our 7-day counted income runs +6.6% → +18.6% → +23.2% above x402stats' implied weekly (30-day volume × 7/30; about +7% → +23% at the endpoints), and the level gap widens +6.6% → +23.2% (16.6 percentage points).",
+    "directionSentence": "Between 2026-11-30 and 2026-12-14, with x402stats on a 30-day window and ours on a 7-day window, x402stats' raw is +0.8% while our 7-day counted rises +16.5%; on those different 30-day and 7-day windows x402stats' sellers (on-chain seller wallets) fall 9.6% while our providers (listed directory hostnames) rise 12.0%; its organic is -9.0% and its organic share falls 82.5% → 74.5% while raw is flat; two windows, two definitions and the last week is one-sided.",
+    "fullWindowSentence": "Full 26-point window in the 30-day x402stats series (2026-07-01 → 2026-12-14, against our 7-day window): raw +118.9%, organic +264.2%, sellers -60.6%; organic share ranges 39.8% (2026-11-02) to 87.7% (2026-09-21).",
+    "lastWeekSentence": "The last week is one-sided across the 30-day x402stats and 7-day our windows: our 2026-12-16 7-day point of $596,815 (+0.5% on 2026-12-15) has no x402stats weekly, whose history ends 2026-12-14 and whose 2026-12-17 snapshot is unchanged at $2,114,080.",
+    "provenanceLine": "Read https://x402stats.io/api/stats on 2026-12-17 (updatedAt 2026-12-17T10:58:42.751Z, methodologyVersion 2026-07-01.v1): 26 weekly 30-day points 2026-07-01 → 2026-12-14; ours docs/state/market-series.jsonl 2026-11-30 → 2026-12-16 (12 captures, 7-day window). Both the 30-day and 7-day windows differ and are stated with every ratio.",
+    "mustNotBecome": "Do not write 'x402stats agrees with us' or 'sellers are falling'. Two windows (30-day vs 7-day) and two definitions; the level gap widens +7% → +23%, and the last week is one-sided."
+  }
+}

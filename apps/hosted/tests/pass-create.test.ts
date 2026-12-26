@@ -235,7 +235,8 @@ describe("POST /v1/passes", () => {
     expect(sent.text).toMatch(/records a spending limit/);
     expect(sent.text).not.toMatch(/balance of/);
 
-    // The archive is a real signed .pkpass: eight entries, manifest hashes, detached PKCS#7.
+    // The archive is a real signed .pkpass: thirteen entries (#1521 adds the vault background set
+    // and the @2x logo/strip pairs), manifest hashes, detached PKCS#7.
     const bytes = Buffer.from(answer.pass.bytes_base64, "base64");
     expect(listZip(bytes).map((entry) => entry.name)).toEqual([
       "pass.json",
@@ -243,12 +244,19 @@ describe("POST /v1/passes", () => {
       "icon@2x.png",
       "icon@3x.png",
       "logo.png",
+      "logo@2x.png",
       "strip.png",
+      "strip@2x.png",
+      "background.png",
+      "background@2x.png",
+      "background@3x.png",
       "manifest.json",
       "signature",
     ]);
     const passJson = JSON.parse(readZipEntry(bytes, "pass.json").toString("utf8"));
     expect(passJson.serialNumber).toBe(body.envelope.serial);
+    expect(passJson.posterGeneric).toBeDefined();
+    expect(passJson.storeCard).toBeDefined();
     expect(passJson.passTypeIdentifier).toBe(PASS_TYPE);
     expect(passJson.teamIdentifier).toBe("TEAM12345");
     expect(passJson.webServiceURL).toBe("https://api.paystage.test");

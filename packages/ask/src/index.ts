@@ -17,6 +17,17 @@ export {
   periodSeconds,
   validateAsk,
 } from "./types.js";
+export {
+  AS_OF_FIELD,
+  AS_OF_METADATA_FIELDS,
+  AS_OF_PATTERN,
+  asOfDate,
+  asOfOf,
+  asOfOr,
+  hasAsOf,
+  metadataDates,
+  parseAsOf,
+} from "./as-of.js";
 export type {
   Ask,
   AskDecision,

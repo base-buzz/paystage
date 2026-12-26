@@ -36,3 +36,6 @@ brand/loop/*.png
 # Schema migrations are no longer published (operator override, 2026-11-28). They remain in git history;
 # a rewrite would change every commit SHA cited in public posts, so history is left alone deliberately.
 supabase/migrations/
+
+# #2109: the pre-push gate's external-service monitoring ledger (local evidence, not shared state).
+docs/state/pre-push-external.jsonl

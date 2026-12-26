@@ -394,6 +394,10 @@ export function toolFromPath(path: string): string | null {
     // compliance buyer uses invisible in the funnel.
     case "/v1/screen":
       return "screen";
+    // #2054: entity screening is one product in the #2066 plan; its event tool name is pinned in
+    // `apps/console/src/lib/product-sources.ts` (`eventTool: "screen_entity"`).
+    case "/v1/screen/entity":
+      return "screen_entity";
     default:
       return null;
   }
@@ -1093,7 +1097,15 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     // #667: the VouchGuard pass authorises an intel402 call before x402 would ask for a
     // payment. It only reads a pass row, checks the cap/expiry/revoke/allowlist and sets a
     // context flag; it never moves money or touches the settlement rail.
-    app.use("/v1/intel402/*", intel402PassMiddleware({ source: passSource, prices: INTEL402_PRICES }));
+    app.use(
+      "/v1/intel402/*",
+      intel402PassMiddleware({
+        source: passSource,
+        prices: INTEL402_PRICES,
+        // #1904: the quote join carries the network the x402 rail would name.
+        network: env.PAYSTAGE_NETWORK ?? "eip155:8453",
+      }),
+    );
 
     // Free tier first: a caller without a payment signature may still be served, up to a
     // daily per-IP allowance. Marked on the context so the payment middleware steps aside

@@ -40,6 +40,8 @@ import {
   splitZeroFieldSentence,
 } from "@/lib/market-payee-split";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
+import { SolanaSharedLegPanel } from "@/components/SolanaSharedLegPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { OBSERVATORY_TRANSFERS7D_NOTE } from "@/lib/network-coverage";
@@ -321,6 +323,9 @@ export default function ChainSplitPage() {
           ) : null}
         </header>
 
+        {/* #1951 / R808: the Solana leg of the shared bitrefill/moonbeam payee set, with its bound and two host records. */}
+        <SolanaSharedLegPanel />
+
         {/* #1557 / R452: the payee-market paid/tail split, with its chain scope and both capture dates. */}
         <section className="chain-split-panel" data-payee-split>
           <h2>The payee-market paid/tail split, with its chain scope</h2>
@@ -466,6 +471,13 @@ export default function ChainSplitPage() {
           gapLabel={`every seller outside the six-hour sample is ${NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}`}
           gapCount={null}
         />
+
+        {/*
+          #1851 / R810: the neither-payee senders as a market class — multi-seller buyers.
+          One-off is the per-seller classification above; the fleet is the hourly pair-payer
+          class, not this one. The panel carries its own source and capture date.
+        */}
+        <NonFleetBuyerPanel />
 
         <section className="chain-split-panel">
           <h2>The chain table is a split of what the capture can count — not of the whole market</h2>

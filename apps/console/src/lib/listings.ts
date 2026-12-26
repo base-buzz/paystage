@@ -51,6 +51,13 @@ export interface MarketListing {
   sharedPayout: boolean;
   verifiedBy: string | null;
   checkedAt: string | null;
+  /**
+   * The last check's HTTP status (#1916): a 5xx is a down state; a 2xx/3xx/4xx answer leaves a stale
+   * check a confidence marker. Absent on the 2026-11-30 listings copy, which predates the field.
+   */
+  lastCheck?: { httpStatus: number | null; note: string | null } | null;
+  /** An independent probe when one is recorded; a failed probe is down (#1916), not a stale check. */
+  probe?: { status: number | null; failed?: boolean | null } | null;
   routes: number | null;
   minPriceUsd: number | null;
   toolList: boolean;
@@ -90,7 +97,21 @@ export interface MarketSeller {
   payers7d: number | null;
   income7dUsd: number | null;
   networks: string[];
+  /**
+   * The observatory's `live` flag at its last check (#1912). It is the answer to the last check, not a
+   * prediction of what the host answers now: on 12-19 four down hosts read `live:true` because their
+   * check dated 11-20 or 12-07, and five `live:false` hosts answered 200/403 the same day (R819). It
+   * is never shown without the age of `checkedAt` beside it.
+   */
+  live: boolean | null;
   checkedAt: string | null;
+  /**
+   * The last check's own HTTP status (#1916). A 5xx makes the row down; a 2xx/3xx/4xx answer leaves
+   * a stale check a confidence marker. `null` when the capture did not record a status.
+   */
+  lastCheck?: { httpStatus: number | null; note: string | null } | null;
+  /** An independent probe (a later check), when one is recorded; a failed probe makes the row down. */
+  probe?: { status: number | null; failed?: boolean | null } | null;
   provenance: string[];
   /** True when the seller names Base mainnet among its networks. */
   base: boolean;
@@ -116,7 +137,12 @@ export function marketSellers(snapshot: ListingsSnapshot = MARKET): MarketSeller
       payers7d: asNumber(listing.payers7d),
       income7dUsd: asNumber(listing.income7dUsd),
       networks: Array.isArray(listing.networks) ? listing.networks : [],
+      live: typeof listing.live === "boolean" ? listing.live : null,
       checkedAt: listing.checkedAt,
+      lastCheck: listing.lastCheck
+        ? { httpStatus: asNumber(listing.lastCheck.httpStatus), note: listing.lastCheck.note ?? null }
+        : null,
+      probe: listing.probe ? { status: asNumber(listing.probe.status), failed: listing.probe.failed === true } : null,
       provenance: Array.isArray(listing.provenance) ? listing.provenance : [],
       base: Array.isArray(listing.networks) && listing.networks.includes("eip155:8453"),
       payees: [],
