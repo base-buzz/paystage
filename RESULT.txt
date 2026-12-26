@@ -1,5 +1,5 @@
 ROW: #1894
-SHA: eaf6b9fe547e6dd83f2e5af8b2ebf89eb1c1f489
+SHA: f50187f69 (merge of origin/main; this RESULT is the commit after it)
 CHANGED: 2 file(s) — patches/1894-per-accept-payee-mode/README.md, RESULT.txt (guard patch itself unchanged: patches/1894-per-accept-payee-mode/per-accept-payee-mode.patch)
 TESTS: 12 pass, 0 fail (scratch ops clone at 6ed96ae09 + git am of the patch: node --test test/census-payee-verification.test.mjs; node bin/check-census-payee-verification.mjs exit 0); 19 pass, 1 skipped, 0 fail on paystage (npm run typecheck; TMPDIR=$PWD/artefacts/tmp npm test)
 FAILED: none
