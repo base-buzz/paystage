@@ -3,6 +3,8 @@ import { CoverageLabel } from "@/components/CoverageLabel";
 import { COMMITTED_OBSERVATORY_COVERAGE } from "@/lib/network-coverage";
 import { PAYEE_CLUSTERS, type PayeeClustersRecord } from "@/lib/payee-clusters";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
+import { IncomeLargeValueCaveat } from "@/components/IncomeLargeValueCaveat";
 
 /**
  * **The one quotable figure, at the top of the board (#1156), de-duplicated per payee (#1791).**
@@ -39,7 +41,7 @@ export function headlineIncomeSnapshot(
     window,
     providers: record.population.volumeRows,
     withPayee: record.population.hostsWithReceivablePayee,
-    incomeUsd: record.income.totalUsd,
+    incomeUsd: record.income7dUsd.totalUsd,
   };
 }
 
@@ -92,7 +94,7 @@ export function HeadlineFigure({
         {usd(income)}
       </p>
       <p className="board-headline-label">
-        de-duplicated income across payees in the observatory&apos;s {windowPhrase(snapshot.window)} window
+        de-duplicated {INFLOW_LABEL} across payees in the observatory&apos;s {windowPhrase(snapshot.window)} window
       </p>
       <dl className="board-headline-facts">
         <div>
@@ -129,11 +131,13 @@ export function HeadlineFigure({
           style={{ opacity: 1 }}
         />
       </p>
-      <p className="board-headline-caveat" data-income-repeat-sentence>
-        <strong>Each payee&apos;s income is counted once.</strong> {INCOME_REPEAT_WARNING} This figure de-duplicates
-        at the payee cluster; a host sum would count one seller per hostname. The window is the observatory&apos;s,
-        not our Base-mainnet index. <a href="#market-scope">Caveats below</a> · <a href="/method">method note</a>.
+      <p className="board-headline-caveat" data-income-repeat-sentence data-inflow-caveat>
+        <strong>Each payee&apos;s income is counted once.</strong> {INFLOW_CAVEAT}. {INCOME_REPEAT_WARNING} This figure
+        de-duplicates at the payee cluster; a host sum would count one seller per hostname. The window is the
+        observatory&apos;s, not our Base-mainnet index. <a href="#market-scope">Caveats below</a> ·{" "}
+        <a href="/method">method note</a>.
       </p>
+      <IncomeLargeValueCaveat className="board-headline-caveat" />
     </section>
   );
 }

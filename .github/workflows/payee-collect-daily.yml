@@ -75,7 +75,10 @@ jobs:
           fi
           node bin/payee-collect-sweep.mjs --require-clean-pass --ingest --concurrency 4 --out "$RUNNER_TEMP/payee-collection-run.json"
 
-      - name: Fail when the store is stale or a sampled payee is empty
+      - name: Fail when the store is stale, a sampled payee is empty, or coverage is below all EVM payees
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/check-payee-freshness.mjs --sample 5
 
       - name: Upload the run summary

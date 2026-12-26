@@ -2,10 +2,12 @@ import type { CSSProperties } from "react";
 import SNAPSHOT_JSON from "@/lib/market-observatory.generated.json";
 import { population, populationSentence, rankingUnitSentence } from "@/lib/population";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAPTURE_DATE, INFLOW_CAVEAT, INFLOW_LABEL, topInflowSentence } from "@/lib/market-inflow";
 import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
 import { MARKET_CONCENTRATION, formatCount } from "@/lib/market-concentration";
+import { MARKET_POPULATION } from "@/lib/market-population";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   COMMITTED_X402_COVERAGE,
@@ -20,6 +22,7 @@ import {
   ORGANIC_DEFINITION,
   REPORTED_DEFINITION,
   HOSTS_WITH_ADDRESS,
+  formatWindowSeconds,
   organicForCommittedCapture,
   type OrganicFigures,
 } from "@/lib/market-organic";
@@ -43,7 +46,10 @@ import {
 
 export type MarketObservatorySnapshot = {
   at: string;
+  /** The display label the source reports; never parsed for a number (#1059). */
   window?: string;
+  /** The machine-readable window, in seconds. A snapshot without it renders "window unknown" and no cut. */
+  window_seconds?: number;
   source: string;
   providers: number;
   withTransfer: number;
@@ -58,6 +64,8 @@ export type MarketObservatorySnapshot = {
   history?: {
     at: string;
     window: string | null;
+    /** The typed window beside the label (#1059). */
+    window_seconds?: number;
     providers: number | null;
     withTransfer: number | null;
     incomeCountedUsd: number | null;
@@ -127,7 +135,21 @@ const share = (value: number) => `${(value * 100).toFixed(1)}%`;
  * the number, and names the exclusion list, its version and its read date. When nothing was removable it says so —
  * equality is not evidence of an organic market, it is evidence that this capture could not identify the addresses.
  */
-export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures }) {
+export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures | null }) {
+  if (figures === null) {
+    return (
+      <div
+        data-reported-organic="unknown-window"
+        style={{ marginTop: 14, padding: "10px 12px", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 6 }}
+      >
+        <strong>window unknown</strong>
+        <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>
+          The snapshot carries no <code style={{ fontSize: 11 }}>window_seconds</code>, so no reported/organic cut is derived
+          from its display label.
+        </p>
+      </div>
+    );
+  }
   const removedNote =
     figures.removedUsd > 0
       ? `${usd(figures.removedUsd)} of settlements to excluded addresses was subtracted.`
@@ -139,13 +161,13 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
     >
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
         <div>
-          <div style={LABEL_STYLE}>Reported · {figures.windowDays} days</div>
+          <div style={LABEL_STYLE}>Reported · {formatWindowSeconds(figures.windowSeconds)}</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }} data-figure="observatory.reported">{usd(figures.reportedUsd)}</div>
           <CoverageLabel id="observatory.reported" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{REPORTED_DEFINITION}</p>
         </div>
         <div>
-          <div style={LABEL_STYLE}>Organic · {figures.windowDays} days</div>
+          <div style={LABEL_STYLE}>Organic · {formatWindowSeconds(figures.windowSeconds)}</div>
           <div style={{ fontSize: 24, fontWeight: 620, lineHeight: 1.2 }} data-figure="observatory.organic">{usd(figures.organicUsd)}</div>
           <CoverageLabel id="observatory.organic" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
           <p style={{ margin: "4px 0 0", fontSize: 11.5, lineHeight: 1.5, opacity: 0.7 }}>{ORGANIC_DEFINITION}</p>
@@ -157,12 +179,12 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
       <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }} data-market-stability>
         <strong>What moves, and over what window.</strong> Over an hour the provider set does not move and the counted total moves about{" "}
         <strong>0.13%</strong> — two fetches an hour apart on 2026-12-03 found no provider added or gone. Across a day the population does
-        move: the 2026-12-01 snapshot held <strong>125 more providers</strong> than its own series line. So every figure here is quoted with
-        the population it was measured over — <strong>{figures.coverage.providersInCapture.toLocaleString("en-US")} providers</strong> in this
+        move: the 2026-12-01 snapshot held <strong>125 more hostnames (providers)</strong> than its own series line. So every figure here is quoted with
+        the population it was measured over — <strong>{figures.coverage.providersInCapture.toLocaleString("en-US")} hostnames (providers)</strong> in this
         capture — and the re-derivation check tolerates a provider movement of up to {PROVIDER_TOLERANCE} on the same day while demanding
         that every derived figure match exactly.{" "}
         <span data-market-refresh-variance>
-          Between two captures of the same day the counted income moved <strong>1.7%</strong> (5,073 providers against the recorded 4,948 on
+          Between two captures of the same day the counted income moved <strong>1.7%</strong> (5,073 hostnames against the recorded 4,948 on
           2026-12-01) — that is the size of our own refresh variance, and it is why a line is only trusted when it re-derives from the
           snapshot stored with it. <strong>The series began 2026-11-30.</strong>
         </span>
@@ -176,7 +198,7 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
         {figures.coverage.addresses === 1 ? "" : "es"} across {figures.coverage.operators} facilitator
         {figures.coverage.operators === 1 ? "" : "s"}. Of those, {figures.coverage.presentInCapture} appear as a payee in this capture;{" "}
         {figures.coverage.notRemovable} could not be removed from these bytes. {removedNote} The capture carries an address for{" "}
-        {HOSTS_WITH_ADDRESS.toLocaleString("en-US")} host records of {figures.coverage.providersInCapture.toLocaleString("en-US")} providers, so
+        {HOSTS_WITH_ADDRESS.toLocaleString("en-US")} host records of {figures.coverage.providersInCapture.toLocaleString("en-US")} hostnames, so
         this is a partial correction, not the whole one.{" "}
         {figures.removedUsd === 0
           ? "Organic equals reported here only because nothing was removable, not because the market is wholly organic."
@@ -200,8 +222,12 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures })
 export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: MarketObservatorySnapshot }) {
   const { income7dUsd: income, history } = snapshot;
   const unreproducibleDays = (history ?? []).filter((day) => day.unreproducible !== null && day.unreproducible !== undefined);
-  const windowDays = Number(snapshot.window?.match(/\d+/)?.[0] ?? history?.[0]?.window?.match(/\d+/)?.[0] ?? 7);
-  const organic = organicForCommittedCapture(income.countedUsd, windowDays);
+  const windowSeconds =
+    typeof snapshot.window_seconds === "number" && Number.isFinite(snapshot.window_seconds) && snapshot.window_seconds > 0
+      ? snapshot.window_seconds
+      : null;
+  const windowLabel = windowSeconds === null ? "window unknown" : formatWindowSeconds(windowSeconds);
+  const organic = windowSeconds === null ? null : organicForCommittedCapture(income.countedUsd, windowSeconds);
   const identity = `${usd(income.countedUsd)} counted + ${usd(income.excludedUsd)} excluded + ${usd(income.unattributedUsd)} unattributed = ${usd(income.naiveUsd)} naive`;
 
   return (
@@ -224,7 +250,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         }}
       >
         <div data-figure="observatory.providers">
-          <div style={LABEL_STYLE}>Providers listed</div>
+          <div style={LABEL_STYLE}>Hostnames listed (providers)</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{snapshot.providers.toLocaleString("en-US")}</div>
           <CoverageLabel id="observatory.providers" coverage={directoryCoverage()} />
         </div>
@@ -232,7 +258,16 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           <div style={LABEL_STYLE}>With a transfer · 7 days</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
             {snapshot.withTransfer.toLocaleString("en-US")}{" "}
-            <span style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}>({share(snapshot.withTransferShare)})</span>
+            <span
+              data-market-share
+              data-denominator-kind="probed"
+              data-denominator-value={MARKET_POPULATION.probed}
+              data-window={`${snapshot.window} · captured ${snapshot.at}`}
+              style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}
+            >
+              {share(snapshot.withTransferShare)} of {MARKET_POPULATION.probed.toLocaleString("en-US")} probed hosts ·{" "}
+              {snapshot.window} · captured {snapshot.at}
+            </span>
           </div>
           <CoverageLabel id="observatory.withTransfer" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
@@ -269,9 +304,9 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             <thead>
               <tr style={{ textAlign: "left", opacity: 0.6 }}>
                 <th style={{ padding: "4px 6px" }}>capture</th>
-                <th style={{ padding: "4px 6px" }}>providers</th>
-                <th style={{ padding: "4px 6px" }}>income counted</th>
-                <th style={{ padding: "4px 6px" }}>naive</th>
+                <th style={{ padding: "4px 6px" }}>hostnames (providers)</th>
+                <th style={{ padding: "4px 6px" }}>{INFLOW_LABEL} counted</th>
+                <th style={{ padding: "4px 6px" }}>naive USDC inflow</th>
               </tr>
             </thead>
             <tbody>
@@ -324,7 +359,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           ) : null}
           <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.75 }}>
             Each row is a <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> capture of the observatory&apos;s{" "}
-            <strong>{history[0]?.window ?? "7"} day</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
+            <strong>{history[0]?.window ?? "window unknown"}</strong> window — the capture publishes no per-chain split — and every one excludes{" "}
             {history.flatMap((day) => day.excluded.map((x) => x.host)).filter((host, i, all) => all.indexOf(host) === i).join(", ")} under the same rule as
             the totals above — displayed, never summed. {history.length < 7 ? `${history.length} capture${history.length === 1 ? "" : "s"} so far; the window is comparable after seven.` : null}
           </p>
@@ -332,7 +367,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
       ) : null}
 
       <p style={{ marginTop: 14, fontSize: 13, lineHeight: 1.65 }}>
-        <strong>Income, {windowDays} days to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
+        <strong>{INFLOW_LABEL}, {windowLabel} to the observatory&apos;s {snapshot.at} capture.</strong>{" "}
         <strong data-figure="observatory.income">{usd(income.countedUsd)}</strong> counted of a naive <strong>{usd(income.naiveUsd)}</strong>. Excluded but still shown:{" "}
         {income.excluded.map((provider) => (
           <span key={provider.host}>
@@ -357,9 +392,17 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85, fontVariantNumeric: "tabular-nums" }}
           data-income-provenance
         >
-          <strong>Income provenance.</strong> {income.provenance}
+          <strong>USDC inflow provenance.</strong> {income.provenance} <span data-inflow-caveat>{INFLOW_CAVEAT}.</span>
         </p>
       ) : null}
+
+      {/*
+        #1792: the income is every USDC receipt to a payout address, not an x402 call count. The band capture
+        states the per-transfer average beside the top incomes, with the host's own advertised price.
+      */}
+      <p style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-income-per-transfer>
+        <strong>Per-transfer average, {INFLOW_CAPTURE_DATE} payable-host capture.</strong> {topInflowSentence()}
+      </p>
 
       {/*
         #810: the ceiling flags hosts, it does not hide them. The blocked host list below is the same data the
@@ -368,7 +411,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
       {income.validity ? (
         <details style={{ marginTop: 6, fontSize: 12, lineHeight: 1.6, opacity: 0.85 }} data-income-per-transfer-ceiling>
           <summary>
-            <strong>Income-per-transfer ceiling:</strong> ${income.validity.ceiling.valueUsd.toFixed(2)} — the{" "}
+            <strong>USDC inflow-per-transfer ceiling:</strong> ${income.validity.ceiling.valueUsd.toFixed(2)} — the{" "}
             {Math.round(income.validity.ceiling.quantile * 100)}th percentile over{" "}
             {income.validity.ceiling.population.toLocaleString("en-US")} payable hosts.{" "}
             <strong>{income.validity.flaggedCount}</strong> host{income.validity.flaggedCount === 1 ? "" : "s"} above it are flagged and kept
@@ -391,7 +434,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
       ) : null}
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-income-repeat-sentence>
-        <strong>Income is per payee.</strong> {INCOME_REPEAT_WARNING}
+        <strong>USDC inflow is per payee.</strong> {INCOME_REPEAT_WARNING}
       </p>
 
       <p style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.6, opacity: 0.85 }} data-network-coverage="observatory.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>

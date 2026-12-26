@@ -283,8 +283,130 @@ export function validateFleetEndpointExpansion({
     if (!/parameterised/i.test(methodSource) || !/not expanded|counted once/i.test(methodSource)) fail("the method page does not say parameterised templates are not expanded");
     if (/2,144\s+endpoints|1,513\s+addressable\s+paths/i.test(methodSource)) fail("the method page contains a forbidden reading (2,144 endpoints / 1,513 addressable paths)");
   }
+  problems.push(...validateFleetModelProbe({ expansion, componentSource, methodSource }));
   return problems;
 }
+
+/**
+ * #1625 — validate the 617 per-model routes' live 402 probe and the copy that prints it.
+ *
+ * Every route carries its probe date, its 402 status and the amount the 402 quoted. The board
+ * must print the 402 amount, never the `/v1/models` list price, where the two differ: the
+ * component has to read the amount through `modelRoutePrice` and a rendered row that prints the
+ * list price for a differing route fails here. A route whose 402 description names another model
+ * must be marked.
+ */
+export function validateFleetModelProbe({ expansion, componentSource = "", methodSource = "" } = {}) {
+  const problems = [];
+  const fail = (message) => problems.push(message);
+  const routes = Array.isArray(expansion?.modelRoutes) ? expansion.modelRoutes : null;
+  const probe = expansion?.modelProbe;
+  if (!routes || routes.length === 0) return ["the fleet expansion carries no per-model 402 probe routes (#1625)"];
+  if (!probe || typeof probe !== "object") return ["the fleet expansion carries no modelProbe summary (#1625)"];
+
+  const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+
+  for (const [index, route] of routes.entries()) {
+    const where = `modelRoutes[${index}] ${JSON.stringify(route?.endpoint ?? route?.model ?? "")}`;
+    if (!route || typeof route !== "object") {
+      fail(`${where} is not a route object`);
+      continue;
+    }
+    if (route.probeStatus !== 402) fail(`${where} was not probed 402 (status ${JSON.stringify(route.probeStatus)})`);
+    if (!ISO_DATE.test(route.probeDate ?? "")) fail(`${where} carries no 402 probe date`);
+    if (!isNumber(route.amountUsdc) || route.amountUsdc <= 0) fail(`${where} carries no live 402 amount`);
+    if (!isNumber(route.listedPriceUsdc)) fail(`${where} carries no /v1/models list price`);
+    if (route.priceMatchesList !== (route.listedPriceUsdc === route.amountUsdc)) {
+      fail(`${where} says priceMatchesList=${JSON.stringify(route.priceMatchesList)} but its amounts ${route.listedPriceUsdc} vs ${route.amountUsdc} disagree`);
+    }
+    if (route.amountDiffers !== !route.priceMatchesList) {
+      fail(`${where} amountDiffers=${JSON.stringify(route.amountDiffers)} disagrees with priceMatchesList=${JSON.stringify(route.priceMatchesList)}`);
+    }
+    const namesSame = route.descriptionModel !== null && route.descriptionModel === route.model;
+    if (namesSame !== route.descriptionMatchesRequest) {
+      fail(`${where} descriptionMatchesRequest=${JSON.stringify(route.descriptionMatchesRequest)} disagrees with its 402 model ${JSON.stringify(route.descriptionModel)}`);
+    }
+    if (route.misrouted !== !route.descriptionMatchesRequest) {
+      fail(`${where} misrouted=${JSON.stringify(route.misrouted)} disagrees with descriptionMatchesRequest=${JSON.stringify(route.descriptionMatchesRequest)}`);
+    }
+    if (route.amountDiffers && !route.misrouted) {
+      fail(`${where} quotes a different amount but is not marked as naming another model`);
+    }
+  }
+
+  const count = (predicate) => routes.filter(predicate).length;
+  const answer402 = count((route) => route.probeStatus === 402);
+  const amountMatchesList = count((route) => route.priceMatchesList);
+  const amountDiffers = count((route) => route.amountDiffers);
+  const namesAnotherModel = count((route) => !route.descriptionMatchesRequest);
+  const check = (label, actual, expected) => {
+    if (actual !== expected) fail(`${label} is ${JSON.stringify(actual)}, expected ${expected}`);
+  };
+  check("modelProbe.routes", probe.routes, routes.length);
+  check("modelProbe.answer402", probe.answer402, answer402);
+  check("modelProbe.amountMatchesList", probe.amountMatchesList, amountMatchesList);
+  check("modelProbe.amountDiffersFromList", probe.amountDiffersFromList, amountDiffers);
+  check("modelProbe.descriptionNamesAnotherModel", probe.descriptionNamesAnotherModel, namesAnotherModel);
+  check("modelProbe.descriptionNamesRequestedModel", probe.descriptionNamesRequestedModel, routes.length - namesAnotherModel);
+  check("modelProbe.v2Header", probe.v2Header, answer402);
+  check("amount matches + differs", amountMatchesList + amountDiffers, routes.length);
+  if (!probe.probedAt || Number.isNaN(Date.parse(probe.probedAt))) fail("modelProbe.probedAt is not a readable instant");
+  if (probe.measuredOn !== expansion.measuredOn) fail(`modelProbe.measuredOn ${probe.measuredOn} is not the expansion date ${expansion.measuredOn}`);
+
+  const models = expansion?.modelCounts ?? {};
+  const rules = Array.isArray(expansion?.expansion?.rules) ? expansion.expansion.rules : [];
+  for (const [product, expected] of Object.entries(FLEET_EXPECTED_MODEL_COUNTS)) {
+    const productRoutes = routes.filter((route) => route.product === product);
+    check(`${product} model routes`, productRoutes.length, expected);
+    const detail = probe.byProduct?.[product];
+    if (!detail) {
+      fail(`modelProbe.byProduct is missing ${product}`);
+      continue;
+    }
+    check(`modelProbe.byProduct.${product}.routes`, detail.routes, productRoutes.length);
+    check(`modelProbe.byProduct.${product}.amountDiffersFromList`, detail.amountDiffersFromList, productRoutes.filter((route) => route.amountDiffers).length);
+    check(`modelProbe.byProduct.${product}.descriptionNamesAnotherModel`, detail.descriptionNamesAnotherModel, productRoutes.filter((route) => !route.descriptionMatchesRequest).length);
+    const rule = rules.find((entry) => entry.product === product);
+    if (rule && rule.modelCount !== models[product]) fail(`${product} rule modelCount ${rule.modelCount} disagrees with modelCounts ${models[product]}`);
+  }
+  if (models.llmmodels !== FLEET_EXPECTED_MODEL_COUNTS.llmmodels) {
+    fail(`stale llmmodels model count ${JSON.stringify(models.llmmodels)} on ${FLEET_ENDPOINT_EXPANSION_DATE}; the day's input is ${FLEET_EXPECTED_MODEL_COUNTS.llmmodels}`);
+  }
+  const endpoints = new Set(routes.map((route) => route.endpoint));
+  if (endpoints.size !== routes.length) fail(`${routes.length} model routes carry ${endpoints.size} distinct endpoints`);
+
+  if (!componentSource) {
+    fail("FleetSellerCard source is missing");
+  } else {
+    for (const marker of [
+      "data-fleet-model-probe",
+      "data-fleet-model-routes",
+      "data-fleet-model-probe-402",
+      "data-fleet-model-probe-differing",
+      "data-fleet-model-probe-misnamed",
+      "data-fleet-model-amount-differences",
+      "data-fleet-model-misnamed-route",
+      "data-fleet-model-402-amount",
+      "data-fleet-model-probe-date",
+      "modelRoutePrice",
+      "expansion.readAt",
+    ]) {
+      if (!componentSource.includes(marker)) fail(`FleetSellerCard is missing the ${marker} marker or copy`);
+    }
+    if (!/dated read|read at|not a stored constant/i.test(componentSource)) fail("FleetSellerCard does not say the model count is a dated read");
+    if (componentSource.includes("listedPriceUsdc")) {
+      fail("FleetSellerCard reads listedPriceUsdc directly — the board must render the 402 amount through modelRoutePrice/modelRouteDifference, not the list price");
+    }
+    if (!componentSource.includes("route.amountUsdc")) {
+      fail("FleetSellerCard does not read the live 402 amount (route.amountUsdc)");
+    }
+  }
+  if (!methodSource || !methodSource.includes("data-method-fleet-model-probe")) {
+    fail("the method page does not state the per-model 402 probe (#1625)");
+  }
+  return problems;
+}
+
 
 const UNIT_STATEMENT = /(different units|two units|not the same unit|not a host|not hosts|never hosts|not counted as a host|not a seller count)/i;
 

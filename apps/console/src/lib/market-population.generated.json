@@ -1,0 +1,24 @@
+{
+  "schema": "market-population/v1",
+  "row": 1136,
+  "measuredOn": "2026-12-06",
+  "measuredAt": "2026-12-06T03:01:43.914Z",
+  "sweep": "docs/state/host-sweep-2026-12-06.json",
+  "window": "2026-12-06 host sweep",
+  "probed": 5113,
+  "answered402": 4250,
+  "withPayee": 4122,
+  "realPayee": 4120,
+  "never402": 863,
+  "null402": 128,
+  "zeroAddresses": [
+    "api.cleave.fi",
+    "witan.markets"
+  ],
+  "definitions": {
+    "probed": "the probe population: every host we sent a request to in the 2026-12-06 host sweep (5,113). Correct for \"how many hosts did we test\", never for \"how many sellers\".",
+    "answered402": "hosts that returned HTTP 402 in the 2026-12-06 host sweep (4,250) — the x402 seller population by this evidence; 863 probed hosts never returned a 402 and all have a null payTo.",
+    "realPayee": "hosts with a decoded payee that is a real, non-zero address in the 2026-12-06 host sweep (4,120): 4,122 with a decoded payTo minus the 2 zero-address rows (api.cleave.fi, witan.markets). The payable-seller population; 128 answered 402 with a null payTo."
+  },
+  "note": "The sweep is a probe population, not a seller population: 5,113 probed, 4,250 answered 402, 4,120 real payee; 863 never returned a 402 and all have a null payTo; 128 answered 402 with a null payTo; 2 zero-address hosts are excluded from realPayee (api.cleave.fi, witan.markets)."
+}

@@ -7,6 +7,8 @@ import type { ResearchData } from "@/lib/admin-research";
 import type { MarketData } from "@/lib/admin-market";
 import type { SpendData } from "@/lib/admin-spend";
 import type { PropertyPerformanceData } from "@/lib/property-performance";
+import type { CompetitorsData } from "@/lib/competitors-read";
+import { buildFeed, loadRegistry } from "@/lib/competitors";
 import { ADMIN_DAILY_READERS, type AdminDailyData, type DailySeries } from "@/lib/admin-daily";
 import { TABS, type TabId } from "@/lib/tabs";
 import { formatDay, formatInteger, formatPercent, formatSpendUsd, formatUsdc } from "@/lib/admin-format";
@@ -797,14 +799,30 @@ export function trafficCharts(data: TrafficData): TabCharts {
 /* ── Machine ──────────────────────────────────────────────────────────────────────────────────────── */
 
 export function machineCharts(data: MachineData): TabCharts {
+  /**
+   * The Machine tab's series come from the one snapshot the tab already reads
+   * (`admin_telemetry_snapshot`): host vitals from TM's `/proc` sample, and the hourly loop series
+   * from the loop API rollup when it answered. A field that was not recorded stays "not measured" and
+   * draws nothing; a measured value is drawn.
+   */
+  const snapshot = data.telemetryManager.state === "ok" ? data.telemetryManager.snapshot : null;
+  const vitals = snapshot?.vitals ?? null;
+  const loopHours = data.scheduler.state === "ok" && Array.isArray(data.scheduler.hours) ? [...data.scheduler.hours].reverse() : [];
   const sessionCount = data.scheduler.state === "ok" ? data.scheduler.sessionCount : null;
+  const memFree = vitals?.memAvailMb ?? null;
+  const load1 = vitals?.load1 ?? null;
+  const oomKills = vitals?.oomKills ?? null;
+  const vitalsAt = vitals?.at ?? data.readAt;
+  const measured = (value: number | null) => (value === null ? "not measured" : formatInteger(value));
+  const missingNote = "the Telemetry Manager snapshot has no host vitals recorded";
+
   const scorecards: ScorecardSpec[] = [
     {
       id: "machine-lanes",
       label: "Lanes in flight",
       value: sessionCount === null ? "not measured" : formatInteger(sessionCount),
       raw: sessionCount,
-      note: "live sessions reported by the loop API · hourly lanes series not built yet",
+      note: "live sessions reported by the loop API",
       unavailable: sessionCount === null ? "loop API did not report live sessions" : null,
       asOf: data.scheduler.generatedAt ?? data.readAt,
       window: "current",
@@ -814,65 +832,119 @@ export function machineCharts(data: MachineData): TabCharts {
     {
       id: "machine-mem",
       label: "Mem free",
-      value: "not measured",
-      raw: null,
-      note: "no dsh-vitals series yet",
-      unavailable: "dsh-vitals.jsonl is not reachable from the Worker",
-      asOf: data.readAt,
+      value: measured(memFree),
+      raw: memFree,
+      note: "host MemAvailable, from the Z440 vitals sample",
+      unavailable: memFree === null ? missingNote : null,
+      asOf: vitalsAt,
       window: "current",
-      n: null,
+      n: vitals?.memTotalMb ?? null,
+      format: "integer",
     },
     {
       id: "machine-load",
       label: "Load",
-      value: "not measured",
-      raw: null,
-      note: "no dsh-vitals series yet",
-      unavailable: "dsh-vitals.jsonl is not reachable from the Worker",
-      asOf: data.readAt,
+      value: load1 === null ? "not measured" : `${load1}`,
+      raw: load1,
+      note: "host 1-minute load average",
+      unavailable: load1 === null ? missingNote : null,
+      asOf: vitalsAt,
       window: "current",
       n: null,
     },
     {
       id: "machine-oom",
       label: "OOM",
-      value: "not measured",
-      raw: null,
-      note: "no dsh-vitals series yet",
-      unavailable: "dsh-vitals.jsonl is not reachable from the Worker",
-      asOf: data.readAt,
+      value: measured(oomKills),
+      raw: oomKills,
+      note: "host OOM kills since boot (cumulative)",
+      unavailable: oomKills === null ? missingNote : null,
+      asOf: vitalsAt,
       window: "current",
       n: null,
+      format: "integer",
     },
   ];
 
-  const gaps: Array<{ id: string; title: string; meaning: string; source: string }> = [
-    { id: "machine-lanes-hourly", title: "Lanes avg / peak per hour", meaning: "Average and peak lanes in flight for each hour.", source: "loop_perf_hourly" },
-    { id: "machine-mem-free", title: "Mem free", meaning: "Free host memory over time.", source: "dsh-vitals.jsonl" },
-    { id: "machine-load", title: "Load", meaning: "Host load average over time.", source: "dsh-vitals.jsonl" },
-    { id: "machine-oom", title: "OOM (cumulative)", meaning: "Cumulative host OOM events over time.", source: "dsh-vitals.jsonl" },
-  ];
+  const charts: ChartSpec[] = [];
+  if (loopHours.length > 0) {
+    const labels = loopHours.map((row) => ({ key: row.hour, label: row.hour.slice(11, 16) }));
+    charts.push(
+      finishChart({
+        id: "machine-lanes-hourly",
+        title: "Lanes per hour",
+        meaning: "Lanes in flight for each hour, from the loop's own hourly rollup.",
+        kind: "line",
+        format: "integer",
+        series: [seriesFromValues("lanes", "Peak lanes", loopHours.map((row) => row.max_concurrent_lanes ?? 0), labels)],
+        bars: [],
+        window: "24h",
+        asOf: data.scheduler.generatedAt ?? data.readAt,
+        n: loopHours.length,
+        nLabel: "hours",
+        source: "loop.loop_perf_hourly · max_concurrent_lanes",
+        valueText: formatInteger(loopHours[loopHours.length - 1]?.max_concurrent_lanes ?? 0),
+        valueRaw: loopHours[loopHours.length - 1]?.max_concurrent_lanes ?? null,
+        recordingSince: data.readAt,
+      }),
+    );
+  } else {
+    charts.push(emptyChart({
+      id: "machine-lanes-hourly", title: "Lanes per hour", meaning: "Lanes in flight for each hour.",
+      format: "integer", window: "24h", asOf: data.readAt, n: null, source: "loop.loop_perf_hourly",
+      recordingSince: data.readAt, note: "the loop API did not report hourly rollups",
+    }));
+  }
+  charts.push(
+    vitals && memFree !== null
+      ? finishChart({
+          id: "machine-mem-free", title: "Mem free", meaning: "Free host memory at the vitals sample.",
+          kind: "bars", format: "integer",
+          series: [], bars: [{ key: "avail", label: "MemAvailable MB", value: memFree }],
+          window: "current", asOf: vitalsAt, n: vitals?.memTotalMb ?? null, nLabel: "MemTotal MB",
+          source: "admin_telemetry_snapshot · vitals.memAvailMb",
+          valueText: formatInteger(memFree), valueRaw: memFree, recordingSince: vitalsAt,
+        })
+      : emptyChart({
+          id: "machine-mem-free", title: "Mem free", meaning: "Free host memory at the vitals sample.",
+          format: "integer", window: "current", asOf: vitalsAt, n: null, source: "admin_telemetry_snapshot · vitals.memAvailMb",
+          recordingSince: data.readAt, note: missingNote,
+        }),
+    vitals && load1 !== null
+      ? finishChart({
+          id: "machine-load", title: "Load", meaning: "Host 1-minute load average at the vitals sample.",
+          kind: "bars", format: "integer",
+          series: [], bars: [{ key: "load1", label: "load 1m", value: load1 }],
+          window: "current", asOf: vitalsAt, n: null, source: "admin_telemetry_snapshot · vitals.load1",
+          valueText: `${load1}`, valueRaw: load1, recordingSince: vitalsAt,
+        })
+      : emptyChart({
+          id: "machine-load", title: "Load", meaning: "Host 1-minute load average at the vitals sample.",
+          format: "integer", window: "current", asOf: vitalsAt, n: null, source: "admin_telemetry_snapshot · vitals.load1",
+          recordingSince: data.readAt, note: missingNote,
+        }),
+    vitals && oomKills !== null
+      ? finishChart({
+          id: "machine-oom", title: "OOM (cumulative)", meaning: "Host OOM kills since boot.",
+          kind: "bars", format: "integer",
+          series: [], bars: [{ key: "oom", label: "OOM kills", value: oomKills }],
+          window: "current", asOf: vitalsAt, n: null, source: "admin_telemetry_snapshot · vitals.oomKills",
+          valueText: formatInteger(oomKills), valueRaw: oomKills, recordingSince: vitalsAt,
+        })
+      : emptyChart({
+          id: "machine-oom", title: "OOM (cumulative)", meaning: "Host OOM kills since boot.",
+          format: "integer", window: "current", asOf: vitalsAt, n: null, source: "admin_telemetry_snapshot · vitals.oomKills",
+          recordingSince: data.readAt, note: missingNote,
+        }),
+  );
 
   return {
     tab: "machine",
     label: tabLabel("machine"),
     window: "current",
-    asOf: data.readAt,
+    asOf: data.telemetryManager.state === "ok" ? data.telemetryManager.readAt ?? data.readAt : data.readAt,
     scorecards,
-    charts: gaps.map((gap) =>
-      emptyChart({
-        id: gap.id,
-        title: gap.title,
-        meaning: gap.meaning,
-        format: "integer",
-        window: "current",
-        asOf: data.readAt,
-        n: null,
-        source: gap.source,
-        recordingSince: data.readAt,
-        note: "machine vitals series are not built yet",
-      }),
-    ),
+    charts,
   };
 }
 
@@ -1832,6 +1904,110 @@ export function propertiesCharts(data: PropertyPerformanceData, daily?: AdminDai
   };
 }
 
+
+/* ── Competitors (#1182) ─────────────────────────────────────────────────────────────────────────── */
+
+export function competitorsCharts(data: CompetitorsData): TabCharts {
+  const feedOk = data.feed.state === "ok";
+  const snapshotsOk = data.snapshots.state === "ok";
+  const registry = loadRegistry();
+  const feed = feedOk ? buildFeed(data.feed.value, registry.competitors, data.readAt, 7) : [];
+  const snapshots = snapshotsOk ? data.snapshots.value : null;
+  const gradeCounts = new Map<string, number>();
+  for (const row of feed) gradeCounts.set(row.classification, (gradeCounts.get(row.classification) ?? 0) + 1);
+
+  const scorecards: ScorecardSpec[] = [
+    {
+      id: "competitors-changes-week",
+      label: "Changes (last 7 days)",
+      value: feedOk ? formatInteger(feed.length) : "unknown",
+      raw: feedOk ? feed.length : null,
+      note: "appended competitor_changes events in the last seven days",
+      unavailable: feedOk ? null : "competitor change feed unavailable",
+      asOf: data.readAt,
+      window: "last 7 days",
+      n: feedOk ? feed.length : null,
+      format: "integer",
+    },
+    {
+      id: "competitors-snapshots",
+      label: "Immutable snapshots stored",
+      value: snapshots ? formatInteger(snapshots.count) : "unknown",
+      raw: snapshots?.count ?? null,
+      note: "one row per new sha256 of the fetched bytes; never updated",
+      unavailable: snapshots ? null : "competitor snapshot store unavailable",
+      asOf: snapshots?.asOf ?? null,
+      window: "all captures",
+      n: snapshots?.count ?? null,
+      format: "integer",
+    },
+    {
+      id: "competitors-registry",
+      label: "Registry competitors",
+      value: formatInteger(registry.competitors.length),
+      raw: registry.competitors.length,
+      note: "hand-seeded, capped at 30, three tiers",
+      asOf: null,
+      window: "registry as seeded",
+      n: registry.competitors.length,
+      format: "integer",
+    },
+  ];
+
+  const charts: ChartSpec[] = [];
+  if (feedOk && feed.length > 0) {
+    charts.push(
+      finishChart({
+        id: "competitors-changes-grade",
+        title: "Changes by evidence grade",
+        meaning: "Appended change events in the last seven days, split by grade: A fetched dependency/tag/changelog, B their own notes, C third-party.",
+        kind: "bars",
+        format: "integer",
+        series: [],
+        bars: (["A", "B", "C"] as const).map((grade) => ({
+          key: grade,
+          label: grade,
+          value: gradeCounts.get(grade) ?? 0,
+        })),
+        window: "last 7 days",
+        asOf: data.readAt,
+        n: feed.length,
+        nLabel: "changes",
+        source: "competitor_changes · appended events",
+        valueText: formatInteger(feed.length),
+        valueRaw: feed.length,
+        note: "a C-grade row is stored unverified and never asserted as fact",
+      }),
+    );
+  } else {
+    charts.push(
+      emptyChart({
+        id: "competitors-changes-grade",
+        title: "Changes by evidence grade",
+        meaning: "Appended change events in the last seven days, split by grade: A fetched dependency/tag/changelog, B their own notes, C third-party.",
+        kind: "bars",
+        format: "integer",
+        window: "last 7 days",
+        asOf: feedOk ? data.readAt : null,
+        n: feedOk ? 0 : null,
+        nLabel: "changes",
+        source: "competitor_changes · appended events",
+        recordingSince: data.readAt,
+        note: feedOk ? "no competitor change was appended in the last seven days" : "the competitor change feed did not answer",
+      }),
+    );
+  }
+
+  return {
+    tab: "competitors",
+    label: tabLabel("competitors"),
+    window: "last 7 days",
+    asOf: data.readAt,
+    scorecards,
+    charts,
+  };
+}
+
 export function buildTabCharts(tab: TabId, data: unknown, daily?: AdminDailyData): TabCharts {
   switch (tab) {
     case "now":
@@ -1852,6 +2028,8 @@ export function buildTabCharts(tab: TabId, data: unknown, daily?: AdminDailyData
       return spendCharts(data as SpendData);
     case "properties":
       return propertiesCharts(data as PropertyPerformanceData, daily);
+    case "competitors":
+      return competitorsCharts(data as CompetitorsData);
   }
 }
 

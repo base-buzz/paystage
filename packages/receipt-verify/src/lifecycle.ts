@@ -31,7 +31,9 @@ import {
   type ReceiptLike,
 } from "./verify.js";
 
-const webcrypto = globalThis.crypto;
+// Same access as verify.ts: typed locally so a consumer without the DOM lib (apps/hosted's
+// typecheck compiles this source for its tests) still resolves the WebCrypto object.
+const webcrypto = (globalThis as unknown as { crypto: Crypto }).crypto;
 
 /** The statement type, so a signature over some other receipt-shaped object cannot pass as a transition. */
 export const LIFECYCLE_KIND = "paystage.receipt-lifecycle.v1";
@@ -77,6 +79,23 @@ export async function receiptDigest(receipt: ReceiptLike): Promise<string> {
   return sha256Hex(canonicalize(receiptPayload(receipt)));
 }
 
+/**
+ * The batch-settlement anchor on a captured statement (#1052).
+ *
+ * A batch call has no per-call transaction. The channel id, the off-chain signed voucher
+ * (`authorizationHash` / `cumulativeAmount`), the batch transaction and its network travel in this
+ * block so they can never be read as exact-scheme `tx` / `amount`.
+ */
+export interface LifecycleBatchCapture {
+  /** bytes32 channel id the batch contract stores the voucher claim under. */
+  channelId: string;
+  voucher: { authorizationHash: string; cumulativeAmount: string };
+  /** The batch transaction (claim tx), never a per-call anchor. */
+  transaction: string;
+  /** CAIP-2 network the batch transaction settled on. */
+  network: string;
+}
+
 /** The signed body of one transition. Everything except `signed`, `alg`, `key_id` and `signature`. */
 export interface LifecycleEventBody {
   v: 1;
@@ -88,9 +107,27 @@ export interface LifecycleEventBody {
   receipt: string;
   /**
    * Atomic units as a string, the same unit as `ReceiptPayment.amount` (`"400000"` is 0.40 USDC at
-   * six decimals). Required for `refunded`; optional evidence on the other states.
+   * six decimals). Required for `refunded` and `captured`; optional evidence on the other states.
+   *
+   * On `captured` this is the amount that actually settled. Under an `upto` challenge it may be
+   * **less** than the receipt's amount (the signed maximum); `verifyChain()` fails it when it is
+   * more, because that is the case the whole statement exists to make impossible to hide.
    */
   amount?: string;
+  /**
+   * The settlement transaction hash this statement names, when one exists (`0x…`).
+   *
+   * #1026: a captured statement is a pointer, not a proof of settlement. The signature proves the
+   * issuer said "tx T settled Y"; the authority is the chain at T. Optional so a statement issued
+   * without a transaction (a batch scheme, or an in-process test) still verifies structurally,
+   * but a settled call names it.
+   */
+  tx?: string;
+  /**
+   * #1052: present only on a `captured` statement for `batch-settlement`. Absent on exact/upto, and
+   * when present the top-level `tx` is absent too so the batch hash cannot pass as a per-call anchor.
+   */
+  batch?: LifecycleBatchCapture;
   /** Human-readable reason (partial delivery, damaged goods, …). Never trusted for arithmetic. */
   reason?: string;
 }
@@ -105,8 +142,12 @@ export interface LifecycleEvent extends LifecycleEventBody {
 
 export interface IssueLifecycleInput {
   state: LifecycleState;
-  /** Atomic units, positive integer string. Required when `state` is `refunded`. */
+  /** Atomic units, positive integer string. Required when `state` is `refunded` or `captured`. */
   amount?: string;
+  /** Settlement transaction hash, when the transition has one. Ignored for a batch capture. */
+  tx?: string;
+  /** #1052: batch-settlement capture fields; only with `state: "captured"`. */
+  batch?: LifecycleBatchCapture;
   reason?: string;
   /** Defaults to the supplied clock (`now`, or wall time). */
   at?: string | Date;
@@ -128,6 +169,28 @@ function positiveAtomic(value: unknown, field: string): string | null {
     return `${field} is not an atomic-unit integer string: ${JSON.stringify(value)}`;
   }
   if (BigInt(value) <= 0n) return `${field} must be greater than zero: ${JSON.stringify(value)}`;
+  return null;
+}
+
+function batchCaptureError(value: unknown): string | null {
+  if (!isRecord(value)) return "batch must be an object with channelId, voucher, transaction and network";
+  if (typeof value.channelId !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(value.channelId)) {
+    return "batch.channelId is not a bytes32 hex string";
+  }
+  if (typeof value.transaction !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(value.transaction)) {
+    return "batch.transaction is not a bytes32 hex string";
+  }
+  if (typeof value.network !== "string" || value.network.trim() === "") {
+    return "batch.network is not a non-empty CAIP-2 network";
+  }
+  const voucher = value.voucher;
+  if (!isRecord(voucher)) return "batch.voucher is not an object";
+  if (typeof voucher.authorizationHash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(voucher.authorizationHash)) {
+    return "batch.voucher.authorizationHash is not a bytes32 hex string";
+  }
+  if (typeof voucher.cumulativeAmount !== "string" || !/^[0-9]+$/.test(voucher.cumulativeAmount)) {
+    return "batch.voucher.cumulativeAmount is not an atomic-unit integer string";
+  }
   return null;
 }
 
@@ -160,9 +223,20 @@ export async function issueLifecycle(
   if (input.state === "refunded" && input.amount === undefined) {
     throw new Error("a refunded statement must carry an amount");
   }
+  if (input.state === "captured" && input.amount === undefined) {
+    throw new Error("a captured statement must carry the settled amount");
+  }
   if (input.amount !== undefined) {
     const amountError = positiveAtomic(input.amount, "amount");
     if (amountError !== null) throw new Error(amountError);
+  }
+  if (input.tx !== undefined && (typeof input.tx !== "string" || input.tx.trim() === "")) {
+    throw new Error("tx must be a non-empty settlement transaction hash when supplied");
+  }
+  if (input.batch !== undefined) {
+    if (input.state !== "captured") throw new Error("batch fields belong only on a captured statement");
+    const batchError = batchCaptureError(input.batch);
+    if (batchError !== null) throw new Error(batchError);
   }
   if (input.reason !== undefined && typeof input.reason !== "string") throw new Error("reason must be a string");
   if (options.privateKey === undefined && !options.signingKeyPkcs8B64) {
@@ -176,6 +250,9 @@ export async function issueLifecycle(
     at: toIso(input.at, options.now ?? new Date()),
     receipt: await receiptDigest(receipt),
     ...(input.amount === undefined ? {} : { amount: input.amount }),
+    // A batch capture keeps its transaction inside `batch`; never also stamp the exact `tx` field.
+    ...(input.tx === undefined || input.batch !== undefined ? {} : { tx: input.tx }),
+    ...(input.batch === undefined ? {} : { batch: input.batch }),
     ...(input.reason === undefined ? {} : { reason: input.reason }),
   };
 
@@ -226,7 +303,8 @@ function selectKey(keyId: string, options: LifecycleKeyOptions): JwkLike | undef
     return options.jwk;
   }
   const keys = options.keys ?? [];
-  return keys.find((key) => key.kid === keyId) ?? (keys.length === 1 && keys[0].kid === undefined ? keys[0] : undefined);
+  const only = keys.length === 1 ? keys[0] : undefined;
+  return keys.find((key) => key.kid === keyId) ?? (only !== undefined && only.kid === undefined ? only : undefined);
 }
 
 export type LifecycleEventStatus = "unsigned" | "tampered" | "malformed";
@@ -254,6 +332,18 @@ function validateEventBody(value: Record<string, unknown>): string | null {
     if (amountError !== null) return amountError;
   }
   if (value.state === "refunded" && value.amount === undefined) return "a refunded statement carries no amount";
+  if (value.state === "captured" && value.amount === undefined) return "a captured statement carries no settled amount";
+  if (value.tx !== undefined && (typeof value.tx !== "string" || value.tx.trim() === "")) {
+    return `tx is not a non-empty settlement transaction hash: ${JSON.stringify(value.tx)}`;
+  }
+  if (value.batch !== undefined) {
+    if (value.state !== "captured") return "batch fields belong only on a captured statement";
+    const batchError = batchCaptureError(value.batch);
+    if (batchError !== null) return batchError;
+    if (value.tx !== undefined) {
+      return "a batch captured statement carries its batch transaction in batch.transaction, not tx";
+    }
+  }
   if (value.reason !== undefined && typeof value.reason !== "string") return "reason is not a string";
   return null;
 }
@@ -312,7 +402,10 @@ export interface ChainPayment {
  * authenticity and arithmetic rather than freshness. A caller whose policy needs a fresh receipt can
  * ask `verifyReceipt()` separately.
  */
-export type VerifyChainOptions = LifecycleKeyOptions;
+export type VerifyChainOptions = LifecycleKeyOptions & {
+  /** #1052: the batch contract's own read, when available, for a batch captured statement. */
+  channelRead?: BatchChannelReadLike | null;
+};
 
 /** Every way a lifecycle chain can fail, named by the link that broke rather than by a generic "invalid". */
 export type ChainFailureStatus =
@@ -322,19 +415,37 @@ export type ChainFailureStatus =
   | "malformed"
   | "illegal-transition"
   | "amount-exceeds-captured"
-  | "already-refunded";
+  | "already-refunded"
+  | "limit-broken"
+  | "batch-voucher-mismatch";
 
 export type ChainVerification =
   | {
       ok: true;
-      /** Atomic units, string: the original receipt's payment amount. */
+      /**
+       * Atomic units, string: the original receipt's payment amount. That is the ceiling for an
+       * `upto` challenge and the charge for an `exact` one; `settled` says which actually happened.
+       */
       captured: string;
+      /** Atomic units, string: the amount a signed `captured` statement names, or `"not captured"`. */
+      authorised: string;
+      /**
+       * Atomic units, string: the settled amount from the `captured` statement, or `"not captured"`.
+       *
+       * It is deliberately not the receipt's amount when no statement exists. Reporting the ceiling
+       * as settled is the overstatement this whole row exists to prevent.
+       */
+      settled: string;
       /** Atomic units, string: the sum of every accepted refunded statement. */
       refunded: string;
-      /** Atomic units, string: `captured - refunded`. */
+      /** Atomic units, string: `settled - refunded` when captured, otherwise `authorised - refunded`. */
       remaining: string;
       /** The state the chain ended in. `captured` means no transition statement was accepted. */
       state: LifecycleState;
+      /** Human-readable one-liner: `authorised X, settled Y` (`not captured` when there is no statement). */
+      report: string;
+      /** #1052: batch-voucher check output, only when the captured statement was a batch capture. */
+      batch?: BatchSettlementVerification;
     }
   | { ok: false; status: ChainFailureStatus; reason: string; /** Index of the statement that broke, when there is one. */ link?: number };
 
@@ -342,25 +453,41 @@ export type ChainVerification =
  * Check a payment and its whole refund chain offline: the original receipt, every transition, the
  * legal order, and the arithmetic.
  *
- * The receipt anchors `captured`. Statements then move the state through the machine:
+ * The receipt anchors the authorised amount. A signed `captured` statement then says what actually
+ * settled (#1026), and later statements move the state through the machine:
  *
  *   captured --refunded--> refunded --refunded--> refunded (partial, until remaining is zero)
  *   captured --voided----> voided ----refunded--> refunded
  *   (authorised) must precede the receipt's capture time and is evidence only
+ *
+ * A `captured` statement may name less than the receipt (an `upto` ceiling) but never more:
+ * `limit-broken` is the case the statement exists to make impossible to hide, and refunds draw on
+ * what settled rather than on the ceiling. With no `captured` statement the chain still verifies,
+ * but `settled` is `"not captured"` — never the receipt's amount.
  *
  * `voided` after `refunded` is refused (`illegal-transition`), as is a refund whose `at` is earlier
  * than the receipt's `issued_at` — a refund cannot precede a capture. A refund larger than what
  * remains is `amount-exceeds-captured`; any refund once `remaining` is zero is `already-refunded`.
  */
 export async function verifyChain(
-  payment: ChainPayment,
-  statements: readonly unknown[] = payment?.lifecycle ?? [],
+  payment: ChainPayment | ReceiptLike,
+  statements?: readonly unknown[],
   options: VerifyChainOptions = {},
 ): Promise<ChainVerification> {
-  if (!isRecord(payment) || payment.receipt === null || typeof payment.receipt !== "object") {
+  /**
+   * Accept either the `{ receipt, lifecycle? }` anchor or a bare receipt. #1026's call shape is
+   * `verifyChain(receipt, [captured])`, and rejecting it on a wrapper the caller never needed would
+   * be a usability failure, not a safety one: both paths verify the same signed bytes.
+   */
+  const anchor: ChainPayment =
+    isRecord(payment) && isRecord((payment as unknown as ChainPayment).receipt)
+      ? (payment as unknown as ChainPayment)
+      : { receipt: payment as ReceiptLike };
+  const supplied = statements ?? anchor.lifecycle ?? [];
+  if (!isRecord(anchor.receipt)) {
     return { ok: false, status: "missing-original", reason: "no original receipt was supplied, so there is nothing to refund against" };
   }
-  const receipt = payment.receipt as ReceiptLike;
+  const receipt = anchor.receipt as ReceiptLike;
   const issuedAt = typeof receipt.issued_at === "string" ? Date.parse(receipt.issued_at) : Number.NaN;
   if (Number.isNaN(issuedAt)) {
     return { ok: false, status: "malformed", reason: `the original receipt has no parseable issued_at: ${JSON.stringify(receipt.issued_at)}` };
@@ -397,18 +524,20 @@ export async function verifyChain(
       reason: `the original receipt carries no usable atomic-unit payment amount (${JSON.stringify(amount)}), so refund arithmetic cannot be checked`,
     };
   }
-  const captured = BigInt(amount);
+  const authorised = BigInt(amount);
   const original = await receiptDigest(receipt);
 
   let state: LifecycleState = "captured";
+  let settled: bigint | undefined;
   let refunded = 0n;
   let sawAuthorised = false;
   let sawCaptured = false;
   let sawVoided = false;
   let lastAt: number | undefined;
+  let batchCheck: BatchSettlementVerification | undefined;
 
-  for (let index = 0; index < statements.length; index += 1) {
-    const checked = await verifyLifecycleEvent(statements[index], options);
+  for (let index = 0; index < supplied.length; index += 1) {
+    const checked = await verifyLifecycleEvent(supplied[index], options);
     if (!checked.ok) {
       return { ok: false, status: checked.status, reason: `lifecycle statement ${index}: ${checked.reason}`, link: index };
     }
@@ -474,13 +603,37 @@ export async function verifyChain(
             link: index,
           };
         }
-        if (event.amount !== undefined && BigInt(event.amount) !== captured) {
+        if (event.amount === undefined) {
           return {
             ok: false,
             status: "malformed",
-            reason: `lifecycle statement ${index} captures ${event.amount} atomic units, but the receipt captured ${amount}`,
+            reason: `lifecycle statement ${index} captures the payment but names no settled amount`,
             link: index,
           };
+        }
+        /**
+         * #1026: the statement settles a concrete amount. It may be lower than the receipt's amount
+         * — that is what an `upto` ceiling is for — but a settled amount above it is the "limit
+         * broken" case, and reporting it as a valid chain would make the proof unfalsifiable.
+         */
+        const settledAmount = BigInt(event.amount);
+        if (settledAmount > authorised) {
+          return {
+            ok: false,
+            status: "limit-broken",
+            reason: `lifecycle statement ${index} settles ${event.amount} atomic units, more than the ${amount} the receipt authorised — the signed limit was broken`,
+            link: index,
+          };
+        }
+        settled = settledAmount;
+        if (event.batch !== undefined) {
+          batchCheck = verifyBatchSettlement(event, { channelRead: options.channelRead });
+          if (batchCheck.status === "voucher-mismatch") {
+            return { ok: false, status: "batch-voucher-mismatch", reason: batchCheck.label, link: index };
+          }
+          if (batchCheck.status === "malformed") {
+            return { ok: false, status: "malformed", reason: batchCheck.label, link: index };
+          }
         }
         sawCaptured = true;
         break;
@@ -519,12 +672,18 @@ export async function verifyChain(
           };
         }
         const width = BigInt(event.amount as string);
-        const remaining = captured - refunded;
+        /**
+         * Refunds draw on what settled, not on the ceiling. Before a captured statement exists the
+         * old behaviour is preserved (the receipt anchors the payment), but once one does, an `upto`
+         * charge can only be refunded up to the amount that actually moved.
+         */
+        const base = settled ?? authorised;
+        const remaining = base - refunded;
         if (remaining === 0n) {
           return {
             ok: false,
             status: "already-refunded",
-            reason: `lifecycle statement ${index} refunds ${event.amount} atomic units, but the whole captured ${amount} has already been refunded`,
+            reason: `lifecycle statement ${index} refunds ${event.amount} atomic units, but the whole settled ${base.toString()} has already been refunded`,
             link: index,
           };
         }
@@ -532,7 +691,7 @@ export async function verifyChain(
           return {
             ok: false,
             status: "amount-exceeds-captured",
-            reason: `lifecycle statement ${index} refunds ${event.amount} atomic units, more than the ${remaining} still captured (captured ${amount}, refunded ${refunded})`,
+            reason: `lifecycle statement ${index} refunds ${event.amount} atomic units, more than the ${remaining} still captured (settled ${base.toString()}, refunded ${refunded})`,
             link: index,
           };
         }
@@ -543,11 +702,197 @@ export async function verifyChain(
     }
   }
 
+  const authorisedText = authorised.toString();
+  const settledText = settled === undefined ? "not captured" : settled.toString();
+  const base = settled ?? authorised;
   return {
     ok: true,
-    captured: captured.toString(),
+    captured: authorisedText,
+    authorised: authorisedText,
+    settled: settledText,
     refunded: refunded.toString(),
-    remaining: (captured - refunded).toString(),
+    remaining: (base - refunded).toString(),
     state,
+    report:
+      `authorised ${authorisedText}, settled ${settledText}` +
+      (batchCheck === undefined ? "" : `; ${batchCheck.label}`),
+    ...(batchCheck === undefined ? {} : { batch: batchCheck }),
+  };
+}
+
+/**
+ * The settled figure, as a string, or `"not captured"` when no signed `captured` statement was
+ * accepted. It never falls back to the receipt's amount: the receipt proves the ceiling, not the
+ * charge, and a query that answered with the ceiling would be the exact overstatement #1026 fixes.
+ */
+export function settledAmount(verification: ChainVerification): string {
+  return verification.ok ? verification.settled : "not captured";
+}
+
+/**
+ * Batch-settlement verification (#1052).
+ *
+ * A `batch-settlement` payment has no per-call transaction. The settle response's `transaction` is
+ * the batch transaction that contains the claim, and the per-call ceiling lives in the payer's
+ * off-chain signed voucher. Two honest outcomes exist here, and neither is "settled on chain":
+ *
+ *  - **no channel read**: the verifier cannot check the voucher against the batch contract, so it
+ *    says so exactly: `batch — voucher check not implemented`. It never reports the batch hash as a
+ *    per-call settlement.
+ *  - **with a channel read**: the batch contract's `totalClaimed` for the channel is the claim we
+ *    can check. A voucher whose cumulative amount exceeds it is a mismatch; otherwise the voucher is
+ *    claimed in the batch transaction and the output names that transaction.
+ *
+ * The read is passed in structurally so this package keeps its zero-runtime-dependency rule and a
+ * caller can use `readChannel()` from `@paystage/channel` (or any equivalent) without this module
+ * importing an RPC client.
+ */
+
+/** The minimum a batch-contract read must expose for the voucher check. */
+export interface BatchChannelReadLike {
+  /** The bytes32 channel id the read covers, when the reader knows it. */
+  channelId?: string;
+  /** The CAIP-2 network the read covers, when the reader knows it. */
+  network?: string;
+  /** `channels(channelId).totalClaimed` in atomic token units. `null` means the read could not resolve it. */
+  totalClaimed?: bigint | string | number | null;
+}
+
+export type BatchSettlementFailureStatus =
+  | "not-batch-settlement"
+  | "malformed"
+  | "voucher-check-not-implemented"
+  | "voucher-mismatch";
+
+export type BatchSettlementVerification =
+  | {
+      ok: true;
+      status: "voucher-claimed";
+      /** Exactly `batch — voucher claimed in tx <T>`. */
+      label: string;
+      transaction: string;
+      channelId: string;
+      cumulativeAmount: string;
+      claimed: string;
+    }
+  | {
+      ok: false;
+      status: BatchSettlementFailureStatus;
+      label: string;
+      reason: string;
+    };
+
+/** The exact label a batch receipt without a channel read must emit. */
+export const BATCH_VOUCHER_CHECK_NOT_IMPLEMENTED = "batch — voucher check not implemented";
+
+const BATCH_ATOMIC_RE = /^[0-9]+$/;
+const BATCH_BYTES32_RE = /^0x[0-9a-fA-F]{64}$/;
+
+function atomic(value: unknown): bigint | null {
+  if (typeof value === "bigint") return value >= 0n ? value : null;
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value >= 0 ? BigInt(value) : null;
+  }
+  if (typeof value === "string" && BATCH_ATOMIC_RE.test(value.trim())) return BigInt(value.trim());
+  return null;
+}
+
+/**
+ * Check a captured statement that claims `batch-settlement`.
+ *
+ * Pure: no fetch, no RPC. The caller supplies the channel read, or does not and gets the honest
+ * refusal label. Never throws; a malformed statement is reported, never treated as settled.
+ */
+export function verifyBatchSettlement(
+  statement: unknown,
+  options: { channelRead?: BatchChannelReadLike | null } = {},
+): BatchSettlementVerification {
+  if (!isRecord(statement)) {
+    return {
+      ok: false,
+      status: "malformed",
+      label: "batch — statement is not an object",
+      reason: "batch statement is not an object",
+    };
+  }
+  const isBatchStatement =
+    statement.scheme === "batch-settlement" ||
+    (statement.scheme === undefined && statement.state === "captured" && isRecord(statement.batch));
+  if (!isBatchStatement) {
+    return {
+      ok: false,
+      status: "not-batch-settlement",
+      label: `batch — statement scheme is ${JSON.stringify(statement.scheme ?? statement.state)}, not batch-settlement`,
+      reason: "this check only applies to a batch-settlement statement",
+    };
+  }
+  if (!isRecord(statement.batch)) {
+    return {
+      ok: false,
+      status: "malformed",
+      label: "batch — statement carries no batch fields",
+      reason: "a batch-settlement statement must carry channelId, voucher, transaction and network",
+    };
+  }
+
+  const batch = statement.batch;
+  const channelId = typeof batch.channelId === "string" ? batch.channelId : null;
+  const transaction = typeof batch.transaction === "string" ? batch.transaction : null;
+  const voucher = isRecord(batch.voucher) ? batch.voucher : null;
+  const cumulativeRaw = voucher?.cumulativeAmount;
+  const cumulative = atomic(cumulativeRaw);
+  if (
+    channelId === null ||
+    !BATCH_BYTES32_RE.test(channelId) ||
+    transaction === null ||
+    !BATCH_BYTES32_RE.test(transaction) ||
+    cumulative === null
+  ) {
+    return {
+      ok: false,
+      status: "malformed",
+      label: "batch — statement has an unreadable channelId, voucher cumulativeAmount or batch transaction",
+      reason: "the batch fields are not the bytes32/atomic-unit shapes this verifier checks",
+    };
+  }
+
+  const channelRead = options.channelRead;
+  const claimed = channelRead === null || channelRead === undefined ? null : atomic(channelRead.totalClaimed);
+  if (channelRead === null || channelRead === undefined || claimed === null) {
+    return {
+      ok: false,
+      status: "voucher-check-not-implemented",
+      label: BATCH_VOUCHER_CHECK_NOT_IMPLEMENTED,
+      reason:
+        "no batch-contract read is available, so the voucher's cumulative claim cannot be checked; this verifier does not report the batch transaction as a per-call settlement",
+    };
+  }
+
+  if (typeof channelRead.channelId === "string" && channelRead.channelId.toLowerCase() !== channelId.toLowerCase()) {
+    return {
+      ok: false,
+      status: "voucher-mismatch",
+      label: `batch — voucher mismatch: channel ${channelId} is not the channel the read covers (${channelRead.channelId})`,
+      reason: "the supplied channel read is for a different channel",
+    };
+  }
+
+  if (cumulative > claimed) {
+    return {
+      ok: false,
+      status: "voucher-mismatch",
+      label: `batch — voucher mismatch: cumulative amount ${cumulative.toString()} exceeds the batch claim ${claimed.toString()} in tx ${transaction}`,
+      reason: "the voucher claims more than the batch contract records as claimed",
+    };
+  }
+
+  return {
+    ok: true,
+    status: "voucher-claimed",
+    label: `batch — voucher claimed in tx ${transaction}`,
+    transaction,
+    channelId,
+    cumulativeAmount: cumulative.toString(),
+    claimed: claimed.toString(),
   };
 }

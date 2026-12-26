@@ -1,0 +1,36 @@
+{
+  "schema": 2,
+  "lastCheckedAt": "2026-12-01T00:00:00.000Z",
+  "knownPayers": 11,
+  "window": {
+    "start": "2026-11-14T00:00:00.000Z",
+    "end": "2026-12-01T00:00:00.000Z",
+    "days": 30,
+    "source": "file:test/fixtures/payer-seen/settlements-first.json"
+  },
+  "source": "file:test/fixtures/payer-seen/settlements-first.json",
+  "sweep": {
+    "file": "test/fixtures/payer-seen/sweep-first.json",
+    "at": "2026-12-01T00:00:00.000Z"
+  },
+  "payees": {
+    "0x1111111111111111111111111111111111111111": {
+      "firstObservedAt": "2026-12-01T00:00:00.000Z",
+      "lastObservedAt": "2026-12-01T00:00:00.000Z",
+      "windowStart": "2026-11-14T00:00:00.000Z",
+      "source": "file:test/fixtures/payer-seen/settlements-first.json",
+      "observations": 1,
+      "hosts": [
+        "h.example"
+      ],
+      "addressChange": null
+    }
+  },
+  "payers": {},
+  "observation": {
+    "settlements": 1,
+    "dropped": 0,
+    "payees": 1,
+    "payers": 1
+  }
+}

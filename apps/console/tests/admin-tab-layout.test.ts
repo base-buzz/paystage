@@ -55,10 +55,12 @@ const queueMissing: QueueData = queueWith({
     byState: [],
     closures: [],
     hoursCovered: null,
-    p50Merge: null,
-    p50Sample: null,
+    mergeHealth: { state: "not_configured", asOf: null, window: null, conflictRate: null, lanes: null, claimAge: null, closures: null },
   },
+  items: { state: "not_configured", generatedAt: null, rows: [], p50Close: null },
   backlog: { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null },
+  // #1744: the queue tab's third source — the loop_lanes view — is missing too, so the tab is all-absence.
+  lanes: { state: "view_missing", rows: [], summary: null },
 });
 
 const machineMissing: MachineData = {
@@ -66,7 +68,7 @@ const machineMissing: MachineData = {
   ci: { state: "rate_limited", token: false, note: "the unauthenticated GitHub allowance is exhausted" },
   deploy: { console: null, absent: "no deploy ledger is reachable from the Worker" },
   canary: { version: null, publishedAt: null, state: "unreachable" },
-  scheduler: { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null },
+  scheduler: { state: "not_configured", lastTick: null, newestHour: null, generatedAt: null, sessionCount: null, hours: [] },
   oldestClaim: { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null },
   telemetryManager: { state: "not_configured", snapshot: null },
 };
@@ -99,6 +101,35 @@ const overviewMissing: OverviewPayload = {
     note: kpi.key === "loop_closures" ? "loop API not configured" : "the events source needs a service key",
   })),
   zero_states: [],
+  decisions: {
+    ...fixtureOverview().decisions,
+    state: "unavailable",
+    computed_at: null,
+    buckets: [],
+    series: [],
+    n: null,
+    note: "the events source needs a service key",
+  },
+  loop_chart: {
+    ...fixtureOverview().loop_chart,
+    state: "unavailable",
+    computed_at: null,
+    buckets: [],
+    throughput: [],
+    queue_waiting: [],
+    jam: [],
+    jam_buckets: [],
+    reported: 0,
+    note: "loop API not configured",
+  },
+  actions: {
+    ...fixtureOverview().actions,
+    state: "unavailable",
+    computed_at: null,
+    rows: [],
+    n: null,
+    note: "backlog table needs a service key",
+  },
 };
 const prospectsMissing: ProspectStats = {
   total: 0,
@@ -193,10 +224,12 @@ describe("one absence, one banner — per tab", () => {
 
   it("queue: the loop API sentence appears once, not in three cards", () => {
     const markup = render(createElement(QueueView, { data: queueMissing }));
-    expect(count(markup, /data-absence-banner=/g)).toBe(2);
+    // Three sources now: the loop API, backlog_rows and the loop_lanes view (#1744) — one banner each.
+    expect(count(markup, /data-absence-banner=/g)).toBe(3);
     expect(count(markup, /data-panel=/g)).toBe(0);
     expect(count(markup, /LOOP_API_URL/g)).toBe(1);
     expect(count(markup, /needs a service key/g)).toBe(1);
+    expect(count(markup, /loop_lanes view is not applied/g)).toBe(1);
     expect(count(markup, /data-absence=/g)).toBe(0);
   });
 
@@ -225,8 +258,8 @@ describe("one absence, one banner — per tab", () => {
     const meanings = panels
       .map((panel) => /data-panel-meaning="true">(.*?)<\/p>/.exec(panel)?.[1] ?? "")
       .filter(Boolean);
-    expect(meanings.length).toBe(5);
-    expect(new Set(meanings).size).toBe(5);
+    expect(meanings.length).toBe(6);
+    expect(new Set(meanings).size).toBe(6);
     for (const meaning of meanings) expect(meaning.length).toBeGreaterThan(10);
   });
 
@@ -321,7 +354,11 @@ describe("no table cell holds more than 40 characters", () => {
   for (const [name, renderView] of FULL_VIEWS) {
     it(`${name}: every th/td text is ≤ ${CELL_MAX} characters`, () => {
       const markup = renderView();
-      const cells = [...markup.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g)].map((match) => strip(match[1]));
+      const cells = [...markup.matchAll(/<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]>/g)]
+        // The actionable table deliberately prints the whole row title so the thing to do is readable;
+        // every other cell stays clipped at CELL_MAX with the full value in `title`.
+        .filter((match) => !match[1].includes('data-long-cell="true"'))
+        .map((match) => strip(match[2]));
       // The Now tab is card-only and a single-source tab with no rows is one sentence; both are valid.
       if (!markup.includes("<table")) expect(cells).toHaveLength(0);
       for (const cell of cells) {

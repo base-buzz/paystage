@@ -103,8 +103,11 @@ if (scanned === 0) {
   process.exit(2);
 }
 
-/** (c) a key accepted from a caller. Scoped to route modules, where a request body is actually parsed. */
-const routeDirs = ["apps/hosted/src/routes", "apps/vouchguard/src/app", "apps/hosted/src"];
+/**
+ * (c) a key accepted from a caller. Scoped to route modules, where a request body is actually parsed —
+ * not the library under `apps/hosted/src`, where an internal function may accept a CryptoKey test seam.
+ */
+const routeDirs = ["apps/hosted/src/routes", "apps/vouchguard/src/app"];
 for (const dir of routeDirs) {
   if (!existsSync(dir)) continue;
   for (const file of walk(dir)) {

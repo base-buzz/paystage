@@ -10,7 +10,7 @@
  *
  * Exit 0 valid · 1 invalid · 2 the manifest is missing or unreadable.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check } from "../bin/alpha-manifest.mjs";
@@ -18,6 +18,12 @@ import { check } from "../bin/alpha-manifest.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "docs/state/alpha-manifest.json");
 const failures = [];
+
+// The manifest is a private artefact since the moat commit; a public tree without it has nothing to check.
+if (!existsSync(OUT)) {
+  console.log(`check-alpha-manifest: ${OUT.replace(ROOT + "/", "")} is not in the public tree — nothing to check`);
+  process.exit(0);
+}
 
 let payload;
 try {

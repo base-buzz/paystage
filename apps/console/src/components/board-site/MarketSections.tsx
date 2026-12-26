@@ -3,13 +3,17 @@ import {
   PROBE_SNAPSHOT_DATE,
   formatAgo,
   formatUtc,
+  formatValuePerTransfer,
   type MarketRow,
   type MarketView,
 } from "@/lib/board-model";
+import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
+import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { MARKET_NOTE, marketCounts } from "@/lib/listings";
-import { OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
+import MARKET_HEADER from "@/lib/market-header.generated.json";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
+import { MARKET_LIVENESS, marketLivenessSentences } from "@/lib/market-liveness";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
@@ -19,7 +23,24 @@ import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
+import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
+import { CoverageLine } from "@/components/board-site/CoverageLine";
+import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
+import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
+import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
+import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
+import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
+import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
+import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
+import { SourceLegend } from "@/components/board-site/SourceLegend";
+import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
+import { MppOfferPanel } from "@/components/board-site/MppOfferPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { InflowBandPanel } from "@/components/board-site/InflowBandPanel";
+import { REPEAT_SOURCE, formatRepeatShare, payerMixForHost } from "@/lib/market-repeat-payers";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   OBSERVATORY_INCOME_SOURCE_SENTENCE,
@@ -27,6 +48,57 @@ import {
   indexPathCoverage,
   sellerCoverage,
 } from "@/lib/network-coverage";
+import { HostCoveragePanel } from "@/components/board-site/HostCoveragePanel";
+import { StellarReceiptsPanel } from "@/components/board-site/StellarReceiptsPanel";
+
+/**
+ * **#1093: the market tab's complete content, legend first.**
+ *
+ * Every figure on this tab is either the observatory's reported capture or our own Base-mainnet settlements index;
+ * `SourceLegend` sits above the first figure so a reader (and the board-source-labels test) can see which. The page
+ * renders this component, not a second copy of the list, so the legend cannot drift away from the tab.
+ */
+export function MarketTabContent({
+  market,
+  testnetSettled,
+  order = "settlements",
+}: {
+  market: MarketView;
+  testnetSettled?: number | null;
+  order?: "settlements" | "networks";
+}) {
+  return (
+    <>
+      <SourceLegend
+        tab="market"
+        source="observatory"
+        text={marketSourceLegend(market.source.capturedOn)}
+        capturedAt={OBSERVATORY_CAPTURE_DATE}
+      />
+      <MarketMethodNote market={market} testnetSettled={testnetSettled} />
+      {/* #1610 / R581 — dated Stellar USDC receipts column beside the Base-USDC demand, never summed into it. */}
+      <StellarReceiptsPanel market={market} />
+      {/* #1273 / rule 48 — the dated trend beside the level, before the ranking tables. */}
+      <MarketTrendPanel />
+      <DiscoveryIndexPanel />
+      <CoverageLine />
+      <MarketRankings />
+      <InflowBandPanel />
+      <PayerOverlapTop8 />
+      <MarketShapeCurve />
+      <LastHourStrip market={market} />
+      <RaceStrip market={market} />
+      <MarketTable market={market} order={order} />
+      <DirectoryIncomeTable />
+      {/* #1851 / R810: the non-fleet buyers as a market class — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
+      <FacilitatorSettlingPanel methodHref="/method" />
+      <DemandGapsSection />
+      <MarketCoverage market={market} />
+    </>
+  );
+}
+import { censusEndpointCountFor, publishedRoutesSentence } from "@/lib/published-routes";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -77,7 +149,7 @@ export function LastHourStrip({ market }: { market: MarketView }) {
   const { settledLastHour, hot } = market.summary;
   if (settledLastHour === 0) {
     return (
-      <div className="board-last-hour board-last-hour-quiet">
+      <div className="board-last-hour board-last-hour-quiet" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
         <strong>Nothing settled in the last hour</strong>
         <span>
           — in the settlements we can attribute, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. Hosts we cannot attribute
@@ -87,7 +159,7 @@ export function LastHourStrip({ market }: { market: MarketView }) {
     );
   }
   return (
-    <div className="board-last-hour">
+    <div className="board-last-hour" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
       <strong>
         {settledLastHour} host{settledLastHour === 1 ? "" : "s"} settled in the last hour
       </strong>
@@ -113,7 +185,7 @@ export function RaceStrip({ market }: { market: MarketView }) {
   const king = market.summary.king;
   if (!king) {
     return (
-      <div className="board-race board-race-quiet">
+      <div className="board-race board-race-quiet" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
         <strong>No leader</strong>
         <span>
           — nobody we can attribute has settled in the last hour, checked {new Date(market.now).toISOString().replace("T", " ").slice(0, 16)} UTC. A host whose payee
@@ -123,7 +195,7 @@ export function RaceStrip({ market }: { market: MarketView }) {
     );
   }
   return (
-    <div className="board-race">
+    <div className="board-race" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
       <strong>
         Leading: <a href={`/seller/${king.host}`}>{king.host}</a>
       </strong>
@@ -136,41 +208,66 @@ export function RaceStrip({ market }: { market: MarketView }) {
   );
 }
 
-/** The page's reported/organic pair, read from the committed capture — never fetched at request time (#671). */
-const COMMITTED_ORGANIC: OrganicFigures = organicForCommittedCapture(
-  (SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd,
-  Number((SNAPSHOT as { window?: string }).window?.match(/\d+/)?.[0] ?? 7),
-);
+/**
+ * The page's reported/organic pair, read from the committed capture — never fetched at request time (#671).
+ * The cut needs the typed window in seconds; a snapshot missing it renders "window unknown" (#1059).
+ */
+const SNAPSHOT_WINDOW_SECONDS = (SNAPSHOT as { window_seconds?: unknown }).window_seconds;
+const COMMITTED_ORGANIC: OrganicFigures | null =
+  typeof SNAPSHOT_WINDOW_SECONDS === "number" && Number.isFinite(SNAPSHOT_WINDOW_SECONDS) && SNAPSHOT_WINDOW_SECONDS > 0
+    ? organicForCommittedCapture((SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd, SNAPSHOT_WINDOW_SECONDS)
+    : null;
 
 export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
   const rows =
     order === "networks"
       ? [...market.rows].sort((a, b) => b.networks.length - a.networks.length || (b.settlements7d ?? 0) - (a.settlements7d ?? 0)).slice(0, 25)
       : market.rows.slice(0, 25);
+  /** The request-time read date for our settlements join — not an observatory capture. */
+  const readOn = formatUtc(market.now).slice(0, 10);
+  /**
+   * **The pair is printed together, or not at all (#1083).** `marketHostOperatorHeader` returns `null` when the operator count is missing, so the header can
+   * never fall back to a host count alone — a number that reads as a seller count on its own, which is the defect #625 fixed one level up.
+   */
+  const operatorSummary = market.summary.operatorSummary;
+  const operatorHeader = marketHostOperatorHeader(operatorSummary);
   return (
     <section className="board-section" aria-labelledby="market-heading">
       <div className="board-section-head">
-        <h2 id="market-heading">The full host-listing table — ranked by transfers (7-day)</h2>
-        {market.summary.operatorSummary ? (
-          <span className="board-section-sub" style={{ display: "block" }}>
-            <strong>{market.summary.operatorSummary.hostnames.toLocaleString("en-US")} hostnames</strong> ·{" "}
-            <strong>{market.summary.operatorSummary.operators.toLocaleString("en-US")} operators</strong> — {OPERATOR_RULE_DISCLOSURE}. Largest:{" "}
-            {market.summary.operatorSummary.top.map((o, i) => (
+        <h2 id="market-heading">The full host-listing table — ranked by each host&apos;s reported transfers</h2>
+        {/*
+          #1092 / R299: the total is a sum over per-host windows. Print the spread beside it, from the same
+          generated artifact the total comes from; never substitute a row count for the stale share.
+        */}
+        <span className="board-section-sub" data-market-window-spread style={{ display: "block" }}>
+          {MARKET_HEADER.header}
+        </span>
+        {operatorHeader && operatorSummary ? (
+          <span className="board-section-sub" style={{ display: "block" }} data-source="observatory" data-captured-at={market.source.capturedOn}>
+            <strong>{operatorHeader.text}</strong> — {OPERATOR_RULE_DISCLOSURE}; <strong>or</strong> two hostnames with identical{" "}
+            <code title={TRANSFERS_INDEX_LABEL}>transfers7d</code> and <code>income7dUsd</code> and a shared payee or hostname stem. Largest:{" "}
+            {operatorSummary.top.map((o, i) => (
               <span key={o.operator}>
                 {i > 0 ? " · " : ""}
-                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} host{o.hostnames === 1 ? "" : "s"}
+                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} hostname{o.hostnames === 1 ? "" : "s"}
               </span>
             ))}
           </span>
         ) : null}
-        <span className="board-section-sub" data-network-coverage="board.settlements" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+        <span
+          className="board-section-sub"
+          data-network-coverage="board.settlements"
+          data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}
+          data-source="observatory"
+          data-captured-at={market.source.capturedOn}
+        >
           {order === "networks" ? (
             <>
               sorted by networks accepted — an association, not advice · {market.summary.marketSellers.toLocaleString("en-US")} settled host listings
             </>
           ) : (
             <>
-              ranked by settlements in {market.source.windowDays} days · capture {market.source.capturedOn} ·{" "}
+              ranked by each host&apos;s reported transfers · capture {market.source.capturedOn} ·{" "}
               <span data-figure="board.settledListings">{market.summary.marketSellers.toLocaleString("en-US")} settled host listings</span>
               {market.summary.excludedFromRanking ? (
                 <>
@@ -187,17 +284,31 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         {discoveryIndexScaleSentence(marketCounts().total)}
       </p>
       <p className="board-note">
-        <strong>Network coverage.</strong> Settlements, wallets and income in this table are{" "}
+        <strong>Network coverage.</strong> Settlements, addresses and income in this table are{" "}
         <strong>{COMMITTED_OBSERVATORY_COVERAGE.label}</strong> — {COMMITTED_OBSERVATORY_COVERAGE.statement}. The{" "}
         <strong>Networks</strong> column is what each host advertises, not the chain the transfers landed on; the{" "}
         <strong>Our index 7d</strong> column is <strong>{indexPathCoverage().label}</strong>. No figure in this table is
-        a chain-complete market total. <strong>Wallets 7d</strong> is a count of distinct payer addresses, not buyers:
-        R81 traced ax1&apos;s top payers on-chain: every one sent only to ax1, and none of the top four had
-        received any USDC in the 24 hours before that read — pre-funded single-purpose wallets, which is why the
-        column says wallets.
+        a chain-complete market total. <strong>Addresses 7d</strong> is a count of the distinct addresses that paid the
+        seller, not buyers: R81 traced ax1&apos;s top addresses on-chain: every one sent only to ax1, and none of the
+        top four had received any USDC in the 24 hours before that read — pre-funded single-purpose addresses, which
+        is why the column counts addresses. <strong>Address concentration</strong> is a different window and a
+        different denominator: it is the top-1 and top-10 address share of transfers in the committed 6-hour
+        on-chain sample, and a host outside that sample reads <strong>not measured</strong>, never 0.
       </p>
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
+      </p>
+      <p className="board-note" data-value-per-transfer>
+        <strong>USDC inflow per transfer is not size.</strong> It is USDC inflow ÷ transfers for the same host listing. Ranking by
+        transfers rewards the cheapest price tier — the three cheapest hosts price at exactly <strong>$0.001 a call</strong>{" "}
+        — so the top of this table can be a metered utility rather than a large business. <strong>$0.001</strong> is a
+        metered utility, <strong>$0.02</strong> a normal API, <strong>$1.15</strong> a product; the column says which kind
+        of business a row looks like, not how big it is. APIs and hosts are different units — a host's price is what one
+        caller pays per request, and a host count is how many sellers we probed; they are not the same measure. A row with
+        no transfers has no inflow per transfer and says <strong>unknown</strong> rather than <strong>$0.00</strong>.
+      </p>
+      <p className="board-note" data-inflow-caveat>
+        <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}.
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
@@ -206,16 +317,34 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         <table className="board-table">
           <thead>
             <tr>
-              <th scope="col">#</th>
+              <th scope="col" data-source="observatory" data-captured-at={market.source.capturedOn}>#</th>
               <th scope="col">Host listing</th>
               <th scope="col" data-figure="board.settlements7d" title="The observatory's source-reported 7-day transfer field, chain undocumented — no per-chain split.">
                 Settlements 7d
               </th>
-              <th scope="col" data-figure="board.wallets7d" title="Distinct payer wallets in the observatory's source-reported, chain-undocumented 7-day window; a wallet is not a buyer.">
-                Wallets 7d
+              <th scope="col" data-figure="board.addresses7d" title="Distinct addresses that paid the seller in the observatory's source-reported, chain-undocumented 7-day window; an address is not a buyer.">
+                Addresses 7d
               </th>
-              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
-                Payee&apos;s income 7d
+              <th
+                scope="col"
+                data-figure="board.addressConcentration"
+                style={{ whiteSpace: "normal", minWidth: "18ch" }}
+                title="Top-1 and top-10 address share of the seller's transfers in the committed 6-hour eth_getLogs sample. A host outside the sample reads not measured, never 0; an address is not a buyer."
+              >
+                Address concentration · 6 hours
+                <span style={{ display: "block", fontSize: 10.5, fontWeight: 400, lineHeight: 1.5, color: "#b6bdcb" }}>
+                  top-1 / top-10 address share of transfers
+                  <span style={{ display: "block" }}>6-hour sample to {REPEAT_SOURCE.captureDate}</span>
+                </span>
+              </th>
+              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's inflow shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+                Payee&apos;s {INFLOW_LABEL} 7d
+              </th>
+              <th
+                scope="col"
+                title="USDC inflow 7d ÷ transfers 7d for the same host listing. A price-shaped figure, not a size measure: $0.001 is a metered utility, $0.02 a normal API, $1.15 a product. Above the advertised price, the inflow is larger than x402 payments at that price. unknown when there were no transfers."
+              >
+                {INFLOW_LABEL} / transfer
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks
@@ -234,7 +363,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
           </thead>
           <tbody>
             {rows.map((row) => (
-              <MarketRowView key={row.host} row={row} now={market.now} />
+              <MarketRowView key={row.host} row={row} now={market.now} capturedOn={market.source.capturedOn} readOn={readOn} />
             ))}
           </tbody>
         </table>
@@ -244,11 +373,126 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
   );
 }
 
-function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
+/**
+ * The seller's top-1 and top-10 address share (#1100), from the committed six-hour sample.
+ *
+ * The window is the sample's own label, never the table's 7-day window: `payers7d` is a 7-day count,
+ * while these two shares are a 6-hour eth_getLogs measurement of *transfers*. A host outside the
+ * sample says `not measured`, never 0%; a measured host with no transfers says so instead of
+ * pretending its shares are 0. An address is not a buyer.
+ */
+function AddressShareCell({ host }: { host: string }) {
+  const mix = payerMixForHost(host);
+  const windowLabel = REPEAT_SOURCE.windowLabel;
+  if (!mix || mix.status !== "measured") {
+    return (
+      <span
+        className="board-route"
+        data-address-share="not measured"
+        style={{ display: "block", fontSize: 10.5, lineHeight: 1.5 }}
+        title={mix?.reason ?? "this host is not in the committed per-address sample"}
+      >
+        not measured
+      </span>
+    );
+  }
+  if (mix.distinctPayers === 0 || mix.topPayerShare === null || mix.topTenShare === null) {
+    return (
+      <span
+        className="board-route"
+        data-address-share="measured-no-transfers"
+        data-address-share-window={windowLabel}
+        style={{ display: "block", fontSize: 10.5, lineHeight: 1.5 }}
+        title={`the ${windowLabel} scan ran on this host and found no transfer from a paying address — not a claim of zero customers`}
+      >
+        no transfers in {windowLabel}
+      </span>
+    );
+  }
+  return (
+    <span
+      className="board-route"
+      data-address-share="measured"
+      data-address-share-window={windowLabel}
+      data-address-share-top-1={mix.topPayerShare.toFixed(4)}
+      data-address-share-top-10={mix.topTenShare.toFixed(4)}
+      style={{ display: "block", fontSize: 10.5, lineHeight: 1.5 }}
+      title={`${windowLabel} sample ending ${REPEAT_SOURCE.windowToIso}: the top address took ${formatRepeatShare(mix.topPayerShare)} of the seller's transfers and the top 10 addresses took ${formatRepeatShare(mix.topTenShare)}; ${(mix.distinctPayers as number).toLocaleString("en-US")} distinct addresses in the sample. An address is not a buyer; this is ${windowLabel}, not the 7-day count.`}
+    >
+      <span style={{ display: "block" }}>top-1 address share of transfers {formatRepeatShare(mix.topPayerShare)}</span>
+      <span style={{ display: "block" }}>top-10 address share of transfers {formatRepeatShare(mix.topTenShare)}</span>
+      <span style={{ display: "block" }}>
+        {windowLabel} to {REPEAT_SOURCE.captureDate}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The address mix beside the income (#1813): one-off vs repeat and transfers per address, from the
+ * committed six-hour sample. The top-1 and top-10 concentration shares live in the Address
+ * concentration column (#1100), so the same measurement is not published under two labels. A host
+ * the sample did not measure says so with its reason instead of printing a zero, and the reading line
+ * stops a small address count from reading as a customer count.
+ */
+function AddressMixCell({ host }: { host: string }) {
+  const mix = payerMixForHost(host);
+  const windowLabel = REPEAT_SOURCE.windowLabel;
+  if (!mix) {
+    return (
+      <span className="board-route" data-address-mix="absent" style={{ display: "block", fontSize: 10.5 }}>
+        address mix not measured
+      </span>
+    );
+  }
+  if (mix.status !== "measured") {
+    return (
+      <span className="board-route" data-address-mix="not measured" style={{ display: "block", fontSize: 10.5 }} title={mix.reason ?? undefined}>
+        address mix not measured
+      </span>
+    );
+  }
+  if (mix.distinctPayers === 0) {
+    return (
+      <span className="board-route" data-address-mix="measured" data-address-mix-addresses="0" style={{ display: "block", fontSize: 10.5 }}>
+        address mix: no paying address in {windowLabel} · {REPEAT_SOURCE.captureDate}
+      </span>
+    );
+  }
+  return (
+    <span
+      className="board-route"
+      data-address-mix="measured"
+      data-address-mix-addresses={mix.distinctPayers ?? undefined}
+      data-address-mix-transfers-per-address={mix.transfersPerPayer?.toFixed(1)}
+      data-address-mix-window={windowLabel}
+      data-address-mix-date={REPEAT_SOURCE.captureDate}
+      style={{ display: "block", fontSize: 10.5 }}
+      title={`${windowLabel} sample ending ${REPEAT_SOURCE.windowToIso}: ${mix.distinctPayers} paying addresses, ${(mix.transfersPerPayer as number).toFixed(1)} transfers per address. An address is not a buyer; top-1 and top-10 shares are in the Address concentration column.`}
+    >
+      address mix: {formatRepeatShare(mix.oneOffShare)} one-off · {(mix.transfersPerPayer as number).toFixed(1)} tx/address ·{" "}
+      {windowLabel} to {REPEAT_SOURCE.captureDate}
+    </span>
+  );
+}
+
+function MarketRowView({
+  row,
+  now,
+  capturedOn,
+  readOn,
+}: {
+  row: MarketRow;
+  now: number;
+  capturedOn: string;
+  readOn: string;
+}) {
   return (
     <tr data-row-key={row.host}>
-      <td className="board-rank">{row.rank}</td>
-      <td>
+      <td className="board-rank" data-source="observatory" data-captured-at={capturedOn}>
+        {row.rank}
+      </td>
+      <td data-source="observatory" data-captured-at={capturedOn}>
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
@@ -259,7 +503,7 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
           * settlements — because an absolute threshold only ever badges the biggest sellers. First blood is the earliest settlement we can attribute, which is
-          * where a new seller's story starts; both carry their measurement window in the tooltip, and neither is shown when we cannot attribute anything.
+          * where a first-observed seller's story starts; both carry their measurement window in the tooltip, and neither is shown when we cannot attribute anything.
           */}
         {row.heat ? (
           <span
@@ -274,7 +518,7 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
           </span>
         ) : null}
         {row.firstAt ? (
-          <span className="board-route">first blood {new Date(row.firstAt).toISOString().slice(5, 16).replace("T", " ")} UTC</span>
+          <span className="board-route">first observed in this window {new Date(row.firstAt).toISOString().slice(5, 16).replace("T", " ")} UTC</span>
         ) : null}
         {/*
           * The gap to the lead, on every row (#631 follow-up): a race a seller cannot see their position in is a scoreboard for spectators. `0` reads as
@@ -288,11 +532,28 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
         </span>
+        <span
+          className="board-route board-routes"
+          data-published-routes={row.host}
+          data-endpoints-probed={censusEndpointCountFor(row.host) ?? "unknown"}
+        >
+          {publishedRoutesSentence(row.host)}
+        </span>
       </td>
-      <td className="board-num">{count(row.settlements7d)}</td>
-      <td className="board-num">{count(row.payers7d)}</td>
-      <td className="board-num">{money(row.income7dUsd)}</td>
-      <td>
+      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
+        {count(row.payers7d)}
+      </td>
+      <td className="board-num" data-source="probe" data-captured-at={REPEAT_SOURCE.captureDate}>
+        <AddressShareCell host={row.host} />
+      </td>
+      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
+        {money(row.income7dUsd)}
+        <AddressMixCell host={row.host} />
+      </td>
+      <td className="board-num" data-source="observatory" data-captured-at={capturedOn} title="Income 7d ÷ transfers 7d for this same host listing — a price-shaped figure, not a size measure.">
+        {formatValuePerTransfer(row.valuePerTransferUsd)}
+      </td>
+      <td data-source="observatory" data-captured-at={capturedOn}>
         {row.networks.length === 0 ? (
           <span className="board-dim">not recorded</span>
         ) : (
@@ -308,7 +569,7 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
           </>
         )}
       </td>
-      <td className="board-num">
+      <td className="board-num" data-source="settlements-index" data-captured-at={readOn}>
         {row.indexed === null ? (
           <span className="board-dim" title="No payee for this host is in our probe, so our settlements cannot be joined to it.">
             unknown
@@ -329,7 +590,7 @@ function MarketRowView({ row, now }: { row: MarketRow; now: number }) {
           </a>
         )}
       </td>
-      <td>
+      <td data-source="observatory" data-captured-at={row.checkedAt ? row.checkedAt.slice(0, 10) : capturedOn}>
         {row.checkedAt ? <span className="board-dim">{formatUtc(Date.parse(row.checkedAt))}</span> : <span className="board-dim">unknown</span>}
       </td>
     </tr>
@@ -346,12 +607,12 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   return (
     <>
       <p className="board-summary" data-market-scope id="market-scope">
-        This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
+        This tab ranks <strong>market host listings</strong>, not the hostnames we probed:{" "}
         {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
         of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
-        {SNAPSHOT.providers.toLocaleString("en-US")} hosts in the observatory&apos;s own capture on{" "}
+        {SNAPSHOT.providers.toLocaleString("en-US")} hostnames in the observatory&apos;s own capture on{" "}
         <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days. That figure and
         its date are read together from the capture (#746/#747), not carried from our older listings snapshot. A host
         listing is not a seller: the seller count is published above as distinct payees, with its sample and date. The
@@ -359,6 +620,9 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         observatory&apos;s measurement, not ours, and it publishes no per-chain split. The source&apos;s own sentence for
         its 7-day income figure is &quot;{OBSERVATORY_INCOME_SOURCE_SENTENCE}&quot;; the unread chains are{" "}
         {OBSERVATORY_UNREAD_CHAINS_LABEL}. The figures on this tab are <strong>not</strong> a chain-complete market total.
+      </p>
+      <p className="board-summary" data-market-liveness>
+        <strong>The liveness definition.</strong> {MARKET_LIVENESS.definition} {marketLivenessSentences().join(" ")}
       </p>
       <p className="board-summary board-scope">
         Our own index is still <strong>Base mainnet</strong> (<code>eip155:8453</code>) and is joined by payee where we
@@ -373,6 +637,9 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         ) : null}
       </p>
       <HostPayeeCensusPanel />
+      <HostCoveragePanel />
+      <OperatorPayeeViewPanel />
+      <MppOfferPanel />
     </>
   );
 }
@@ -388,47 +655,48 @@ export function MarketCoverage({ market }: { market: MarketView }) {
       </div>
       {/*
         #939: the market as four counted numbers, each derived from a committed artefact and carrying that
-        artefact's own capture date. The numbers are the market's supply (accepts, concentration), its settled
+        artefact's own capture date. The numbers are the market's supply (accepts, accepts concentration), its settled
         activity (payee transfers) and what our probe can join (coverage) — four different questions, so the
         four dates differ and each number says which date it is.
       */}
       <dl className="board-facts" data-market-four-numbers>
-        <div data-metric="accepts" data-capture={CENSUS.at}>
+        <div data-metric="accepts" data-capture={CENSUS.at} data-source="observatory" data-captured-at={CENSUS.at}>
           <dt>Accepts</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={CENSUS.at}>
             <strong>{count(CENSUS.supply.accepts)}</strong> accepts — items in the payee catalogue that name a
             payee · capture {CENSUS.at}
           </dd>
         </div>
-        <div data-metric="payee-transfers" data-capture={SNAPSHOT.at}>
+        <div data-metric="payee-transfers" data-capture={SNAPSHOT.at} data-source="observatory" data-captured-at={SNAPSHOT.at}>
           <dt>Payee transfers</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={SNAPSHOT.at}>
             <strong>{count(SNAPSHOT.income7dUsd.validity.countedTransfers)}</strong> settled transfers to payout
             addresses in the observatory&apos;s 7-day window (source-reported, chain undocumented), after its exclusions · capture{" "}
             {SNAPSHOT.at}
           </dd>
         </div>
-        <div data-metric="coverage" data-capture={`${market.source.capturedOn} / ${PROBE_SNAPSHOT_DATE}`}>
+        <div data-metric="coverage" data-capture={`${market.source.capturedOn} / ${PROBE_SNAPSHOT_DATE}`} data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
           <dt>Coverage</dt>
-          <dd>
+          <dd data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
             <strong>{share(summary.withKnownPayee, summary.ranked)}</strong> of{" "}
             {count(summary.ranked)} host listings are joinable to a payee (
             {count(summary.withKnownPayee)}) · listings captured {market.source.capturedOn}, probe payee map{" "}
             {PROBE_SNAPSHOT_DATE}
           </dd>
         </div>
-        <div data-metric="concentration" data-capture={CENSUS.at}>
-          <dt>Concentration</dt>
-          <dd>
-            <strong>{share(CENSUS.supply.topTenShare, 1)}</strong> top-10 share of accepts —{" "}
-            {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} · capture {CENSUS.at}
+        <div data-metric="accepts-concentration" data-capture={CENSUS.at} data-source="observatory" data-captured-at={CENSUS.at}>
+          <dt>Accepts concentration</dt>
+          <dd data-source="observatory" data-captured-at={CENSUS.at}>
+            <strong data-figure="board.acceptsConcentration">{share(CENSUS.supply.topTenShare, 1)}</strong> top-10
+            share of accepts — {count(CENSUS.supply.topTenAccepts)} of {count(CENSUS.supply.accepts)} advertised
+            accepts · capture {CENSUS.at}. It counts catalogue accepts, not addresses.
           </dd>
         </div>
       </dl>
       <dl className="board-facts">
         <div>
           <dt>Market host listings</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={market.source.capturedOn}>
             {summary.marketSellers.toLocaleString("en-US")} host listings have a settlement in the observatory&apos;s
             7-day window, in our listings snapshot captured {market.source.capturedOn} — the table&apos;s population,
             not the current observatory capture dated above. All of them rank; the table above shows the top 25.
@@ -438,7 +706,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </div>
         <div>
           <dt>Joinable to our index</dt>
-          <dd>
+          <dd data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
             {summary.withKnownPayee.toLocaleString("en-US")} of {summary.ranked.toLocaleString("en-US")} host listings
             have a payee our probe recorded, so our settlements can be attributed to them. The other{" "}
             {summary.withoutPayee.toLocaleString("en-US")} show <strong>unknown</strong> in the “Our index 7d” column —
@@ -447,7 +715,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </div>
         <div>
           <dt>Our settlements, 7d</dt>
-          <dd>
+          <dd data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
             {summary.indexSettlements7d.toLocaleString("en-US")} in the index ·{" "}
             {summary.indexAttributed7d.toLocaleString("en-US")} joined a market host by lower-cased payee ·{" "}
             {summary.indexDropped7d.toLocaleString("en-US")} did not. The dropped rows are counted here rather than
@@ -456,7 +724,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </div>
         <div>
           <dt>Source</dt>
-          <dd>
+          <dd data-source="observatory" data-captured-at={market.source.capturedOn}>
             {market.source.source} · window {market.source.windowDays} days · captured {market.source.capturedOn} ·
             generated {formatUtc(Date.parse(market.source.generatedAt))}. {market.source.definition}.
           </dd>
@@ -467,7 +735,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         of the row: the earlier seller estimates came from prefixes of a list ordered by operator size, and every
         one of them undercounted.
       */}
-      <p className="board-note" data-r152-coverage>
+      <p className="board-note" data-r152-coverage data-source="probe" data-captured-at={R152_COVERAGE.date}>
         <strong>
           {R152_COVERAGE.sweep} coverage sweep — {R152_COVERAGE.date}.
         </strong>{" "}
@@ -482,7 +750,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </p>
       ) : null}
       <p className="board-note">
-        The probe&apos;s own 27–30 hosts are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
+        The probe&apos;s own 27–30 hostnames are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
         their own method note. The two populations are kept apart rather than blended.
       </p>
     </section>

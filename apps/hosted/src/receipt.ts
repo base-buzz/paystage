@@ -89,6 +89,21 @@ function base64Url(bytes: ArrayBuffer): string {
 }
 
 /**
+ * The batch-settlement anchor, when the receipt's payment is a batch capture (#1052).
+ *
+ * It is a separate block on purpose. Under `batch-settlement` the settle response's `transaction`
+ * is the batch transaction, not a per-call anchor; a reader that only knows `ReceiptPayment.amount`
+ * must not be able to treat it as one. Mirrors `BatchSettlementCapture` in `@paystage/mandate`
+ * structurally, without adding a runtime dependency on the package just for a type.
+ */
+export interface ReceiptBatchPayment {
+  channelId: string;
+  voucher: { authorizationHash: string; cumulativeAmount: string };
+  transaction: string;
+  network: string;
+}
+
+/**
  * The payment a receipt is about.
  *
  * A receipt used to say "a verdict was issued over this request digest". That is true and it is weaker than
@@ -96,12 +111,30 @@ function base64Url(bytes: ArrayBuffer): string {
  * decision to the concrete payment terms — and giving it a lifetime — is what makes it checkable by someone
  * who was not there.
  */
+/**
+ * Whether `amount` is a charge or a ceiling.
+ *
+ * #1026: `upto` challenges put the signed **maximum** in `payment.amount`; treating it as the
+ * charge is an overstatement, and leaving the reader to infer it from `scheme` is a table to
+ * remember. Optional so receipts issued before the field existed keep verifying unchanged.
+ */
+export type ReceiptAmountKind = "exact" | "max";
+
+/** The label for one x402 scheme, or `undefined` when the scheme's semantics are not ours to name. */
+export function amountKindForScheme(scheme: string | undefined): ReceiptAmountKind | undefined {
+  if (scheme === "exact") return "exact";
+  if (scheme === "upto") return "max";
+  return undefined;
+}
+
 export interface ReceiptPayment {
   scheme: string;
   network: string;
   asset: string;
   /** Atomic units as a string: 1000000 is 1.00 USDC at 6 decimals. */
   amount: string;
+  /** #1026: `exact` when `amount` is the charge, `max` when it is the signed ceiling. */
+  amount_kind?: ReceiptAmountKind;
   payee: string;
   /**
    * For a `batch-settlement` payment: the channel contract/address named by the challenge. Absent
@@ -112,6 +145,11 @@ export interface ReceiptPayment {
   settlement?: "voucher";
   /** Atomic minimum deposit hint from the challenge, when the scheme carries one. */
   minimum_deposit?: string;
+  /**
+   * Present only for `batch-settlement`. Carried through untouched into the signed payload; the
+   * top-level `network`/`amount` keep their exact-scheme meaning.
+   */
+  batch?: ReceiptBatchPayment;
 }
 
 export interface ReceiptPayload {

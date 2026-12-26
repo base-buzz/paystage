@@ -4,10 +4,16 @@ import {
   HOST_STATE_DEFINITIONS,
   HOST_STATE_LABELS,
   HOST_STATE_ORDER,
+  NOT_A_CHALLENGE_EVIDENCE,
+  NOT_A_CHALLENGE_RULE,
+  SAMPLE_CLASS_ORDER,
   livenessSummarySentence,
   liveResourceSentence,
+  manifestSampleSentence,
   probedUrlSentence,
   rowsInState,
+  sampleSetSentence,
+  sampleText,
   stateLabel,
 } from "@/lib/host-liveness";
 
@@ -100,6 +106,22 @@ describe("the 402board host-liveness view", () => {
     }
   });
 
+  it("labels a 402 as a challenge only when PAYMENT-REQUIRED/payTo is present", () => {
+    expect(NOT_A_CHALLENGE_RULE).toContain("PAYMENT-REQUIRED");
+    expect(NOT_A_CHALLENGE_RULE).toContain("payTo");
+    expect(NOT_A_CHALLENGE_RULE).toMatch(/platform 402/i);
+    expect(NOT_A_CHALLENGE_RULE).toMatch(/not a challenge/i);
+    expect(NOT_A_CHALLENGE_EVIDENCE).toMatch(/20 sellers/);
+    expect(NOT_A_CHALLENGE_EVIDENCE).toMatch(/10 returned/);
+    expect(NOT_A_CHALLENGE_EVIDENCE).toContain("2026-12-16");
+    expect(NOT_A_CHALLENGE_EVIDENCE).toMatch(/selected from an outage list/);
+    expect(HOST_STATE_DEFINITIONS.live).toContain("PAYMENT-REQUIRED");
+    expect(HOST_STATE_DEFINITIONS.live).toContain("payTo");
+    expect(HOST_STATE_DEFINITIONS.live).toMatch(/not a challenge/i);
+    expect(liveResourceSentence()).toContain(NOT_A_CHALLENGE_RULE);
+    expect(liveResourceSentence()).toContain(NOT_A_CHALLENGE_EVIDENCE);
+  });
+
   it("carries the host payee record on every row and the payTo: zero rule in the view", () => {
     expect(HOST_LIVENESS.payeeRule).toContain("payTo: zero");
     expect(HOST_LIVENESS.payeeRule).toContain("multiPayee");
@@ -121,4 +143,48 @@ describe("the 402board host-liveness view", () => {
       expect(row.discoveryUrl).toBe(`https://${row.host}/.well-known/x402`);
     }
   });
+
+  it("shows a manifest-advertised sample path instead of 'no free sample' for the hosts only the manifest reaches", () => {
+    const sample = HOST_LIVENESS.manifestSample;
+    expect(sample).not.toBeNull();
+    expect(sample?.counts["manifest-only"]).toBe(506);
+    expect(sample?.counts.both).toBe(300);
+    expect(sample?.counts["nine-only"]).toBe(32);
+    expect(sample?.counts.neither).toBe(90);
+    for (const sampleClass of SAMPLE_CLASS_ORDER) {
+      expect(sample?.counts[sampleClass]).toBeTypeOf("number");
+    }
+    const manifestOnly = HOST_LIVENESS.rows.filter((row) => row.sample?.sampleClass === "manifest-only");
+    expect(manifestOnly.length).toBeGreaterThan(0);
+    for (const row of manifestOnly) {
+      expect(row.sample?.sampleSource).toBe("manifest");
+      expect(row.sample?.samplePath).toMatch(/^\//);
+      expect(row.sample?.ninePath).toBeNull();
+      expect(sampleText(row)).toContain("from the manifest");
+      expect(sampleText(row)).not.toContain("no free sample");
+    }
+    const liveWithManifest = manifestOnly.filter((row) => row.state === "live");
+    expect(liveWithManifest.length).toBeGreaterThan(0);
+  });
+
+  it("says the sample set is the manifest's paths plus the nine, and counts the manifest-only hosts", () => {
+    const setSentence = sampleSetSentence();
+    expect(setSentence).toContain("manifest's advertised free/sample paths plus");
+    expect(setSentence).toContain("/api/try");
+    expect(setSentence).toContain("/demo");
+    const summary = manifestSampleSentence();
+    expect(summary).toContain("506");
+    expect(summary).toContain("only on a manifest path");
+    expect(summary).toContain("300");
+    expect(summary).toContain("32");
+    expect(summary).toContain("90");
+    expect(HOST_LIVENESS.summary.sampleRows).toBe(
+      HOST_LIVENESS.rows.filter((row) => row.sample && row.sample.sampleSource !== null).length,
+    );
+    expect(HOST_LIVENESS.summary.manifestOnlyRows).toBe(manifestOnlyCount());
+  });
 });
+
+function manifestOnlyCount(): number {
+  return HOST_LIVENESS.rows.filter((row) => row.sample?.sampleClass === "manifest-only").length;
+}

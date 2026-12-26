@@ -62,7 +62,7 @@ describe("#1156 the header carries one quotable figure with its as-of, window, n
 
   it("renders the de-duplicated per-payee income, its capture date, its window, its n and its coverage", () => {
     expect(html).toContain("data-headline-figure");
-    expect(text).toContain(`$${Math.round(PAYEE_CLUSTERS.income.totalUsd).toLocaleString("en-US")}`);
+    expect(text).toContain(`$${Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd).toLocaleString("en-US")}`);
     // The old host-summed observatory figure is not the market total: two hosts sharing a payee repeat the payee's income.
     expect(text).not.toContain(`$${SNAPSHOT.income7dUsd.countedUsd.toLocaleString("en-US")}`);
     expect(text).toContain(PAYEE_CLUSTERS.source.volume.at);
@@ -82,7 +82,7 @@ describe("#1156 the header carries one quotable figure with its as-of, window, n
     expect(text).toContain("Income is the payee's total, repeated on each of its hosts");
     expect(text).toContain("Summing a payee's hosts would count the same income again");
     expect(text).toMatch(/host sum would count one seller per hostname/);
-    expect(html).not.toContain(`$${Math.round(PAYEE_CLUSTERS.income.totalUsd).toLocaleString("en-US")} counted income`);
+    expect(html).not.toContain(`$${Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd).toLocaleString("en-US")} counted income`);
   });
 
   it("carries the figure's coverage label and points the caveats below it", () => {
@@ -116,7 +116,7 @@ describe("#1156 the header carries one quotable figure with its as-of, window, n
 
   it("derives the default headline snapshot from the payee-cluster artefact", () => {
     const value = headlineIncomeSnapshot();
-    expect(value.incomeUsd).toBe(PAYEE_CLUSTERS.income.totalUsd);
+    expect(value.incomeUsd).toBe(PAYEE_CLUSTERS.income7dUsd.totalUsd);
     expect(value.at).toBe(PAYEE_CLUSTERS.source.volume.at);
     expect(value.providers).toBe(PAYEE_CLUSTERS.population.volumeRows);
     expect(value.withPayee).toBe(PAYEE_CLUSTERS.population.hostsWithReceivablePayee);

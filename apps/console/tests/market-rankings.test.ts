@@ -69,7 +69,7 @@ describe("#907 every market ranking names its dimension in its heading", () => {
   it("renders the three headings verbatim", () => {
     expect(heading(listingsHtml)).toBe("Ranked by listings");
     expect(heading(transfersHtml)).toBe("Ranked by transfers (7-day)");
-    expect(heading(incomeHtml)).toBe("Ranked by payee income (de-duplicated)");
+    expect(heading(incomeHtml)).toBe("Ranked by USDC inflow (de-duplicated)");
   });
 
   it("publishes all three side by side in one grid", () => {
@@ -110,25 +110,26 @@ describe("#907 every ranking caption carries its population and capture date", (
 
   it("captions the transfers ranking with the provider population, the payable split and capture date", () => {
     const value = caption(transfersHtml);
-    expect(value).toContain(`${formatCount(RANKING_POPULATION.providers)} providers`);
+    expect(value).toContain(`${formatCount(RANKING_POPULATION.providers)} hostnames (providers)`);
     expect(value).toContain(`${formatCount(RANKING_POPULATION.withTransfer)} had a USDC transfer`);
     expect(value).toContain(`${formatCount(RANKING_POPULATION.excludedWithTransfer)} of the`);
-    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableWithTransfer)} payable providers with a transfer`);
+    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableWithTransfer)} payable hostnames with a transfer`);
     expect(value).toContain(RANKING_CAPTURE_DATE);
     expect(value).toContain("host listing");
   });
 
   it("captions the income ranking with the de-duplicated payee population, the published total and capture date", () => {
     const value = caption(incomeHtml);
-    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.hostsWithReceivablePayee)} hosts with a receivable payee`);
-    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.volumeRows)} providers`);
+    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.hostsWithReceivablePayee)} hostnames (providers) with a receivable payee`);
+    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.volumeRows)} providers (hostnames)`);
     expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.payees)} payees`);
     expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters`);
     // The copy prints the row's rounded figure; the code reads the exact cents from the artefact.
-    expect(value).toContain(`$${Math.round(PAYEE_CLUSTERS.income.totalUsd).toLocaleString("en-US")}`);
+    expect(value).toContain(`$${Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd).toLocaleString("en-US")}`);
     expect(value).toContain(PAYEE_CLUSTERS.source.volume.at);
     expect(value).toContain("payee cluster, not a host listing");
-    expect(value).toContain("income7dUsd is the payee's own inflow repeated on every host");
+    expect(value).toContain("income7dUsd is the payee's own USDC inflow repeated on every host");
+    expect(value).toContain("not x402 revenue");
   });
 
   it("derives its rows from the committed capture rather than a retyped top ten", () => {

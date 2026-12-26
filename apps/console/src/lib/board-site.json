@@ -15,6 +15,15 @@
       "navLabel": "Board"
     },
     {
+      "path": "/categories",
+      "file": "categories/page.tsx",
+      "title": "Categories",
+      "description": "Dated categories over the x402 provider capture: stock/equity/RWA, its 16 hosts, the tokenized-equity endpoint and the measured volumes with their capture date.",
+      "priority": "0.8",
+      "changeFrequency": "daily",
+      "navLabel": "Categories"
+    },
+    {
       "path": "/sellers",
       "file": "sellers/page.tsx",
       "title": "Sellers",
@@ -87,6 +96,15 @@
       "navLabel": "Market"
     },
     {
+      "path": "/members",
+      "file": "members/page.tsx",
+      "title": "Foundation member discovery",
+      "description": "What the x402 Foundation's 56 reachable members publish at the paths a machine checks: six publish a machine-readable discovery file, none a payTo, with Orthogonal's OpenAPI spec named as a payable lead.",
+      "priority": "0.7",
+      "changeFrequency": "monthly",
+      "navLabel": "Foundation"
+    },
+    {
       "path": "/method",
       "file": "method/page.tsx",
       "title": "How attribution works",
@@ -121,6 +139,15 @@
       "priority": "0.7",
       "changeFrequency": "hourly",
       "navLabel": "Measurements"
+    },
+    {
+      "path": "/routes/prices",
+      "file": "routes/prices/page.tsx",
+      "title": "Route prices: document vs 402 challenge",
+      "description": "Each probed route's OpenAPI x-payment-info price beside its 402 challenge price, with disagreements flagged and raw-unit amounts converted by their asset's decimals. The challenge is the authority.",
+      "priority": "0.7",
+      "changeFrequency": "weekly",
+      "navLabel": null
     },
     {
       "path": "/about",

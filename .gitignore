@@ -14,6 +14,7 @@ journal.jsonl
 last-tick
 probe_runs.json
 apps/console/.lab-cache/
+tmp/
 
 # Private records and credentials — a public repo is not the place for either (#441).
 # `.research-ledger/` held 588 KB of our own evidence objects, one of them a 437 KB snapshot of the internal

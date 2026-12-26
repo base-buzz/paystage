@@ -189,6 +189,6 @@ describe("per-payee observation: entry and exit are not window turnover", () => 
     expect(sentence).not.toContain("new payee");
     // The panel renders the four metrics separately so a wrapped line cannot end in a stray separator.
     expect(payeeEntryExitMetrics(atT1)).toHaveLength(4);
-    expect(payeeEntryExitMetrics(atT1)[2]).toBe("1 absent from window");
+    expect(payeeEntryExitMetrics(atT1)[2]).toBe("1 payee absent from window");
   });
 });

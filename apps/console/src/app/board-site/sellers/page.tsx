@@ -14,9 +14,13 @@ import {
 } from "@/lib/board-model";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermInline } from "@/components/board-site/RefundTerm";
+import { PayeeFleetPanel } from "@/components/board-site/PayeeFleetPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { EnvelopeCompatibility, SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
+import { CensusFunnel } from "@/components/board-site/CensusFunnel";
 import { refundProbeSentence, refundTermForHost } from "@/lib/refund-terms";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +74,7 @@ export default async function SellersPage() {
           {PROBE_SNAPSHOT_DATE}.{" "}
           {read.ok ? (
             <>
-              {ranked} have an attributed settlement in the last 24 hours and appear on the board; the rest are listed
+              {ranked} hostnames have an attributed settlement in the last 24 hours and appear on the board; the rest are listed
               here with <strong>{STATUS.noSettlement}</strong>. That label is a fact about our index, not a verdict on
               the seller.
             </>
@@ -84,7 +88,21 @@ export default async function SellersPage() {
         </p>
       </header>
 
+      <CensusFunnel />
+
       <p className="bs-callout">{ATTRIBUTION_RULE}</p>
+
+      {/*
+        #1616: the 402 count's compatibility line. It sits with the seller list because that list is
+        every host our probe saw answer - the count and its exception are one statement.
+      */}
+      <div className="bs-callout" data-seller-402-count>
+        <p>
+          <strong>{sellers.length.toLocaleString("en-US")}</strong> probed host listings answered our payment
+          challenge on {PROBE_SNAPSHOT_DATE}.
+        </p>
+        <EnvelopeCompatibility />
+      </div>
       <p className="bs-callout" data-refund-probe>
         {refundProbeSentence()}
       </p>
@@ -106,6 +124,11 @@ export default async function SellersPage() {
         (schema <code>x402-merchant-directory/v1</code>). Each row is a host listing, not an API call — the two are
         different units.
       </p>
+
+      <PayeeFleetPanel />
+
+      {/* #1851 / R810: the payer-side class beside the payee-side fleets — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
 
       {!read.ok ? (
         <p className="bs-callout">
@@ -134,6 +157,7 @@ export default async function SellersPage() {
                       · {seller.probeStatus}
                       {seller.verifiedOn ? ` ${seller.verifiedOn}` : ""}
                     </span>
+                    <SellerEnvelope host={seller.host} />
                     <RefundTermInline term={refundTermForHost(seller.host)} host={seller.host} />
                   </span>
                   {row ? (
@@ -184,7 +208,7 @@ export default async function SellersPage() {
         <section className="bs-section" aria-labelledby="excluded-heading">
           <h2 id="excluded-heading">Not rankable on a Base board</h2>
           <p className="bs-prose">
-            {excluded.length} host{excluded.length === 1 ? "" : "s"} list only a non-Base payee. The board is Base
+            {excluded.length} hostname{excluded.length === 1 ? "" : "s"} list only a non-Base payee. The board is Base
             mainnet (eip155:8453) USDC only, so it cannot rank them — a coverage limit, stated rather than hidden.
           </p>
           <ul className="bs-sellers">

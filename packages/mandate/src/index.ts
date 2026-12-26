@@ -37,6 +37,23 @@ export type {
   VerifyOptions,
 } from "./envelope.js";
 
+export { NETWORK_ID, NETWORK_LABELS, networkLabel, networkLine } from "./networks.js";
+/**
+ * The captured statement for one settled call (#1052). A `batch-settlement` capture keeps its
+ * channel id, voucher claim and batch transaction apart from the exact-scheme `transaction`/`amount`.
+ */
+export {
+  BATCH_SETTLEMENT_SCHEME,
+  buildCapturedStatement,
+  isBatchSettlementCapture,
+} from "./statement.js";
+export type {
+  BatchSettlementCapture,
+  BuildCapturedStatementInput,
+  CapturedStatement,
+  VoucherClaim,
+} from "./statement.js";
+
 export { evaluateMandate, evaluateMandateGroup } from "./evaluate.js";
 export type {
   EvaluateMandateGroupInput,

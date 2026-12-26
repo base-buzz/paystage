@@ -29,6 +29,7 @@ import {
   type MeasuredChainCell,
 } from "@/lib/market-chain-split";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL, money as inflowMoney, perTransferIncome } from "@/lib/market-inflow";
 import {
   splitChainScopeSentence,
   splitDatesLabel,
@@ -39,6 +40,7 @@ import {
   splitZeroFieldSentence,
 } from "@/lib/market-payee-split";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { OBSERVATORY_TRANSFERS7D_NOTE } from "@/lib/network-coverage";
@@ -59,7 +61,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "Per-chain split — top 50 sellers, measured weekly",
   description:
-    "A weekly series of the per-chain income split for the top 50 sellers by observatory income, with every gap labelled not measured.",
+    "A weekly series of the per-chain USDC inflow split for the top 50 sellers by observatory USDC inflow, with every gap labelled not measured.",
   robots: { index: true, follow: true },
 };
 
@@ -69,6 +71,7 @@ const CHAIN_LABELS: Record<string, string> = {
   "eip155:42161": "Arbitrum",
   "eip155:137": "Polygon",
   "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "Solana",
+  "lnbtc:000000000019d6689c085ae165831e93": "Lightning (BTC)",
 };
 
 function chainCellClass(value: string): string {
@@ -235,11 +238,11 @@ export default function ChainSplitPage() {
             <strong>What the observatory&apos;s 7-day field counts.</strong> {OBSERVATORY_TRANSFERS7D_NOTE}
           </p>
           <p className="mesh-lede mesh-lede--hero">
-            The income the capture can split is <span data-figure="market.chainSplit.countedIncome">{formatUsdWhole(counted)}</span> {countedLabel}; {formatUsdWhole(notMeasured)} is
-            not measured. The top 50 sellers by observatory income account for {formatUsdWhole(week.market.top50IncomeUsd)} in
+            The USDC inflow the capture can split is <span data-figure="market.chainSplit.countedIncome">{formatUsdWhole(counted)}</span> {countedLabel}; {formatUsdWhole(notMeasured)} is
+            not measured. The top 50 sellers by observatory USDC inflow account for {formatUsdWhole(week.market.top50IncomeUsd)} in
             the week ending <strong>{week.capture.used.at}</strong> ({formatPercent(week.market.top50ShareOfCounted)} of the
-            market&apos;s counted income). The capture publishes each seller&apos;s income and the chains it advertises,
-            but <strong>not the income on each chain</strong>. So this page counts a seller on a chain only when the
+            market&apos;s counted USDC inflow). The capture publishes each seller&apos;s USDC inflow and the chains it advertises,
+            but <strong>not the USDC inflow on each chain</strong>. So this page counts a seller on a chain only when the
             capture can support it — one advertised chain and a payout address that is not shared. Every other
             per-chain cell is <strong>not measured</strong>, never zero.
           </p>
@@ -350,13 +353,14 @@ export default function ChainSplitPage() {
         <section className="chain-split-panel" data-payer-concentration data-figure="market.chainSplit.payerConcentration">
           <h2>Payer concentration per app — {PAYER_CONCENTRATION.window.label} on-chain sample</h2>
           <p className="chain-split-note" data-payer-sample>
-            <strong>What the sample is:</strong> a {PAYER_CONCENTRATION.window.label} <span className="chain-split-code">eth_getLogs</span>{" "}
-            count of the <span className="chain-split-code">Transfer</span> payers into each top app&apos;s committed payout
-            address (requested {PAYER_CONCENTRATION.requestedWindow.label}; window{" "}
+            <strong>What the sample is:</strong> a {PAYER_CONCENTRATION.window.label} on-chain count of the paying
+            wallets into each top app&apos;s committed payout address — <span className="chain-split-code">eth_getLogs</span>{" "}
+            <span className="chain-split-code">Transfer</span> logs on EVM chains, and parsed SPL token transfers on Solana
+            (requested {PAYER_CONCENTRATION.requestedWindow.label}; window{" "}
             {PAYER_CONCENTRATION.window.fromIso.slice(0, 16).replace("T", " ")}Z to{" "}
             {PAYER_CONCENTRATION.window.toIso.slice(0, 16).replace("T", " ")}Z). A payer is a wallet, not a buyer: the
             chain shows who sent, never who was behind it. <strong>{PAYER_CONCENTRATION.sample.measuredApps} of{" "}
-            {PAYER_CONCENTRATION.sample.requestedApps}</strong> top apps by income were measured over{" "}
+            {PAYER_CONCENTRATION.sample.requestedApps}</strong> top apps by USDC inflow were measured over{" "}
             <strong>{PAYER_CONCENTRATION.sample.measuredChains.length} chains</strong> (
             {PAYER_CONCENTRATION.sample.measuredChains.map((chain) => CHAIN_LABELS[chain] ?? chain).join(", ")});{" "}
             <strong>{PAYER_CONCENTRATION.sample.notMeasuredChains.length} chains are not measured at all</strong> and{" "}
@@ -444,7 +448,7 @@ export default function ChainSplitPage() {
             <span className="chain-split-code">ax1-new.vercel.app</span> and{" "}
             <span className="chain-split-code">console.ax1.vc</span> separately against one address; here a shared
             address is one payee. Counting the host rows would report <strong>{formatCount(payerBeforeTransfers)} transfers</strong>{" "}
-            and <strong>{formatPayerUsd(payerBeforeIncome)}</strong> of income; the table counts the address once —{" "}
+            and <strong>{formatPayerUsd(payerBeforeIncome)}</strong> of USDC inflow; the table counts the address once —{" "}
             <strong>{formatCount(payerAfterTransfers)} transfers</strong> and <strong>{formatPayerUsd(payerAfterIncome)}</strong> —
             excluding <strong>{formatCount(payerDuplicate.transfers)} transfers</strong> and{" "}
             <strong>{formatPayerUsd(payerDuplicate.revenueUsd)}</strong> of double-counted revenue.{" "}
@@ -464,6 +468,13 @@ export default function ChainSplitPage() {
           gapCount={null}
         />
 
+        {/*
+          #1851 / R810: the neither-payee senders as a market class — multi-seller buyers.
+          One-off is the per-seller classification above; the fleet is the hourly pair-payer
+          class, not this one. The panel carries its own source and capture date.
+        */}
+        <NonFleetBuyerPanel />
+
         <section className="chain-split-panel">
           <h2>The chain table is a split of what the capture can count — not of the whole market</h2>
           <WeekHeader week={week} />
@@ -474,7 +485,7 @@ export default function ChainSplitPage() {
                   <th>Chain</th>
                   <th className="chain-split-num">Top-50 sellers listing it</th>
                   <th className="chain-split-num">Counted sellers</th>
-                  <th className="chain-split-num">Attributable income</th>
+                  <th className="chain-split-num">Attributable USDC inflow</th>
                   <th className="chain-split-num">Share of counted</th>
                   <th className="chain-split-num">Not measured sellers</th>
                 </tr>
@@ -501,7 +512,7 @@ export default function ChainSplitPage() {
           </div>
           <p className="chain-split-note">
             Every chain except Base reads <strong>not measured</strong>, not a zero. The capture lists those chains on
-            multi-chain sellers but publishes one income figure for the seller across all of them; splitting it would be
+            multi-chain sellers but publishes one USDC inflow figure for the seller across all of them; splitting it would be
             an allocation, not a measurement. <strong>Attribution is by advertised chain, not by a settlement log:</strong>{" "}
             a seller that advertises one chain is counted there, which is what the capture can support, not proof that no
             transfer arrived elsewhere. The R60 six-hour sample is why this page does not spread the remainder evenly: it
@@ -520,14 +531,16 @@ export default function ChainSplitPage() {
               <strong>transfer count</strong> in each cell (sample total: {week.measured.sample.transfers24h.toLocaleString("en-US")}{" "}
               transfers); it is not a week and it is not x402 revenue. Values are
               address inflow into the seller&apos;s advertised stablecoin payout address.{" "}
-              <span data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</span>
+              <span data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</span>{" "}
+              <span data-inflow-caveat>{INFLOW_CAVEAT}.</span>
             </p>
             <div className="chain-split-table-wrap">
               <table className="chain-split-table">
                 <thead>
                   <tr>
                     <th>Seller</th>
-                    <th className="chain-split-num">Income 7d</th>
+                    <th className="chain-split-num">{INFLOW_LABEL} 7d</th>
+                    <th className="chain-split-num">USDC inflow / transfer</th>
                     {["eip155:8453", "eip155:42161", "eip155:137"].map((chain) => (
                       <th key={chain} className="chain-split-num">
                         {CHAIN_LABELS[chain] ?? chain} transfers / value
@@ -553,6 +566,9 @@ export default function ChainSplitPage() {
                           ) : null}
                         </td>
                         <td className="chain-split-num">{formatUsdWhole(seller.income7dUsd)}</td>
+                        <td className="chain-split-num">
+                          {(() => { const average = perTransferIncome(seller.income7dUsd, seller.transfers7d); return average === null ? "not measured" : `${inflowMoney(average)}/reported transfer`; })()}
+                        </td>
                         {evm.map((chain) => {
                           const cell = measuredCell(row, chain);
                           return (
@@ -606,7 +622,7 @@ export default function ChainSplitPage() {
                   <th>Week</th>
                   <th>Capture</th>
                   <th>Window ends</th>
-                  <th className="chain-split-num">Top-50 income</th>
+                  <th className="chain-split-num">Top-50 USDC inflow</th>
                   <th className="chain-split-num">Counted</th>
                   <th className="chain-split-num">Not measured</th>
                   <th className="chain-split-num" data-figure="market.chainSplit.countedShare">Counted share</th>
@@ -636,18 +652,20 @@ export default function ChainSplitPage() {
             <strong>One row per payout address, not per hostname (#720).</strong> R73 found R66 listing two
             hostnames against one address and counting the same revenue twice. Counted by host the table holds{" "}
             <strong>{week.sellers.length} rows</strong> and <strong>{formatUsdWhole(sellerBeforeIncome)}</strong> of
-            income; grouped by payout address it holds <strong>{dedupedSellers.length} rows</strong> and{" "}
+            USDC inflow; grouped by payout address it holds <strong>{dedupedSellers.length} rows</strong> and{" "}
             <strong>{formatUsdWhole(sellerAfterIncome)}</strong>, a difference of{" "}
             <strong>{formatUsdWhole(sellerBeforeIncome - sellerAfterIncome)}</strong> that was the same address counted
             twice. A host with no committed payout address stays its own row, because we cannot claim it shares one.
-            The per-payer table above uses the same address unit. <strong data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</strong>
+            The per-payer table above uses the same address unit. <strong data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</strong>{" "}
+            <span data-inflow-caveat>{INFLOW_CAVEAT}.</span>
           </p>
           <div className="chain-split-table-wrap">
             <table className="chain-split-table">
               <thead>
                 <tr>
                   <th>Seller</th>
-                  <th className="chain-split-num">Income 7d</th>
+                  <th className="chain-split-num">{INFLOW_LABEL} 7d</th>
+                  <th className="chain-split-num">USDC inflow / transfer</th>
                   <th>Chains advertised</th>
                   {CHAIN_COLUMNS.map((chain) => (
                     <th key={chain} className="chain-split-num">
@@ -672,6 +690,9 @@ export default function ChainSplitPage() {
                       ) : null}
                     </td>
                     <td className="chain-split-num">{formatUsdWhole(seller.income7dUsd)}</td>
+                    <td className="chain-split-num">
+                      {(() => { const average = perTransferIncome(seller.income7dUsd, seller.transfers7d); return average === null ? "not measured" : `${inflowMoney(average)}/reported transfer`; })()}
+                    </td>
                     <td className="chain-split-code">{seller.networks.join(", ") || "none stated"}</td>
                     {CHAIN_COLUMNS.map((chain) => {
                       const value = formatChainCell(seller, chain);
@@ -709,7 +730,7 @@ export default function ChainSplitPage() {
         <section className="chain-split-panel">
           <h2>Where every field comes from</h2>
           <p className="chain-split-note">
-            <strong>Sellers, income and chains:</strong>{" "}
+            <strong>Sellers, USDC inflow and chains:</strong>{" "}
             <span className="chain-split-code">income7dUsd</span>, <span className="chain-split-code">networks</span>,{" "}
             <span className="chain-split-code">payers7d</span>, <span className="chain-split-code">transfers7d</span>,{" "}
             <span className="chain-split-code">payoutAddressShared</span> and{" "}
@@ -733,7 +754,7 @@ export default function ChainSplitPage() {
             payer address maps to its transfer count. Distinct payers, the top payer share and the top-ten share are
             divisions of those rows; the generated-at time is <strong>{PAYER_CONCENTRATION.generatedAt}</strong>.
             <br />
-            <strong>Banned by the data:</strong> a per-seller per-chain income. The capture has no such field, so no
+            <strong>Banned by the data:</strong> a per-seller per-chain USDC inflow figure. The capture has no such field, so no
             number on this page is an allocation of an income figure across chains.
           </p>
           <p className="chain-split-note">

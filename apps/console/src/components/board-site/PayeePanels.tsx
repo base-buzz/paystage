@@ -3,6 +3,7 @@ import type { PayeeHeld } from "@/lib/scan";
 import { money, shortPayee } from "@/lib/scan";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
   BUYER_CLASS,
   baseClassificationSentence,
@@ -47,10 +48,10 @@ export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
             <dd>{held.transferRank === null ? "not ranked" : `#${count.format(held.transferRank)}`}</dd>
           </div>
           <div>
-            <dt>7-day income</dt>
-            <dd>
+            <dt>7-day USDC inflow</dt>
+            <dd data-inflow-caveat>
               {money(market.incomeUsd)}
-              <span className="scan-fact-note">the observatory&apos;s relative index, not settled value</span>
+              <span className="scan-fact-note">the observatory&apos;s relative index, not settled value and not x402 revenue. {INCOME_REPEAT_WARNING}</span>
             </dd>
           </div>
           <div>
@@ -285,7 +286,7 @@ export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerC
         <div className="scan-panel" data-buyer-class-spend="monitor-test">
           <h3>Stellar · monitor/test spend</h3>
           <p>
-            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.monitor_test.transfers)} transfers</strong>{" "}
+            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.monitor_test.transfersAllTime)} transfers</strong>{" "}
             · <strong style={{ whiteSpace: "nowrap" }}>{stellar.monitor_test.usdc_display} USDC</strong>
           </p>
           <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
@@ -299,13 +300,13 @@ export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerC
         <div className="scan-panel" data-buyer-class-spend="demand">
           <h3>Stellar · demand (unlabelled senders)</h3>
           <p>
-            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.demand.transfers)} transfers</strong> ·{" "}
+            <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.demand.transfersAllTime)} transfers</strong> ·{" "}
             <strong style={{ whiteSpace: "nowrap" }}>{stellar.demand.usdc_display} USDC</strong>
           </p>
           <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
             from unlabelled senders, beside the total{" "}
             <span style={{ whiteSpace: "nowrap" }}>
-              {stellar.total.transfers.toLocaleString("en-US")} transfers / {stellar.total.usdc_display} USDC
+              {stellar.total.transfersAllTime.toLocaleString("en-US")} transfers / {stellar.total.usdc_display} USDC
             </span>
             .
           </p>

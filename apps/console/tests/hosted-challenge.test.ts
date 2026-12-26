@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { decodePaymentRequiredHeader } from "@x402/core/http";
+import { x402Client } from "@x402/core/client";
+import { ExactEvmScheme } from "@x402/evm";
+import { privateKeyToAccount } from "viem/accounts";
 
-import { buildHostedChallenge } from "@/lib/hosted-challenge";
+import { buildHostedChallenge, HOSTED_USDC_EIP712 } from "@/lib/hosted-challenge";
 import { HOSTED_NETWORK, HOSTED_USDC, type HostedEndpoint } from "@/lib/hosted-endpoints";
 
 /**
@@ -69,5 +72,30 @@ describe("hosted 402 challenge", () => {
     const extra = paymentRequired.accepts[0]?.extra as { verifier?: { who?: string; covers?: string } } | undefined;
     expect(extra?.verifier?.who).toBe("402board");
     expect(extra?.verifier?.covers).toContain("merchant of record");
+  });
+
+  /**
+   * #2048: without the token's EIP-712 domain in `extra` a client cannot sign the payment at all, so this asserts
+   * the domain is on the wire AND that a real protocol client turns the challenge into a signed payload. The
+   * second half is the one that would have caught the original bug: a shape assertion can agree with the
+   * challenge while the client still refuses to sign it.
+   */
+  it("carries the USDC EIP-712 domain and can be signed by a real x402 client", async () => {
+    const { header } = await buildHostedChallenge(row(), "https://paystage.xyz/api/hosted/demo-echo");
+    const accept = decodePaymentRequiredHeader(header).accepts[0]!;
+    expect(accept.extra).toMatchObject({ name: HOSTED_USDC_EIP712.name, version: HOSTED_USDC_EIP712.version });
+    expect(HOSTED_USDC_EIP712).toEqual({ name: "USD Coin", version: "2" });
+
+    // Throwaway literal key, never funded, never used outside this test.
+    const wallet = privateKeyToAccount("0x1111111111111111111111111111111111111111111111111111111111111111");
+    const client = x402Client.fromConfig({
+      schemes: [{ network: HOSTED_NETWORK, client: new ExactEvmScheme(wallet) }],
+    });
+    const payload = await client.createPaymentPayload(decodePaymentRequiredHeader(header));
+    expect(payload.x402Version).toBe(2);
+    expect(typeof payload.payload.signature).toBe("string");
+    const authorization = payload.payload.authorization as { from: string; to: string };
+    expect(authorization.from.toLowerCase()).toBe(wallet.address.toLowerCase());
+    expect(authorization.to.toLowerCase()).toBe(accept.payTo.toLowerCase());
   });
 });

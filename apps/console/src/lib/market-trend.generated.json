@@ -1,0 +1,69 @@
+{
+  "schema": "x402-market-trend/v1",
+  "generatedAt": "2026-12-14T20:27:18.538Z",
+  "source": "docs/state/market-series.jsonl",
+  "windowless": {
+    "metrics.payers": "#1118: metrics.payers is the metric record the panel looks up by name, not a bare count. Its own window is named twice inside it: sourceField is payerAddresses7d and sub says 'distinct payer addresses, 7-day window'. Renaming the metric key would break the ops generator's key contract (bin/lib/market-trend.mjs TREND_METRICS) and the mirror, so the reason is recorded here as the guard's contract provides.",
+    "metrics.transfers": "#1118: metrics.transfers is the metric record the panel looks up by name, not a bare count. Its own window is named twice inside it: sourceField is transfers7d and sub says 'USDC transfers, 7-day window'. Renaming the metric key would break the ops generator's key contract (bin/lib/market-trend.mjs TREND_METRICS) and the mirror, so the reason is recorded here as the guard's contract provides."
+  },
+  "windowDays": 7,
+  "asOf": "2026-12-14",
+  "from": "2026-11-30",
+  "spanDays": 14,
+  "exactWindow": false,
+  "wantedFrom": "2026-12-07",
+  "comparable": true,
+  "captures": 10,
+  "spanLabel": "Change since 2026-11-30 (14 days, 2026-11-30 → 2026-12-14)",
+  "note": "No capture on 2026-12-07 (7 days before 2026-12-14); the change is over the stored series span 2026-11-30 → 2026-12-14 (14 days), not a 7-day delta.",
+  "earlyStage": "x402 is early",
+  "stageNote": "A dated level is a fact, not a verdict: read it beside the trend and its leading indicator (provider count and payer addresses).",
+  "sentence": "Change since 2026-11-30 (14 days, 2026-11-30 → 2026-12-14): providers +12% (5,073 → 5,680) · payer addresses -5% (46,455 → 44,010) · transfers -26% (5,182,043 → 3,837,366).",
+  "metrics": {
+    "providers": {
+      "key": "providers",
+      "label": "Providers",
+      "sub": "directory count",
+      "sourceField": "providers",
+      "from": 5073,
+      "to": 5680,
+      "delta": 607,
+      "changePct": 11.97,
+      "displayPct": "+12%",
+      "displayMagnitude": "12%",
+      "direction": "up",
+      "directionSymbol": "↑",
+      "comparable": true
+    },
+    "payers": {
+      "key": "payers",
+      "label": "Payer addresses (7d)",
+      "sub": "distinct payer addresses, 7-day window",
+      "sourceField": "payerAddresses7d",
+      "from": 46455,
+      "to": 44010,
+      "delta": -2445,
+      "changePct": -5.26,
+      "displayPct": "-5%",
+      "displayMagnitude": "5%",
+      "direction": "down",
+      "directionSymbol": "↓",
+      "comparable": true
+    },
+    "transfers": {
+      "key": "transfers",
+      "label": "Transfers (7d)",
+      "sub": "USDC transfers, 7-day window",
+      "sourceField": "transfers7d",
+      "from": 5182043,
+      "to": 3837366,
+      "delta": -1344677,
+      "changePct": -25.95,
+      "displayPct": "-26%",
+      "displayMagnitude": "26%",
+      "direction": "down",
+      "directionSymbol": "↓",
+      "comparable": true
+    }
+  }
+}

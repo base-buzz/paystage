@@ -344,7 +344,7 @@ export default function BeforePayloadPage() {
                 </>
               ) : null}
             </p>
-            <p>
+            <p data-inflow-caveat>
               <strong>Method:</strong> logicnodes&apos; observatory reports USDC received by provider payout addresses on
               Base over 7 days; this is the source&apos;s own <code>income7dCounted</code> definition, with{" "}
               {excluded ? (
@@ -356,8 +356,9 @@ export default function BeforePayloadPage() {
                 "its named outlier excluded from the counted total"
               )}
               . The naive total is {usdWhole(observatory.naiveUsd)}; the counted figure is {usdWhole(row.income7dCounted)},
-              which includes the large-value provider caveated above. Income is per payout address with shared addresses
-              excluded, and the row&apos;s own definitions label its
+              which includes the large-value provider caveated above. It is USDC inflow, not x402 revenue: every USDC
+              receipt to the payout address counts, whatever the source. Income is per payout address with shared
+              addresses excluded, and the row&apos;s own definitions label its
               transfer count <code>{observatory.transferReproductionLabel ?? "source-reported"}</code> and{" "}
               <em>not an x402 call count</em>. Our population counts provider hostnames, not the seller wallets x402stats
               counts.
@@ -478,9 +479,9 @@ export default function BeforePayloadPage() {
             <p>
               <strong>The hour:</strong> {mapHour.from.replace("T", " ").replace("Z", " UTC")} to{" "}
               {mapHour.to.replace("T", " ").replace("Z", " UTC")} (blocks {count(mapHour.fromBlock)}–{count(mapHour.toBlock)}
-              , {count(mapHour.transfers)} Base USDC transfers). The 826 map found {count(mapHour.mapped826.transfers)}{" "}
+              , {count(mapHour.transfers1h)} Base USDC transfers). The 826 map found {count(mapHour.mapped826.transfers1h)}{" "}
               transfers ({mapHour.mapped826.shareByCountPct.toFixed(4)}%); the extended set of{" "}
-              {count(mapHour.extended2414.payees)} payees found {count(mapHour.extended2414.transfers)} (
+              {count(mapHour.extended2414.payees)} payees found {count(mapHour.extended2414.transfers1h)} (
               {mapHour.extended2414.shareByCountPct.toFixed(4)}%). The 1,588 beyond add{" "}
               {count(mapHour.recovered1588.transfersAdded)} transfers ({mapHour.recovered1588.shareOfExtendedCountPct}% of
               the known count, +{mapHour.recovered1588.shareOfAllTransfersPp} pp of all Base USDC).
@@ -488,7 +489,7 @@ export default function BeforePayloadPage() {
             <p>
               <strong>Not a seller value:</strong> the ${NUMBER.format(Math.round(mapHour.extended2414.usdIncludingZeroAddress))}{" "}
               value is the zero address <code>{mapHour.zeroAddress.address}</code> (
-              {mapHour.zeroAddress.label}): {count(mapHour.zeroAddress.transfers)} transfers,{" "}
+              {mapHour.zeroAddress.label}): {count(mapHour.zeroAddress.transfers1h)} transfers,{" "}
               {usdWhole(mapHour.zeroAddress.usd)} (hosts{" "}
               {mapHour.zeroAddress.hosts.map((host, index) => (
                 <span key={host}>

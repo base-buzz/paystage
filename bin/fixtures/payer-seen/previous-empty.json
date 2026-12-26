@@ -1,0 +1,24 @@
+{
+  "schema": 2,
+  "lastCheckedAt": "2026-11-14T00:00:00.000Z",
+  "knownPayers": 11,
+  "window": {
+    "start": "2026-11-14T00:00:00.000Z",
+    "end": "2026-11-14T00:00:00.000Z",
+    "days": 30,
+    "source": "file:test/fixtures/payer-seen/settlements-first.json"
+  },
+  "source": "file:test/fixtures/payer-seen/settlements-first.json",
+  "sweep": {
+    "file": "test/fixtures/payer-seen/sweep-first.json",
+    "at": "2026-12-01T00:00:00.000Z"
+  },
+  "payees": {},
+  "payers": {},
+  "observation": {
+    "settlements": 0,
+    "dropped": 0,
+    "payees": 0,
+    "payers": 0
+  }
+}

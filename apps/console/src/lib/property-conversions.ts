@@ -292,3 +292,99 @@ export async function readConversionCounts(
 
   return { ok: false, reason: "too_large" };
 }
+
+/** One existing conversion row as a producer needs it to decide whether anything changed. */
+export interface ConversionRecord {
+  property: string;
+  metric: ConversionMetric;
+  /** Decoded with `asAmount`; `null` when the stored cell cannot be read (never coerced to zero). */
+  value: number | null;
+  /** The row's `request_id`, i.e. the evidence the writer recorded. */
+  evidence: string;
+  ts: string;
+}
+
+export type ConversionRowsResult =
+  | { ok: true; rows: ConversionRecord[]; truncated: boolean }
+  | {
+      ok: false;
+      reason: "not_configured" | "forbidden" | "unreachable";
+      detail: string;
+    };
+
+/**
+ * Read the raw conversion rows for one metric, newest first (#1099).
+ *
+ * A producer cannot decide "nothing changed" from a windowed count: it needs the rows the last run wrote. This is
+ * the same narrow PostgREST read as `readConversionCounts`, paginated for the same reason (PostgREST caps a response
+ * at 1,000 rows), and it reports `truncated` so a caller that would infer "nothing new" from a partial list can fail
+ * closed instead of writing a duplicate. The read only selects rows this module wrote (`decision = conversion`).
+ */
+export async function readConversionRows(
+  metric: ConversionMetric,
+  env: ConversionEnv = defaultEnv(),
+  fetchImpl: typeof fetch = fetch,
+): Promise<ConversionRowsResult> {
+  const base = (env.url ?? "").replace(/\/+$/, "");
+  const key = env.key ?? "";
+  if (base === "" || key === "") {
+    return {
+      ok: false,
+      reason: "not_configured",
+      detail: "The events table is not configured on this deployment, so no conversion history was read.",
+    };
+  }
+
+  const rows: ConversionRecord[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const query =
+      `select=referrer,amount_usdc::text,tool,request_id,ts&decision=eq.${CONVERSION_DECISION}` +
+      `&tool=eq.${encodeURIComponent(metric)}&order=ts.desc&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`;
+
+    let raw: unknown;
+    try {
+      const res = await fetchImpl(`${base}/rest/v1/events?${query}`, {
+        headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+        cache: "no-store",
+      });
+      if (res.status === 401 || res.status === 403) {
+        return {
+          ok: false,
+          reason: "forbidden",
+          detail: `The events table refused the conversion history read for ${metric} (HTTP ${res.status}).`,
+        };
+      }
+      if (!res.ok) {
+        return {
+          ok: false,
+          reason: "unreachable",
+          detail: `The events table could not be read for ${metric} (HTTP ${res.status}).`,
+        };
+      }
+      raw = await res.json();
+    } catch {
+      return {
+        ok: false,
+        reason: "unreachable",
+        detail: `The events table could not be reached for the ${metric} history read.`,
+      };
+    }
+    if (!Array.isArray(raw)) {
+      return { ok: false, reason: "unreachable", detail: `The ${metric} history read was not a JSON array.` };
+    }
+
+    for (const entry of raw) {
+      const row = entry !== null && typeof entry === "object" ? (entry as Record<string, unknown>) : null;
+      if (row === null) continue;
+      const property = typeof row.referrer === "string" ? row.referrer.trim().toLowerCase() : "";
+      const evidence = typeof row.request_id === "string" ? row.request_id.trim() : "";
+      const ts = typeof row.ts === "string" ? row.ts.trim() : "";
+      if (property === "" || evidence === "" || ts === "" || row.tool !== metric) continue;
+      rows.push({ property, metric, value: asAmount(row.amount_usdc), evidence, ts });
+    }
+
+    if (raw.length < PAGE_SIZE) return { ok: true, rows, truncated: false };
+  }
+
+  return { ok: true, rows, truncated: true };
+}

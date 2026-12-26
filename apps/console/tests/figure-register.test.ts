@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,11 +7,11 @@ import { describe, expect, it } from "vitest";
 
 /* The register rules run under Node in `scripts/`; the guards there are plain `.mjs` on purpose. */
 // @ts-ignore -- untyped Node module shared with scripts/check-figure-labels.mjs
-import { SURFACES } from "../../../scripts/lib/figure-definitions.mjs";
+import { OUT_OF_SCOPE, SURFACES } from "../../../scripts/lib/figure-definitions.mjs";
 // @ts-ignore -- untyped Node module shared with scripts/check-figure-labels.mjs
-import { auditFigureRegister, collectDynamicFigures, collectPlacements, collectTables } from "../../../scripts/lib/figure-labels.mjs";
+import { auditFigureRegister, auditFigureScope, collectDynamicFigures, collectPlacements, collectTables } from "../../../scripts/lib/figure-labels.mjs";
 // @ts-ignore -- the generator is also the idempotence oracle for the committed register
-import { buildRegister } from "../../../scripts/gen-figure-register.mjs";
+import { auditValues, buildRegister } from "../../../scripts/gen-figure-register.mjs";
 // @ts-ignore -- the #690 guard now reads the register for its item 3b
 import { auditNetworkCoverage } from "../../../scripts/lib/network-coverage.mjs";
 
@@ -46,7 +47,7 @@ describe("a label may name exactly one definition (#1101 / R306)", () => {
   it("fails two 'concentration' entries on different windows", () => {
     const problems = audit({
       entries: [
-        entry({ id: "market.payees.concentration", window: "7-day market join", page: "/market/payees" }),
+        entry({ id: "market.payees.concentration", window: "market join (volume captured 2026-12-05)", page: "/market/payees" }),
         entry({ id: "market.chainSplit.payerConcentration", window: "6 hours", page: "/market/chain-split" }),
       ],
       sources: {
@@ -94,13 +95,13 @@ describe("a table column resolves to exactly one figure (#1101 / R311)", () => {
     const problems = audit({
       entries: [
         entry({ id: "board.income7d", label: "Income 7d", unit: "USD" }),
-        entry({ id: "board.wallets7d", label: "Wallets 7d", unit: "count" }),
+        entry({ id: "board.addresses7d", label: "Addresses 7d", unit: "count" }),
       ],
       sources: {
         "table.tsx": [
           "<table>",
-          "<thead><tr><th data-figure=\"board.income7d\">Income</th><th data-figure=\"board.wallets7d\">Wallets</th></tr></thead>",
-          "<tbody><tr data-row-key=\"a\"><td data-figure=\"board.wallets7d\">1</td><td>2</td></tr></tbody>",
+          "<thead><tr><th data-figure=\"board.income7d\">Income</th><th data-figure=\"board.addresses7d\">Addresses</th></tr></thead>",
+          "<tbody><tr data-row-key=\"a\"><td data-figure=\"board.addresses7d\">1</td><td>2</td></tr></tbody>",
           "</table>",
         ].join("\n"),
       },
@@ -116,6 +117,99 @@ describe("a table column resolves to exactly one figure (#1101 / R311)", () => {
       },
     });
     expect(problems.some((problem: string) => problem.includes("without data-row-key"))).toBe(true);
+  });
+});
+
+describe("the register's scope is stated and enforced (#1917)", () => {
+  it("derives 3 scanned pages + 10 components from a 110-page app", () => {
+    const { record } = buildRegister();
+    expect(record.scope.scannedPages).toHaveLength(3);
+    expect(record.scope.components).toHaveLength(10);
+    /* The app page count drifts as pages land on main; the statement must derive it, not type a snapshot. */
+    expect(record.scope.appPages).toBeGreaterThan(3);
+    expect(record.scope.statement).toContain("3 app pages");
+    expect(record.scope.statement).toContain("10 components");
+    expect(record.scope.pages).toHaveLength(4);
+    expect(record.scope.statement).toContain("rendering 4 routes");
+    expect(record.scope.statement).toContain(
+      `${record.scope.appPages - 3} of the app's ${record.scope.appPages} pages are out of scope`,
+    );
+  });
+
+  it("passes the real tree: every literal id is registered or declared", () => {
+    const register = JSON.parse(readFileSync(REGISTER_FILE, "utf8"));
+    expect(register.scope.outOfScope.map((item: { file: string }) => item.file)).toEqual(
+      OUT_OF_SCOPE.map((item: { file: string }) => item.file),
+    );
+  });
+
+  it("fails an undeclared data-figure id", () => {
+    const problems = auditFigureScope({
+      entries: [{ id: "fixture.known" }],
+      scanned: ["page.tsx"],
+      sources: { "page.tsx": '<span data-figure="fixture.known">1</span><span data-figure="x402stats">2</span>' },
+    });
+    expect(problems).toEqual([expect.stringContaining('data-figure "x402stats", which is not in the register and is not declared out of scope')]);
+  });
+
+  it("fails a declaration that no longer renders its id, and a registered id on an unscanned surface", () => {
+    const problems = auditFigureScope({
+      entries: [{ id: "observatory.income" }],
+      outOfScope: [{ file: "before-payload/page.tsx", ids: ["x402stats"] }],
+      scanned: ["lab/page.tsx"],
+      sources: {
+        "before-payload/page.tsx": '<article data-figure="observatory">1</article>',
+        "other/page.tsx": '<span data-figure="observatory.income">2</span>',
+      },
+    });
+    expect(problems).toEqual([
+      'before-payload/page.tsx:1 renders data-figure "observatory", which is not in the register and is not declared out of scope',
+      'other/page.tsx:1 renders registered figure "observatory.income" on a surface the register does not scan',
+      'before-payload/page.tsx: declared out of scope with "x402stats", but it no longer renders it',
+    ]);
+  });
+
+  it("exits 10 at the CLI on a fixture page with an unknown data-figure id", () => {
+    const check = join(ROOT, "scripts/check-figure-labels.mjs");
+    const fixture = join(ROOT, "scripts/fixtures/figure-labels/unknown-id");
+    const result = spawnSync(process.execPath, [check, "--fixture", fixture], { encoding: "utf8" });
+    expect(result.status).toBe(10);
+    expect(result.stderr).toContain('data-figure "fixture.unknown", which is not in the register');
+  });
+});
+
+describe("each figure's value is stored and --check compares it to its file (#1917)", () => {
+  it("stores a value for every committed-file figure and names its file, field and hash", () => {
+    const register = JSON.parse(readFileSync(REGISTER_FILE, "utf8"));
+    const withFile = register.figures.filter((figure: { valueFrom: unknown }) => figure.valueFrom !== null);
+    expect(withFile.length).toBeGreaterThan(0);
+    for (const figure of withFile) {
+      /* A stored value may legitimately be JSON null (a field that is present and null); valueFrom is the tell. */
+      expect("value" in figure, `${figure.id}: valueFrom set but no value stored`).toBe(true);
+      expect(figure.valueFrom.file).toMatch(/\.json$/);
+      expect(figure.valueFrom.field).not.toBe("");
+      expect(figure.valueFrom.sha256).toMatch(/^[0-9a-f]{64}$/);
+      const digest = register.data.find((item: { file: string }) => item.file === figure.valueFrom.file);
+      expect(digest?.sha256, `${figure.id}: value file is not in the register's data hashes`).toBe(figure.valueFrom.sha256);
+    }
+    const live = register.figures.filter((figure: { valueFrom: unknown }) => figure.valueFrom === null);
+    for (const figure of live) expect(figure.value, `${figure.id}: a live figure stores nothing`).toBeNull();
+  });
+
+  it("audits every stored value against its file, and fails one that disagrees", () => {
+    const register = JSON.parse(readFileSync(REGISTER_FILE, "utf8"));
+    expect(auditValues(register.figures)).toEqual([]);
+    const tampered = register.figures.map((figure: { id: string; value: unknown }) =>
+      figure.id === "board.settledListings" ? { ...figure, value: 1 } : figure,
+    );
+    expect(auditValues(tampered)).toEqual([expect.stringContaining("board.settledListings: stored value 1 ≠")]);
+  });
+
+  it("fails a value with no valueFrom rather than passing it unchecked", () => {
+    expect(auditValues([{ id: "fixture.live", value: null, valueFrom: null }])).toEqual([]);
+    expect(auditValues([{ id: "fixture.orphan", value: 7 }])).toEqual([
+      expect.stringContaining("fixture.orphan: a value with no valueFrom cannot be checked against a file"),
+    ]);
   });
 });
 
@@ -136,6 +230,22 @@ describe("the real tree passes", () => {
       dynamic: Object.entries(sources).flatMap(([file, text]) => collectDynamicFigures(file, text)),
     });
     expect(problems).toEqual([]);
+  });
+
+  it("names the accepts and address concentration figures with different denominators and windows (#1100)", () => {
+    const register = JSON.parse(readFileSync(REGISTER_FILE, "utf8"));
+    type Figure = { id: string; label: string; population: string; window: string };
+    const figures = register.figures as Figure[];
+    const accepts = figures.find((figure) => figure.id === "board.acceptsConcentration");
+    const addresses = figures.find((figure) => figure.id === "board.addressConcentration");
+    expect(accepts?.label).toBe("Accepts concentration");
+    expect(addresses?.label).toBe("Address concentration · 6 hours");
+    expect(accepts?.population).toContain("accepts");
+    expect(addresses?.population).toContain("transfers");
+    expect(accepts?.window).not.toBe(addresses?.window);
+    expect(figures.find((figure) => figure.id === "board.addresses7d")?.label).toBe("Addresses 7d");
+    /* The bare label the board used to publish is gone; two denominators never share it. */
+    expect(figures.some((figure) => figure.label.trim().toLowerCase() === "concentration")).toBe(false);
   });
 
   it("scans the components, not just the pages (R309)", () => {

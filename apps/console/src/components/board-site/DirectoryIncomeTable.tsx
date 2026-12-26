@@ -32,9 +32,10 @@ export function DirectoryIncomeTable() {
   const totals = directoryIncomeTotals(data);
   const overlap = data.overlap;
   const selfRows = selfPaymentRows(data);
+  const capturedAt = incomeDate(data.asOf);
   const selfSentence =
     selfRows.length > 0
-      ? ` ${formatCount(totals.selfPayments)} self-payment: ${selfRows
+      ? ` ${formatCount(totals.selfPayments)} self-payment row${totals.selfPayments === 1 ? "" : "s"}: ${selfRows
           .map(
             (row) =>
               `${row.host}'s own payTo paid itself ${formatUsd(row.selfPaymentUsd ?? 0)} across ${formatCount(
@@ -113,38 +114,38 @@ export function DirectoryIncomeTable() {
           </thead>
           <tbody>
             {data.directories.map((row) => (
-              <DirectoryIncomeRowView key={row.host} row={row} />
+              <DirectoryIncomeRowView key={row.host} row={row} capturedAt={capturedAt} />
             ))}
           </tbody>
           <tfoot>
             <tr className="board-directory-income-total" data-directory-income-total>
-              <td className="board-directory-income-total-label">Total</td>
-              <td className="board-directory-income-total-label">{formatCount(totals.directories)} directories</td>
-              <td data-label="payTo" data-empty="true">—</td>
-              <td className="board-num board-col-num" data-label="Transfers 7d">{formatCount(totals.transfers)}</td>
-              <td
+              <td data-source="settlements-index" data-captured-at={capturedAt} className="board-directory-income-total-label">Total</td>
+              <td data-source="settlements-index" data-captured-at={capturedAt} className="board-directory-income-total-label">{formatCount(totals.directories)} directories</td>
+              <td data-source="settlements-index" data-captured-at={capturedAt} data-label="payTo" data-empty="true">—</td>
+              <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="Transfers 7d">{formatCount(totals.transfers)}</td>
+              <td data-source="settlements-index" data-captured-at={capturedAt}
                 className="board-num board-col-num"
                 data-label="Payers"
                 title="Distinct payer wallets across all six rows; the per-row counts sum to more because one wallet can pay several directories."
               >
                 {formatCount(overlap.distinctPayers)} distinct
               </td>
-              <td
+              <td data-source="settlements-index" data-captured-at={capturedAt}
                 className="board-num board-col-num"
                 data-label="Payers >1 directory"
                 title="Distinct wallets that pay more than one directory across all six rows; the per-row counts are not summed because one wallet can appear in several rows."
               >
                 {formatCount(overlap.payersInMoreThanOneDirectory)}
               </td>
-              <td className="board-col-num" data-label="Top-payer share" data-empty="true">—</td>
-              <td
+              <td data-source="settlements-index" data-captured-at={capturedAt} className="board-col-num" data-label="Top-payer share" data-empty="true">—</td>
+              <td data-source="settlements-index" data-captured-at={capturedAt}
                 className="board-col-flag"
                 data-label="Self-payment"
                 title="Rows with a self-payment: a payer address equal to that host's own payTo."
               >
                 {formatCount(totals.selfPayments)}
               </td>
-              <td className="board-num board-col-num" data-label="USDC 7d">{formatUsd(totals.usdc)}</td>
+              <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="USDC 7d">{formatUsd(totals.usdc)}</td>
             </tr>
           </tfoot>
         </table>
@@ -167,7 +168,7 @@ export function DirectoryIncomeTable() {
   );
 }
 
-function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
+function DirectoryIncomeRowView({ row, capturedAt }: { row: DirectoryIncomeRow; capturedAt: string }) {
   const selfTitle = row.selfPayment
     ? `One payer is this host's own payTo: ${formatUsd(row.selfPaymentUsd ?? 0)} across ${formatCount(
         row.selfPaymentTransfers ?? 0,
@@ -176,13 +177,13 @@ function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
 
   return (
     <tr data-directory-host={row.host}>
-      <td data-label="Host">
+      <td data-source="settlements-index" data-captured-at={capturedAt} data-label="Host">
         <a className="board-seller" href={`https://${row.host}`} rel="nofollow noopener">
           {row.host}
         </a>
       </td>
-      <td className="board-directory-income-how" data-label="How it charges">{row.howItCharges}</td>
-      <td data-label="payTo (decoded 402)">
+      <td data-source="settlements-index" data-captured-at={capturedAt} className="board-directory-income-how" data-label="How it charges">{row.howItCharges}</td>
+      <td data-source="settlements-index" data-captured-at={capturedAt} data-label="payTo (decoded 402)">
         <a
           className="board-payto"
           href={`https://basescan.org/address/${row.payTo}`}
@@ -193,18 +194,18 @@ function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
           <code>{row.payTo}</code>
         </a>
       </td>
-      <td className="board-num board-col-num" data-label="Transfers 7d">{formatCount(row.transfers)}</td>
-      <td className="board-num board-col-num" data-label="Payers">{formatCount(row.payers)}</td>
-      <td
+      <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="Transfers 7d">{formatCount(row.transfers7d)}</td>
+      <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="Payers">{formatCount(row.payers7d)}</td>
+      <td data-source="settlements-index" data-captured-at={capturedAt}
         className="board-num board-col-num"
         data-label="Payers >1 directory"
         title={`${formatCount(row.payersInMoreThanOneDirectory)} of ${formatCount(
-          row.payers,
+          row.payers7d,
         )} payers also paid another directory in the window.`}
       >
         {formatCount(row.payersInMoreThanOneDirectory)}
       </td>
-      <td
+      <td data-source="settlements-index" data-captured-at={capturedAt}
         className="board-num board-col-num"
         data-label="Top-payer share"
         data-top-payer-share={row.topPayerSharePct}
@@ -212,7 +213,7 @@ function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
       >
         {formatShare(row.topPayerSharePct)}
       </td>
-      <td
+      <td data-source="settlements-index" data-captured-at={capturedAt}
         className="board-col-flag"
         data-label="Self-payment"
         data-self-payment={row.selfPayment ? "true" : "false"}
@@ -224,7 +225,7 @@ function DirectoryIncomeRowView({ row }: { row: DirectoryIncomeRow }) {
           {row.selfPayment ? "yes" : "—"}
         </span>
       </td>
-      <td className="board-num board-col-num" data-label="USDC 7d">{formatUsd(row.usdc)}</td>
+      <td data-source="settlements-index" data-captured-at={capturedAt} className="board-num board-col-num" data-label="USDC 7d">{formatUsd(row.usdc)}</td>
     </tr>
   );
 }
