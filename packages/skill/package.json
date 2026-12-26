@@ -27,6 +27,6 @@
   ],
   "scripts": {
     "build": "node -e \"process.exit(0)\"",
-    "test": "node --test tests/pre-tool-use-hook.test.mjs"
+    "test": "node --test tests/pre-tool-use-hook.test.mjs tests/qwen-differential.test.mjs"
   }
 }

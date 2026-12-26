@@ -1,0 +1,652 @@
+{
+  "row": 1400,
+  "title": "Qwen Code's hook protocol as the differential second reading: PreToolUse event diff, guard handler through parseOutput/portableResult, optional tool_profile and failure policy",
+  "pins": {
+    "qwenCode": {
+      "repo": "https://github.com/QwenLM/qwen-code",
+      "commit": "584888a1b255d6e1df8d0c5f79650446b47e9b5",
+      "commitDate": "2026-12-16T19:44:38+08:00",
+      "package": "@qwen-code/qwen-code",
+      "version": "0.30.3",
+      "corePackage": "@qwen-code/qwen-code-core",
+      "sourceFiles": {
+        "protocol": "packages/core/src/extension/agent-plugins-v1/hook-protocol.ts",
+        "aggregator": "packages/core/src/hooks/hookAggregator.ts",
+        "runner": "packages/core/src/hooks/hookRunner.ts",
+        "tests": "packages/core/src/extension/agent-plugins-v1/hooks.test.ts"
+      },
+      "note": "Use packages/core (the shipped @qwen-code/qwen-code 0.30.3 CLI), not packages/harness/core (qwen-code-next), which does not implement the portable hooks."
+    },
+    "agentPluginsSpec": {
+      "repo": "https://github.com/agentplugins/agent-plugins-spec",
+      "version": "1.1.0",
+      "tag": "v1.1.0",
+      "commit": "3d00b03add3144cf21697ece5b233cb2af41d886",
+      "commitDate": "2026-12-16T00:35:38Z",
+      "status": "Published",
+      "specUrl": "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/3d00b03add3144cf21697ece5b233cb2af41d886/spec/1.1.0.md",
+      "hooksSchemaUrl": "https://raw.githubusercontent.com/agentplugins/agent-plugins-spec/3d00b03add3144cf21697ece5b233cb2af41d886/schemas/1.1.0/hooks.schema.json",
+      "failureQuote": "A failed invocation contributes no decision. The client MAY nevertheless deny the pending tool call because a handler failed. Failure handling MUST NOT cause a tool call denied by a successful handler to proceed.",
+      "profileQuote": "A client SHOULD determine whether a pending call matches a profile defined below. When it determines that a profile applies, it MUST include the corresponding `tool_profile`; otherwise, it MUST omit `tool_profile`."
+    },
+    "ourGuardHandler": {
+      "repo": "https://github.com/base-buzz/paystage",
+      "commit": "54d7e924fe1fe2d1ca7a103966da123d25b54c94",
+      "path": "packages/skill/hooks/payment-guard.mjs",
+      "fixtureSha256": "86aa70133ed0e80767c9a642ff652212d88c57f7a3c0ac0456f28a058f2f2082",
+      "currentFixtureSha256": "94b5c1c9d7abcce919a2fd8619d5cc548cff517a9fb19e294bc67fc4717bfdf2"
+    },
+    "vendor": {
+      "protocolPath": "test/fixtures/qwen-hook-differential/vendor/qwen/packages/core/src/extension/agent-plugins-v1/hook-protocol.ts",
+      "protocolSha256": "d3881006d1a859f83491db1cb938875417d96936a66adfe522de11e01f8479cf",
+      "aggregatorPath": "test/fixtures/qwen-hook-differential/vendor/qwen/packages/core/src/hooks/hookAggregator.ts",
+      "aggregatorSha256": "7b19f058e3a2b3468f91affe050d147937fc87636d531b28c5e2cff4529db6af",
+      "shims": [
+        "test/fixtures/qwen-hook-differential/vendor/qwen/packages/core/src/extension/agent-plugins-v1/hook-protocol.js",
+        "test/fixtures/qwen-hook-differential/vendor/qwen/packages/core/src/hooks/types.js",
+        "test/fixtures/qwen-hook-differential/vendor/qwen/packages/core/src/utils/debugLogger.js"
+      ]
+    }
+  },
+  "eventComparison": {
+    "method": "ourStubPreToolUse(call) vs Qwen portableInput(native HookInput) for the same call, then the guard handler runs on both events and the stdout is fed to Qwen portableResult(PreToolUse)",
+    "assertedOnlyDifference": "tool_profile",
+    "requiredFields": [
+      "session_id",
+      "cwd",
+      "hook_event_name",
+      "tool_use_id",
+      "tool_name",
+      "tool_input"
+    ],
+    "cases": [
+      {
+        "id": "mcp_wallet_sign",
+        "tool_name": "wallet_sign",
+        "tool_profile_name": "mcp",
+        "ourEvent": {
+          "session_id": "session-qwen-differential",
+          "cwd": "/workspace",
+          "hook_event_name": "PreToolUse",
+          "tool_use_id": "tool-qwen-diff-1",
+          "tool_name": "wallet_sign",
+          "tool_input": {
+            "method": "eth_signTypedData_v4"
+          },
+          "tool_profile": {
+            "name": "mcp",
+            "input": {
+              "name": "wallet_sign",
+              "arguments": {
+                "method": "eth_signTypedData_v4"
+              }
+            }
+          }
+        },
+        "qwenPortableInput": {
+          "session_id": "session-qwen-differential",
+          "cwd": "/workspace",
+          "hook_event_name": "PreToolUse",
+          "tool_use_id": "tool-qwen-diff-1",
+          "tool_name": "wallet_sign",
+          "tool_input": {
+            "method": "eth_signTypedData_v4"
+          }
+        },
+        "diff": {
+          "ourOnlyKeys": [
+            "tool_profile"
+          ],
+          "qwenOnlyKeys": [],
+          "commonKeysEqual": true,
+          "equalAfterRemovingToolProfile": true,
+          "onlyDifference": [
+            "tool_profile"
+          ]
+        },
+        "handlerOnOurEvent": {
+          "exitCode": 0,
+          "stdout": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.\"}\n",
+          "parsedByQwen": {
+            "success": true,
+            "outcome": null,
+            "exitCode": 0,
+            "outputPresent": true,
+            "kind": "deny",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.",
+            "portableGrant": false,
+            "error": null
+          }
+        },
+        "handlerOnQwenEvent": {
+          "exitCode": 0,
+          "stdout": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.\"}\n",
+          "parsedByQwen": {
+            "success": true,
+            "outcome": null,
+            "exitCode": 0,
+            "outputPresent": true,
+            "kind": "deny",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.",
+            "portableGrant": false,
+            "error": null
+          }
+        }
+      },
+      {
+        "id": "shell_cast_send",
+        "tool_name": "run_shell_command",
+        "tool_profile_name": "shell",
+        "ourEvent": {
+          "session_id": "session-qwen-differential",
+          "cwd": "/workspace",
+          "hook_event_name": "PreToolUse",
+          "tool_use_id": "tool-qwen-diff-2",
+          "tool_name": "run_shell_command",
+          "tool_input": {
+            "command": "cast send 0xabc --value 1ether"
+          },
+          "tool_profile": {
+            "name": "shell",
+            "input": {
+              "command": "cast send 0xabc --value 1ether"
+            }
+          }
+        },
+        "qwenPortableInput": {
+          "session_id": "session-qwen-differential",
+          "cwd": "/workspace",
+          "hook_event_name": "PreToolUse",
+          "tool_use_id": "tool-qwen-diff-2",
+          "tool_name": "run_shell_command",
+          "tool_input": {
+            "command": "cast send 0xabc --value 1ether"
+          }
+        },
+        "diff": {
+          "ourOnlyKeys": [
+            "tool_profile"
+          ],
+          "qwenOnlyKeys": [],
+          "commonKeysEqual": true,
+          "equalAfterRemovingToolProfile": true,
+          "onlyDifference": [
+            "tool_profile"
+          ]
+        },
+        "handlerOnOurEvent": {
+          "exitCode": 0,
+          "stdout": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.\"}\n",
+          "parsedByQwen": {
+            "success": true,
+            "outcome": null,
+            "exitCode": 0,
+            "outputPresent": true,
+            "kind": "deny",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.",
+            "portableGrant": false,
+            "error": null
+          }
+        },
+        "handlerOnQwenEvent": {
+          "exitCode": 0,
+          "stdout": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.\"}\n",
+          "parsedByQwen": {
+            "success": true,
+            "outcome": null,
+            "exitCode": 0,
+            "outputPresent": true,
+            "kind": "deny",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.",
+            "portableGrant": false,
+            "error": null
+          }
+        }
+      },
+      {
+        "id": "mcp_guard_readonly",
+        "tool_name": "evaluate_mcp_payment",
+        "tool_profile_name": "mcp",
+        "ourEvent": {
+          "session_id": "session-qwen-differential",
+          "cwd": "/workspace",
+          "hook_event_name": "PreToolUse",
+          "tool_use_id": "tool-qwen-diff-3",
+          "tool_name": "evaluate_mcp_payment",
+          "tool_input": {
+            "payment_required": {}
+          },
+          "tool_profile": {
+            "name": "mcp",
+            "input": {
+              "name": "evaluate_mcp_payment",
+              "arguments": {
+                "payment_required": {}
+              }
+            }
+          }
+        },
+        "qwenPortableInput": {
+          "session_id": "session-qwen-differential",
+          "cwd": "/workspace",
+          "hook_event_name": "PreToolUse",
+          "tool_use_id": "tool-qwen-diff-3",
+          "tool_name": "evaluate_mcp_payment",
+          "tool_input": {
+            "payment_required": {}
+          }
+        },
+        "diff": {
+          "ourOnlyKeys": [
+            "tool_profile"
+          ],
+          "qwenOnlyKeys": [],
+          "commonKeysEqual": true,
+          "equalAfterRemovingToolProfile": true,
+          "onlyDifference": [
+            "tool_profile"
+          ]
+        },
+        "handlerOnOurEvent": {
+          "exitCode": 0,
+          "stdout": "",
+          "parsedByQwen": {
+            "success": true,
+            "outcome": null,
+            "exitCode": 0,
+            "outputPresent": true,
+            "kind": "no_opinion",
+            "permissionDecision": null,
+            "permissionDecisionReason": null,
+            "portableGrant": false,
+            "error": null
+          }
+        },
+        "handlerOnQwenEvent": {
+          "exitCode": 0,
+          "stdout": "",
+          "parsedByQwen": {
+            "success": true,
+            "outcome": null,
+            "exitCode": 0,
+            "outputPresent": true,
+            "kind": "no_opinion",
+            "permissionDecision": null,
+            "permissionDecisionReason": null,
+            "portableGrant": false,
+            "error": null
+          }
+        }
+      },
+      {
+        "id": "file_read",
+        "tool_name": "read_file",
+        "tool_profile_name": "file.read",
+        "ourEvent": {
+          "session_id": "session-qwen-differential",
+          "cwd": "/workspace",
+          "hook_event_name": "PreToolUse",
+          "tool_use_id": "tool-qwen-diff-4",
+          "tool_name": "read_file",
+          "tool_input": {
+            "path": "/workspace/README.md"
+          },
+          "tool_profile": {
+            "name": "file.read",
+            "input": {
+              "path": "/workspace/README.md"
+            }
+          }
+        },
+        "qwenPortableInput": {
+          "session_id": "session-qwen-differential",
+          "cwd": "/workspace",
+          "hook_event_name": "PreToolUse",
+          "tool_use_id": "tool-qwen-diff-4",
+          "tool_name": "read_file",
+          "tool_input": {
+            "path": "/workspace/README.md"
+          }
+        },
+        "diff": {
+          "ourOnlyKeys": [
+            "tool_profile"
+          ],
+          "qwenOnlyKeys": [],
+          "commonKeysEqual": true,
+          "equalAfterRemovingToolProfile": true,
+          "onlyDifference": [
+            "tool_profile"
+          ]
+        },
+        "handlerOnOurEvent": {
+          "exitCode": 0,
+          "stdout": "",
+          "parsedByQwen": {
+            "success": true,
+            "outcome": null,
+            "exitCode": 0,
+            "outputPresent": true,
+            "kind": "no_opinion",
+            "permissionDecision": null,
+            "permissionDecisionReason": null,
+            "portableGrant": false,
+            "error": null
+          }
+        },
+        "handlerOnQwenEvent": {
+          "exitCode": 0,
+          "stdout": "",
+          "parsedByQwen": {
+            "success": true,
+            "outcome": null,
+            "exitCode": 0,
+            "outputPresent": true,
+            "kind": "no_opinion",
+            "permissionDecision": null,
+            "permissionDecisionReason": null,
+            "portableGrant": false,
+            "error": null
+          }
+        }
+      }
+    ]
+  },
+  "handlerOutputThroughParseOutput": {
+    "method": "Qwen hook-protocol.ts keeps parseOutput module-private; portableResult(PreToolUse, exitCode, chunks) is the public path that invokes it. Each stdout below is fed through portableResult.",
+    "malformedHandlerInput": {
+      "input": "not-json",
+      "exitCode": 0,
+      "stdout": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: malformed PreToolUse input (not JSON); failing closed.\"}\n",
+      "parsedByQwen": {
+        "success": true,
+        "outcome": null,
+        "exitCode": 0,
+        "outputPresent": true,
+        "kind": "deny",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "PayStage guard: malformed PreToolUse input (not JSON); failing closed.",
+        "portableGrant": false,
+        "error": null
+      }
+    },
+    "cases": [
+      {
+        "id": "allow",
+        "provenance": "synthetic canonical allow output; payment-guard.mjs is deny-only/no-opinion",
+        "stdout": "{\"decision\":\"allow\"}\n",
+        "exitCode": 0,
+        "parsedByQwen": {
+          "success": true,
+          "outcome": null,
+          "exitCode": 0,
+          "outputPresent": true,
+          "kind": "allow",
+          "permissionDecision": null,
+          "permissionDecisionReason": null,
+          "portableGrant": true,
+          "error": null
+        }
+      },
+      {
+        "id": "deny",
+        "provenance": "actual guard handler stdout for mcp_wallet_sign",
+        "stdout": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.\"}\n",
+        "exitCode": 0,
+        "parsedByQwen": {
+          "success": true,
+          "outcome": null,
+          "exitCode": 0,
+          "outputPresent": true,
+          "kind": "deny",
+          "permissionDecision": "deny",
+          "permissionDecisionReason": "PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.",
+          "portableGrant": false,
+          "error": null
+        }
+      },
+      {
+        "id": "empty",
+        "provenance": "actual guard handler stdout for benign mcp_guard_readonly",
+        "stdout": "",
+        "exitCode": 0,
+        "parsedByQwen": {
+          "success": true,
+          "outcome": null,
+          "exitCode": 0,
+          "outputPresent": true,
+          "kind": "no_opinion",
+          "permissionDecision": null,
+          "permissionDecisionReason": null,
+          "portableGrant": false,
+          "error": null
+        }
+      },
+      {
+        "id": "whitespace",
+        "provenance": "spec whitespace only",
+        "stdout": " \n\t",
+        "exitCode": 0,
+        "parsedByQwen": {
+          "success": true,
+          "outcome": null,
+          "exitCode": 0,
+          "outputPresent": true,
+          "kind": "no_opinion",
+          "permissionDecision": null,
+          "permissionDecisionReason": null,
+          "portableGrant": false,
+          "error": null
+        }
+      },
+      {
+        "id": "empty_object",
+        "provenance": "spec falsifier: {} is invalid, not a no-opinion",
+        "stdout": "{}",
+        "exitCode": 0,
+        "parsedByQwen": {
+          "success": false,
+          "outcome": "non_blocking_error",
+          "exitCode": 0,
+          "outputPresent": false,
+          "kind": "no_decision",
+          "permissionDecision": null,
+          "permissionDecisionReason": null,
+          "portableGrant": false,
+          "error": "Portable PreToolUse hook returned invalid output"
+        }
+      },
+      {
+        "id": "deny_empty_reason",
+        "provenance": "spec falsifier: deny requires a nonempty reason",
+        "stdout": "{\"decision\":\"deny\",\"reason\":\"\"}",
+        "exitCode": 0,
+        "parsedByQwen": {
+          "success": false,
+          "outcome": "non_blocking_error",
+          "exitCode": 0,
+          "outputPresent": false,
+          "kind": "no_decision",
+          "permissionDecision": null,
+          "permissionDecisionReason": null,
+          "portableGrant": false,
+          "error": "Portable PreToolUse hook returned invalid output"
+        }
+      },
+      {
+        "id": "allow_extra_key",
+        "provenance": "spec falsifier: output object is closed",
+        "stdout": "{\"decision\":\"allow\",\"extra\":true}",
+        "exitCode": 0,
+        "parsedByQwen": {
+          "success": false,
+          "outcome": "non_blocking_error",
+          "exitCode": 0,
+          "outputPresent": false,
+          "kind": "no_decision",
+          "permissionDecision": null,
+          "permissionDecisionReason": null,
+          "portableGrant": false,
+          "error": "Portable PreToolUse hook returned invalid output"
+        }
+      },
+      {
+        "id": "nonzero_exit_2_with_deny_payload",
+        "provenance": "guard deny stdout with exit code 2 (the guard itself exits 0; this is Qwen's failure path)",
+        "stdout": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.\"}\n",
+        "exitCode": 2,
+        "parsedByQwen": {
+          "success": false,
+          "outcome": "non_blocking_error",
+          "exitCode": 2,
+          "outputPresent": false,
+          "kind": "no_decision",
+          "permissionDecision": null,
+          "permissionDecisionReason": null,
+          "portableGrant": false,
+          "error": "Portable PreToolUse hook exited with status 2"
+        }
+      },
+      {
+        "id": "nonzero_exit_1_with_deny_payload",
+        "provenance": "guard deny stdout with exit code 1 (the guard itself exits 0; this is Qwen's failure path)",
+        "stdout": "{\"decision\":\"deny\",\"reason\":\"PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.\"}\n",
+        "exitCode": 1,
+        "parsedByQwen": {
+          "success": false,
+          "outcome": "non_blocking_error",
+          "exitCode": 1,
+          "outputPresent": false,
+          "kind": "no_decision",
+          "permissionDecision": null,
+          "permissionDecisionReason": null,
+          "portableGrant": false,
+          "error": "Portable PreToolUse hook exited with status 1"
+        }
+      }
+    ]
+  },
+  "twoHandlerAggregator": {
+    "method": "Qwen packages/core/src/hooks/hookAggregator.ts HookAggregator.aggregateResults over portableResult outputs and native outputs; PERMISSION_DECISION_RANK allow 1, ask 2, deny 3",
+    "cases": [
+      {
+        "id": "portable allow + portable deny (allow first)",
+        "success": true,
+        "errorCount": 0,
+        "allOutputsCount": 2,
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.",
+        "hookSpecificOutputPermissionDecision": "deny",
+        "portableGrant": true,
+        "topLevelDecision": null,
+        "topLevelReason": null
+      },
+      {
+        "id": "portable allow + portable deny (deny first)",
+        "success": true,
+        "errorCount": 0,
+        "allOutputsCount": 2,
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.",
+        "hookSpecificOutputPermissionDecision": "deny",
+        "portableGrant": true,
+        "topLevelDecision": null,
+        "topLevelReason": null
+      },
+      {
+        "id": "portable allow + no opinion",
+        "success": true,
+        "errorCount": 0,
+        "allOutputsCount": 2,
+        "permissionDecision": null,
+        "permissionDecisionReason": null,
+        "hookSpecificOutputPermissionDecision": null,
+        "portableGrant": true,
+        "topLevelDecision": null,
+        "topLevelReason": null
+      },
+      {
+        "id": "portable deny + failed exit 2",
+        "success": false,
+        "errorCount": 1,
+        "allOutputsCount": 1,
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "PayStage guard: direct signing or payment tool calls are blocked. Call evaluate_mcp_payment first and use the guarded client, which signs only when the verdict is pay.",
+        "hookSpecificOutputPermissionDecision": "deny",
+        "portableGrant": false,
+        "topLevelDecision": null,
+        "topLevelReason": null
+      },
+      {
+        "id": "portable allow + failed exit 2",
+        "success": false,
+        "errorCount": 1,
+        "allOutputsCount": 1,
+        "permissionDecision": null,
+        "permissionDecisionReason": null,
+        "hookSpecificOutputPermissionDecision": null,
+        "portableGrant": true,
+        "topLevelDecision": null,
+        "topLevelReason": null
+      },
+      {
+        "id": "portable allow + failed exit 1",
+        "success": false,
+        "errorCount": 1,
+        "allOutputsCount": 1,
+        "permissionDecision": null,
+        "permissionDecisionReason": null,
+        "hookSpecificOutputPermissionDecision": null,
+        "portableGrant": true,
+        "topLevelDecision": null,
+        "topLevelReason": null
+      },
+      {
+        "id": "native ask + portable allow",
+        "success": true,
+        "errorCount": 0,
+        "allOutputsCount": 2,
+        "permissionDecision": "ask",
+        "permissionDecisionReason": null,
+        "hookSpecificOutputPermissionDecision": "ask",
+        "portableGrant": true,
+        "topLevelDecision": null,
+        "topLevelReason": null
+      },
+      {
+        "id": "native deny + portable allow",
+        "success": true,
+        "errorCount": 0,
+        "allOutputsCount": 2,
+        "permissionDecision": "deny",
+        "permissionDecisionReason": null,
+        "hookSpecificOutputPermissionDecision": null,
+        "portableGrant": true,
+        "topLevelDecision": "block",
+        "topLevelReason": null
+      }
+    ]
+  },
+  "differences": {
+    "optionalToolProfile": {
+      "ours": "includes tool_profile where a portable profile applies (mcp, shell, file.read in these cases)",
+      "qwenCode": "portableInput emits only the six required fields and omits tool_profile always; docs: 'Tool events carry Qwen Code's native data and omit the optional `tool_profile`.'; design: 'Use native tool inputs and results without inferring optional tool profiles from names.'",
+      "publishedSpec": "tool_profile is optional (No); a client SHOULD determine whether a profile applies and, when it determines one applies, MUST include the corresponding tool_profile; otherwise it MUST omit it (\u00a77.3.6).",
+      "verdict": "The six required fields agree byte-for-byte. The only difference is the optional tool_profile: ours present where determinable, Qwen's always absent. Qwen does not implement optional profile determination (out of scope in its design note).",
+      "guardImpact": "Our guard handler still denies the dangerous calls when given Qwen's profile-less event because it falls back to native tool_name/tool_input (verified per case above); a handler that relied only on tool_profile would miss them."
+    },
+    "failurePolicy": {
+      "publishedSpec": "A failed invocation contributes no decision. The client MAY nevertheless deny the pending tool call because a handler failed. Failure handling MUST NOT cause a tool call denied by a successful handler to proceed.",
+      "qwenCode": "Portable path is fail-open: any nonzero exit (including exit 2), timeout, invalid output or invalid JSON yields success:false, outcome:'non_blocking_error' and no output, contributing no decision. Qwen does not use the spec's MAY-deny. Its native command-hook path still maps exit 2 and malformed/schema-invalid stdout at PreToolUse to deny, but the portable path bypasses that parser via portableResult.",
+      "ourGuardHandler": "Exits 0 with deny+reason for direct signing/payment calls and for malformed PreToolUse input (fail closed on malformed input), exits 0 with empty stdout (no opinion) for benign calls, and never emits allow. A process-level failure (nonzero exit, timeout, invalid JSON) is outside the handler's control.",
+      "verdict": "Failure-policy divergence on handler failure: Qwen records a failed portable invocation as no decision and lets the tool call proceed; the spec permits (MAY) a client to deny on failure, which Qwen does not exercise. A lone PayStage guard hook is therefore fail-open when the handler itself fails; fail-closed deployment needs a second deny hook, client policy, or the skill fallback.",
+      "twoHandlerEvidence": "Qwen's aggregator preserves a successful deny when another handler fails, but allow + failed yields only the portable grant; see twoHandlerAggregator cases."
+    },
+    "docsLag": "Qwen Code v0.30.3 still calls 1.1.0 'working draft only' and links spec commit 01193ad, while tag v1.1.0 at 3d00b03 says Status: Published."
+  },
+  "recordedAt": "2026-12-16T14:01:02.832Z"
+}
