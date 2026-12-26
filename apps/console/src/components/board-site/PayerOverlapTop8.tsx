@@ -1,4 +1,6 @@
 import { OVERLAP, TOP8_PAYEES, AX1_CLASH_OVERLAP, PAYEE_7D, R637_PROGRAM, PAIR_7D } from "@/lib/payer-overlap-top8";
+import { OBSERVATORY_CAPTURE_DATE } from "@/lib/board-source";
+import { R241 } from "@/lib/payer-overlap-top8";
 
 /**
  * R241's cross-seller payer overlap panel for the top eight payees.
@@ -29,6 +31,9 @@ function money2(value: number): string {
 function count2(value: number): string {
   return count.format(value);
 }
+
+/** The R241 read date, the capture date every figure in this panel carries. */
+const R241_CAPTURED_AT = R241.at.slice(0, 10);
 
 /**
  * Smallest money formatter for fees/packs (3 decimal places for $0.01, $0.02).
@@ -72,8 +77,8 @@ export function PayerOverlapTop8() {
           <tbody>
             {TOP8_PAYEES.map((payee) => (
               <tr key={payee.address} data-payer-overlap-payee={payee.address}>
-                <td className="board-num board-col-rank" data-label="rank">{payee.rank}</td>
-                <td data-label="payee">
+                <td className="board-num board-col-rank" data-label="rank" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>{payee.rank}</td>
+                <td data-label="payee" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
                   <a
                     className="board-payto"
                     href={`https://basescan.org/address/${payee.address}`}
@@ -90,7 +95,7 @@ export function PayerOverlapTop8() {
                     </>
                   ) : null}
                 </td>
-                <td data-label="hostnames">
+                <td data-label="hostnames" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
                   <ul className="board-host-list">
                     {payee.hostnames.map((h) => (
                       <li key={h} data-host={h}>
@@ -104,32 +109,32 @@ export function PayerOverlapTop8() {
                     ) : null}
                   </ul>
                 </td>
-                <td className="board-num board-col-num" data-label="Observatory payers 7d">
+                <td className="board-num board-col-num" data-label="Observatory payers 7d" data-source="observatory" data-captured-at={OBSERVATORY_CAPTURE_DATE}>
                   {count2(payee.observatoryPayers7d)}
                 </td>
-                <td className="board-num board-col-num" data-label="Our payers 7d">
+                <td className="board-num board-col-num" data-label="Our payers 7d" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
                   {count2(payee.ourPayers7d)}
                 </td>
-                <td className="board-num board-col-num" data-label="Transfers 7d">
+                <td className="board-num board-col-num" data-label="Transfers 7d" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
                   {count2(payee.ourTransfers7d)}
                 </td>
-                <td className="board-num board-col-num" data-label="USDC 7d">
+                <td className="board-num board-col-num" data-label="USDC 7d" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
                   {money2(payee.ourUsd7d)}
                 </td>
               </tr>
             ))}
             <tr className="board-total-row" data-payer-overlap-total>
-              <td className="board-num" data-label="rank">—</td>
-              <td data-label="payee">All eight · distinct payers</td>
-              <td data-label="hostnames">8 sellername units, 11 Base payees</td>
-              <td className="board-num board-col-num" data-label="Observatory payers 7d">—</td>
-              <td className="board-num board-col-num" data-label="Our payers 7d">
+              <td className="board-num" data-label="rank" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>—</td>
+              <td data-label="payee" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>All eight · distinct payers</td>
+              <td data-label="hostnames" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>8 sellername units, 11 Base payees</td>
+              <td className="board-num board-col-num" data-label="Observatory payers 7d" data-source="observatory" data-captured-at={OBSERVATORY_CAPTURE_DATE}>—</td>
+              <td className="board-num board-col-num" data-label="Our payers 7d" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
                 <strong>{count2(OVERLAP.totalDistinctPayers)}</strong>
               </td>
-              <td className="board-num board-col-num" data-label="Transfers 7d">
+              <td className="board-num board-col-num" data-label="Transfers 7d" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
                 {count2(OVERLAP.totalTransfers)}
               </td>
-              <td className="board-num board-col-num" data-label="USDC 7d">
+              <td className="board-num board-col-num" data-label="USDC 7d" data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
                 {money2(OVERLAP.totalUsd)}
               </td>
             </tr>
@@ -168,7 +173,7 @@ export function PayerOverlapTop8() {
         <dl className="board-kv" data-pair-stats>
           <div>
             <dt>Shared wallets</dt>
-            <dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
               {count2(AX1_CLASH_OVERLAP.sharedWallets)} of {count2(AX1_CLASH_OVERLAP.ofTotalOverlap)} overlap wallets;{" "}
               {count2(AX1_CLASH_OVERLAP.sharedWallets)} of {count2(AX1_CLASH_OVERLAP.clashPayersTotal)} Clash payers
               ({pct1.format(AX1_CLASH_OVERLAP.clashPayersAlsoPayAx1Pct / 100)}) also pay AX1.
@@ -176,18 +181,18 @@ export function PayerOverlapTop8() {
           </div>
           <div>
             <dt>AX1 side</dt>
-            <dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
               {count2(AX1_CLASH_OVERLAP.ax1PayersAlsoPayClash)} of {count2(AX1_CLASH_OVERLAP.ax1PayersTotal)} AX1 payers
               ({pct1.format(AX1_CLASH_OVERLAP.ax1PayersAlsoPayClashPct / 100)}) also pay Clash.
             </dd>
           </div>
           <div>
             <dt>Clash-only wallets</dt>
-            <dd>{count2(AX1_CLASH_OVERLAP.clashOnlyWallets)} Clash payers paid Clash alone; {count2(AX1_CLASH_OVERLAP.multiSellerWalletsAmongClash)} paid Clash + at least one other.</dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>{count2(AX1_CLASH_OVERLAP.clashOnlyWallets)} Clash payers paid Clash alone; {count2(AX1_CLASH_OVERLAP.multiSellerWalletsAmongClash)} paid Clash + at least one other.</dd>
           </div>
           <div>
             <dt>Shared USD</dt>
-            <dd>{money2(AX1_CLASH_OVERLAP.sharedUsd)}</dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>{money2(AX1_CLASH_OVERLAP.sharedUsd)}</dd>
           </div>
         </dl>
       </div>
@@ -206,7 +211,7 @@ export function PayerOverlapTop8() {
         <dl className="board-kv" data-program-stats>
           <div>
             <dt>Runs (7 days)</dt>
-            <dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
               {count2(R637_PROGRAM.runs)} runs = {count2(R637_PROGRAM.clashPacks)} × $0.02 Clash packs
               ({money3(R637_PROGRAM.clashPacksUsd)}) + {count2(R637_PROGRAM.ax1Fees)} × $0.01 AX1 fees
               ({money3(R637_PROGRAM.ax1FeesUsd)}) = {money2(R637_PROGRAM.programUsd)}.
@@ -214,7 +219,7 @@ export function PayerOverlapTop8() {
           </div>
           <div>
             <dt>Share of pair&apos;s 7-day volume</dt>
-            <dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
               {money2(R637_PROGRAM.programUsd)} = {pct1.format(R637_PROGRAM.programShareOfPairPct / 100)} of the pair&apos;s{" "}
               {money2(PAIR_7D.usd7d)} combined (AX1 {money2(PAYEE_7D.ax1.usd7d)} + Clash {money2(PAYEE_7D.clash.usd7d)}).
               Split by payee: {pct1.format(R637_PROGRAM.programShareOfClashPct / 100)} of Clash&apos;s,{" "}
@@ -223,7 +228,7 @@ export function PayerOverlapTop8() {
           </div>
           <div>
             <dt>Wallets</dt>
-            <dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
               {count2(R637_PROGRAM.walletsWithBoth)} of {count2(AX1_CLASH_OVERLAP.sharedWallets)} have both the pack and the fee;{" "}
               {count2(R637_PROGRAM.walletsRunning)} run at a {R637_PROGRAM.medianGapMinutes.toFixed(2)}-minute median
               (every one of the {count2(R637_PROGRAM.walletsWithAtLeast3Packs)} wallets with ≥3 packs is 60.07–60.08 min);{" "}
@@ -232,7 +237,7 @@ export function PayerOverlapTop8() {
           </div>
           <div>
             <dt>Wallet kinds</dt>
-            <dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
               {count2(R637_PROGRAM.pureProgramWallets)} pure program wallets (no other AX1, no other Clash);
               {count2(R637_PROGRAM.walletsWithOtherAx1Actions)} also buy other AX1 actions
               ({count2(R637_PROGRAM.otherAx1Transfers)} transfers / {money2(R637_PROGRAM.otherAx1Usd)} —{" "}
@@ -241,7 +246,7 @@ export function PayerOverlapTop8() {
           </div>
           <div>
             <dt>Caveat</dt>
-            <dd>
+            <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
               The 449&apos;s total to the pair is {money2(R637_PROGRAM.overlapWalletsTotalUsd)} —{" "}
               {money2(R637_PROGRAM.programUsd)} is the program; the rest ({money2(R637_PROGRAM.otherAx1Usd)}) is other AX1
               actions. The 449&apos;s {money2(R637_PROGRAM.overlapWalletsTotalUsd)} is{" "}
