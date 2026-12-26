@@ -1,0 +1,101 @@
+{
+ "readAt": "2026-12-17T14:25Z",
+ "source": {
+  "consoleLlms": "https://console.ax1.vc/llms.txt",
+  "readAt": "2026-12-17T14:20Z",
+  "partnerList": [
+   "BlockRun",
+   "sport.fun",
+   "Upshot",
+   "Clash of Coins"
+  ],
+  "quests": "https://console.ax1.vc/quests (only Clash of Coins has a partnerName in the page data on 2026-12-17)"
+ },
+ "overlapSource": "docs/state/r241-payer-overlap-2026-12-16.json (window 2026-12-09 03:28 to 2026-12-16 03:28 UTC, Base USDC)",
+ "partners": {
+  "clashofcoins": {
+   "host": "x402.clashofcoins.com",
+   "payers": 478,
+   "sharedWithAx1": 449,
+   "pct": 93.9,
+   "censusHosts": 1,
+   "board": true,
+   "note": "the one partner above 50%; #1545 label"
+  },
+  "blockrun": {
+   "hosts": [
+    "blockrun.ai"
+   ],
+   "payers": 197,
+   "sharedWithAx1": 4,
+   "pct": 2.03,
+   "payees": [
+    "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+    "0x6e007731870ede419cfb31889cd5c4493cecb04c"
+   ],
+   "censusHosts": 17,
+   "censusHostList": [
+    "blockrun.ai",
+    "blockrun-staging-6475d2d-032052-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-8424fe1-042809-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-e4c9ad6-053538-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-f160803-051150-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-fbaab6f-033844-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-1aec254-045904-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-2490f75-055926-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-942fd02-031412-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-9f77409-044810-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-a3aaa6d-063700-vbsbhh7lea-uc.a.run.app",
+    "blockrun-staging-b0fa1c1-053709-vbsbhh7lea-uc.a.run.app",
+    "sol.blockrun.ai",
+    "blockrun-sol-staging-vbsbhh7lea-uc.a.run.app",
+    "blockrun-sol-vbsbhh7lea-an.a.run.app",
+    "blockrun-sol-vbsbhh7lea-uc.a.run.app",
+    "arc.blockrun.ai"
+   ],
+   "snapshotHosts": 14,
+   "board": true
+  },
+  "sport.fun": {
+   "host": "sport.fun",
+   "rootStatus": 200,
+   "wellKnownX402": 404,
+   "diagnostics": {
+    "root": "200, 17,954 B; a sports app",
+    "proStatus": 200,
+    "proWellKnownX402": 200,
+    "proNote": "pro.sport.fun returns the same app shell to every path, no x402 JSON"
+   },
+   "directoryHits": {
+    "x402scan": "0 for sport.fun",
+    "agenticMarket": "0",
+    "x402List1834": "0",
+    "census": 0,
+    "snapshot": 0
+   },
+   "payee": null,
+   "overlap": null,
+   "board": false
+  },
+  "upshot": {
+   "hostCandidates": {
+    "upshot.xyz": "200 -> www.alloralabs.xyz (Allora Labs); no x402 discovery",
+    "upshot.fun": "DNS/connect fail",
+    "upshot.ai": "200 root; /.well-known/x402 404",
+    "api.upshot.xyz": "530 (Cloudflare origin error)",
+    "app.upshot.xyz": "DNS/connect fail"
+   },
+   "directoryHits": {
+    "x402scan": "0",
+    "agenticMarket": "0",
+    "x402List1834": "0",
+    "census": 0,
+    "snapshot": 0
+   },
+   "payee": null,
+   "overlap": null,
+   "board": false,
+   "note": "The Console names Upshot but gives no URL; no x402 advertiser under these candidate domains."
+  }
+ }
+}

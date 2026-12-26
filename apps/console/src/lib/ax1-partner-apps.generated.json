@@ -11,7 +11,10 @@
   },
   "console": {
     "name": "AX1 Console",
-    "hosts": ["ax1-new.vercel.app", "console.ax1.vc"],
+    "hosts": [
+      "ax1-new.vercel.app",
+      "console.ax1.vc"
+    ],
     "payee": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
     "payers": 1215,
     "payersAlsoPayingClash": 451,
@@ -23,7 +26,9 @@
     {
       "name": "Clash of Coins",
       "host": "x402.clashofcoins.com",
-      "payees": ["0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d"],
+      "payees": [
+        "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d"
+      ],
       "operator": "Clash of Coins",
       "status": "measured",
       "payers": 478,
@@ -46,7 +51,10 @@
     {
       "name": "BlockRun",
       "host": "blockrun.ai",
-      "payees": ["0xe9030014F5DAe217d0A152f02A043567b16c1aBf", "0x6e007731870ede419cfb31889cd5c4493cecb04c"],
+      "payees": [
+        "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+        "0x6e007731870ede419cfb31889cd5c4493cecb04c"
+      ],
       "operator": "BlockRun",
       "status": "measured",
       "payers": 197,
@@ -73,19 +81,19 @@
   "source": [
     {
       "what": "Base USDC payer overlap for the top eight payees: the payers per provider, the payers that also paid the other provider, and the 9,378 distinct payers",
-      "path": "/work/ops/docs/state/r241-payer-overlap-2026-12-16.json",
+      "path": "docs/state/ax1-partner-apps/r241-payer-overlap-2026-12-16.json",
       "sha256": "5bb1d711fc2ec37bfa6d822722c3a2f44050f2a41bdb5f65a9e4620e5bd7e429",
       "at": "2026-12-16"
     },
     {
       "what": "the AX1 Console partner list, and each partner's payer overlap with AX1 (Clash 449 of 478, BlockRun 4 of 197, sport.fun and Upshot not measurable)",
-      "path": "/work/ops/docs/research/r549-ax1-partner-overlap-2026-12-17.json",
+      "path": "docs/state/ax1-partner-apps/r549-ax1-partner-overlap-2026-12-17.json",
       "sha256": "0b795ee9c47599218e78e291871d7b7783e4dcfaa3b8831c039571b9c2cd0cb5",
       "at": "2026-12-17"
     },
     {
       "what": "the Supply Run quest config read from console.ax1.vc/quests, the Clash pack, and the two distinct payees",
-      "path": "/work/ops/docs/state/r453-ax1-clashofcoins-relation-2026-12-19.json",
+      "path": "docs/state/ax1-partner-apps/r453-ax1-clashofcoins-relation-2026-12-19.json",
       "sha256": "cbf386cdeb9590f11a9144e69685d60c28d95d2998f2d12e78fc7dd1de65c562",
       "at": "2026-12-19"
     }

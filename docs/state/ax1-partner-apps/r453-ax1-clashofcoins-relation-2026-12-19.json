@@ -1,0 +1,143 @@
+{
+ "subject": "R453",
+ "at": "2026-12-19T00:37:00Z-00:38:00Z",
+ "method": "live GET/POST reads and unpaid 402 probes; no payment; existing R241 chain scan reused",
+ "relationship": {
+  "verdict": "separate operators with a live AX1 Console partner quest (Supply Run) \u2014 not a reseller/proxy, not one operator's two front-ends",
+  "ax1_operator": {
+   "x": "https://x.com/ax1vc",
+   "contact": "support@ax1.vc",
+   "llms": "https://console.ax1.vc/llms.txt"
+  },
+  "clash_operator": {
+   "sameAs": [
+    "https://onewayblock.com/"
+   ],
+   "partnerLogo": "/assets/board/owb-logo.svg",
+   "x": "https://x.com/clashofcoins",
+   "contact": "support@clashofcoins.com"
+  },
+  "payees": {
+   "ax1": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+   "clashofcoins": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+   "distinct": true
+  },
+  "console_supply_run_config": {
+   "enabled": true,
+   "paused": false,
+   "environment": "production",
+   "networkLabel": "Base",
+   "chainId": 8453,
+   "packPriceUsdc": "0.02",
+   "feeUsdc": "0.01",
+   "pointsPerRun": 1.5,
+   "intervalMinutes": 60,
+   "minDepositUsdc": "0.5",
+   "depositPresetsUsdc": [
+    0.5,
+    5,
+    20
+   ],
+   "gameUrl": "https://clashofcoins.com/treasury/quests/",
+   "questUrl": "https://clashofcoins.com/treasury/quests/",
+   "questTitle": "Automate Purchases with AX1",
+   "rewardText": "",
+   "partnerName": "Clash of Coins",
+   "partnerLogo": "/assets/board/owb-logo.svg",
+   "shareTitle": "Supply Run",
+   "cardText": "Your agent buys your Clash of Coins resources every hour.",
+   "shareTextTemplate": "{runs} supply runs in {partner} this week. I didn't do a single one. {standing} on the AX1 board: {link}",
+   "payoutTextTemplate": "The AX1 weekly pool just paid {payout} for my agent's supply runs in {partner}. I slept through all of them: {link}",
+   "statusTexts": {
+    "daily_cap": "24-hour spending limit reached. No payment was made for this run. Runs resume automatically when earlier spending leaves the 24-hour window."
+   }
+  },
+  "console_partner_list": "Partner apps in the Console: BlockRun, sport.fun, Upshot, Clash of Coins (console.ax1.vc/llms.txt)",
+  "clash_pack": {
+   "itemId": "ax1-hourly-resource-pack",
+   "description": "Includes 50 technology-resource, 50 infected-resource, 10 loyality-resource, 300000 soft-currency-resource.",
+   "price": "$0.02 (pricing.md minUsd 0.02; 402 totalPriceUsd 0.02)"
+  },
+  "clash_shop_buy_402": {
+   "url": "POST https://x402.clashofcoins.com/shop/x402/buy",
+   "body": "{\"itemId\":\"ax1-hourly-resource-pack\",\"quantity\":1,\"nickname\":\"PlayerOne\"}",
+   "status": 402,
+   "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+   "price": "0.02 USDC"
+  },
+  "ax1_verdict_402": {
+   "url": "POST https://console.ax1.vc/api/dashboard/q-verdict/resource",
+   "body": "{\"tokenAddress\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\"}",
+   "status": 402,
+   "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+   "price": "0.02 USDC"
+  },
+  "clash_treasury_quest_url": "https://clashofcoins.com/treasury/quests/ (HTTP 200, title Treasury Control Center)",
+  "r241_overlap": {
+   "clash_payers": 478,
+   "shared_with_ax1": 449,
+   "share": 0.939,
+   "shared_exactly_ax1_clash": 445,
+   "top_shared_wallet_1": {
+    "address": "0x924de597776123a55300ec54466d64ff609a9c80",
+    "ax1_transfers": 23014,
+    "ax1_usd": 424.46,
+    "clash_transfers": 153,
+    "clash_usd": 3.06,
+    "clash_per_transfer": 0.02
+   },
+   "top_shared_wallet_2": {
+    "address": "0x0690a166",
+    "ax1_transfers": 19514,
+    "ax1_usd": 361.92,
+    "clash_transfers": 150,
+    "clash_usd": 3.0,
+    "clash_per_transfer": 0.02
+   }
+  },
+  "question_answer": "the 449 shared payers are the AX1 Console agent base executing the Supply Run partner quest: the agent buys the $0.02 Clash pack every 60 minutes (and pays AX1 the quest fee / other AX1 actions); payees and operators are distinct, so the board counts two sellers but one demand program."
+ },
+ "evidence_files": {
+  "console_quests_html": {
+   "url": "https://console.ax1.vc/quests",
+   "sha256": "c934f352e7a7aa9b6bffeca1ca001a9aafe44233159602cf02d9d34a82aa9e58",
+   "bytes": 41710
+  },
+  "clash_llms": {
+   "url": "https://x402.clashofcoins.com/llms.txt",
+   "sha256": "7b4aadb779d1c1e8a3bf5820b1c5bad256711cd7fb149f03bf640fa2841de77d"
+  },
+  "clash_catalog": {
+   "url": "https://x402.clashofcoins.com/catalog",
+   "sha256": "b2befeefad7770d809ce9942e248825316ea448e43a0fb268dd418f836a020b1"
+  },
+  "clash_pricing": {
+   "url": "https://x402.clashofcoins.com/pricing.md",
+   "sha256": "00edfa569030fbc8f043f65fc03f18b95e57c459124196f4f7079a7f636a23bf"
+  },
+  "ax1_llms": {
+   "url": "https://console.ax1.vc/llms.txt",
+   "sha256": "3d45594a3eaf448d9aff4cce55921a41647a2c9f86af8f6f27dcb5790a854264"
+  },
+  "ax1_openapi": {
+   "url": "https://console.ax1.vc/openapi.json",
+   "sha256": "985a1e54c0bb72c78851b7979668deb82bb2d4446345a47b0fb4c5c3c3846c7a"
+  },
+  "r241_overlap": {
+   "path": "docs/state/r241-payer-overlap-2026-12-16.json",
+   "window": {
+    "startBlock": 67982638,
+    "endBlock": 71006638,
+    "startAt": "2026-12-09T03:28:23Z",
+    "endAt": "2026-12-16T03:28:23Z",
+    "rpc": "https://base-rpc.publicnode.com"
+   },
+   "measuredAt": "2026-12-16T03:55:34.088Z"
+  }
+ },
+ "not_evidence": [
+  "No payment was made; the 402 probes establish price/payee only.",
+  "The Supply Run config is quoted from the public /quests page (production, enabled); it may change.",
+  "The 449-wallet overlap is the 2026-12-09\u219212-16 window; R453 reuses it, it did not rescan the chain."
+ ]
+}

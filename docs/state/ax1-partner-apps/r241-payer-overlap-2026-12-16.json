@@ -1,0 +1,4911 @@
+{
+ "schema": "r241-payer-overlap/1",
+ "measuredAt": "2026-12-16T03:55:34.088Z",
+ "window": {
+  "startBlock": 67982638,
+  "endBlock": 71006638,
+  "startAt": "2026-12-09T03:28:23Z",
+  "endAt": "2026-12-16T03:28:23Z",
+  "rpc": "https://base-rpc.publicnode.com"
+ },
+ "method": {
+  "rpc": "https://base-rpc.publicnode.com",
+  "token": "Base USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bdA02913",
+  "event": "Transfer(address,address,uint256)",
+  "filter": "topic0=Transfer, topic2=provider Base payee; from=topic1",
+  "unit": "payer = from address; provider = one distinct Base payee, with a host's payees unioned; hostnames sharing a payee counted once",
+  "ranking": "https://logicnodes.io/v1/observatory/providers (5,801 providers), sorted by payers7d, fetched 2026-12-16T03:20Z",
+  "payees": "live 402 challenges probed 2026-12-16T03:4xZ"
+ },
+ "observatoryRows": [
+  {
+   "host": "keyring-agent.blockchhub.link",
+   "payers7d": 6069,
+   "income7dUsd": "303.60",
+   "transfers7d": 6072
+  },
+  {
+   "host": "console.ax1.vc",
+   "payers7d": 1262,
+   "income7dUsd": "18624.916476",
+   "transfers7d": 1009623
+  },
+  {
+   "host": "ax1-new.vercel.app",
+   "payers7d": 1262,
+   "income7dUsd": "18624.916476",
+   "transfers7d": 1009623
+  },
+  {
+   "host": "next.moonbeam.network",
+   "payers7d": 992,
+   "income7dUsd": "130742.01931",
+   "transfers7d": 1735
+  },
+  {
+   "host": "api.bitrefill.com",
+   "payers7d": 981,
+   "income7dUsd": "130741.322587",
+   "transfers7d": 1290
+  },
+  {
+   "host": "x402.clashofcoins.com",
+   "payers7d": 523,
+   "income7dUsd": "2338.687637",
+   "transfers7d": 58063
+  },
+  {
+   "host": "www.api-xpay.com",
+   "payers7d": 442,
+   "income7dUsd": "4037.345284",
+   "transfers7d": 226182
+  },
+  {
+   "host": "api.vapinetwork.ai",
+   "payers7d": 437,
+   "income7dUsd": "23651.4636",
+   "transfers7d": 35234
+  },
+  {
+   "host": "pro-api.coingecko.com",
+   "payers7d": 230,
+   "income7dUsd": "6.21",
+   "transfers7d": 1242
+  },
+  {
+   "host": "blockrun.ai",
+   "payers7d": 197,
+   "income7dUsd": "153.894302",
+   "transfers7d": 12906
+  }
+ ],
+ "providers": {
+  "keyring": {
+   "label": "keyring-agent.blockchhub.link",
+   "payees": [
+    "0x17cd53C04D707eF0Dd615EF56c633f02915a7905"
+   ],
+   "payers": 5989,
+   "transfers": 5991,
+   "usdcUsd": 299.55,
+   "multiPayerCount": 5,
+   "multiUsd": 0.35
+  },
+  "ax1": {
+   "label": "console.ax1.vc + ax1-new.vercel.app",
+   "payees": [
+    "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+   ],
+   "payers": 1215,
+   "transfers": 1002186,
+   "usdcUsd": 18492.49,
+   "multiPayerCount": 451,
+   "multiUsd": 4001.34
+  },
+  "bitrefill_moonbeam": {
+   "label": "api.bitrefill.com + next.moonbeam.network",
+   "payees": [
+    "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+   ],
+   "payers": 965,
+   "transfers": 1266,
+   "usdcUsd": 126713.94,
+   "multiPayerCount": 18,
+   "multiUsd": 1.04
+  },
+  "clashofcoins": {
+   "label": "x402.clashofcoins.com",
+   "payees": [
+    "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d"
+   ],
+   "payers": 478,
+   "transfers": 57077,
+   "usdcUsd": 2319.03,
+   "multiPayerCount": 461,
+   "multiUsd": 924.37
+  },
+  "xpay": {
+   "label": "www.api-xpay.com",
+   "payees": [
+    "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8"
+   ],
+   "payers": 442,
+   "transfers": 226799,
+   "usdcUsd": 4050.41,
+   "multiPayerCount": 21,
+   "multiUsd": 0.44
+  },
+  "vapinetwork": {
+   "label": "api.vapinetwork.ai (3 Base payees)",
+   "payees": [
+    "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
+    "0x1cAa1962428382106Eb3f29B9719bdF797621C90",
+    "0x6B7B3cb62a2D7d232Bf5e0D030676bfb4F9Ba4E5"
+   ],
+   "payers": 436,
+   "transfers": 35030,
+   "usdcUsd": 23650.26,
+   "multiPayerCount": 53,
+   "multiUsd": 118.66
+  },
+  "coingecko": {
+   "label": "pro-api.coingecko.com",
+   "payees": [
+    "0x110cdBba7FE6434Ec4CE3464CC523942ad6Fb784"
+   ],
+   "payers": 228,
+   "transfers": 1219,
+   "usdcUsd": 6.09,
+   "multiPayerCount": 60,
+   "multiUsd": 3.29
+  },
+  "blockrun": {
+   "label": "blockrun.ai",
+   "payees": [
+    "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+    "0x6e007731870ede419cfb31889cd5c4493cecb04c"
+   ],
+   "payers": 197,
+   "transfers": 12647,
+   "usdcUsd": 152.75,
+   "multiPayerCount": 21,
+   "multiUsd": 0.45
+  }
+ },
+ "unionPayers": 9378,
+ "multiPayerCount": 518,
+ "multiUsd": 5049.93,
+ "multiPayers": [
+  {
+   "address": "0x924de597776123a55300ec54466d64ff609a9c80",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 427.52,
+   "transfers": 23167
+  },
+  {
+   "address": "0x0690a1669f51f17869d5982efbf1464a0a0252a3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 364.92,
+   "transfers": 19664
+  },
+  {
+   "address": "0xbe25df63b4dfb0857c667b789fdd72d377e51d89",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 115.75,
+   "transfers": 6309
+  },
+  {
+   "address": "0xeb79f3d11a0b3d9bd0402624deb60ec1ebeb1f65",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 110.49,
+   "transfers": 5952
+  },
+  {
+   "address": "0x876aabda72e80c38651df2e15cfeed4f1cb6e3c3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 99.03,
+   "transfers": 5334
+  },
+  {
+   "address": "0x7d111164a99f35beb6431ee231f85a7209ac7fe2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 89.76,
+   "transfers": 4801
+  },
+  {
+   "address": "0x433a0996cbdaf0ecb65d8561a049acef341dec83",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 88.9,
+   "transfers": 4742
+  },
+  {
+   "address": "0x179c94e8cb6e30f2f74e1dd467502aa92d21298e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 87.67,
+   "transfers": 4705
+  },
+  {
+   "address": "0x319bd8e5f99ed3328cca132f463c87db94ea9f43",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 78.04,
+   "transfers": 4169
+  },
+  {
+   "address": "0x8ca837b7b8c246cf0de992b0f535263e6a1addc3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 73.64,
+   "transfers": 4038
+  },
+  {
+   "address": "0x14e3139f435203bce484c8b8c6ca602a86139272",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 70.97,
+   "transfers": 3823
+  },
+  {
+   "address": "0xf565a4e66fc9d76d4ab42ef447b3176d1fd1488b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 69.95,
+   "transfers": 3838
+  },
+  {
+   "address": "0x2b5a5b191ff9097ff81944105a3ec24078e34e15",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 67.85,
+   "transfers": 3618
+  },
+  {
+   "address": "0x01d020c42ce231854aa7dd87181b7ff00987c916",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 61.59,
+   "transfers": 3303
+  },
+  {
+   "address": "0xef1b51afb15a8b5957edfdcef91dfdc89918544b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 60.81,
+   "transfers": 3343
+  },
+  {
+   "address": "0xbf958288e4d97262ea99a7fdc52d239d81b8c8e9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 58.52,
+   "transfers": 3144
+  },
+  {
+   "address": "0x67cc40282d7178b6ab882c3df0ef17403cc2dfbd",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 56.46,
+   "transfers": 141
+  },
+  {
+   "address": "0xce42853f0f475257d3dc69399fa7369c8a35cc48",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 53.73,
+   "transfers": 2860
+  },
+  {
+   "address": "0x9b7749a4c30ed5a5cf79fb09933a098074a4f7a2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 51.02,
+   "transfers": 2743
+  },
+  {
+   "address": "0x80ebe870905518e617d852696e9bf20c61864896",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 49.13,
+   "transfers": 2613
+  },
+  {
+   "address": "0xd8d29a4f043c6cd43e76472a68dbfb993350e040",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 42.97,
+   "transfers": 2265
+  },
+  {
+   "address": "0x6dce4608553ea387d463f2880fee2e4d15d1ad84",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 41.97,
+   "transfers": 2236
+  },
+  {
+   "address": "0x705b01797295a94009f3d6c2ebc28551ec000cbe",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 41.81,
+   "transfers": 2294
+  },
+  {
+   "address": "0x0681eff31f4231316499593bba6ac84be72c9510",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 40.76,
+   "transfers": 2160
+  },
+  {
+   "address": "0x1b836870a45d67e8cc3d8c9bea853f5c36b4ee76",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 40.47,
+   "transfers": 2151
+  },
+  {
+   "address": "0xb14239a2c0261c8f43f4915dbc80c615eace23f6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 39.52,
+   "transfers": 2097
+  },
+  {
+   "address": "0xbe67a027cee93bba660156432912ee495498762b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 39.03,
+   "transfers": 2122
+  },
+  {
+   "address": "0xed300a69971709b84cadb07fa1d52a2b5788d4ba",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 38.88,
+   "transfers": 2050
+  },
+  {
+   "address": "0x6740bf4e0c62ee50a746180adb940a379f85f645",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 30.87,
+   "transfers": 1688
+  },
+  {
+   "address": "0xeeaa9f014caa7c3ada5cc2c1665b49e8927a62ee",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 27.54,
+   "transfers": 1513
+  },
+  {
+   "address": "0x7a9a5bf7d4a78aadb416aac10e7839d3c92e6201",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 22.35,
+   "transfers": 1216
+  },
+  {
+   "address": "0x046f5da9eab20f7ed3eef26b02883805e5c2df90",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 21.67,
+   "transfers": 1160
+  },
+  {
+   "address": "0x1fa01a8354fe4f0e56a6d88191516926f44c3a31",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 20.34,
+   "transfers": 1104
+  },
+  {
+   "address": "0x5ec2b5a6236669d3f3241dc09efac0bba1f1ce15",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 19.94,
+   "transfers": 1092
+  },
+  {
+   "address": "0xc7e2657a5aebcb75c5075c09fb74160bd26174bb",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 17.78,
+   "transfers": 988
+  },
+  {
+   "address": "0xa7d8741c4a16d5aafd027f9c20a78f2d23f8428d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 17.76,
+   "transfers": 981
+  },
+  {
+   "address": "0x25d96053955e1340cb99a6e0ee4ec26ad3b746f3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 17.68,
+   "transfers": 977
+  },
+  {
+   "address": "0xa6bef39950ed99d2a47dcf02be0e9e9a1a998473",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 17.67,
+   "transfers": 992
+  },
+  {
+   "address": "0x4a019e0d1347fd7bfd181c862be70f710d971f7d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 17.43,
+   "transfers": 982
+  },
+  {
+   "address": "0xd9db1f3f2ecbdbf0484cf68b098cfc901991fdf0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 17.22,
+   "transfers": 936
+  },
+  {
+   "address": "0x59b7b4e741b2f16e82bd071b8406751783bf8967",
+   "providers": [
+    "keyring",
+    "ax1",
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 17.06,
+   "transfers": 27
+  },
+  {
+   "address": "0xebbfbcbb98cc35a2ac87af38d401d66103efe111",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 16.82,
+   "transfers": 932
+  },
+  {
+   "address": "0x3a3c4e7bec4c8619c42a82218cb9230a993162dc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 15.64,
+   "transfers": 887
+  },
+  {
+   "address": "0x94d9c0c283bcd17c1d4b49823f0035e8ed2ba0f6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 15.58,
+   "transfers": 835
+  },
+  {
+   "address": "0x79b37945e7115bb30df08644bb66f27c40031cbe",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 15.21,
+   "transfers": 1865
+  },
+  {
+   "address": "0xedb8e578c8b91d3f095736280a069f38b0166285",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 15.18,
+   "transfers": 788
+  },
+  {
+   "address": "0x81dfc685262ca4a4ec6a8b963469052a283c08f7",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 15,
+   "transfers": 774
+  },
+  {
+   "address": "0xf801ddf6ea7e586f7b3d40e5386d0537b94e2f6f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 14.99,
+   "transfers": 775
+  },
+  {
+   "address": "0xa3d1e683aa92536df306cf393be142da578e1feb",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 14.91,
+   "transfers": 811
+  },
+  {
+   "address": "0xb44be3276aceffa8e73f4d152d4c6fb6877c7a65",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 14.58,
+   "transfers": 821
+  },
+  {
+   "address": "0x1afa8440da8024629ab38a1f3bec4ecde5571702",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 14.55,
+   "transfers": 830
+  },
+  {
+   "address": "0x4b4e7f5b0e14b2b096f489bb433b587aa85225d5",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 13.55,
+   "transfers": 777
+  },
+  {
+   "address": "0x0218f33b3f171ca4123b480b0ad86bad615aaec9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 12.83,
+   "transfers": 732
+  },
+  {
+   "address": "0x12faeecd414b120d8c821295e5175ae81cb4da3d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 11.82,
+   "transfers": 670
+  },
+  {
+   "address": "0xe98348e201b7d16283d39a47b8d7adce4df70382",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 11.28,
+   "transfers": 647
+  },
+  {
+   "address": "0xdbd73aedf7a4fc7174a689dc0ea7d079b3612c71",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 11.01,
+   "transfers": 632
+  },
+  {
+   "address": "0x67cc2c86a6d706f85fcd8376bbf4f27020e35122",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 10.97,
+   "transfers": 631
+  },
+  {
+   "address": "0x76f481ab1c79d0e84c3a31e23b2cf9e9e8c27c87",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 10.96,
+   "transfers": 615
+  },
+  {
+   "address": "0xbb7c4eb046cc5cce338faf3e5d6628c1c9ba61fc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 10.76,
+   "transfers": 604
+  },
+  {
+   "address": "0x101324cbde8745ca62dcc595b17f95e582c36bd2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 10.47,
+   "transfers": 577
+  },
+  {
+   "address": "0x9b64260b12ad2ff9ba64ea51ccf11e174012f3b6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 10.23,
+   "transfers": 587
+  },
+  {
+   "address": "0xab25529e8ee7eb05aab3ebb441e19a8f5cfec89c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 10.14,
+   "transfers": 583
+  },
+  {
+   "address": "0x2cc8802449e063d63f5b99b27ad6d07f10c8c8c0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.98,
+   "transfers": 547
+  },
+  {
+   "address": "0x0ad924add83bdaf9cde3d63c59d4fe91d5d97cf6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.95,
+   "transfers": 580
+  },
+  {
+   "address": "0xe9bfe3eca633fc7a2edd9c0afe4485eda655cf6e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.93,
+   "transfers": 579
+  },
+  {
+   "address": "0x8fce0ef97ca7cbb760ac430db9f6eb810e614130",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.92,
+   "transfers": 579
+  },
+  {
+   "address": "0x545cb6b6c1d2fbf15a6fe778107dc777bc9fcb16",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.88,
+   "transfers": 584
+  },
+  {
+   "address": "0xd85d90336d0e2e277b49ec5dab373fa8f951a6b6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.86,
+   "transfers": 583
+  },
+  {
+   "address": "0x52b8609bfefc3372dea0da4a8442a4bcd3ef1032",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.59,
+   "transfers": 576
+  },
+  {
+   "address": "0x25b622cce91fa29dccc50e80842455a3febfcfb3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.42,
+   "transfers": 530
+  },
+  {
+   "address": "0xc057c23d7114c630618b00ef2cc4d502afa85d7e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.26,
+   "transfers": 528
+  },
+  {
+   "address": "0x4d166ea77920d7e96da3f502af49e2bf31cf13cb",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 9.17,
+   "transfers": 494
+  },
+  {
+   "address": "0x2c9d0e649e37db3e69862f2160e8fbfca9c30830",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 8.87,
+   "transfers": 494
+  },
+  {
+   "address": "0xf0dbb37627e62b7666db0560d288ce28a492e8a8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 8.71,
+   "transfers": 521
+  },
+  {
+   "address": "0x38dcf5dd8ef2b107a20ce69026091ff1f675420e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 8.52,
+   "transfers": 508
+  },
+  {
+   "address": "0x6fccff114cb15121d6796fa622df4581290b8480",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 8.42,
+   "transfers": 504
+  },
+  {
+   "address": "0x1448c0a785ad1dd855e8eec97b1c005c4d09fd26",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 8.38,
+   "transfers": 502
+  },
+  {
+   "address": "0x017b35de5f4eedc80129c963ce678650f090294c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 8.15,
+   "transfers": 483
+  },
+  {
+   "address": "0x5916417f85ef986d8944e94a81dffb7684e16d5f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 8.02,
+   "transfers": 484
+  },
+  {
+   "address": "0x639a1e4010a29b03993807d8bcd1e34efb07239e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.92,
+   "transfers": 428
+  },
+  {
+   "address": "0xd9d1cf55ae3bbfaae06e136a7d9a64d911471f44",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.92,
+   "transfers": 428
+  },
+  {
+   "address": "0x88c30e71af4038bf794eddd72b6a8e55bddb4781",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.92,
+   "transfers": 428
+  },
+  {
+   "address": "0xf2e98562ca441554e8fd6faed6f625874130fbc6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.92,
+   "transfers": 428
+  },
+  {
+   "address": "0x80712796d8de07c35c921f5a1836de5c751db92b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.92,
+   "transfers": 428
+  },
+  {
+   "address": "0x8e9cbc1a032270868050272cb2516f99f03e7788",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.89,
+   "transfers": 426
+  },
+  {
+   "address": "0xd8da50bcd0d263147b287e05f81338ca4233900b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.89,
+   "transfers": 426
+  },
+  {
+   "address": "0x533854b7a9845aaa09e58b012aea65bf83d49534",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.89,
+   "transfers": 426
+  },
+  {
+   "address": "0x0fea6ae1a8432ebbae4d7f5b3b3d01d542bb365b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.89,
+   "transfers": 426
+  },
+  {
+   "address": "0x2734b367413c8f97ce344a3a573d7f42b82d3851",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.89,
+   "transfers": 426
+  },
+  {
+   "address": "0x1963043af49a0afbca052458155b3ac9e2465eef",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.89,
+   "transfers": 426
+  },
+  {
+   "address": "0xf264fc2f31f9274a5d42d072505a41e3338ff0ab",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.89,
+   "transfers": 426
+  },
+  {
+   "address": "0x60a503a3a0818c566482da9b8fd3f4b3e0b50a18",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.87,
+   "transfers": 425
+  },
+  {
+   "address": "0x40a0716fb4f3b686d1c963e46a769e91bd8153f1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.83,
+   "transfers": 422
+  },
+  {
+   "address": "0x448565f131378ffc6872eb1077fd782ba5c9918c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.83,
+   "transfers": 423
+  },
+  {
+   "address": "0x471925c379ad5418fecddcaeeefce559754268e1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.81,
+   "transfers": 422
+  },
+  {
+   "address": "0x7f58c6da7291a521df1b755fa87187533e04d98e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.77,
+   "transfers": 418
+  },
+  {
+   "address": "0xdab169005b2f80e0d7e59f0f56de7714858531d2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.77,
+   "transfers": 418
+  },
+  {
+   "address": "0x21e9e38db794281ab6ea155b7e58c1f6647a217b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.74,
+   "transfers": 416
+  },
+  {
+   "address": "0x86ba6187ee43a260ed1bf872e527dc1fb0c0dcff",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.72,
+   "transfers": 418
+  },
+  {
+   "address": "0x9a3914a3192832d309bec3f7a1466352d0c0036b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.71,
+   "transfers": 414
+  },
+  {
+   "address": "0x3188b31ea7c7dfc1fbf7544922f56115838b0cd5",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.68,
+   "transfers": 412
+  },
+  {
+   "address": "0x73661a35370251405ad54b47751910bc26d65f61",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.68,
+   "transfers": 412
+  },
+  {
+   "address": "0x9d4a53b67b73961a13b7b336fbfa4726cfcb9514",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.65,
+   "transfers": 410
+  },
+  {
+   "address": "0x45693d2acfbdb321d3807588279a6a3272200a21",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.62,
+   "transfers": 408
+  },
+  {
+   "address": "0x7c096546e63ac569efa9aad55b0fd62c630fb724",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.62,
+   "transfers": 413
+  },
+  {
+   "address": "0x3d2e2fa2a02b9cae79a492f0f4c01ffefbf12c0a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.62,
+   "transfers": 459
+  },
+  {
+   "address": "0xb4066acf95cedad703c9c308e6631165ea979b3d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.59,
+   "transfers": 406
+  },
+  {
+   "address": "0x7b2a85044bc100c6f3094dd8b7229b214abd681f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.56,
+   "transfers": 404
+  },
+  {
+   "address": "0xebd7cce3f2394b40c746e9430f2b90e676ca09df",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.53,
+   "transfers": 402
+  },
+  {
+   "address": "0xfc98fa56ae9cb1932ff4178c043d3bed5d8c7da7",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.2,
+   "transfers": 429
+  },
+  {
+   "address": "0x32918190dd79b43b4000886f2d0320678bdb24fa",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.11,
+   "transfers": 374
+  },
+  {
+   "address": "0x318651ee395487771de79fe4deefda32f0297b1a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.05,
+   "transfers": 370
+  },
+  {
+   "address": "0xefabd45564d767fe737b279c8edb540ab1264659",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.05,
+   "transfers": 370
+  },
+  {
+   "address": "0x4bed11a9368695d33a2db27011bc161571911b31",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.05,
+   "transfers": 370
+  },
+  {
+   "address": "0xd45c11262b2e75e15c39e59459407df68a36a498",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.02,
+   "transfers": 368
+  },
+  {
+   "address": "0x9072cb4703fbd80c27c78a3d9b51e1edb4dc6e75",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.02,
+   "transfers": 368
+  },
+  {
+   "address": "0xd7c1b65c722c42d23d4cebd7e840ef7c3834bbf2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 7.01,
+   "transfers": 434
+  },
+  {
+   "address": "0x83e2efa447e1effb83f99e19e5cfc217375997ef",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.94,
+   "transfers": 432
+  },
+  {
+   "address": "0x1d5dc5d1a3816b373cb4c88d263a21b6da5db015",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.85,
+   "transfers": 368
+  },
+  {
+   "address": "0xea51b001d21fb32c41d6e0f66a29e26fa41d700e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.85,
+   "transfers": 421
+  },
+  {
+   "address": "0xa17c160258b1e92924d107d981cfeda4543263cd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.85,
+   "transfers": 421
+  },
+  {
+   "address": "0xa8dbe5b399e8d2781d7d89ca90486365416a7dac",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.83,
+   "transfers": 420
+  },
+  {
+   "address": "0xae053dba0bffdab401f216f74686dc5ce7000e39",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.83,
+   "transfers": 420
+  },
+  {
+   "address": "0x57ba52e2116141b5b4bb6743bb28db9ef963ea15",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.83,
+   "transfers": 420
+  },
+  {
+   "address": "0x9d8288deea50f312d5bd632a1ab0dedbdbad9b1f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.83,
+   "transfers": 420
+  },
+  {
+   "address": "0x6f632471e869643c5609cbb40f876725f572ca43",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.83,
+   "transfers": 420
+  },
+  {
+   "address": "0xec7ea2dee8a947515351aa27331ea2e3f6594392",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.83,
+   "transfers": 420
+  },
+  {
+   "address": "0x50a457de2e348dd059eb94491bab6a79d09e7b7f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.82,
+   "transfers": 419
+  },
+  {
+   "address": "0x4dcbc43d48449c7aa30e56bd4718ee3e35b9a6dc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.81,
+   "transfers": 419
+  },
+  {
+   "address": "0x582e20a89b8d80871f43eec918a69a35c235767b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.81,
+   "transfers": 419
+  },
+  {
+   "address": "0xbc769669ceb106d4e46fdd9cdc0f3783c4eb28ff",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.81,
+   "transfers": 419
+  },
+  {
+   "address": "0x957a93fe44dbf40923ec7eb5bd1a22551562bcc1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.81,
+   "transfers": 419
+  },
+  {
+   "address": "0x02ef665e5068366e0bc240b7d15c21f4b6749f70",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.81,
+   "transfers": 419
+  },
+  {
+   "address": "0x352576ef41dfc5ee4cd72f417dce3c3b1b6c48af",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.8,
+   "transfers": 418
+  },
+  {
+   "address": "0x3b074247bd879a468244f31f3214fdb0feabb99d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.8,
+   "transfers": 418
+  },
+  {
+   "address": "0x7e1354932692cd2b5c86ffaab7f2313b32496d29",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.78,
+   "transfers": 417
+  },
+  {
+   "address": "0x51fb417460c6f3a6f4d1862fbd77fa44274d5e15",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.78,
+   "transfers": 417
+  },
+  {
+   "address": "0xacf4709a85689af0b9d6553a034025425b1a99d3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.76,
+   "transfers": 347
+  },
+  {
+   "address": "0x7461b7b23de4f8218af093f11533799fe7d2029e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.74,
+   "transfers": 401
+  },
+  {
+   "address": "0xda50d91a9b9746a4afef26c7902fdc761e15e1db",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.72,
+   "transfers": 375
+  },
+  {
+   "address": "0x77a45368e7cbddfcf439e37a68382914093e177e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.59,
+   "transfers": 358
+  },
+  {
+   "address": "0x194520e685b47bddf86e7b767a04b3d2f96b5c9f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.57,
+   "transfers": 338
+  },
+  {
+   "address": "0x08f1b6c6743a8dc892dc626e557052bf917f8168",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.57,
+   "transfers": 338
+  },
+  {
+   "address": "0xf0e0e5e5e7ad058b1ea2331049bca6f70d85c671",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.51,
+   "transfers": 399
+  },
+  {
+   "address": "0x59b0ad1adaf80a2f0e1cbe49c8cb299c29ff8af6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.48,
+   "transfers": 332
+  },
+  {
+   "address": "0x83fedb913139f5cad1216b85d0207ac1a57a6a91",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.48,
+   "transfers": 332
+  },
+  {
+   "address": "0x601c0b9724ec4de74e3b22156f3f0e734501c63d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.48,
+   "transfers": 332
+  },
+  {
+   "address": "0x398daae0c3f389fd2b0acb0557fe169004d10787",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.46,
+   "transfers": 331
+  },
+  {
+   "address": "0xd02ae32b3b70d88bfe982fe72f0ddd4b399bc919",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.46,
+   "transfers": 332
+  },
+  {
+   "address": "0x11bdb5dd63e50092c50a7f7965c23947f6f4e054",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 395
+  },
+  {
+   "address": "0xb2cbd043ed9b236b521468eebdaf441eb3246f07",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x40241f9aa3e7465912c47420c1ca4843d786df3b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xd03a8eb75d1cdd4a8d391b624980aa9c8b6e9995",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x898135c2fc7b447fb4f85d1afab9cffd81bce407",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x9db16b833b48d776327235a68b6aab67048b27a8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x5329171a94c67d06f5479a0dd2df6b2bdde2c256",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x8bec2e45a49a9a36c2bdeb12a0f6c710894ddec8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x1ab89b2550202f9ff745c63baac0eac23808607d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x81f955be063c663b2bd3b95e6136bb0d3f977646",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xd6ebaa8987ac52901cb75638502371b7bd8cadb1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x7742c611fc2c19f74f0abfcb3a445830c13424c5",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xe168721317a6bb97fd30c0ab35aaa9f0098d74e6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xd75f6d0d0bac0bd178eee71ac8dd4693d66b2cdc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x325e75558d0470b026327661b48115841b80db61",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xbe7586c0d465767a697fc6c429d45d20922e97a8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x319f787207a20f1828d205c4b21a2485862e4a0d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x6e4e66b0a9aa64da1790133f6c7cd393591df13c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xd69494e6380bc97f48fe7c9cd61d6e8787114c02",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xf376a69a747ce1f0b4b957427b594fbf0021f484",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xa0d77ef10c55b027a0ff599961ed86ba563ad22c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x68535017dd2b34392186e31428b1649717fbab48",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xae7b3109efa3dc80bdc7619215293ccfee282c75",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xd160325a3e83c8d7e1a35738ed5829884ef9dd88",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xe937c728b694fa32e6f031a3dc695503e85ff78d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x4afb6ba7a1951408b6ec88fb8cfcf2812b314248",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x4b8e1f1924f28cf73ee0130ff2afd857373ec9d5",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x16ac05fe4506ca915d284c44531325d7f61e1799",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xb0189bff89e0aa73ff1bd8350d13688bd34fa61a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0xfcde93c54aa7a62af500cf1ab17e8d31764dade0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.45,
+   "transfers": 330
+  },
+  {
+   "address": "0x9e2c0e7921b816872ccdf5870811b277504f18cc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.43,
+   "transfers": 405
+  },
+  {
+   "address": "0x53f8f18992994b8b938492dc4a7362b8fdc61a77",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.39,
+   "transfers": 348
+  },
+  {
+   "address": "0x6e3114c16ae3122478856305dd89b988f7e5c4c3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.37,
+   "transfers": 327
+  },
+  {
+   "address": "0x0a6af0d0b1fdbc3a028573372d9edd47e31f24dc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.34,
+   "transfers": 325
+  },
+  {
+   "address": "0xe74d0c053ee4e674e65418677f70274ca50b4e5f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.23,
+   "transfers": 372
+  },
+  {
+   "address": "0x860a6f79c28d6b4df1b0469b57c84365ab67efa0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.23,
+   "transfers": 372
+  },
+  {
+   "address": "0xebaa46b031722513e57f31c7a496f591e5469d1e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.22,
+   "transfers": 372
+  },
+  {
+   "address": "0x779b36c9f2ae401d1b40b762d6b9bfb2a04d704e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.22,
+   "transfers": 372
+  },
+  {
+   "address": "0x99dd6c866315a5c4b514e594d28e16e9e94b1f45",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.22,
+   "transfers": 327
+  },
+  {
+   "address": "0x879405e9d077e3da47a35afa4289a3dfd300b06b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.21,
+   "transfers": 320
+  },
+  {
+   "address": "0x1f66707752976d5e429178c2b4808172884fd32b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.21,
+   "transfers": 327
+  },
+  {
+   "address": "0x3407cce43682fdcf0d83143dd1d257f01a49d9b0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.21,
+   "transfers": 327
+  },
+  {
+   "address": "0x229c9b72c1d694cd7488fc65468ac4a68bb6ab6f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.2,
+   "transfers": 327
+  },
+  {
+   "address": "0x9544b1b9e2ff85a07a6d59f18842e7c12cac579d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.2,
+   "transfers": 326
+  },
+  {
+   "address": "0x128c63692915cb3a2aa49427e5054e71fda6c49c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.2,
+   "transfers": 327
+  },
+  {
+   "address": "0xec2cb9442b5aa2d14a49b714fdd61c3f55edee1b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.19,
+   "transfers": 326
+  },
+  {
+   "address": "0xf90374fb4c9bb5eedb6d0f7a36bdcb508b9c08d1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.19,
+   "transfers": 326
+  },
+  {
+   "address": "0xf360b65d096b5b9df059d84a845b8ef16381e926",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.18,
+   "transfers": 369
+  },
+  {
+   "address": "0xe1d02ad3cf4422254ada9fd9cf78f0cdffab7538",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.18,
+   "transfers": 325
+  },
+  {
+   "address": "0xa303c12bda86cd113c6bfa8c4a2938f21283087b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.18,
+   "transfers": 325
+  },
+  {
+   "address": "0xf61be81de49d19bf455680a52cca86f870dcdfc0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.18,
+   "transfers": 325
+  },
+  {
+   "address": "0x6e2301fc20c00e9ae44c23d9cc97329cd2461a7e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.17,
+   "transfers": 325
+  },
+  {
+   "address": "0x3f2cd61e69e47820a2172fc3f4746b70ac33c900",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.17,
+   "transfers": 325
+  },
+  {
+   "address": "0xce497577100f79afe8255bccfc2140904f0bb08c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.17,
+   "transfers": 325
+  },
+  {
+   "address": "0x1c6414510cc850d9dab89110c57ec0cfc37dcd71",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.17,
+   "transfers": 325
+  },
+  {
+   "address": "0x5809d16971a976c8b25a3001e18897bad0609bdc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.17,
+   "transfers": 325
+  },
+  {
+   "address": "0xc3bcfea6ab1aa74f7061548aa6491fbed4034e2d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.17,
+   "transfers": 325
+  },
+  {
+   "address": "0x0f5006a2dc1c84618e768fe08527e4e76af21175",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.16,
+   "transfers": 358
+  },
+  {
+   "address": "0x72873102edcc2f973318e69da3eb9402da282ca4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.16,
+   "transfers": 324
+  },
+  {
+   "address": "0xf91d0854ae0ed2c33ec66ca2cc593573527c082c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.15,
+   "transfers": 390
+  },
+  {
+   "address": "0xc980c373c75f2fa117cc6a31884efa3304129480",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.14,
+   "transfers": 357
+  },
+  {
+   "address": "0xdf57fb5ccfc97c9277b2511b7c310c81794609dd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.14,
+   "transfers": 323
+  },
+  {
+   "address": "0x5f58152ca9abf89b9480d411ff302c6a297c466f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.14,
+   "transfers": 323
+  },
+  {
+   "address": "0xc208f951d11ab35bd722f83261a4631fb1b045c8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.14,
+   "transfers": 323
+  },
+  {
+   "address": "0xd371116866f70f355da32e9482b3f60ddf9bde53",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.14,
+   "transfers": 323
+  },
+  {
+   "address": "0xbdc9fd7490e69f52c99ce42304febc84168fccfe",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.14,
+   "transfers": 323
+  },
+  {
+   "address": "0xbdc8b092ebb1828020f90b2c269c83afbfdfa138",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.14,
+   "transfers": 323
+  },
+  {
+   "address": "0x89b16d4667e24816ecb699b3d4610970f096962a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.12,
+   "transfers": 356
+  },
+  {
+   "address": "0x4b6c198905f42e0d5d80f973b0ac359a5ba66dbf",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.12,
+   "transfers": 356
+  },
+  {
+   "address": "0xe9fe806a333b8950896723b7804795fbcbd864f8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.12,
+   "transfers": 356
+  },
+  {
+   "address": "0x2cc9a7ce8422a2e35b0cfa4ae87eb21b53981c3b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.1,
+   "transfers": 355
+  },
+  {
+   "address": "0x8bafa220a2ce526af07a03fd3bf47e8954efa3c7",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6.1,
+   "transfers": 317
+  },
+  {
+   "address": "0xe2179af41b42b245a27a68a7eb34c40fff26a6d4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6,
+   "transfers": 385
+  },
+  {
+   "address": "0x9de4d93353f82127bfcbc42ec12125755aa12019",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 6,
+   "transfers": 383
+  },
+  {
+   "address": "0xc67ac1aae5c365c2d01a38d998162d544728a1cd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.98,
+   "transfers": 382
+  },
+  {
+   "address": "0x66f53b72defa5388d2b0552f4211bd66dc4b2549",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.98,
+   "transfers": 382
+  },
+  {
+   "address": "0x38215ee86650fa5be6989395a5f446b8a6c7e863",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.95,
+   "transfers": 355
+  },
+  {
+   "address": "0xba99fde36b5b86290b7f072ea65c3e36d51ed19f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.95,
+   "transfers": 380
+  },
+  {
+   "address": "0x0df8adc58f8c7e9c483ceaec175ed783fbb88fb1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.95,
+   "transfers": 380
+  },
+  {
+   "address": "0xa796f22400da296d587805cfc2fb1216a3e5e84f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.95,
+   "transfers": 380
+  },
+  {
+   "address": "0x4ba966046777e8b1a95392e0d33bf4cdc0a88fcf",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.95,
+   "transfers": 380
+  },
+  {
+   "address": "0x5590f4327ef19bcde2b06b04d30d8431862a3eaa",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.95,
+   "transfers": 380
+  },
+  {
+   "address": "0x3fa5cccc53c3deb2f68c6b39d63ceeb89c61769b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.94,
+   "transfers": 381
+  },
+  {
+   "address": "0x1844dd56081d7ffda99efbf3dad2de07c727d7de",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.94,
+   "transfers": 381
+  },
+  {
+   "address": "0xab714bc61f197fe8aae70b77aa900b08d06636ba",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.92,
+   "transfers": 378
+  },
+  {
+   "address": "0x74aa97bef62e997ada95d776d4ab455217c85cc3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.88,
+   "transfers": 377
+  },
+  {
+   "address": "0x99901d7a6d7d9b6af171ed7236cf3e6ee99ba460",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.88,
+   "transfers": 377
+  },
+  {
+   "address": "0xffa8e7b69a810e22ac917218f3d266e7e5f7d371",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.74,
+   "transfers": 371
+  },
+  {
+   "address": "0x390d937c2b2a2a711f4696b262728e584249b243",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.67,
+   "transfers": 364
+  },
+  {
+   "address": "0x3b9e8428ff84686d600dc3836270637ab4a1ab22",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.62,
+   "transfers": 364
+  },
+  {
+   "address": "0x29c98dbc5fcb20659f64f6ffbed8798415d85e18",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.57,
+   "transfers": 295
+  },
+  {
+   "address": "0x0458938ae054c04b6935c98cf521fbbeb566a896",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.5,
+   "transfers": 358
+  },
+  {
+   "address": "0x68029ad2ccecc783ce0c198fdf523240806e7bb7",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.48,
+   "transfers": 357
+  },
+  {
+   "address": "0x0c2c438a6f9ffe66f70dccea75423efcfce9780f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.47,
+   "transfers": 320
+  },
+  {
+   "address": "0x0e5dbd179382214a2b3e224e8cf316e9bd9296ea",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.35,
+   "transfers": 277
+  },
+  {
+   "address": "0x4ad9c8c93e4dc8652649c29846101fba6924aabc",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 5.3,
+   "transfers": 14
+  },
+  {
+   "address": "0xabb1c5088527fc69b7777ce8f900931c6780c9a1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.29,
+   "transfers": 325
+  },
+  {
+   "address": "0x86432dfedabcc1bb4f7298f6d1bd0e7c5dcd6412",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.29,
+   "transfers": 274
+  },
+  {
+   "address": "0x131fc7465ed3fef1aad8cdd6b708192e29cf654e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.21,
+   "transfers": 270
+  },
+  {
+   "address": "0x975d5f151939bd0b0bacba226fc858922f04c06e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.2,
+   "transfers": 343
+  },
+  {
+   "address": "0x6363c3ac6840cf8a1e8527686f46975ab304299e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.2,
+   "transfers": 343
+  },
+  {
+   "address": "0xf70e7f7971abda4a2faae19ae20df80dd0d80016",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.19,
+   "transfers": 269
+  },
+  {
+   "address": "0xa103ee6381152d1a5f8f2405391a6c232acb2702",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.17,
+   "transfers": 268
+  },
+  {
+   "address": "0xa2e9a15c7b32a429316f8d978c7db7c07438cc79",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.15,
+   "transfers": 340
+  },
+  {
+   "address": "0x67e35108d1602c8040dc771851312fb116b9bdfd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.1,
+   "transfers": 329
+  },
+  {
+   "address": "0x2c23756b88d4f749b40c54751db54e73ac064be3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.1,
+   "transfers": 338
+  },
+  {
+   "address": "0x615d2e9b5f6f35f3ce28b583cbfbea9d1e39e3ad",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.1,
+   "transfers": 338
+  },
+  {
+   "address": "0xf309ff4486bd102fe8997801f06c5bd9725abc6a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.09,
+   "transfers": 337
+  },
+  {
+   "address": "0x51504bc788cb64d68f0cc2b22abd10ea97b7dc39",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.09,
+   "transfers": 296
+  },
+  {
+   "address": "0xe560e233cad2695f26622e83a93241be63550d4f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.08,
+   "transfers": 337
+  },
+  {
+   "address": "0x66905e6460b5b51d89b325b7cef007e1349c88c6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.08,
+   "transfers": 337
+  },
+  {
+   "address": "0x69678a47fa0680d6e10fdae244dcb908cd551f4c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.05,
+   "transfers": 262
+  },
+  {
+   "address": "0x9c307b825ed99a6a8782fe49b8991aed054edab6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.01,
+   "transfers": 334
+  },
+  {
+   "address": "0x908d550e85a107acbd0eba9a1a6b6e7066a1b144",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 5.01,
+   "transfers": 334
+  },
+  {
+   "address": "0x73151aa054ece8d45886c3d9a925856194b5da23",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xc1e56dd9eb1c4e152b1027f30fec20a3a2bd014a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xeb1b1f28fe52402a7f9df5419905adf64ed19a32",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x00ba48a527e2984cefe993a6fe8734e62490f569",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x74c49225285afad53663c157b24ac187147e9ab4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xb51479b342a4e9ca66e6a5eeb3a1e984d75f50b6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x7455fdce6470c928b419dc4a5c0aa6c1b8a73108",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x3f0834b0c8240d895c78b95d1971cfa2381708cd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xdd5c6fc0988d4cf1066dcf2c9b378eeb1fe1bdd2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xe4849d29df6f8754c5f425a15e7f327dfc523e21",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x4d93b14b68d5df0ec4cc0686e33439bf711eccfc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xdaae4d1ba23d6835414e7c6b1ec90fc130ab8886",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xbea41618d6f7576a4a4c958fc08702f7c3688f1a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xd0411f71074bb7728164c1dccb68648e07f8fd0e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x6e21816e242690b5501dc5f87a48ea5ec8667057",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x3be7ea1fd978a0f492b1f273e576e2a0cc3adf69",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x257eb4a93a05cfcf37b3d1dd55995036f2052c10",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x2f45971ba4d5230213148393aec846d9e689433d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x87b2a1b83e1983e6a8cab2e59103bacfbb519039",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x9ba2d84ebd8b8555c123c1b409b161fd3e2aea39",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x5b15780b8f558b6149a28aaf0004f915bfb437c4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x9bf3634886263730875d9984f396e6a4ff886aa0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x1817ffb4750de204ea1691a872955a4ec85e3662",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xa9329c79fb009e916b87cbdcc4d1f15f547c9c3f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x026317d170383fdcb2c26422f3a46d1fc6b4467b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xda6d2f98daeb40392fa1fa3cf5de1b38e3c1addb",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x55e99cc66c29aeda5ebeabeb3f5a0a2b40526524",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xf0139f66bd631832604def44b58e6032ae01e6fe",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xd766f828cf4e8afbebb57baf6194eaf9bdc9caeb",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xe1349c3e8902258ef16589787769a9572c2612d6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x182fbd69a6cff166657da307bfe898ed9c6a4b57",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xb20dc0e4dac60837ed3907e5c067c6a681e8bd6e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xb1e3d6902acc6679e97c17104500b84e8dc6c547",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x6845aa820f53a6cfd7bcf3a23915bdbebd4f9df4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xf3a7170f0e360760b0b300ca07fb96907becf057",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x742b7b43ed97efc5ae7589fdf68822dd0955ba62",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x423ec05ce52d9dfe0270ca63a9ead1f1c3d547fa",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0x66dded0f2ccc1728bd8a027dcf9bea17e796a6be",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 332
+  },
+  {
+   "address": "0xd06a3b060a1cc734f5f60f5ab40cbce49732688b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.98,
+   "transfers": 259
+  },
+  {
+   "address": "0xd8462367bb4de51f6b83600b83130a0ed02b1e27",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.97,
+   "transfers": 280
+  },
+  {
+   "address": "0x1e6117946feffa79d5be596975d4033c909d1140",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xc7ce958fe3e09d7f6c67e09268cd7f551120e2be",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x406ea82765e7b193dc8377c795a0e8744d66ad41",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x7f63c0d107565a5902c3d0eba55d715066e359f0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x4988bbc3fe60c3a65b2ee6011c52c19e7342123b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x814c945c21cdc135319f5a4b4afdab2e6acd1c24",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x54f3c35adbd2d0b10d96c8ee21e8b3f89f6795b6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x215f59fd85c9c1d0c9e27d3b83fc6a8a909d6a75",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x36c7d6004c99bc6be44c7e799434ff37edae2219",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x85260aecf28beeb9a3ae6cdc064ade03940c2ddf",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xe46ede7bb27829b016ddb1611b0c6f03bd16c0f6",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x8b19b1b959b1f1c0901bff984aa3dd5d2eb347d4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x48310919f14390a5f0323d5da491df2868d9b666",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x1befdd2c3470c570bb1f39539e3530c598b07164",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x1dd4645b603f0471268a72ea1efa3a6115f616fd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xefe61d461af824a40f53f659785be8a182f1d02e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xd4f81a861c8117ba6882275869902abf73350fd3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x5ffebced0b966f2ed78a89323c887546d0065d8b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x216e84cd54260905ec04ead873e804744221647a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x85d9d50c324b651ca36d50f8e368ece5fa2562e3",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x665ddd2cee42872f8e8474970f8a939abe6a0646",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x173ec2785e190d31d546d5f2910239d4eb03cdfa",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x319babccc3a944481e74c33ea8effe7bdb39c367",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x0e843de618d5ab80b228ab01ccbde4f9731f249e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xee5a419c25d59ff3eca39dd31a92eccb2882b51d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xa491964f70fd8fc01de35f37f16d310066d2f3d4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xc294b6861f193164d97daa95a7f55f8bebfb4521",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x2b192c723225a405ff5bec51d46d74f2e55086c9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x131e8d4630de7dfd16b947a4b3760cc6e62b4030",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xce166850cfe29277db88adbc832d621d669edbee",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x76a3dd37a0513f76290d4e002d1dd57652bce5ab",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x8ba706a02b3333554b87c89b2b2c97d03d376ead",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x98b40599af48e6169ddfcd52bbf0322b65f27cd2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x298472de4cecdbb44d0ec5684efd642c6395eda8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xd8d66c35fb697e65457bab1c4b1828f67d516f5d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x815dec01fad931b419ead42ab63cd074365e2d88",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x79b270f4c4e682f4f6a3191de43ff268f27a91fb",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x90c61f02e81893fdfd872f3e00ff4ae2c31d95b9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0xe0c73248d46a8867f4edf4cc360396ee6a9c406c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.95,
+   "transfers": 330
+  },
+  {
+   "address": "0x45efa1554e34b1c8d5b3225d3060945d00ef0067",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.92,
+   "transfers": 328
+  },
+  {
+   "address": "0x210d8b3813ba8f70dc3009626e548949ed014d40",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.92,
+   "transfers": 328
+  },
+  {
+   "address": "0x23d584ad043dd64c646fc96b36ce7d1df3b0d986",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.92,
+   "transfers": 328
+  },
+  {
+   "address": "0xe6f1d86daf6b6c4b2d42eadde3de18d192f0a7c1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.92,
+   "transfers": 328
+  },
+  {
+   "address": "0x913af219cd047d737651b739d717aebb17b78e36",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.92,
+   "transfers": 328
+  },
+  {
+   "address": "0xd8d0346744bd8b4e0585a7cf612eb7bc1f3b98f9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.92,
+   "transfers": 328
+  },
+  {
+   "address": "0x6be7a00f36a8e4d734a2f21f79c175b98cf19e1c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.92,
+   "transfers": 328
+  },
+  {
+   "address": "0x2f96a865d524ae12359036665b6feb6aa1af6a0e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.89,
+   "transfers": 326
+  },
+  {
+   "address": "0xfd136bed48c45148e2bea54f46c6f92bd1a86058",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.89,
+   "transfers": 326
+  },
+  {
+   "address": "0x0b63ecd995d578c6bdb4094d6720648da8fb0fc1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.89,
+   "transfers": 326
+  },
+  {
+   "address": "0xa1aa8033435ae62e7e4c3e8c4c84a97563ae09ac",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.86,
+   "transfers": 324
+  },
+  {
+   "address": "0x7ecc5adf6f4473e526fd4a51fd5082be41d3d153",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 4.81,
+   "transfers": 17
+  },
+  {
+   "address": "0x9e3f732044f3cd485dec315176a879ab9f741a47",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.77,
+   "transfers": 318
+  },
+  {
+   "address": "0x691a56476ab3265c7356b9ef780e590ab96fafd8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.75,
+   "transfers": 300
+  },
+  {
+   "address": "0x1a4511a7db71a560c346212f55fa4143de57288b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.68,
+   "transfers": 312
+  },
+  {
+   "address": "0xeacec7cfaac8ec00bc772bc4aea772a54af72f75",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.65,
+   "transfers": 310
+  },
+  {
+   "address": "0x769a5c7c313606994211f01fab0b038e82fbe3f0",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.62,
+   "transfers": 308
+  },
+  {
+   "address": "0xd58d168849db65d5acb328c3d28839ae5b2e3a3c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.59,
+   "transfers": 306
+  },
+  {
+   "address": "0x723659dacd1d05149a5489b8134b497ea50fa363",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.47,
+   "transfers": 298
+  },
+  {
+   "address": "0xee9340c8dd1036e04153de0110c117f1770ac531",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.47,
+   "transfers": 298
+  },
+  {
+   "address": "0xe926523a00f409f79e5a26ef36bc13111067da71",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.4,
+   "transfers": 250
+  },
+  {
+   "address": "0x5ff9cd8a61fcd72e6aa6e45d217ebd219060967e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.29,
+   "transfers": 286
+  },
+  {
+   "address": "0xd4832619c7cd35872a240ff1da009cdb429e632a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.26,
+   "transfers": 284
+  },
+  {
+   "address": "0xc7fe4855f0d6312f5d81193b138a2d2f3f21827c",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.23,
+   "transfers": 282
+  },
+  {
+   "address": "0x4d423eff1e25179499bbb786f349633fff465760",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.14,
+   "transfers": 276
+  },
+  {
+   "address": "0x78b9468cbc709cf95c63ceea1755efa71498695f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.11,
+   "transfers": 274
+  },
+  {
+   "address": "0x177315f0dce922777d1f6550931dc4ca45252d9d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.08,
+   "transfers": 272
+  },
+  {
+   "address": "0x085d576767e4e6cccf33afe5ea28c6b858deba2b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 4.08,
+   "transfers": 224
+  },
+  {
+   "address": "0xee82608ebbc71a84bf730193de8321e6ccec85da",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.99,
+   "transfers": 266
+  },
+  {
+   "address": "0x74f87c3640c479cf5d2cb03f58ffb702db6e5a07",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.99,
+   "transfers": 266
+  },
+  {
+   "address": "0xfe734dc3856bd06eaccc2c57b1fe03bf64632a2b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.96,
+   "transfers": 264
+  },
+  {
+   "address": "0x30a6ef05791267f185152901333c3f9877f787c4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.87,
+   "transfers": 258
+  },
+  {
+   "address": "0xfd7a7809c485bb4e83d10c0e10aea07afa0a5bf2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.87,
+   "transfers": 258
+  },
+  {
+   "address": "0x1811df8c59c4401ff53b2d3f8b5dd86ef7bf1a1b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.84,
+   "transfers": 256
+  },
+  {
+   "address": "0x6416197695032a22fbda969b48ea39f5cb5ab5a2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.81,
+   "transfers": 254
+  },
+  {
+   "address": "0xa17fc222d4f81f7fc58995d12984cbe3f61e5137",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.78,
+   "transfers": 252
+  },
+  {
+   "address": "0x66bb20ac9e2cc1f461805fe1cee75c5bdba34c44",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.75,
+   "transfers": 250
+  },
+  {
+   "address": "0x1bf61b0e5777aabec0820ceb1e5004b441099caf",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.72,
+   "transfers": 248
+  },
+  {
+   "address": "0xa8614f052c1c02f814bdfe0dbf94a1632dcd467b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.63,
+   "transfers": 242
+  },
+  {
+   "address": "0x073f13d08fd48469a3feae69049171950f7b875b",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.57,
+   "transfers": 238
+  },
+  {
+   "address": "0xcf99696abfb865c6756e4151f16e84af8eaacac8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.54,
+   "transfers": 191
+  },
+  {
+   "address": "0x0dc903eb7df82307209d11bfaf8774fb0cfabefd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.53,
+   "transfers": 234
+  },
+  {
+   "address": "0xa3ae3fdb9033385bf8f77f668747199f7450d99f",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.42,
+   "transfers": 228
+  },
+  {
+   "address": "0x031c50f7dcad1bfbe673425c58e38e5660fef061",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.42,
+   "transfers": 228
+  },
+  {
+   "address": "0xe7ad188c469b7c8d364174f4e99082d0ef411082",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.32,
+   "transfers": 221
+  },
+  {
+   "address": "0x184bbd6e3ec9280e304bad95b05f3b9989d029b4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.21,
+   "transfers": 214
+  },
+  {
+   "address": "0x5d7f05eb6e9c7fd8f9546f2cd2077ec217a28185",
+   "providers": [
+    "clashofcoins",
+    "vapinetwork"
+   ],
+   "usd": 3.07,
+   "transfers": 2070
+  },
+  {
+   "address": "0xf20906919725ff4acf02dde01d2a660ac52753eb",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 3.01,
+   "transfers": 184
+  },
+  {
+   "address": "0xcf6830a78b3a8f2599d9fba761205661c84b3b06",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.97,
+   "transfers": 198
+  },
+  {
+   "address": "0x4009ed021e980be9c58af75151bd8e7ff0354bc7",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.85,
+   "transfers": 190
+  },
+  {
+   "address": "0x66fac64dd850bc5e4fad4a3c4208706417278346",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 2.83,
+   "transfers": 62
+  },
+  {
+   "address": "0x3a0e5f6e424b0b48ce1039cb7dc4a13adc2b0e34",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.43,
+   "transfers": 162
+  },
+  {
+   "address": "0x26140d1fe3ea2ec90f40df4ce3f33aca0394cc77",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.37,
+   "transfers": 158
+  },
+  {
+   "address": "0x5fe959fcf285a3fe87736d6d660782061f913d4d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.35,
+   "transfers": 140
+  },
+  {
+   "address": "0x81bbde81da486348fdb71547b05ed5cc42c81717",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.33,
+   "transfers": 155
+  },
+  {
+   "address": "0x0d020be475a34da5504658c3e88b2ed794c47fa1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.31,
+   "transfers": 154
+  },
+  {
+   "address": "0xc69cf3a961c7d330fe8970bb51c7b650a26363ec",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.31,
+   "transfers": 154
+  },
+  {
+   "address": "0xea7b840a875646f7ebc00829eab4518e3f6fa2e1",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.31,
+   "transfers": 154
+  },
+  {
+   "address": "0x56d7a1e79e861701fc89ec6c36d4333311ff10bd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x658292d9d90c3e53656c9c3768b4d553952e89df",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x7ed8ededd8c03baf33551c249b743d63b876cfa2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x4098c11a0dbca5a8f54551e0b6bc4497fa0722f4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x189722c00b83f6e7c3aa09529bf5fee5c82b8b48",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x191a7467bfbaac7b183811c8105a7c990beb5ba8",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0xc1cb5211fea793435d3a83593a0f4dc7124b2375",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x96d3a9a30128c6e78b111aee1e405326562e800a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0xbe065438523f2f6c0e24086f6661023b0bb845cb",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x8b977a9ee66577ddc25b050a5fbe1788dbe826a9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x0b5491b60514e031e5fe60b62f4696f2e91471b5",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x4bb46df6bde23e23d977b5cd9158650ca31be25d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x162dd2d4b7c35f5bd39c06605092caccf0399406",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0xcfd6162eb05f4ab3c1eac58979c26703a6ea1aa9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x7986bcb926957bf537a15287fa9f9ff892c560af",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.28,
+   "transfers": 152
+  },
+  {
+   "address": "0x3b62c00304f2f29ff5e2c3d5f2bc744f5cf74c16",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.27,
+   "transfers": 151
+  },
+  {
+   "address": "0x6ab4629ccb34f4c0b2e99d621e781c2fe65b518d",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.25,
+   "transfers": 150
+  },
+  {
+   "address": "0xad2fe34ee3bff364ec6654e018c1844e5fbce5f5",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 2.23,
+   "transfers": 299
+  },
+  {
+   "address": "0xe16f1f2c2b403df70ac8940c933ef225d5f02537",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.13,
+   "transfers": 142
+  },
+  {
+   "address": "0xfe25e83c39a97eb3422fdac06f707c1fe87f1b73",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 2.1,
+   "transfers": 140
+  },
+  {
+   "address": "0x0836438fb8e854b4958d892476d717a74fecff07",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 2.07,
+   "transfers": 1306
+  },
+  {
+   "address": "0x8421907f35aafec160dce629ed750c2b1cbe0e8c",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 1.75,
+   "transfers": 4
+  },
+  {
+   "address": "0x25452f7ef3f1d14aff15e244af97a7240eb066a7",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.69,
+   "transfers": 93
+  },
+  {
+   "address": "0x6b3ca177cf3f1bf526355d35014d100e977b2283",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.68,
+   "transfers": 112
+  },
+  {
+   "address": "0x2723e1439f1ffa482375a09b05d44e5fb9657c05",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.53,
+   "transfers": 102
+  },
+  {
+   "address": "0x74fe6973f59b425ac7ec68d0daa75d32e4a7f8fc",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.44,
+   "transfers": 96
+  },
+  {
+   "address": "0x24492796f778f9be19fd68ce66aff19ac32ee1b9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.42,
+   "transfers": 80
+  },
+  {
+   "address": "0x2596efcfcbdb39687a696728c5b487d27b399576",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 1.4,
+   "transfers": 93
+  },
+  {
+   "address": "0x19a0cac832c96caf290a254113961ae40a62d63d",
+   "providers": [
+    "keyring",
+    "ax1",
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "vapinetwork",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 1.36,
+   "transfers": 62
+  },
+  {
+   "address": "0xb9c4bd500f649679521276f69c5926e03a7e49b9",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 1.36,
+   "transfers": 6
+  },
+  {
+   "address": "0x57f89e9f053be7bc4b0d434dcdce57fb9b73de50",
+   "providers": [
+    "bitrefill_moonbeam",
+    "vapinetwork"
+   ],
+   "usd": 1.3,
+   "transfers": 3
+  },
+  {
+   "address": "0xd48ebdb694cc7f270a09329bd594817d0943c009",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.22,
+   "transfers": 78
+  },
+  {
+   "address": "0x36c69e53c6a00d37242745760421333e4b3e5c0e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.11,
+   "transfers": 74
+  },
+  {
+   "address": "0x01848c754df5fae6b0b22c9a75b2de19a9c30570",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.1,
+   "transfers": 65
+  },
+  {
+   "address": "0xdb8d41fa61e5dd9eff82cc2f1c7fe179dcaf5c59",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 1.09,
+   "transfers": 71
+  },
+  {
+   "address": "0xb7b2b4a770f11dab2cb319afd077e4ff17f58ae1",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 1.01,
+   "transfers": 4
+  },
+  {
+   "address": "0xe746c8fcbc3122a3d1ab7874fbc1d4376ce5d5a2",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 1,
+   "transfers": 2
+  },
+  {
+   "address": "0xaaa60545eeb95e3e99adfb35ea25af2eedfc85b2",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.91,
+   "transfers": 3
+  },
+  {
+   "address": "0x08c009f92251e96bf5adf5249025f898c19b5585",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.81,
+   "transfers": 54
+  },
+  {
+   "address": "0xc5946e2490b352eb739e17ba3b2934de68d2a742",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.76,
+   "transfers": 5
+  },
+  {
+   "address": "0xee6263695d17f60df74ac3942798eba7256abafe",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.61,
+   "transfers": 606
+  },
+  {
+   "address": "0xc9f4d7e4ef85640dba4fe10f80aaadec6320afd1",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.59,
+   "transfers": 552
+  },
+  {
+   "address": "0x4c29ec4f680ca88d0019edbfe3a8ff5c80499494",
+   "providers": [
+    "ax1",
+    "bitrefill_moonbeam",
+    "xpay",
+    "blockrun"
+   ],
+   "usd": 0.58,
+   "transfers": 80
+  },
+  {
+   "address": "0x050ca8ee217a54e03e7c76edf6e6fa353625474e",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.51,
+   "transfers": 503
+  },
+  {
+   "address": "0xdf22b78ff2f611557402e01e8b3bfe17cb2da6d6",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.51,
+   "transfers": 499
+  },
+  {
+   "address": "0x33087d775b5d71d6838805fb07b8478c0d1e4673",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.5,
+   "transfers": 33
+  },
+  {
+   "address": "0xe893dc911b9b4f86b5d2706de4fcd27b0733a5af",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.5,
+   "transfers": 33
+  },
+  {
+   "address": "0x045792dfd0d418d87a27f262905ab6bce4c0027e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.48,
+   "transfers": 32
+  },
+  {
+   "address": "0xd2acfe43ff8802237898e425416ecd7f7968bdcd",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.45,
+   "transfers": 30
+  },
+  {
+   "address": "0xa2025af3624c91c4ab3d69e4ddc752637a514f4f",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.41,
+   "transfers": 103
+  },
+  {
+   "address": "0x53306fddcfb031d143491cb5f14c271060c35baa",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.35,
+   "transfers": 101
+  },
+  {
+   "address": "0xecc16a659ca638b2b967748f1afc7301f8b37fec",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.33,
+   "transfers": 7
+  },
+  {
+   "address": "0xa9e50fc57cf69eee4e97f1a315dc3da821326303",
+   "providers": [
+    "ax1",
+    "coingecko"
+   ],
+   "usd": 0.32,
+   "transfers": 31
+  },
+  {
+   "address": "0xed9204857fbe6a4680e5c367e32e1b9437fc35b6",
+   "providers": [
+    "clashofcoins",
+    "vapinetwork"
+   ],
+   "usd": 0.3,
+   "transfers": 55
+  },
+  {
+   "address": "0xc41df47b35d6d62971283e7c4c5ec9bf09c57d06",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.27,
+   "transfers": 18
+  },
+  {
+   "address": "0x5771c50c65dda6e4c9beb1c3feeb702a437f798c",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.26,
+   "transfers": 2
+  },
+  {
+   "address": "0x37747fc7a4a53b70b554ef0388f6220f212ee92c",
+   "providers": [
+    "keyring",
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.24,
+   "transfers": 23
+  },
+  {
+   "address": "0x39b698da02848018edf01983ab3e5702d32a7366",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.24,
+   "transfers": 16
+  },
+  {
+   "address": "0x54e163e9b8edda194d83f46add921bfa5fc5f4e0",
+   "providers": [
+    "bitrefill_moonbeam",
+    "xpay",
+    "vapinetwork",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.24,
+   "transfers": 50
+  },
+  {
+   "address": "0x94282d3de9a980316af932c98fc4e0431f2180db",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.2,
+   "transfers": 69
+  },
+  {
+   "address": "0x2d39ba70def0a7301be310d84aecdcc50c134254",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.18,
+   "transfers": 12
+  },
+  {
+   "address": "0x590193e723b41ad2fcf110f026e81dba995ae19e",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.16,
+   "transfers": 33
+  },
+  {
+   "address": "0xeda6e1203f26d0e68a0d57c10317ae03a093d776",
+   "providers": [
+    "bitrefill_moonbeam",
+    "xpay",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.14,
+   "transfers": 29
+  },
+  {
+   "address": "0x4fa2b1adb008db0b1415a5591736e0a33ff3f1ea",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.14,
+   "transfers": 94
+  },
+  {
+   "address": "0xae7c34b72d0f49605ee2448c5f0d0ecfb4fcfec8",
+   "providers": [
+    "xpay",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.13,
+   "transfers": 24
+  },
+  {
+   "address": "0xaa34bd941511cc82a19878e2efbe0bd7077e1db3",
+   "providers": [
+    "keyring",
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "vapinetwork",
+    "blockrun"
+   ],
+   "usd": 0.11,
+   "transfers": 23
+  },
+  {
+   "address": "0xb614a98a5e22a17df765da74f97fd25daf6c1410",
+   "providers": [
+    "ax1",
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "vapinetwork",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.1,
+   "transfers": 16
+  },
+  {
+   "address": "0xd49cf407b2a9064080a48b270d48c77b0054e01e",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.1,
+   "transfers": 61
+  },
+  {
+   "address": "0x2396a41b8c3970f219c00c885674c69c7b893fc9",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.09,
+   "transfers": 77
+  },
+  {
+   "address": "0x79f896ff38691931fc2494610c106ad755e6f758",
+   "providers": [
+    "bitrefill_moonbeam",
+    "xpay",
+    "vapinetwork",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.09,
+   "transfers": 19
+  },
+  {
+   "address": "0x679ecda12e6a1f9fbe16dd91f73c43b86a1f54b2",
+   "providers": [
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.08,
+   "transfers": 26
+  },
+  {
+   "address": "0xd8bd5062d5f9fd1ff617f41bfd298685900333c4",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.06,
+   "transfers": 4
+  },
+  {
+   "address": "0xb21b0ea3204348c4d763a5b636c70dcdc6ee4a55",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.06,
+   "transfers": 4
+  },
+  {
+   "address": "0xa3ca8321930cf415a418430f65cfa3ecbb9c9b96",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.06,
+   "transfers": 4
+  },
+  {
+   "address": "0xd384302b6e46c86515b94ec0e671c017ad915498",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.06,
+   "transfers": 4
+  },
+  {
+   "address": "0x200b55fa09bfb434a9e9a95090c8daac71a73348",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.06,
+   "transfers": 4
+  },
+  {
+   "address": "0xe12fa21afdcdc52c0cbc72af2bb45aa89c7ec0ac",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.06,
+   "transfers": 4
+  },
+  {
+   "address": "0x62ef0faae266659b417c66eace708260f631211a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.06,
+   "transfers": 4
+  },
+  {
+   "address": "0x73cc9400bd9f086d7427d3421d79195a68bb1ea4",
+   "providers": [
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.06,
+   "transfers": 25
+  },
+  {
+   "address": "0xd93272b28584e2f197017badb135f2d141edfaab",
+   "providers": [
+    "keyring",
+    "xpay",
+    "blockrun"
+   ],
+   "usd": 0.06,
+   "transfers": 3
+  },
+  {
+   "address": "0x1d851bbb938d6fb72aa160ee458d57994357860e",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.06,
+   "transfers": 45
+  },
+  {
+   "address": "0x1dc0cf4c08bd4614660e95e8c029a2cf24cdfd12",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.06,
+   "transfers": 23
+  },
+  {
+   "address": "0xb4f616388c8dfcd8e08a9924b5cd8915efc87c47",
+   "providers": [
+    "clashofcoins",
+    "xpay",
+    "blockrun"
+   ],
+   "usd": 0.05,
+   "transfers": 11
+  },
+  {
+   "address": "0xc3f333e5df88c1db8d51faa18d7559f2d09bbdd4",
+   "providers": [
+    "clashofcoins",
+    "vapinetwork"
+   ],
+   "usd": 0.05,
+   "transfers": 52
+  },
+  {
+   "address": "0x8ec901f7e2710163387d70950f680f1ea2269d15",
+   "providers": [
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "vapinetwork"
+   ],
+   "usd": 0.04,
+   "transfers": 20
+  },
+  {
+   "address": "0x4f53ae281ed09f4511de74458445677af08bb93b",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.04,
+   "transfers": 16
+  },
+  {
+   "address": "0x9d42eba8868cfd38a50ba615ee0cf903f1bbece9",
+   "providers": [
+    "bitrefill_moonbeam",
+    "xpay",
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.04,
+   "transfers": 9
+  },
+  {
+   "address": "0xa74876c07904d9f62d34faaec43dd489f5a33137",
+   "providers": [
+    "ax1",
+    "clashofcoins",
+    "xpay",
+    "blockrun"
+   ],
+   "usd": 0.03,
+   "transfers": 4
+  },
+  {
+   "address": "0x9a7e6edb0ca3b50bc9b907eba7ca0bb302f61c8a",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0x00975e306726fee8193b5a82a005d2372d5be0fe",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0xc33c68310f985ff21a09f8f122f2572433ab8018",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0x69f1cb7118824aeb3f90362f0ab9f2c2ac5afdc9",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0xbd2747aea8f54f155da52960d4abc385531e109e",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0x8528573da13a55bddfebf524815f1663bbb35c01",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0x2b2b2bfcc3f5012106c9e04807da091f59336875",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0x3a73cc7080798bf1b33c350d054bb4b5bfe58195",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0x4d36c1df4687f5379b5b7d5b49674a305c70e4e2",
+   "providers": [
+    "ax1",
+    "clashofcoins"
+   ],
+   "usd": 0.03,
+   "transfers": 2
+  },
+  {
+   "address": "0x35fe83e85f949b7235595a76782296c6c9c3c030",
+   "providers": [
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "vapinetwork",
+    "blockrun"
+   ],
+   "usd": 0.03,
+   "transfers": 14
+  },
+  {
+   "address": "0xe04888b3b0ebbc259afeca6a1caf627674cde971",
+   "providers": [
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "coingecko"
+   ],
+   "usd": 0.03,
+   "transfers": 8
+  },
+  {
+   "address": "0x024b82335c29fa5606a8ea5c1d24fc9ead50700c",
+   "providers": [
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.02,
+   "transfers": 3
+  },
+  {
+   "address": "0xc507d39678309b2389744526a7cd86e236c6c750",
+   "providers": [
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.02,
+   "transfers": 3
+  },
+  {
+   "address": "0x0a4ce288e10f159d1ddaea5eb25ce13107531ea3",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.02,
+   "transfers": 13
+  },
+  {
+   "address": "0x9a1066feec0822996875a28a3d4e058175af6c92",
+   "providers": [
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.02,
+   "transfers": 3
+  },
+  {
+   "address": "0x6e4c510455e5b4546a8e25f774eedce1175c216a",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 11
+  },
+  {
+   "address": "0xd334ab5151c624cada654854e2879903dc4217ed",
+   "providers": [
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.01,
+   "transfers": 2
+  },
+  {
+   "address": "0xa19f621581dbc851a21d6179868111709a52accc",
+   "providers": [
+    "bitrefill_moonbeam",
+    "clashofcoins",
+    "xpay",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 4
+  },
+  {
+   "address": "0xfcaebf80550b8eeb3ebc514c5077f58199214564",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 5
+  },
+  {
+   "address": "0x398f905877d907d81846fb664df0cb169ebc742a",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 3
+  },
+  {
+   "address": "0xf7d320858edb4d001a93b5647914eeaab2bdb4fe",
+   "providers": [
+    "xpay",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 2
+  },
+  {
+   "address": "0xa51e0afb9ed25e2fd65bc742df648c9335f64c0e",
+   "providers": [
+    "xpay",
+    "blockrun"
+   ],
+   "usd": 0.01,
+   "transfers": 2
+  },
+  {
+   "address": "0x602b646235b0c8095efedc1704da5661526baaa5",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 6
+  },
+  {
+   "address": "0x703c970a5f5147a48424d7af9f82a7dd356787d5",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 5
+  },
+  {
+   "address": "0x22cfd38b9837e6f977b16f2ff6439ad7aa6b9bfe",
+   "providers": [
+    "coingecko",
+    "blockrun"
+   ],
+   "usd": 0.01,
+   "transfers": 3
+  },
+  {
+   "address": "0xfa3988b3f8a95c3d06582b7e5dcb3703b3e305e5",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 4
+  },
+  {
+   "address": "0xbd25be457d4dbb33f3e63151518e8bd9f60c264a",
+   "providers": [
+    "bitrefill_moonbeam",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 2
+  },
+  {
+   "address": "0xe49bb2ac2456519c0399cba2e5105eadb0497ed7",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 3
+  },
+  {
+   "address": "0x161dbdd73d025e9aedd4918a67c28e5bf9a87fb9",
+   "providers": [
+    "xpay",
+    "vapinetwork"
+   ],
+   "usd": 0.01,
+   "transfers": 2
+  },
+  {
+   "address": "0x00a9c94b0bc063b596cda986d523757f8a24b3d1",
+   "providers": [
+    "vapinetwork",
+    "coingecko"
+   ],
+   "usd": 0.01,
+   "transfers": 2
+  }
+ ],
+ "allEight": {
+  "addr": "0x19a0cac832c96caf290a254113961ae40a62d63d",
+  "v": [
+   "keyring",
+   "ax1",
+   "bitrefill_moonbeam",
+   "clashofcoins",
+   "xpay",
+   "vapinetwork",
+   "coingecko",
+   "blockrun"
+  ],
+  "usd": 1.361496,
+  "tr": 62
+ }
+}

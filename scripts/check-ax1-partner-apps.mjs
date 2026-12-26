@@ -32,7 +32,7 @@ const fail = (message) => problems.push(message);
  * not trusted as-is: the recorded path's tail is resolved under the first ops root that has it.
  * OPS_ROOT overrides the search, and a source that is nowhere fails rather than being skipped.
  */
-const OPS_ROOTS = [process.env.OPS_ROOT, "/work/.wt/ops-run", "/work/ops", resolve(ROOT, "../ops-run")].filter(Boolean);
+const OPS_ROOTS = [process.env.OPS_ROOT, ROOT, "/work/.wt/ops-run", "/work/ops", resolve(ROOT, "../ops-run")].filter(Boolean);
 
 function resolveOpsPath(recorded) {
   const marker = "/docs/";
