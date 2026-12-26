@@ -3,14 +3,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { StellarReceiptsPanel } from "@/components/board-site/StellarReceiptsPanel";
+import { MarketTabContent } from "@/components/board-site/MarketSections";
 import {
   STELLAR_RECEIPTS,
   stellarReceiptsCopyProblems,
   stellarReceiptsProblems,
 } from "@/lib/stellar-receipts";
-import type { MarketView } from "@/lib/board-model";
+import { deriveMarket, type MarketView } from "@/lib/board-model";
+import { marketSellers } from "@/lib/listings";
 
 const MARKET = {
+  now: Date.parse("2026-12-18T05:32:06Z"),
   summary: {
     indexSettlements7d: 4094,
     indexAttributed7d: 27,
@@ -25,6 +28,15 @@ const text = (html: string) =>
   html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#x2F;/g, "/");
 
 const html = text(renderToStaticMarkup(createElement(StellarReceiptsPanel, { market: MARKET })));
+const marketTabHtml = text(
+  renderToStaticMarkup(
+    createElement(MarketTabContent, {
+      market: deriveMarket(marketSellers(), [], Date.parse("2026-12-24T12:00:00Z")),
+      testnetSettled: null,
+      order: "settlements",
+    }),
+  ),
+);
 
 describe("#1610 Stellar USDC receipts artifact", () => {
   it("pins the dated totals: 1,278 transfers / 19.17 USDC / 30 senders across 11 payees to 2026-12-18", () => {
@@ -69,12 +81,14 @@ describe("#1610 Stellar USDC receipts artifact", () => {
     expect(STELLAR_RECEIPTS.dominantSenders[0].transfers).toBe(494);
     expect(STELLAR_RECEIPTS.dominantSenders[0].usdcDisplay).toBe("4.9980");
     expect(STELLAR_RECEIPTS.dominantSenders[0].payees).toBe(8);
+    expect(STELLAR_RECEIPTS.dominantSenders[0].label).toBe("vet402 observatory (monitor)");
     expect(STELLAR_RECEIPTS.dominantSenders[1].address).toBe(
       "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
     );
     expect(STELLAR_RECEIPTS.dominantSenders[1].transfers).toBe(353);
     expect(STELLAR_RECEIPTS.dominantSenders[1].usdcDisplay).toBe("0.5200");
     expect(STELLAR_RECEIPTS.dominantSenders[1].payees).toBe(1);
+    expect(STELLAR_RECEIPTS.dominantSenders[1].label).toBe("Agent402 test payer (self-test)");
     expect(STELLAR_RECEIPTS.topTwoSharePct).toBe(66.3);
   });
 });
@@ -94,13 +108,32 @@ describe("#1610 the 402board Market panel", () => {
     expect(html).toContain("USDC receipts on Stellar, not a paid-call count");
     expect(html).toContain("receipts, not paid calls");
     expect(html).toContain("data-stellar-dominant-senders");
-    expect(html).toContain("GCEOU7BS…");
-    expect(html).toContain("GBA2DDJ4…");
+    expect(html).toContain(STELLAR_RECEIPTS.dominantSenders[0].address);
+    expect(html).toContain(STELLAR_RECEIPTS.dominantSenders[1].address);
+    expect(html).toContain("vet402 observatory (monitor)");
+    expect(html).toContain("Agent402 test payer (self-test)");
     expect(html).toContain("494 transfers / 4.9980 USDC to 8 payees");
     expect(html).toContain("353 transfers / 0.5200 USDC to 1 payee");
+    expect(html).toContain("not demand without the monitor class");
+    expect(html).toContain("data-stellar-demand-caveat");
+    expect(html).toContain("data-source=\"probe\"");
     expect(html).toContain("asset_balance_changes");
     expect(html).toContain("invoke_host_function");
     expect(html).toContain("data-stellar-classic-only");
+  });
+
+  it("is rendered on the 402board Market tab itself, beside the Base demand method note", () => {
+    expect(marketTabHtml).toContain("data-stellar-receipts");
+    expect(marketTabHtml).toContain(
+      "Stellar is used but early: 1,278 transfers / 19.17 USDC across 11 payees to 2026-12-18",
+    );
+    expect(marketTabHtml).toContain("receipts, not paid calls");
+    expect(marketTabHtml).toContain("data-base-demand-column");
+    expect(marketTabHtml).toContain("Base mainnet · USDC demand");
+    expect(marketTabHtml).toContain("Stellar pubnet · USDC receipts");
+    expect(marketTabHtml).toContain("vet402 observatory (monitor)");
+    expect(marketTabHtml).toContain("Agent402 test payer (self-test)");
+    expect(marketTabHtml).not.toMatch(/checked\s+box/i);
   });
 
   it("never claims Stellar is a checked box, paid calls, or equal to Base demand", () => {

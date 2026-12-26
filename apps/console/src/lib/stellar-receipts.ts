@@ -34,6 +34,10 @@ export interface StellarReceiptsSender {
   usdc: string;
   usdcDisplay: string;
   payees: number;
+  name?: string;
+  kind?: string;
+  label?: string;
+  source?: string;
 }
 
 export interface StellarReceiptsArtifact {
@@ -85,6 +89,7 @@ export interface StellarReceiptsArtifact {
     label: string;
     shortLabel: string;
     dominantSendersSentence: string;
+    demandCaveat: string;
     classicOnlySentence: string;
     baseBeside: string;
   };
@@ -111,6 +116,10 @@ export function stellarReceiptsProblems(artifact: StellarReceiptsArtifact = STEL
   if (artifact?.copy?.label !== "USDC receipts on Stellar, not a paid-call count") problems.push("copy.label is not the required label");
   if (artifact?.copy?.shortLabel !== "receipts, not paid calls") problems.push("copy.shortLabel is not 'receipts, not paid calls'");
   if ((artifact?.dominantSenders?.length ?? 0) !== 2) problems.push("artifact does not name two dominant senders");
+  if (!artifact?.dominantSenders?.every((sender) => typeof sender.label === "string" && sender.label.length > 0)) {
+    problems.push("a dominant sender is missing its monitor/self-test label");
+  }
+  if (!artifact?.copy?.demandCaveat?.includes("monitor")) problems.push("copy.demandCaveat is missing the monitor-class caveat");
   if (artifact?.classicOnly?.payeesZero + artifact?.classicOnly?.payeesWithUsdc !== t?.payees) {
     problems.push("classic-only payee split does not sum to the payee count");
   }
