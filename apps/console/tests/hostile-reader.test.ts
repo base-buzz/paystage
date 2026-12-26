@@ -50,6 +50,7 @@ import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generate
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { HOST_CENSUS } from "@/lib/host-census";
 import { CENSUS_FUNNEL } from "@/lib/census-funnel";
+import { MPP_OFFER } from "@/lib/mpp-offer";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PUBLISHED_ROUTES, censusEndpointCountFor } from "@/lib/published-routes";
@@ -627,6 +628,42 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/census-funnel.generated.json",
     derivation: "CENSUS_FUNNEL.seller.count",
     derive: () => CENSUS_FUNNEL.seller.count,
+  },
+  {
+    id: "mpp-offer.services",
+    surface: "402board MPP offer class — services in the 2026-12-18 directory read",
+    module: "mpp-offer.ts",
+    value: 143,
+    population: "services in https://mpp.dev/api/services fetched 2026-12-18",
+    captureDate: "2026-12-18",
+    exclusions: "a service is not a seller; the class is what the service answered to an unauthenticated call",
+    artefact: "apps/console/src/lib/mpp-offer.generated.json",
+    derivation: "MPP_OFFER.total",
+    derive: () => MPP_OFFER.total,
+  },
+  {
+    id: "mpp-offer.mpp-only",
+    surface: "402board MPP offer class — MPP-only services",
+    module: "mpp-offer.ts",
+    value: 54,
+    population: "services answering 402 with WWW-Authenticate: Payment and no x402 challenge in the 2026-12-18 probe",
+    captureDate: "2026-12-18",
+    exclusions: "MPP-only is a class, not a payee count; the 8 MPP-only hosts absent from the census are counted separately",
+    artefact: "apps/console/src/lib/mpp-offer.generated.json",
+    derivation: "MPP_OFFER.classes['mpp-only']",
+    derive: () => MPP_OFFER.classes["mpp-only"],
+  },
+  {
+    id: "mpp-offer.census-missed",
+    surface: "402board MPP offer class — MPP-only hosts absent from the x402 census",
+    module: "mpp-offer.ts",
+    value: 8,
+    population: "MPP-only hosts whose domain is absent from the x402 census (2026-12-18 read)",
+    captureDate: "2026-12-18",
+    exclusions: "absent from the census is not absent from the market; the class is from the probe",
+    artefact: "apps/console/src/lib/mpp-offer.generated.json",
+    derivation: "MPP_OFFER.census.missed",
+    derive: () => MPP_OFFER.census.missed.length,
   },
   {
     id: "host-census.hosts",
