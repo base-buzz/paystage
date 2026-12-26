@@ -1,6 +1,6 @@
 {
   "schema": "paystage-host-state-fixture/v1",
-  "note": "One case per done-when clause of #1379: a root-404 host with a 402 resource is live with its resource count, a discovery file whose resources all 404/405 is discovery-only and not live, and a root-404 host with no discovery file stays dead. The last cases pin the not-live and unprobed classes so a discovery file alone cannot become live. The #1404 cases pin the host payee record: zero payTo labelled, one payee with its sample count, multiPayee only on a second distinct payTo across routes, and never from one route.",
+  "note": "One case per done-when clause of #1379: a root-404 host with a 402 resource is live with its resource count, a discovery file whose resources all 404/405 is discovery-only and not live, and a root-404 host with no discovery file stays dead. The last cases pin the not-live and unprobed classes so a discovery file alone cannot become live. The #1404 cases pin the host payee record: zero payTo labelled, one payee with its sample count, multiPayee only on a second distinct payTo across routes, and never from one route. The #1386 cases pin that a live MCP catalogue keeps a host out of dead (mcp-only), that a disabled manifest is reported beside the catalogue and never hides it, and that a /mcp 404 changes nothing.",
   "cases": [
     {
       "name": "a root-404 host with a 402 resource is live with its resource count",
@@ -400,6 +400,109 @@
         "handlerKind": null,
         "handlerSamplePath": null,
         "handlerSampleStatus": null
+      }
+    },
+    {
+      "name": "a root-404 host whose /mcp lists tools is mcp-only, not dead",
+      "input": {
+        "host": "mcp-only.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "enabled": false,
+        "resourcesTotal": 0,
+        "resources": [],
+        "mcp": {
+          "status": 201,
+          "toolsCount": 37,
+          "error": null
+        }
+      },
+      "expect": {
+        "state": "mcp-only",
+        "live": false,
+        "resourceCount": 0,
+        "mcpOnly": true,
+        "enabled": false,
+        "mcp": {
+          "status": 201,
+          "toolsCount": 37,
+          "error": null,
+          "live": true
+        }
+      }
+    },
+    {
+      "name": "a disabled manifest with a live /mcp keeps its catalogue and reports enabled: false beside it",
+      "input": {
+        "host": "disabled.example",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "enabled": false,
+        "resourcesTotal": 0,
+        "resources": [],
+        "mcp": {
+          "status": 201,
+          "toolsCount": 37,
+          "error": null
+        }
+      },
+      "expect": {
+        "state": "discovery-only",
+        "live": false,
+        "enabled": false,
+        "mcpOnly": false,
+        "mcp": {
+          "status": 201,
+          "toolsCount": 37,
+          "error": null,
+          "live": true
+        }
+      }
+    },
+    {
+      "name": "a /mcp that answered 404 leaves the host dead",
+      "input": {
+        "host": "dead-mcp.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "resourcesTotal": 0,
+        "resources": [],
+        "mcp": {
+          "status": 404,
+          "toolsCount": null,
+          "error": "no tools array"
+        }
+      },
+      "expect": {
+        "state": "dead",
+        "live": false,
+        "mcpOnly": false,
+        "mcp": {
+          "status": 404,
+          "toolsCount": null,
+          "error": "no tools array",
+          "live": false
+        }
+      }
+    },
+    {
+      "name": "a /mcp that answered with no tools is not a catalogue and does not lift a host out of dead",
+      "input": {
+        "host": "empty-mcp.example",
+        "rootStatus": 404,
+        "discoveryStatus": 404,
+        "resourcesTotal": 0,
+        "resources": [],
+        "mcp": {
+          "status": 200,
+          "toolsCount": 0,
+          "error": "no tools array"
+        }
+      },
+      "expect": {
+        "state": "dead",
+        "live": false,
+        "mcpOnly": false
       }
     }
   ],

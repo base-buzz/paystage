@@ -25,14 +25,16 @@ import {
  * the URL that was probed. These cases read the same generated view the page renders.
  */
 describe("the 402board host-liveness view", () => {
-  it("pins the dated probe: 698 root-404 hosts, 74 live, 355 of 400 resources answering 402 across 98 hosts", () => {
+  it("pins the dated probe: 698 root-404 hosts, 74 live, 355 of 400 resources answering 402 across 98 hosts, 16 MCP-only", () => {
     expect(HOST_LIVENESS.probeDate).toBe("2026-12-16");
     expect(HOST_LIVENESS.summary.hosts).toBe(698);
     expect(HOST_LIVENESS.summary.counts.live).toBe(74);
     expect(HOST_LIVENESS.summary.resources402).toBe(355);
     expect(HOST_LIVENESS.summary.resourcesProbed).toBe(400);
     expect(HOST_LIVENESS.summary.sampleHosts).toBe(98);
-    expect(HOST_LIVENESS.summary.counts.dead).toBe(350);
+    expect(HOST_LIVENESS.summary.counts.dead).toBe(334);
+    expect(HOST_LIVENESS.summary.counts["mcp-only"]).toBe(16);
+    expect(HOST_LIVENESS.summary.mcpCatalogueHosts).toBe(41);
   });
 
   it("shows every live host with its 402 resource count and a probed resource URL", () => {
@@ -98,7 +100,7 @@ describe("the 402board host-liveness view", () => {
   });
 
   it("has a label and definition for every state in display order", () => {
-    expect(HOST_STATE_ORDER).toHaveLength(5);
+    expect(HOST_STATE_ORDER).toHaveLength(6);
     for (const state of HOST_STATE_ORDER) {
       expect(HOST_STATE_LABELS[state]).toBeTruthy();
       expect(HOST_STATE_DEFINITIONS[state]).toBeTruthy();

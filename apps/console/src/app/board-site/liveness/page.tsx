@@ -17,6 +17,7 @@ import {
   livenessSummarySentence,
   liveResourceSentence,
   manifestSampleSentence,
+  mcpCatalogueSentence,
   probeDateLine,
   probedUrlSentence,
   rowsInState,
@@ -87,6 +88,10 @@ export default async function LivenessPage() {
         <strong>A 402 is not a challenge.</strong> {NOT_A_CHALLENGE_RULE} {NOT_A_CHALLENGE_EVIDENCE} The dated
         probe recorded HTTP status, not header contents, so a live row here is a 402 answer that has not been
         re-decoded against this rule; the rule is what a future probe must check.
+      </p>
+
+      <p className="bs-callout" data-mcp-catalogue>
+        <strong>A disabled manifest is not the last word.</strong> {mcpCatalogueSentence(record)}
       </p>
 
       <p className="bs-callout" data-payee-quiet-note>
@@ -169,7 +174,7 @@ export default async function LivenessPage() {
             <a href="#state-dead">
               <strong>{formatLivenessCount(summary.counts.dead)}</strong> hosts
             </a>{" "}
-            — the root and <code>/.well-known/x402</code> both answered 404
+            — the root and <code>/.well-known/x402</code> both answered 404 and no MCP catalogue answered
           </dd>
         </div>
         <div>
@@ -199,8 +204,16 @@ export default async function LivenessPage() {
         <div>
           <dt>Source</dt>
           <dd>
-            Committed probe snapshot <code>data/host-liveness/{record.probeDate ?? "undated"}.json</code>, classified
-            by <code>scripts/lib/host-state.mjs</code>
+            Committed probe snapshot <code>data/host-liveness/{record.probeDate ?? "undated"}.json</code>
+            {record.mcpProbe ? (
+              <>
+                {" "}
+                and the MCP probe <code>{record.mcpProbe.readAt ?? "undated"}</code> (
+                {formatLivenessCount(record.mcpProbe.catalogueHosts)} of {formatLivenessCount(record.mcpProbe.hosts)} hosts
+                served a catalogue)
+              </>
+            ) : null}
+            , classified by <code>scripts/lib/host-state.mjs</code>
           </dd>
         </div>
       </dl>

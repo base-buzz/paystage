@@ -5,6 +5,9 @@
  *   node scripts/gen-host-liveness.mjs            # read the newest data/host-liveness/<date>.json and write the view
  *   node scripts/gen-host-liveness.mjs --check    # offline: fail when the committed view disagrees with the snapshot
  *
+ * The dated inputs are the probe snapshot, the recorded handler probe, the manifest sample and the MCP
+ * catalogue record (data/host-liveness/mcp-<date>.json, #1386: /mcp tools count and the manifest's enabled flag).
+ *
  * The classifier lives in scripts/lib/host-state.mjs; this script reads the snapshot, reads the recorded
  * census handler probe (#1720, docs/state/r657-handler-live-2026-12-19.json), classifies every host,
  * annotates the handler sub-state on live rows, sorts the rows and writes
@@ -40,6 +43,9 @@ const HANDLER_PROBE = resolve(
 const MANIFEST_SAMPLE = resolve(
   flag("--manifest-sample") ?? join(ROOT, "data/host-liveness/manifest-sample-2026-12-20.json"),
 );
+const MCP_RECORD = resolve(
+  flag("--mcp-record") ?? join(ROOT, "data/host-liveness/mcp-2026-12-25.json"),
+);
 const OUT = resolve(flag("--out") ?? join(ROOT, "apps/console/src/lib/host-liveness.generated.json"));
 
 const fail = (code, message) => {
@@ -61,6 +67,13 @@ try {
 } catch (error) {
   fail(2, `cannot parse ${HANDLER_PROBE}: ${error instanceof Error ? error.message : String(error)}`);
 }
+if (!existsSync(MCP_RECORD)) fail(2, `no MCP catalogue record at ${MCP_RECORD}`);
+let mcpRecord;
+try {
+  mcpRecord = JSON.parse(readFileSync(MCP_RECORD, "utf8"));
+} catch (error) {
+  fail(2, `cannot parse ${MCP_RECORD}: ${error instanceof Error ? error.message : String(error)}`);
+}
 if (!existsSync(MANIFEST_SAMPLE)) fail(2, `no manifest sample at ${MANIFEST_SAMPLE}`);
 let manifestSample;
 try {
@@ -70,7 +83,7 @@ try {
 }
 let view;
 try {
-  view = buildHostLiveness(snapshot, handlerProbe, manifestSample);
+  view = buildHostLiveness(snapshot, handlerProbe, manifestSample, mcpRecord);
 } catch (error) {
   fail(2, error instanceof Error ? error.message : String(error));
 }

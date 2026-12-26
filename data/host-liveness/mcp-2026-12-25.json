@@ -1,0 +1,6302 @@
+{
+  "schema": "paystage-host-liveness-mcp/v1",
+  "at": "2026-12-25T17:49:00.140Z",
+  "readAt": "2026-12-25",
+  "snapshot": "data/host-liveness/2026-12-16.json",
+  "method": "POST https://<host>/mcp with a JSON-RPC tools/list (Content-Type: application/json), and GET https://<host>/.well-known/x402 for the manifest's enabled flag; 5 s MCP timeout, 8 s manifest timeout, no payment was made. A tools array (top level or under result.tools) is the catalogue; a 404 or no tools array is not one.",
+  "sources": {
+    "generatedBy": "artefacts/gen-mcp-record.mjs (one-off, on the lane host)",
+    "snapshot": "data/host-liveness/2026-12-16.json"
+  },
+  "summary": {
+    "hosts": 698,
+    "mcpAnswered": 661,
+    "mcpCatalogueHosts": 41,
+    "manifestsEnabled": 0,
+    "manifestsDisabled": 1
+  },
+  "hosts": [
+    {
+      "host": "14ae9e246c.na113.preview.abacusai.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "1mpixels-one.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "369yz.pythonanywhere.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "7b84c6vybk.execute-api.us-east-1.amazonaws.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 5,
+        "error": null
+      }
+    },
+    {
+      "host": "7mavs5vu7ggbhtxvbavdgs26qa0cbawg.lambda-url.us-east-1.on.aws",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "abi-mainnet-sandbox.benjaminbu.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "adenological-kenya-emphatically.ngrok-free.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-api-production.tim1712.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-api.degov.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-clock.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-consensus.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-diplomacy-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-drift-api-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-forge.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-format.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-foundry-t14b.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-link.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-llm-api.marcoricheu.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-memory-api-production-f2c4.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-prep.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-prices.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-quant.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-toll.agentfetcher.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-utility-network.frosty-sound-4560.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-vending-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 15,
+        "error": null
+      }
+    },
+    {
+      "host": "agent-weather-api.marcoricheu.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent-web-extract-api.akhabr09.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent.kihustle.tech",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agent.memoryapi.org",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 3,
+        "error": null
+      }
+    },
+    {
+      "host": "agent.trustyourcoin.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "agents.taifoon.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 429,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "aifoundry-inference-payai.timastras9.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "aijobsboom-x402.sonofgus.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "airnodes.api3.org",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "airport.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "alest-x402.alest.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "alphagate-rho.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "alphavantage.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "amber-maple-3b054208.tunnl.gg",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "anthropic.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "anthropic.x402.stage.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api-onchain.optimai.network",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api-production-8785.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api-router.optimai.network",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api-v2.appdeploy.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.402.coffee",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.agentfeeds.jp",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 6,
+        "error": null
+      }
+    },
+    {
+      "host": "api.agentfuel.eu",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.agentinternetruntime.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.agents-trust.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.agenttrustapi.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.agentx402.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.alaserver.com.br",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.algovault.com",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.apify.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.artefaktum.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.asostudio.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 8,
+        "error": null
+      }
+    },
+    {
+      "host": "api.axelviq.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.b2bprofileapi.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 22,
+        "error": null
+      }
+    },
+    {
+      "host": "api.beforeape.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.bitrefill.com",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.blackforge.so",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.blockscout.com",
+      "enabled": null,
+      "mcp": {
+        "status": 402,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.centquery.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.cheapxapi.com",
+      "enabled": null,
+      "mcp": {
+        "status": 410,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.chit402.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.cleave.fi",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 4,
+        "error": null
+      }
+    },
+    {
+      "host": "api.climateassured.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.cn402.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.compatify.io",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.compliapi.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.cookin.fun",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.crowdwisdomtrading.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 3,
+        "error": null
+      }
+    },
+    {
+      "host": "api.cryptoattention.com",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.dallastechfinance.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.data4agents.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 7,
+        "error": null
+      }
+    },
+    {
+      "host": "api.debyko.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.dev.hypercli.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.eckari.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 24,
+        "error": null
+      }
+    },
+    {
+      "host": "api.exa.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.fetchkiosk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.finnputerdex.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.forum-labs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.ftso-yggdrassil.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.getanyapi.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.getemboss.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 28,
+        "error": null
+      }
+    },
+    {
+      "host": "api.gigsoul.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 30,
+        "error": null
+      }
+    },
+    {
+      "host": "api.globalattention.com",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.govparse.io",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 82,
+        "error": null
+      }
+    },
+    {
+      "host": "api.gxceed.com",
+      "enabled": null,
+      "mcp": {
+        "status": 503,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.healthparse.io",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 42,
+        "error": null
+      }
+    },
+    {
+      "host": "api.heyanon.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.hivemindos.app",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.httpayer.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.hypercli.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.influship.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.infoharmoni.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.instahuman.com",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.jubjubapp.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.linkedpanda.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.lookproof.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.lrsinteractive.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.mantismesh.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.maxi-hub.stream",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.memodu.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 7,
+        "error": null
+      }
+    },
+    {
+      "host": "api.moltrust.ch",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.munition.io",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.nctr.live",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.newsgurus.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.nexismvp.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.oldcolonyweb.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.overrouterfusion.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.particle.pro",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.paystage.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.paywallwatch.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.pinguproxy.com",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.posttosource.com",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.postulated.store",
+      "enabled": null,
+      "mcp": {
+        "status": 400,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.proofestry.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.provian.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.quantoracle.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.realtimeapi.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.redqueen-serving.cloud",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.remix.live",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.rxatlas.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 503,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.salt19.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 33,
+        "error": null
+      }
+    },
+    {
+      "host": "api.satledger.org",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.scrapebench.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 11,
+        "error": null
+      }
+    },
+    {
+      "host": "api.shortvidapi.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 34,
+        "error": null
+      }
+    },
+    {
+      "host": "api.slamai.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.solrouter.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.speechischeap.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.stackgoai.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.stillroach.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 7,
+        "error": null
+      }
+    },
+    {
+      "host": "api.sumvid.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.surplusintelligence.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.suverse.io",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.tag-per-track.cloud",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.teppi.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.tickerdb.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.tickersfeed.net",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.trackrecordsui.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.tradershub.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.traverseengine.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.tronenergyfrog.com",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.trymisa.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.ucaptcha.net",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.urbangametheory.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "api.usesaferoute.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.videodataapi.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 9,
+        "error": null
+      }
+    },
+    {
+      "host": "api.willowbirdie.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.x402.printmoneylab.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.x402ai.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.x402layer.cc",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.x402node.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.x402passport.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.xfuel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "api.xona-agent.com",
+      "enabled": null,
+      "mcp": {
+        "status": 400,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "apipapai.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "apollo.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "app-00c89dcdfe54831bf106.x402-hosting.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "arbol-x402-probe-begriff.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "archibase-mainnet.archibase-api.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "ascii-x402-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "astro.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "atomic-verify-claim-poc.topadvancement-atomic.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "audio.speccy.cloud",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "aura.adex.network",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "ausrine-who.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "automaton-x402.empty-term-efc9.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "b2b-mcp-x402.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 10,
+        "error": null
+      }
+    },
+    {
+      "host": "backend-production-69ff.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "base-pulse.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "base-sentinel-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "base-token-check.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "base-usdc-bal-x402.worker.beacon.host",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "batcave-x402-gateway.darriel9.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "bazaaro-agent.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "bbuaschzvigwmoxekmoo.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "beta.surplusintelligence.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "billboard.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "billitright.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "bitwise.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "blockrun-sol-staging-vbsbhh7lea-uc.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "blockrun-sol-vbsbhh7lea-an.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "blockrun-sol-vbsbhh7lea-uc.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "blockrun-staging-5c20239-032138-vbsbhh7lea-uc.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "blockrun-staging-6475d2d-032052-vbsbhh7lea-uc.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "blockrun-staging-8424fe1-042809-vbsbhh7lea-uc.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "blockrun-staging-8b57610-043736-vbsbhh7lea-uc.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "blockrun-staging-8d4fc34-042453-vbsbhh7lea-uc.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "bluesky.x402.stage.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "bounty-engineer-x402-api.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "bounty-engineer-x402-prod.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "br-danfse-rtc-x402.architect-x402.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 3,
+        "error": null
+      }
+    },
+    {
+      "host": "br-polished-thunder-bh45lxes-csvpreflightpay.compute.c-10.eu-central-1.aws.neon.tech",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "braille.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "brain.usebrainchain.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "buavethsjahoodbeqhay.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "budget-finds-feed.budgetfindfeeds.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "cad402-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "cafe-agent.nextarkdao.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "canary.cyberwarex.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "canonicalhash-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "cc-printable-pdf.cc-agentdesk.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "cc-x402-check.cc-agentdesk.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "chain.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "checkdigit.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "checksum.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "chem.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "chemeq.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "chipscan.steveyuowoo.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "city-campaign-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "claude-agentcash-solana-pilot.contact-globalsell.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "claude-agentcash-solana-v2.contact-globalsell.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "clinic.sapthumbprint.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "color.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "combinatorics.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "company-evidence.halowerk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "congress.fetchkiosk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "content.hugen.tokyo",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "coreforge-memory.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "crawl-preflight.postnov01.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "creditcard.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "cron402-api.user-defaults.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "crypto.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "csv-to-xlsx-x402.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "dappgrade.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "darwin-business-calendar.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "data-api.orbbit.co",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "data.getcims.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "data.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "data.taifoon.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 429,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "dataforge-propagation.dataforge-labs.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "datetime.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "deepgram.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "deepl.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "deepseek.x402.stage.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "defi-intel-agent-gateway.gg-neo15.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "defi.hugen.tokyo",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "deploy.acu.run",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "detect.halowerk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 200,
+        "error": null
+      }
+    },
+    {
+      "host": "dice.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "diffbot.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "digitalworkerapi.com",
+      "enabled": null,
+      "mcp": {
+        "status": 520,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "distribution.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "dns.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "dnsdomain.hergertsynthora.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 1,
+        "error": null
+      }
+    },
+    {
+      "host": "doaj-article-search.hergertsynthora.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 1,
+        "error": null
+      }
+    },
+    {
+      "host": "docmaker-2e42.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 503,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "doctor.promoclube.online",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "doctor.x402.nodeventures.io",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "document-evidence.halowerk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "domain-intelligence.nordman-tehau.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "domain-parser.nordman-tehau.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "domain.hugen.tokyo",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "duet-csv-preflight.projectlantern-review.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "dzp-code-review.km4d2bccr6.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "eagle.quickai.build",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "earnest-creation-production-b041847a.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "economy.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "edgar-search.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "edgar.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "edgar.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "elevenlabs.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "email.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "emailauth.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "emoji.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "enchanted-oyster-554.convex.site",
+      "enabled": null,
+      "mcp": {
+        "status": 500,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "encoding.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "endpoint-intelligence-edge.ldbertoldi.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "entreprenadkoll-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "erc8004.heyanon.ai",
+      "enabled": false,
+      "mcp": {
+        "status": 201,
+        "toolsCount": 37,
+        "error": null
+      }
+    },
+    {
+      "host": "eu-business-validator.marcoricheu.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "eu-tender-api.marcoricheu.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "exchange.weverpay.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 49,
+        "error": null
+      }
+    },
+    {
+      "host": "fedreg.fetchkiosk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "fenrosys-tools.worker.beacon.host",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "finance.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "flow-house.redomicspare.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "flows.xrpl-utilities.io",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "format.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "fraction.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "fuelprice.jonaspfannschmidt.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "fx.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "g-forge-agent-kit.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "gate-network.matsutake-lab.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "gateguard-x402.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "gateway.drillr.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "gateway.gmfarcaster.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "gdzlcxskuhupymyxywzm.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "genadd.riftwood.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "genesis-x402-oracle.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "geocode.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "geometry.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "geospatial.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "gleif.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "gongde-five.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "gotobi.hugen.tokyo",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "griddata-sync.x402user.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "grok.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "groq.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "groq.x402.stage.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "growthbase-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "gw.tolls.fun",
+      "enabled": null,
+      "mcp": {
+        "status": 500,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "h1-x402-api.nohitori.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hardx402.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "haris-api.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hash.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hdkp09cw9d.execute-api.us-east-1.amazonaws.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "headercert.toolweather.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "health.memoryapi.org",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 4,
+        "error": null
+      }
+    },
+    {
+      "host": "hgnc.kopachelli.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hivemindos-paid-agent-gateway.hivemindos.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hl-tool.darren-pi.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hl-tracker.829686.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hms-data-catalog.ares-hms.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hms-trending.ares-hms.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "html.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "human.speccy.cloud",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "human.twin3.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hunter.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "hustle-v2-qddwxsqsl-emblem-062a811d.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "iban.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "ical.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "id.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "idiom-crisping-greedy.ngrok-free.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "imgfactory.dartmate.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "inference.algono.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "inference.taifoon.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 429,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "infinite-flux2.bot.stream",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "inflect.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "info.septi.studio",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "installation-packed-involvement-argued.trycloudflare.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "ip-geo-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "ip.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "iso.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "jar-resolve-305248849433.europe-west1.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "jogger-ageless-pronounce.ngrok-free.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "joyful-charm-production-bf6d.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "jpyc.x402jp.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "jsonschema.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "judge0.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "jwt.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "jzallxzbbdtelcpabfgr.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "kassa-402.annushka1190.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "kbv-server-f7vfitmlkq-du.a.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "kestrel8b3bd1.pythonanywhere.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "legit.gonna.bond",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "library.proofivy.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "linkgate.toolweather.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "lsat-x402.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "lumenworks-x402-decoder.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "macaddress.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mach402.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "machine-market-social-mainnet.machine-market.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "machinemint-native-x402-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mailcheck.hugen.tokyo",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mapbox.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "markdown-x402.nordman-tehau.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "markdown.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "market.memoryapi.org",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 3,
+        "error": null
+      }
+    },
+    {
+      "host": "math.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "matrix.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mcp-snowy-dew-9447.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mcp.flashpoint.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mcp.naxytra.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 24,
+        "error": null
+      }
+    },
+    {
+      "host": "mcp.touchstoneassay.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mcp.visualcon.net",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 16,
+        "error": null
+      }
+    },
+    {
+      "host": "mcpscan.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "memelingo-images.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "meta-api-router.johntaylor1online.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "metaclean-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mime.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "missy-tonguelike-connotatively.ngrok-free.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mistral.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mistral.x402.stage.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "moltbrain-x402-server-production-6c25.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "money.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "monitor.memoryapi.org",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 2,
+        "error": null
+      }
+    },
+    {
+      "host": "moviememo-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "music.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "mvp.botpay.network",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "nansen-x402-wrapper-production-d139.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "narrativefeed.leadlock.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "nato.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "nbdkupglrdfzopydimlt.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "neutrino-x402-api.stratcheck-ai.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "nexus-reader-4um6.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "nodeproxy-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "nohands-agent-fx-paid-customer-test-r1.bytoken2023.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 405,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "nohands-agent-fx-rates.bytoken2023.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 405,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "nova-retail-controlled-proof.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "npm-downloads-range.hergertsynthora.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 1,
+        "error": null
+      }
+    },
+    {
+      "host": "numeral.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "numtheory.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "offerverify.toolweather.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "onkjwgtpwjxogcbkxtjr.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "otp.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "ozeejewwpjmabshxyitc.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pack.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pagos.andreax.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 50,
+        "error": null
+      }
+    },
+    {
+      "host": "parallel.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "partners.sandbox.nevermined.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "password.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pay.cemforge.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pay.shell3d.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pay.sunn3d.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pay.telos.journois.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "payable.nsgoods.org",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "payai.aifoundry.sh",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pdf-editor-production-7c4b.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "penny-tech.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "perplexity.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "phone-intel-mcp.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "phone.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "physics.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pkg-oracle.vectorhublab.com",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "pkgsafe.adrwent.fyi",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "playground.llliiiii.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pong-pay-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "postal.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "predator-ubuntu.taild9a745.ts.net",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "predict.memoryapi.org",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 3,
+        "error": null
+      }
+    },
+    {
+      "host": "preflight.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pro-api.coingecko.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pro-api.coinmarketcap.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "products.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "proof.taifoon.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 429,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "proxy.suverse.io",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "pssvoirdgqkejvuqvaxw.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "public-domain-check-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "qaegxjxaavxdqihfgzhr.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "quantum-artificer.surewhynot.app",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 6,
+        "error": null
+      }
+    },
+    {
+      "host": "quotient-api-gateway.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "rail-mev-house.redomicspare.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "random.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "rdap.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "readability.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "reality-assurance.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "recipients-paywall.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "regex.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "rekt-ceo-brandification.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "relay.reversecaptcha.io",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "rentcast.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "replicate.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "rest.coincap.io",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 40,
+        "error": null
+      }
+    },
+    {
+      "host": "rfbaxumhwandotiwptmb.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "risk.yo.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "rook-x402-service.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "router.inference.ai.exchange",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "router.inference.architect.co",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "rwtrhkahvgefdfnebblo.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "sanctions.nsgoods.org",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "sanctionscreen.toolweather.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "scan.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "scraper-production-6a87.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "search.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "search.taifoon.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 429,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "semver.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "seo-mcp-x402.abacusai.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "seo.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "signal.quickai.build",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "signals.incomefather.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "similarity.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "slamlink-ai-main-50fbb45.d2.zuplo.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 401,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "slate-quill-award-evidence.run402.com",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "slinging-chloride-chair.ngrok-free.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "slug.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "soi-manttos-agent-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "solana-x402-microtools-mainnet.valecity.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "spark-api-preflight.replit.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "sports-predictor-api.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "spotify.jojapi.net",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "spreadsheet.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "stability-ai.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "stable-enrich-anncfzk3u-merit-systems.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "stable-enrich-ecdu27dk1-merit-systems.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "stable-enrich-git-payai-solana-facilitator-merit-systems.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "staging-api.orbitcontrol.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "statebills.fetchkiosk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "stats.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "storefront-data-hms.ares-hms.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "strategy-sim.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "string-utils.dirtroad.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 405,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "subsidy-stylized-unaligned.ngrok-free.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "suno.x402.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "sz2eu.hanibal-ai.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 9,
+        "error": null
+      }
+    },
+    {
+      "host": "tables.fetchkiosk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "taskmaster-x402.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tc-ai-premium.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "terrahash-x402-gateway-production.elvis-nuno.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "terrahash-x402-gateway-staging.elvis-nuno.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "text-normalize-x402.worker.beacon.host",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "text.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tick.twzrd.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tikhub.x402.stage.paywithlocus.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "time.24klabs.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "timecode.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tkoqkknsezxavtxfywkm.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tls.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "token-oracle.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "token-oracle.vectorhublab.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "token-risk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "token-verdict.tariffdata.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tokensafe-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tokyofuturo-syndicates.gate-server.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 326,
+        "error": null
+      }
+    },
+    {
+      "host": "tollgate-production-55166a8d.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tools.a9n9.net",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tools.rocketman.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "treasury-reality-base.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "trial-b-extract-api.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "trials.fetchkiosk.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "truck-justly-babbling.ngrok-free.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "trust.ioconnex.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 11,
+        "error": null
+      }
+    },
+    {
+      "host": "tutevpsjeewjulryvvdo.supabase.co",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "tx-firewall-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "uk-company-api-u2kj.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "unicode.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "unit.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "up4gm-tqaaa-aaaac-qhmwa-cai.icp0.io",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "url-oracle.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "url-oracle.vectorhublab.com",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "url.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "urltrust.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "useragent.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "usgs-water.kopachelli.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "utility.taifoon.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 429,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "vat-check-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "vat-check.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "vat.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "vault.xrpl-utilities.io",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "vaunt-dispatch-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "ventis-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "verifier.quantumshieldlabs.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "veriton-html-json-api.netlify.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "visual.hugen.tokyo",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "vizor-api.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "vmi1759441.contaboserver.net",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "wallet.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "wealth-agent.wealthagent-app.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "weather.hugen.tokyo",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "weather.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "web.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "webscrapers.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "wf001-mainnet-pilot-verify-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "whale.hugen.tokyo",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "wikidata.openverbs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "witness.outbid.sh",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-aqtnexuehcufkrvg.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-bsjwedxqmpqrwcws.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-bwmxroomkrmltdlh.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-chbbqtkwujxgowfw.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-cvxqqzjqhhdeylrk.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-dedsxkhgxluvmhht.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-fdvkrpufrmrutegh.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-hdldvoujehvrpfak.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-jquyuudixcnjjtug.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-kbqfajerbwzyoudk.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-mcoufccphhzsazhy.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-mzdeopnotezcuusr.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": null,
+        "toolsCount": null,
+        "error": "timeout"
+      }
+    },
+    {
+      "host": "work-1-nerxxtqrjyseekks.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-rluqwystnwkzjkxf.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-sirkusebxvawunwt.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-swylyhjtehplodek.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-tacxrfmjrphlakar.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-tidbngldxpckhmpv.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-trrdogalhflkqshq.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-xebluzacqgoqcofi.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "work-1-yyjmccuggdfzjaau.prod-runtime.all-hands.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x240.jvnclk88.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-agent.scope-research-api.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-api-24223879872.us-east1.run.app",
+      "enabled": null,
+      "mcp": {
+        "status": 503,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-api-production-266e.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-api.cp0x.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-apis-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-cent.x402-cent.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-centbucket-1127.ruo42-alert.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-dapp-web.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-defi-yield-finder.yieldagent.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-demo-two.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-domain-check.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-endpoint-checker.yieldagent.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-fieldnotes-1127.ruo42-alert.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-gateway-production-1f21.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-klima-ra-new.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-ledger-api.onrender.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-receipt-canary.ruo42-alert.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-receipt-micro.ruo42-alert.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-receipt-spot.ruo42-alert.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-report-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 501,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-report.quanyida.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-ruo.ruo42-alert.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-scalogy-production.up.railway.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-test-seven.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-twstock.semiwasabi-dao.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v1.sky-1.org",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-address-validate.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-arxiv-metadata.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-base-gas-price.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-base64.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-block-number.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-case-codec.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-claim-check.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-concierge-reader.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-context-condense.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-cron-next.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-crt-sh-ct-lookup.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-csv-normalize.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-datamuse-words.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-date-time-toolkit.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-dns-lookup.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-doi-metadata.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-domain-intel.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-earthquake-feed.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-echo-sha256.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-email-deliverability.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-epoch-convert.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-erc20-meta.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-fda-drug-label.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-fx-history.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-fx-spot-rate.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-geo-math.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-github-repo-meta.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-hex-decode.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-hn-stories.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-html-clean.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-iban-bic-validate.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-ip-cidr-intel.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-isbn-lookup.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-itunes-search.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-json-flatten.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-json-schema-validate.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-json-sort.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-json-toolkit.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-keyword-extract.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-llm-cost-quote.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-mac-vendor.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-markdown-structure.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-mealdb-search.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-moderation-brand-safety.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-musicbrainz-lookup.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-name-resolve.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-nobel-laureates.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-npm-search.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-openfda-device-event.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-package-registry.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-phone-e164.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-pii-redact.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-pubmed-search.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-rag-chunker.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-readability-metrics.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-rubygems-lookup.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-safe-math.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-safe-regex.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-schema-json-repair.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-semver-range.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-sentiment-drift.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-similarity-dedupe.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-slugify.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-ssl-cert-check.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-text-diff.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-token-count.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-token-price.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-token-risk.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-tvmaze-search.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-tx-status.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-unit-converter.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-url-normalize.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-url-to-markdown.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-usgs-water-flow.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-uuid-mint.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-weather-forecast.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-whois-rdap.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-wikidata-entity.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-wikipedia-summary.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402-v2-mint-zip-code-lookup.vercel.app",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.api.browser-use.com",
+      "enabled": null,
+      "mcp": {
+        "status": 200,
+        "toolsCount": 6,
+        "error": null
+      }
+    },
+    {
+      "host": "x402.atomicstream.net",
+      "enabled": null,
+      "mcp": {
+        "status": 526,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.cambrian.network",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.cambrian.org",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.crosszay.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.foxify.pro",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.glassnode.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.klimalabs.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.lucidcove.org",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.miroshark.xyz",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.nonsynthetic.net",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.payperbyte.io",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.plutonus.tech",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.presenceoperations.com",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.pulsescanner.io",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.rugbuster.io",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.tabiji.ai",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "x402.tuancodes.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "xl402.agentsats.org",
+      "enabled": null,
+      "mcp": {
+        "status": 404,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "zap-usdc-hurdle.fly.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    },
+    {
+      "host": "ziwei-agent.sageduke800.workers.dev",
+      "enabled": null,
+      "mcp": {
+        "status": 406,
+        "toolsCount": null,
+        "error": "no tools array"
+      }
+    }
+  ]
+}

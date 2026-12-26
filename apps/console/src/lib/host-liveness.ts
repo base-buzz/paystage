@@ -33,7 +33,7 @@ export const NOT_A_CHALLENGE_RULE =
 export const NOT_A_CHALLENGE_EVIDENCE =
   "On 2026-12-16, a re-probe of 20 sellers selected from an outage list (10 previously returning 402/no payTo, 10 previously 5xx) found 10 returned a platform 402 with no PAYMENT-REQUIRED header and no payTo.";
 
-export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "dead" | "unknown";
+export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "mcp-only" | "dead" | "unknown";
 export type HandlerState = "handler-broken" | "challenge-only";
 export type HandlerKind = "strict" | "host-wide";
 
@@ -139,6 +139,18 @@ export interface HostLivenessRow {
   zeroPayToRoutes: number;
   /** Route URLs whose 402 was labelled `payTo: zero`. */
   payToLabels: { url: string; label: string }[];
+  /** MCP endpoint probe result, set when the root was 404 and `/mcp` was reachable (R1386). */
+  mcp: {
+    status: number | null;
+    toolsCount: number | null;
+    error: string | null;
+    /** True when `/mcp` answered with at least one tool: a catalogue, whatever the x402 state says. */
+    live?: boolean;
+  } | null;
+  /** The manifest's own `enabled` flag beside the MCP catalogue: false is a claim about x402, not a verdict (R1386). */
+  enabled?: boolean | null;
+  /** True when a live MCP catalogue is the only thing answering: the row is not counted dead (R1386). */
+  mcpOnly?: boolean;
   /** The free/sample answer from the 12-20 manifest + nine probe, or null when the host is outside it. */
   sample?: HostSampleRecord | null;
 }
@@ -161,6 +173,12 @@ export interface HostLivenessSummary {
   handlerBrokenStrictHosts: number;
   handlerBrokenHostWideHosts: number;
   challengeOnlyHosts: number;
+  /** Rows whose `/mcp` listed at least one tool (R1386). */
+  mcpCatalogueHosts?: number;
+  /** Rows whose only answer is a live MCP catalogue; excluded from the dead total (R1386). */
+  mcpOnlyHosts?: number;
+  /** Rows whose manifest says enabled: false (R1386). */
+  disabledManifestHosts?: number;
   /** Rows with a manifest or nine sample answer. */
   sampleRows: number;
   /** Rows where only the manifest answered (none of the nine did). */
@@ -179,6 +197,16 @@ export interface HostLivenessRecord {
   payeeRule: string;
   handlerProbe: HandlerProbeSummary | null;
   manifestSample: ManifestSampleSummary | null;
+  /** The dated MCP/enabled probe the catalogue and enabled flag come from (R1386). */
+  mcpProbe: {
+    schema: string | null;
+    at: string | null;
+    readAt: string | null;
+    snapshot: string | null;
+    method: string | null;
+    hosts: number;
+    catalogueHosts: number;
+  } | null;
   sources: Record<string, unknown> | null;
   summary: HostLivenessSummary;
   rows: HostLivenessRow[];
@@ -186,12 +214,20 @@ export interface HostLivenessRecord {
 
 export const HOST_LIVENESS = generated as unknown as HostLivenessRecord;
 
-export const HOST_STATE_ORDER: HostState[] = ["live", "discovery-only", "discovery-unprobed", "dead", "unknown"];
+export const HOST_STATE_ORDER: HostState[] = [
+  "live",
+  "discovery-only",
+  "discovery-unprobed",
+  "mcp-only",
+  "dead",
+  "unknown",
+];
 
 export const HOST_STATE_LABELS: Record<HostState, string> = {
   live: "Live",
   "discovery-only": "Discovery-only",
   "discovery-unprobed": "Discovery unprobed",
+  "mcp-only": "MCP only",
   dead: "Dead",
   unknown: "Unknown",
 };
@@ -200,7 +236,8 @@ export const HOST_STATE_DEFINITIONS: Record<HostState, string> = {
   live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410. A platform 402 with no PAYMENT-REQUIRED header and no payTo is not a challenge and is not counted live.",
   "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer; a platform 402 with no PAYMENT-REQUIRED/payTo is not a challenge), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of those resources were in the dated probe sample. Not counted live and not counted dead.",
-  dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
+  "mcp-only": "Root 404 and no discovery file, but /mcp answered with a tools catalogue: the x402 surface is absent, the host is not. Kept out of the dead total; the manifest's enabled flag is reported beside the tool count.",
+  dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404, and no MCP catalogue answered at /mcp. A host whose /mcp lists tools is not counted dead.",
   unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
 };
 
@@ -280,6 +317,57 @@ export function handlerProbeSentence(record: HostLivenessRecord = HOST_LIVENESS)
 
 export function rowsInState(state: HostState, record: HostLivenessRecord = HOST_LIVENESS): HostLivenessRow[] {
   return record.rows.filter((row) => row.state === state);
+}
+
+/**
+ * The MCP catalogue a row serves, if any (#1386): a `/mcp` that answered with at least one tool.
+ * A disabled manifest does not hide it, and it never turns the row live on its own.
+ */
+export function mcpCatalogue(row: HostLivenessRow): { toolsCount: number; status: number | null } | null {
+  const mcp = row.mcp;
+  if (!mcp || mcp.toolsCount === null || mcp.toolsCount === undefined || mcp.toolsCount <= 0) return null;
+  if (mcp.status === null || mcp.status === 404) return null;
+  return { toolsCount: mcp.toolsCount, status: mcp.status };
+}
+
+/** `disabled · MCP 37 tools` when the manifest is disabled, `MCP 37 tools` otherwise; null with no catalogue. */
+export function mcpCatalogueLabel(row: HostLivenessRow): string | null {
+  const catalogue = mcpCatalogue(row);
+  if (!catalogue) return null;
+  const tools = `${catalogue.toolsCount} tool${catalogue.toolsCount === 1 ? "" : "s"}`;
+  return row.enabled === false ? `disabled · MCP ${tools}` : `MCP ${tools}`;
+}
+
+/** The enabled flag as its own label, so it is reported beside the catalogue rather than inside it. */
+export function enabledLabel(row: HostLivenessRow): string | null {
+  if (row.enabled === true) return "manifest enabled";
+  if (row.enabled === false) return "manifest disabled";
+  return null;
+}
+
+/** Rows whose only answer is a live MCP catalogue: they keep their x402 state and are never counted dead. */
+export function mcpOnlyRows(record: HostLivenessRecord = HOST_LIVENESS): HostLivenessRow[] {
+  return record.rows.filter((row) => row.state === "mcp-only");
+}
+
+/** The sentence beside the dead count: MCP-serving hosts are not dead, and the manifest flag is not a verdict. */
+export function mcpCatalogueSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const s = record.summary;
+  const n = formatLivenessCount;
+  const catalogue = s.mcpCatalogueHosts ?? record.rows.filter((row) => mcpCatalogue(row) !== null).length;
+  const mcpOnly = s.mcpOnlyHosts ?? mcpOnlyRows(record).length;
+  const disabled = s.disabledManifestHosts ?? record.rows.filter((row) => row.enabled === false).length;
+  const withCatalogue = record.rows.filter((row) => mcpCatalogue(row) !== null);
+  const disabledWithCatalogue = withCatalogue.filter((row) => row.enabled === false).length;
+  return (
+    `${n(catalogue)} hosts answered /mcp with a tools catalogue: ${n(mcpOnly)} of them have no x402 root or discovery file ` +
+    `(MCP only, not counted dead) and the rest keep their x402 state. ` +
+    `${n(disabled)} manifest${disabled === 1 ? "" : "s"} said enabled: false` +
+    (disabledWithCatalogue > 0
+      ? `, and ${n(disabledWithCatalogue)} of those still served a catalogue — a disabled manifest is a claim about x402, not a verdict on the host. `
+      : ". ") +
+    `The enabled flag is printed beside each catalogue, and a catalogue never turns a row live.`
+  );
 }
 
 /** The one sentence the page must print: what URLs were probed and that no payment was made. */

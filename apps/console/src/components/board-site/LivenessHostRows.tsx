@@ -1,6 +1,9 @@
 import {
+  enabledLabel,
   formatLivenessCount,
   handlerLabel,
+  mcpCatalogue,
+  mcpCatalogueLabel,
   sampleText,
   stateLabel,
   type HostLivenessRow,
@@ -26,6 +29,7 @@ function countText(row: HostLivenessRow): string {
   if (row.state === "discovery-unprobed") {
     return `0 402 resources · ${formatLivenessCount(row.resourcesTotal)} listed, none probed`;
   }
+  if (row.state === "mcp-only") return "0 402 resources · no discovery file · MCP catalogue";
   if (row.state === "dead") return "0 402 resources · no discovery file";
   return "0 402 resources · unknown";
 }
@@ -39,6 +43,11 @@ function shortAddress(address: string): string {
  *
  * The state badge is the host probe and nothing else. A quiet payee prints its own badge
  * (`payee quiet · no transfer in N days`) and never turns the row dead, unknown or 5xx.
+ *
+ * A host with a live `/mcp` but a dead x402 probe prints its MCP tool count beside the state
+ * (`disabled · MCP N tools`), so a disabled manifest is not the last word on whether the host
+ * still serves an MCP catalogue (R1386). The manifest's enabled flag is printed as its own label
+ * beside the catalogue, never folded into it.
  */
 export function LivenessHostRows({
   rows,
@@ -73,6 +82,25 @@ export function LivenessHostRows({
                   {row.handlerKind ? ` · ${row.handlerKind === "strict" ? "strict" : "host-wide"}` : ""}
                 </span>
               ) : null}
+              {mcpCatalogueLabel(row) ? (
+                // The catalogue and the manifest flag stay one unit: when the badges wrap, the flag wraps WITH
+                // its catalogue rather than being orphaned on the next line (vision review, 390px).
+                <span className="bs-liveness-mcp-pair">
+                  <span
+                    className="bs-liveness-mcp"
+                    data-mcp="true"
+                    data-mcp-tools={mcpCatalogue(row)?.toolsCount}
+                    data-mcp-only={row.mcpOnly === true ? "true" : "false"}
+                  >
+                    {mcpCatalogueLabel(row)}
+                  </span>
+                  {enabledLabel(row) ? (
+                    <span className="bs-liveness-enabled" data-enabled={row.enabled === true ? "true" : "false"}>
+                      {enabledLabel(row)}
+                    </span>
+                  ) : null}
+                </span>
+              ) : null}
               {row.payeeQuiet?.quiet ? (
                 <span
                   className="bs-liveness-payee-quiet"
@@ -88,13 +116,23 @@ export function LivenessHostRows({
           </div>
           <div className="bs-liveness-count" data-live={row.live ? "true" : "false"}>
             {countText(row)}
+            {row.mcp && row.mcp.status !== null && row.mcp.status !== 404 && row.mcp.toolsCount === 0 ? (
+              <span className="bs-liveness-mcp bs-liveness-mcp-empty">MCP endpoint answered — no tools listed</span>
+            ) : null}
           </div>
           <div className="bs-liveness-sample" data-sample-source={row.sample?.sampleSource ?? "none"}>
             <span className="bs-liveness-label">Free sample</span>{" "}
             <span className="bs-liveness-sample-text">{sampleText(row)}</span>
           </div>
           <div className="bs-liveness-probed">
-            <span className="bs-liveness-label">Probed URL</span> <code>{row.probedUrl}</code>
+            <span>
+              <span className="bs-liveness-label">Probed URL</span> <code>{row.probedUrl}</code>
+              {row.mcp && row.mcp.status !== null && row.mcp.status !== 404 ? (
+                <span className="bs-liveness-mcp-url">
+                  <span className="bs-liveness-label">MCP</span> <code>{`https://${row.host}/mcp`}</code>
+                </span>
+              ) : null}
+            </span>
           </div>
           <p className="bs-liveness-reason">{row.reason}</p>
         </li>
