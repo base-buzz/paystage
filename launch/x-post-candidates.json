@@ -1,0 +1,179 @@
+{
+  "schema": "paystage-x-post-candidates/1",
+  "generatedAt": "2026-12-26T04:10:23.581Z",
+  "query": {
+    "command": "node scripts/shipped-changes.mjs --days 14 --json",
+    "row": 1952,
+    "window": "2026-12-16..2026-12-25",
+    "rows": 751,
+    "matched": 15
+  },
+  "note": "sha, date, row and surface come from the shipped-changes query; page, feature and number are editorial and each number names its source. Newest first. `node scripts/x-post-candidates.mjs --next` prints the newest candidate that is not posted.",
+  "items": [
+    {
+      "sha": "bbb10c754985254772b44e9aea676abbf21ac809",
+      "date": "2026-12-25",
+      "row": 1732,
+      "surface": "apps/console",
+      "page": "https://402board.com/seller/[address]",
+      "feature": "Certify this seller on every 402board seller and payee page, linking the paid intel402 record",
+      "number": "$0.02",
+      "numberSource": "apps/console/src/lib/board-site.ts INTEL402_SELLER_PRICE",
+      "subject": "feat(#1732): Certify this seller \u2014 $0.02 on every 402board seller and payee page"
+    },
+    {
+      "sha": "ab14e6bf68f27d47f4bd3ba8c5c20353081063ec",
+      "date": "2026-12-22",
+      "row": 1903,
+      "surface": "apps/console",
+      "page": "https://402board.com/liveness",
+      "feature": "A payee-quiet flag beside host liveness: the host answers 402 but its payee stopped receiving",
+      "number": "2 days without a transfer",
+      "numberSource": "apps/console/src/lib/payee-quiet.ts PAYEE_QUIET_MIN_DAYS",
+      "subject": "feat(402board): show a payee-quiet flag beside host liveness (#1903, R829)"
+    },
+    {
+      "sha": "b117183263d198dfc5169e50c548d7f4a3ca40fe",
+      "date": "2026-12-22",
+      "row": 1301,
+      "surface": "apps/console",
+      "page": "https://402board.com/routes",
+      "feature": "The advertised size hint on every route row, parsed from the seller's own description",
+      "number": "225 route descriptions across 33 hosts",
+      "numberSource": "apps/console/src/lib/route-size-hint.ts header",
+      "subject": "feat(402board): the advertised size hint on every route row (#1301)"
+    },
+    {
+      "sha": "89668c87a65d0d498165cbf3c86f526207a6a96b",
+      "date": "2026-12-21",
+      "row": 1702,
+      "surface": "packages/skill",
+      "page": "https://api.paystage.xyz/SKILL.md",
+      "feature": "Client-shaped hook configs for Copilot, Codex, Cursor and Kiro, all invoking the payment guard",
+      "number": "4 clients",
+      "numberSource": "packages/skill/client-hooks/{copilot,codex,cursor,kiro}.json",
+      "subject": "feat(skill): ship client-shaped hook configs for Copilot, Codex, Cursor and Kiro (#1702)"
+    },
+    {
+      "sha": "bf7e4ad34be181da66d3219e6255d2550f78dde8",
+      "date": "2026-12-21",
+      "row": 1806,
+      "surface": "apps/console",
+      "page": "https://paystage.xyz/signin",
+      "feature": "Sign in with Google, Apple and GitHub beside SIWE on console and VouchGuard",
+      "number": "3 providers beside SIWE",
+      "numberSource": "apps/console/src/lib/oauth.ts (#1806: siwg / siwapple / siwgh)",
+      "subject": "feat(#1806): Sign in with Google, Apple and GitHub beside SIWE on console and VouchGuard"
+    },
+    {
+      "sha": "467a19c1c503844653ec17bcbd51dd586f8f812d",
+      "date": "2026-12-20",
+      "row": 1291,
+      "surface": "apps/console",
+      "page": "https://402board.com/routes",
+      "feature": "Every published route is searchable by host, path and price from the route index",
+      "number": "296,755 routes in public.routes",
+      "numberSource": "commit 467a19c1: the product table public.routes, read server-side",
+      "subject": "feat(402board): every published route is searchable \u2014 the route index reads public.routes (#1291)"
+    },
+    {
+      "sha": "eae80922d3b385a46d8eb0cb77ac55708f1b29e1",
+      "date": "2026-12-20",
+      "row": 1720,
+      "surface": "apps/console",
+      "page": "https://402board.com/liveness",
+      "feature": "Handler-live sub-state on /liveness: a 402 challenge is not a working handler, from the 9-path census probe",
+      "number": "4,671 hosts probed, 23 broken -> 5 strict + 6 host-wide",
+      "numberSource": "apps/console/src/lib/host-liveness.generated.json handlerProbe.counts",
+      "subject": "feat(#1720): handler-live sub-state on /liveness and recorded census 9-path handler probe"
+    },
+    {
+      "sha": "e2748f6f1b422504455c63dfc6b3d135adfecf30",
+      "date": "2026-12-20",
+      "row": 1694,
+      "surface": "apps/console",
+      "page": "https://paystage.xyz/wallets",
+      "feature": "Per-address freshness on /wallets: the store-wide collection date and this address's newest observation",
+      "number": "48 hours max age",
+      "numberSource": "scripts/check-payee-freshness.mjs --max-age-hours default",
+      "subject": "feat(payee): check per-address freshness and show both dates on /wallets (#1694)"
+    },
+    {
+      "sha": "6fc5403038111993112a8f4d93bced88e0b31c48",
+      "date": "2026-12-18",
+      "row": 1638,
+      "surface": "apps/hosted",
+      "page": "https://api.paystage.xyz/v1/intel402/ask",
+      "feature": "A free keyed data ask: POST a question about a seller or endpoint and get the measured answer with sources",
+      "number": "1,000 calls a day per key",
+      "numberSource": "apps/hosted/src/free-tier.ts X402_ASK_FREE_DAILY_LIMIT",
+      "subject": "feat(intel402): free keyed data ask endpoint \u2014 POST /v1/intel402/ask answers a question about a seller/endpoint from the measured snapshot with sources and dates (#1638)"
+    },
+    {
+      "sha": "0565e62912c1c65b28908d0f85bbd3048df57737",
+      "date": "2026-12-18",
+      "row": 1637,
+      "surface": "apps/console",
+      "page": "https://paystage.xyz/lists",
+      "feature": "A keyed data feed: directory.json and /lists with ETag, a change feed and per-key usage",
+      "number": "230 deny-listed addresses",
+      "numberSource": "apps/console/src/lib/lists.generated.ts coverage.numerator (OFAC 124, Circle 84, drainers 24, sinks 2)",
+      "subject": "feat(board): keyed data feed \u2014 directory.json and /lists at a keyed rate with ETag/If-None-Match, change feed, per-key usage (#1637)"
+    },
+    {
+      "sha": "54fd5336400fd178b527906a8ff90983468ecc9f",
+      "date": "2026-12-18",
+      "row": 1632,
+      "surface": "apps/console",
+      "page": "https://intel402.xyz",
+      "feature": "+ Create Key top-right on every property: one click, no session, the key shown once",
+      "number": "13 intel402 static pages carry the CTA",
+      "numberSource": "grep -rl key-cta.js apps/console/public/intel402-static | wc -l",
+      "subject": "feat(keys): + Create Key top-right on every property (#1632) \u2014 one click, no session, key shown once, SIWE optional claim"
+    },
+    {
+      "sha": "9af1e6a9cfce001174935c785123018f6ca45a0d",
+      "date": "2026-12-18",
+      "row": 1631,
+      "surface": "apps/console",
+      "page": "https://paystage.xyz/developers",
+      "feature": "API-key accounts: the key is the account, SIWE is the optional claim, the free tier counts per key",
+      "number": "1,000 evaluations a day per key",
+      "numberSource": "apps/hosted/src/free-tier.ts free evaluation limit + apps/hosted/src/app.ts FREE_TIER_DAILY_LIMIT",
+      "subject": "feat(keys): API-key accounts \u2014 the key is the account, SIWE is the optional claim, free tier counted per key (#1631)"
+    },
+    {
+      "sha": "b072585f3aee6e4537be23c12c773740c8b9ed4d",
+      "date": "2026-12-18",
+      "row": 1617,
+      "surface": "apps/hosted",
+      "page": "https://api.paystage.xyz/v1/paid/evaluate_mcp_payment",
+      "feature": "Serve MPP evm/charge beside x402 on the same paid route, same payee, chain and amount",
+      "number": "2 payment rails on one 402",
+      "numberSource": "apps/hosted/tests/mpp.test.ts 'emits both challenges with the same payee, chain and amount'",
+      "subject": "feat(hosted): serve MPP evm/charge beside x402 on the paid route (#1617)"
+    },
+    {
+      "sha": "c7441b7d52fc454935246d34a8d6a86efd61de99",
+      "date": "2026-12-18",
+      "row": 1156,
+      "surface": "apps/console",
+      "page": "https://402board.com/",
+      "feature": "Lead with countable income: the as-of date, the window, n and the join coverage beside it",
+      "number": "4 counted numbers",
+      "numberSource": "apps/console/tests/market-four-numbers.test.ts (accepts, payee transfers, coverage, concentration)",
+      "subject": "feat(board): lead with countable income, as-of, window, n and join coverage (#1156)"
+    },
+    {
+      "sha": "913e676de4935b27ebf54e7e6259b90b5ff62c29",
+      "date": "2026-12-16",
+      "row": 1116,
+      "surface": "apps/console",
+      "page": "https://paystage.xyz/price-index",
+      "feature": "The payee-de-duplicated price distribution beside host listings",
+      "number": "4,529 provider hosts grouped by payee",
+      "numberSource": "apps/console/src/lib/provider-payee-figures.volume.json rows/matchedHosts (194 hosts absent, named)",
+      "subject": "feat(price-index): publish the payee-de-duplicated price distribution beside host listings (#1116)"
+    }
+  ]
+}

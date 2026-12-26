@@ -703,6 +703,8 @@ const runFast = (label, command, commandArgs, cwd) => {
      while a 4,120 share passes, and the method page/dashboard shares name their denominator and window. */
   runFast("check-market-population", "node", ["bin/check-market-population.mjs"], ROOT);
   runFast("test scripts/market-population", "node", ["--test", "scripts/market-population.test.mjs"], ROOT);
+  /* #1973: the candidate list join, the newest-unposted pick, and the page+number refusal. */
+  runFast("test scripts/x-post-candidates", "node", ["--test", "scripts/x-post-candidates.test.mjs"], ROOT);
   /* #1298: the x402-list pager — page-only requests, a partial page or moving total fails, a
      licence/attribution change fails, and the census diff/summary re-derive from offline fixtures. */
   runFast("test scripts/x402-list", "node", ["--test", "scripts/x402-list.test.mjs"], ROOT);
@@ -1449,6 +1451,8 @@ try {
     "check-discovery-surface.mjs",
     "check-manifests.mjs",
     "check-changelog.mjs",
+    /* #1973: the feature-post candidate list names a page and a number for every candidate. */
+    "x-post-candidates.mjs --check",
     "check-version-parity.mjs",
     "check-client-id.mjs",
     "check-env-vars.mjs",

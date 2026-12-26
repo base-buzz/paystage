@@ -282,6 +282,10 @@ jobs:
       - run: node scripts/check-bins.mjs
       - run: node scripts/check-registry-probe.mjs
       - run: node scripts/check-changelog.mjs
+      # #1973: the feature-post candidate list is well formed and every candidate names a page and a
+      # number to quote; the generator's join, newest-unposted pick and refusal rules have their own test.
+      - run: node scripts/x-post-candidates.mjs --check
+      - run: node --test scripts/x-post-candidates.test.mjs
       - run: node scripts/check-route-styles.mjs
       # #1139: docs/plan/admin-table-guide.md §4 — only the allowlisted table classes, admin-title + admin-lead
       # on every table page, no page=/pageSize= paging or infinite-scroll sentinel, and an aria-label on every
