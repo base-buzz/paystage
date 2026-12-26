@@ -22,6 +22,7 @@
  * Modules found by scanning `src/lib` for `Intl.NumberFormat("en-US")` / `toLocaleString("en-US")` and then
  * intersecting with `src/app` + `src/components` imports; the discovery assertion re-runs that scan.
  */
+import { CENSUS_PRICE } from "@/lib/census-price-accept";
 import { PROVIDER_PAYOUTS } from "@/lib/market-provider-payouts";
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -740,6 +741,30 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/provider-payouts.generated.json",
     derivation: "PROVIDER_PAYOUTS.incomeTotals.dedupedIncomeUsd",
     derive: () => PROVIDER_PAYOUTS.incomeTotals.dedupedIncomeUsd,
+  },
+  {
+    id: "census-price-accept.hosts-with-both",
+    surface: "402board market — census hosts holding both a 402 accept price and an observatory pagePrice",
+    module: "census-price-accept.ts",
+    value: 4432,
+    population: "census hostnames with both a 402 accept amount and an observatory pagePrice in the 2026-12-19 capture",
+    captureDate: "2026-12-19",
+    exclusions: "a host without both figures is not counted; accepts[].amount is divided by 1e6 per the USDC convention and never converted between assets",
+    artefact: "apps/console/src/lib/census-price-accept.generated.json",
+    derivation: "CENSUS_PRICE.population.hostsWithBoth",
+    derive: () => CENSUS_PRICE.population.hostsWithBoth,
+  },
+  {
+    id: "census-price-accept.differs",
+    surface: "402board market — census hosts where the 402 accept and the advertised pagePrice differ",
+    module: "census-price-accept.ts",
+    value: 427,
+    population: "hosts with both figures whose 402 accept amount differs from the observatory pagePrice (2026-12-19 capture)",
+    captureDate: "2026-12-19",
+    exclusions: "excludes the 4,005 agreeing hosts; 85 page-higher, 339 page-lower (106 with pagePrice 0) and 3 page-between",
+    artefact: "apps/console/src/lib/census-price-accept.generated.json",
+    derivation: "CENSUS_PRICE.population.differs",
+    derive: () => CENSUS_PRICE.population.differs,
   },
   {
     id: "host-census.hosts",
