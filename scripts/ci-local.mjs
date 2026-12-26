@@ -870,7 +870,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-console-sourcemap-budget", "node", ["--test", "scripts/check-console-sourcemap-budget.test.mjs"], ROOT);
   /* #1994: the pre-push typecheck's rules — a shared node_modules that resolves @paystage/* to another
      checkout, a workspace with no dist/, and the preparation order, on fixture trees. */
-  runFast("test scripts/prepush-typecheck", "node", ["--test", "scripts/lib/prepush-typecheck.test.mjs"], ROOT);  /* #1339: the MANIFEST_KEY guard's fixtures — the pre-deploy order, a versions secret put with no deploy,
+  runFast("test scripts/prepush-typecheck", "node", ["--test", "scripts/lib/prepush-typecheck.test.mjs"], ROOT);
+  /* #1339: the MANIFEST_KEY guard's fixtures — the pre-deploy order, a versions secret put with no deploy,
      a hex-parsed uuid and an unmatched no-versions error must each fail. Offline; reads workflow bytes. */
   runFast("test scripts/check-manifest-key-step", "node", ["--test", "scripts/check-manifest-key-step.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
