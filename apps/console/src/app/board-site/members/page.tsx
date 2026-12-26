@@ -177,7 +177,7 @@ export default function FoundationMembersPage() {
                   <dt>Gateway payees</dt>
                   <dd>
                     {ORTHOGONAL_COUNTS.distinctPayees} distinct — {ORTHOGONAL_COUNTS.prefixesSharingAPayee} prefixes
-                    share an address with another
+                    share an address
                   </dd>
                 </div>
                 <div>
@@ -196,7 +196,8 @@ export default function FoundationMembersPage() {
                 </a>{" "}
                 and count <code>paths</code> and the operations carrying <code>x-payment-info</code>; then probe one{" "}
                 <code>x402</code>/<code>base</code> offer per prefix and decode the <code>payment-required</code> header.
-                In this repo: <code>node scripts/orthogonal-supply.mjs</code> prints the counts, and{" "}
+                In this repo: <code className="bs-member-code-nowrap">node scripts/orthogonal-supply.mjs</code> prints the
+                counts, and{" "}
                 <code>--probe</code> reads the live 402s.
               </p>
               <p className="bs-member-card-note">
