@@ -1,0 +1,315 @@
+{
+  "schema": "paystage-outage-class/v1",
+  "id": "R1627",
+  "measuredOn": "2026-12-18",
+  "probedAt": "2026-12-18T21:24:48.975Z",
+  "source": "paystage-ops docs/state/census-outage-2026-12-18.json (row 1627, extends #1655) and docs/state/census-outage-reprobe-2026-12-19.json; re-probed by scripts/probe-outage-class.mjs on 2026-12-26",
+  "statement": "A host whose paid routes answer 5xx while its root and discovery files still serve is an outage, not a dead seller: a down backend returns 5xx, not a stale 402, and the root or discovery file alone is not an up verdict.",
+  "origin": "187.77.71.153",
+  "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+  "first5xxDate": "2026-12-16",
+  "last402Date": "2026-12-14",
+  "note": "Six themonexus.com hosts on one origin (187.77.71.153, nginx) and one Solana payee were 402 on 2026-12-14 (2026-12-02 for basketprice and regradar) and 502 from 2026-12-16 to 2026-12-18, while their root answered 200 or 403 and /llms.txt, /openapi.json and /.well-known/x402 all answered 200. They are an outage, not dead. terminal.themonexus.com's live flag is the latest paid-route probe (502), never the observatory's 2026-12-07 lastCheck that still says HTTP 402.",
+  "hosts": [
+    {
+      "host": "agentvet.themonexus.com",
+      "rootStatus": 403,
+      "discoveryStatus": 200,
+      "discovery": {
+        "/llms.txt": 200,
+        "/openapi.json": 200,
+        "/.well-known/x402": 200
+      },
+      "paidRoute": {
+        "method": "GET",
+        "path": "/api/v1/agentvet/watch",
+        "url": "https://agentvet.themonexus.com/api/v1/agentvet/watch",
+        "status": 502,
+        "at": "2026-12-18T21:24:48.975Z"
+      },
+      "first5xxDate": "2026-12-16",
+      "last402Date": "2026-12-14",
+      "origin": "187.77.71.153",
+      "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+      "observatoryLastCheck": {
+        "httpStatus": 502,
+        "at": "2026-11-20T06:54:52.895Z"
+      }
+    },
+    {
+      "host": "basketprice.themonexus.com",
+      "rootStatus": 403,
+      "discoveryStatus": 200,
+      "discovery": {
+        "/llms.txt": 200,
+        "/openapi.json": 200,
+        "/.well-known/x402": 200
+      },
+      "paidRoute": {
+        "method": "GET",
+        "path": "/api/v1/basketlatest",
+        "url": "https://basketprice.themonexus.com/api/v1/basketlatest",
+        "status": 502,
+        "at": "2026-12-18T21:24:48.975Z"
+      },
+      "first5xxDate": "2026-12-16",
+      "last402Date": "2026-12-02",
+      "origin": "187.77.71.153",
+      "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+      "observatoryLastCheck": {
+        "httpStatus": 502,
+        "at": "2026-11-20T07:17:51.969Z"
+      }
+    },
+    {
+      "host": "botcheck.themonexus.com",
+      "rootStatus": 200,
+      "discoveryStatus": 200,
+      "discovery": {
+        "/llms.txt": 200,
+        "/openapi.json": 200,
+        "/.well-known/x402": 200
+      },
+      "paidRoute": {
+        "method": "POST",
+        "path": "/api/v1/botcheck/classify",
+        "url": "https://botcheck.themonexus.com/api/v1/botcheck/classify",
+        "status": 502,
+        "at": "2026-12-18T21:24:48.975Z"
+      },
+      "first5xxDate": "2026-12-16",
+      "last402Date": "2026-12-14",
+      "origin": "187.77.71.153",
+      "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+      "observatoryLastCheck": {
+        "httpStatus": 502,
+        "at": "2026-11-20T07:19:49.617Z"
+      }
+    },
+    {
+      "host": "regradar.themonexus.com",
+      "rootStatus": 403,
+      "discoveryStatus": 200,
+      "discovery": {
+        "/llms.txt": 200,
+        "/openapi.json": 200,
+        "/.well-known/x402": 200
+      },
+      "paidRoute": {
+        "method": "GET",
+        "path": "/api/v1/regradar/events",
+        "url": "https://regradar.themonexus.com/api/v1/regradar/events",
+        "status": 502,
+        "at": "2026-12-18T21:24:48.975Z"
+      },
+      "first5xxDate": "2026-12-16",
+      "last402Date": "2026-12-02",
+      "origin": "187.77.71.153",
+      "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+      "observatoryLastCheck": {
+        "httpStatus": 502,
+        "at": "2026-11-20T05:46:50.526Z"
+      }
+    },
+    {
+      "host": "rentcheck.themonexus.com",
+      "rootStatus": 200,
+      "discoveryStatus": 200,
+      "discovery": {
+        "/llms.txt": 200,
+        "/openapi.json": 200,
+        "/.well-known/x402": 200
+      },
+      "paidRoute": {
+        "method": "GET",
+        "path": "/api/v1/rentcheck/rental/check",
+        "url": "https://rentcheck.themonexus.com/api/v1/rentcheck/rental/check",
+        "status": 502,
+        "at": "2026-12-18T21:24:48.975Z"
+      },
+      "first5xxDate": "2026-12-16",
+      "last402Date": "2026-12-14",
+      "origin": "187.77.71.153",
+      "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+      "observatoryLastCheck": {
+        "httpStatus": 502,
+        "at": "2026-11-20T05:46:53.789Z"
+      }
+    },
+    {
+      "host": "terminal.themonexus.com",
+      "rootStatus": 200,
+      "discoveryStatus": 200,
+      "discovery": {
+        "/llms.txt": 200,
+        "/openapi.json": 200,
+        "/.well-known/x402": 200
+      },
+      "paidRoute": {
+        "method": "GET",
+        "path": "/api/v1/agentpay/latest",
+        "url": "https://terminal.themonexus.com/api/v1/agentpay/latest",
+        "status": 502,
+        "at": "2026-12-18T21:24:48.975Z"
+      },
+      "first5xxDate": "2026-12-16",
+      "last402Date": "2026-12-14",
+      "origin": "187.77.71.153",
+      "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+      "observatoryLastCheck": {
+        "httpStatus": 402,
+        "at": "2026-12-07T21:17:37.407Z"
+      }
+    }
+  ],
+  "reprobes": [
+    {
+      "at": "2026-12-19T04:49:52.974Z",
+      "measuredOn": "2026-12-19",
+      "source": "paystage-ops docs/state/census-outage-reprobe-2026-12-19.json",
+      "results": {
+        "agentvet.themonexus.com": {
+          "paidRouteStatus": 502,
+          "rootStatus": 403,
+          "discoveryStatus": 200
+        },
+        "basketprice.themonexus.com": {
+          "paidRouteStatus": 502,
+          "rootStatus": 403,
+          "discoveryStatus": 200
+        },
+        "botcheck.themonexus.com": {
+          "paidRouteStatus": 502,
+          "rootStatus": 200,
+          "discoveryStatus": 200
+        },
+        "regradar.themonexus.com": {
+          "paidRouteStatus": 502,
+          "rootStatus": 403,
+          "discoveryStatus": 200
+        },
+        "rentcheck.themonexus.com": {
+          "paidRouteStatus": 502,
+          "rootStatus": 200,
+          "discoveryStatus": 200
+        },
+        "terminal.themonexus.com": {
+          "paidRouteStatus": 502,
+          "rootStatus": 200,
+          "discoveryStatus": 200
+        }
+      }
+    },
+    {
+      "at": "2026-12-26T00:17:17.859Z",
+      "measuredOn": "2026-12-26",
+      "method": "scripts/probe-outage-class.mjs",
+      "results": {
+        "agentvet.themonexus.com": {
+          "paidRouteStatus": 402,
+          "paidRouteStatuses": [
+            402,
+            402,
+            402
+          ],
+          "rootStatus": 403,
+          "discoveryStatus": 200,
+          "discovery": {
+            "/llms.txt": 200,
+            "/openapi.json": 200,
+            "/.well-known/x402": 200
+          },
+          "resourcesProbed": 3
+        },
+        "basketprice.themonexus.com": {
+          "paidRouteStatus": 402,
+          "paidRouteStatuses": [
+            402,
+            402,
+            402,
+            404
+          ],
+          "rootStatus": 403,
+          "discoveryStatus": 200,
+          "discovery": {
+            "/llms.txt": 200,
+            "/openapi.json": 200,
+            "/.well-known/x402": 200
+          },
+          "resourcesProbed": 4
+        },
+        "botcheck.themonexus.com": {
+          "paidRouteStatus": 402,
+          "paidRouteStatuses": [
+            404,
+            404,
+            402
+          ],
+          "rootStatus": 200,
+          "discoveryStatus": 200,
+          "discovery": {
+            "/llms.txt": 200,
+            "/openapi.json": 200,
+            "/.well-known/x402": 200
+          },
+          "resourcesProbed": 3
+        },
+        "regradar.themonexus.com": {
+          "paidRouteStatus": 402,
+          "paidRouteStatuses": [
+            402,
+            402,
+            402
+          ],
+          "rootStatus": 403,
+          "discoveryStatus": 200,
+          "discovery": {
+            "/llms.txt": 200,
+            "/openapi.json": 200,
+            "/.well-known/x402": 200
+          },
+          "resourcesProbed": 3
+        },
+        "rentcheck.themonexus.com": {
+          "paidRouteStatus": 402,
+          "paidRouteStatuses": [
+            402,
+            402,
+            402
+          ],
+          "rootStatus": 200,
+          "discoveryStatus": 200,
+          "discovery": {
+            "/llms.txt": 200,
+            "/openapi.json": 200,
+            "/.well-known/x402": 200
+          },
+          "resourcesProbed": 3
+        },
+        "terminal.themonexus.com": {
+          "paidRouteStatus": 402,
+          "paidRouteStatuses": [
+            402,
+            402,
+            402,
+            402,
+            402,
+            402,
+            402,
+            402,
+            200,
+            402
+          ],
+          "rootStatus": 200,
+          "discoveryStatus": 200,
+          "discovery": {
+            "/llms.txt": 200,
+            "/openapi.json": 200,
+            "/.well-known/x402": 200
+          },
+          "resourcesProbed": 10
+        }
+      }
+    }
+  ]
+}

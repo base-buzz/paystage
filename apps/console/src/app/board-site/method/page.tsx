@@ -25,6 +25,7 @@ import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
 import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
 import { ENDPOINTS_FIELD_DEFINITION, publishedRoutesMethodSentence } from "@/lib/published-routes";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -189,7 +190,8 @@ export default async function MethodPage() {
             address and the label says <strong>one payee, N hosts</strong>. We never call a host a seller.
           </p>
           <p>
-            <strong>A shared address&rsquo;s income is counted once, and never summed per host.</strong> The
+            <strong>A shared address&rsquo;s income is counted once, and never summed per host.</strong>{" "}
+            {INCOME_REPEAT_WARNING} The
             observatory repeats one payee&rsquo;s 7-day total on every host listing that pays it, so summing those host
             rows repeats the same money. Across the addressable set the host rows total $370,431.44 while the
             addresses total $208,465.66 once — $161,965.78 (43.7%) is the same payee total repeated. The 340 shared
@@ -347,6 +349,19 @@ export default async function MethodPage() {
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.catalog.parameterisedTemplateLines)} parameterised); adding the{" "}
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.expansionPaths)} expansion paths gives{" "}
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.concretePaths)} concrete paths.
+        </p>
+        <p className="bs-prose" data-method-fleet-model-probe>
+          The {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.routes)} per-model routes were each POSTed once with{" "}
+          <code>{"{}"}</code> at <time dateTime={FLEET_ENDPOINT_EXPANSION.modelProbe.probedAt}>{FLEET_ENDPOINT_EXPANSION.modelProbe.probedAt}</time>:{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.answer402)} answered 402,{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.amountMatchesList)} 402 amounts equal the{" "}
+          <code>/v1/models</code> list price and{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.amountDiffersFromList)} differ;{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.descriptionNamesAnotherModel)} name another model in the 402
+          description. The board shows the 402 amount, never the list price where the two differ, and marks a route that
+          names another model. The model count is the llmmodels list read at{" "}
+          <time dateTime={FLEET_ENDPOINT_EXPANSION.readAt}>{FLEET_ENDPOINT_EXPANSION.readAt}</time> — a dated read, not a
+          stored constant. Source: <code>{FLEET_ENDPOINT_EXPANSION.modelProbe.source}</code>.
         </p>
       </section>
 
