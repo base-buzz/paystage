@@ -62,6 +62,11 @@ export async function runHostedHandler(
   const url = new URL(request.url);
   const fetchImpl = deps.fetch ?? fetch;
 
+  if (handler.startsWith("dataset:")) {
+    const { runDatasetHandler } = await import("./dataset-handlers");
+    return runDatasetHandler(handler, request, body);
+  }
+
   if (handler.startsWith("snapshot:")) {
     const id = handler.slice("snapshot:".length);
     if (!SNAPSHOT_ID_RE.test(id)) {

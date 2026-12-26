@@ -17,6 +17,7 @@
 
 import type { MintKind } from "./mint/kind";
 import { networkLabel as labelNetwork } from "./x402-networks";
+import { describeDatasetHandler, parseDatasetHandler } from "./dataset-handlers";
 
 /** The sentence every hosted listing must show. Not optional; see the file header. */
 export const HOSTED_BY_LABEL = "hosted by 402board";
@@ -60,7 +61,7 @@ export const HOSTED_PRICE_MIN_MICROS = 1;
 /** $10,000. A typo with an extra zero should be refused, not listed. */
 export const HOSTED_PRICE_MAX_MICROS = 10_000 * 1_000_000;
 
-export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}` | `snapshot:${string}`;
+export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}` | `snapshot:${string}` | `dataset:${string}`;
 
 /** The id shape shared by `snapshot:<id>`, `public.mint_snapshots` and the snapshot store. */
 export const SNAPSHOT_ID_RE = /^[a-z0-9-]{1,64}$/;
@@ -177,6 +178,7 @@ export function describeHandler(handler: string): string {
   if (handler.startsWith("snapshot:")) {
     return "serves the snapshot stored at mint; pass ?offset=<byte> or ?range=<start>-<end> to read through it (64 KB per paid call)";
   }
+  if (handler.startsWith("dataset:")) return describeDatasetHandler(handler);
   return handler;
 }
 
@@ -262,6 +264,31 @@ export async function parseHostedEndpointInput(
   const slug = typeof value.slug === "string" ? value.slug.trim().toLowerCase() : "";
   if (!SLUG_RE.test(slug)) {
     errors.push("slug must be 3–40 characters of lowercase letters, digits or hyphens, starting and ending with a letter or digit");
+  }
+
+  const datasetHandlerRaw = typeof value.handler === "string" ? value.handler : "";
+  if (datasetHandlerRaw.trim().startsWith("dataset:")) {
+    const parsedDataset = parseDatasetHandler(datasetHandlerRaw);
+    if (!parsedDataset.ok) errors.push(parsedDataset.reason);
+    const priceRawDataset =
+      typeof value.price === "string" ? value.price : typeof value.price === "number" ? String(value.price) : "";
+    const datasetPrice = parsePriceMicros(priceRawDataset);
+    if (datasetPrice === null) {
+      errors.push("price must be a dollar amount between $0.000001 and $10,000 with at most 6 decimal places");
+    }
+    const payToDataset = typeof value.payTo === "string" ? value.payTo.trim() : "";
+    if (!ADDRESS_RE.test(payToDataset)) errors.push("payout address must be a 0x-prefixed 20-byte address");
+    if (errors.length > 0 || !parsedDataset.ok || datasetPrice === null) return { ok: false, errors };
+    return {
+      ok: true,
+      row: {
+        slug,
+        price_micro_usd: datasetPrice,
+        handler: parsedDataset.handler,
+        pay_to: payToDataset.toLowerCase(),
+        network: HOSTED_NETWORK,
+      },
+    };
   }
 
   const priceRaw = typeof value.price === "string" ? value.price : typeof value.price === "number" ? String(value.price) : "";
