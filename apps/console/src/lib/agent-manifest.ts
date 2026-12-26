@@ -375,6 +375,8 @@ export const PAYSTAGE_MANIFEST = {
     openapi: "/openapi.json",
     screen:
       "POST /v1/screen — screen a name against the committed OFAC SDN, EU Consolidated and UK Sanctions index; a hit carries the list, list version, source URL and SHA-256, index build timestamp and record id, a clean name carries the versions checked, and 503 screen_index_unavailable is not a no-match",
+    screen_entity:
+      "POST /v1/screen/entity — entity screen taking name, optional identifiers, jurisdiction and include; exact identifier matches are separate from name matches with confidence, every field has a source and date, no numeric risk score is emitted, UN is listed as not checked (terms restrict redistribution), and active_dockets.count is null (declared gap: no CC0-licensed docket index)",
     health: "/health",
     status: "/v1/public/status",
     chain: "/v1/public/chain.json",

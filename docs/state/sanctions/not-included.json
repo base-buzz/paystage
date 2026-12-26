@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-26",
+  "note": "Lists a buyer would expect in a sanctions screen but that are not in the committed index. They are declared here so a response names what was not checked instead of silently omitting it. This file is not a source of records.",
+  "lists": [
+    {
+      "id": "un-consolidated",
+      "label": "UN Security Council Consolidated List",
+      "status": "not-included",
+      "source": "https://scsanctions.un.org/resources/xml/en/consolidated.xml",
+      "page": "https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list",
+      "licence": "UN Terms of Use: personal, non-commercial use only; no resale, redistribution or derivative works",
+      "licenceUrl": "https://www.un.org/en/about-us/terms-of-use",
+      "reason": "The UN Terms of Use grant permission to download and copy Material 'for the User's personal, non-commercial use, without any right to resell or redistribute them or to compile or create derivative works therefrom'. This API publishes a public index for commercial use, so the list is not included without a separate licence. The list was read on 2026-12-26 (1,008 records) and no UN records are in the committed index.",
+      "observed": {
+        "dateGenerated": "2026-12-26T00:00:05.166Z",
+        "records": 1008,
+        "bytes": 2186710,
+        "sha256": "468c5fb245cc7d649cf4bcc3fe6b17195e9dfd00596309a27547bc709d4c108a"
+      },
+      "dateRead": "2026-12-26"
+    }
+  ]
+}

@@ -394,6 +394,10 @@ export function toolFromPath(path: string): string | null {
     // compliance buyer uses invisible in the funnel.
     case "/v1/screen":
       return "screen";
+    // #2054: entity screening is one product in the #2066 plan; its event tool name is pinned in
+    // `apps/console/src/lib/product-sources.ts` (`eventTool: "screen_entity"`).
+    case "/v1/screen/entity":
+      return "screen_entity";
     default:
       return null;
   }
