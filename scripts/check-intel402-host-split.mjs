@@ -40,6 +40,16 @@ export const EXPECTED_PAY_TO = "0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE";
 export const EXPECTED_AMOUNT = "20000";
 export const EXPECTED_NETWORK = "eip155:8453";
 
+/** Every route under /v1/intel402/* must 404 on the discovery host; the last is an unknown route. */
+const INTEL_API_PROBE_PATHS = [
+  "/v1/intel402/seller",
+  "/v1/intel402/category",
+  "/v1/intel402/cost",
+  "/v1/intel402/wallet",
+  "/v1/intel402/ask",
+  "/v1/intel402/not-a-route",
+];
+
 export const REQUIRED_PAGES = [
   "index.html",
   "seller.html",
@@ -265,7 +275,7 @@ export function evaluateIntel402Live(responses) {
     if (!ok) problems.push(`${name}: ${detail}`);
   };
 
-  for (const path of ["/v1/intel402/seller", "/v1/intel402/category", "/v1/intel402/cost", "/v1/intel402/wallet"]) {
+  for (const path of INTEL_API_PROBE_PATHS) {
     const status = responses.intelRoutes?.[path];
     record(`intel402.xyz ${path} answers 404`, status === 404, `expected 404, got ${status ?? "no response"}`);
   }
@@ -348,9 +358,8 @@ async function fetchText(url, init) {
 }
 
 async function collectLive() {
-  const intelPaths = ["/v1/intel402/seller", "/v1/intel402/category", "/v1/intel402/cost", "/v1/intel402/wallet"];
   const [intelStatuses, intelX402, intelOpenapi, apiSeller, apiX402] = await Promise.all([
-    Promise.all(intelPaths.map(async (path) => [path, (await fetchText(`${INTEL_ORIGIN}${path}`)).status])),
+    Promise.all(INTEL_API_PROBE_PATHS.map(async (path) => [path, (await fetchText(`${INTEL_ORIGIN}${path}`)).status])),
     fetchText(`${INTEL_ORIGIN}/.well-known/x402`),
     fetchText(`${INTEL_ORIGIN}/openapi.json`),
     fetchText(`${API_ORIGIN}${SELLER_PATH}`, { method: "POST" }),

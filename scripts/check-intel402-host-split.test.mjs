@@ -91,6 +91,8 @@ function liveFixture() {
       "/v1/intel402/category": 404,
       "/v1/intel402/cost": 404,
       "/v1/intel402/wallet": 404,
+      "/v1/intel402/ask": 404,
+      "/v1/intel402/not-a-route": 404,
     },
     intelX402: { status: 200, text: x402Doc(["https://api.paystage.xyz/v1/intel402/seller"]) },
     intelOpenapi: { status: 200, text: openapiDoc(["https://api.paystage.xyz"]) },
@@ -170,6 +172,12 @@ test("live guard fails when intel402.xyz serves an API route", () => {
   const fixture = liveFixture();
   fixture.intelRoutes["/v1/intel402/seller"] = 200;
   FAILURE(evaluateIntel402Live(fixture), /intel402\.xyz \/v1\/intel402\/seller answers 404/);
+});
+
+test("live guard fails when intel402.xyz serves any route under the prefix", () => {
+  const fixture = liveFixture();
+  fixture.intelRoutes["/v1/intel402/not-a-route"] = 200;
+  FAILURE(evaluateIntel402Live(fixture), /intel402\.xyz \/v1\/intel402\/not-a-route answers 404/);
 });
 
 test("live guard fails when intel402.xyz discovery manifest disappears", () => {
