@@ -7569,6 +7569,14 @@ a.bs-member-host:hover {
 
 /* ---------- #1588: manifest resource shapes resolved before a sweep ---------- */
 
+/* A long URL in a prose example wraps inside its own box: `.bs-prose code` is nowrap by default, and a
+   method-prefixed target is wider than a 390px viewport. */
+.bs-discovery-page .bs-prose code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .bs-shape-list {
   display: grid;
   gap: 12px;
@@ -7627,7 +7635,16 @@ a.bs-member-host:hover {
   color: var(--lp-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 0.9em;
+  white-space: normal;
   overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Anchored to the list so it wins over the element rule above: an unbroken URL in an inline code span
+   still overflows a 390px viewport, and the text after it is what gets pushed off. */
+.bs-shape-examples li code {
+  overflow-wrap: anywhere;
+  word-break: break-all;
 }
 
 .bs-shape-unresolved {
