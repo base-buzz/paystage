@@ -109,6 +109,14 @@ const INTERNAL = new Set([
    * page prints its own fixture-mode notice when it is on.
    */
   "MARKETPLACE_FIXTURES",
+  /**
+   * #1198 facilitator-costs generator test/ops overrides: PAYSTAGE_FACILITATOR_FIXTURES points the generator at
+   * committed fixture inputs instead of the live fetch; PAYSTAGE_FACILITATOR_OUT redirects its output record.
+   * Both are read only by scripts/gen-facilitator-costs.mjs; the deployed app never sets them and a reader cannot
+   * supply them to a production process.
+   */
+  "PAYSTAGE_FACILITATOR_FIXTURES",
+  "PAYSTAGE_FACILITATOR_OUT",
 ]);
 
 function walk(dir, out = []) {

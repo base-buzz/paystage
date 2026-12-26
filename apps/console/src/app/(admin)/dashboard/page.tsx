@@ -5,6 +5,7 @@ import { headers, cookies } from "next/headers";
 import "../../landing.css";
 import { NowSignedOut, NowTab } from "@/components/admin/NowTab";
 import { TabBar, type TabBadges } from "@/components/admin/TabBar";
+import { CompetitorsTab } from "@/components/admin/tabs/CompetitorsTab";
 import { MachineTab } from "@/components/admin/tabs/MachineTab";
 import { MarketTab } from "@/components/admin/tabs/MarketTab";
 import { MoneyTab } from "@/components/admin/tabs/MoneyTab";
@@ -21,7 +22,8 @@ import { TABS, parseTab, type TabId } from "@/lib/tabs";
 import { adminFixtureMode } from "@/lib/admin-fixtures";
 
 /**
- * The dashboard shell: one page, seven URL-addressable tabs (insight-catalog plan §6 plus Spend).
+ * The dashboard shell: one page, ten URL-addressable tabs (insight-catalog plan §6, plus Spend,
+ * Properties and Competitors from #1182).
  *
  * The tab is in the URL (`?tab=machine&window=24h`), so it is linkable, survives refresh and can be pasted
  * into a message. The window picker sits above the tabs and persists across them because a window is a
@@ -113,6 +115,8 @@ function TabPanels({ tab, window }: { tab: TabId; window: OverviewWindow }) {
       return <SpendTab />;
     case "properties":
       return <PropertiesTab />;
+    case "competitors":
+      return <CompetitorsTab />;
     default:
       return null;
   }

@@ -169,6 +169,41 @@ export interface TelemetryManagerRouterEndpoint {
   laneOnly: boolean | null;
 }
 
+export interface TelemetryManagerPoolCounts {
+  live: number | null;
+  cooling: number | null;
+  removed: number | null;
+  candidates: number | null;
+}
+
+export interface TelemetryManagerPoolRow {
+  category: string;
+  kind: string | null;
+  name: string;
+  provider: string | null;
+  model: string | null;
+  keyEnv: string | null;
+  state: string | null;
+  cooling: boolean | null;
+  cooldownUntil: string | null;
+  date: string | null;
+  limitsLine: string | null;
+}
+
+export interface TelemetryManagerPoolScan {
+  at: string | null;
+  added: string[] | null;
+  removed: string[] | null;
+}
+
+/** #1965: model pool live/cooling/removed/candidates with the last scan date and a limits line per row. */
+export interface TelemetryManagerPool {
+  at: string | null;
+  counts: TelemetryManagerPoolCounts | null;
+  rows: TelemetryManagerPoolRow[] | null;
+  scan: TelemetryManagerPoolScan | null;
+}
+
 /** The live routing model (2026-12-19): what each role chooses now, plus the endpoints and the free pool. */
 export interface TelemetryManagerRouterModel {
   at: string | null;
@@ -176,6 +211,7 @@ export interface TelemetryManagerRouterModel {
   chosen: TelemetryManagerRouteChoice[] | null;
   accounts: TelemetryManagerRouterEndpoint[] | null;
   freePool: TelemetryManagerRouterEndpoint[] | null;
+  pool: TelemetryManagerPool | null;
 }
 
 export interface TelemetryManagerEndpointProbe {
@@ -346,6 +382,51 @@ function parseScheduleHealth(value: unknown): TelemetryManagerScheduleHealth | n
   };
 }
 
+function parsePool(value: unknown): TelemetryManagerPool | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  const rawCounts = asRecord(src.counts);
+  const counts: TelemetryManagerPoolCounts | null = rawCounts
+    ? {
+        live: numberOrNull(rawCounts.live),
+        cooling: numberOrNull(rawCounts.cooling),
+        removed: numberOrNull(rawCounts.removed),
+        candidates: numberOrNull(rawCounts.candidates),
+      }
+    : null;
+  let rows: TelemetryManagerPoolRow[] | null = null;
+  if (Array.isArray(src.rows)) {
+    rows = [];
+    for (const entry of src.rows) {
+      const row = asRecord(entry);
+      if (!row) continue;
+      const name = textOrNull(row.name) ?? "not recorded";
+      rows.push({
+        category: textOrNull(row.category) ?? "unknown",
+        kind: textOrNull(row.kind),
+        name,
+        provider: textOrNull(row.provider),
+        model: textOrNull(row.model),
+        keyEnv: textOrNull(row.keyEnv),
+        state: textOrNull(row.state),
+        cooling: booleanOrNull(row.cooling),
+        cooldownUntil: isoOrNull(row.cooldownUntil),
+        date: isoOrNull(row.date),
+        limitsLine: textOrNull(row.limitsLine),
+      });
+    }
+  }
+  const rawScan = asRecord(src.scan);
+  const scan: TelemetryManagerPoolScan | null = rawScan
+    ? {
+        at: isoOrNull(rawScan.at),
+        added: Array.isArray(rawScan.added) ? rawScan.added.filter((x): x is string => typeof x === "string") : null,
+        removed: Array.isArray(rawScan.removed) ? rawScan.removed.filter((x): x is string => typeof x === "string") : null,
+      }
+    : null;
+  return { at: isoOrNull(src.at), counts, rows, scan };
+}
+
 function parseRouterModel(value: unknown): TelemetryManagerRouterModel | null {
   const src = asRecord(value);
   if (!src) return null;
@@ -403,6 +484,7 @@ function parseRouterModel(value: unknown): TelemetryManagerRouterModel | null {
     chosen,
     accounts: parseEndpoints(src.accounts, false),
     freePool: parseEndpoints(src.freePool, true),
+    pool: parsePool(src.pool),
   };
 }
 

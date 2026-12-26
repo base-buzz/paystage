@@ -62,6 +62,19 @@ export const HOSTED_PRICE_MAX_MICROS = 10_000 * 1_000_000;
 
 export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}` | `snapshot:${string}`;
 
+/**
+ * The private payment rail a seller can select at mint (#1287). One rail is built: `blind-pack`, an x402 prepaid
+ * pack of Privacy Pass tokens (RFC 9474/9576/9577/9578). Null means the standard x402 per-call rail. Cashu is not
+ * built by this lane.
+ */
+export type PrivateRail = "blind-pack";
+
+export const PRIVATE_RAIL_BLIND_PACK: PrivateRail = "blind-pack";
+
+export function isPrivateRail(value: unknown): value is PrivateRail {
+  return value === PRIVATE_RAIL_BLIND_PACK;
+}
+
 export interface HostedEndpoint {
   slug: string;
   /** Dollars × 1,000,000. Integer so the challenge's atomic amount is exact, never re-derived from a float. */
@@ -78,6 +91,8 @@ export interface HostedEndpoint {
   data_kind?: MintKind | null;
   /** The sentence printed on the listing so the price's basis travels with the number. */
   price_basis?: string | null;
+  /** The private rail selected at mint (#1287); null means the standard x402 per-call rail. */
+  private_rail?: PrivateRail | null;
 }
 
 export interface HostedEndpointInput {

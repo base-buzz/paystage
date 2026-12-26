@@ -280,7 +280,7 @@ export function derivePayeeClusters(sweepRows, volumeRows) {
       singleHostClusters: clusters.filter((cluster) => cluster.hostCount === 1).length,
       clustersOverHostThreshold: clusters.filter((cluster) => cluster.hostCount > FLEET_HOST_THRESHOLD).length,
     },
-    income: {
+    income7dUsd: {
       totalUsd: totalIncome,
       topTenUsd,
       topTenShare: round4(topTenUsd / totalIncome),
@@ -301,7 +301,7 @@ export function assertPayeeClusters(record) {
   if (record.incomeRule !== CLUSTER_INCOME_RULE) fail("the per-payee income rule is missing or changed");
 
   const population = record.population ?? {};
-  const income = record.income ?? {};
+  const income = record.income7dUsd ?? {};
   for (const field of ["hostsWithReceivablePayee", "payees", "clusters"]) {
     if (!Number.isInteger(population[field]) || population[field] <= 0) fail(`population.${field} is not a positive integer`);
   }

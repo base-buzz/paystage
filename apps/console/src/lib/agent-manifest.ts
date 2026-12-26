@@ -68,13 +68,69 @@ const MCP_DIRECT_DEPENDENCIES = Object.keys(mcpPkg.dependencies ?? {});
 const MCP_DEPENDENCIES_NOT_OURS = MCP_DIRECT_DEPENDENCIES.filter((name) => !name.startsWith("@paystage/"));
 
 /**
- * Places a human can follow the project. One array, because the footer, `/llms.txt`
- * and the manifest must not disagree about where we live. `verified` means a
- * maintainer loaded the URL and saw our own profile; nothing here is inferred
- * from a handle that merely looked right.
+ * The X account is a dormant, asserted profile (#1958).
+ *
+ * Measured 2026-12-24 (R814): handle @paystage_xyz, bio "paystage | agent payments",
+ * location x402, 11 followers, following 184, 12 posts, joined Mar 2025. The last post
+ * is 2026-11-18 and links the mcp.so listing; the other captured posts are three 2025
+ * seeds and one earlier Nov-2026 listing link. Nothing was posted after 2026-11-18.
+ * Dave asserts the account is ours; no API checked it (r.jina.ai returns an X login
+ * wall and Wayback has no snapshot). Never describe it as active; keep the ownership caveat.
  */
-export const SOCIALS: { label: string; handle: string; url: string }[] = [
-  { label: "X", handle: "@paystage_xyz", url: "https://x.com/paystage_xyz" },
+export const X_ACCOUNT = {
+  handle: "@paystage_xyz",
+  name: "paystage | agent payments",
+  bio: "paystage | agent payments",
+  location: "x402",
+  joined: "Mar 2025",
+  followers: 11,
+  following: 184,
+  posts: 12,
+  lastPost: {
+    date: "2026-11-18",
+    text: "PayStage https://mcp.so/servers/paystage-6d8a8f",
+    url: "https://mcp.so/servers/paystage-6d8a8f",
+    summary: "mcp.so listing",
+  },
+  postsSummary: "three 2025 seeds and two Nov-2026 mcp.so listing links; nothing after 2026-11-18",
+  ownership: "asserted by Dave, not API-verified",
+  active: false,
+} as const;
+
+export type SocialLink = {
+  label: string;
+  handle: string;
+  url: string;
+  bio?: string;
+  lastPost?: { date: string; url: string; text: string; summary: string };
+  ownership?: string;
+  active?: boolean;
+  profile?: { joined: string; followers: number; following: number; posts: number };
+  postsSummary?: string;
+};
+
+/**
+ * Places a human can follow the project. One array, because the footer, `/llms.txt`
+ * and the manifest must not disagree about where we live. The X entry carries its
+ * measured bio, last post and ownership caveat; no social entry says it was verified.
+ */
+export const SOCIALS: SocialLink[] = [
+  {
+    label: "X",
+    handle: X_ACCOUNT.handle,
+    url: "https://x.com/paystage_xyz",
+    bio: X_ACCOUNT.bio,
+    lastPost: X_ACCOUNT.lastPost,
+    ownership: X_ACCOUNT.ownership,
+    active: X_ACCOUNT.active,
+    profile: {
+      joined: X_ACCOUNT.joined,
+      followers: X_ACCOUNT.followers,
+      following: X_ACCOUNT.following,
+      posts: X_ACCOUNT.posts,
+    },
+    postsSummary: X_ACCOUNT.postsSummary,
+  },
   { label: "GitHub", handle: "base-buzz/paystage", url: "https://github.com/base-buzz/paystage" },
 ];
 
@@ -331,10 +387,14 @@ export const PAYSTAGE_MANIFEST = {
     evidence_bundle: "GET /runs/:id — the events.jsonl, proof, receipt and summary.md for one decision",
     payee_categories:
       "GET /wallets/:address — stored observations about one payee with source and read date; no score or combined verdict",
+    intel402_wallet:
+      "POST /v1/intel402/wallet?address=<0x…> — $0.02 paid read of the stored payee categories for one EVM address at a pinned Base blockNumber, with per-source provenance, snapshot date and unknown sources (never false); no score or combined verdict",
     statement:
       "GET /statement?period=YYYY-MM — settled payments for one month in integer cents, with call count, first/last settlement, per-buyer and per-seller CSV, and the rounding residual posted to rounding:period",
     mandate:
       "GET /v1/mandate/:serial — status, scope, principal and seller verdict for one Vouch mandate serial; unknown serials answer 200 with status unknown",
+    mandate_approval:
+      "POST /v1/mandate/request — ask a person to approve a standing mandate from counterparty, amount and purpose; GET /v1/mandate/request/:id reads the card and seller board row, POST /v1/mandate/request/:id/approve signs it in one tap, POST /v1/mandate/request/:id/revoke ends it immediately; POST /v1/mandate/:serial/spend settles an identical purchase without a prompt until the rolling cap refuses it",
     pass_web_service:
       "POST /v1/passes/register and DELETE /v1/passes/register — Apple Wallet device registration for a pass serial; GET /v1/passes/:passTypeId/:serial serves the signed pass (204 when unchanged) and GET /v1/passes lists changed serials. Authenticated per pass with Authorization: ApplePass <token>.",
   },

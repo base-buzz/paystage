@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 
-import { HOSTED_BY_LABEL, HOSTED_NETWORK, declaredSource, paidDataHandoffLinks } from "@/lib/hosted-endpoints";
+import {
+  HOSTED_BY_LABEL,
+  HOSTED_NETWORK,
+  declaredSource,
+  paidDataHandoffLinks,
+  type HostedEndpoint,
+} from "@/lib/hosted-endpoints";
 import { buildHostedChallenge, hostedFacilitatorUrl, verifyAndSettleHostedPayment } from "@/lib/hosted-challenge";
 import { runHostedHandler, readBodyLimited } from "@/lib/hosted-handlers";
 import { recordHostedPaidCall } from "@/lib/hosted-paid-events";
@@ -15,8 +21,14 @@ import {
 } from "@/lib/mint/contract";
 import { recordHostedEndpointOutcome } from "@/lib/mint/hosted-health";
 import { supabaseSnapshotStore } from "@/lib/mint/snapshot-store";
-import { channelLabel, isActiveTakedown, publicSuspension } from "@/lib/mint/takedown";
+import { suspendedEndpointResponse, takedownStateUnavailableResponse } from "@/lib/mint/hosted-suspension";
+import { isActiveTakedown } from "@/lib/mint/takedown";
 import { activeTakedownFor } from "@/lib/mint/takedown-store";
+import {
+  blindPackUrl,
+  hasPrivateTokenAuthorization,
+  privateRailServer,
+} from "@/lib/mint/private-rail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,7 +59,7 @@ function errorResponse(
  * `error` and `detail` are null on a clean challenge.
  */
 function challengeBody(
-  endpoint: { slug: string; handler: string; price_micro_usd: number },
+  endpoint: { slug: string; handler: string; price_micro_usd: number; private_rail?: "blind-pack" | null },
   origin: string,
   challenge: Challenge,
   provenance: { source: string; source_url: string | null },
@@ -63,6 +75,18 @@ function challengeBody(
     ...provenance,
     handler: endpoint.handler,
     price_micro_usd: endpoint.price_micro_usd,
+    /**
+     * #1287: the private rail is advertised only when the seller selected it at mint. A token-paid call does not
+     * return a challenge at all; this tells a buyer how to buy a pack before making one.
+     */
+    private_rail:
+      endpoint.private_rail === "blind-pack"
+        ? {
+            rail: "blind-pack",
+            pack_url: blindPackUrl(origin, endpoint.slug),
+            call_header: 'Authorization: PrivateToken token="…"',
+          }
+        : null,
     detail: error?.detail ?? null,
   };
 }
@@ -73,6 +97,82 @@ function handlerErrorDetail(body: unknown): string {
     if (typeof error === "string" && error.trim()) return error;
   }
   return "the registered handler did not answer";
+}
+
+/**
+ * Answer a call that already presented a valid `PrivateToken`.
+ *
+ * There is no per-call settlement on this path: the buyer paid once for the pack at `/api/hosted/<slug>/pack`, and
+ * the middleware verified and consumed one token locally. The response therefore carries **no** `PAYMENT-RESPONSE`,
+ * no `x-payment-transaction` and no payer field — exactly what the privacy property promises — and the seller's
+ * `hosted:<slug>` paid-call event is not written (it would be a per-call row with no settlement behind it).
+ *
+ * What is recorded for such a call: the middleware's in-memory redemption log `{at, tokenId: sha256(token), outcome,
+ * reason}` — no payer, pack, transaction or request headers; and the endpoint's own uptime observation (slug, ok,
+ * status, timestamp). Nothing that joins a token to the deposit.
+ */
+async function privateTokenAnswer(
+  endpoint: HostedEndpoint,
+  origin: string,
+  request: Request,
+  bodyText: string,
+): Promise<Response> {
+  const endpointUrl = `${origin}/api/hosted/${endpoint.slug}`;
+  const headers = {
+    ...NO_STORE,
+    ...HANDOFF_HEADERS,
+    "x-hosted-by": HOSTED_BY_LABEL,
+    "x-paystage-private-rail": "blind-pack",
+  };
+
+  const staticPayload = staticPayloadFor(endpoint.handler);
+  if (staticPayload) {
+    const envelope = buildHostedEnvelope({
+      slug: endpoint.slug,
+      endpointUrl,
+      handler: endpoint.handler,
+      result: { status: 200, body: staticPayload },
+    });
+    return NextResponse.json(envelope, {
+      status: 200,
+      headers: {
+        ...headers,
+        "x-hosted-static": HOSTED_STATIC_PAYLOAD_PATH,
+        "x-mint402-schema": MINT402_ENVELOPE_SCHEMA_ID,
+      },
+    });
+  }
+
+  const answer = await runHostedHandler(endpoint.handler, request, bodyText, {
+    readSnapshot: (id) => supabaseSnapshotStore.get(id),
+  });
+  if (answer.raw) {
+    return new Response(answer.raw.bytes, {
+      status: answer.status,
+      headers: {
+        ...headers,
+        ...answer.extraHeaders,
+        "content-type": answer.raw.contentType,
+        "x-mint402-schema": MINT402_ENVELOPE_SCHEMA_ID,
+        "access-control-expose-headers":
+          "X-SNAPSHOT-ID, X-SNAPSHOT-TOTAL-BYTES, X-SNAPSHOT-OFFSET, X-SNAPSHOT-NEXT-OFFSET, X-SNAPSHOT-EOF",
+      },
+    });
+  }
+  if (answer.status >= 400) {
+    const code = endpoint.handler.startsWith("fetch:") ? "upstream_failed" : "handler_failed";
+    return errorResponse(code, handlerErrorDetail(answer.body), answer.status, endpoint.slug, origin, headers);
+  }
+  const envelope = buildHostedEnvelope({
+    slug: endpoint.slug,
+    endpointUrl,
+    handler: endpoint.handler,
+    result: answer,
+  });
+  return NextResponse.json(envelope, {
+    status: answer.status,
+    headers: { ...headers, "x-mint402-schema": MINT402_ENVELOPE_SCHEMA_ID },
+  });
 }
 
 /**
@@ -117,46 +217,9 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
    * row (or none) and is unaffected.
    */
   const takedown = await activeTakedownFor(endpoint.slug);
-  if (!takedown.ok) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "takedown_state_unavailable",
-        detail: "the takedown register could not be read, so this endpoint cannot answer until its status is known",
-      },
-      { status: 503, headers: NO_STORE },
-    );
-  }
+  if (!takedown.ok) return takedownStateUnavailableResponse();
   if (takedown.takedown && isActiveTakedown(takedown.takedown)) {
-    const notice = publicSuspension(takedown.takedown);
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "endpoint_suspended",
-        slug: endpoint.slug,
-        notice_id: notice.recordId,
-        suspended_at: notice.actedAt,
-        requested_by: notice.requestedBy,
-        request_channel: notice.requestChannel,
-        request_channel_label: channelLabel(notice.requestChannel),
-        received_at: notice.receivedAt,
-        deadline_at: notice.deadlineAt,
-        reason: notice.reason,
-        removed: notice.removed,
-        seller_notice: notice.sellerNotice,
-        seller_notified_at: notice.sellerNotifiedAt,
-        seller_notified_via: notice.sellerNotifiedVia,
-        detail: `this endpoint is suspended (record ${notice.recordId}); the rest of the service is unaffected`,
-      },
-      {
-        status: 451,
-        headers: {
-          ...NO_STORE,
-          "x-robots-tag": "noindex, nofollow",
-          "x-takedown-id": notice.recordId,
-        },
-      },
-    );
+    return suspendedEndpointResponse(takedown.takedown);
   }
 
   if (endpoint.network !== HOSTED_NETWORK) {
@@ -188,6 +251,31 @@ async function handle(request: Request, context: { params: Promise<{ slug: strin
     await recordHostedEndpointOutcome(endpoint.slug, ok, status);
     return response;
   };
+
+  /**
+   * #1287: the private rail. A request carrying `Authorization: PrivateToken` on a blind-pack endpoint is verified
+   * and consumed by the pack middleware (local crypto, replay store consumed before the handler) and never enters
+   * the x402 settlement branch. Without a configured issuer key the rail refuses honestly and the standard x402
+   * 402 below is still available. A replay is a 401 from the middleware and the handler is not served.
+   */
+  if (endpoint.private_rail === "blind-pack" && hasPrivateTokenAuthorization(request)) {
+    const server = await privateRailServer(endpoint, origin);
+    if (!server) {
+      return finalize(
+        errorResponse(
+          "private_rail_not_configured",
+          "this endpoint selected the blind-pack rail, but this deployment has no blind-pack issuer key, so a PrivateToken cannot be verified; the standard x402 rail is unaffected",
+          503,
+          endpoint.slug,
+          origin,
+        ),
+      );
+    }
+    const response = await server.middleware(request, (tokenRequest) =>
+      privateTokenAnswer(endpoint, origin, tokenRequest, body.body),
+    );
+    return finalize(response);
+  }
 
   const challenge = await buildHostedChallenge(endpoint, `${origin}/api/hosted/${endpoint.slug}`);
   const challengeHeaders = {

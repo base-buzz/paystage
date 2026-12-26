@@ -161,7 +161,8 @@ describe("every facilitator surface uses the shared label module (#961)", () => 
   const panel = read("components/FacilitatorSettlingPanel.tsx");
   const disclosure = read("components/FacilitatorDisclosurePanel.tsx");
   const board = read("app/board/page.tsx");
-  const boardSite = read("app/board-site/page.tsx");
+  // #1093 moved the board-site market tab's sections into MarketSections' MarketTabContent.
+  const boardSite = read("components/board-site/MarketSections.tsx");
 
   it("has no second facilitator address table outside the shared module", () => {
     for (const [name, source] of [

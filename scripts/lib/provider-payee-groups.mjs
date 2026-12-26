@@ -120,10 +120,11 @@ export function deriveProviderPayeeGroups(providerRecord, figuresCapture) {
     const signature = observed ? observationSignature(observed) : null;
     /** A host with no snapshot record is its own singleton group, never dropped. */
     const key = signature === null ? `unmatched:${host}` : `sig:${signature}`;
-    if (!groups.has(key)) groups.set(key, { signature, hosts: [], prices: [] });
+    if (!groups.has(key)) groups.set(key, { signature, hosts: [], prices: [], payoutAddressSharedHosts: 0 });
     const group = groups.get(key);
     group.hosts.push(provider.host);
     group.prices.push(provider.priceUsd);
+    if (observed?.payoutAddressShared === true) group.payoutAddressSharedHosts += 1;
   }
 
   const rows = [...groups.values()]
@@ -131,6 +132,9 @@ export function deriveProviderPayeeGroups(providerRecord, figuresCapture) {
       signature: group.signature,
       hosts: [...group.hosts].sort(),
       priceUsd: Math.min(...group.prices),
+      /** The snapshot's shared-payout flag for every member; never a payee address (R22). */
+      payoutAddressShared:
+        group.hosts.length > 1 && group.payoutAddressSharedHosts === group.hosts.length,
     }))
     .sort((a, b) => a.priceUsd - b.priceUsd || a.hosts[0].localeCompare(b.hosts[0]));
 
@@ -192,6 +196,7 @@ export function payeeGroupProblems(providerRecord, figuresCapture, artefact) {
 
   const providers = Array.isArray(providerRecord?.providers) ? providerRecord.providers : [];
   const pricesByHost = new Map(providers.map((provider) => [String(provider.host).toLowerCase(), provider.priceUsd]));
+  const observedByHost = new Map((figuresCapture?.rows ?? []).map((row) => [String(row.host).toLowerCase(), row]));
   const groups = Array.isArray(artefact.groups) ? artefact.groups : [];
   if (!Array.isArray(artefact.groups)) problems.push("artefact has no groups array");
 
@@ -222,13 +227,21 @@ export function payeeGroupProblems(providerRecord, figuresCapture, artefact) {
     }
     const expectedPrice = Math.min(...group.hosts.map((rawHost) => pricesByHost.get(String(rawHost).toLowerCase()) ?? Number.NaN));
     if (group.priceUsd !== expectedPrice) problems.push(`${where}: price is ${group.priceUsd}, the cheapest member price is ${expectedPrice}`);
+    const expectedPayoutAddressShared =
+      group.hosts.length > 1 &&
+      group.hosts.every((rawHost) => observedByHost.get(String(rawHost ?? "").toLowerCase())?.payoutAddressShared === true);
+    if (group.payoutAddressShared !== expectedPayoutAddressShared) {
+      problems.push(
+        `${where}: payoutAddressShared is ${group.payoutAddressShared}, the capture derives ${expectedPayoutAddressShared} for its hosts`,
+      );
+    }
   }
   for (const host of pricesByHost.keys()) {
     if (!seenHosts.has(host)) problems.push(`provider host ${host} appears in no group`);
   }
 
   /** Independent re-derivation: group by signature in one pass and count each signature once. */
-  const byHost = new Map((figuresCapture?.rows ?? []).map((row) => [String(row.host).toLowerCase(), row]));
+  const byHost = observedByHost;
   const expectedGroupsByKey = new Map();
   let expectedSharedHosts = 0;
   for (const host of pricesByHost.keys()) {
@@ -292,6 +305,133 @@ export function payeeGroupProblems(providerRecord, figuresCapture, artefact) {
   }
   if (artefact.payeeGroups?.payoutAddressSharedHosts !== expectedSharedHosts) {
     problems.push(`payeeGroups.payoutAddressSharedHosts is ${artefact.payeeGroups?.payoutAddressSharedHosts}, the capture carries ${expectedSharedHosts}`);
+  }
+  return problems;
+}
+
+/**
+ * #1115: the label a shared-figure activity row must carry. The identical-figures grouping is a proxy,
+ * and the snapshot's payoutAddressShared boolean only grounds "one payee" when every member carries it;
+ * where the capture cannot ground that, the label says "possibly one payee" and never claims one payee.
+ */
+export const SHARED_PAYEE_POSSIBLE_LABEL = "possibly one payee";
+export const SHARED_PAYEE_TOTAL_SUFFIX = "(payee total)";
+
+export function sharedPayeeActivityLabel({ hostListings, transfers7d, payoutAddressShared }) {
+  const count = (value) => (typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-US") : "—");
+  if (!(hostListings > 1)) return `${count(transfers7d)} transfers`;
+  const who = payoutAddressShared
+    ? "1 payee"
+    : `identical figures across ${count(hostListings)} listings — ${SHARED_PAYEE_POSSIBLE_LABEL}`;
+  return `${count(hostListings)} host listings · ${who} · ${count(transfers7d)} transfers ${SHARED_PAYEE_TOTAL_SUFFIX}`;
+}
+
+/**
+ * Derive the activity rows the price index renders: provider listings with identical recorded
+ * `(transfers7d, income7dUsd)` figures are one row. The same figures are R320's observed duplication
+ * (the capture carries no per-host payee address); membership in the committed payee-group record and
+ * its all-members `payoutAddressShared` flag decide whether the label may say "1 payee".
+ */
+export function deriveSharedPayeeActivityGroups(providerRecord, payeeGroupRecord) {
+  const providers = Array.isArray(providerRecord?.providers) ? providerRecord.providers : [];
+  const payeeGroups = Array.isArray(payeeGroupRecord?.groups) ? payeeGroupRecord.groups : [];
+  const hostGroup = new Map();
+  payeeGroups.forEach((group, index) => {
+    for (const rawHost of group?.hosts ?? []) hostGroup.set(String(rawHost ?? "").toLowerCase(), index);
+  });
+
+  const groups = new Map();
+  for (const provider of providers) {
+    if (!provider || typeof provider.host !== "string") continue;
+    if (typeof provider.transfers7d !== "number" || typeof provider.income7dUsd !== "number") continue;
+    const key = `${provider.transfers7d}|${provider.income7dUsd}`;
+    if (!groups.has(key)) groups.set(key, { key, rows: [] });
+    groups.get(key).rows.push(provider);
+  }
+
+  return [...groups.values()]
+    .map(({ key, rows }) => {
+      const hosts = rows.map((row) => row.host).sort((a, b) => a.localeCompare(b));
+      const payeeGroupIndexes = new Set(
+        rows.map((row) => hostGroup.get(String(row.host).toLowerCase())).filter((index) => index !== undefined),
+      );
+      const onlyPayeeGroup =
+        payeeGroupIndexes.size === 1 ? payeeGroups[[...payeeGroupIndexes][0]] : null;
+      const payoutAddressShared = Boolean(onlyPayeeGroup?.payoutAddressShared === true);
+      const hostListings = rows.length;
+      const transfers7d = rows[0].transfers7d;
+      const income7dUsd = rows[0].income7dUsd;
+      const provider = [...rows].sort(
+        (a, b) => (a.priceUsd ?? Number.POSITIVE_INFINITY) - (b.priceUsd ?? Number.POSITIVE_INFINITY) || a.host.localeCompare(b.host),
+      )[0];
+      return {
+        key,
+        hosts,
+        hostListings,
+        transfers7d,
+        income7dUsd,
+        payoutAddressShared,
+        payeeGroupCount: payeeGroupIndexes.size,
+        label: sharedPayeeActivityLabel({ hostListings, transfers7d, payoutAddressShared }),
+        provider,
+        rows,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.transfers7d - a.transfers7d ||
+        b.hostListings - a.hostListings ||
+        a.hosts[0].localeCompare(b.hosts[0]),
+    );
+}
+
+/**
+ * The aggregate guard: rows an aggregate sums must not contain two listings with identical figures.
+ * The function is deliberately about the rows, not the total — a total that happens to equal a
+ * de-duplicated figure is still wrong if the code counted a shared payee once per listing.
+ */
+export function sharedPayeeAggregateProblems(rows) {
+  if (!Array.isArray(rows)) return ["the aggregate rows are not an array"];
+  const byFigures = new Map();
+  for (const row of rows) {
+    if (!row || typeof row.host !== "string") continue;
+    if (typeof row.transfers7d !== "number" || typeof row.income7dUsd !== "number") continue;
+    const key = `${row.transfers7d}|${row.income7dUsd}`;
+    if (!byFigures.has(key)) byFigures.set(key, []);
+    byFigures.get(key).push(row.host);
+  }
+  const problems = [];
+  for (const [key, hosts] of byFigures) {
+    if (hosts.length > 1) {
+      problems.push(
+        `an aggregate sums ${hosts.length} host listings with identical figures (${key}): ${hosts.slice(0, 3).join(", ")}${hosts.length > 3 ? "…" : ""} — count the group once, not once per listing`,
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * Static companion for the check: a source that sums `transfers7d`/`income7dUsd` over host rows is
+ * the shape that overcounts a shared payee. It names the expression; it does not try to evaluate it.
+ */
+export function sharedPayeeAggregateSourceProblems(source) {
+  if (typeof source !== "string" || source.trim() === "") return [];
+  const problems = [];
+  const checks = [
+    {
+      label: "a reduce sums transfers7d/income7dUsd",
+      pattern: /\.reduce\([^)]{0,500}(?:transfers7d|income7dUsd)/s,
+    },
+    {
+      label: "a sum/total assignment reads transfers7d/income7dUsd",
+      pattern: /\b(?:sum|total)\w*\s*(?:\+=|=)[^;\n]{0,160}(?:transfers7d|income7dUsd)/i,
+    },
+  ];
+  for (const check of checks) {
+    if (check.pattern.test(source)) {
+      problems.push(`${check.label} — shared-payee rows must be collapsed by their identical-figures group or not summed`);
+    }
   }
   return problems;
 }

@@ -37,6 +37,15 @@ export const OUTLIER_TOP_N = 20;
 export const OUTLIER_MULTIPLE = 100;
 
 /**
+ * The observatory's window. The committed row carries only the display label (`window: "7 days"`), which
+ * the ops collector builds from its 7-day capture; it carries no machine-readable window, so the snapshot
+ * emits this same 7-day constant as `window_seconds` beside the label (#1059). A panel therefore never has
+ * to recover a number from the label — "6 hours" must not become six days.
+ */
+export const OBSERVATORY_WINDOW_DAYS = 7;
+export const OBSERVATORY_WINDOW_SECONDS = OBSERVATORY_WINDOW_DAYS * 24 * 60 * 60;
+
+/**
  * The row's rounding slop. The committed row leaves exactly **$1** unexplained between
  * `counted + excluded` and `naive`. A dollar in an $861M aggregate is a rounding artefact, but the same
  * check on a smaller series could hide a real, unnamed exclusion — so the guard allows a stated **$2**
@@ -63,6 +72,14 @@ export function rowProblems(row) {
   if (row === null || typeof row !== "object") return ["the source row is not an object"];
   if (typeof row.at !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(row.at)) problems.push("the row has no usable `at` date");
   if (typeof row.source !== "string" || !/^https?:\/\//.test(row.source)) problems.push("the row has no source URL");
+  if (row.window_seconds !== undefined && (!isFiniteNumber(row.window_seconds) || row.window_seconds <= 0)) {
+    problems.push("`window_seconds` is present but is not a positive number");
+  }
+  if (row.window_seconds === undefined && row.window !== `${OBSERVATORY_WINDOW_DAYS} days`) {
+    problems.push(
+      `\`window\` is ${JSON.stringify(row.window)} but no \`window_seconds\` was supplied — the generator's window constant is ${OBSERVATORY_WINDOW_DAYS} days`,
+    );
+  }
 
   for (const field of ["providers", "withTransfer", "income7dCounted", "income7dNaive"]) {
     if (!isFiniteNumber(row[field])) problems.push(`\`${field}\` is not a finite number`);
@@ -160,6 +177,8 @@ export function deriveObservatory(row, validity = null) {
     schema: 1,
     at: row.at,
     window: row.window ?? null,
+    window_seconds:
+      isFiniteNumber(row.window_seconds) && row.window_seconds > 0 ? row.window_seconds : OBSERVATORY_WINDOW_SECONDS,
     source: row.source,
     providers: row.providers,
     withTransfer: row.withTransfer,

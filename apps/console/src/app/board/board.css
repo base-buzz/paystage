@@ -351,6 +351,8 @@
 .board-note {
   font-size: 12px;
   color: var(--lp-faint, #7c8496);
+  /* #1083: a note can quote a discovery-index URL with no spaces; wrap it rather than widen the mobile viewport. */
+  overflow-wrap: anywhere;
 }
 
 /* ---------- empty board ---------- */
@@ -414,12 +416,16 @@
 .board-seller {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
+  /* #1083: a deployment hostname has no spaces and can be longer than the column; wrap it rather than clip it mid-word. */
+  overflow-wrap: anywhere;
 }
 
 .board-cat {
   display: block;
   font-size: 11px;
   letter-spacing: 0.06em;
+  /* #1083: a CAIP-2 chain id can be longer than the Networks column; wrap it rather than clip it. */
+  overflow-wrap: anywhere;
   text-transform: uppercase;
   color: var(--lp-dim, #9aa0b0);
 }
@@ -429,7 +435,24 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--lp-faint, #7c8496);
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* #1289: the host's own published route count sits beside the census endpoint count, one line unit. */
+.board-routes {
+  margin-top: 2px;
+  color: var(--lp-dim, #9aa0b0);
+  line-height: 1.45;
+}
+
+/* #1289: on a narrow viewport the host cell holds the host and the published-route source; the table is
+   already horizontally scrollable, so give the cell a floor rather than crushing it and breaking hostnames
+   and source URLs mid-word. */
+@media (max-width: 640px) {
+  .board-table td:nth-child(2) {
+    min-width: 220px;
+  }
 }
 
 .board-num {
@@ -668,6 +691,17 @@
   border: 1px solid var(--border, #232733);
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+/* #1289: an inline field name in a section heading is text, not a boxed chip — keep it on the heading's baseline. */
+.board-method-page .bs-section h2 code {
+  font-size: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-transform: none;
+  vertical-align: baseline;
 }
 
 .board-lead {
@@ -1259,11 +1293,13 @@
 
 .board-rankings > .board-section {
   margin: 0;
+  /* #1083: a grid item's default min-width is its min-content width; a long URL in a note then overflows the mobile viewport. */
+  min-width: 0;
 }
 
 @media (max-width: 980px) {
   .board-rankings {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -6,8 +6,19 @@
  * verdict; a pass is a reminder, and its QR is the product.
  */
 
-import type { Mandate, Revocation } from "@paystage/mandate";
+import { networkLine, type Mandate, type Revocation } from "@paystage/mandate";
 import { InvalidMandateError } from "./errors.js";
+
+/**
+ * One label map for every pass surface (#1037). The names moved to `@paystage/mandate`; this package
+ * re-exports them under the names its own callers already use.
+ */
+export {
+  NETWORK_LABELS,
+  networkLabel,
+  networkLine,
+  networkLine as formatNetworkLine,
+} from "@paystage/mandate";
 
 /** The public page a pass QR points at. #423/#436 own the answer behind it. */
 export const VERIFICATION_BASE = "https://paystage.xyz/m/";
@@ -210,7 +221,7 @@ export function passFaceFromRecord(record: PassRecord): PassFace {
     totalCap,
     totalCapLabel: totalCap === null ? null : `${totalCap} per ${totalWindowDays}d`,
     payees: Array.isArray(record.payees) ? record.payees.filter((payee): payee is string => typeof payee === "string" && payee.trim() !== "") : [],
-    networkLine: formatNetworkLine(record.allowedNetworks),
+    networkLine: networkLine(record.allowedNetworks),
     windowSeconds: record.windowSeconds,
     windowLabel: `per ${formatWindow(record.windowSeconds).replace(/^per /, "")}`,
     expiresAt: record.expiresAt,
@@ -247,27 +258,4 @@ function mandateExtras(mandate: Mandate): Pick<PassRecord, "allowedNetworks" | "
     if (payees.length > 0) out.payees = payees;
   }
   return out;
-}
-
-/**
- * CAIP-2 ids the pass can name. An id without a label prints as itself: guessing a chain name from an
- * id is the same class of mistake as guessing a payee.
- */
-const NETWORK_LABELS: Record<string, string> = {
-  "eip155:8453": "Base",
-  "eip155:84532": "Base Sepolia",
-  "eip155:1": "Ethereum",
-  "eip155:42161": "Arbitrum One",
-  "eip155:137": "Polygon PoS",
-  "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "Solana",
-};
-
-export function networkLabel(network: string): string {
-  return NETWORK_LABELS[network] ?? network;
-}
-
-/** `Base · Base Sepolia`, or `null` when the record names no network. */
-export function formatNetworkLine(networks: readonly string[] | null | undefined): string | null {
-  if (!networks || networks.length === 0) return null;
-  return networks.map(networkLabel).join(" · ");
 }

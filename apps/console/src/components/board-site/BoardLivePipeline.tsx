@@ -198,23 +198,23 @@ export function BoardLivePipeline({ initial, onArrival }: { initial?: Payload | 
         <dl className="board-pipeline-counts" aria-label="Snapshot totals in the pipeline window">
           <div>
             <dt>transfers</dt>
-            <dd>{count(totals.transfers1h)}</dd>
+            <dd data-source="settlements-index" data-captured-at={generatedAt?.slice(0, 10)}>{count(totals.transfers1h)}</dd>
           </div>
           <div>
             <dt>cards</dt>
-            <dd>{count(totals.cards)}</dd>
+            <dd data-source="settlements-index" data-captured-at={generatedAt?.slice(0, 10)}>{count(totals.cards)}</dd>
           </div>
           <div>
             <dt>payees</dt>
-            <dd>{count(totals.addresses)}</dd>
+            <dd data-source="settlements-index" data-captured-at={generatedAt?.slice(0, 10)}>{count(totals.addresses)}</dd>
           </div>
           <div>
             <dt>wallets</dt>
-            <dd>{count(totals.buyers)}</dd>
+            <dd data-source="settlements-index" data-captured-at={generatedAt?.slice(0, 10)}>{count(totals.buyers)}</dd>
           </div>
           <div>
             <dt>USDC</dt>
-            <dd>{formatUsdc(totals.usdc)}</dd>
+            <dd data-source="settlements-index" data-captured-at={generatedAt?.slice(0, 10)}>{formatUsdc(totals.usdc)}</dd>
           </div>
         </dl>
       ) : null}
@@ -231,14 +231,14 @@ export function BoardLivePipeline({ initial, onArrival }: { initial?: Payload | 
             const amount = card.amountUsdc ?? card.usdc;
             return (
               <li key={card.key} className={card.fresh ? "board-pipeline-card board-pipeline-card-fresh" : "board-pipeline-card"}>
-                <span className="board-pipeline-amount">{typeof amount === "number" ? formatUsdc(amount) : "amount unknown"}</span>
+                <span className="board-pipeline-amount" data-source="settlements-index" data-captured-at={card.at ? new Date(card.at).toISOString().slice(0, 10) : generatedAt?.slice(0, 10)}>{typeof amount === "number" ? formatUsdc(amount) : "amount unknown"}</span>
                 <span className="board-pipeline-seller">
                   {card.sellerName ?? card.seller ?? card.host ?? "unattributed"}
                   {card.buyer || (typeof card.count === "number" && card.count > 1) ? (
                     <span className="board-pipeline-meta">
                       {card.buyer ? <span className="board-pipeline-buyer"> from {shortAddress(card.buyer)}</span> : null}
                       {typeof card.count === "number" && card.count > 1 ? (
-                        <span className="board-pipeline-count"> · {card.count} payments</span>
+                        <span className="board-pipeline-count" data-source="settlements-index"> · {card.count} payments</span>
                       ) : null}
                     </span>
                   ) : null}

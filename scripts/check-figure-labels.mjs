@@ -7,7 +7,10 @@
  *   (b) a registered figure has no `data-figure="<id>"` placement on a scanned surface, or a
  *       scanned surface renders a `data-figure` that is not in the register;
  *   (c) a table column's cells resolve to more than one figure (the R311 locator is
- *       `data-figure` on the `<th>` and `data-row-key` on the `<tr>`; a cell-only id is a defect).
+ *       `data-figure` on the `<th>` and `data-row-key` on the `<tr>`; a cell-only id is a defect);
+ *   (d) a literal `data-figure` id in the app tree is neither registered nor declared out of scope
+ *       in `figure-definitions.mjs`, a declaration no longer matches what its file renders, or a
+ *       registered id is placed on a surface the register does not scan (#1917).
  *
  * The scan reads the **components as well as the pages** (R309): the seven market panels that format
  * internally are in `scripts/lib/figure-definitions.mjs`'s `scanFiles`, so a panel that renders a
@@ -18,15 +21,30 @@
  *
  * Exit 0 every label is one definition and every figure is placed · 10 a definition/placement defect · 2 the register is unreadable.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SURFACES } from "./lib/figure-definitions.mjs";
-import { auditFigureRegister, collectDynamicFigures, collectPlacements, collectTables } from "./lib/figure-labels.mjs";
+import { OUT_OF_SCOPE, SURFACES } from "./lib/figure-definitions.mjs";
+import { auditFigureRegister, auditFigureScope, collectDynamicFigures, collectPlacements, collectTables } from "./lib/figure-labels.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const APP_DIR = join(ROOT, "apps/console/src");
 const REGISTER_FILE = join(ROOT, "apps/console/src/lib/figure-register.generated.json");
+
+/** Every source file under `apps/console/src`, as `relative path → text`, for the scope audit (#1917). */
+function readAppTree() {
+  const sources = {};
+  const walk = (dir) => {
+    for (const item of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, item.name);
+      if (item.isDirectory()) walk(full);
+      else if (/\.(tsx?|jsx?)$/.test(item.name)) sources[full.slice(ROOT.length + 1)] = readFileSync(full, "utf8");
+    }
+  };
+  walk(APP_DIR);
+  return sources;
+}
 
 /**
  * Audit a register against rendered source text. Exported so the test suite can drive the exact
@@ -100,6 +118,26 @@ function main() {
 
   const problems = auditSources({ register, sources });
 
+  /**
+   * #1917: the scope audit reads the whole app tree, not just the scanned surfaces, so a page that
+   * invents a figure id cannot hide outside the register. Fixture mode has no tree to read.
+   */
+  let scopeSummary = "fixture: scope not audited";
+  if (fixtureIndex === -1) {
+    const outOfScope = register.scope?.outOfScope ?? OUT_OF_SCOPE;
+    problems.push(
+      ...auditFigureScope({
+        entries: register.figures,
+        sources: readAppTree(),
+        outOfScope,
+        scanned: files,
+      }),
+    );
+    scopeSummary =
+      `${register.scope?.scannedPages?.length ?? "?"} pages + ${register.scope?.components?.length ?? "?"} components of ` +
+      `${register.scope?.appPages ?? "?"} app pages, ${outOfScope.length} file(s) declared out of scope`;
+  }
+
   /** The generated register records its own placements; a mismatch means the register drifted from the tree. */
   for (const entry of register.figures) {
     if (!register.placements) break;
@@ -118,7 +156,8 @@ function main() {
 
   console.log(
     `figure-labels: ${register.figures.length} figures, ${new Set(register.figures.map((entry) => entry.label)).size} distinct labels, ` +
-      `${Object.values(register.placements ?? {}).flat().length} placements across ${files.length} scanned files; every label is one definition and every figure is placed.`,
+      `${Object.values(register.placements ?? {}).flat().length} placements across ${files.length} scanned files; every label is one definition and every figure is placed. ` +
+      `Scope: ${scopeSummary}.`,
   );
   return 0;
 }

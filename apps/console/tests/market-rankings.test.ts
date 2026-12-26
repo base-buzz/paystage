@@ -125,7 +125,7 @@ describe("#907 every ranking caption carries its population and capture date", (
     expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.payees)} payees`);
     expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters`);
     // The copy prints the row's rounded figure; the code reads the exact cents from the artefact.
-    expect(value).toContain(`$${Math.round(PAYEE_CLUSTERS.income.totalUsd).toLocaleString("en-US")}`);
+    expect(value).toContain(`$${Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd).toLocaleString("en-US")}`);
     expect(value).toContain(PAYEE_CLUSTERS.source.volume.at);
     expect(value).toContain("payee cluster, not a host listing");
     expect(value).toContain("income7dUsd is the payee's own inflow repeated on every host");

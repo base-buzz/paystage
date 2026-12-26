@@ -1,7 +1,7 @@
 /**
  * One derivation of the MCP manifest, shared by the generator, its `--check` and the parity check.
  *
- * `paystage.xyz/mcp` exists because the site and the package have already disagreed twice: the hero
+ * `paystage.xyz/mcp-manifest` exists because the site and the package have already disagreed twice: the hero
  * proof strip said five tools while the server registered nine, and the static server card said
  * "Nine MCP tools" while `TOOL_NAMES` held ten. Both were typed numbers with nothing deriving them.
  * This module is the only reader of the tool registry for the page; the page renders the JSON it

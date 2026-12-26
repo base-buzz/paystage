@@ -65,6 +65,7 @@ export async function POST(request: Request): Promise<Response> {
     priceMicroUsd?: unknown;
     pay_to?: unknown;
     payTo?: unknown;
+    privateRail?: unknown;
   };
   const acceptance = checkMintAcceptance({
     wallet: payload.wallet,
@@ -86,6 +87,24 @@ export async function POST(request: Request): Promise<Response> {
   const mode = parseMintMode(payload.mode);
   if (!mode.ok) {
     return NextResponse.json({ ok: false, reason: "bad_mode", detail: mode.detail }, { status: 400, headers: NO_STORE });
+  }
+  /**
+   * #1287: the seller's rail choice. Absent/blank means the standard x402 per-call rail; the only private rail built
+   * is `blind-pack`. A value we do not serve is refused rather than silently ignored: a seller who asked for privacy
+   * must not be listed on a rail that does not give it.
+   */
+  const railRaw = payload.privateRail;
+  const privateRail =
+    railRaw === undefined || railRaw === null || railRaw === "" || railRaw === "standard"
+      ? null
+      : railRaw === "blind-pack"
+        ? "blind-pack"
+        : "invalid";
+  if (privateRail === "invalid") {
+    return NextResponse.json(
+      { ok: false, reason: "bad_rail", detail: "privateRail must be omitted or 'blind-pack'" },
+      { status: 400, headers: NO_STORE },
+    );
   }
   const payToInput = payload.pay_to !== undefined ? payload.pay_to : payload.payTo;
   const payTo = resolveMintPayTo(payToInput);
@@ -151,6 +170,7 @@ export async function POST(request: Request): Promise<Response> {
       price: { kind: kind.kind, priceMicroUsd: priceResult.priceMicroUsd, basis },
       origin,
       payTo: payToInput,
+      ...(privateRail ? { privateRail } : {}),
       acceptance: {
         wallet: acceptance.wallet,
         termsHash: acceptance.termsHash,
@@ -178,6 +198,7 @@ export async function POST(request: Request): Promise<Response> {
         listingUrl: created.row.listing_url,
         payTo: created.row.pay_to,
         payToSource: created.row.pay_to_source ?? "default",
+        privateRail: created.row.private_rail ?? null,
         priceMicroUsd: priceResult.priceMicroUsd,
         snapshotBytes: outcome.bytes,
         firstChallenge: created.row.first_challenge_at
@@ -225,6 +246,7 @@ export async function POST(request: Request): Promise<Response> {
     price,
     origin,
     payTo: payToInput,
+    ...(privateRail ? { privateRail } : {}),
     acceptance: {
       wallet: acceptance.wallet,
       termsHash: acceptance.termsHash,
@@ -233,7 +255,9 @@ export async function POST(request: Request): Promise<Response> {
   });
   if (!created.ok) {
     const status =
-      created.reason === "write_failed" || created.reason === "not_configured"
+      created.reason === "write_failed" ||
+      created.reason === "not_configured" ||
+      created.reason === "private_rail_unavailable"
         ? 503
         : created.reason === "invalid_pay_to" || created.reason === "unsupported_pay_to_chain"
           ? 400
@@ -251,6 +275,7 @@ export async function POST(request: Request): Promise<Response> {
       listingUrl: created.row.listing_url,
       payTo: created.row.pay_to,
       payToSource: created.row.pay_to_source ?? "default",
+      privateRail: created.row.private_rail ?? null,
       priceMicroUsd: price.priceMicroUsd,
       firstChallenge: created.row.first_challenge_at
         ? { status: created.row.first_challenge_status, capturedAt: created.row.first_challenge_at }

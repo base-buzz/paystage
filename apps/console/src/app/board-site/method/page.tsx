@@ -10,11 +10,20 @@ import {
   formatUtc,
 } from "@/lib/board-model";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import {
+  PAYOUT_ADDRESS_DATE,
+  TOP_SHARED_ADDRESSES,
+  flagLabel,
+  formatPayoutUsd,
+} from "@/lib/payout-address-clusters";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
+import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
+import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
+import { ENDPOINTS_FIELD_DEFINITION, publishedRoutesMethodSentence } from "@/lib/published-routes";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -51,6 +60,90 @@ export default async function MethodPage() {
 
       <MarketCountsPanel className="bs-section market-counts-wide" />
 
+      <SponsorConcentrationPanel />
+
+      <section className="bs-section" aria-labelledby="first-read">
+        <h2 id="first-read">What an agent reads first</h2>
+        <p className="bs-prose">
+          There is no single discovery file every client fetches. The first read depends on the client family, and the
+          client that actually pays does not fetch a discovery file at all.
+        </p>
+        <div className="board-table-wrap board-method-table-wrap">
+          <table className="board-table board-client-family-table" data-client-family-table>
+            <thead>
+              <tr>
+                <th scope="col">Client family</th>
+                <th scope="col">First read</th>
+                <th scope="col">What it gets</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Client family">Payment client (<code>@x402/fetch</code>)</td>
+                <td data-label="First read">
+                  <code>the resource URL&rsquo;s 402 challenge</code>
+                </td>
+                <td data-label="What it gets">scheme, network, asset, amount and payTo; it reads no discovery file</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">MCP-native crawler</td>
+                <td data-label="First read">
+                  <code>/.well-known/mcp.json</code>
+                </td>
+                <td data-label="What it gets">the server card: name and transports</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">OpenAPI tooling / API agents</td>
+                <td data-label="First read">
+                  <code>/openapi.json</code>
+                </td>
+                <td data-label="What it gets">operations and schemas, not the x402 prices</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">LLM-agent crawlers</td>
+                <td data-label="First read">
+                  <code>/llms.txt</code>
+                </td>
+                <td data-label="What it gets">prose guidance and a question-to-call map</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">x402-native indexers</td>
+                <td data-label="First read">
+                  <code>/.well-known/x402</code>
+                </td>
+                <td data-label="What it gets">the protocol-native resource and price manifest</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">Search / site crawlers</td>
+                <td data-label="First read">
+                  <code>/sitemap.xml</code>
+                </td>
+                <td data-label="What it gets">pages, not endpoints</td>
+              </tr>
+              <tr>
+                <td data-label="Client family">Agent registries / standards completeness</td>
+                <td data-label="First read">
+                  <code>/.well-known/agent-registration.json</code>
+                </td>
+                <td data-label="What it gets">operator identity; published for completeness, not a measured discovery channel</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="bs-prose">
+          <strong>The payment client reads the 402, not a discovery file.</strong> A grep of the canonical{" "}
+          <code>@x402/fetch</code> distribution finds no request for <code>.well-known</code>, <code>llms.txt</code> or{" "}
+          <code>openapi.json</code>: it calls the resource URL and parses the 402. The files above are for crawlers and
+          agents still choosing a seller, and no single one of them is universal.
+        </p>
+        <p className="bs-prose">
+          R344 measured four of these files on the top 20 host listings on 13 December 2026: <code>/openapi.json</code> was
+          the most common, followed by <code>/llms.txt</code>, <code>/.well-known/x402</code> and{" "}
+          <code>/sitemap.xml</code>. The dated <code>discovery-probe</code> snapshot now records all six, including the
+          MCP card and agent registration.
+        </p>
+      </section>
+
       <section className="bs-section" aria-labelledby="rule">
         <h2 id="rule">The rule</h2>
         <p className="bs-prose">{ATTRIBUTION_RULE}</p>
@@ -79,6 +172,87 @@ export default async function MethodPage() {
           </li>
         </ol>
       </section>
+
+      {/* payout-address-attribution:start */}
+      <section
+        className="bs-section"
+        aria-labelledby="payout-address"
+        data-payout-address-attribution
+        data-measured={PAYOUT_ADDRESS_DATE}
+      >
+        <h2 id="payout-address">The unit is the payout address</h2>
+        <div className="bs-prose">
+          <p>
+            <strong>One address is one payee, not necessarily one seller.</strong> A single address can be a reseller
+            proxy, a fleet payee or a template/zero address, so the unit of an address-level figure is the payout
+            address and the label says <strong>one payee, N hosts</strong>. We never call a host a seller.
+          </p>
+          <p>
+            <strong>A shared address&rsquo;s income is counted once, and never summed per host.</strong> The
+            observatory repeats one payee&rsquo;s 7-day total on every host listing that pays it, so summing those host
+            rows repeats the same money. Across the addressable set the host rows total $370,431.44 while the
+            addresses total $208,465.66 once — $161,965.78 (43.7%) is the same payee total repeated. The 340 shared
+            addresses hold 2,031 host rows and $149,357.00 counted once (their host rows would total $311,322.77).
+          </p>
+          <p>
+            <strong>Every address-level figure carries its coverage.</strong> The 2026-12-16 join matches{" "}
+            <strong>3,937 of the 5,801</strong> host rows to <strong>2,246</strong> distinct payout addresses;{" "}
+            <strong>1,864 of 5,801</strong> hosts are outside the address map (1,047 had no sweep row and 817 had no
+            usable non-zero <code>payTo</code>). The map is a lower bound on payees, not a complete list of them.
+          </p>
+          <p>
+            <strong>
+              The observatory&rsquo;s <code>payoutAddressShared</code> is its own per-host boolean, not the grouping
+              key and not the address set.
+            </strong>{" "}
+            It is false on every host of <strong>230 of the 340</strong> shared addresses (497 of the 2,031 hosts); it
+            marks 107 clusters shared and 3 mixed. The grouping key is the address from the sweep&rsquo;s
+            host&rarr;payTo join, so the flag cannot be the address set.
+          </p>
+        </div>
+
+        <div className="board-table-wrap">
+          <table className="board-table bs-payout-table">
+            <caption>
+              The 15 largest shared payout addresses by address-level 7-day income in the {PAYOUT_ADDRESS_DATE} sweep
+              join. Every row is one payee counted once, with the hosts that quote it.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Payout address</th>
+                <th scope="col">One payee, N hosts</th>
+                <th scope="col">Income 7d, counted once</th>
+                <th scope="col">
+                  <code>payoutAddressShared</code>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {TOP_SHARED_ADDRESSES.map((cluster) => (
+                <tr key={cluster.payTo}>
+                  <td data-label="Payout address">
+                    <code>{cluster.payTo}</code>
+                  </td>
+                  <td data-label="One payee, N hosts">
+                    <strong>{cluster.hostCount} hosts</strong>
+                  </td>
+                  <td data-label="Income 7d, counted once">{formatPayoutUsd(cluster.income7dUsd)}</td>
+                  <td data-label="payoutAddressShared">{flagLabel(cluster)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="bs-prose">
+          <a href="https://402board.com/payout-address-clusters-2026-12-16.json">
+            The 2026-12-16 member list — every shared payout address and its hosts
+          </a>{" "}
+          carries all 340 clusters with each host and the per-host flag. One address is one payee, not one company:
+          counting an address once is the rule; calling it one operator is not.
+        </p>
+      </section>
+      {/* payout-address-attribution:end */}
 
       <section className="bs-section" aria-labelledby="query">
         <h2 id="query">The query</h2>
@@ -223,6 +397,18 @@ export default async function MethodPage() {
         </div>
       </section>
 
+      <section className="bs-section" aria-labelledby="endpoints-field">
+        <h2 id="endpoints-field">
+          What <code>endpoints</code> counts
+        </h2>
+        <p className="bs-prose" data-endpoints-definition>
+          {ENDPOINTS_FIELD_DEFINITION}
+        </p>
+        <p className="bs-prose" data-published-routes-definition>
+          {publishedRoutesMethodSentence()}
+        </p>
+      </section>
+
       <section className="bs-section" aria-labelledby="vocabulary">
         <h2 id="vocabulary">The three status words</h2>
         <dl className="board-vocab">
@@ -248,6 +434,28 @@ export default async function MethodPage() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="bs-section" aria-labelledby="ax1-owner-agent" data-ax1-owner-agent>
+        <h2 id="ax1-owner-agent">AX1: the owner holds the Key, the agent wallet pays</h2>
+        <p className="bs-prose">
+          AX1&apos;s per-wallet console pages are login-gated and there is no public API for them, so the owner wallet
+          → agent wallets → each agent&apos;s K level map is not published. The public token page exposes the $AX1 Key
+          ladder only — levels K0 through K3 and their weekly scored-run caps — with no wallet, owner or agent field.
+        </p>
+        <p className="bs-prose" data-ax1-k-level-attribution>
+          <strong>The K level is the owner&apos;s, not the paying wallet&apos;s.</strong> The owner wallet holds the
+          $AX1 Key and sets the owner&apos;s K level; the paying wallet is the agent&apos;s wallet and pays the Verdict
+          price. The billed K level belongs to the owner (the Key holder), even when the paying wallet&apos;s own $AX1
+          balance is zero.
+        </p>
+        <p className="bs-prose" data-ax1-k0-case>
+          A K0 paying wallet in a discounted group is therefore expected: R658 measured the paying agent wallets&apos;
+          own balances, not their owners&apos; Keys, and found K0 wallets at each discounted price point while all
+          $0.02 payers were K0. The price steps matching the Key thresholds are inferred from that data; AX1 documents
+          the $0.02 list price and the weekly caps, not the discount. The mapping and the dated public-surface probe
+          are recorded in <code>docs/specs/ax1-owner-agent-mapping.md</code>.
+        </p>
       </section>
 
       <DeadPathSection />
@@ -316,6 +524,10 @@ export default async function MethodPage() {
           </p>
         )}
       </section>
+
+      {/* market-population:start */}
+      <MarketPopulationPanel />
+      {/* market-population:end */}
 
       <p className="board-method-links">
         <Link href="/">← back to the board</Link>

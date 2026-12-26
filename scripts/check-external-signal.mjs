@@ -138,9 +138,9 @@ async function readLiveSurfaces(config) {
   };
 
   const [faucet, passes, intel, pump, mints] = await Promise.all([
-    source(`faucet_drips?select=id,address,amount_usdc,tx_hash,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "faucet_drips"),
+    source(`faucet_drips?select=id,address,amount_usdc::text,tx_hash,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "faucet_drips"),
     source(`vouchguard_passes?select=id,holder_address,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "vouchguard_passes"),
-    source(`events?select=id,ts,tool,decision,source,caller_provenance,amount_usdc,payer&tool=like.intel402*&order=ts.asc&limit=${PAGE_LIMIT}`, "events (intel402)"),
+    source(`events?select=id,ts,tool,decision,source,caller_provenance,amount_usdc::text,payer&tool=like.intel402*&order=ts.asc&limit=${PAGE_LIMIT}`, "events (intel402)"),
     source(`arena_beacons?select=id,player,wallet,agent_key,created_at&order=created_at.asc&limit=${PAGE_LIMIT}`, "arena_beacons"),
     source(
       `mint_requests?select=id,created_at,source_url,final_url,endpoint_slug,pay_to,network&order=created_at.asc&limit=${PAGE_LIMIT}`,

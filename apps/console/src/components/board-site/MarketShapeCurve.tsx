@@ -48,7 +48,7 @@ export function MarketShapeCurve() {
       </div>
       <p className="board-note" data-market-shape-note>
         {series.length} capture{series.length === 1 ? "" : "s"} from {first.at} to {latest.at}. Each row counts
-        host listings in the x402 Observatory&apos;s 7-day capture with <code>income7dUsd</code> at or above the
+        host listings in the x402 Observatory&apos;s 7-day capture whose 7-day income field is at or above the
         threshold, with the named outlier ({outlier}) excluded from both the count and the population. A seller
         here is a host listing in that capture, one row per provider — not a distinct payout address. The series is
         append-only at <code>apps/console/src/lib/market-shape.generated.jsonl</code>, so a later reader can see

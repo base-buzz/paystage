@@ -6,21 +6,28 @@ import {
   HOST_LIVENESS,
   HOST_STATE_DEFINITIONS,
   HOST_STATE_ORDER,
+  SAMPLE_CLASS_DEFINITIONS,
+  SAMPLE_CLASS_LABELS,
+  SAMPLE_CLASS_ORDER,
   formatLivenessCount,
   handlerLabel,
   handlerProbeSentence,
   livenessSummarySentence,
   liveResourceSentence,
+  manifestSampleSentence,
   probeDateLine,
   probedUrlSentence,
   rowsInState,
+  sampleSetSentence,
   stateLabel,
-  type HostLivenessRow,
   type HostState,
 } from "@/lib/host-liveness";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import { LivenessHostRows } from "@/components/board-site/LivenessHostRows";
+import { attachPayeeQuiet, readPayeeActivity, PAYEE_QUIET_NOTE } from "@/lib/payee-quiet";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
+// #1903: the payee-quiet flag reads the dated market_supply payee sets at request time; the liveness rows stay the dated host probe snapshot.
 export const revalidate = 0;
 
 const page = BOARD_PAGES.find((entry) => entry.path === "/liveness")!;
@@ -32,62 +39,6 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-/** The count cell: a live row shows the number of its 402 resources beside how many were probed. */
-function countText(row: HostLivenessRow): string {
-  const resources = formatLivenessCount(row.resourceCount);
-  const probed = formatLivenessCount(row.resourcesProbed);
-  if (row.state === "live") {
-    return `${resources} 402 resource${row.resourceCount === 1 ? "" : "s"} of ${probed} probed`;
-  }
-  if (row.state === "discovery-only") {
-    return row.resourcesProbed > 0
-      ? `0 402 resources of ${probed} probed`
-      : "0 402 resources · none listed";
-  }
-  if (row.state === "discovery-unprobed") {
-    return `0 402 resources · ${formatLivenessCount(row.resourcesTotal)} listed, none probed`;
-  }
-  if (row.state === "dead") return "0 402 resources · no discovery file";
-  return "0 402 resources · unknown";
-}
-
-function HostRows({ rows }: { rows: HostLivenessRow[] }) {
-  return (
-    <ul className="bs-liveness-list">
-      {rows.map((row) => (
-        <li className="bs-liveness-row" data-state={row.state} key={row.host}>
-          <div className="bs-liveness-main">
-            <a className="bs-liveness-host" href={`https://${row.host}`} rel="nofollow noopener">
-              {row.host}
-            </a>
-            <span className="bs-liveness-badges">
-              <span className={`bs-liveness-state bs-liveness-state-${row.state}`}>{stateLabel(row.state)}</span>
-              {row.state === "live" && row.handlerState ? (
-                <span
-                  className={`bs-liveness-handler bs-liveness-handler-${row.handlerState}${
-                    row.handlerKind ? ` bs-liveness-handler-${row.handlerKind}` : ""
-                  }`}
-                >
-                  {handlerLabel(row.handlerState)}
-                  {row.handlerKind ? ` · ${row.handlerKind === "strict" ? "strict" : "host-wide"}` : ""}
-                </span>
-              ) : null}
-            </span>
-          </div>
-          <div className="bs-liveness-count" data-live={row.live ? "true" : "false"}>
-            {countText(row)}
-          </div>
-          <div className="bs-liveness-probed">
-            <span className="bs-liveness-label">Probed URL</span>{" "}
-            <code>{row.probedUrl}</code>
-          </div>
-          <p className="bs-liveness-reason">{row.reason}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /**
  * `/liveness` — the root-404 host liveness view (#1379).
  *
@@ -95,8 +46,9 @@ function HostRows({ rows }: { rows: HostLivenessRow[] }) {
  * is shown as root behaviour; only a resource that answered 402 makes the host live, and a discovery
  * file with no 402 resource is `discovery-only`. Every row prints the URL that was probed.
  */
-export default function LivenessPage() {
+export default async function LivenessPage() {
   const record = HOST_LIVENESS;
+  const activity = await readPayeeActivity();
   const summary = record.summary;
   const states = HOST_STATE_ORDER.map((state) => {
     const rows = rowsInState(state, record);
@@ -127,9 +79,44 @@ export default function LivenessPage() {
         not a sale.
       </p>
 
+      <p className="bs-callout" data-payee-quiet-note>
+        <strong>Payee quiet is a separate flag.</strong> {PAYEE_QUIET_NOTE}
+      </p>
+      {activity.state !== "ok" ? (
+        <p className="bs-prose" data-payee-quiet-unreadable>
+          Payee activity could not be read ({activity.state}) — no payee-quiet flag is shown. The liveness states
+          above are the host probe and do not depend on payee activity.
+        </p>
+      ) : null}
+
       <p className="bs-prose" data-liveness-live-resources>
         {liveResourceSentence(record)}
       </p>
+
+      {record.manifestSample ? (
+        <section className="bs-section" id="manifest-sample" aria-labelledby="manifest-sample-heading" data-manifest-sample>
+          <h2 id="manifest-sample-heading">
+            The sample set · {formatLivenessCount(record.manifestSample.counts["manifest-only"])} hosts only the manifest
+            reaches
+          </h2>
+          <p className="bs-prose" data-sample-set>
+            {sampleSetSentence(record)}
+          </p>
+          <p className="bs-prose" data-manifest-sample-summary>
+            {manifestSampleSentence(record)}
+          </p>
+          <dl className="bs-liveness-states" data-sample-classes>
+            {SAMPLE_CLASS_ORDER.map((sampleClass) => (
+              <div key={sampleClass}>
+                <dt>
+                  {SAMPLE_CLASS_LABELS[sampleClass]} · {formatLivenessCount(record.manifestSample?.counts[sampleClass] ?? 0)}
+                </dt>
+                <dd>{SAMPLE_CLASS_DEFINITIONS[sampleClass]}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
 
       <dl className="bs-kv" data-liveness-summary>
         <div>
@@ -179,6 +166,26 @@ export default function LivenessPage() {
           <dt>Probe date</dt>
           <dd>{probeDateLine(record)}</dd>
         </div>
+        {record.manifestSample ? (
+          <>
+            <div>
+              <dt>Manifest-advertised sample</dt>
+              <dd>
+                <a href="#manifest-sample">
+                  <strong>{formatLivenessCount(record.manifestSample.counts["manifest-only"])}</strong> hosts
+                </a>{" "}
+                answer only on a manifest path of {formatLivenessCount(record.manifestSample.hosts)} advertising one
+              </dd>
+            </div>
+            <div>
+              <dt>Sample answered on this page</dt>
+              <dd>
+                <strong>{formatLivenessCount(summary.sampleRows)}</strong> rows ({formatLivenessCount(summary.manifestOnlyRows)}{" "}
+                manifest-only)
+              </dd>
+            </div>
+          </>
+        ) : null}
         <div>
           <dt>Source</dt>
           <dd>
@@ -267,7 +274,7 @@ export default function LivenessPage() {
             </h2>
             <p className="bs-prose">{HOST_STATE_DEFINITIONS[state as HostState]}</p>
           </div>
-          <HostRows rows={rows} />
+          <LivenessHostRows rows={attachPayeeQuiet(rows, activity.lastTransfer, activity.asOf)} />
         </section>
       ))}
 

@@ -14,6 +14,7 @@ import {
   type Decision,
   type EvaluateResult,
   type PaymentRequest,
+  type SecuritiesSettlementClaim,
 } from "./evaluate.js";
 import {
   EVIDENCE_PROOF_SCHEMA,
@@ -44,6 +45,7 @@ export interface EvidenceProof {
       payment_identifier?: string;
       now?: string;
       dedup_window_ms?: number;
+      securities_settlement?: SecuritiesSettlementClaim;
     };
   };
   hashes: {
@@ -209,6 +211,9 @@ export async function verifyBundle(
       ...(now !== undefined ? { now } : {}),
       ...(options?.dedup_window_ms !== undefined
         ? { dedupWindowMs: options.dedup_window_ms }
+        : {}),
+      ...(options?.securities_settlement !== undefined
+        ? { securitiesSettlement: options.securities_settlement }
         : {}),
     });
   } catch (error) {

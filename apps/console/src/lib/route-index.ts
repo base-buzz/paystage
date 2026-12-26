@@ -1,6 +1,7 @@
 import "server-only";
 
 import { countRows, selectRowsStrict } from "@/lib/supabase";
+import { parseSizeHint, type SizeHint } from "@/lib/route-size-hint";
 
 /**
  * #1291: the route index — every route a seller publishes, read from `public.routes`.
@@ -32,6 +33,8 @@ export interface PublishedRoute {
   network: string | null;
   payTo: string | null;
   description: string;
+  /** #1301: the advertised size hint parsed from the description; null when the seller stated no limit. */
+  sizeHint: SizeHint | null;
   sources: string[];
   snapshotDate: string | null;
 }
@@ -116,6 +119,7 @@ export function toPublishedRoute(row: RouteDbRow): PublishedRoute {
     network: row.network ?? null,
     payTo: row.pay_to ?? null,
     description: String(row.description ?? ""),
+    sizeHint: parseSizeHint(typeof row.description === "string" ? row.description : ""),
     sources: Array.isArray(row.sources) ? row.sources.map(String) : [],
     snapshotDate: row.snapshot_date ?? null,
   };

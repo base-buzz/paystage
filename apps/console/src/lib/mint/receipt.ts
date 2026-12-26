@@ -7,6 +7,7 @@
  * `no_challenge` is a complete answer, not a partial receipt with blanks.
  */
 import { parseChallenge, type ChallengeFacts } from "./challenge";
+import type { PrivateRail } from "../hosted-endpoints";
 import type { MintKind } from "./kind";
 import {
   composeSuspensionNotice,
@@ -42,6 +43,8 @@ export interface MintRequestRow {
   pay_to: string;
   /** Whether `pay_to` was supplied by the seller or came from the deployment default (#1295). */
   pay_to_source?: "seller" | "default" | null;
+  /** The private rail selected at mint (#1287): `blind-pack`; null/absent means the standard x402 rail. */
+  private_rail?: PrivateRail | null;
   network: string;
   first_challenge_status: number | null;
   first_challenge_header: string | null;

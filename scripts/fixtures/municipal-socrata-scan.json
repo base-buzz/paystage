@@ -1,0 +1,2911 @@
+{
+  "schemaVersion": 1,
+  "scannedAt": "2026-12-05",
+  "note": "Public fixture preserving the #723 municipal Socrata classification facts; the full scan is private per MOAT.md (loop.documents).",
+  "queries": [
+    "unclaimed",
+    "unclaimed property",
+    "unclaimed money",
+    "uncashed check",
+    "escheat"
+  ],
+  "federation": {
+    "query": "unclaimed",
+    "date": "2026-12-05",
+    "searchContext": null,
+    "resultSetSize": 36,
+    "returned": 36,
+    "domains": [
+      {
+        "domain": "data.ramseycountymn.gov",
+        "count": 5
+      },
+      {
+        "domain": "data.texas.gov",
+        "count": 3
+      },
+      {
+        "domain": "datacatalog.cookcountyil.gov",
+        "count": 3
+      },
+      {
+        "domain": "data.novascotia.ca",
+        "count": 3
+      },
+      {
+        "domain": "data.ny.gov",
+        "count": 3
+      },
+      {
+        "domain": "openinformation.novascotia.ca",
+        "count": 3
+      },
+      {
+        "domain": "data.framinghamma.gov",
+        "count": 2
+      },
+      {
+        "domain": "internal.open.piercecountywa.gov",
+        "count": 2
+      },
+      {
+        "domain": "data.edmonton.ca",
+        "count": 2
+      },
+      {
+        "domain": "datahub.austintexas.gov",
+        "count": 1
+      },
+      {
+        "domain": "data.marincounty.gov",
+        "count": 1
+      },
+      {
+        "domain": "data.cstx.gov",
+        "count": 1
+      },
+      {
+        "domain": "data.providenceri.gov",
+        "count": 1
+      },
+      {
+        "domain": "austin-metro.demo.socrata.com",
+        "count": 1
+      },
+      {
+        "domain": "data.montgomerycountymd.gov",
+        "count": 1
+      },
+      {
+        "domain": "data.roseville.ca.us",
+        "count": 1
+      },
+      {
+        "domain": "data.kcmo.org",
+        "count": 1
+      },
+      {
+        "domain": "data.cdc.gov",
+        "count": 1
+      },
+      {
+        "domain": "datahub.hhs.gov",
+        "count": 1
+      }
+    ],
+    "note": "unpinned control; not part of any portal's counts"
+  },
+  "portals": [
+    {
+      "id": "data.cityofnewyork.us",
+      "domain": "data.cityofnewyork.us",
+      "aliases": [],
+      "jurisdiction": "City of New York",
+      "population": 8478072,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.cityofnewyork.us&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "datacatalog.cookcountyil.gov",
+      "domain": "datacatalog.cookcountyil.gov",
+      "aliases": [
+        "cookcounty.data.socrata.com",
+        "performance.cookcountyil.gov"
+      ],
+      "jurisdiction": "Cook County",
+      "population": 5182617,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=datacatalog.cookcountyil.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": "no amount column",
+          "resourceId": "jmub-3h99",
+          "name": "Medical Examiner - Unclaimed Persons",
+          "domain": "datacatalog.cookcountyil.gov",
+          "tabular": true,
+          "amountColumns": [],
+          "ownerColumns": [
+            "name"
+          ],
+          "usable": false
+        },
+        {
+          "classification": "own",
+          "reason": "no amount column",
+          "resourceId": "f9wk-2wb9",
+          "name": "Medical Examiner Indigent Cremations",
+          "domain": "datacatalog.cookcountyil.gov",
+          "tabular": true,
+          "amountColumns": [],
+          "ownerColumns": [
+            "name"
+          ],
+          "usable": false
+        },
+        {
+          "classification": "own",
+          "reason": "no amount column",
+          "resourceId": "y8dh-5w5c",
+          "name": "Medical Examiner - Unidentified Persons",
+          "domain": "datacatalog.cookcountyil.gov",
+          "tabular": true,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        }
+      ],
+      "counts": {
+        "hits": 3,
+        "own": 3,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 3,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.lacity.org",
+      "domain": "data.lacity.org",
+      "aliases": [
+        "controllerdata.lacity.org"
+      ],
+      "jurisdiction": "City of Los Angeles",
+      "population": 3878704,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.lacity.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.sandiegocounty.gov",
+      "domain": "data.sandiegocounty.gov",
+      "aliases": [],
+      "jurisdiction": "San Diego County",
+      "population": 3298799,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.sandiegocounty.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.cityofchicago.org",
+      "domain": "data.cityofchicago.org",
+      "aliases": [
+        "cityofchicago-v2.demo.socrata.com",
+        "chicago.socrata.com"
+      ],
+      "jurisdiction": "City of Chicago",
+      "population": 2721308,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.cityofchicago.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.kingcounty.gov",
+      "domain": "data.kingcounty.gov",
+      "aliases": [],
+      "jurisdiction": "King County",
+      "population": 2340211,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.kingcounty.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.sccgov.org",
+      "domain": "data.sccgov.org",
+      "aliases": [],
+      "jurisdiction": "Santa Clara County",
+      "population": 1926325,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.sccgov.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "opendata.nassaucountyny.gov",
+      "domain": "opendata.nassaucountyny.gov",
+      "aliases": [],
+      "jurisdiction": "Nassau County",
+      "population": 1392438,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=opendata.nassaucountyny.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "dallasopendata.com",
+      "domain": "dallasopendata.com",
+      "aliases": [],
+      "jurisdiction": "City of Dallas",
+      "population": 1326087,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=dallasopendata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.fultoncountyga.gov",
+      "domain": "data.fultoncountyga.gov",
+      "aliases": [
+        "performance.fultoncountyga.gov"
+      ],
+      "jurisdiction": "Fulton County",
+      "population": 1090354,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.fultoncountyga.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.montgomerycountymd.gov",
+      "domain": "data.montgomerycountymd.gov",
+      "aliases": [],
+      "jurisdiction": "Montgomery County",
+      "population": 1082273,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.montgomerycountymd.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": "non-tabular (filter / tabular)",
+          "resourceId": "vfcf-uhd9",
+          "name": "Unclaimed Payments Over 3 Years Old",
+          "domain": "data.montgomerycountymd.gov",
+          "tabular": false,
+          "amountColumns": [
+            "amount",
+            "payment_date",
+            "payment_status",
+            "payment_id"
+          ],
+          "ownerColumns": [],
+          "usable": false
+        },
+        {
+          "classification": "own",
+          "reason": "non-tabular (story / story)",
+          "resourceId": "supb-bwn8",
+          "name": "Abandoned Checks",
+          "domain": "data.montgomerycountymd.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        }
+      ],
+      "counts": {
+        "hits": 2,
+        "own": 2,
+        "foreign": 0,
+        "withAmounts": 1,
+        "withoutAmounts": 1,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.fortworthtexas.gov",
+      "domain": "data.fortworthtexas.gov",
+      "aliases": [],
+      "jurisdiction": "City of Fort Worth",
+      "population": 1008106,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.fortworthtexas.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.honolulu.gov",
+      "domain": "data.honolulu.gov",
+      "aliases": [],
+      "jurisdiction": "Honolulu County",
+      "population": 998747,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.honolulu.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.austintexas.gov",
+      "domain": "data.austintexas.gov",
+      "aliases": [
+        "datahub.austintexas.gov"
+      ],
+      "jurisdiction": "City of Austin",
+      "population": 993588,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.austintexas.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": "no amount column",
+          "resourceId": "h3i4-5e5v",
+          "name": "Unclaimed Property",
+          "domain": "data.austintexas.gov",
+          "tabular": true,
+          "amountColumns": [],
+          "ownerColumns": [
+            "last",
+            "first"
+          ],
+          "usable": false
+        },
+        {
+          "classification": "foreign",
+          "reason": "metadata.domain data.texas.gov is outside data.austintexas.gov",
+          "resourceId": "3un9-h9it",
+          "name": "Texas Unclaimed Property Listing",
+          "domain": "data.texas.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        },
+        {
+          "classification": "foreign",
+          "reason": "metadata.domain data.texas.gov is outside data.austintexas.gov",
+          "resourceId": "9ttq-qcd6",
+          "name": "Holder Reporting Training Session PDF",
+          "domain": "data.texas.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        },
+        {
+          "classification": "foreign",
+          "reason": "metadata.domain data.texas.gov is outside data.austintexas.gov",
+          "resourceId": "mdi3-3p57",
+          "name": "98-1013 UP Capital Credits For Counties Accessible (002)",
+          "domain": "data.texas.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        }
+      ],
+      "counts": {
+        "hits": 4,
+        "own": 1,
+        "foreign": 3,
+        "withAmounts": 0,
+        "withoutAmounts": 1,
+        "usable": 0
+      }
+    },
+    {
+      "id": "impact.stlouisco.com",
+      "domain": "impact.stlouisco.com",
+      "aliases": [],
+      "jurisdiction": "St. Louis County",
+      "population": 992929,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=impact.stlouisco.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.princegeorgescountymd.gov",
+      "domain": "data.princegeorgescountymd.gov",
+      "aliases": [
+        "performance.princegeorgescountymd.gov"
+      ],
+      "jurisdiction": "Prince George's County",
+      "population": 966629,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.princegeorgescountymd.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "open.piercecountywa.gov",
+      "domain": "open.piercecountywa.gov",
+      "aliases": [
+        "internal.open.piercecountywa.gov"
+      ],
+      "jurisdiction": "Pierce County",
+      "population": 941170,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=open.piercecountywa.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": "no amount column",
+          "resourceId": "fg9t-m735",
+          "name": "MED Indigent and Unclaimed Cases",
+          "domain": "open.piercecountywa.gov",
+          "tabular": true,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        },
+        {
+          "classification": "own",
+          "reason": "non-tabular (measure / measure)",
+          "resourceId": "jai3-cy7s",
+          "name": "Indigent and Unclaimed Cases",
+          "domain": "open.piercecountywa.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        }
+      ],
+      "counts": {
+        "hits": 2,
+        "own": 2,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 2,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.sfgov.org",
+      "domain": "data.sfgov.org",
+      "aliases": [
+        "data.sf.gov"
+      ],
+      "jurisdiction": "City of San Francisco",
+      "population": 827526,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.sfgov.org&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": "non-tabular (href / href)",
+          "resourceId": "hdrw-mniu",
+          "name": "San Francisco Absent Heirs",
+          "domain": "data.sf.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        }
+      ],
+      "counts": {
+        "hits": 1,
+        "own": 1,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 1,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.seattle.gov",
+      "domain": "data.seattle.gov",
+      "aliases": [
+        "performance.seattle.gov"
+      ],
+      "jurisdiction": "City of Seattle",
+      "population": 780995,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.seattle.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.smcgov.org",
+      "domain": "data.smcgov.org",
+      "aliases": [],
+      "jurisdiction": "San Mateo County",
+      "population": 742893,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.smcgov.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.nashville.gov",
+      "domain": "data.nashville.gov",
+      "aliases": [],
+      "jurisdiction": "City of Nashville-Davidson metropolitan government",
+      "population": 704963,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.nashville.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.memphistn.gov",
+      "domain": "data.memphistn.gov",
+      "aliases": [],
+      "jurisdiction": "City of Memphis",
+      "population": 610919,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.memphistn.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "opendata.ramseycountymn.gov",
+      "domain": "opendata.ramseycountymn.gov",
+      "aliases": [
+        "opendata.ramseycounty.us"
+      ],
+      "jurisdiction": "Ramsey County",
+      "population": 542015,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=opendata.ramseycountymn.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": "non-tabular (story / story)",
+          "resourceId": "itgw-6axr",
+          "name": "Unclaimed Money",
+          "domain": "opendata.ramseycountymn.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        },
+        {
+          "classification": "own",
+          "reason": null,
+          "resourceId": "ea8s-irrm",
+          "name": "Unclaimed Money",
+          "domain": "opendata.ramseycountymn.gov",
+          "tabular": true,
+          "amountColumns": [
+            "check_amount"
+          ],
+          "ownerColumns": [
+            "payee_id",
+            "payee_name"
+          ],
+          "usable": true
+        },
+        {
+          "classification": "own",
+          "reason": "non-tabular (measure / measure)",
+          "resourceId": "w9wz-mm3v",
+          "name": "Unclaimed Checks",
+          "domain": "opendata.ramseycountymn.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        },
+        {
+          "classification": "own",
+          "reason": "non-tabular (chart / tabular)",
+          "resourceId": "chr4-5ppd",
+          "name": "Unclaimed Heirs",
+          "domain": "opendata.ramseycountymn.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        },
+        {
+          "classification": "own",
+          "reason": null,
+          "resourceId": "t2fe-qrnd",
+          "name": "Missing Heirs",
+          "domain": "opendata.ramseycountymn.gov",
+          "tabular": true,
+          "amountColumns": [
+            "dollar_amount"
+          ],
+          "ownerColumns": [
+            "estate_of",
+            "heir"
+          ],
+          "usable": true
+        }
+      ],
+      "counts": {
+        "hits": 5,
+        "own": 5,
+        "foreign": 0,
+        "withAmounts": 2,
+        "withoutAmounts": 3,
+        "usable": 2
+      }
+    },
+    {
+      "id": "atlanta.data.socrata.com",
+      "domain": "atlanta.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Atlanta",
+      "population": 520070,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=atlanta.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.mesaaz.gov",
+      "domain": "data.mesaaz.gov",
+      "aliases": [
+        "citydata.mesaaz.gov"
+      ],
+      "jurisdiction": "City of Mesa",
+      "population": 517151,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.mesaaz.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.kcmo.org",
+      "domain": "data.kcmo.org",
+      "aliases": [],
+      "jurisdiction": "City of Kansas City",
+      "population": 516032,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.kcmo.org&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": "no amount column",
+          "resourceId": "7wyi-8tqr",
+          "name": "Kansas City Monthly Car Auction",
+          "domain": "data.kcmo.org",
+          "tabular": true,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        }
+      ],
+      "counts": {
+        "hits": 1,
+        "own": 1,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 1,
+        "usable": 0
+      }
+    },
+    {
+      "id": "washoe.data.socrata.com",
+      "domain": "washoe.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "Washoe County",
+      "population": 507280,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=washoe.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.coloradosprings.gov",
+      "domain": "data.coloradosprings.gov",
+      "aliases": [],
+      "jurisdiction": "City of Colorado Springs",
+      "population": 493554,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.coloradosprings.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.miamigov.com",
+      "domain": "data.miamigov.com",
+      "aliases": [],
+      "jurisdiction": "City of Miami",
+      "population": 487014,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.miamigov.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.sonomacounty.ca.gov",
+      "domain": "data.sonomacounty.ca.gov",
+      "aliases": [],
+      "jurisdiction": "Sonoma County",
+      "population": 485375,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.sonomacounty.ca.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": null,
+          "resourceId": "7zt2-w5w6",
+          "name": "Stale Dated Checks",
+          "domain": "data.sonomacounty.ca.gov",
+          "tabular": true,
+          "amountColumns": [
+            "issueamount"
+          ],
+          "ownerColumns": [
+            "payeename"
+          ],
+          "usable": true
+        },
+        {
+          "classification": "own",
+          "reason": "non-tabular (chart / tabular)",
+          "resourceId": "92fd-c7wu",
+          "name": "Total Amount by Payee Name $5K or Greater",
+          "domain": "data.sonomacounty.ca.gov",
+          "tabular": false,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        }
+      ],
+      "counts": {
+        "hits": 2,
+        "own": 2,
+        "foreign": 0,
+        "withAmounts": 1,
+        "withoutAmounts": 1,
+        "usable": 1
+      }
+    },
+    {
+      "id": "data.oaklandca.gov",
+      "domain": "data.oaklandca.gov",
+      "aliases": [],
+      "jurisdiction": "City of Oakland",
+      "population": 443554,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.oaklandca.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.nola.gov",
+      "domain": "data.nola.gov",
+      "aliases": [],
+      "jurisdiction": "City of New Orleans",
+      "population": 362701,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.nola.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "opendata.cityofhenderson.com",
+      "domain": "opendata.cityofhenderson.com",
+      "aliases": [],
+      "jurisdiction": "City of Henderson",
+      "population": 350039,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=opendata.cityofhenderson.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "opendata.howardcountymd.gov",
+      "domain": "opendata.howardcountymd.gov",
+      "aliases": [],
+      "jurisdiction": "Howard County",
+      "population": 339668,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=opendata.howardcountymd.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.cityoforlando.net",
+      "domain": "data.cityoforlando.net",
+      "aliases": [],
+      "jurisdiction": "City of Orlando",
+      "population": 334854,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.cityoforlando.net&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.stocktonca.gov",
+      "domain": "data.stocktonca.gov",
+      "aliases": [],
+      "jurisdiction": "City of Stockton",
+      "population": 324975,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.stocktonca.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.cincinnati-oh.gov",
+      "domain": "data.cincinnati-oh.gov",
+      "aliases": [],
+      "jurisdiction": "City of Cincinnati",
+      "population": 314915,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.cincinnati-oh.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "fiscalfocus.pittsburghpa.gov",
+      "domain": "fiscalfocus.pittsburghpa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Pittsburgh",
+      "population": 307668,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=fiscalfocus.pittsburghpa.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "dashboard.plano.gov",
+      "domain": "dashboard.plano.gov",
+      "aliases": [],
+      "jurisdiction": "City of Plano",
+      "population": 293286,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=dashboard.plano.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.buffalony.gov",
+      "domain": "data.buffalony.gov",
+      "aliases": [],
+      "jurisdiction": "City of Buffalo",
+      "population": 276617,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.buffalony.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "foreign",
+          "reason": "metadata.domain data.ny.gov is outside data.buffalony.gov",
+          "resourceId": "nzqa-7unk",
+          "name": "Scratch-Off Game Daily Prize Status Report",
+          "domain": "data.ny.gov",
+          "tabular": true,
+          "amountColumns": [
+            "total",
+            "prize_amount"
+          ],
+          "ownerColumns": [
+            "game_name"
+          ],
+          "usable": false
+        },
+        {
+          "classification": "foreign",
+          "reason": "metadata.domain data.ny.gov is outside data.buffalony.gov",
+          "resourceId": "wyec-3ji4",
+          "name": "Lottery Annual Retailer Sales (By Game): 2022-2023",
+          "domain": "data.ny.gov",
+          "tabular": true,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        },
+        {
+          "classification": "foreign",
+          "reason": "metadata.domain data.ny.gov is outside data.buffalony.gov",
+          "resourceId": "xyvi-fbb9",
+          "name": "Lottery Daily Retailer Sales (By Game): Beginning 2024",
+          "domain": "data.ny.gov",
+          "tabular": true,
+          "amountColumns": [],
+          "ownerColumns": [],
+          "usable": false
+        }
+      ],
+      "counts": {
+        "hits": 3,
+        "own": 0,
+        "foreign": 3,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "stat.stpete.org",
+      "domain": "stat.stpete.org",
+      "aliases": [],
+      "jurisdiction": "City of St. Petersburg",
+      "population": 267102,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=stat.stpete.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.marincounty.org",
+      "domain": "data.marincounty.org",
+      "aliases": [
+        "data.marincounty.gov"
+      ],
+      "jurisdiction": "Marin County",
+      "population": 256400,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.marincounty.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": null,
+          "resourceId": "er4x-svwp",
+          "name": "Unclaimed Checks",
+          "domain": "data.marincounty.gov",
+          "tabular": true,
+          "amountColumns": [
+            "amount"
+          ],
+          "ownerColumns": [
+            "vendor_name"
+          ],
+          "usable": true
+        }
+      ],
+      "counts": {
+        "hits": 1,
+        "own": 1,
+        "foreign": 0,
+        "withAmounts": 1,
+        "withoutAmounts": 0,
+        "usable": 1
+      }
+    },
+    {
+      "id": "data.richmondgov.com",
+      "domain": "data.richmondgov.com",
+      "aliases": [],
+      "jurisdiction": "City of Richmond",
+      "population": 233655,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.richmondgov.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "capecoral.data.socrata.com",
+      "domain": "capecoral.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Cape Coral",
+      "population": 233025,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=capecoral.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.norfolk.gov",
+      "domain": "data.norfolk.gov",
+      "aliases": [
+        "norfolk-performance.demo.socrata.com"
+      ],
+      "jurisdiction": "City of Norfolk",
+      "population": 231105,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.norfolk.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.brla.gov",
+      "domain": "data.brla.gov",
+      "aliases": [],
+      "jurisdiction": "City of Baton Rouge",
+      "population": 220907,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.brla.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.modestogov.com",
+      "domain": "data.modestogov.com",
+      "aliases": [],
+      "jurisdiction": "City of Modesto",
+      "population": 220592,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.modestogov.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "opendata.clermontauditor.org",
+      "domain": "opendata.clermontauditor.org",
+      "aliases": [],
+      "jurisdiction": "Clermont County",
+      "population": 214123,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=opendata.clermontauditor.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "moreno-valley.data.socrata.com",
+      "domain": "moreno-valley.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Moreno Valley",
+      "population": 213919,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=moreno-valley.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "siouxfalls.data.socrata.com",
+      "domain": "siouxfalls.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Sioux Falls",
+      "population": 209289,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=siouxfalls.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.littlerock.gov",
+      "domain": "data.littlerock.gov",
+      "aliases": [
+        "lrstat.littlerock.gov"
+      ],
+      "jurisdiction": "City of Little Rock",
+      "population": 204774,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.littlerock.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.oxnard.org",
+      "domain": "data.oxnard.org",
+      "aliases": [],
+      "jurisdiction": "City of Oxnard",
+      "population": 200616,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.oxnard.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.grandrapidsmi.gov",
+      "domain": "data.grandrapidsmi.gov",
+      "aliases": [],
+      "jurisdiction": "City of Grand Rapids",
+      "population": 200117,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.grandrapidsmi.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.providenceri.gov",
+      "domain": "data.providenceri.gov",
+      "aliases": [
+        "performance.providenceri.gov"
+      ],
+      "jurisdiction": "City of Providence",
+      "population": 194706,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.providenceri.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": null,
+          "resourceId": "4hhd-fzq6",
+          "name": "Unclaimed Property",
+          "domain": "data.providenceri.gov",
+          "tabular": true,
+          "amountColumns": [
+            "payment_amount",
+            "fund_cash_code"
+          ],
+          "ownerColumns": [
+            "payee_address1",
+            "payee_name"
+          ],
+          "usable": true
+        }
+      ],
+      "counts": {
+        "hits": 1,
+        "own": 1,
+        "foreign": 0,
+        "withAmounts": 1,
+        "withoutAmounts": 0,
+        "usable": 1
+      }
+    },
+    {
+      "id": "chattadata.org",
+      "domain": "chattadata.org",
+      "aliases": [
+        "data.chattlibrary.org"
+      ],
+      "jurisdiction": "City of Chattanooga",
+      "population": 191496,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=chattadata.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "performance.cityofrc.us",
+      "domain": "performance.cityofrc.us",
+      "aliases": [],
+      "jurisdiction": "City of Rancho Cucamonga",
+      "population": 176675,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=performance.cityofrc.us&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "opendata.fcgov.com",
+      "domain": "opendata.fcgov.com",
+      "aliases": [],
+      "jurisdiction": "City of Fort Collins",
+      "population": 170924,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=opendata.fcgov.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "springfield.data.socrata.com",
+      "domain": "springfield.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Springfield",
+      "population": 170596,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=springfield.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.roseville.ca.us",
+      "domain": "data.roseville.ca.us",
+      "aliases": [],
+      "jurisdiction": "City of Roseville",
+      "population": 163304,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.roseville.ca.us&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": null,
+          "resourceId": "vtyn-52t8",
+          "name": "Stale Dated Checks",
+          "domain": "data.roseville.ca.us",
+          "tabular": true,
+          "amountColumns": [
+            "amount"
+          ],
+          "ownerColumns": [
+            "name"
+          ],
+          "usable": true
+        }
+      ],
+      "counts": {
+        "hits": 1,
+        "own": 1,
+        "foreign": 0,
+        "withAmounts": 1,
+        "withoutAmounts": 0,
+        "usable": 1
+      }
+    },
+    {
+      "id": "corstat.coronaca.gov",
+      "domain": "corstat.coronaca.gov",
+      "aliases": [],
+      "jurisdiction": "City of Corona",
+      "population": 161540,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=corstat.coronaca.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.bellevuewa.gov",
+      "domain": "data.bellevuewa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Bellevue",
+      "population": 154377,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.bellevuewa.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "bridgeportct.data.socrata.com",
+      "domain": "bridgeportct.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Bridgeport",
+      "population": 151599,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=bridgeportct.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "opendata.cityofmesquite.com",
+      "domain": "opendata.cityofmesquite.com",
+      "aliases": [],
+      "jurisdiction": "City of Mesquite",
+      "population": 150140,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=opendata.cityofmesquite.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.cityofgainesville.org",
+      "domain": "data.cityofgainesville.org",
+      "aliases": [
+        "gainesville-govstat.demo.socrata.com"
+      ],
+      "jurisdiction": "City of Gainesville",
+      "population": 148720,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.cityofgainesville.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.hartford.gov",
+      "domain": "data.hartford.gov",
+      "aliases": [],
+      "jurisdiction": "City of Hartford",
+      "population": 122129,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.hartford.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.cityofberkeley.info",
+      "domain": "data.cityofberkeley.info",
+      "aliases": [],
+      "jurisdiction": "City of Berkeley",
+      "population": 121749,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.cityofberkeley.info&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.cambridgema.gov",
+      "domain": "data.cambridgema.gov",
+      "aliases": [],
+      "jurisdiction": "City of Cambridge",
+      "population": 121186,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.cambridgema.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "transparentrichmond.org",
+      "domain": "transparentrichmond.org",
+      "aliases": [],
+      "jurisdiction": "City of Richmond",
+      "population": 115353,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=transparentrichmond.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.tuscaloosa.com",
+      "domain": "data.tuscaloosa.com",
+      "aliases": [],
+      "jurisdiction": "City of Tuscaloosa",
+      "population": 114288,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.tuscaloosa.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.everettwa.gov",
+      "domain": "data.everettwa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Everett",
+      "population": 113011,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.everettwa.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "wicomicocountymd.data.socrata.com",
+      "domain": "wicomicocountymd.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "Wicomico County",
+      "population": 106329,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=wicomicocountymd.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.albanyny.gov",
+      "domain": "data.albanyny.gov",
+      "aliases": [],
+      "jurisdiction": "City of Albany",
+      "population": 101317,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.albanyny.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.readingpa.gov",
+      "domain": "data.readingpa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Reading",
+      "population": 96000,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.readingpa.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.tompsc.com",
+      "domain": "data.tompsc.com",
+      "aliases": [],
+      "jurisdiction": "City of Mount Pleasant",
+      "population": 95604,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.tompsc.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "kirklandwa.data.socrata.com",
+      "domain": "kirklandwa.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Kirkland",
+      "population": 95499,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=kirklandwa.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "indio.data.socrata.com",
+      "domain": "indio.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Indio",
+      "population": 94275,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=indio.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.sustainablesm.org",
+      "domain": "data.sustainablesm.org",
+      "aliases": [],
+      "jurisdiction": "City of Santa Monica",
+      "population": 90729,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.sustainablesm.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "performance.franklintn.gov",
+      "domain": "performance.franklintn.gov",
+      "aliases": [],
+      "jurisdiction": "City of Franklin",
+      "population": 89142,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=performance.franklintn.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "bloomington.data.socrata.com",
+      "domain": "bloomington.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Bloomington",
+      "population": 88344,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=bloomington.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.auburnwa.gov",
+      "domain": "data.auburnwa.gov",
+      "aliases": [],
+      "jurisdiction": "City of Auburn",
+      "population": 85513,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.auburnwa.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.redmond.gov",
+      "domain": "data.redmond.gov",
+      "aliases": [],
+      "jurisdiction": "City of Redmond",
+      "population": 82195,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.redmond.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.somervillema.gov",
+      "domain": "data.somervillema.gov",
+      "aliases": [],
+      "jurisdiction": "City of Somerville",
+      "population": 82149,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.somervillema.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.bloomington.in.gov",
+      "domain": "data.bloomington.in.gov",
+      "aliases": [],
+      "jurisdiction": "City of Bloomington",
+      "population": 79986,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.bloomington.in.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.cityofevanston.org",
+      "domain": "data.cityofevanston.org",
+      "aliases": [],
+      "jurisdiction": "City of Evanston",
+      "population": 76006,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.cityofevanston.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.framinghamma.gov",
+      "domain": "data.framinghamma.gov",
+      "aliases": [],
+      "jurisdiction": "City of Framingham",
+      "population": 73361,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.framinghamma.gov&limit=50"
+        }
+      ],
+      "hits": [
+        {
+          "classification": "own",
+          "reason": null,
+          "resourceId": "9d75-5t5b",
+          "name": "Unclaimed Payroll Checks",
+          "domain": "data.framinghamma.gov",
+          "tabular": true,
+          "amountColumns": [
+            "amount"
+          ],
+          "ownerColumns": [
+            "name"
+          ],
+          "usable": true
+        },
+        {
+          "classification": "own",
+          "reason": null,
+          "resourceId": "acuy-64k3",
+          "name": "Unclaimed Residents /Vendor /AP Checks",
+          "domain": "data.framinghamma.gov",
+          "tabular": true,
+          "amountColumns": [
+            "amount"
+          ],
+          "ownerColumns": [
+            "name",
+            "last_known_address"
+          ],
+          "usable": true
+        }
+      ],
+      "counts": {
+        "hits": 2,
+        "own": 2,
+        "foreign": 0,
+        "withAmounts": 2,
+        "withoutAmounts": 0,
+        "usable": 2
+      }
+    },
+    {
+      "id": "alpharetta.data.socrata.com",
+      "domain": "alpharetta.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Alpharetta",
+      "population": 67275,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=alpharetta.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "performance.ci.janesville.wi.us",
+      "domain": "performance.ci.janesville.wi.us",
+      "aliases": [],
+      "jurisdiction": "City of Janesville",
+      "population": 66428,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=performance.ci.janesville.wi.us&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "parkeronline.data.socrata.com",
+      "domain": "parkeronline.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Parker",
+      "population": 65473,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=parkeronline.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "datainsights.encinitasca.gov",
+      "domain": "datainsights.encinitasca.gov",
+      "aliases": [],
+      "jurisdiction": "City of Encinitas",
+      "population": 61137,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=datainsights.encinitasca.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "dubuque.data.socrata.com",
+      "domain": "dubuque.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Dubuque",
+      "population": 58987,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=dubuque.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.qac.org",
+      "domain": "data.qac.org",
+      "aliases": [],
+      "jurisdiction": "Queen Anne's County",
+      "population": 53688,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.qac.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "hagerstownmd.finance.socrata.com",
+      "domain": "hagerstownmd.finance.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Hagerstown",
+      "population": 43909,
+      "status": "unreachable",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=hagerstownmd.finance.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.macoupincountyil.gov",
+      "domain": "data.macoupincountyil.gov",
+      "aliases": [],
+      "jurisdiction": "Macoupin County",
+      "population": 43895,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.macoupincountyil.gov&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "clatsop.data.socrata.com",
+      "domain": "clatsop.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "Clatsop County",
+      "population": 41043,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=clatsop.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.culvercity.org",
+      "domain": "data.culvercity.org",
+      "aliases": [],
+      "jurisdiction": "City of Culver city",
+      "population": 39883,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.culvercity.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.urbanaillinois.us",
+      "domain": "data.urbanaillinois.us",
+      "aliases": [],
+      "jurisdiction": "City of Urbana",
+      "population": 39831,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.urbanaillinois.us&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "data.weho.org",
+      "domain": "data.weho.org",
+      "aliases": [],
+      "jurisdiction": "City of West Hollywood",
+      "population": 34371,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=data.weho.org&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "cityoflaramie.data.socrata.com",
+      "domain": "cityoflaramie.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Laramie",
+      "population": 32957,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=cityoflaramie.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "performance.cityofcamas.us",
+      "domain": "performance.cityofcamas.us",
+      "aliases": [],
+      "jurisdiction": "City of Camas",
+      "population": 27313,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=performance.cityofcamas.us&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    },
+    {
+      "id": "dedhamma.data.socrata.com",
+      "domain": "dedhamma.data.socrata.com",
+      "aliases": [],
+      "jurisdiction": "City of Dedham",
+      "population": 25485,
+      "status": "ok",
+      "queries": [
+        {
+          "query": "unclaimed",
+          "date": "2026-12-05",
+          "url": "https://api.us.socrata.com/api/catalog/v1?q=unclaimed&search_context=dedhamma.data.socrata.com&limit=50"
+        }
+      ],
+      "hits": [],
+      "counts": {
+        "hits": 0,
+        "own": 0,
+        "foreign": 0,
+        "withAmounts": 0,
+        "withoutAmounts": 0,
+        "usable": 0
+      }
+    }
+  ]
+}

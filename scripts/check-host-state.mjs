@@ -28,13 +28,18 @@ import {
   HOST_LIVENESS_SCHEMA,
   HOST_LIVENESS_VIEW_SCHEMA,
   HOST_STATES,
+  MANIFEST_SAMPLE_SCHEMA,
+  MANIFEST_SAMPLE_SOURCE,
+  SAMPLE_CLASSES,
   buildHostLiveness,
   classifyHandlerLive,
   classifyHostState,
+  classifyManifestSampleHost,
   discoveryUrl,
   normalizeHost,
   rootUrl,
   summarizeHandlerProbe,
+  summarizeManifestSample,
 } from "./lib/host-state.mjs";
 import { assertHostPayeeRecord } from "./lib/atlas-402-record.mjs";
 
@@ -68,9 +73,11 @@ export function loadHostStateSite(root = ROOT) {
     fixture: parse("scripts/fixtures/host-state.json"),
     snapshot: snapshotPath ? parse(snapshotRelative) : null,
     handlerProbe: parse("docs/state/r657-handler-live-2026-12-19.json"),
+    manifestSample: parse("data/host-liveness/manifest-sample-2026-12-20.json"),
     censusSweep: parse("docs/state/host-sweep-2026-12-19.json"),
     generated: parse("apps/console/src/lib/host-liveness.generated.json"),
     pageSource: read("apps/console/src/app/board-site/liveness/page.tsx"),
+    rowsSource: read("apps/console/src/components/board-site/LivenessHostRows.tsx"),
     libSource: read("apps/console/src/lib/host-liveness.ts"),
     inventory: parse("apps/console/src/lib/board-site.json"),
     config: read("apps/console/next.config.ts") ?? "",
@@ -82,7 +89,7 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-  const { fixture, snapshot, handlerProbe, censusSweep, generated, pageSource, libSource, inventory, config } = site;
+  const { fixture, snapshot, handlerProbe, manifestSample, censusSweep, generated, pageSource, rowsSource, libSource, inventory, config } = site;
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
@@ -255,6 +262,63 @@ export function evaluateHostState(site) {
     }
   }
 
+  // 1c. The 12-20 manifest sample (#1767/R679) re-derives its split, and a manifest-only host is shown.
+  if (!manifestSample) {
+    fail("the manifest sample data/host-liveness/manifest-sample-2026-12-20.json is missing or unreadable");
+  } else {
+    if (manifestSample.schema !== MANIFEST_SAMPLE_SCHEMA) {
+      fail(`the manifest sample schema is ${JSON.stringify(manifestSample.schema)}, expected ${MANIFEST_SAMPLE_SCHEMA}`);
+    }
+    const derived = summarizeManifestSample(manifestSample);
+    const expected = { manifestOnly: 506, both: 300, nineOnly: 32, neither: 90, hosts: 928 };
+    if (derived.counts[SAMPLE_CLASSES.MANIFEST_ONLY] !== expected.manifestOnly) {
+      fail(`the manifest sample has ${derived.counts[SAMPLE_CLASSES.MANIFEST_ONLY]} manifest-only hosts, expected ${expected.manifestOnly}`);
+    }
+    if (derived.counts[SAMPLE_CLASSES.BOTH] !== expected.both) fail(`the manifest sample has ${derived.counts[SAMPLE_CLASSES.BOTH]} both, expected ${expected.both}`);
+    if (derived.counts[SAMPLE_CLASSES.NINE_ONLY] !== expected.nineOnly) fail(`the manifest sample has ${derived.counts[SAMPLE_CLASSES.NINE_ONLY]} nine-only, expected ${expected.nineOnly}`);
+    if (derived.counts[SAMPLE_CLASSES.NEITHER] !== expected.neither) fail(`the manifest sample has ${derived.counts[SAMPLE_CLASSES.NEITHER]} neither, expected ${expected.neither}`);
+    if (derived.hosts !== expected.hosts) fail(`the manifest sample has ${derived.hosts} hosts, expected ${expected.hosts}`);
+    for (const entry of manifestSample.rows ?? []) {
+      const classified = classifyManifestSampleHost(entry);
+      if (classified.sampleClass === SAMPLE_CLASSES.MANIFEST_ONLY && classified.sampleSource !== MANIFEST_SAMPLE_SOURCE) {
+        fail(`${entry.host}: manifest-only but the shown sample is not from the manifest`);
+      }
+      if (classified.sampleClass === SAMPLE_CLASSES.MANIFEST_ONLY && classified.manifestPath === null) {
+        fail(`${entry.host}: manifest-only with no manifest path`);
+      }
+    }
+    // A fixture pins the column's behaviour: manifest answers 500 while every one of the nine is 404.
+    const input = fixture?.manifestSample?.input;
+    const expect = fixture?.manifestSample?.expect;
+    if (!input || !expect) {
+      fail("the host-state fixture has no manifestSample case");
+    } else {
+      const classified = classifyManifestSampleHost(input);
+      for (const [key, value] of Object.entries(expect)) {
+        if (!isDeepStrictEqual(classified[key], value)) {
+          fail(`fixture case "manifestSample": expected ${key}=${JSON.stringify(value)}, got ${JSON.stringify(classified[key])}`);
+        }
+      }
+      if (classified.sampleClass !== SAMPLE_CLASSES.MANIFEST_ONLY || classified.sampleSource !== MANIFEST_SAMPLE_SOURCE) {
+        fail("fixture case \"manifestSample\": a manifest 500 with all nine 404 must be manifest-only, from the manifest");
+      }
+    }
+    if (generated?.manifestSample) {
+      const g = generated.manifestSample;
+      if (g.counts?.[SAMPLE_CLASSES.MANIFEST_ONLY] !== derived.counts[SAMPLE_CLASSES.MANIFEST_ONLY]) {
+        fail("the generated view's manifest-only count disagrees with the manifest sample rows");
+      }
+      if (g.hosts !== derived.hosts) fail("the generated view's manifest sample host count disagrees with its rows");
+    } else {
+      fail("the generated view does not carry the manifest sample summary");
+    }
+    if (generated?.summary?.manifestOnlyRows !== generated.rows.filter((row) => row.sample?.sampleClass === SAMPLE_CLASSES.MANIFEST_ONLY).length) {
+      fail("summary.manifestOnlyRows disagrees with the rows' sample class");
+    }
+    const shown = generated.rows.find((row) => row.sample?.sampleSource === MANIFEST_SAMPLE_SOURCE && row.state === HOST_STATES.LIVE);
+    if (!shown) fail("no live row shows a sample path from the manifest");
+  }
+
   // 2. The committed snapshot re-derives the generated view, and every row obeys the classifier rule.
   if (!snapshot) {
     fail("no host-liveness snapshot in data/host-liveness/");
@@ -267,7 +331,7 @@ export function evaluateHostState(site) {
   } else {
     let derived = null;
     try {
-      derived = buildHostLiveness(snapshot, handlerProbe);
+      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample);
     } catch (error) {
       fail(`the snapshot does not build a view — ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -406,13 +470,26 @@ export function evaluateHostState(site) {
     if (!pageSource.includes("canonical: boardUrl(")) fail("the liveness page does not set a canonical boardUrl()");
     if (!pageSource.includes("page.title")) fail("the liveness page does not use its inventory title");
     if (!pageSource.includes("probedUrlSentence")) fail("the liveness page does not print the probed-URL sentence");
-    if (!pageSource.includes("row.probedUrl")) fail("the liveness page does not print each row's probed URL");
-    if (!pageSource.includes("row.resourceCount")) fail("the liveness page does not print each live row's resource count");
-    if (!pageSource.includes("stateLabel")) fail("the liveness page does not print the host state label");
     if (!pageSource.includes("HOST_STATE_DEFINITIONS")) fail("the liveness page does not print the state definitions");
-    if (!pageSource.includes("row.handlerState") || !pageSource.includes("handlerLabel")) {
-      fail("the liveness page does not print each live row's handler sub-state");
+    // #1903: the row rendering moved to LivenessHostRows.tsx so the payee-quiet badge can be tested in
+    // isolation; the page renders that component, and the component prints the row's probed URL, count
+    // and handler sub-state.
+    if (!pageSource.includes("LivenessHostRows")) fail("the liveness page does not render LivenessHostRows");
+    if (!rowsSource) {
+      fail("apps/console/src/components/board-site/LivenessHostRows.tsx is missing or unreadable");
+    } else {
+      if (!rowsSource.includes("row.probedUrl")) fail("the liveness rows do not print each row's probed URL");
+      if (!rowsSource.includes("row.resourceCount")) fail("the liveness rows do not print each live row's resource count");
+      if (!rowsSource.includes("stateLabel")) fail("the liveness rows do not print the host state label");
+      if (!rowsSource.includes("row.handlerState") || !rowsSource.includes("handlerLabel")) {
+        fail("the liveness rows do not print each live row's handler sub-state");
+      }
     }
+    if (!rowsSource || !rowsSource.includes("sampleText(row)")) {
+      fail("the liveness rows do not print each row's free/sample answer");
+    }
+    if (!pageSource.includes("sampleSetSentence")) fail("the liveness page does not say the sample set is the manifest's paths plus the nine");
+    if (!pageSource.includes("manifestSampleSentence")) fail("the liveness page does not print the manifest-only summary");
     if (!pageSource.includes("handlerProbe") || !pageSource.includes("HANDLER_STATE_DEFINITIONS")) {
       fail("the liveness page does not print the handler sub-state definitions and the recorded census handler probe");
     }

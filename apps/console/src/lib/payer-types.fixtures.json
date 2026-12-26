@@ -5,7 +5,7 @@
   "chain": "eip155:8453",
   "rpc": "fixture",
   "source": "paystage-payer-types fixture — keyCount 0 is R451's frames payer; the keyCount 1/2 rows are labelled fixtures for the key type/expiry rendering, not on-chain measurements",
-  "payers": [
+  "payerRecords": [
     {
       "address": "0x555ce236c0220695b68341bc48c68d52210cc35b",
       "role": "frames top payer",

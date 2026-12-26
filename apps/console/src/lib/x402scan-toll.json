@@ -17,7 +17,6 @@
   "endBlock": 70673791,
   "startAt": "2026-06-18T08:59:59.000Z",
   "endAt": "2026-12-15T08:58:53.000Z",
-  "transfers": 7805,
   "distinctWallets": 227,
   "totalUsdc": 80.12,
   "amounts": [
@@ -31,17 +30,18 @@
       "days": 7,
       "startAt": "2026-12-08T00:15:00.000Z",
       "endAt": "2026-12-15T00:15:00.000Z",
-      "transfers": 196,
       "distinctWallets": 18,
-      "totalUsdc": 1.96
+      "totalUsdc": 1.96,
+      "transfers7d": 196
     },
     "days3": {
       "days": 3,
       "startAt": "2026-12-12T00:15:00.000Z",
       "endAt": "2026-12-15T00:15:00.000Z",
-      "transfers": 110,
       "distinctWallets": 13,
-      "totalUsdc": 1.1
+      "totalUsdc": 1.1,
+      "transfers3d": 110
     }
-  }
+  },
+  "transfers180d": 7805
 }

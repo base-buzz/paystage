@@ -321,8 +321,15 @@ guardFetch(fetch, {
 })
 ```
 
-The record is `{ verdict, reasonCodes, payTo, at }` — **no wallet address, no signature, no request
-body.** Telemetry is fire-and-forget and never on the payment path: a failed POST cannot fail the call,
+The record is `{ verdict, reasonCodes, payTo, at, ceilingAtomic, settledAtomic, deltaAtomic }` —
+**no wallet address, no signature, no request body.** `ceilingAtomic` is the signed maximum in atomic
+units. `settledAtomic` is decoded from the final response's `PAYMENT-RESPONSE`; if the header is absent,
+unreadable or carries no amount it is `null`, never `0` and never the ceiling. `deltaAtomic` is
+`ceilingAtomic - settledAtomic` only when both are known; otherwise it is `null`. `formatSettlementLine`
+renders one line with both numbers, e.g. `ceiling 10,000 atomic, settled 1,000 atomic — respected,
+9,000 under` (unknown settlement prints `settled: unknown`).
+
+Telemetry is fire-and-forget and never on the payment path: a failed POST cannot fail the call,
 and a throwing logger cannot change whether a payment is allowed.
 
 ## Circle's batched client
@@ -370,6 +377,22 @@ A valid instrument **proceeds** and the verdict records `stepUpAnswer: { answer,
 an expired one, or one scoped to a different payee, amount or asset is a **refusal** with a named reason (`stepup_not_authorised`, `stepup_instrument_expired`,
 `stepup_instrument_payee_mismatch`, `stepup_instrument_amount_mismatch`, …). The refusal text prints the packet and the exact `stepUpInstruments` shape that
 would authorise the payment — an unknown instrument is never an allow. The same fields flow through `paystageClientHook` and `@paystage/x402-guarded-client`.
+
+### A `pre_signed_allowance` carried as a signed mandate (#1041)
+
+A plain instrument is data the caller asserts. For `pre_signed_allowance` the guard also accepts a **signed mandate** (`@paystage/mandate`) and verifies it itself: the ES256 signature against the published key(s) for its `kid`, the revocation statements you supply, and `expires_at`. Only a verified mandate is scoped, and the payee allow-list and `per_payment` cap are read from the signed object, never from a field beside it.
+
+```ts
+stepUpInstruments: [{
+  id: "mandate-1",
+  answer: "pre_signed_allowance",
+  mandate,                       // the signed envelope
+  keys: [publishedJwk],           // or jwk: one pinned key
+  revocations: [revocation],     // optional; omit and the verdict says revocation: "unverified"
+}]
+```
+
+The verdict's `stepUpAnswer` records `mandateSerial`, `unchecked: ["scope.window_amount"]` (the window is defined over settled history the client guard does not hold) and `revocation: "checked" | "unverified"`. An expired, revoked, unsigned, tampered or out-of-scope mandate refuses with the failing field named (`stepup_mandate_expired`, `stepup_mandate_revoked`, `stepup_mandate_unsigned`, `stepup_mandate_invalid`, `stepup_mandate_payee_mismatch`, `stepup_mandate_per_payment_exceeded`, …). Revocation statements come from the issuer (or any channel it published them on); v1 does not fetch a list.
 
 `tests/onreview-default.test.ts` still pins the legacy option value so it changes deliberately rather than by drift; the behaviour that matters is now pinned by
 `tests/step-up.test.ts`.

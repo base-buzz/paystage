@@ -30,11 +30,11 @@ export interface BazaarDemandSnapshot {
 export const BAZAAR_DEMAND: BazaarDemandSnapshot = generated;
 
 /**
- * The catalogue is ~40k entries. That size is not in the collector's JSON — the collector states it in its own header
- * and the backlog records 40,157 listed entries (#377) — so it is carried here as a description of the population, not
- * as a measurement of it. Everything that can come from the snapshot (`resources`, `pagesRead`) does.
+ * The catalogue is ~53k entries. That size is not in the collector's JSON — the repo-side discovery walk read 53,193
+ * entries on 2026-12-24 (#1947) — so it is carried here as a description of the population, not as a measurement of it.
+ * Everything that can come from the snapshot (`resources`, `pagesRead`) does.
  */
-export const BAZAAR_CATALOGUE_APPROXIMATE = "~40k";
+export const BAZAAR_CATALOGUE_APPROXIMATE = "~53k";
 
 /** The counter field is a 30-day window; the name is part of the definition, not a separate claim. */
 export const BAZAAR_COUNTER_WINDOW_DAYS = 30;

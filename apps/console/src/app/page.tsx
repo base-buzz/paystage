@@ -961,6 +961,18 @@ export default function LandingPage() {
               </a>
             </nav>
           </div>
+          {SOCIALS.map((social) =>
+            social.lastPost ? (
+              <p key={`${social.label}-provenance`} className="lp-fine lp-social-note">
+                The project’s {social.label} account is {social.handle}, with the bio “{social.bio}”. Its
+                last post was {social.lastPost.date}, linking the{" "}
+                <a href={social.lastPost.url} rel="noopener">
+                  {social.lastPost.summary}
+                </a>
+                . Ownership is {social.ownership}; there have been no posts since.
+              </p>
+            ) : null,
+          )}
           <p className="lp-fine">
             PayStage evaluates payment requests against a policy you write and returns a
             decision; it holds no keys, signs nothing, and never moves funds. The

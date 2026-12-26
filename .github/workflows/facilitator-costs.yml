@@ -1,0 +1,81 @@
+# The daily facilitator-cost capture (#1198, carrying #1097).
+#
+# Why a schedule: the PayAI sentence says the fee is "refreshed daily from what the facilitator
+# actually pays", and the two local inputs — Base gas and ETH/USD — move every day. A record
+# generated once and committed is a reading of one afternoon, not a fee model. This is the same
+# daily cadence as the market capture (`bin/capture-market-series.mjs`, 00:05 UTC) rather than the
+# weekly Socrata capture, because a week-old gas price would make the break-even table wrong in
+# the direction that matters.
+#
+# Why a PR and not a push to main: the push-holding session is the only identity that pushes this
+# repo (AGENTS.md rule 14). The bot opens a reviewable PR with the regenerated record; that merge
+# is what deploys the console (`deploy-console.yml` triggers on `apps/console/**`). The workflow
+# never merges and never pushes `main`.
+#
+# The generator is the guard, not a convenience: it exits 10 when the provider's sentence changes
+# and 2 when a source is unreadable, so a changed fee model reddens this job instead of quietly
+# publishing numbers the page would still call current. `--check` then re-fetches the quote and
+# asserts every constant still carries its URL and read date.
+
+name: facilitator-costs
+
+on:
+  schedule:
+    - cron: "43 0 * * *" # 00:43 UTC daily — off the hour, after the 00:05 market capture
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  capture:
+    name: capture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # No `npm ci` on purpose: the generator imports only `node:` builtins and repo files, so a
+      # fresh install would be a minute of network for nothing. The page tests run in `ci.yml`.
+      - name: Fetch the inputs and write the dated record
+        run: node scripts/gen-facilitator-costs.mjs
+
+      - name: Re-fetch the quote and assert every constant's provenance
+        run: node scripts/gen-facilitator-costs.mjs --check
+
+      - name: Open a PR with the regenerated record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/console/src/lib/facilitator-costs.generated.json
+          if git diff --cached --quiet; then
+            echo "the record did not change today" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="facilitator-costs/$(date -u +%F)"
+          git checkout -B "$branch"
+          git commit -m "data(1198): daily facilitator-cost capture $(date -u +%F)"
+          git push --force-with-lease origin "$branch"
+          {
+            echo "## Daily facilitator-cost capture $(date -u +%F)"
+            echo
+            echo "Regenerated from the dated inputs: the quoted PayAI sentence, Base gas (spot and"
+            echo "eth_feeHistory p50/p95), ETH/USD, and the 65,000-gas settlement figure."
+            echo
+            echo "The generator and its \`--check\` both passed; every constant still carries its"
+            echo "URL and read date. Merge to deploy the price index via \`deploy-console\`."
+          } > /tmp/facilitator-costs-pr-body.md
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo "a PR for $branch is already open"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "data(1198): daily facilitator-cost capture $(date -u +%F)" \
+              --body-file /tmp/facilitator-costs-pr-body.md
+          fi

@@ -66,7 +66,7 @@ export function evaluate(root = ROOT) {
     if (!snapshot.measuredAt || Number.isNaN(Date.parse(snapshot.measuredAt))) {
       failures.push("snapshot has no readable measuredAt date");
     }
-    const frames = snapshot.payers?.find((payer) => payer.address?.toLowerCase() === FRAMES);
+    const frames = snapshot.payerRecords?.find((payer) => payer.address?.toLowerCase() === FRAMES);
     if (!frames) {
       failures.push(`snapshot is missing the frames payer ${FRAMES}`);
     } else {
@@ -83,19 +83,19 @@ export function evaluate(root = ROOT) {
         failures.push("frames payer root key is not admin / no expiry");
       }
     }
-    const simple = snapshot.payers?.find((payer) => payer.address?.toLowerCase() === "0x2b38a4bb7ce552e82d5664224bacc1c3daf1ab7d");
+    const simple = snapshot.payerRecords?.find((payer) => payer.address?.toLowerCase() === "0x2b38a4bb7ce552e82d5664224bacc1c3daf1ab7d");
     if (simple && simple.keyState !== "unreadable") {
       failures.push("Simple7702Account payer is not labelled unreadable for keyCount (it exposes no Calibur keyCount)");
     }
-    const contract = snapshot.payers?.find((payer) => payer.kind === "contract");
+    const contract = snapshot.payerRecords?.find((payer) => payer.kind === "contract");
     if (!contract) failures.push("snapshot has no contract payer row (the three-way type is incomplete)");
-    const eoa = snapshot.payers?.find((payer) => payer.kind === "eoa");
+    const eoa = snapshot.payerRecords?.find((payer) => payer.kind === "eoa");
     if (!eoa) failures.push("snapshot has no EOA payer row (the three-way type is incomplete)");
   }
 
   if (fixtures) {
-    const zero = fixtures.payers?.find((payer) => payer.keyCount === 0);
-    const one = fixtures.payers?.find((payer) => payer.keyCount === 1);
+    const zero = fixtures.payerRecords?.find((payer) => payer.keyCount === 0);
+    const one = fixtures.payerRecords?.find((payer) => payer.keyCount === 1);
     if (!zero) failures.push("fixture set has no keyCount 0 record");
     else if (zero.keyState !== "root-key-only") failures.push("keyCount 0 fixture is not root-key-only");
     if (!one) {

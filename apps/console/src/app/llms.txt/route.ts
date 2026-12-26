@@ -102,9 +102,11 @@ ${m.tools.length} for callers that want the whole gate.
   with no remote endpoint); this URL is the one to call, and the canonical registry entry is
   \`io.github.base-buzz/mcp\` at the newest version.
 - **intel402 routes: \`https://api.paystage.xyz/v1/intel402/seller\` (2¢), \`/v1/intel402/category\` (3¢),
-  \`/v1/intel402/cost\` (1¢)** — one seller's certificate, a category's price distribution, and the cost of N calls,
-  paid per call over x402 like the evaluation routes. The pages are at https://intel402.xyz; the API is on this host
-  because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`).
+  \`/v1/intel402/cost\` (1¢), \`/v1/intel402/wallet\` (2¢)** — one seller's certificate, a category's price distribution,
+  the cost of N calls, and the stored payee-category observations for one EVM address pinned to one Base block height
+  (labels, observations and disagreements with provenance; no score and no combined verdict; missing sources are unknown,
+  never false). Paid per call over x402 like the evaluation routes. The pages are at https://intel402.xyz; the API is on
+  this host because intel402.xyz is a static Pages project. Input is the query string (\`?host=\`, \`?c=\`, \`?calls=\`, \`?address=\`).
 - **Free keyed x402 data ask: \`https://api.paystage.xyz/v1/intel402/ask\`** — POST \`{ "question": "What does api.exa.ai charge?" }\`
   with \`Authorization: Bearer psk_…\` (a free API key; create one with \`POST /api/developers/apps\`). It answers one seller
   or endpoint from the measured snapshot with facts, citations and dates, never invents a seller or price, is free to key
@@ -162,7 +164,7 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
   vars, endpoints, \`holds_keys\`, provenance and audit links.
 - \`/llms-full.txt\` — tool schemas, verdict semantics, policy schema, access surface.
 - \`/openapi.json\` — the OpenAPI 3.1 description of every hosted endpoint.
-- \`/schema/:name\` \`{name}\` = \`verdict\` or \`intel402\` — the shape of a paid answer, free and before payment; every paid
+- \`/schema/:name\` \`{name}\` = \`verdict\`, \`intel402\` or \`intel402-wallet\` — the shape of a paid answer, free and before payment; every paid
   challenge names its schema by URL.
 - \`api.paystage.xyz/SKILL.md\` · \`/v1/capabilities\` · \`/.well-known/agent-registration.json\` — what the checks are for, what each costs, who operates them.
 - \`/health\`, \`/v1/public/status\` — liveness and the operational flags (failed settlements, facilitator errors).
@@ -193,6 +195,14 @@ no payment, no key. Runs daily in CI; history at https://paystage.xyz.
 - \`POST /v1/mandate/:serial/revoke\` — revokes a mandate with the same signed statement a seller would verify: body is the
   revocation object itself. Bearer-token gated, idempotent (a second call answers 409 with the first \`revoked_at\` and writes
   nothing), 404 for an unknown serial. A revoked mandate makes every check answer \`do_not_trust\`.
+- \`POST /v1/mandate/request\` — an agent asks a person to approve a standing mandate by describing the purchase
+  (\`counterparty\`, \`amount\`, \`purpose\`); returns the pending request, its \`approval_url\` and the seller board row
+  (verified payee, deny-list state). \`GET /v1/mandate/request/:id\` reads it, \`POST /v1/mandate/request/:id/approve\`
+  signs the mandate in one tap with its visible cap and period, and \`POST /v1/mandate/request/:id/revoke\` ends it
+  immediately.
+- \`POST /v1/mandate/:serial/spend\` — settles an agent's identical purchase under an approved mandate with no prompt,
+  checking the rolling cap and revocation against the spend ledger; the purchase that would exceed the cap is refused with
+  the rule that fired.
 - \`POST /v1/passes/register\` and \`DELETE /v1/passes/register\` — Apple Wallet's pass web service: a device
   registers its APNs push token against a pass serial, and unregisters on removal. Authenticated per pass with
   \`Authorization: ApplePass <token>\`; answers the status codes Wallet branches on (201/200 register, 200 delete).
@@ -253,7 +263,13 @@ An agent that reads only the API misses the pages a person reads. These are cano
 ## Links
 
 - Website: https://paystage.xyz
-${m.socials.map((social) => `- ${social.label}: ${social.url}`).join("\n")}
+${m.socials
+  .map((social) =>
+    social.lastPost
+      ? `- ${social.label}: ${social.url} — ${social.handle} — bio: "${social.bio}" — last post ${social.lastPost.date}: ${social.lastPost.text} (${social.lastPost.url}); ownership ${social.ownership}; no posts since.`
+      : `- ${social.label}: ${social.url} — ${social.handle}`,
+  )
+  .join("\n")}
 - Security policy: https://github.com/base-buzz/paystage/blob/main/SECURITY.md
 - Drainer list + sources: https://github.com/base-buzz/paystage/blob/main/packages/preflight/KNOWN_DRAINERS.md
 - Changelog: https://github.com/base-buzz/paystage/blob/main/CHANGELOG.md

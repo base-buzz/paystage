@@ -54,6 +54,13 @@ export interface DiscoveryIndexSummary {
     payeeAt: string | null;
     hostSource: string | null;
     payeeSource: string | null;
+    /** Census hostnames with at least one payTo from CDP/Circle (#1305); absent on older summaries. */
+    hostsWithPayeeSet?: number;
+    hostsWithoutPayeeSet?: number;
+    hostsWithMultiplePayees?: number;
+    /** Distinct payees the two indexes publish for census hostnames (#1305). */
+    hostPayees?: number;
+    sharedPayees?: number;
   };
   indexes: { cdp: DiscoveryIndexRow; circle: DiscoveryIndexRow };
   between: { resources: number; hosts: number; payees: number; hostsInBoth: string[]; payeesInBoth: string[] };

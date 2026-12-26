@@ -159,6 +159,11 @@ const nextConfig: NextConfig = {
       beforeFiles: [
         mintRewrite("/", MINT_PREFIX),
         mintRewrite("/.well-known/api-catalog", `${MINT_PREFIX}/.well-known/api-catalog`),
+        /**
+         * #1260: the funnel host must not inherit the static parent MCP card. `beforeFiles` runs ahead of the
+         * filesystem, so this answers on mint402.xyz while every other console host keeps `public/.well-known/mcp.json`.
+         */
+        mintRewrite("/.well-known/mcp.json", `${MINT_PREFIX}/.well-known/mcp.json`),
 
         mintRewrite("/llms.txt", `${MINT_PREFIX}/llms.txt`),
         /** #1258: the policy page, report form and accepted terms get clean URLs on the funnel's own host. */
@@ -169,10 +174,12 @@ const nextConfig: NextConfig = {
         mintRewrite("/corpus", `${MINT_PREFIX}/corpus`),
 
         boardRewrite("/", BOARD_PREFIX),
+        boardRewrite("/categories", `${BOARD_PREFIX}/categories`),
         boardRewrite("/sellers", `${BOARD_PREFIX}/sellers`),
         boardRewrite("/routes", `${BOARD_PREFIX}/routes`),
         boardRewrite("/market", `${BOARD_PREFIX}/market`),
         boardRewrite("/market.json", `${BOARD_PREFIX}/market.json`),
+        boardRewrite("/members", `${BOARD_PREFIX}/members`),
         boardRewrite("/seller/:address", `${BOARD_PREFIX}/seller/:address`),
         boardRewrite("/payers", `${BOARD_PREFIX}/payers`),
         boardRewrite("/payer/:address", `${BOARD_PREFIX}/payer/:address`),
