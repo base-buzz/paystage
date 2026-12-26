@@ -158,6 +158,355 @@
       "neither": 90
     }
   },
+  "manifestResources": {
+    "at": "2026-12-16T04:58:39.519Z",
+    "manifests": 342,
+    "manifestsWithResources": 246,
+    "advertised": 6120,
+    "distinctTargets": 6001,
+    "counts": {
+      "absolute": 5986,
+      "relative": 78,
+      "methodPrefixed": 56,
+      "unresolved": 0
+    },
+    "shaped": 134,
+    "unresolved": [],
+    "validResourceCount": 5986,
+    "validResourceTotal": 6120,
+    "validResourceLine": "5,986 of 6,120",
+    "hosts": [
+      {
+        "host": "rekt-ceo-brandification.onrender.com",
+        "counts": {
+          "absolute": 0,
+          "relative": 25,
+          "methodPrefixed": 0,
+          "unresolved": 0
+        },
+        "shaped": 25,
+        "examples": [
+          {
+            "raw": "/api/sessions/start",
+            "url": "https://rekt-ceo-brandification.onrender.com/api/sessions/start",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/api/generate",
+            "url": "https://rekt-ceo-brandification.onrender.com/api/generate",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/api/sessions/rate",
+            "url": "https://rekt-ceo-brandification.onrender.com/api/sessions/rate",
+            "method": null,
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "trust.ioconnex.dev",
+        "counts": {
+          "absolute": 0,
+          "relative": 24,
+          "methodPrefixed": 0,
+          "unresolved": 0
+        },
+        "shaped": 24,
+        "examples": [
+          {
+            "raw": "/credential/issue",
+            "url": "https://trust.ioconnex.dev/credential/issue",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/consent/capture",
+            "url": "https://trust.ioconnex.dev/consent/capture",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/consent/{consent_id}",
+            "url": "https://trust.ioconnex.dev/consent/%7Bconsent_id%7D",
+            "method": null,
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "quotient-api-gateway.onrender.com",
+        "counts": {
+          "absolute": 0,
+          "relative": 0,
+          "methodPrefixed": 19,
+          "unresolved": 0
+        },
+        "shaped": 19,
+        "examples": [
+          {
+            "raw": "POST /api/auth/forecast-requests",
+            "url": "https://quotient-api-gateway.onrender.com/api/auth/forecast-requests",
+            "method": "POST",
+            "label": null
+          },
+          {
+            "raw": "GET /api/v1/assets",
+            "url": "https://quotient-api-gateway.onrender.com/api/v1/assets",
+            "method": "GET",
+            "label": null
+          },
+          {
+            "raw": "GET /api/v1/assets/search",
+            "url": "https://quotient-api-gateway.onrender.com/api/v1/assets/search",
+            "method": "GET",
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "api.linkedpanda.com",
+        "counts": {
+          "absolute": 0,
+          "relative": 0,
+          "methodPrefixed": 17,
+          "unresolved": 0
+        },
+        "shaped": 17,
+        "examples": [
+          {
+            "raw": "POST /agent/v1/profiles/enrich",
+            "url": "https://api.linkedpanda.com/agent/v1/profiles/enrich",
+            "method": "POST",
+            "label": null
+          },
+          {
+            "raw": "GET /agent/v1/profiles/enrich",
+            "url": "https://api.linkedpanda.com/agent/v1/profiles/enrich",
+            "method": "GET",
+            "label": null
+          },
+          {
+            "raw": "GET /agent/v1/profiles/email",
+            "url": "https://api.linkedpanda.com/agent/v1/profiles/email",
+            "method": "GET",
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "api.moltrust.ch",
+        "counts": {
+          "absolute": 0,
+          "relative": 12,
+          "methodPrefixed": 0,
+          "unresolved": 0
+        },
+        "shaped": 12,
+        "examples": [
+          {
+            "raw": "/guard/api/agent/score/{address}",
+            "url": "https://api.moltrust.ch/guard/api/agent/score/%7Baddress%7D",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/guard/api/agent/detail/{address}",
+            "url": "https://api.moltrust.ch/guard/api/agent/detail/%7Baddress%7D",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/guard/api/sybil/scan/{address}",
+            "url": "https://api.moltrust.ch/guard/api/sybil/scan/%7Baddress%7D",
+            "method": null,
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "api.nexismvp.com",
+        "counts": {
+          "absolute": 0,
+          "relative": 8,
+          "methodPrefixed": 0,
+          "unresolved": 0
+        },
+        "shaped": 8,
+        "examples": [
+          {
+            "raw": "/forecast/btc",
+            "url": "https://api.nexismvp.com/forecast/btc",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/market/fear-greed",
+            "url": "https://api.nexismvp.com/market/fear-greed",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/market/funding",
+            "url": "https://api.nexismvp.com/market/funding",
+            "method": null,
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "mach402.dev",
+        "counts": {
+          "absolute": 0,
+          "relative": 0,
+          "methodPrefixed": 7,
+          "unresolved": 0
+        },
+        "shaped": 7,
+        "examples": [
+          {
+            "raw": "POST /scan/python",
+            "url": "https://mach402.dev/scan/python",
+            "method": "POST",
+            "label": null
+          },
+          {
+            "raw": "POST /validate/email",
+            "url": "https://mach402.dev/validate/email",
+            "method": "POST",
+            "label": null
+          },
+          {
+            "raw": "POST /validate/email/bulk",
+            "url": "https://mach402.dev/validate/email/bulk",
+            "method": "POST",
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "payable.nsgoods.org",
+        "counts": {
+          "absolute": 0,
+          "relative": 7,
+          "methodPrefixed": 0,
+          "unresolved": 0
+        },
+        "shaped": 7,
+        "examples": [
+          {
+            "raw": "/payable",
+            "url": "https://payable.nsgoods.org/payable",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/payable/batch",
+            "url": "https://payable.nsgoods.org/payable/batch",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/payable/preview",
+            "url": "https://payable.nsgoods.org/payable/preview",
+            "method": null,
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "tokensafe-production.up.railway.app",
+        "counts": {
+          "absolute": 0,
+          "relative": 0,
+          "methodPrefixed": 7,
+          "unresolved": 0
+        },
+        "shaped": 7,
+        "examples": [
+          {
+            "raw": "GET https://tokensafe-production.up.railway.app/v1/check?mint=So11111111111111111111111111111111111111112",
+            "url": "https://tokensafe-production.up.railway.app/v1/check?mint=So11111111111111111111111111111111111111112",
+            "method": "GET",
+            "label": null
+          },
+          {
+            "raw": "POST https://tokensafe-production.up.railway.app/v1/check/batch/small",
+            "url": "https://tokensafe-production.up.railway.app/v1/check/batch/small",
+            "method": "POST",
+            "label": null
+          },
+          {
+            "raw": "POST https://tokensafe-production.up.railway.app/v1/check/batch/medium",
+            "url": "https://tokensafe-production.up.railway.app/v1/check/batch/medium",
+            "method": "POST",
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "api.agentinternetruntime.com",
+        "counts": {
+          "absolute": 0,
+          "relative": 0,
+          "methodPrefixed": 6,
+          "unresolved": 0
+        },
+        "shaped": 6,
+        "examples": [
+          {
+            "raw": "POST /v1/air",
+            "url": "https://api.agentinternetruntime.com/v1/air",
+            "method": "POST",
+            "label": null
+          },
+          {
+            "raw": "GET /v1/sdk/capabilities",
+            "url": "https://api.agentinternetruntime.com/v1/sdk/capabilities",
+            "method": "GET",
+            "label": null
+          },
+          {
+            "raw": "POST /v1/sdk/batch",
+            "url": "https://api.agentinternetruntime.com/v1/sdk/batch",
+            "method": "POST",
+            "label": null
+          }
+        ]
+      },
+      {
+        "host": "api.alaserver.com.br",
+        "counts": {
+          "absolute": 0,
+          "relative": 2,
+          "methodPrefixed": 0,
+          "unresolved": 0
+        },
+        "shaped": 2,
+        "examples": [
+          {
+            "raw": "/api/v1/x402/deals",
+            "url": "https://api.alaserver.com.br/api/v1/x402/deals",
+            "method": null,
+            "label": null
+          },
+          {
+            "raw": "/api/v1/x402/search",
+            "url": "https://api.alaserver.com.br/api/v1/x402/search",
+            "method": null,
+            "label": null
+          }
+        ]
+      }
+    ],
+    "source": {
+      "file": "docs/state/discovery-resources-probe-2026-12-16.json",
+      "readAt": "2026-12-16T04:58:39.519Z",
+      "note": "The /.well-known/x402 resource strings the 342 discovery manifests advertised on 2026-12-16, copied from the R497 capture. No probes are included; the resource strings are the input to the #1588 resolver."
+    }
+  },
   "sources": {
     "rootAndDiscovery": {
       "file": "ops/docs/state/root-dead-recovery-2026-12-16.json",

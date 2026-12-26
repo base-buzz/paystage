@@ -23,6 +23,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import {
   HANDLER_KINDS,
+  MANIFEST_RESOURCES_SCHEMA,
+  extractManifestResources,
+  summarizeManifestResources,
   HANDLER_SAMPLE_PATHS,
   HANDLER_STATES,
   HOST_LIVENESS_SCHEMA,
@@ -87,6 +90,8 @@ export function loadHostStateSite(root = ROOT) {
     snapshot: snapshotPath ? parse(snapshotRelative) : null,
     handlerProbe: parse("docs/state/r657-handler-live-2026-12-19.json"),
     manifestSample: parse("data/host-liveness/manifest-sample-2026-12-20.json"),
+    manifestResources: parse("data/host-liveness/manifest-resources-2026-12-16.json"),
+    sweep: parse("docs/research/r497-full-discovery-sweep-2026-12-18.json"),
     censusSweep: parse("docs/state/host-sweep-2026-12-19.json"),
     generated: parse("apps/console/src/lib/host-liveness.generated.json"),
     pageSource: read("apps/console/src/app/board-site/liveness/page.tsx"),
@@ -103,7 +108,11 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-  const { fixture, snapshot, handlerProbe, manifestSample, censusSweep, generated, pageSource, rowsSource, libSource, buyerGuide, inventory, config } = site;
+<<<<<<< HEAD
+  const { fixture, snapshot, handlerProbe, manifestSample, manifestResources, censusSweep, generated, pageSource, rowsSource, libSource, buyerGuide, inventory, config } = site;
+=======
+  const { fixture, snapshot, handlerProbe, manifestSample, manifestResources, censusSweep, generated, pageSource, rowsSource, libSource, inventory, config } = site;
+>>>>>>> ef695c1a1 (feat(402board): state the manifest valid-resource count and resolve each advertised string by shape (#1588))
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
@@ -345,7 +354,7 @@ export function evaluateHostState(site) {
   } else {
     let derived = null;
     try {
-      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample);
+      derived = buildHostLiveness(snapshot, handlerProbe, manifestSample, manifestResources ?? null);
     } catch (error) {
       fail(`the snapshot does not build a view — ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -511,6 +520,50 @@ export function evaluateHostState(site) {
     }
     if (unresolvedRows > 0 && !generated?.rows?.some((row) => /unresolved/.test(String(row.reason)))) {
       fail("the snapshot has unresolved shapes but no row says `unresolved — shape`");
+    }
+  }
+
+  // 2c. #1588: the 6,120 advertised manifest strings resolve by shape, and the atlas states the count.
+  // The committed capture is the R497 manifest strings; the resolver turns each one into a probe
+  // target or the `unresolved — shape` label, and the published count is re-derived from it.
+  if (!manifestResources) {
+    fail("the manifest resource capture data/host-liveness/manifest-resources-2026-12-16.json is missing or unreadable");
+  } else if (manifestResources.schema !== MANIFEST_RESOURCES_SCHEMA) {
+    fail(`the manifest resource capture schema is ${JSON.stringify(manifestResources.schema)}, expected ${MANIFEST_RESOURCES_SCHEMA}`);
+  } else {
+    const derived = summarizeManifestResources(manifestResources);
+    const pinned = { advertised: 6120, absolute: 5986, relative: 78, methodPrefixed: 56, unresolved: 0 };
+    if (derived.advertised !== pinned.advertised) fail(`the capture advertises ${derived.advertised} strings, expected ${pinned.advertised}`);
+    if (derived.counts.absolute !== pinned.absolute) fail(`the resolver reads ${derived.counts.absolute} absolute URLs, expected ${pinned.absolute}`);
+    if (derived.counts.relative !== pinned.relative) fail(`the resolver reads ${derived.counts.relative} relative paths, expected ${pinned.relative}`);
+    if (derived.counts.methodPrefixed !== pinned.methodPrefixed) fail(`the resolver reads ${derived.counts.methodPrefixed} method-prefixed strings, expected ${pinned.methodPrefixed}`);
+    if (derived.counts.unresolved !== pinned.unresolved) fail(`the resolver labels ${derived.counts.unresolved} shapes unresolved, expected ${pinned.unresolved} in this capture`);
+    if (derived.validResourceLine !== "5,986 of 6,120") fail(`the valid-resource line is ${JSON.stringify(derived.validResourceLine)}, expected "5,986 of 6,120"`);
+    const payable = extractManifestResources({ resources: ["/payable"] }, "payable.nsgoods.org");
+    if (payable[0]?.url !== "https://payable.nsgoods.org/payable") fail("/payable does not resolve against its manifest origin");
+    const post = extractManifestResources({ resources: ["POST /api/auth/forecast-requests"] }, "quotient-api-gateway.onrender.com");
+    if (post[0]?.method !== "POST" || post[0]?.url !== "https://quotient-api-gateway.onrender.com/api/auth/forecast-requests") {
+      fail("POST /api/... does not keep its method and resolve its path");
+    }
+    const view = generated?.manifestResources;
+    if (!view) fail("the generated view does not carry the manifest resource summary");
+    else {
+      for (const key of ["advertised", "validResourceCount", "validResourceTotal", "validResourceLine"]) {
+        if (view[key] !== derived[key]) fail(`the view's manifestResources.${key} is ${JSON.stringify(view[key])}, the capture re-derives ${JSON.stringify(derived[key])}`);
+      }
+      if (!isDeepStrictEqual(view.counts, derived.counts)) fail("the view's manifest resource counts disagree with the capture");
+      if (view.unresolved?.length !== derived.unresolved.length) fail("the view's unresolved list disagrees with the capture");
+    }
+    // The R497 full sweep is why the count matters: its status-0 rows are exactly the non-URL
+    // strings plus absolute network failures, never a URL that resolved.
+    if (!site.sweep) {
+      fail("the R497 full sweep docs/research/r497-full-discovery-sweep-2026-12-18.json is missing or unreadable");
+    } else if (Array.isArray(site.sweep.results)) {
+      const zero = site.sweep.results.filter((row) => String(row?.status) === "0");
+      const zeroNonUrl = zero.filter((row) => !/^https?:\/\//i.test(String(row?.url ?? "")));
+      const zeroAbsolute = zero.length - zeroNonUrl.length;
+      if (zeroNonUrl.length !== derived.shaped) fail(`the sweep counted ${zeroNonUrl.length} non-URL strings as status 0, the capture has ${derived.shaped} shapes`);
+      if (zero.length !== 149 || zeroAbsolute !== 15) fail(`the sweep has ${zero.length} status-0 rows (${zeroAbsolute} absolute), expected 149 (15 absolute)`);
     }
   }
 

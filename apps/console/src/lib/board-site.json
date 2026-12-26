@@ -51,6 +51,15 @@
       "navLabel": "Liveness"
     },
     {
+      "path": "/discovery",
+      "file": "discovery/page.tsx",
+      "title": "Discovery manifests: what sellers advertise, and which strings are URLs",
+      "description": "The 342 x402 discovery manifests read on 2026-12-16 and the 6,120 resource strings they advertise, resolved by shape before any sweep: 5,986 are already absolute URLs and 134 are relative or method-prefixed, resolved against their manifest origin. A string that cannot be resolved is labelled, never counted as a probe.",
+      "priority": "0.7",
+      "changeFrequency": "daily",
+      "navLabel": "Discovery"
+    },
+    {
       "path": "/routes",
       "file": "routes/page.tsx",
       "title": "Most expensive routes — advertised x402 prices",

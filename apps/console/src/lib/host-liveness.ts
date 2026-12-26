@@ -167,6 +167,34 @@ export interface HostLivenessSummary {
   manifestOnlyRows: number;
 }
 
+/** One host's advertised strings that are not already absolute URLs (#1588). */
+export interface ManifestResourceHost {
+  host: string;
+  counts: { absolute: number; relative: number; methodPrefixed: number; unresolved: number };
+  shaped: number;
+  examples: { raw: string; url: string | null; method: string | null; label: string | null }[];
+}
+
+/**
+ * The #1588 summary of the 2026-12-16 manifest capture: 6,120 advertised strings, of which 5,986 are
+ * absolute URLs and 134 are shapes the sweep must resolve (78 relative, 56 method-prefixed) or label.
+ */
+export interface ManifestResourceSummary {
+  at: string | null;
+  manifests: number;
+  manifestsWithResources: number;
+  advertised: number;
+  distinctTargets: number;
+  counts: { absolute: number; relative: number; methodPrefixed: number; unresolved: number };
+  shaped: number;
+  unresolved: { host: string; raw: string; method: string | null }[];
+  validResourceCount: number;
+  validResourceTotal: number;
+  validResourceLine: string;
+  hosts: ManifestResourceHost[];
+  source: { file: string; readAt: string | null; note: string } | null;
+}
+
 export interface HostLivenessRecord {
   schema: string;
   probeDate: string | null;
@@ -179,6 +207,8 @@ export interface HostLivenessRecord {
   payeeRule: string;
   handlerProbe: HandlerProbeSummary | null;
   manifestSample: ManifestSampleSummary | null;
+  /** #1588: the advertised manifest strings, resolved by shape, and the atlas's valid-resource count. */
+  manifestResources: ManifestResourceSummary | null;
   sources: Record<string, unknown> | null;
   summary: HostLivenessSummary;
   rows: HostLivenessRow[];
@@ -310,6 +340,39 @@ export function liveResourceSentence(record: HostLivenessRecord = HOST_LIVENESS)
     `${NOT_A_CHALLENGE_RULE} ${NOT_A_CHALLENGE_EVIDENCE} ` +
     `x402 is early, and this is one dated probe rather than a market verdict.`
   );
+}
+
+/** #1588: the one-line count every page states, e.g. `5,986 of 6,120 advertised manifest strings are absolute URLs`. */
+export function manifestResourceCountSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const r = record.manifestResources;
+  if (!r) return "The manifest resource capture is not readable, so no valid-resource count is stated.";
+  return (
+    `${r.validResourceLine} advertised manifest strings are absolute URLs; ` +
+    `${formatLivenessCount(r.shaped)} more are shapes resolved against their manifest origin before a sweep ` +
+    `(${formatLivenessCount(r.counts.relative)} relative, ${formatLivenessCount(r.counts.methodPrefixed)} method-prefixed) ` +
+    `and ${formatLivenessCount(r.counts.unresolved)} ${r.counts.unresolved === 1 ? "is" : "are"} labelled unresolved — shape.`
+  );
+}
+
+/** #1588: where the count comes from, and that it is one dated read of the manifests. */
+export function manifestResourceSourceSentence(record: HostLivenessRecord = HOST_LIVENESS): string {
+  const r = record.manifestResources;
+  if (!r) return "";
+  return (
+    `${formatLivenessCount(r.manifests)} manifests were read on ${String(r.at ?? "an unrecorded date").slice(0, 10)} ` +
+    `(${formatLivenessCount(r.manifestsWithResources)} advertise at least one resource), for ` +
+    `${formatLivenessCount(r.advertised)} advertised strings and ${formatLivenessCount(r.distinctTargets)} distinct resolved targets. ` +
+    `A manifest string is a seller's claim, not a probe: nothing here was fetched, and a resolved URL is not an answer.`
+  );
+}
+
+/** #1588: one host's shape label, e.g. `relative · resolved against origin` or `POST · method-prefixed`. */
+export function manifestResourceShapeLabel(counts: ManifestResourceHost["counts"]): string {
+  const parts: string[] = [];
+  if (counts.relative > 0) parts.push(`relative · resolved against origin ×${counts.relative}`);
+  if (counts.methodPrefixed > 0) parts.push(`method-prefixed ×${counts.methodPrefixed}`);
+  if (counts.unresolved > 0) parts.push(`unresolved — shape ×${counts.unresolved}`);
+  return parts.join(" · ");
 }
 
 export function probeDateLine(record: HostLivenessRecord = HOST_LIVENESS): string {

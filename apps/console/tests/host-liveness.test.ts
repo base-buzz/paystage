@@ -9,6 +9,9 @@ import {
   SAMPLE_CLASS_ORDER,
   livenessSummarySentence,
   liveResourceSentence,
+  manifestResourceCountSentence,
+  manifestResourceShapeLabel,
+  manifestResourceSourceSentence,
   manifestSampleSentence,
   probedUrlSentence,
   rowsInState,
@@ -182,6 +185,48 @@ describe("the 402board host-liveness view", () => {
       HOST_LIVENESS.rows.filter((row) => row.sample && row.sample.sampleSource !== null).length,
     );
     expect(HOST_LIVENESS.summary.manifestOnlyRows).toBe(manifestOnlyCount());
+  });
+});
+
+describe("the #1588 manifest resource shapes", () => {
+  it("pins 5,986 of 6,120 with 134 shapes resolved and none unresolved", () => {
+    const resources = HOST_LIVENESS.manifestResources;
+    expect(resources).not.toBeNull();
+    expect(resources?.validResourceLine).toBe("5,986 of 6,120");
+    expect(resources?.advertised).toBe(6120);
+    expect(resources?.validResourceCount).toBe(5986);
+    expect(resources?.shaped).toBe(134);
+    expect(resources?.counts).toEqual({ absolute: 5986, relative: 78, methodPrefixed: 56, unresolved: 0 });
+    expect(resources?.unresolved).toHaveLength(0);
+    expect(resources?.hosts.reduce((n, row) => n + row.shaped, 0)).toBe(134);
+  });
+
+  it("states the count and the source in the page copy", () => {
+    const count = manifestResourceCountSentence();
+    expect(count).toContain("5,986 of 6,120");
+    expect(count).toContain("78 relative");
+    expect(count).toContain("56 method-prefixed");
+    expect(count).toContain("unresolved — shape");
+    const source = manifestResourceSourceSentence();
+    expect(source).toContain("342 manifests");
+    expect(source).toContain("nothing here was fetched");
+  });
+
+  it("labels a host by the shapes it advertised, never by a probe", () => {
+    const payable = HOST_LIVENESS.manifestResources?.hosts.find((row) => row.host === "payable.nsgoods.org");
+    expect(payable).toBeDefined();
+    expect(manifestResourceShapeLabel(payable!.counts)).toContain("relative · resolved against origin");
+    expect(payable?.examples.some((example) => example.url === "https://payable.nsgoods.org/payable")).toBe(true);
+    const quotient = HOST_LIVENESS.manifestResources?.hosts.find((row) => row.host === "quotient-api-gateway.onrender.com");
+    expect(quotient).toBeDefined();
+    expect(manifestResourceShapeLabel(quotient!.counts)).toContain("method-prefixed");
+    expect(quotient?.examples.some((example) => example.method === "POST")).toBe(true);
+    for (const row of HOST_LIVENESS.manifestResources?.hosts ?? []) {
+      for (const example of row.examples) {
+        if (example.label) expect(example.url).toBeNull();
+        else expect(example.url).toMatch(/^https:\/\//);
+      }
+    }
   });
 });
 

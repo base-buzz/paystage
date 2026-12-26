@@ -7566,3 +7566,87 @@ a.bs-member-host:hover {
     text-transform: uppercase;
   }
 }
+
+/* ---------- #1588: manifest resource shapes resolved before a sweep ---------- */
+
+.bs-shape-list {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-shape-host {
+  padding: 14px 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-shape-host-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.bs-shape-count {
+  color: var(--lp-dim);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bs-shape-label {
+  margin: 6px 0 8px;
+  color: var(--lp-mint);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.bs-shape-examples {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--lp-dim);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bs-shape-examples li {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.bs-shape-examples code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--lp-panel-2);
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.bs-shape-unresolved {
+  color: var(--lp-amber);
+}
+
+@media (max-width: 860px) {
+  .bs-shape-host {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .bs-shape-host-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .bs-shape-examples {
+    padding-left: 14px;
+  }
+}

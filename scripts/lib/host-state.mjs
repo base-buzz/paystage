@@ -263,6 +263,101 @@ export function annotateManifestSample(rows, record) {
   return { rows: annotated, sampleRows, summary: summarizeManifestSample(record) };
 }
 
+/**
+ * The committed manifest-resource capture (#1588): the resource strings the 2026-12-16 discovery
+ * manifests advertised, copied from the R497 capture with no probes. It is the input the resolver is
+ * checked against, so the published count is re-derived here instead of quoted from an ops volume.
+ */
+export const MANIFEST_RESOURCES_SCHEMA = "paystage-manifest-resources/v1";
+
+/**
+ * Resolve every advertised manifest string and count what came back (#1588).
+ *
+ * `advertised` counts the strings in the capture (a manifest may repeat one); `entries` counts the
+ * resolver's output after it drops an exact repeat. `absolute` is a string that was already an
+ * absolute http(s) URL, `relative` a path resolved against the manifest origin, `methodPrefixed` a
+ * `METHOD /path` (or `METHOD https://…`) string, and `unresolved` the labelled shapes that must never
+ * reach a probe as status 0. `validResourceCount` is the absolute count the atlas states, and
+ * `validResourceLine` is its published form: `5,986 of 6,120`.
+ */
+export function summarizeManifestResources(record) {
+  const manifests = Array.isArray(record?.manifests) ? record.manifests : [];
+  const counts = { absolute: 0, relative: 0, methodPrefixed: 0, unresolved: 0 };
+  const unresolved = [];
+  const targets = new Set();
+  let advertised = 0;
+  for (const manifest of manifests) {
+    const host = normalizeHost(manifest?.host);
+    const items = Array.isArray(manifest?.resources) ? manifest.resources : [];
+    for (const item of items) {
+      advertised += 1;
+      const [resource] = extractManifestResources({ resources: [item] }, host);
+      if (!resource || isUnresolvedResource(resource)) {
+        counts.unresolved += 1;
+        unresolved.push({ host, raw: resource?.raw ?? String(item).trim(), method: resource?.method ?? null });
+        continue;
+      }
+      const text = typeof item === "string" ? item.trim() : "";
+      if (resource.method) counts.methodPrefixed += 1;
+      else if (/^https?:\/\//i.test(text)) counts.absolute += 1;
+      else counts.relative += 1;
+      targets.add(resource.method ? `${resource.method} ${resource.url}` : resource.url);
+    }
+  }
+  const distinctTargets = targets.size;
+  const shaped = counts.relative + counts.methodPrefixed;
+  const validResourceCount = counts.absolute;
+  const format = (n) => n.toLocaleString("en-US");
+  return {
+    at: record?.at ?? null,
+    manifests: manifests.length,
+    manifestsWithResources: manifests.filter((manifest) => Array.isArray(manifest?.resources) && manifest.resources.length > 0).length,
+    advertised,
+    distinctTargets,
+    counts,
+    shaped,
+    unresolved,
+    validResourceCount,
+    validResourceTotal: advertised,
+    validResourceLine: `${format(validResourceCount)} of ${format(advertised)}`,
+  };
+}
+
+/**
+ * The per-host split of the same capture (#1588): each host that advertises a non-absolute string,
+ * with how many of its strings are relative, method-prefixed or unresolved, and up to `limit` examples
+ * of the resolved URL. A host with nothing shaped is left out, so the list is the hosts the sweep had
+ * to resolve rather than every manifest host.
+ */
+export function manifestResourceHosts(record, limit = 3) {
+  const manifests = Array.isArray(record?.manifests) ? record.manifests : [];
+  const rows = [];
+  for (const manifest of manifests) {
+    const host = normalizeHost(manifest?.host);
+    const items = Array.isArray(manifest?.resources) ? manifest.resources : [];
+    const counts = { absolute: 0, relative: 0, methodPrefixed: 0, unresolved: 0 };
+    const examples = [];
+    for (const item of items) {
+      const [resource] = extractManifestResources({ resources: [item] }, host);
+      if (!resource || isUnresolvedResource(resource)) {
+        counts.unresolved += 1;
+        if (examples.length < limit) examples.push({ raw: String(item).trim(), url: null, method: resource?.method ?? null, label: UNRESOLVED_SHAPE_LABEL });
+        continue;
+      }
+      const text = typeof item === "string" ? item.trim() : "";
+      const shape = resource.method ? "methodPrefixed" : /^https?:\/\//i.test(text) ? "absolute" : "relative";
+      counts[shape] += 1;
+      if (shape !== "absolute" && examples.length < limit) {
+        examples.push({ raw: text, url: resource.url, method: resource.method ?? null, label: null });
+      }
+    }
+    const shaped = counts.relative + counts.methodPrefixed + counts.unresolved;
+    if (shaped > 0) rows.push({ host, counts, shaped, examples });
+  }
+  rows.sort((a, b) => b.shaped - a.shaped || a.host.localeCompare(b.host));
+  return rows;
+}
+
 /** The sentence every page of this view repeats: the exact URLs measured, and that no payment was made. */
 export const PROBED_URL_SENTENCE =
   "Each host's root was probed at https://<host>/, its discovery file at https://<host>/.well-known/x402, " +
@@ -811,7 +906,7 @@ export function summarizeHostStates(rows) {
 }
 
 /** Build the committed view record from a probe snapshot and the recorded handler probe (#1720). Pure. */
-export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample = null) {
+export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample = null, manifestResources = null) {
   if (!snapshot || typeof snapshot !== "object") throw new Error("host-state: snapshot is not an object");
   if (snapshot.schema !== HOST_LIVENESS_SCHEMA) {
     throw new Error(`host-state: snapshot schema is ${JSON.stringify(snapshot.schema)}, expected ${HOST_LIVENESS_SCHEMA}`);
@@ -836,6 +931,7 @@ export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample 
       a.host.localeCompare(b.host),
   );
   const summary = summarizeHostStates(rows);
+  const resourceSummary = manifestResources ? summarizeManifestResources(manifestResources) : null;
   return {
     schema: HOST_LIVENESS_VIEW_SCHEMA,
     probeDate: snapshot.probeDate ?? String(snapshot.at ?? "").slice(0, 10) ?? null,
@@ -852,6 +948,13 @@ export function buildHostLiveness(snapshot, handlerProbe = null, manifestSample 
     payeeRule: PAYEE_RECORD_DEFINITION,
     handlerProbe: summarizeHandlerProbe(handlerProbe),
     manifestSample: sample ? sample.summary : null,
+    manifestResources: resourceSummary
+      ? {
+          ...resourceSummary,
+          hosts: manifestResourceHosts(manifestResources),
+          source: manifestResources.source ?? null,
+        }
+      : null,
     sources: snapshot.sources ?? null,
     summary,
     rows,

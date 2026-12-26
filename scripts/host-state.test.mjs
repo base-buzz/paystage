@@ -9,6 +9,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   HANDLER_KINDS,
+  MANIFEST_RESOURCES_SCHEMA,
+  manifestResourceHosts,
+  summarizeManifestResources,
   HANDLER_STATES,
   HOST_LIVENESS_SCHEMA,
   HOST_STATES,
@@ -349,6 +352,36 @@ test("the handler sub-state treats 410 as broken (strict) and a healthy 200 samp
   assert.equal(notLive.handlerState, null);
 });
 
+test("#1588: the committed manifest capture resolves 5,986 of 6,120, with 134 shapes and none unresolved", () => {
+  const site = loadHostStateSite();
+  assert.equal(site.manifestResources.schema, MANIFEST_RESOURCES_SCHEMA);
+  const derived = summarizeManifestResources(site.manifestResources);
+  assert.equal(derived.advertised, 6120);
+  assert.deepEqual(derived.counts, { absolute: 5986, relative: 78, methodPrefixed: 56, unresolved: 0 });
+  assert.equal(derived.shaped, 134);
+  assert.equal(derived.validResourceLine, "5,986 of 6,120");
+  assert.equal(derived.validResourceCount, 5986);
+  assert.equal(derived.validResourceTotal, 6120);
+  const hosts = manifestResourceHosts(site.manifestResources);
+  assert.equal(hosts.reduce((n, row) => n + row.shaped, 0), 134);
+  assert.ok(hosts.some((row) => row.host === "payable.nsgoods.org"));
+  assert.ok(hosts.some((row) => row.examples.some((example) => example.method === "POST")));
+});
+
+test("#1588: the committed sweep counted exactly the 134 shapes (and 15 absolute failures) as status 0", () => {
+  const site = loadHostStateSite();
+  const zero = site.sweep.results.filter((row) => String(row.status) === "0");
+  assert.equal(zero.length, 149);
+  const nonUrl = zero.filter((row) => !/^https?:\/\//i.test(String(row.url)));
+  assert.equal(nonUrl.length, 134);
+  assert.ok(nonUrl.every((row) => !row.url.startsWith("http")));
+  // Every non-URL status-0 row is a string the resolver now resolves or labels, never a probe target.
+  for (const row of nonUrl) {
+    assert.equal(typeof row.url, "string");
+    assert.ok(row.url.length > 0);
+  }
+});
+
 test("the committed guard passes on the real tree", () => {
   const problems = evaluateHostState(loadHostStateSite());
   assert.deepEqual(problems, []);
@@ -406,6 +439,21 @@ test("#1588: the guard refuses a relative URL counted as a probe", () => {
   resource.url = "/payable";
   const problems = evaluateHostState(site).join("\n");
   assert.match(problems, /a resource counted as probed is not an absolute URL/);
+});
+
+test("#1588: the guard refuses a valid-resource count that the capture does not re-derive", () => {
+  const site = loadHostStateSite();
+  site.generated.manifestResources.validResourceLine = "6,120 of 6,120";
+  assert.match(evaluateHostState(site).join("\n"), /manifestResources\.validResourceLine/);
+});
+
+test("#1588: the guard refuses a capture whose shapes are relabelled unresolved", () => {
+  const site = loadHostStateSite();
+  const host = site.manifestResources.manifests.find((entry) => entry.resources.includes("/payable"));
+  assert.ok(host, "the capture must contain the /payable shape");
+  site.manifestResources.manifests = [{ host: host.host, resources: ["POST"] }];
+  const problems = evaluateHostState(site).join("\n");
+  assert.match(problems, /labels 1 shapes unresolved|advertises 1 strings|absolute URLs/);
 });
 
 test("#1588: the guard refuses an unresolved shape that carries a status", () => {
