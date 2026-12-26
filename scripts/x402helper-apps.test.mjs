@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import {
   ORIGIN_UNVERIFIED,
   deriveX402helperApps,
+  driftPolicyText,
+  manifestDrift,
   parseAppPrefix,
   prefixHostViolations,
   routeRow,
@@ -26,7 +28,7 @@ function fixtureManifest() {
   });
   return {
     x402Version: 2,
-    generatedAt: "2026-11-25T16:59:52.095Z",
+    generatedAt: "2026-12-20T19:45:33.277Z",
     manifestUrl: "/.well-known/x402.json",
     servers: [{ url: "https://nginx402.com" }, { url: "https://x402helper.xyz" }],
     resources: [
@@ -53,7 +55,7 @@ test("a prefix is an app, not a host: extraction and source labels use the prefi
 
 test("derive reads prefixes, plain routes and duplicate route sets from the manifest", () => {
   const { summary, routes } = deriveX402helperApps(fixtureManifest(), { bytes: 1234, sha256: "a".repeat(64) });
-  assert.equal(summary.source.generatedAt, "2026-11-25T16:59:52.095Z");
+  assert.equal(summary.source.generatedAt, "2026-12-20T19:45:33.277Z");
   assert.deepEqual(summary.source.servers, ["https://nginx402.com", "https://x402helper.xyz"]);
   assert.equal(summary.source.perAppHost, null);
   assert.equal(summary.originStatus, ORIGIN_UNVERIFIED);
@@ -141,16 +143,16 @@ test("the guard refuses a lost duplicate flag, a vanished generatedAt, or a miss
   assert.ok(pageGap.some((p) => /generatedAt/.test(p)));
 });
 
-test("the committed x402helper atlas matches the 2026-11-25 manifest row", () => {
+test("the committed x402helper atlas matches the 2026-12-20 manifest snapshot", () => {
   const summary = JSON.parse(readFileSync(join(ROOT, "apps/console/data/x402helper-apps.generated.json"), "utf8"));
   const routes = JSON.parse(readFileSync(join(ROOT, "apps/console/data/x402helper-app-routes.generated.json"), "utf8"));
-  assert.equal(summary.source.generatedAt, "2026-11-25T16:59:52.095Z");
+  assert.equal(summary.source.generatedAt, "2026-12-20T19:45:33.277Z");
   assert.deepEqual(summary.source.servers, ["https://nginx402.com", "https://x402helper.xyz"]);
   assert.equal(summary.source.perAppHost, null);
-  assert.equal(summary.totals.resources, 36091);
+  assert.equal(summary.totals.resources, 36094);
   assert.equal(summary.totals.prefixedRoutes, 36082);
   assert.equal(summary.totals.appPrefixes, 1949);
-  assert.equal(summary.totals.plainRoutes, 9);
+  assert.equal(summary.totals.plainRoutes, 12);
   assert.equal(summary.totals.singleRoutePrefixes, 485);
   assert.equal(summary.totals.distinctRouteSets, 1602);
   assert.equal(summary.totals.sharedRouteSets, 257);
@@ -162,4 +164,18 @@ test("the committed x402helper atlas matches the 2026-11-25 manifest row", () =>
   assert.equal(route.source, "x402helper app c8715d");
   assert.equal(route.originStatus, "origin unverified");
   assert.equal(routes.sourceFormat, "x402helper app <prefix>");
+});
+
+test("the drift policy fails a stale generatedAt or sha and a count beyond its stated share", () => {
+  const committed = { generatedAt: "2026-12-20T19:45:33.277Z", resources: 36094, sha256: "a".repeat(64) };
+  assert.deepEqual(manifestDrift(committed, { ...committed }), []);
+  // the count share is 1% of 36,094 = 360: a rebuild that adds 360 resources is inside, 361 is outside
+  assert.deepEqual(manifestDrift(committed, { ...committed, resources: 36094 + 360 }), []);
+  assert.match(manifestDrift(committed, { ...committed, resources: 36094 + 361 }).join("\n"), /resource count drifted/);
+  assert.match(
+    manifestDrift(committed, { ...committed, generatedAt: "2026-11-25T16:59:52.095Z" }).join("\n"),
+    /generatedAt drifted/,
+  );
+  assert.match(manifestDrift(committed, { ...committed, sha256: "b".repeat(64) }).join("\n"), /sha256 drifted/);
+  assert.match(driftPolicyText(), /generatedAt exact · sha256 exact · resource count within 1%/);
 });

@@ -61,6 +61,26 @@ export interface VouchPass {
 
 export type PassLedgerOutcome = "allowed" | "refused";
 
+/**
+ * The 402 quote an attempt faced (#1904).
+ *
+ * This is a copy of the challenge's facts — amount, payee, resource, network — written beside
+ * the decision so an allowed or refused attempt joins to the offer it saw. It is never a
+ * substitute quote: the guard refuses an over-cap call and does not lower or replace it.
+ */
+export interface PassQuoteDetails {
+  /** The quoted amount in atomic units, exactly as the 402 carried it. */
+  amountAtomic: string;
+  /** The quoted payee (the 402's `payTo`), when readable. */
+  payee?: string;
+  /** The 402's `resource.url`, or the request URL when the challenge named none. */
+  resource?: string;
+  network?: string;
+  asset?: string;
+  scheme?: string;
+  x402Version?: number;
+}
+
 /** One line in a pass's spend ledger. */
 export interface PassLedgerEntry {
   passId: string;
@@ -76,6 +96,8 @@ export interface PassLedgerEntry {
   rule?: string;
   requestId?: string;
   tx?: string;
+  /** The 402 quote this attempt faced (#1904); absent on entries written before it existed. */
+  quote?: PassQuoteDetails;
 }
 
 /**
@@ -103,6 +125,7 @@ export interface PassRequirementLike {
   payTo?: string;
   network?: string;
   asset?: string;
+  scheme?: string;
   maxTimeoutSeconds?: number;
 }
 
@@ -118,6 +141,10 @@ export interface EvaluatePassInput {
   /** Set false when the caller records the decision itself. Default true. */
   record?: boolean;
   requestId?: string;
+  /** The 402's `resource.url` (or request URL) for the quote join (#1904). */
+  resource?: string;
+  /** The 402's `x402Version`, when known, for the quote join (#1904). */
+  x402Version?: number;
 }
 
 export interface PassEvaluation {
@@ -131,6 +158,8 @@ export interface PassEvaluation {
   spentTotalAtomic?: string;
   remainingDayAtomic?: string;
   remainingTotalAtomic?: string;
+  /** The 402 quote this attempt faced (#1904); absent when the requirement carried no readable amount. */
+  quote?: PassQuoteDetails;
 }
 
 const AMOUNT_RE = /^\d+(?:\.\d{1,6})?$/;
@@ -366,9 +395,26 @@ export async function evaluatePass(input: EvaluatePassInput): Promise<PassEvalua
   const amountRaw = req.amount ?? req.maxAmountRequired;
   const decimals = input.decimals ?? 6;
   const record = input.record !== false;
+  // #1904: the quote is copied, not edited. It is what the attempt saw, so the ledger entry can
+  // be joined to that 402; the guard never replaces it with a cheaper one.
+  const quote: PassQuoteDetails | undefined =
+    typeof amountRaw === "string" && ATOMIC_RE.test(amountRaw)
+      ? {
+          amountAtomic: amountRaw,
+          ...(payee ? { payee } : {}),
+          ...(typeof input.resource === "string" && input.resource.trim() !== "" ? { resource: input.resource } : {}),
+          ...(network ? { network } : {}),
+          ...(asset ? { asset } : {}),
+          ...(typeof req.scheme === "string" && req.scheme.trim() !== "" ? { scheme: req.scheme } : {}),
+          ...(input.x402Version === undefined ? {} : { x402Version: input.x402Version }),
+        }
+      : undefined;
 
   const deny = async (code: PassRule, detail: string, extra: Partial<PassEvaluation> = {}): Promise<PassEvaluation> => {
-    const result = denied(pass.id, code, detail, extra);
+    const result = denied(pass.id, code, detail, {
+      ...(quote === undefined ? {} : { quote }),
+      ...extra,
+    });
     if (amountRaw !== undefined && typeof amountRaw === "string" && ATOMIC_RE.test(amountRaw)) {
       await recordEntry(
         input.ledger,
@@ -382,6 +428,7 @@ export async function evaluatePass(input: EvaluatePassInput): Promise<PassEvalua
           ...(asset ? { asset } : {}),
           rule: code,
           ...(input.requestId ? { requestId: input.requestId } : {}),
+          ...(quote === undefined ? {} : { quote }),
         },
         record,
       );
@@ -492,15 +539,30 @@ export async function evaluatePass(input: EvaluatePassInput): Promise<PassEvalua
     try {
       entries = await input.ledger.list(pass.id);
     } catch (error) {
-      return denied(pass.id, PASS_RULES.ledgerUnavailable, `pass ledger could not be read: ${error instanceof Error ? error.message : String(error)}`);
+      return denied(
+        pass.id,
+        PASS_RULES.ledgerUnavailable,
+        `pass ledger could not be read: ${error instanceof Error ? error.message : String(error)}`,
+        quote === undefined ? {} : { quote },
+      );
     }
     if (!Array.isArray(entries)) {
-      return denied(pass.id, PASS_RULES.ledgerUnavailable, "pass ledger returned a non-array answer");
+      return denied(
+        pass.id,
+        PASS_RULES.ledgerUnavailable,
+        "pass ledger returned a non-array answer",
+        quote === undefined ? {} : { quote },
+      );
     }
   }
   const summed = sumLedger(entries, pass.id, nowMs);
   if (!summed.ok) {
-    return denied(pass.id, PASS_RULES.ledgerUnavailable, `pass ledger is unreadable: ${summed.reason}`);
+    return denied(
+      pass.id,
+      PASS_RULES.ledgerUnavailable,
+      `pass ledger is unreadable: ${summed.reason}`,
+      quote === undefined ? {} : { quote },
+    );
   }
   const { daySpent, totalSpent } = summed.totals;
 
@@ -540,6 +602,7 @@ export async function evaluatePass(input: EvaluatePassInput): Promise<PassEvalua
       ...(network ? { network } : {}),
       ...(asset ? { asset } : {}),
       ...(input.requestId ? { requestId: input.requestId } : {}),
+      ...(quote === undefined ? {} : { quote }),
     },
     record,
   );
@@ -561,6 +624,7 @@ export async function evaluatePass(input: EvaluatePassInput): Promise<PassEvalua
     spentTotalAtomic: spentTotal.toString(),
     remainingDayAtomic: (perDayCap - spentToday).toString(),
     ...(totalCap === undefined ? {} : { remainingTotalAtomic: (totalCap - spentTotal).toString() }),
+    ...(quote === undefined ? {} : { quote }),
   };
 }
 

@@ -53,6 +53,9 @@ create table if not exists public.vouchguard_pass_ledger (
   rule          text,
   request_id    text,
   tx            text,
+  -- #1904: the 402 quote this attempt faced (amount, payee, resource, network); added by
+  -- apps/vouchguard/sql/pass_ledger_quote.sql for tables created before it existed.
+  quote         jsonb,
   created_at    timestamptz not null default now()
 );
 
@@ -63,15 +66,19 @@ create index if not exists vouchguard_pass_ledger_pass_at_idx
 ## Row-level security
 
 The Worker uses the **anon key plus the user's access token** — never a service-role key on a public path (the app
-refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read and insert
-their own rows, and nothing else. There is no delete policy. An update policy is owner-scoped: it lets the owner lower the cap and
-revoke, and it cannot change `owner_id`. The #1079 DDL is `apps/vouchguard/sql/pass_limits.sql` and the #937 column is
-`apps/vouchguard/sql/pass_mandate.sql`; apply each once by hand, like the hosted pass-registration DDL. Revoking also
-uses the owner-scoped update policy and terminal trigger in
-[`apps/vouchguard/sql/pass_revocation.sql`](../../apps/vouchguard/sql/pass_revocation.sql); the policy repeats
-`owner_id = auth.uid()` on both `using` and `with check`, and the trigger refuses any change to a non-null `revoked_at`
-so a blanket update cannot un-revoke the row. A wallet session has no Supabase JWT, so `revokePass` writes with the
-server-side service key and sends `holder_address=eq.<signed address>`; it never trusts a posted owner.
+refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read, insert and —
+since #1307 — edit only their own rows, and nothing else. There is no delete policy. An update policy is owner-scoped: it
+lets the owner lower the cap, edit an active pass and revoke, and it cannot change `owner_id`. The #1079 DDL is
+`apps/vouchguard/sql/pass_limits.sql`, the #937 column is `apps/vouchguard/sql/pass_mandate.sql`, and the #1307 active-only
+update policy is [`apps/vouchguard/sql/pass_edit.sql`](../../apps/vouchguard/sql/pass_edit.sql); apply each once by hand,
+like the hosted pass-registration DDL. #1307 replaces the earlier owner-only update policy with
+`USING (owner_id = (select auth.uid()) and revoked_at is null)` and the matching `WITH CHECK`: a revoked or expired row
+matches no update, and the edit PATCH additionally filters `revoked_at=is.null` and `expires_at=gt.<now>` and never sends
+`owner_id` or `revoked_at`. Revoking also uses the owner-scoped update policy and terminal trigger in
+[`apps/vouchguard/sql/pass_revocation.sql`](../../apps/vouchguard/sql/pass_revocation.sql); the trigger refuses any
+change to a non-null `revoked_at` so a blanket update cannot un-revoke the row. A wallet session has no Supabase JWT, so
+`revokePass` writes with the server-side service key and sends `holder_address=eq.<signed address>`; it never trusts a
+posted owner.
 
 ```sql
 alter table public.vouchguard_passes enable row level security;
@@ -86,14 +93,16 @@ create policy "vouchguard_passes_insert_own"
   to authenticated
   with check (owner_id = (select auth.uid()));
 
--- #1079: the owner may lower a cap or set revoked_at. The policy's USING and WITH CHECK both
--- name the session, so an update cannot move a row to another owner.
+-- #1079 + #1307: the owner may lower a cap, edit an active pass or set revoked_at. The policy's
+-- USING and WITH CHECK both name the session, so an update cannot move a row to another owner;
+-- the active-only clause (#1307, apps/vouchguard/sql/pass_edit.sql) refuses a revoked row, so an
+-- edit cannot un-revoke it.
 drop policy if exists "vouchguard_passes_update_own" on public.vouchguard_passes;
 create policy "vouchguard_passes_update_own"
   on public.vouchguard_passes for update
   to authenticated
-  using (owner_id = (select auth.uid()))
-  with check (owner_id = (select auth.uid()));
+  using (owner_id = (select auth.uid()) and revoked_at is null)
+  with check (owner_id = (select auth.uid()) and revoked_at is null);
 
 -- No policy for anon: signed-out reads and writes get zero rows, not an error that could be mistaken for an empty list.
 revoke all on public.vouchguard_passes from anon;
@@ -288,6 +297,19 @@ process over the same file still sees `45c + 45c` already spent and refuses the 
 a `$1.00` lifetime cap (`c_cum-03`). `createMemoryPassLedger()` is for tests and one-shot processes
 only. A ledger that cannot be read or written fails closed (`pass.ledger_unavailable`) — the guard
 never treats a missing spend record as zero.
+
+**The cap is a hard filter, not a price signal (#1904).** An over-cap call is refused before
+signing and the guard never quotes down or offers a cheaper alternative: the 402 the attempt saw
+is the quote it keeps. Whether a cap changes what an agent buys — a $0.25 record versus a $0.02
+record of the same product, or a retry after a refusal — is **unmeasured until the pass path has
+spend**. At the 2026-12-22 read (R817/R750) the pass store held **0 rows**, no calls went through
+the pass path, there was **no pass spend**, and `docs/state` held **no pass ledger rows**; the
+closest buyer-side data is not pass behaviour. The guard cannot make an agent choose the $0.02
+record over the $0.25 one, and "an agent retries a refused call at a lower price" is not
+observed. Each attempt now carries the 402 it faced in `quote` (amount, payee, resource URL,
+network) on the pass ledger entry and in the guard verdict; the hosted pass layer's authorisation
+receipt and refusal body carry the same join. The retry remains the agent's choice, recorded per
+attempt.
 
 **The mandate link (#1111).** A pass row carries the signed mandate serial it was issued against,
 or `null` when the dashboard form named none (`mandateSerialOf` treats the legacy `no-mandate`

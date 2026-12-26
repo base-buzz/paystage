@@ -15,15 +15,15 @@ import {
  * a route's source, drops `origin unverified`, or stops flagging a duplicate route set fails here.
  */
 describe("the x402helper app-prefix snapshot", () => {
-  it("carries the 2026-11-25 manifest's counts, generatedAt and proxy-only servers", () => {
-    expect(X402HELPER_APPS.source.generatedAt).toBe("2026-11-25T16:59:52.095Z");
+  it("carries the 2026-12-20 manifest's counts, generatedAt and proxy-only servers", () => {
+    expect(X402HELPER_APPS.source.generatedAt).toBe("2026-12-20T19:45:33.277Z");
     expect(X402HELPER_APPS.source.servers).toEqual(["https://nginx402.com", "https://x402helper.xyz"]);
     expect(X402HELPER_APPS.source.perAppHost).toBeNull();
     expect(X402HELPER_APPS.totals).toMatchObject({
-      resources: 36091,
+      resources: 36094,
       prefixedRoutes: 36082,
       appPrefixes: 1949,
-      plainRoutes: 9,
+      plainRoutes: 12,
       singleRoutePrefixes: 485,
       distinctRouteSets: 1602,
       sharedRouteSets: 257,

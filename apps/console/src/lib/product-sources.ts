@@ -18,8 +18,6 @@
 
 export type ProductSlug = "screen-entity" | "litigation-profile" | "property-underwrite" | "vessel-risk";
 
-export type ProductState = "plan" | "building" | "live";
-
 export type DatasetStatus = "on-disk" | "partial" | "missing" | "excluded" | "optional";
 
 export interface ProductDataset {
@@ -47,11 +45,17 @@ export interface Product {
   /** `null` while the plan gives no price. Never invent one. */
   price: string | null;
   priceNote: string;
-  state: ProductState;
+  /**
+   * The `loop.items` row this endpoint is built under (#2066). The page renders that row's live state
+   * and links to `/backlog#n<rowId>` — there is no typed `state` field to drift from the queue.
+   */
+  rowId: number;
+  /**
+   * The `events.tool` name the live endpoint will write; calls and paying agents are counted from
+   * `events` under this name. Must match `toolFromPath()` in `apps/hosted/src/app.ts` when the route lands.
+   */
+  eventTool: string;
   datasets: readonly ProductDataset[];
-  /** Counts from `events` once the product is live; null until then, rendered `—`. */
-  calls7d: number | null;
-  payingAgents7d: number | null;
 }
 
 export interface ManifestDataset {
@@ -216,10 +220,9 @@ export const PRODUCTS: readonly Product[] = [
     output: "sanctions_hit + list/source/date, active docket count, offshore-registry links, provenance URLs",
     price: null,
     priceNote: "plan only; $0.02–$0.10/call is an untested hypothesis",
-    state: "plan",
+    rowId: 2054,
+    eventTool: "screen_entity",
     datasets: [OFAC, UN, UK, EU, OPENSANCTIONS, FEDERAL_DOCKETS, PACER, PANAMA],
-    calls7d: null,
-    payingAgents7d: null,
   },
   {
     slug: "litigation-profile",
@@ -233,10 +236,9 @@ export const PRODUCTS: readonly Product[] = [
     output: "party litigation history, venue stats, citation graph; win/settlement/judge-timing only where document text exists",
     price: null,
     priceNote: "plan only; $0.02–$0.10/call is an untested hypothesis",
-    state: "plan",
+    rowId: 2055,
+    eventTool: "litigation_profile",
     datasets: [FEDERAL_DOCKETS, PACER, COURTLISTENER_CITATIONS, COURTLISTENER_BULK, CASELAW],
-    calls7d: null,
-    payingAgents7d: null,
   },
   {
     slug: "property-underwrite",
@@ -250,10 +252,9 @@ export const PRODUCTS: readonly Product[] = [
     output: "cross-county normalized assessment trajectory, 311 distress index, owner litigation flags",
     price: null,
     priceNote: "plan only; $0.02–$0.10/call is an untested hypothesis",
-    state: "plan",
+    rowId: 2056,
+    eventTool: "property_underwrite",
     datasets: [OH_PARCELS, NY_ROLLS, COOK, EBRP, NYC_311, FEDERAL_DOCKETS],
-    calls7d: null,
-    payingAgents7d: null,
   },
   {
     slug: "vessel-risk",
@@ -267,10 +268,9 @@ export const PRODUCTS: readonly Product[] = [
     output: "historical route/behaviour features, flag-hop alerts, OFAC vessel match",
     price: null,
     priceNote: "plan only; $0.02–$0.10/call is an untested hypothesis",
-    state: "plan",
+    rowId: 2057,
+    eventTool: "vessel_risk",
     datasets: [AIS, OFAC, UN, UK, EU, OPENSANCTIONS, PANAMA],
-    calls7d: null,
-    payingAgents7d: null,
   },
 ] as const;
 
@@ -452,4 +452,173 @@ export function categoriesForProduct(slug: string): readonly string[] {
 }
 
 export const DATASET_COUNT = DATASETS.length;
-export const PAYING_AGENTS = PRODUCTS.reduce((total, product) => total + (product.payingAgents7d ?? 0), 0);
+
+/* ── loop row state, live calls from events, and the disagreement guard (#2066) ─────────────────── */
+
+export const PRODUCT_EVENTS_WINDOW_DAYS = 7;
+export const PRODUCT_EVENTS_PAGE_SIZE = 1_000;
+export const PRODUCT_EVENTS_MAX_ROWS = 20_000;
+
+/** loop.items states in which the row's code is on origin/main, so its calls can be counted from events. */
+export const PRODUCT_LIVE_ROW_STATES: ReadonlySet<string> = new Set(["pushed", "closed"]);
+
+export function isProductLive(rowState: string | null | undefined): boolean {
+  return typeof rowState === "string" && PRODUCT_LIVE_ROW_STATES.has(rowState.trim().toLowerCase());
+}
+
+export interface ProductLoopItem {
+  id: number;
+  state: string;
+  title?: string | null;
+}
+
+export function productByRowId(rowId: number): Product | undefined {
+  return PRODUCTS.find((product) => product.rowId === rowId);
+}
+
+/** One `public.events` row, narrowed to the four columns the product call tally reads. */
+export interface ProductEventRow {
+  ts: string;
+  tool: string | null;
+  payer: string | null;
+  decision: string | null;
+}
+
+export interface ProductEventTally {
+  calls7d: number;
+  payingAgents7d: number;
+}
+
+export interface ProductEventSummary {
+  bySlug: Record<ProductSlug, ProductEventTally>;
+  /** Distinct valid payer addresses across every counted row — the union, not the sum of per-product counts. */
+  payingAgentsTotal: number;
+  callsTotal: number;
+}
+
+/** The PostgREST read for live product tools: paid decisions in the 7-day window, paginated. */
+export function productEventsQuery(tools: readonly string[], fromIso: string, offset: number): string {
+  const unique = [...new Set(tools)];
+  if (unique.length === 0) throw new Error("productEventsQuery needs at least one tool");
+  return (
+    "select=ts,tool,payer,decision" +
+    `&tool=in.(${unique.map((tool) => encodeURIComponent(tool)).join(",")})` +
+    "&decision=in.(settled,pay)" +
+    `&ts=gte.${encodeURIComponent(fromIso)}` +
+    "&order=ts.desc,id.desc" +
+    `&limit=${PRODUCT_EVENTS_PAGE_SIZE}&offset=${offset}`
+  );
+}
+
+const PAID_DECISIONS: ReadonlySet<string> = new Set(["settled", "pay"]);
+const PAYER_ADDRESS = /^0x[0-9a-f]{40}$/i;
+
+/**
+ * Tally calls and distinct paying agents per product from events rows.
+ *
+ * A row counts only when its `tool` is one of the product endpoint tools, `decision` is settled/pay,
+ * and `ts` is inside the window. A payer counts once per product only when it is a 40-hex address,
+ * the same receipt rule `/admin/packages` uses: a malformed payer is not a distinct agent.
+ */
+export function summariseProductEvents(
+  rows: readonly ProductEventRow[],
+  options: { now?: number; windowDays?: number; tools?: readonly string[] } = {},
+): ProductEventSummary {
+  const now = options.now ?? Date.now();
+  const startMs = now - (options.windowDays ?? PRODUCT_EVENTS_WINDOW_DAYS) * 86_400_000;
+  const bySlug = Object.fromEntries(
+    PRODUCTS.map((product) => [product.slug, { calls7d: 0, payingAgents7d: 0 }]),
+  ) as Record<ProductSlug, ProductEventTally>;
+  const payersBySlug = new Map<ProductSlug, Set<string>>(PRODUCTS.map((product) => [product.slug, new Set<string>()]));
+  const allPayers = new Set<string>();
+  const toolToSlug = new Map<string, ProductSlug>();
+  for (const product of PRODUCTS) {
+    if (options.tools && !options.tools.includes(product.eventTool)) continue;
+    toolToSlug.set(product.eventTool, product.slug);
+  }
+  let callsTotal = 0;
+  for (const row of rows) {
+    const tool = typeof row.tool === "string" ? row.tool.trim() : "";
+    const slug = toolToSlug.get(tool);
+    if (!slug) continue;
+    const decision = typeof row.decision === "string" ? row.decision.trim().toLowerCase() : "";
+    if (!PAID_DECISIONS.has(decision)) continue;
+    const at = Date.parse(row.ts);
+    if (!Number.isFinite(at) || at < startMs || at > now) continue;
+    callsTotal += 1;
+    bySlug[slug].calls7d += 1;
+    const payer = typeof row.payer === "string" ? row.payer.trim().toLowerCase() : "";
+    if (PAYER_ADDRESS.test(payer)) {
+      payersBySlug.get(slug)!.add(payer);
+      allPayers.add(payer);
+    }
+  }
+  for (const product of PRODUCTS) {
+    bySlug[product.slug].payingAgents7d = payersBySlug.get(product.slug)!.size;
+  }
+  return { bySlug, payingAgentsTotal: allPayers.size, callsTotal };
+}
+
+export interface DisplayedRowState {
+  rowId: number;
+  state: string | null;
+}
+
+/** Read `data-row-id` and `data-row-state` from every product row's `<tr>` in the rendered page. */
+export function displayedStatesFromMarkup(html: string): DisplayedRowState[] {
+  const displayed: DisplayedRowState[] = [];
+  const rowTag = /<tr\b[^>]*>/g;
+  let match: RegExpExecArray | null;
+  while ((match = rowTag.exec(html)) !== null) {
+    const tag = match[0];
+    const rowIdMatch = /\bdata-row-id="([^"]*)"/.exec(tag);
+    if (!rowIdMatch) continue;
+    const rowId = Number(rowIdMatch[1]);
+    if (!Number.isInteger(rowId)) continue;
+    const stateMatch = /\bdata-row-state="([^"]*)"/.exec(tag);
+    const rawState = stateMatch ? stateMatch[1] : null;
+    displayed.push({ rowId, state: rawState === null || rawState === "" ? null : rawState });
+  }
+  return displayed;
+}
+
+/**
+ * The guard: compare each displayed product row's state with the loop.items row it names.
+ * Every non-empty return is a disagreement; an empty array means the page matches the row.
+ */
+export function displayedStateProblems(
+  displayed: readonly DisplayedRowState[],
+  items: readonly ProductLoopItem[],
+  expectedRowIds: readonly number[] = PRODUCTS.map((product) => product.rowId),
+): string[] {
+  const problems: string[] = [];
+  const itemState = new Map(items.map((item) => [item.id, item.state]));
+  const shownState = new Map(displayed.map((row) => [row.rowId, row.state]));
+  for (const rowId of expectedRowIds) {
+    if (!shownState.has(rowId)) {
+      problems.push(`row #${rowId}: no displayed state on /products`);
+      continue;
+    }
+    const actual = itemState.get(rowId);
+    if (actual === undefined) {
+      problems.push(`row #${rowId}: no loop.items row to compare against`);
+      continue;
+    }
+    const shown = shownState.get(rowId);
+    if (shown !== actual) {
+      problems.push(
+        `row #${rowId}: displayed state ${JSON.stringify(shown)} disagrees with loop.items state ${JSON.stringify(actual)}`,
+      );
+    }
+  }
+  return problems;
+}
+
+export function displayedStateProblemsFromMarkup(html: string, items: readonly ProductLoopItem[]): string[] {
+  return displayedStateProblems(displayedStatesFromMarkup(html), items);
+}
+
+export function assertDisplayedStatesMatch(html: string, items: readonly ProductLoopItem[]): void {
+  const problems = displayedStateProblemsFromMarkup(html, items);
+  if (problems.length > 0) throw new Error(`/products row state check: ${problems.join("; ")}`);
+}
