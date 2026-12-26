@@ -180,10 +180,10 @@ export default function HomePage() {
                 black pill with a Wallet glyph beside the real badge is two marks for one action. Apple-only is the point of the
                 row, so there is no Google Wallet badge beside it.
               */}
-              <div className="mt-4 flex justify-center">
+              <div className="mt-5 flex justify-center">
                 <AddToAppleWallet href="/demo/vouch-demo.pkpass" height={44} />
               </div>
-              <p className="mt-2 text-center text-[11px] text-ink/80">
+              <p className="mt-3 text-center text-[11px] text-ink/80">
                 A signed demo pass with the example limits above — no live mandate, nothing to pay.
               </p>
               <div className="mt-4 flex flex-col gap-3 rounded-xl border border-ink/10 bg-ink/[0.02] p-4">

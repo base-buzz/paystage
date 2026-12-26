@@ -48,9 +48,9 @@ export function AddToAppleWallet({
       href={href}
       {...(download ? { download } : {})}
       data-add-to-apple-wallet=""
-      // .1X clear space on every side, per the guidelines (X is the badge height, and it is a
-      // minimum: rounding 4.4 down to 4 would be under it).
-      style={{ padding: Math.ceil(height / 10) }}
+      // .2X clear space on every side, above the guidelines' .1X minimum (X is the badge height):
+      // rounding 0.1X at 44px to 5px was called cramped by a vision reader, and more room is allowed.
+      style={{ padding: Math.ceil(height / 5) }}
       className={`inline-flex w-fit items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep focus-visible:ring-offset-2 ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- Apple's SVG is served as-is; next/image would rewrite it. */}
