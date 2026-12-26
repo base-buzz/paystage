@@ -7,12 +7,15 @@ import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel"
 import DISCLOSURE from "@/lib/facilitator-disclosure.json";
 import ATTRIBUTION from "@/lib/facilitator-attribution.generated.json";
 import {
+  CDP_FEE_PAYER_SENTENCE,
   NO_OBSERVED_SETTLEMENT,
   SETTLING_LABELS,
   attributionCapture,
   committedSettlingAddresses,
   facilitatorSettlingRows,
   settlingCounts,
+  settlerActivity,
+  settlerActivityFor,
   settlingProblems,
   type FacilitatorSettlingRow,
 } from "@/lib/facilitator-settling";
@@ -111,6 +114,30 @@ describe("the board renders a labelled settling address for every facilitator (#
     expect(CAPTURE.to).toBeTruthy();
     expect(CAPTURE.mapPath).toBe("data/exclusions/facilitator-addresses.json");
     expect(markup).toContain(CAPTURE.readOn);
+  });
+});
+
+describe("the map names which settler addresses still send (#1777)", () => {
+  it("marks 20 of Coinbase's 40 measured sending and keeps the other 20 on the map", () => {
+    const rows = settlerActivity();
+    const coinbase = rows.find((row) => row.operator === "Coinbase")!;
+    expect(coinbase.live).toBe(20);
+    expect(coinbase.idle).toBe(20);
+    expect(coinbase.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    /* The idle half is a superset member, not a deletion: every mapped address still resolves. */
+    const idle = ATTRIBUTION.facilitatorMap.entries.filter((entry) => settlerActivityFor(entry.address) === "idle");
+    expect(idle).toHaveLength(20);
+    for (const entry of idle) expect(committedSettlingAddresses().has(entry.address.toLowerCase())).toBe(true);
+  });
+
+  it("renders the fee as the seller's cost and the live subset beside the addresses", () => {
+    /* React escapes an apostrophe in static markup; compare the text, not the entity. */
+    const markup = renderToStaticMarkup(createElement(FacilitatorSettlingPanel)).replaceAll("&#x27;", "'");
+    expect(markup).toContain(CDP_FEE_PAYER_SENTENCE);
+    expect(markup).toContain("never added to the route price");
+    expect(markup).toMatch(/Coinbase: 20 of 40 measured sending, 20 idle/);
+    expect(markup).toContain('data-settler-activity-state="idle"');
+    expect(markup).toContain('data-settler-activity-state="live"');
   });
 });
 

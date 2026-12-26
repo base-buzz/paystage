@@ -92,9 +92,16 @@ function pricePaid(amountAtomic: string, network: string) {
   return { amount_atomic: amountAtomic, network, asset: "USDC" };
 }
 
-/** The snapshot's own dates on every response, so a reader can tell a current answer from a stale one. */
+/**
+ * The snapshot's own dates on every response, so a reader can tell a current answer from a stale one.
+ *
+ * `as_of` is the one date (#1863/R850): the date the data is true for, the snapshot's `verifiedOn`.
+ * `date` carries the same census capture date, and `generated_at` is metadata beside `as_of` -- never
+ * a substitute for it.
+ */
 function snapshotMeta() {
   return {
+    as_of: SNAPSHOT.verifiedOn,
     date: SNAPSHOT.verifiedOn,
     generated_at: SNAPSHOT.generatedAt,
     census: {
@@ -1188,6 +1195,8 @@ export function intel402ReceiptMiddleware(): MiddlewareHandler {
         per_purchase_cap_usdc: pass.capUsdc,
         amount_usdc: pass.amountUsdc,
         merchant: pass.merchant,
+        // #1904: the 402 quote this authorisation faced (amount, payee, resource, network).
+        quote: pass.quote,
         authorised_at: new Date().toISOString(),
       };
       const headers = new Headers(response.headers);

@@ -151,6 +151,11 @@ jobs:
       # #1304: every published count names its unit in the same sentence — resource, hostname or payee.
       - run: node scripts/check-count-unit.mjs
       - run: node --test scripts/check-count-unit.test.mjs
+      # #1589: Base App is Coinbase Wallet and mini apps are sunset. A partner app link is not an x402 seller,
+      # the wallet's three x402 buyer channels and their gates are stated, and in-wallet settlements are not
+      # claimed missing from the on-chain counts.
+      - run: node scripts/check-coinbase-wallet-channels.mjs
+      - run: node --test scripts/check-coinbase-wallet-channels.test.mjs
       # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
       # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
       - run: node --test scripts/check-closure-pir.test.mjs
@@ -161,6 +166,10 @@ jobs:
       # percentile without a population are red. Static, with fixtures.
       - run: node scripts/check-market-count-units.mjs
       - run: node --test scripts/check-market-count-units.test.mjs
+      # #1861/R820: no 30-day sum from fewer than 30 consecutive daily counts, overlapping 7-day windows
+      # or a scaled distinct-payer number; the market copy keeps the dated 7-day figure. Static, with fixtures.
+      - run: node scripts/check-market-thirty-day.mjs
+      - run: node --test scripts/check-market-thirty-day.test.mjs
       # #1136: the three market denominators re-derive from the sweep index, and every published share
       # names its own denominator (probed / answered402 / realPayee) and its cell's window.
       - run: node bin/market-population.mjs --check

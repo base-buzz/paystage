@@ -40,7 +40,7 @@ export interface PublishedRoute {
 }
 
 export interface RouteIndexFilters {
-  /** A host, matched on the whole lower-cased origin. */
+  /** A host (scheme/path stripped, lower-cased), matched against the host inside each stored origin URL. */
   origin: string | null;
   /** A path fragment, matched case-insensitively. */
   path: string | null;
@@ -77,7 +77,41 @@ export function likeFragment(value: string): string {
   return value.trim().toLowerCase().replace(/[,()*]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
-/** The PostgREST query for one page of the route index. Filters are OR-free: host AND path AND price. */
+/**
+ * The host a filter value names: lower-cased, scheme and path removed, PostgREST-logic characters dropped.
+ * `public.routes.origin` stores the seller's full URL (`https://host`, `http://host/path`, sometimes a port),
+ * while every host link on the board passes the bare hostname (`/routes?origin=<host>`) (#1957).
+ */
+export function normalizeOriginHost(value: string): string {
+  const lower = value.trim().toLowerCase();
+  if (!lower) return "";
+  const withoutScheme = lower.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+  const hostAndPort = withoutScheme.split(/[/?#]/, 1)[0] ?? "";
+  return hostAndPort.replace(/[^a-z0-9._:\-\[\]]/g, "");
+}
+
+/**
+ * PostgREST predicate for a host filter against `public.routes.origin` (#1957).
+ *
+ * Matches the bare hostname (legacy rows) and the full URL forms — either scheme, optional port, optional trailing
+ * path — without matching a substring host (`example.com` must not match `notexample.com`).
+ */
+export function originHostPredicate(host: string): string {
+  const normalized = normalizeOriginHost(host);
+  if (!normalized) return "";
+  const patterns = [
+    normalized,
+    `http://${normalized}`,
+    `https://${normalized}`,
+    `http://${normalized}/*`,
+    `https://${normalized}/*`,
+    `http://${normalized}:*`,
+    `https://${normalized}:*`,
+  ];
+  return `or=(${patterns.map((pattern) => `origin.ilike.${encodeURIComponent(pattern)}`).join(",")})`;
+}
+
+/** The PostgREST query for one page of the route index. Filters are AND-ed: host AND path AND price. */
 export function routeIndexQuery(
   filters: RouteIndexFilters,
   { page = 0, pageSize = ROUTE_INDEX_PAGE_SIZE }: { page?: number; pageSize?: number } = {},
@@ -88,8 +122,8 @@ export function routeIndexQuery(
     `limit=${pageSize}`,
     `offset=${Math.max(0, page) * pageSize}`,
   ];
-  const origin = filters.origin?.trim().toLowerCase();
-  if (origin) parts.push(`origin=eq.${encodeURIComponent(origin)}`);
+  const origin = originHostPredicate(filters.origin ?? "");
+  if (origin) parts.push(origin);
   const path = filters.path ? likeFragment(filters.path) : "";
   if (path) parts.push(`path=ilike.*${encodeURIComponent(path)}*`);
   const price = filters.price ? likeFragment(filters.price) : "";
@@ -100,8 +134,8 @@ export function routeIndexQuery(
 /** The filter-only query the count uses — the same predicates, no paging. */
 export function routeIndexFilterQuery(filters: RouteIndexFilters): string {
   const parts: string[] = [];
-  const origin = filters.origin?.trim().toLowerCase();
-  if (origin) parts.push(`origin=eq.${encodeURIComponent(origin)}`);
+  const origin = originHostPredicate(filters.origin ?? "");
+  if (origin) parts.push(origin);
   const path = filters.path ? likeFragment(filters.path) : "";
   if (path) parts.push(`path=ilike.*${encodeURIComponent(path)}*`);
   const price = filters.price ? likeFragment(filters.price) : "";
@@ -139,15 +173,15 @@ export async function readRouteIndex(
 
 /** The published route count for one host — the figure the host page prints beside its route list link. */
 export async function readHostRouteCount(host: string): Promise<{ state: "ok" | RouteIndexState; count: number | null }> {
-  const origin = host.trim().toLowerCase();
+  const origin = originHostPredicate(host);
   if (!origin) return { state: "ok", count: null };
-  const counted = await countRows("routes", `origin=eq.${encodeURIComponent(origin)}`, "origin");
+  const counted = await countRows("routes", origin, "origin");
   return counted.ok ? { state: "ok", count: counted.count } : { state: counted.reason, count: null };
 }
 
 /** The link from a host page to its own route list. */
 export function routesForHostHref(host: string): string {
-  return `/routes?origin=${encodeURIComponent(host.trim().toLowerCase())}`;
+  return `/routes?origin=${encodeURIComponent(normalizeOriginHost(host) || host.trim().toLowerCase())}`;
 }
 
 export function routeIndexFailureSentence(state: RouteIndexState): string {

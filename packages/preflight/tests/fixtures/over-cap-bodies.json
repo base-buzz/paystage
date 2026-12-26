@@ -1,0 +1,49 @@
+{
+  "source": "R822 — over-cap request fields are quoted, not rejected",
+  "measuredOn": "2026-12-21",
+  "note": "One over-cap body and one at-cap body for each of the three documented-cap routes on x402.orthogonal.com. R822 (2026-12-21) measured scrapegraphai numResults=200 -> $2.00 and tavily limit=200 -> $0.20. R822's crustdata limit=200 -> $1.875 is below its documented cap of 1000; a live re-read on 2026-12-26 measured limit=1000, 1001 and 2000 all at $9.375, so the over-cap crustdata case uses limit=2000 -> $9.375 and the at-cap case uses limit=1000 -> $9.375.",
+  "cases": [
+    {
+      "name": "scrapegraphai numResults=200 is over the documented cap of 20",
+      "url": "https://x402.orthogonal.com/scrapegraphai/api/search",
+      "body": { "query": "web scraping with python", "numResults": 200 },
+      "amountAtomic": "2000000",
+      "expect": { "warn": true, "field": "numResults", "cap": 20, "value": 200, "quotedUsd": "$2.00" }
+    },
+    {
+      "name": "scrapegraphai numResults=20 is at the documented cap",
+      "url": "https://x402.orthogonal.com/scrapegraphai/api/search",
+      "body": { "query": "web scraping with python", "numResults": 20 },
+      "amountAtomic": "200000",
+      "expect": { "warn": false }
+    },
+    {
+      "name": "tavily limit=200 is over the documented cap of 100",
+      "url": "https://x402.orthogonal.com/tavily/map",
+      "body": { "url": "https://example.com", "limit": 200 },
+      "amountAtomic": "200000",
+      "expect": { "warn": true, "field": "limit", "cap": 100, "value": 200, "quotedUsd": "$0.20" }
+    },
+    {
+      "name": "tavily limit=100 is at the documented cap",
+      "url": "https://x402.orthogonal.com/tavily/map",
+      "body": { "url": "https://example.com", "limit": 100 },
+      "amountAtomic": "100000",
+      "expect": { "warn": false }
+    },
+    {
+      "name": "crustdata limit=2000 is over the documented cap of 1000",
+      "url": "https://x402.orthogonal.com/crustdata/person/search",
+      "body": { "filters": {}, "limit": 2000 },
+      "amountAtomic": "9375000",
+      "expect": { "warn": true, "field": "limit", "cap": 1000, "value": 2000, "quotedUsd": "$9.375" }
+    },
+    {
+      "name": "crustdata limit=1000 is at the documented cap",
+      "url": "https://x402.orthogonal.com/crustdata/person/search",
+      "body": { "filters": {}, "limit": 1000 },
+      "amountAtomic": "9375000",
+      "expect": { "warn": false }
+    }
+  ]
+}

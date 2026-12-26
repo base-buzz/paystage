@@ -16,6 +16,8 @@ export interface CategoryHostRow {
   host: string;
   name: string | null;
   live: boolean;
+  /** The observatory's last check date; the live flag is never shown without its age (#1912). */
+  checkedAt: string | null;
   priceUsd: number | null;
   transfers7d: number;
   payers7d: number;

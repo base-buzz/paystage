@@ -98,16 +98,27 @@ describe("known-drainers", () => {
   it("refuses a non-receivable sink, with the true reason and not the drainer one", () => {
     const result = evaluatePayment(req(DEAD), policy);
     expect(result.decision).toBe("do_not_pay");
+    expect(result.steps.find((step) => step.outcome === "fail")?.rule).toBe("accept.non_receivable");
     expect(result.reasons.join(" ")).toMatch(/non-receivable/i);
+    expect(result.reasons.join(" ")).toMatch(/funds are destroyed, not received/i);
     expect(result.reasons.join(" ")).not.toMatch(/known drainer/i);
   });
 
-  it("refuses an accepts[] entry whose payTo is the zero address as unparsed, never as a list match (#1709)", () => {
-    const result = evaluatePayment(req("0x0000000000000000000000000000000000000000"), policy);
+  it("calls the zero address a placeholder, never a list match, and stays do_not_pay (#1709, #1721)", () => {
+    // The zero address stays in NON_RECEIVABLE as a structural entry, but it is a placeholder for an unfilled
+    // field: it never matches a list, and the message is about a missing payable payee, not funds being
+    // destroyed — that is true of 0x…dEaD and false of a placeholder nobody chose.
+    const zero = "0x0000000000000000000000000000000000000000";
+    expect(NON_RECEIVABLE).toContain(zero);
+    expect(isNonReceivable(zero)).toBe(false);
+    expect(isKnownDrainer(zero)).toBe(false);
+    const result = evaluatePayment(req(zero), policy);
     expect(result.decision).toBe("do_not_pay");
-    expect(result.reasons.join(" ")).toMatch(/zero address|unparsed/i);
-    expect(result.reasons.join(" ")).not.toMatch(/non-receivable|known drainer|sanctioned/i);
-    expect(result.steps.some((s) => s.rule === "accept.payee_unparsed" && s.outcome === "fail")).toBe(true);
+    expect(result.steps.find((step) => step.outcome === "fail")?.rule).toBe("accept.payee_placeholder");
+    expect(result.reasons.join(" ")).toMatch(/placeholder/i);
+    expect(result.reasons.join(" ")).toMatch(/no payable payee was provided/i);
+    expect(result.reasons.join(" ")).not.toMatch(/funds are destroyed/i);
+    expect(result.reasons.join(" ")).not.toMatch(/known drainer/i);
     expect(result.steps.filter((s) => /non_receivable|known_drainer|accept\.sanctions/.test(s.rule))).toEqual([]);
   });
 });

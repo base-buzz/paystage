@@ -19,6 +19,8 @@ import {
   x402ListPaymentReadySentence,
   x402ListPriceSentence,
   x402ListReadSentence,
+  x402ListSettlementGuardSentence,
+  x402ListSettlementSentence,
   x402ListStatusSentence,
   x402ListTractionDetailSentence,
   x402ListTractionSentence,
@@ -208,6 +210,39 @@ describe("the x402-list agreement audit (#1691)", () => {
     const mutated = { ...X402_LIST, traction: { ...traction, at: "2026-12-21" } };
     expect(x402ListTractionSentence(mutated)).toContain("2026-12-21");
     expect(x402ListTractionSentence(mutated)).not.toBe(sentence);
+  });
+
+  it("prints both settlement denominators side by side, with the gap and the metered JSON", () => {
+    const settlement = X402_LIST.settlement;
+    expect(settlement).toBeTruthy();
+    if (!settlement) return;
+    expect(settlement.list.sharePct).toBe(15.1);
+    expect(settlement.x402stats.sharePct).toBe(18.3);
+    expect(settlement.gapPct).toBe(21.2);
+    expect(settlement.statsJson.status).toBe(402);
+    expect(settlement.statsJson.error).toBe("metering_fee_required");
+    expect(settlement.statsJson.priceUsd).toBe(0.01);
+    const sentence = x402ListSettlementSentence();
+    for (const needle of [
+      "$386,979",
+      "15.1%",
+      "$2,562,775",
+      "$2,114,080",
+      "18.3%",
+      "21.2% apart",
+      "2026-12-17",
+      "not a share of the x402stats total",
+      "402 metering_fee_required",
+      "$0.01 per call",
+      "1,458 measured services",
+    ]) {
+      expect(sentence).toContain(needle);
+    }
+    const guard = x402ListSettlementGuardSentence();
+    expect(guard).toContain("A settlement share is only printed with the denominator it belongs to");
+    expect(guard).toContain("check-x402-list refuses a share without one");
+    // A snapshot with no settlement read claims no share at all.
+    expect(x402ListSettlementSentence({ ...X402_LIST, settlement: null })).not.toContain("%");
   });
 
   it("renders the block on /pricing with the read date, attribution, import share and second-observation wording", () => {

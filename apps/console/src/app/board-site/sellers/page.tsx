@@ -15,12 +15,14 @@ import {
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermInline } from "@/components/board-site/RefundTerm";
 import { PayeeFleetPanel } from "@/components/board-site/PayeeFleetPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { EnvelopeCompatibility, SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
 import { CensusFunnel } from "@/components/board-site/CensusFunnel";
 import { refundProbeSentence, refundTermForHost } from "@/lib/refund-terms";
+import { countSellerCohorts, partnerAppRelationSentence } from "@/lib/partner-apps";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -63,6 +65,7 @@ export default async function SellersPage() {
   }
   const categories = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const ranked = sellers.filter((seller) => rowsByHost.has(seller.host)).length;
+  const cohorts = countSellerCohorts(sellers.map((seller) => seller.host));
 
   return (
     <main className="board bs-page">
@@ -84,6 +87,13 @@ export default async function SellersPage() {
               none.
             </>
           )}
+          {cohorts.collapsed > 0 ? (
+            <>
+              {" "}The {cohorts.hostListings.toLocaleString("en-US")} host listings collapse to{" "}
+              {cohorts.cohorts.toLocaleString("en-US")} independent seller cohorts: partner apps count in their
+              Console&apos;s cohort once, not as a second independent seller. {partnerAppRelationSentence()}
+            </>
+          ) : null}
         </p>
       </header>
 
@@ -126,6 +136,9 @@ export default async function SellersPage() {
 
       <PayeeFleetPanel />
 
+      {/* #1851 / R810: the payer-side class beside the payee-side fleets — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
+
       {!read.ok ? (
         <p className="bs-callout">
           The settlement index could not be read for this request, so the settlement columns below are unavailable rather
@@ -146,6 +159,16 @@ export default async function SellersPage() {
                       {seller.host}
                     </a>
                     <span className="bs-seller-meta"> · {seller.routes} route{seller.routes === 1 ? "" : "s"}</span>
+                    {seller.partnerApp ? (
+                      <span className="bs-seller-partner">
+                        <span className="bs-fleet-badge bs-partner-badge" data-partner-app={seller.partnerApp.cohort}>
+                          {seller.partnerApp.label}
+                        </span>
+                        <span className="bs-seller-meta" data-partner-app-sentence>
+                          {seller.partnerApp.sharedPayersSentence}
+                        </span>
+                      </span>
+                    ) : null}
                   </span>
                   <span className="bs-seller-meta">
                     <span className="bs-seller-meta-line">{priceBand(seller)}</span>

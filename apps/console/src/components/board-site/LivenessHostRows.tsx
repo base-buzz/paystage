@@ -40,7 +40,14 @@ function shortAddress(address: string): string {
  * The state badge is the host probe and nothing else. A quiet payee prints its own badge
  * (`payee quiet · no transfer in N days`) and never turns the row dead, unknown or 5xx.
  */
-export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
+export function LivenessHostRows({
+  rows,
+  probeDate = null,
+}: {
+  rows: LivenessHostRow[];
+  /** The dated snapshot that decided every row's state; shown beside the state (#1912). */
+  probeDate?: string | null;
+}) {
   return (
     <ul className="bs-liveness-list">
       {rows.map((row) => (
@@ -51,6 +58,11 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
             </a>
             <span className="bs-liveness-badges">
               <span className={`bs-liveness-state bs-liveness-state-${row.state}`}>{stateLabel(row.state)}</span>
+              {probeDate ? (
+                <span className="bs-liveness-probe-date" data-liveness-probe-date={probeDate}>
+                  probed {probeDate}
+                </span>
+              ) : null}
               {row.state === "live" && row.handlerState ? (
                 <span
                   className={`bs-liveness-handler bs-liveness-handler-${row.handlerState}${

@@ -1,0 +1,69 @@
+{
+ "at": "2026-12-24T14:15:50.536121+00:00",
+ "question": "R808 \u2014 the Solana leg of the top 20: 5yASLjtN (bitrefill) took >= $384,685.82 USDC in a bounded 2,000-signature read, more than all 14 EVM wallets on 3 chains ($401,153.84) \u2014 how much over the same 7 days, and does the shared payee set mean one wallet's inflow belongs to several host records?",
+ "source": "docs/research/1797-bitrefill-moonbeam-chains-2026-12-22.json (complete 7d scan, window 2026-12-15T10:25Z..2026-12-22T10:25Z, solana USDC EPjFWdd5..., unbounded pagination, unreadSignatures/unreadTransactions empty)",
+ "solana_shared": {
+  "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+  "transfers": 3274,
+  "usdc": 448638.39456,
+  "avg": 137.03,
+  "senders": 1059,
+  "sizes": {
+   "<0.01": {
+    "count": 82,
+    "usdc": 0.039716
+   },
+   "0.01-0.5": {
+    "count": 17,
+    "usdc": 2.645352
+   },
+   "0.5-5": {
+    "count": 99,
+    "usdc": 240.132276
+   },
+   "5-50": {
+    "count": 1467,
+    "usdc": 32507.422233
+   },
+   "50-500": {
+    "count": 1374,
+    "usdc": 203570.411545
+   },
+   "500-5k": {
+    "count": 235,
+    "usdc": 212317.743438
+   },
+   ">=5k": {
+    "count": 0,
+    "usdc": 0
+   }
+  }
+ },
+ "bounded_read_usdc": 384685.82,
+ "over_bound_usdc": 63952.57,
+ "over_bound_pct": 16.6,
+ "evm_three_chain_quoted": 401153.84,
+ "solana_vs_evm_ratio": 1.12,
+ "evm_shared_three_chains_usdc": 357845.27,
+ "shared_set_total_usdc": 806483.66,
+ "solana_share_of_shared_pct": 55.6,
+ "moonbeam_own_solana": {
+  "address": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+  "transfers": 1,
+  "usdc": 0.0001,
+  "senders": 1
+ },
+ "shared_set": {
+  "addresses": [
+   "0x480cd46e6fade651a0437deadda53d5c8e7d846a (polygon/arbitrum/base)",
+   "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80 (lnbtc)",
+   "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn (solana)"
+  ],
+  "named_by_both_hosts": true,
+  "observatory_flags": {
+   "api.bitrefill.com": "payoutAddressShared false",
+   "next.moonbeam.network": "payoutAddressShared true"
+  }
+ },
+ "answer": "over the same 7 days (12-15 10:25Z..12-22 10:25Z) the Solana shared payee 5yASLjtN took $448,638.39 in 3,274 USDC transfers from 1,059 senders (avg $137.03; 500-5k band 235 tx/$212,317.74, 50-500 band 1,374 tx/$203,570.41, 5-50 band 1,467 tx/$32,507.42) \u2014 $63,952.57 (16.6%) more than the bounded 2,000-signature read's >= $384,685.82, and 1.12x the quoted EVM 3-chain $401,153.84. In the shared set the EVM three chains hold $357,845.27, so the shared set total is $806,483.66 and Solana is 55.6% of it. Moonbeam's own Solana payee GQcEn5p took 1 transfer / $0.0001. Yes: the shared payee set means the same Solana wallet is named by both bitrefill and moonbeam reports (moonbeam payoutAddressShared true, bitrefill false) \u2014 one wallet's inflow sits in two host records."
+}

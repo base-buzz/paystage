@@ -460,7 +460,7 @@ export async function issueMandateForAsk(
 ): Promise<Mandate> {
   const ask: Ask = parseAsk(askLike, { now: options.now });
   const now = options.now ?? new Date();
-  const expiresAt = ask.grant.expiresAt || addPeriod(ask.presentedAt, ask.grant.period);
+  const expiresAt = ask.grant.expiresAt || addPeriod(ask.as_of, ask.grant.period);
   const scope: MandateScope = {
     per_payment: ask.price.amount,
     window_amount: ask.grant.cap,

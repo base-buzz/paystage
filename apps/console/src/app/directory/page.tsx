@@ -4,8 +4,10 @@ import {
   DIRECTORY,
   LISTING_MEANING,
   ORDER_EXPLANATION,
+  PRICE_LIMITS,
   coverageSentence,
   directoryView,
+  priceSentence,
   upstreamSentence,
 } from "@/lib/directory";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
@@ -54,6 +56,10 @@ export default function DirectoryPage() {
       </p>
 
       <p>
+        <strong>The live 402 is the price; this table is a dated quote.</strong> {priceSentence(DIRECTORY)}
+      </p>
+
+      <p>
         <strong>{LISTING_MEANING}</strong> It says the endpoint quoted a price, a payTo and a network on that date; it says
         nothing about whether the service is useful, honest, or still answering tomorrow, and it is not an endorsement.
       </p>
@@ -96,6 +102,12 @@ export default function DirectoryPage() {
       </ul>
 
       <DirectoryTable snapshot={DIRECTORY} />
+
+      <ul className="lp-note directory-price-limits">
+        {PRICE_LIMITS.map((limit) => (
+          <li key={limit}>{limit}</li>
+        ))}
+      </ul>
 
       <SettlementCostSource className="lp-note" />
 
