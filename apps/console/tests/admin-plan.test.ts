@@ -45,7 +45,9 @@ describe("the plan's typed constant", () => {
     expect(PILLARS[0].whatItIs).toBe(
       "402board.com ranks x402 sellers by attributed, de-duplicated on-chain settlements. The number press quotes.",
     );
-    expect(PILLARS[0].oneNumber).toBe("4,066 operators · 2,917 settling · 114 businesses · $498k/week");
+    expect(PILLARS[0].oneNumber).toBe(
+      "4,066 operators · 2,917 settling · 100 operators (260 hostnames, 12-01 buyer list) · $498k/week",
+    );
     expect(PILLARS[0].planFile).toBe("THE-PLAN.md");
     expect(PILLARS[1].whatItIs).toContain("a pump.fun-shaped scoreboard");
     expect(PILLARS[2].whatItIs).toContain("clean derived records");

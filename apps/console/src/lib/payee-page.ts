@@ -31,6 +31,14 @@ import {
   payeeCoverageLine,
   payeeCoverageSentence,
 } from "@/lib/payee-coverage";
+import {
+  AX1_PRICE_MEASURED_ON,
+  ax1PriceLadderNote,
+  ax1PriceLadderValue,
+  ax1SupplyRunNote,
+  ax1SupplyRunValue,
+  isAx1Payee,
+} from "@/lib/ax1-price-ladder";
 
 /* ---------- artifact shapes (minimal; the committed files are the source) ---------- */
 
@@ -715,6 +723,32 @@ export function readPayeeProfile(addressRaw: string): PayeeProfile | null {
       source: earliest.source,
     },
   ];
+  /*
+   * The AX1 payee note (#1724): the four observed Verdict price points beside the $0.02 list
+   * price, and the Supply Run answer. Both are inferences from R658's scan, so each figure's
+   * note carries its basis rather than a bare number.
+   */
+  if (isAx1Payee(key)) {
+    figures.push(
+      {
+        id: "ax1-price-ladder",
+        label: "AX1 Verdict prices",
+        value: ax1PriceLadderValue(),
+        asOf: AX1_PRICE_MEASURED_ON,
+        window: "7-day Base USDC transfers to the AX1 payee",
+        note: ax1PriceLadderNote(),
+        source: "R658 payee scan + $AX1 Key ladder (console.ax1.vc/token)",
+      },
+      {
+        id: "ax1-supply-run",
+        label: "Supply Run outside the 449",
+        value: ax1SupplyRunValue(),
+        asOf: AX1_PRICE_MEASURED_ON,
+        note: ax1SupplyRunNote(),
+        source: "R658 Clash/AX1 payer overlap",
+      },
+    );
+  }
   for (const figure of figures) assertPayeeFigure(figure);
 
   const earliestSeen = figures.find((figure) => figure.id === "earliest-seen") as DatedFigure;

@@ -92,9 +92,16 @@ function pricePaid(amountAtomic: string, network: string) {
   return { amount_atomic: amountAtomic, network, asset: "USDC" };
 }
 
-/** The snapshot's own dates on every response, so a reader can tell a current answer from a stale one. */
+/**
+ * The snapshot's own dates on every response, so a reader can tell a current answer from a stale one.
+ *
+ * `as_of` is the one date (#1863/R850): the date the data is true for, the snapshot's `verifiedOn`.
+ * `date` carries the same census capture date, and `generated_at` is metadata beside `as_of` -- never
+ * a substitute for it.
+ */
 function snapshotMeta() {
   return {
+    as_of: SNAPSHOT.verifiedOn,
     date: SNAPSHOT.verifiedOn,
     generated_at: SNAPSHOT.generatedAt,
     census: {

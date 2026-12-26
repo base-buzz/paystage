@@ -101,4 +101,23 @@ for (const file of readdirSync(MOCKS_SRC)) {
   if (KEEP.test(file)) cpSync(join(MOCKS_SRC, file), join(mocksOut, file));
 }
 
-console.log(`copy-pass-assets: ${REQUIRED_PASS_FILES.length} required pass files + ${readdirSync(mocksOut).length} storyboard frames -> public/`);
+/**
+ * Apple's Add to Apple Wallet badge (#2010). It lives with the other shared artwork in
+ * `apps/console/public/wallet/` and is copied rather than redrawn: the badge guidelines say to use
+ * the provided artwork and never a version of our own. A missing badge is a shipped defect, so it is
+ * checked like a required pass file, not copied best-effort.
+ */
+const WALLET_SRC = join(CONSOLE_PUBLIC, "wallet");
+const walletOut = join(PUBLIC, "wallet");
+rmSync(walletOut, { recursive: true, force: true });
+mkdirSync(walletOut, { recursive: true });
+for (const file of ["add-to-apple-wallet.svg", "add-to-apple-wallet.provenance.json"]) {
+  const from = join(WALLET_SRC, file);
+  if (!existsSync(from) || statSync(from).size === 0) {
+    console.error(`copy-pass-assets: missing or empty ${from} — run from a full paystage checkout`);
+    process.exit(1);
+  }
+  cpSync(from, join(walletOut, file));
+}
+
+console.log(`copy-pass-assets: ${REQUIRED_PASS_FILES.length} required pass files + ${readdirSync(mocksOut).length} storyboard frames + the Apple Wallet badge -> public/`);

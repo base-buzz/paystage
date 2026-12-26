@@ -15,6 +15,7 @@ import {
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermInline } from "@/components/board-site/RefundTerm";
 import { PayeeFleetPanel } from "@/components/board-site/PayeeFleetPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { EnvelopeCompatibility, SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { sellerDiscovery } from "@/lib/seller-discovery";
@@ -125,6 +126,9 @@ export default async function SellersPage() {
       </p>
 
       <PayeeFleetPanel />
+
+      {/* #1851 / R810: the payer-side class beside the payee-side fleets — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
 
       {!read.ok ? (
         <p className="bs-callout">

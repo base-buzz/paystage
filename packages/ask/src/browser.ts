@@ -82,6 +82,22 @@ function parseTimestamp(value: unknown, field: string): string {
   return new Date(ms).toISOString();
 }
 
+/**
+ * The one date: `as_of`, the date the facts are true for. Mirrors `as-of.ts` (this file must stay a
+ * single script with no runtime imports); `presentedAt` is the legacy alias, and a fetch or
+ * generation time is never read as a date.
+ */
+function parseAsOfField(value: unknown): string {
+  if (typeof value !== "string" || value.trim() === "") throw new Error("as_of must be an ISO 8601 date or timestamp");
+  const text = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(text)) {
+    throw new Error(`as_of must be an ISO 8601 date or timestamp: ${JSON.stringify(text)}`);
+  }
+  const ms = Date.parse(text);
+  if (!Number.isFinite(ms)) throw new Error(`as_of is not a parseable date: ${JSON.stringify(text)}`);
+  return text.length === 10 ? text : new Date(ms).toISOString();
+}
+
 function requireHttpUrl(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim() === "") throw new Error(`${field} is required`);
   const text = value.trim();
@@ -110,10 +126,11 @@ function denyListState(value: unknown): DenyListState {
 export function normalizeBrowserAsk(input: unknown, options: { now?: Date } = {}): Ask {
   if (!isRecord(input)) throw new Error("an ask must be a JSON object");
   const now = options.now ?? new Date();
-  const presentedAt =
-    input.presentedAt === undefined || input.presentedAt === null
+  const asOfSource = input.as_of ?? input.presentedAt;
+  const asOf =
+    asOfSource === undefined || asOfSource === null
       ? now.toISOString()
-      : parseTimestamp(input.presentedAt, "presentedAt");
+      : parseAsOfField(asOfSource);
 
   const rawSeller = input.seller;
   let seller: Ask["seller"];
@@ -162,7 +179,7 @@ export function normalizeBrowserAsk(input: unknown, options: { now?: Date } = {}
   const expiresSource = rawGrant.expiresAt !== undefined ? rawGrant.expiresAt : input.expiresAt;
   const expiresAt =
     expiresSource === undefined || expiresSource === null || expiresSource === ""
-      ? new Date(Date.parse(presentedAt) + PERIOD_SECONDS[period] * 1000).toISOString()
+      ? new Date(Date.parse(asOf) + PERIOD_SECONDS[period] * 1000).toISOString()
       : parseTimestamp(expiresSource, "grant.expiresAt");
 
   let issuer: Ask["issuer"];
@@ -224,7 +241,7 @@ export function normalizeBrowserAsk(input: unknown, options: { now?: Date } = {}
     decisionEndpoint: optionalEndpoint(input.decisionEndpoint, "decisionEndpoint"),
     sellerRowUrl,
     trust,
-    presentedAt,
+    as_of: asOf,
   };
 }
 

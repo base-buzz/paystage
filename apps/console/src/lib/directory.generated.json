@@ -33,13 +33,18 @@
       "capturedOn": "2026-12-15",
       "method": "Fetched each host's own route-level catalogue (OpenAPI, .well-known/x402, llms.txt, root JSON, or the host's own bundle) and recorded the upstream name only where the catalogue explicitly names a vendor or dataset for that route; no upstream was inferred from a hostname or path.",
       "evidence": "apps/console/src/lib/directory.upstream.json"
+    },
+    "prices": {
+      "capturedOn": "2026-12-22",
+      "method": "Two unpaid calls per resource (placeholders filled with 1); the amount is the first 6-decimal accepts[] entry of the decoded challenge. A row is dynamic when its path has a placeholder or its two quotes differ; a fixed row's stale number is replaced by the live one.",
+      "script": "scripts/refresh-directory-prices.mjs"
     }
   },
   "ordering": {
     "by": "priceUsd",
     "direction": "ascending",
     "tieBreak": "host, then resource",
-    "reason": "Price is the one field comparable across unlike services; the order is not a ranking of quality, and nobody paid to be listed."
+    "reason": "Price is the one field comparable across unlike services; the order is not a ranking of quality, and nobody paid to be listed. A dynamic row's stored number is only its last quote — the live 402 is the authority."
   },
   "taxonomy": [
     {
@@ -99,6 +104,78 @@
   },
   "rows": [
     {
+      "host": "agent402.tools",
+      "resource": "https://agent402.tools/api/perp-funding",
+      "category": "data",
+      "categoryBasis": "default",
+      "priceUsd": 0.001,
+      "priceUnit": "request",
+      "method": "GET",
+      "chain": "Base",
+      "chains": [
+        "Base",
+        "Polygon",
+        "Arbitrum One",
+        "eip155:143",
+        "Avalanche C-Chain",
+        "eip155:1329",
+        "OP Mainnet",
+        "eip155:4663",
+        "Celo",
+        "eip155:57073",
+        "eip155:5042",
+        "Solana",
+        "Stellar",
+        "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k"
+      ],
+      "challengeBytes": 10164,
+      "firstVerifiedOn": "2026-11-24",
+      "lastVerifiedOn": "2026-11-27",
+      "verifiedSource": "checked-sellers-probe",
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
+      "upstream": "Hyperliquid",
+      "x402scan": {
+        "recipient": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "url": "https://www.x402scan.com/recipient/0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
+        "payments": 216,
+        "valueUsd": 5.484022,
+        "source": "x402scan",
+        "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:38.522Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.522Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.522Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:38.993Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
+    },
+    {
       "host": "api.clawfetch.ai",
       "resource": "https://api.clawfetch.ai/fetch",
       "category": "data",
@@ -116,7 +193,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xc2afB91833f4dE19542A025872C6085cC29185eB",
       "upstream": "unstated",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:38.577Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.577Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.577Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.411Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "api.exa.ai",
@@ -139,7 +248,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x6d6E695b09861467c7d462f5AAF31cF3540B9192",
       "upstream": "Exa",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:38.579Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.579Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.579Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:38.817Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "stormstation247.com",
@@ -166,6 +307,38 @@
         "valueUsd": 9.766,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:38.581Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.581Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.581Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:38.684Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -193,6 +366,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:38.583Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.583Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.583Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.142Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -220,6 +425,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:38.584Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.584Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.584Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.148Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -247,6 +484,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:38.584Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.584Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.584Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.119Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -274,6 +543,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:38.585Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.585Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.585Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.132Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -301,6 +602,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:38.738Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:38.738Z",
+        "verdict": "agrees",
+        "amountAtomic": "1000",
+        "amountUsd": 0.001,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:38.738Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.258Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "1000",
+            "amountUsd": 0.001,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -341,46 +674,38 @@
         "valueUsd": 5.484022,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
-      }
-    },
-    {
-      "host": "agent402.tools",
-      "resource": "https://agent402.tools/api/perp-funding",
-      "category": "data",
-      "categoryBasis": "default",
-      "priceUsd": 0.002,
-      "priceUnit": "request",
-      "method": "GET",
-      "chain": "Base",
-      "chains": [
-        "Base",
-        "Polygon",
-        "Arbitrum One",
-        "eip155:143",
-        "Avalanche C-Chain",
-        "eip155:1329",
-        "OP Mainnet",
-        "eip155:4663",
-        "Celo",
-        "eip155:57073",
-        "eip155:5042",
-        "Solana",
-        "Stellar",
-        "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73k"
-      ],
-      "challengeBytes": 10164,
-      "firstVerifiedOn": "2026-11-24",
-      "lastVerifiedOn": "2026-11-27",
-      "verifiedSource": "checked-sellers-probe",
-      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
-      "upstream": "Hyperliquid",
-      "x402scan": {
-        "recipient": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
-        "url": "https://www.x402scan.com/recipient/0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0",
-        "payments": 216,
-        "valueUsd": 5.484022,
-        "source": "x402scan",
-        "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:39.158Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.158Z",
+        "verdict": "agrees",
+        "amountAtomic": "2000",
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.158Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.557Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -417,6 +742,38 @@
         "valueUsd": 0.073,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:39.353Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.353Z",
+        "verdict": "agrees",
+        "amountAtomic": "2000",
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.353Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.758Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -437,7 +794,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
       "upstream": "OpenAI, Anthropic, Google, DeepSeek, Moonshot, Z.ai, xAI, MiniMax, Qwen, Tencent, NVIDIA, Poolside, Mistral",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:39.497Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.497Z",
+        "verdict": "agrees",
+        "amountAtomic": "2000",
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.497Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:40.010Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "stableenrich.dev",
@@ -465,6 +854,38 @@
         "valueUsd": 12.6732,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:39.514Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.514Z",
+        "verdict": "agrees",
+        "amountAtomic": "2000",
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.514Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.933Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -492,6 +913,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:39.528Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.528Z",
+        "verdict": "agrees",
+        "amountAtomic": "2000",
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.528Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:39.880Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -519,6 +972,38 @@
         "valueUsd": 0.102,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:39.615Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.615Z",
+        "verdict": "agrees",
+        "amountAtomic": "2000",
+        "amountUsd": 0.002,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.615Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:40.666Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2000",
+            "amountUsd": 0.002,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -546,6 +1031,38 @@
         "valueUsd": 1.0215,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:39.641Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.641Z",
+        "verdict": "agrees",
+        "amountAtomic": "2500",
+        "amountUsd": 0.0025,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.641Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2500",
+            "amountUsd": 0.0025,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:40.459Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "2500",
+            "amountUsd": 0.0025,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -567,7 +1084,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "66Qvhr1xnwqbCT36KfHfZF1JpoWdmCQ3uFYTN335CGXe",
       "upstream": "unstated",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:39.819Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.819Z",
+        "verdict": "agrees",
+        "amountAtomic": "4000",
+        "amountUsd": 0.004,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.819Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "4000",
+            "amountUsd": 0.004,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:40.677Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "4000",
+            "amountUsd": 0.004,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "agent.pocket.network",
@@ -594,6 +1143,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:39.910Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:39.910Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:39.910Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:41.965Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -621,6 +1202,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:40.219Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:40.219Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:40.219Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:41.967Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -648,6 +1261,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:40.237Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:40.237Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:40.237Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:41.623Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -675,6 +1320,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:40.284Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:40.284Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:40.284Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:41.671Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -702,6 +1379,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:40.338Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:40.338Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:40.338Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:41.978Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -729,6 +1438,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:41.028Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:41.028Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:41.028Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.418Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -756,6 +1497,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:41.233Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:41.233Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:41.233Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.626Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -783,6 +1556,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:41.569Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:41.569Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:41.569Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.956Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -810,6 +1615,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:41.957Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:41.957Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:41.957Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.250Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -837,6 +1674,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:42.248Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:42.248Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:42.248Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.539Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -864,6 +1733,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:42.253Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:42.253Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:42.253Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.540Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -891,6 +1792,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:42.264Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:42.264Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:42.264Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.560Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -918,6 +1851,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:42.535Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:42.535Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:42.535Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.821Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -945,6 +1910,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:42.705Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:42.705Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:42.705Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:42.995Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -972,6 +1969,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:42.825Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:42.825Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:42.825Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.113Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -999,6 +2028,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:42.843Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:42.843Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:42.843Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.129Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1026,6 +2087,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:42.912Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:42.912Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:42.912Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.198Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1053,6 +2146,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.005Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.005Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.005Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.292Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1080,6 +2205,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.108Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.108Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.108Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.398Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1107,6 +2264,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.245Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.245Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.245Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.530Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1134,6 +2323,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.281Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.281Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.281Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.576Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1161,6 +2382,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.400Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.400Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.400Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.686Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1188,6 +2441,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.415Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.415Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.415Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.701Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1215,6 +2500,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.483Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.483Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.483Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.779Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1242,6 +2559,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.577Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.577Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.577Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.870Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1269,6 +2618,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.685Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.685Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.685Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:43.973Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1296,6 +2677,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.815Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.815Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.815Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.105Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1323,6 +2736,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.860Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.860Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.860Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.145Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1350,6 +2795,38 @@
         "valueUsd": 20.63,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:43.921Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.921Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.921Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.210Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1371,7 +2848,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x679af3a893eDd0AeF4ac4c7776Ba581b238C0717",
       "upstream": "MetaMask eth-phishing-detect, Phishing.Database, RDAP",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:43.971Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.971Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.971Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.364Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "glim.sh",
@@ -1392,7 +2901,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "9MkM5Ra48KFcSv9HDQ8sb3C3r5HjouEwGQ6sp1cx1vde",
       "upstream": "X/Twitter",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:43.986Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:43.986Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:43.986Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.874Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "win.oneshotagent.com",
@@ -1419,6 +2960,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:44.065Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:44.065Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:44.065Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.437Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1446,6 +3019,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:44.153Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:44.153Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:44.153Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.684Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1473,6 +3078,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:44.258Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:44.258Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:44.258Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.881Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1500,6 +3137,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:44.392Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:44.392Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:44.392Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.885Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1527,6 +3196,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:44.432Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:44.432Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:44.432Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.888Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1554,6 +3255,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:44.495Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:44.495Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:44.495Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:44.892Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1581,6 +3314,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:44.987Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:44.987Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:44.987Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.123Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1608,6 +3373,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.016Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.016Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.016Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.403Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1635,6 +3432,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.019Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.019Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.019Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.151Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1662,6 +3491,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.022Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.022Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.022Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.155Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1689,6 +3550,38 @@
         "valueUsd": 665.8,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.025Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.025Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.025Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.412Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1717,6 +3610,38 @@
         "valueUsd": 0.351,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.088Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.088Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.088Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.130Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1744,6 +3669,38 @@
         "valueUsd": 1.0215,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.257Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.257Z",
+        "verdict": "agrees",
+        "amountAtomic": "5000",
+        "amountUsd": 0.005,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.257Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.948Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "5000",
+            "amountUsd": 0.005,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1771,6 +3728,38 @@
         "valueUsd": 1.0215,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.270Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.270Z",
+        "verdict": "agrees",
+        "amountAtomic": "6000",
+        "amountUsd": 0.006,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.270Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "6000",
+            "amountUsd": 0.006,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.945Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "6000",
+            "amountUsd": 0.006,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1794,7 +3783,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x6d6E695b09861467c7d462f5AAF31cF3540B9192",
       "upstream": "Exa",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:45.285Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.285Z",
+        "verdict": "agrees",
+        "amountAtomic": "7000",
+        "amountUsd": 0.007,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.285Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "7000",
+            "amountUsd": 0.007,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.765Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "7000",
+            "amountUsd": 0.007,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "blockrun.ai",
@@ -1814,7 +3835,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x6E007731870EDe419CfB31889Cd5C4493CEcb04c",
       "upstream": "Predexon",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:45.290Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.290Z",
+        "verdict": "agrees",
+        "amountAtomic": "8500",
+        "amountUsd": 0.0085,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.290Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "8500",
+            "amountUsd": 0.0085,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:45.844Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "8500",
+            "amountUsd": 0.0085,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "agents.dyoeway.org",
@@ -1834,7 +3887,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x834b189A1c087d0af169A905454979952F59e8AC",
       "upstream": "RDAP (rdap.org)",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:45.537Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.537Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.537Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.181Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "api.agents-trust.com",
@@ -1863,6 +3948,38 @@
         "valueUsd": 0.31,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.544Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.544Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.544Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.329Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1890,6 +4007,38 @@
         "valueUsd": 13.92,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:45.733Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:45.733Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:45.733Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.013Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1911,7 +4060,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xD07C06a650a88bBCF4f0c4fbf2c6c08c9a60AcC6",
       "upstream": "Zerion",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:12:04.240Z",
+      "dynamic": true,
+      "live": {
+        "readAt": "2026-12-22T19:12:04.240Z",
+        "verdict": "varies",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.097Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.158Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "ladyfortunalx402.vercel.app",
@@ -1931,7 +4112,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x88a4CDea106f18e919613a4EAeD8efdb2183E9ea",
       "upstream": "unstated",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:46.142Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.142Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.142Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.551Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "stableenrich.dev",
@@ -1959,6 +4172,38 @@
         "valueUsd": 12.6732,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:46.207Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.207Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.207Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.604Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -1986,6 +4231,38 @@
         "valueUsd": 9.766,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:46.255Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.255Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.255Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.326Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2013,6 +4290,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:46.378Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.378Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.378Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.755Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2040,6 +4349,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:46.516Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.516Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.516Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.878Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2067,6 +4408,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:46.559Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.559Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.559Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:46.906Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2094,6 +4467,38 @@
         "valueUsd": 1.0215,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:46.707Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.707Z",
+        "verdict": "agrees",
+        "amountAtomic": "10000",
+        "amountUsd": 0.01,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.707Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.013Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "10000",
+            "amountUsd": 0.01,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2114,7 +4519,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
       "upstream": "Exa",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:46.966Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.966Z",
+        "verdict": "agrees",
+        "amountAtomic": "11000",
+        "amountUsd": 0.011,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.966Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "11000",
+            "amountUsd": 0.011,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.245Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "11000",
+            "amountUsd": 0.011,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "blockrun.ai",
@@ -2134,7 +4571,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
       "upstream": "Exa",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:46.978Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.978Z",
+        "verdict": "agrees",
+        "amountAtomic": "11000",
+        "amountUsd": 0.011,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.978Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "11000",
+            "amountUsd": 0.011,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.384Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "11000",
+            "amountUsd": 0.011,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "blockrun.ai",
@@ -2154,7 +4623,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
       "upstream": "Anthropic",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:46.989Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:46.989Z",
+        "verdict": "agrees",
+        "amountAtomic": "11000",
+        "amountUsd": 0.011,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:46.989Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "11000",
+            "amountUsd": 0.011,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.417Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "11000",
+            "amountUsd": 0.011,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "api.kadec0.xyz",
@@ -2181,6 +4682,38 @@
         "valueUsd": 13.92,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:47.260Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:47.260Z",
+        "verdict": "agrees",
+        "amountAtomic": "20000",
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.260Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.931Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2208,6 +4741,38 @@
         "valueUsd": 13.92,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:47.318Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:47.318Z",
+        "verdict": "agrees",
+        "amountAtomic": "20000",
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.318Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.536Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2235,6 +4800,38 @@
         "valueUsd": 3732.6405,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:47.337Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:47.337Z",
+        "verdict": "agrees",
+        "amountAtomic": "20000",
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.337Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.800Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2262,6 +4859,38 @@
         "valueUsd": 3732.6405,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:47.508Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:47.508Z",
+        "verdict": "agrees",
+        "amountAtomic": "20000",
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.508Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.023Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2292,33 +4921,38 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x50ab2018c06c6E4eAA9BA52057Eb55eD284912fc",
       "upstream": "RDAP, Cloudflare Security DNS",
-      "x402scan": null
-    },
-    {
-      "host": "x402.clashofcoins.com",
-      "resource": "https://x402.clashofcoins.com/shop/x402/buy",
-      "category": "payments",
-      "categoryBasis": "path",
-      "priceUsd": 0.02,
-      "priceUnit": "request",
-      "method": "GET",
-      "chain": "Base",
-      "chains": [
-        "Base"
-      ],
-      "challengeBytes": 2232,
-      "firstVerifiedOn": "2026-11-24",
-      "lastVerifiedOn": "2026-11-27",
-      "verifiedSource": "checked-sellers-probe",
-      "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
-      "upstream": "Clash of Coins",
-      "x402scan": {
-        "recipient": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
-        "url": "https://www.x402scan.com/recipient/0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
-        "payments": 5814,
-        "valueUsd": 116.242,
-        "source": "x402scan",
-        "capturedOn": "2026-11-27"
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:47.580Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:47.580Z",
+        "verdict": "agrees",
+        "amountAtomic": "20000",
+        "amountUsd": 0.02,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.580Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:47.957Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "20000",
+            "amountUsd": 0.02,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2346,6 +4980,38 @@
         "valueUsd": 22.663,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:12:06.120Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:12:06.120Z",
+        "verdict": "unreadable",
+        "amountAtomic": null,
+        "amountUsd": null,
+        "network": null,
+        "cause": "HTTP 402, no readable 6-decimal accepts[]",
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.640Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": null,
+            "amountUsd": null,
+            "network": null,
+            "cause": "HTTP 402, no readable 6-decimal accepts[]"
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.153Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": null,
+            "amountUsd": null,
+            "network": null,
+            "cause": "HTTP 402, no readable 6-decimal accepts[]"
+          }
+        ]
       }
     },
     {
@@ -2373,6 +5039,38 @@
         "valueUsd": 22.663,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:12:06.157Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:12:06.157Z",
+        "verdict": "unreadable",
+        "amountAtomic": null,
+        "amountUsd": null,
+        "network": null,
+        "cause": "HTTP 402, no readable 6-decimal accepts[]",
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.657Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": null,
+            "amountUsd": null,
+            "network": null,
+            "cause": "HTTP 402, no readable 6-decimal accepts[]"
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.116Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": null,
+            "amountUsd": null,
+            "network": null,
+            "cause": "HTTP 402, no readable 6-decimal accepts[]"
+          }
+        ]
       }
     },
     {
@@ -2400,6 +5098,38 @@
         "valueUsd": 22.663,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:12:06.299Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:12:06.299Z",
+        "verdict": "unreadable",
+        "amountAtomic": null,
+        "amountUsd": null,
+        "network": null,
+        "cause": "HTTP 402, no readable 6-decimal accepts[]",
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.730Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": null,
+            "amountUsd": null,
+            "network": null,
+            "cause": "HTTP 402, no readable 6-decimal accepts[]"
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.275Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": null,
+            "amountUsd": null,
+            "network": null,
+            "cause": "HTTP 402, no readable 6-decimal accepts[]"
+          }
+        ]
       }
     },
     {
@@ -2428,6 +5158,38 @@
         "valueUsd": 12.6732,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:47.963Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:47.963Z",
+        "verdict": "agrees",
+        "amountAtomic": "25200",
+        "amountUsd": 0.0252,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:47.963Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "25200",
+            "amountUsd": 0.0252,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.255Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "25200",
+            "amountUsd": 0.0252,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2468,6 +5230,38 @@
         "valueUsd": 5.484022,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:48.124Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.124Z",
+        "verdict": "agrees",
+        "amountAtomic": "30000",
+        "amountUsd": 0.03,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.124Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "30000",
+            "amountUsd": 0.03,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.516Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "30000",
+            "amountUsd": 0.03,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2488,7 +5282,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xCD673f7e1daD254347AEab6be0DEFe8b9C6b3A39",
       "upstream": "Google Ads",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:48.260Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.260Z",
+        "verdict": "agrees",
+        "amountAtomic": "40000",
+        "amountUsd": 0.04,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.260Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "40000",
+            "amountUsd": 0.04,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.325Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "40000",
+            "amountUsd": 0.04,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "blockrun.ai",
@@ -2508,7 +5334,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
       "upstream": "OpenAI, Google, xAI",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:48.327Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.327Z",
+        "verdict": "agrees",
+        "amountAtomic": "41000",
+        "amountUsd": 0.041,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.327Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "41000",
+            "amountUsd": 0.041,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.559Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "41000",
+            "amountUsd": 0.041,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "api.linkedpanda.com",
@@ -2528,7 +5386,39 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0xe740D5701749D262dA5E4Fcb9f814c5B6D91Cf46",
       "upstream": "LinkedIn",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:48.330Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.330Z",
+        "verdict": "agrees",
+        "amountAtomic": "50000",
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.330Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "50000",
+            "amountUsd": 0.05,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.879Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "50000",
+            "amountUsd": 0.05,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     },
     {
       "host": "keyring-agent.blockchhub.link",
@@ -2555,6 +5445,38 @@
         "valueUsd": 39.6,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:48.372Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.372Z",
+        "verdict": "agrees",
+        "amountAtomic": "50000",
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.372Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "50000",
+            "amountUsd": 0.05,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:49.166Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "50000",
+            "amountUsd": 0.05,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2582,6 +5504,38 @@
         "valueUsd": 39.6,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:48.379Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.379Z",
+        "verdict": "agrees",
+        "amountAtomic": "50000",
+        "amountUsd": 0.05,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.379Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "50000",
+            "amountUsd": 0.05,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:49.158Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "50000",
+            "amountUsd": 0.05,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2609,6 +5563,38 @@
         "valueUsd": 0.686,
         "source": "x402scan",
         "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:48.461Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.461Z",
+        "verdict": "agrees",
+        "amountAtomic": "70000",
+        "amountUsd": 0.07,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.461Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "70000",
+            "amountUsd": 0.07,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:48.835Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "70000",
+            "amountUsd": 0.07,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
       }
     },
     {
@@ -2630,7 +5616,98 @@
       "verifiedSource": "checked-sellers-probe",
       "payTo": "0x942bD3E3073543c674Efc0C378D5bcE20f9120C1",
       "upstream": "Arkham Intelligence",
-      "x402scan": null
+      "x402scan": null,
+      "quotedAt": "2026-12-22T19:19:48.493Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.493Z",
+        "verdict": "agrees",
+        "amountAtomic": "200000",
+        "amountUsd": 0.2,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.493Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "200000",
+            "amountUsd": 0.2,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:49.160Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "200000",
+            "amountUsd": 0.2,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
+    },
+    {
+      "host": "x402.clashofcoins.com",
+      "resource": "https://x402.clashofcoins.com/shop/x402/buy",
+      "category": "payments",
+      "categoryBasis": "path",
+      "priceUsd": 18,
+      "priceUnit": "request",
+      "method": "GET",
+      "chain": "Base",
+      "chains": [
+        "Base"
+      ],
+      "challengeBytes": 2232,
+      "firstVerifiedOn": "2026-11-24",
+      "lastVerifiedOn": "2026-11-27",
+      "verifiedSource": "checked-sellers-probe",
+      "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+      "upstream": "Clash of Coins",
+      "x402scan": {
+        "recipient": "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
+        "url": "https://www.x402scan.com/recipient/0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d",
+        "payments": 5814,
+        "valueUsd": 116.242,
+        "source": "x402scan",
+        "capturedOn": "2026-11-27"
+      },
+      "quotedAt": "2026-12-22T19:19:48.670Z",
+      "dynamic": false,
+      "live": {
+        "readAt": "2026-12-22T19:19:48.670Z",
+        "verdict": "agrees",
+        "amountAtomic": "18000000",
+        "amountUsd": 18,
+        "network": "eip155:8453",
+        "cause": null,
+        "probes": [
+          {
+            "readAt": "2026-12-22T19:19:48.670Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "18000000",
+            "amountUsd": 18,
+            "network": "eip155:8453",
+            "cause": null
+          },
+          {
+            "readAt": "2026-12-22T19:19:49.520Z",
+            "status": 402,
+            "source": "header",
+            "version": 2,
+            "amountAtomic": "18000000",
+            "amountUsd": 18,
+            "network": "eip155:8453",
+            "cause": null
+          }
+        ]
+      }
     }
   ]
 }
