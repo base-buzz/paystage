@@ -50,6 +50,7 @@ import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generate
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { HOST_CENSUS } from "@/lib/host-census";
 import { CENSUS_FUNNEL } from "@/lib/census-funnel";
+import { OUTAGE_THEMONEXUS, outageSummary } from "@/lib/outage-class";
 import { MPP_OFFER } from "@/lib/mpp-offer";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
@@ -664,6 +665,30 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/mpp-offer.generated.json",
     derivation: "MPP_OFFER.census.missed",
     derive: () => MPP_OFFER.census.missed.length,
+  },
+  {
+    id: "outage-class.hosts",
+    surface: "402board liveness — themonexus.com outage hosts",
+    module: "outage-class.ts",
+    value: 6,
+    population: "themonexus.com hostnames in the 2026-12-18 outage capture (R1627)",
+    captureDate: "2026-12-18",
+    exclusions: "an outage is not dead; the class is from the paid-route probe while root and discovery serve",
+    artefact: "data/host-liveness/outage-themonexus-2026-12-18.json",
+    derivation: "outageSummary(OUTAGE_THEMONEXUS).hosts",
+    derive: () => outageSummary().hosts,
+  },
+  {
+    id: "outage-class.outage",
+    surface: "402board liveness — hosts classed outage",
+    module: "outage-class.ts",
+    value: 6,
+    population: "hosts whose paid routes answer 5xx while root and discovery serve (2026-12-18 capture)",
+    captureDate: "2026-12-18",
+    exclusions: "hosts classed dead are not outage; the six share one origin 187.77.71.153 and one payee",
+    artefact: "data/host-liveness/outage-themonexus-2026-12-18.json",
+    derivation: "outageSummary(OUTAGE_THEMONEXUS).outage",
+    derive: () => outageSummary().outage,
   },
   {
     id: "host-census.hosts",
