@@ -12,6 +12,7 @@ import {
 } from "@/lib/market-income-scope";
 import { transfersIndexCount } from "@/lib/transfers-index";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 
 /**
  * **The income count's scope, beside the number (#1801 / R730).**
@@ -27,6 +28,10 @@ export function IncomeScopePanel() {
   const baseProblem = committedBaseLabelProblem(record);
   const baseMultiple =
     record.perChain.find((row) => row.chain === "eip155:8453")?.transfers7d ?? null;
+  const perTransferUsd =
+    record.providerReport.transfers7d > 0
+      ? record.providerReport.income7dUsd / record.providerReport.transfers7d
+      : null;
 
   return (
     <section
@@ -34,7 +39,7 @@ export function IncomeScopePanel() {
       data-income-scope={incomeScopeLabel(record)}
       data-income-scope-chains={chainCount}
     >
-      <p className="text-xs uppercase tracking-wide text-ink/40">R730 · what the income count covers</p>
+      <p className="text-xs uppercase tracking-wide text-ink/40">R730 · what the {INFLOW_LABEL} count covers</p>
       <h2 className="mt-1 text-lg font-bold tracking-tight text-ink">
         {incomeScopeLabel(record)} · {record.host}
       </h2>
@@ -43,6 +48,12 @@ export function IncomeScopePanel() {
       </p>
       <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-income-scope-note>
         {incomeScopeNote(record)}
+      </p>
+
+      <p className="mt-3 max-w-4xl border-l-2 border-amber-600/50 pl-4 text-sm leading-relaxed text-ink" data-inflow-caveat>
+        <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}. The average is{" "}
+        {perTransferUsd === null ? "not measured (no reported transfer count)" : `$${perTransferUsd.toFixed(2)} per reported transfer across the set`};
+        the per-chain rows say not measured where the chain was not read.
       </p>
 
       <p
@@ -122,7 +133,7 @@ export function IncomeScopePanel() {
 
 
       <p className="mt-3 text-xs leading-relaxed text-ink/50">
-        Provider report: {transfersIndexCount(record.providerReport.transfers7d)} /{" "}
+        Provider report ({INFLOW_LABEL}): {transfersIndexCount(record.providerReport.transfers7d)} /{" "}
         {formatScopeUsd(record.providerReport.income7dUsd)} across the set ({record.providerReport.windowNote}) ·{" "}
         {record.payeeSetSource}
       </p>

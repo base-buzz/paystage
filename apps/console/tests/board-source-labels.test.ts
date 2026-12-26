@@ -41,6 +41,7 @@ const ALPHA = "0x1111111111111111111111111111111111111111";
 const SELLER: Seller = {
   host: "alpha.test",
   category: "data",
+  mpp: null,
   payees: [ALPHA],
   prices: [0.001],
   priceMin: 0.001,

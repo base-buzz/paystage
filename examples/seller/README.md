@@ -23,6 +23,8 @@ support promise attached to it.
 4. **`payment-identifier` is declared and honoured.** Send the header (16–128 characters of
    `[A-Za-z0-9_-]`). A repeat of the same id returns the exact same bytes and the same receipt, with
    `x-paystage-idempotent-replay: true`. The seller records **one** simulated settlement, not two.
+   This is an example convenience; a production route needs [the seller replay
+   rule](../../docs/seller-replay.md).
 5. **The price is the measured median.** `$0.009` (9,000 atomic USDC) from the 2026-11-22 supply
    snapshot: 13,305 Base-USDC rows, median 9,000. The server prints whether it used a snapshot, the
    env var, or the built-in measured fallback. The median is a neutral default, not a demand claim:
@@ -94,6 +96,12 @@ the payment payload. The cache lives in memory for ten minutes. The first reques
 increments the simulated-settlement counter; a repeat returns the cached status, body and receipt,
 adds `x-paystage-idempotent-replay: true`, and does not increment it.
 
+This example cache is **not** the replay guarantee a production seller needs: it is in process memory
+and keyed only by the optional client identifier. Read [the seller replay
+rule](../../docs/seller-replay.md) before copying it into a route with side effects — EIP-3009 prevents
+double settlement, not double execution; require settlement before the side effect, bind the
+resource to the payment, and use durable signature idempotency.
+
 ## Receipt fields
 
 `v`, `issuer`, `issued_at`, `expires_at`, `service`, `verdict`, `payment`, `request_sha256`,
@@ -138,6 +146,9 @@ verifies, a repeat is byte-identical with one simulated settlement, and the whol
 - **Settlement is simulated.** The example parses a payment header and checks that its `accepted`
   fields match the challenge. It does not verify an EIP-3009 signature, call a facilitator, or move
   funds. Do not run it with money.
+- **The replay protection is an example, not the rule.** The in-memory `payment-identifier` cache does
+  not use settlement-first ordering, does not bind the signature to the resource, and does not survive
+  a restart or a second instance. See [the seller replay rule](../../docs/seller-replay.md).
 - **No chain, no RPC, no network.** There is no wallet, no key beyond the ephemeral receipt test key,
   and no on-chain transaction.
 - **No support, no hosting, no pricing service.** Copy it and own it.

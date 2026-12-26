@@ -28,7 +28,7 @@ describe("#1824 paystage.provenance JSON Schema", () => {
     const served = (await res.json()) as Record<string, unknown>;
     expect(served).toEqual(CONSOLE_SCHEMA);
     expect(served.$id).toBe("https://paystage.xyz/specs/paystage-provenance-1.schema.json");
-    expect(served.required).toEqual(["source", "datasetVersion", "asOf", "snapshotId"]);
+    expect(served.required).toEqual(["source", "datasetVersion", "as_of", "snapshotId"]);
     expect(served.additionalProperties).toBe(false);
   });
 

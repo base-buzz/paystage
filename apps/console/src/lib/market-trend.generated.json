@@ -2,6 +2,10 @@
   "schema": "x402-market-trend/v1",
   "generatedAt": "2026-12-14T20:27:18.538Z",
   "source": "docs/state/market-series.jsonl",
+  "windowless": {
+    "metrics.payers": "#1118: metrics.payers is the metric record the panel looks up by name, not a bare count. Its own window is named twice inside it: sourceField is payerAddresses7d and sub says 'distinct payer addresses, 7-day window'. Renaming the metric key would break the ops generator's key contract (bin/lib/market-trend.mjs TREND_METRICS) and the mirror, so the reason is recorded here as the guard's contract provides.",
+    "metrics.transfers": "#1118: metrics.transfers is the metric record the panel looks up by name, not a bare count. Its own window is named twice inside it: sourceField is transfers7d and sub says 'USDC transfers, 7-day window'. Renaming the metric key would break the ops generator's key contract (bin/lib/market-trend.mjs TREND_METRICS) and the mirror, so the reason is recorded here as the guard's contract provides."
+  },
   "windowDays": 7,
   "asOf": "2026-12-14",
   "from": "2026-11-30",

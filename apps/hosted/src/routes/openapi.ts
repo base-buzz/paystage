@@ -953,7 +953,18 @@ const INTEL402_ASK_BODY = {
         },
       },
     },
-    dates: { type: "object", description: "The snapshot, census, atlas and probe dates behind every figure." },
+    dates: {
+      type: "object",
+      description: "The one date (as_of: the date the data is true for) plus the snapshot, census, atlas and probe dates behind every figure. generated times are metadata, never as_of.",
+      properties: {
+        as_of: { type: "string", description: "The date the data is true for (the snapshot's verifiedOn). The one date to ask for and publish." },
+        snapshot: { type: "string" },
+        snapshot_generated_at: { type: "string", description: "Metadata: when the snapshot was generated. Never a substitute for as_of." },
+        census: { type: "string" },
+        atlas: { type: "string" },
+        probe: { type: "string" },
+      },
+    },
     key: {
       type: "object",
       required: ["required", "free", "usage_scope"],
