@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import SELF_CHECK_DATA from "@/lib/x402-list-self-check.generated.json";
 import LIST_DATA from "@/lib/x402-list.generated.json";
 
@@ -83,14 +84,20 @@ function readDateLabel(iso: string): string {
   return m ? `${m[1]} ${m[2]} UTC` : String(iso ?? "");
 }
 
-function short(sha: string | null): string {
-  return sha ? `${sha.slice(0, 12)}…` : "none";
-}
-
 /** 6-decimal atomic USDC to dollars, as text: the atomic integer is exact, the dollar figure is its reading. */
 function usd(atomic: string): string {
   const value = Number(atomic) / 1e6;
   return `$${value.toFixed(value < 0.01 ? 4 : 2)}`;
+}
+
+function breakableUrl(url: string) {
+  const parts = url.split(/(?<=\/)/);
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {part}
+      {index < parts.length - 1 ? <wbr /> : null}
+    </Fragment>
+  ));
 }
 
 export function X402ListSelfCheck() {
@@ -149,7 +156,11 @@ export function X402ListSelfCheck() {
           <thead>
             <tr>
               <th scope="col">Route</th>
-              <th scope="col">Amount (atomic, USDC 6 decimals) · scheme/network</th>
+              <th scope="col">
+                Amount (atomic USDC)
+                <br />
+                scheme / network
+              </th>
               <th scope="col">Asset</th>
               <th scope="col">payTo</th>
               <th scope="col">Result</th>
@@ -165,31 +176,33 @@ export function X402ListSelfCheck() {
                       {route.method} {route.path}
                     </strong>
                     <br />
-                    <span className="bs-seller-host">{route.url}</span>
+                    <span className="bs-seller-host">{breakableUrl(route.url)}</span>
                   </td>
-                  <td data-route-amount>
+                  <td data-route-amount data-label="Amount">
                     {accept.amount} atomic units ({usd(accept.amount)})
                     <br />
                     <span className="bs-seller-host">
                       {accept.scheme} · {accept.network}
                     </span>
                   </td>
-                  <td data-route-asset>
+                  <td data-route-asset data-label="Asset">
                     <code>{accept.asset}</code>
                     <br />
                     <span className="bs-seller-host">
                       {accept.extraName} v{accept.extraVersion}
                     </span>
                   </td>
-                  <td data-route-payto>
+                  <td data-route-payto data-label="payTo">
                     <code>{accept.payTo}</code>
                   </td>
-                  <td data-route-result>
+                  <td data-route-result data-label="Result">
                     {route.passed}/{route.total} checks
                     <br />
-                    <span className="bs-seller-host">
-                      both calls answered HTTP {route.statusFirst} · envelope{" "}
-                      {route.byteIdentical ? "byte-identical" : "CHANGED"} ({short(route.envelopeSha256)})
+                    <span className="bs-seller-host" title={route.envelopeSha256}>
+                      HTTP {route.statusFirst} ×2 · envelope{" "}
+                      {route.byteIdentical ? "byte-identical" : "CHANGED"}
+                      <br />
+                      sha256 prefix {route.envelopeSha256.slice(0, 12)}
                     </span>
                   </td>
                 </tr>
@@ -203,7 +216,7 @@ export function X402ListSelfCheck() {
         <strong>
           {SELF_CHECK.method.termsUnchanged.statement} {SELF_CHECK.method.termsUnchanged.date}
         </strong>{" "}
-        <span className="bs-seller-host">
+        <span className="x402-self-note">
           (printed by x402-list from <code>{SELF_CHECK.method.termsUnchanged.dateField}</code>; that date is its monitor
           capture, not our two same-day calls)
         </span>

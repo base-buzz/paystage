@@ -8126,30 +8126,130 @@ a.bs-member-host:hover {
   padding-left: 10px;
 }
 
+.x402-list-self-check .x402-self-labels {
+  max-width: none;
+}
+
 .x402-list-self-check .x402-self-labels ol {
-  columns: 2;
-  column-gap: 24px;
-  list-style: decimal inside;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 6px 0 0;
+  padding-left: 1.5em;
+  list-style: decimal outside;
 }
 
 .x402-list-self-check .x402-self-labels li {
   break-inside: avoid;
-  margin: 0 0 4px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* The section's secondary lines (URL, scheme/network, asset name, status): `bs-seller-host` is only
+   styled for links inside `.bs-seller` elsewhere, so this section owns its own. */
+.x402-list-self-check .bs-seller-host {
+  color: var(--lp-dim, #b6bdcb);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.x402-list-self-check .x402-self-note {
+  color: var(--lp-dim, #b6bdcb);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Field names in the caveat may wrap; the shared `.bs-prose code` keeps status tokens on one line. */
+.x402-list-self-check .bs-prose code {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .x402-list-self-check .board-table-wrap {
   margin: 12px 0 16px;
-  overflow-wrap: break-word;
+}
+
+/* Fixed column shares keep the five columns aligned and stop the table exceeding its frame; long
+   addresses and URLs wrap inside their own cell instead. */
+.x402-list-self-check .board-table {
+  table-layout: fixed;
+}
+
+.x402-list-self-check .board-table th:nth-child(1) {
+  width: 25%;
+}
+
+.x402-list-self-check .board-table th:nth-child(2) {
+  width: 13%;
+}
+
+.x402-list-self-check .board-table th:nth-child(3),
+.x402-list-self-check .board-table th:nth-child(4) {
+  width: 21%;
+}
+
+.x402-list-self-check .board-table th:nth-child(5) {
+  width: 20%;
+}
+
+.x402-list-self-check .board-table th,
+.x402-list-self-check .board-table td {
+  padding-right: 16px;
+}
+
+.x402-list-self-check .board-table th {
+  /* The Amount header carries two descriptive lines, not one long token. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .x402-list-self-check .board-table code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
   word-break: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 @media (max-width: 640px) {
-  .x402-list-self-check .x402-self-labels ol {
-    columns: 1;
+  .x402-list-self-check .x402-self-labels li code {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin-bottom: 2px;
+    font-size: 11.5px;
+  }
+
+  .x402-list-self-check .bs-prose code {
+    padding: 1px 2px;
+    font-size: 10px;
+  }
+
+  .x402-list-self-check [data-paystage-x402-list-read-date] {
+    font-size: 13px;
+    overflow-wrap: break-word;
+  }
+
+  .x402-list-self-check .board-table-wrap {
+    overflow-x: visible;
+  }
+
+  /* The rows stack as blocks; the caption must leave table-caption sizing or it shrinks to a
+     one-word-wide column beside them. */
+  .x402-list-self-check .board-table caption {
+    display: block;
+    width: 100%;
+    padding: 8px 0 10px;
+    text-align: left;
+    white-space: normal;
   }
 
   .x402-list-self-check .board-table thead {
@@ -8164,13 +8264,39 @@ a.bs-member-host:hover {
     width: 100%;
   }
 
-  .x402-list-self-check .board-table tr {
-    border-bottom: 1px solid var(--lp-line-soft, #171a22);
-    padding: 10px 0;
+  .x402-list-self-check .board-table tbody tr {
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid var(--lp-line, #1e222c);
+    border-radius: 8px;
+    background: var(--lp-panel, #0e1015);
+  }
+
+  .x402-list-self-check .board-table tbody tr:last-child {
+    margin-bottom: 0;
   }
 
   .x402-list-self-check .board-table td {
     border: 0;
     padding: 4px 0;
+  }
+
+  .x402-list-self-check .board-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-dim, #b6bdcb);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .x402-list-self-check .board-table td:first-child strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-text, #eceef4);
+    font-size: 14px;
+    line-height: 1.4;
   }
 }
