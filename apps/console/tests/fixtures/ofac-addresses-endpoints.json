@@ -1,0 +1,18 @@
+{
+  "endpoints": [
+    {
+      "slug": "ofac-addresses",
+      "price_micro_usd": 10000,
+      "handler": "ofac-addresses",
+      "pay_to": "0x1111111111111111111111111111111111111111",
+      "network": "eip155:8453",
+      "created_at": "2026-12-26T21:55:00.000Z",
+      "source_url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV",
+      "source_provenance": "seller-declared",
+      "data_kind": "current",
+      "price_basis": "stored public-domain OFAC SDN digital-currency address clauses; matches an address without a per-call fetch"
+    }
+  ],
+  "health": [],
+  "takedowns": []
+}

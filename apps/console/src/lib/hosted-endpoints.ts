@@ -65,6 +65,9 @@ export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}` | `sn
 /** The id shape shared by `snapshot:<id>`, `public.mint_snapshots` and the snapshot store. */
 export const SNAPSHOT_ID_RE = /^[a-z0-9-]{1,64}$/;
 
+/** Data-resident wallet-address screen over the OFAC SDN digital-currency clauses (#2103). */
+export const OFAC_ADDRESSES_HANDLER = "ofac-addresses";
+
 /**
  * The private payment rail a seller can select at mint (#1287). One rail is built: `blind-pack`, an x402 prepaid
  * pack of Privacy Pass tokens (RFC 9474/9576/9577/9578). Null means the standard x402 per-call rail. Cashu is not
@@ -171,6 +174,9 @@ export function networkLabel(network: string): string {
 /** A one-line description of what the paid handler returns, copied from the implementation's contract. */
 export function describeHandler(handler: string): string {
   if (handler === "echo") return "returns the request (method, path, query, body) as JSON";
+  if (handler === OFAC_ADDRESSES_HANDLER) {
+    return "matches ?address=<wallet address> against the OFAC SDN digital-currency clauses (stored snapshot; prints the prefix as published and the chain inferred from the address form; no score)";
+  }
   if (handler === "json") return "returns a fixed JSON document";
   if (handler === "sha256") return "returns the SHA-256 of the request body, or of the URL when there is no body";
   if (handler.startsWith("fetch:")) return `fetches ${handler.slice("fetch:".length)} (https only, no redirects followed)`;
@@ -217,9 +223,10 @@ export function declaredSource(endpoint: Pick<HostedEndpoint, "source_url" | "so
  * the URL is https and its host is not an obvious private target; the DNS-level check is deliberately not claimed
  * here (the page says so).
  */
-export function parseHandler(raw: string): { ok: true; handler: HostedHandler } | { ok: false; reason: string } {
+export function parseHandler(raw: string): { ok: true; handler: HostedHandler | typeof OFAC_ADDRESSES_HANDLER } | { ok: false; reason: string } {
   const text = raw.trim();
   if (text === "echo" || text === "json" || text === "sha256") return { ok: true, handler: text };
+  if (text === OFAC_ADDRESSES_HANDLER) return { ok: true, handler: OFAC_ADDRESSES_HANDLER };
   if (text.startsWith("snapshot:")) {
     const id = text.slice("snapshot:".length);
     if (!SNAPSHOT_ID_RE.test(id)) {
@@ -228,7 +235,10 @@ export function parseHandler(raw: string): { ok: true; handler: HostedHandler } 
     return { ok: true, handler: `snapshot:${id}` };
   }
   if (!text.startsWith("fetch:")) {
-    return { ok: false, reason: "handler must be echo, json, sha256, snapshot:<id>, or fetch:<https url>" };
+    return {
+      ok: false,
+      reason: "handler must be echo, json, sha256, snapshot:<id>, ofac-addresses, or fetch:<https url>",
+    };
   }
   const target = text.slice("fetch:".length).trim();
   if (target.length > 2048) return { ok: false, reason: "the fetch URL is longer than 2,048 characters" };

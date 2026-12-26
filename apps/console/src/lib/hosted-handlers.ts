@@ -115,6 +115,11 @@ export async function runHostedHandler(
     };
   }
 
+  if (handler === "ofac-addresses") {
+    const { runOfacAddressHandler } = await import("./ofac-addresses");
+    return runOfacAddressHandler(request, body);
+  }
+
   if (handler === "echo") {
     let parsed: unknown = null;
     if (body) {
