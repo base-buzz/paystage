@@ -205,6 +205,22 @@ test("limit respected: four allowed charges at remaining $0.00, fifth refused by
   assert.equal(summary.refusals[1].quote?.amountAtomic, "500000");
 });
 
+test("limit respected: the window is the fixed UTC day, so a charge before midnight is not in today's headroom", () => {
+  // Read at 00:30 UTC on 2 December. A charge at 23:30 on 1 December is one hour old, inside a rolling
+  // 24h, but the guard renewed the cap at midnight; the summary must renew with it (#1827).
+  const pass = { id: "pass-1", maxPerCallUsdc: "0.25", maxPerDayUsdc: "1.00" };
+  const entries = [
+    { passId: "pass-1", at: "2026-12-01T23:30:00.000Z", amountAtomic: "800000", outcome: "allowed" },
+    { passId: "pass-1", at: "2026-12-02T00:10:00.000Z", amountAtomic: "200000", outcome: "allowed" },
+  ];
+  const summary = summariseLimitRespected(pass, entries, new Date("2026-12-02T00:30:00.000Z"), 6);
+  assert.equal(summary.windowStart, "2026-12-02T00:00:00.000Z");
+  assert.equal(summary.windowEnd, "2026-12-03T00:00:00.000Z");
+  assert.equal(summary.windowTotalUsdc, "0.20");
+  assert.equal(summary.remainingHeadroomUsdc, "0.80");
+  assert.deepEqual(summary.charges.map((row) => row.amountUsdc), ["0.20"]);
+});
+
 test("a serial with no charges says no charges recorded, never $0 spent", () => {
   const summary = summariseLimitRespected(
     { id: "pass-empty", maxPerCallUsdc: "0.25", maxPerDayUsdc: "1.00" },

@@ -8115,3 +8115,142 @@ a.bs-member-host:hover {
     white-space: normal;
   }
 }
+
+/* ---------- live state in the census funnel (#2052, adopting #1706) ---------- */
+
+.bs-funnel-live-state {
+  margin: 14px 0 0;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--lp-line);
+  border-radius: 9px;
+  box-shadow: inset 4px 0 0 #8ab4ff;
+  background: var(--lp-panel-2);
+  min-width: 0;
+}
+
+.bs-funnel-live-state-classes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-funnel-live-state-class {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--lp-line-soft);
+  border-radius: 8px;
+  background: var(--lp-panel);
+  font-size: 10.5px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.bs-funnel-live-state-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.bs-funnel-live-state-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--lp-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bs-funnel-live-state-count {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, #8ab4ff 45%, transparent);
+  border-radius: 999px;
+  color: #cfe0ff;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.bs-funnel-live-state-definition,
+.bs-funnel-live-state-note {
+  display: block;
+  max-width: 100%;
+  color: var(--lp-text);
+  opacity: 0.92;
+  overflow-wrap: anywhere;
+}
+
+.bs-funnel-live-state-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.42;
+}
+
+.bs-funnel-live-state-hosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 3px;
+  line-height: 1.3;
+}
+
+.bs-funnel-live-state-host {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--lp-text) 8%, transparent);
+  color: var(--lp-text);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .bs-funnel-step {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+
+  .bs-funnel-main {
+    grid-column: 1 / -1;
+  }
+
+  .bs-funnel-num {
+    grid-column: 1;
+  }
+
+  .bs-funnel-gap {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .bs-funnel-detail {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .bs-census-funnel {
+    padding: 14px;
+  }
+
+  .bs-funnel-step {
+    padding: 10px;
+  }
+}

@@ -77,7 +77,63 @@ export interface CensusFunnelArtifact {
     note: string;
     counts: { step: string; count: number; maxHosts: number; forbidden: number[] };
   };
+  liveState?: CensusFunnelLiveState;
   statement: string;
+}
+
+/**
+ * The live-state block (#2052, adopting ops #1706): a 402 is not one state. `deployment_disabled`
+ * is a Vercel deployment that is switched off (402, `x-vercel-error: DEPLOYMENT_DISABLED`, no
+ * accepts) and is neither a live x402 seller nor a paywall; `402-without-manifest` is an x402
+ * seller whose discovery file is absent.
+ */
+export interface CensusFunnelLiveState {
+  schema: string;
+  row: number;
+  label: string;
+  title: string;
+  measuredOn: string;
+  classes: {
+    key: string;
+    label: string;
+    state: string;
+    count: number;
+    hosts: string[];
+    definition: string;
+  }[];
+  deploymentDisabled: {
+    state: string;
+    label: string;
+    title: string;
+    count: number;
+    hostList: string[];
+    xVercelError: string;
+    contentType: string;
+    contentLength: number;
+    accepts: unknown[];
+    payeeNow: string | null;
+    sentence: string;
+    note: string;
+    notPaidSeller: boolean;
+    notPaywall: boolean;
+  };
+  manifestless: {
+    state: string;
+    label: string;
+    title: string;
+    count: number;
+    hostList: string[];
+    inCensus: number;
+    notInCensus: string[];
+    sentence: string;
+    note: string;
+  };
+  counts: Record<string, number>;
+  sources: Record<string, unknown>;
+  artifact: string;
+  sentence: string;
+  note: string;
+  issues: string[];
 }
 
 export const CENSUS_FUNNEL = data as unknown as CensusFunnelArtifact;
