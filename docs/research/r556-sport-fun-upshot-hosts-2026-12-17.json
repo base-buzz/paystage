@@ -1,0 +1,134 @@
+{
+ "schema": "paystage-r556-partner-hosts/v1",
+ "at": "2026-12-17T16:35:00.671Z",
+ "question": "R556 — Where are sport.fun and Upshot's x402 hosts/payees?",
+ "ax1PartnerList": {
+  "url": "https://console.ax1.vc/llms.txt",
+  "readAt": "2026-12-17",
+  "sentence": "Partner apps in the Console: BlockRun, sport.fun, Upshot, Clash of Coins. Live inside Base App and Coinbase's x402 Bazaar.",
+  "questsPage": "https://console.ax1.vc/quests",
+  "questsPartnerMentions": "only Clash of Coins (2 mentions); no sport.fun, Upshot or BlockRun"
+ },
+ "cdpBazaar": {
+  "url": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
+  "total": 53519,
+  "pages": 108,
+  "pageSize": 500,
+  "search": "sport.fun and upshot in the whole resource JSON",
+  "matches": 0,
+  "hostHits": [
+   {
+    "resource": "https://api.x402passport.xyz/v1/x402/passport/:wallet",
+    "host": "api.x402passport.xyz",
+    "description": "Paid x402 passport endpoint"
+   },
+   {
+    "resource": "https://sports-predictor-api.fly.dev/api/v1/probabilities",
+    "host": "sports-predictor-api.fly.dev",
+    "description": "Calibrated 1X2 probabilities plus derived markets (totals, BTTS, correct score) for every upcoming fixture across the big-five European leagues. Backed by a public, Brier-scored track record."
+   },
+   {
+    "resource": "https://property-risk-passport-api.lifebite-app.workers.dev/v1/property-risk-full",
+    "host": "property-risk-passport-api.lifebite-app.workers.dev",
+    "description": "Evaluate a US property address for parcel match, FEMA flood zone, flood proximity, taxing entities, school district, permit history, zoning/land-use context, insurance red flags, due-diligence risk score, quality score, recommended next steps, and official source links."
+   },
+   {
+    "resource": "https://sports-calc.x402tookit.com/baseball-stats",
+    "host": "sports-calc.x402tookit.com",
+    "description": "Baseball rate stats from counting stats: AVG, OBP, SLG, OPS, ISO, BABIP for batters; ERA, WHIP, K/9, BB/9, FIP for pitchers."
+   },
+   {
+    "resource": "https://thesportsdb.kopachelli.workers.dev/v1/searchteams",
+    "host": "thesportsdb.kopachelli.workers.dev",
+    "description": "Search teams by name."
+   }
+  ],
+  "readAt": "2026-12-17"
+ },
+ "agenticMarket": {
+  "searchUrls": [
+   "https://api.agentic.market/v1/services/search?q=sport.fun",
+   "https://api.agentic.market/v1/services/search?q=upshot",
+   "https://api.agentic.market/v1/services/search?q=sport"
+  ],
+  "sportFunTotal": 0,
+  "upshotTotal": 0,
+  "sportTotal": 6,
+  "sportNames": [
+   "Fanfare",
+   "espn.kopachelli.workers.dev",
+   "espn-summary.kopachelli.workers.dev",
+   "api.fadeandco.workers.dev",
+   "specfleet.kopachelli.workers.dev",
+   "api.bvcket.xyz"
+  ],
+  "note": "no result is sport.fun or Upshot"
+ },
+ "x402List": {
+  "rows": 1834,
+  "source": "docs/research/r445-assessment-families-2026-12-17.json",
+  "matchesForSportOrUpshot": 3,
+  "matchedSlugs": [
+   "sportstatsapi",
+   "pasportoo-website-quick-check",
+   "agent-settlement-passport-base-usdc-quorum-evidence"
+  ],
+  "note": "none is sport.fun or Upshot; parent R549 found no hit"
+ },
+ "baseApp": {
+  "listings": [
+   {
+    "domain": "sport.fun",
+    "url": "https://base.app/app/sport.fun",
+    "status": 200,
+    "title": "Explore mini apps on Coinbase Wallet",
+    "text": "Use sport.fun on Coinbase Wallet · Available on iOS and Android",
+    "x402Link": false
+   },
+   {
+    "domain": "upshot.cards",
+    "url": "https://base.app/app/upshot.cards",
+    "status": 200,
+    "title": "Upshot on Coinbase Wallet",
+    "text": "Use Upshot on Coinbase Wallet · Available on iOS and Android",
+    "x402Link": false
+   },
+   {
+    "domain": "upshot.xyz",
+    "url": "https://base.app/app/upshot.xyz",
+    "status": 200,
+    "title": "Explore mini apps on Coinbase Wallet",
+    "text": "Use upshot.xyz on Coinbase Wallet · Available on iOS and Android",
+    "x402Link": false
+   }
+  ],
+  "note": "Base App mini-app pages; not x402 seller listings; the pages contain no x402 link"
+ },
+ "ax1ConsoleUpshotCampaign": {
+  "component": "Upshot × AX1 · Midterm Elections / Ballon d'Or (prediction packs)",
+  "claimUrl": "https://upshot.cards/sponsor/AX1",
+  "accessApi": [
+   "/api/dashboard/partner-access/upshot-midterm",
+   "/api/dashboard/partner-access/upshot-ballon-dor"
+  ],
+  "publicState": "/api/partner-access/upshot-ballon-dor → 200 {\"state\":\"hidden\"}; /api/partner-access/upshot-midterm → 404",
+  "note": "A free pack of prediction cards; code-based partner access, not an x402 payment. sport.fun has no campaign component in the Console JS or the partner-access API."
+ },
+ "sportFun": {
+  "url": "https://sport.fun/",
+  "status": 200,
+  "title": "Sport.Fun — Sports market game",
+  "x402": {
+   "/.well-known/x402": 404,
+   "/openapi.json": 404,
+   "/llms.txt": 404
+  },
+  "note": "Sports market / fantasy game lander; no x402 discovery"
+ },
+ "upshotCards": {
+  "url": "https://upshot.cards/",
+  "status": 429,
+  "note": "Vercel Security Checkpoint (429) to this network; not an x402 discovery host observed; the Base App mini-app page is the accessible listing."
+ },
+ "conclusion": "Both are Base App mini apps (mini-app pages exist). Neither has an x402 host/payee: CDP Bazaar 53,519 resources has 0 sport.fun/upshot matches; Agentic Market, x402-list, census and snapshot are 0; no .well-known/x402/openapi; Upshot's partner campaign is a free prediction-card pack at upshot.cards, not x402. The Console's \"and Coinbase's x402 Bazaar\" half is unsupported."
+}

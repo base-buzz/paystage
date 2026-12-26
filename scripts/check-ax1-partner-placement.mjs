@@ -29,8 +29,8 @@ const RECORD = recordFlag >= 0 ? resolve(process.argv[recordFlag + 1]) : resolve
 const problems = [];
 const fail = (message) => problems.push(message);
 
-/** The ops tree moved (`/work/ops` → `/work/.wt/ops-run`), so a recorded path's tail is resolved under the first root that has it. */
-const OPS_ROOTS = [process.env.OPS_ROOT, "/work/.wt/ops-run", "/work/ops", resolve(ROOT, "../ops-run")].filter(Boolean);
+/** The quoted sources are committed in this repo (docs/research/) and also live in the ops tree, so a recorded path's tail is resolved under the first root that has it — the repo first, so CI verifies the committed bytes. */
+const OPS_ROOTS = [process.env.OPS_ROOT, ROOT, "/work/.wt/ops-run", "/work/ops", resolve(ROOT, "../ops-run")].filter(Boolean);
 
 function resolveOpsPath(recorded) {
   const marker = "/docs/";
