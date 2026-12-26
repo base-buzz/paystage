@@ -1,12 +1,12 @@
 {
  "schema": "paystage-x402-list-self-check/v1",
- "at": "2026-12-25T22:15:20.538Z",
- "readOn": "2026-12-25",
- "readAt": "2026-12-25T22:15:20.538Z",
+ "at": "2026-12-26T11:48:20.556Z",
+ "readOn": "2026-12-26",
+ "readAt": "2026-12-26T11:48:20.556Z",
  "source": {
   "list": "https://x402-list.com",
   "checks": "https://x402-list.com/api/v1/services/x402pulse",
-  "labelsReadOn": "2026-12-25",
+  "labelsReadOn": "2026-12-26",
   "attribution": "Data: x402-list.com (CC BY 4.0)",
   "note": "The 14 check ids/labels are x402-list's published assessment.compliance.checks (https://x402-list.com/api/v1/services/x402pulse); each result is our reading of that label against our seven paid routes at https://api.paystage.xyz. The checklist is our self-check, not a directory grade."
  },
@@ -618,8 +618,8 @@
    "passed": 14,
    "total": 14,
    "failed": [],
-   "envelopeSha256": "76b00f8594928940d49f81172ed6d07ac333f6e37f132efb8c4717f42f5b8819",
-   "secondEnvelopeSha256": "76b00f8594928940d49f81172ed6d07ac333f6e37f132efb8c4717f42f5b8819",
+   "envelopeSha256": "e63474aeacf856402d7dbfb89ce52b83de4c9da8e564cc901ae0a73bd52095ed",
+   "secondEnvelopeSha256": "e63474aeacf856402d7dbfb89ce52b83de4c9da8e564cc901ae0a73bd52095ed",
    "byteIdentical": true,
    "secondFailed": []
   },
@@ -732,8 +732,8 @@
    "passed": 14,
    "total": 14,
    "failed": [],
-   "envelopeSha256": "fca6ea2dda00b64645421615a528974bf3e472b4ada7474f343003464c414817",
-   "secondEnvelopeSha256": "fca6ea2dda00b64645421615a528974bf3e472b4ada7474f343003464c414817",
+   "envelopeSha256": "6aa29681c8eca93aa77e6ea801432d9d69199e0c8a6efcfbfad57d6d225d324b",
+   "secondEnvelopeSha256": "6aa29681c8eca93aa77e6ea801432d9d69199e0c8a6efcfbfad57d6d225d324b",
    "byteIdentical": true,
    "secondFailed": []
   },
@@ -846,8 +846,8 @@
    "passed": 14,
    "total": 14,
    "failed": [],
-   "envelopeSha256": "450ffe29fcc5b3f52c0810b1ab39eacb391d28e60139be7811c125a4bd052b0c",
-   "secondEnvelopeSha256": "450ffe29fcc5b3f52c0810b1ab39eacb391d28e60139be7811c125a4bd052b0c",
+   "envelopeSha256": "9816fbdf65c193a3b0dc72c5adeafbc76f1fcc4a6b1fea5bcf7b5df23444018e",
+   "secondEnvelopeSha256": "9816fbdf65c193a3b0dc72c5adeafbc76f1fcc4a6b1fea5bcf7b5df23444018e",
    "byteIdentical": true,
    "secondFailed": []
   }
@@ -861,7 +861,7 @@
  },
  "listing": {
   "read": true,
-  "checkedOn": "2026-12-25",
+  "checkedOn": "2026-12-26",
   "source": "https://x402-list.com/api/v1/services",
   "attribution": "Data: x402-list.com (CC BY 4.0)",
   "search": "https://x402-list.com/api/v1/services?search=paystage",
@@ -873,9 +873,9 @@
   "total": 14,
   "failedChecks": [],
   "envelopeCapturedAt": "2026-12-18T14:29:36.172Z",
-  "lastSuccessAt": "2026-12-25T22:01:15.578Z",
+  "lastSuccessAt": "2026-12-26T11:44:41.720Z",
   "gradeNote": "x402-list's own compliance field for its listing of PayStage, carried as published; it is not our self-check.",
-  "line": "PayStage is listed in x402-list at https://x402-list.com/services/paystage: x402-list's own record shows grade A (14/14 checks, its field, read 2026-12-25). The 7 × 14/14 above is our own self-check, not that grade."
+  "line": "PayStage is listed in x402-list at https://x402-list.com/services/paystage: x402-list's own record shows grade A (14/14 checks, its field, read 2026-12-26). The 7 × 14/14 above is our own self-check, not that grade."
  },
  "termsUnchangedCaveat": "\"402 terms unchanged since\" is not one of x402-list's 14 scored checks: it is a dated statement whose date is assessment.compliance.staleness.envelope_captured_at, and it is not counted in 14/14. Our half of it is that our two calls per route are byte-identical (envelope sha256 recorded per route); x402-list's historical monitor capture is theirs (envelope_captured_at 2026-12-18T14:29:36.172Z).",
  "note": "Our seven paid routes (POST /v1/evaluate_mcp_payment, POST /v1/paid/evaluate_mcp_payment, POST /v1/evaluate_outstanding_auths, GET /v1/gleif/entity, POST /v1/intel402/seller, POST /v1/intel402/category, POST /v1/intel402/cost) read against x402-list's 14 published checks, two 402 calls each, no payment. Base mainnet USDC 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, payTo 0x1b2272A2Ca1792e8497A8d45Fd3eb8665AE88fAE on eip155:8453."
