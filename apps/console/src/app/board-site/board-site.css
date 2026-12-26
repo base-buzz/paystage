@@ -7977,3 +7977,35 @@ a.bs-member-host:hover {
 .bs-wallet-channel-limits {
   max-width: 78ch;
 }
+
+/* Partner app label (#1545): Clash of Coins is an AX1 Console partner app, not a second independent seller. */
+.board-partner-badge {
+  border-color: color-mix(in srgb, var(--lp-mint) 45%, transparent);
+  color: var(--lp-mint);
+  opacity: 1;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  white-space: normal;
+}
+
+.bs-partner-callout {
+  border-left-color: var(--lp-mint);
+}
+
+.bs-seller-partner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin-top: 4px;
+}
+
+.bs-partner-badge {
+  white-space: normal;
+}
+
+@media (max-width: 860px) {
+  .bs-seller-num {
+    white-space: normal;
+  }
+}
