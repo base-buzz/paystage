@@ -8220,3 +8220,37 @@ a.bs-member-host:hover {
   line-height: 1.3;
   white-space: nowrap;
 }
+
+@media (max-width: 760px) {
+  .bs-funnel-step {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+
+  .bs-funnel-main {
+    grid-column: 1 / -1;
+  }
+
+  .bs-funnel-num {
+    grid-column: 1;
+  }
+
+  .bs-funnel-gap {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .bs-funnel-detail {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .bs-census-funnel {
+    padding: 14px;
+  }
+
+  .bs-funnel-step {
+    padding: 10px;
+  }
+}
