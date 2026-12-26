@@ -29,6 +29,7 @@ function seller(overrides: Partial<MarketSeller> = {}): MarketSeller {
     income7dUsd: 100,
     networks: ["eip155:8453"],
     base: true,
+    live: true,
     checkedAt: "2026-12-01",
     provenance: ["observatory"],
     payees: [],

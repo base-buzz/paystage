@@ -3451,6 +3451,14 @@ html {
   white-space: nowrap;
 }
 
+.bs-liveness-probe-date {
+  color: var(--lp-text);
+  font-size: 10.5px;
+  font-weight: 400;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
 .bs-liveness-state-live {
   color: var(--lp-mint);
   border-color: color-mix(in srgb, var(--lp-mint) 40%, var(--lp-line));
@@ -6546,6 +6554,38 @@ a.bs-member-host:hover {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
+  white-space: nowrap;
+}
+
+.bs-cat-liveness {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  margin-top: 5px;
+  color: var(--lp-text);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.bs-cat-liveness-flag {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.bs-cat-liveness-age {
+  opacity: 0.8;
+}
+
+.bs-cat-liveness-stale-badge {
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: var(--lp-warn, #ffd08a);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 

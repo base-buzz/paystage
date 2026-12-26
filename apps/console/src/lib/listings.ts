@@ -90,6 +90,13 @@ export interface MarketSeller {
   payers7d: number | null;
   income7dUsd: number | null;
   networks: string[];
+  /**
+   * The observatory's `live` flag at its last check (#1912). It is the answer to the last check, not a
+   * prediction of what the host answers now: on 12-19 four down hosts read `live:true` because their
+   * check dated 11-20 or 12-07, and five `live:false` hosts answered 200/403 the same day (R819). It
+   * is never shown without the age of `checkedAt` beside it.
+   */
+  live: boolean | null;
   checkedAt: string | null;
   provenance: string[];
   /** True when the seller names Base mainnet among its networks. */
@@ -116,6 +123,7 @@ export function marketSellers(snapshot: ListingsSnapshot = MARKET): MarketSeller
       payers7d: asNumber(listing.payers7d),
       income7dUsd: asNumber(listing.income7dUsd),
       networks: Array.isArray(listing.networks) ? listing.networks : [],
+      live: typeof listing.live === "boolean" ? listing.live : null,
       checkedAt: listing.checkedAt,
       provenance: Array.isArray(listing.provenance) ? listing.provenance : [],
       base: Array.isArray(listing.networks) && listing.networks.includes("eip155:8453"),
