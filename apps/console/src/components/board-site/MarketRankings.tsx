@@ -9,6 +9,7 @@ import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { SellerCountCatalogue } from "@/components/board-site/SellerCountCatalogue";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { INFLOW_BY_HOST, INFLOW_CAVEAT, INFLOW_LABEL, bandFor, money as inflowMoney } from "@/lib/market-inflow";
+import { IncomeLargeValueCaveat } from "@/components/IncomeLargeValueCaveat";
 
 /** `$391,432.94` — a payee cluster's de-duplicated 7-day income. */
 function money(value: number): string {
@@ -184,6 +185,7 @@ export function IncomeRanking() {
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>
+      <IncomeLargeValueCaveat className="board-note" />
     </section>
   );
 }
