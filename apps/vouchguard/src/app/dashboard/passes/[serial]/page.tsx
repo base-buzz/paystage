@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Ban, Clock3, KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
 
+import { AddToAppleWallet } from "@/components/add-to-apple-wallet";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -107,11 +108,7 @@ function StoredPassDetail({
           <CardContent className="space-y-3">
             {readiness.ready ? (
               <>
-                <Button asChild className="w-full sm:w-auto">
-                  <a href={download} download={`${pass.id}.pkpass`}>
-                    Add to Apple Wallet
-                  </a>
-                </Button>
+                <AddToAppleWallet href={download} download={`${pass.id}.pkpass`} height={44} />
                 <p className="text-[11px] leading-relaxed text-muted">
                   {pass.mandateSerial ? (
                     <>
