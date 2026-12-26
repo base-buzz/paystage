@@ -140,7 +140,7 @@ export function facilitatorSplitHeadline(record: FacilitatorSplitRecord = FACILI
   const countMetric = (group: FacilitatorMetricGroup) => facilitatorMetric(record, group, "count");
   const valueMetric = (group: FacilitatorMetricGroup) => facilitatorMetric(record, group, "value");
   return (
-    `The settlement address (\`tx.from\`) is a ${pool.label}, not one address: ` +
+    `The settlement address (tx.from) is a ${pool.label}, not one address: ` +
     `${formatSplitCount(pool.transfers)} of ${formatSplitCount(totals.transfers)} transfers ` +
     `(${formatSplitPct(countMetric("pool").sharePct)} by count) carry ${formatSplitUsd(pool.usdc)} ` +
     `(${formatSplitPct(valueMetric("pool").sharePct)} by value). ` +

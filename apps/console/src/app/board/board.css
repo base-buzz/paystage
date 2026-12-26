@@ -1696,6 +1696,25 @@
   }
 }
 
+/* #1961: the facilitator split block carries the key pool figures; lift its notes off the faint
+   grey and give the block a bottom pad so its table never sits flush against the next section. */
+.facilitator-pool-split {
+  padding-bottom: 12px;
+}
+
+.facilitator-pool-split .board-note {
+  color: var(--lp-text, #eceef4);
+  opacity: 0.82;
+}
+
+.facilitator-split-table {
+  font-size: 14px;
+}
+
+.facilitator-split-table th {
+  font-size: 11px;
+}
+
 /* #1698: the settling panel's address column can hold 40 Coinbase addresses; stack the rows on
    narrow screens so the header and the `unattributed — no settlement observed` sentence are never
    clipped at the viewport edge. */
@@ -1725,5 +1744,22 @@
     padding: 5px 0;
     border-bottom: none;
     overflow-wrap: anywhere;
+  }
+
+  /* #1961: on a phone the split table's header row is hidden by the stack above, so each cell
+     names its column; the self-settled row reads as part of the residual rather than a blank. */
+  .facilitator-pool-split .facilitator-split-table td {
+    padding: 7px 0;
+  }
+
+  .facilitator-pool-split .facilitator-split-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 1px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lp-dim, #9aa0b0);
   }
 }

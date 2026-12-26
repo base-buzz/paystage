@@ -64,6 +64,9 @@ describe("#1961 the facilitator split is labelled as a 20-address pool", () => {
 
   it("states 101 of 407 payees have more than one settler and the two largest are settled by all 20", () => {
     expect(html).toContain("101 of 407 payees have more than one settler");
+    expect(html).toContain('data-label="Addresses"');
+    expect(html).toContain('data-label="By count"');
+    expect(html).toContain('data-label="By value"');
     expect(html).toContain("the two largest payees are each settled by all 20 pool addresses");
     expect(html).toContain("Per-payee attribution sums every settler's transfers and value across settlers; it is never one settler address's share.");
   });

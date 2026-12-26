@@ -113,9 +113,10 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
                       : null;
                 return (
                   <tr key={group} data-facilitator-split-row={group}>
-                    <td data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn}>{label}</td>
+                    <td data-label="Settlement group" data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn}>{label}</td>
                     <td
                       className="board-num"
+                      data-label="Addresses"
                       data-source="settlements-index"
                       data-captured-at={FACILITATOR_SPLIT.recordedOn}
                       data-facilitator-split-addresses={addresses ?? undefined}
@@ -123,12 +124,12 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
                         group === "selfSettled" ? FACILITATOR_SPLIT.selfSettled.transfers : undefined
                       }
                     >
-                      {addresses === null ? "—" : formatSplitCount(addresses)}
+                      {addresses === null ? "subset" : formatSplitCount(addresses)}
                     </td>
-                    <td data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn} data-metric={`${group}.count`}>
+                    <td data-label="By count" data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn} data-metric={`${group}.count`}>
                       {formatFacilitatorMetric(facilitatorMetric(FACILITATOR_SPLIT, group, "count"))}
                     </td>
-                    <td data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn} data-metric={`${group}.value`}>
+                    <td data-label="By value" data-source="settlements-index" data-captured-at={FACILITATOR_SPLIT.recordedOn} data-metric={`${group}.value`}>
                       {formatFacilitatorMetric(facilitatorMetric(FACILITATOR_SPLIT, group, "value"))}
                     </td>
                   </tr>
