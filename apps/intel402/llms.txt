@@ -35,6 +35,8 @@ Read the 402 challenge first. It is the only universal discovery surface: every 
 - https://intel402.xyz/status           Current availability: routes live at api.paystage.xyz/v1/intel402.
 - https://intel402.xyz/terms            Short, plain terms.
 - https://intel402.xyz/privacy          Short, plain privacy page.
+- https://intel402.xyz/routes            Every atlas origin that publishes x402 routes: 1,237 hosts, 399,638 routes, tools atlas 2026-11-29, searchable and sortable.
+- https://intel402.xyz/x402helper.xyz    x402helper.xyz's full route catalogue: 36,105 routes from the 2026-11-29 tools atlas (36,098 from OpenAPI, 7 from MCP), paginated and searchable. A published route is not a live or settled one.
 
 ## Status and honesty
 

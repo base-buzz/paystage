@@ -53,11 +53,11 @@
     {
       "path": "/routes",
       "file": "routes/page.tsx",
-      "title": "Most expensive routes — advertised x402 prices",
-      "description": "The tools atlas sorted by advertised x402 route price, with a sanity rule that flags values above 100x the host median or malformed strings.",
-      "priority": "0.8",
+      "title": "Published routes and advertised prices",
+      "description": "Every route an atlas origin publishes — method, path, quoted price, description, source file and snapshot date — searchable by host, path and price, beside the price-sorted leaderboard that flags outliers. A published route is not a live or settled one.",
+      "priority": "0.9",
       "changeFrequency": "daily",
-      "navLabel": "Prices"
+      "navLabel": "Routes"
     },
     {
       "path": "/x402helper",
@@ -190,5 +190,7 @@
   "payerPattern": "/payer/[address]",
   "payerFile": "payer/[address]/page.tsx",
   "payeePattern": "/p/[payee]",
-  "payeeFile": "p/[payee]/page.tsx"
+  "payeeFile": "p/[payee]/page.tsx",
+  "hostPattern": "/host/[hostname]",
+  "hostFile": "host/[hostname]/page.tsx"
 }

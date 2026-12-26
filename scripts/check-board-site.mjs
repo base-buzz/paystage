@@ -34,7 +34,7 @@ const PUBLIC = join(ROOT, "apps/console/public");
 const INVENTORY = join(LIB, "board-site.json");
 
 /** Trust pages the row names, plus the home. Seller detail is dynamic and checked separately. */
-const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/members", "/liveness", "/x402helper", "/method", "/about", "/status", "/terms", "/privacy", "/list", "/market"];
+const REQUIRED = ["/", "/scan", "/sellers", "/payers", "/members", "/liveness", "/x402helper", "/routes", "/method", "/about", "/status", "/terms", "/privacy", "/list", "/market", "/mcp"];
 const MACHINE = ["/sitemap.xml", "/robots.txt", "/llms.txt", "/.well-known/security.txt", "/market.json", "/mcp-x402.json"];
 /**
  * The free APIs the row names (#1173): the directory JSON (linked on the board and named in llms.txt) and /lists
@@ -193,6 +193,29 @@ export function evaluate(site) {
     fail(
       `the home meta description states a ${descriptionWindows[0]}-day window but the page ranks a ${pageWindowDays}-day window`,
     );
+  }
+
+  // #1291: every published route is browsable per host and in the full search, and both say published is not live/settled.
+  if (!inventory.hostPattern || !inventory.hostFile) fail("hostPattern/hostFile is missing from the inventory");
+  else if (!existsSync(join(APP, inventory.hostFile))) fail(`host page ${inventory.hostPattern} has no route file at ${inventory.hostFile}`);
+  const routesPage = page("routes/page.tsx") ?? "";
+  const hostPage = page(inventory.hostFile ?? "") ?? "";
+  const explorer = page("RouteExplorer.tsx") ?? "";
+  const routeLib = readFileSync(join(LIB, "board-routes.ts"), "utf8");
+  if (!/ROUTE_PROVENANCE_NOTICE/.test(routesPage) || !/ROUTE_PROVENANCE_NOTICE/.test(hostPage)) {
+    fail("the route views do not render ROUTE_PROVENANCE_NOTICE");
+  }
+  if (!/published route is not a live route and not a settled one/.test(routeLib)) {
+    fail("board-routes.ts lost the published-is-not-live-or-settled sentence");
+  }
+  if (!/row\.date/.test(explorer) || !/sourceFile/.test(explorer) || !/data-route-source/.test(explorer)) {
+    fail("a route row does not name its source file and date");
+  }
+  if (!/\/routes\?host=/.test(hostPage)) fail("the host page does not link to the filtered route view");
+  if (!site.config.includes('boardRewrite("/host/:hostname"')) fail("next.config.ts has no 402board.com rewrite for host route pages");
+  const market = page("MarketSections.tsx") ?? "";
+  if (!/hasRouteHost\(row\.host\)[\s\S]{0,200}routeHostPath\(row\.host\)/.test(market)) {
+    fail("the market row's published-routes link is not gated by hasRouteHost, so hosts outside the atlas get a 404");
   }
 
   // #1164: the payee page is a second dynamic card, addressed by payee rather than by host.

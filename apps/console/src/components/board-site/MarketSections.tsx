@@ -26,6 +26,8 @@ import {
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
+import { hasRouteHost } from "@/lib/board-route-hosts";
+import { routeHostPath } from "@/lib/board-site";
 import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
@@ -173,7 +175,13 @@ export function LastHourStrip({ market }: { market: MarketView }) {
       <span>
         {hot.map((seller) => (
           <span key={seller.host} className="board-last-hour-item">
-            <a href={`/seller/${seller.host}`}>{seller.host}</a>
+            {hasRouteHost(seller.host) ? (
+              <a href={routeHostPath(seller.host)}>{seller.host}</a>
+            ) : (
+              <a href={`https://${seller.host}`} rel="nofollow noopener">
+                {seller.host}
+              </a>
+            )}
             {seller.lastAt ? ` · ${new Date(seller.lastAt).toISOString().slice(11, 16)} UTC` : ""}
           </span>
         ))}
@@ -204,7 +212,14 @@ export function RaceStrip({ market }: { market: MarketView }) {
   return (
     <div className="board-race" data-source="settlements-index" data-captured-at={formatUtc(market.now).slice(0, 10)}>
       <strong>
-        Leading: <a href={`/seller/${king.host}`}>{king.host}</a>
+        Leading:{" "}
+        {hasRouteHost(king.host) ? (
+          <a href={routeHostPath(king.host)}>{king.host}</a>
+        ) : (
+          <a href={`https://${king.host}`} rel="nofollow noopener">
+            {king.host}
+          </a>
+        )}
       </strong>
       <span>
         {king.settlementsLastHour} settlement{king.settlementsLastHour === 1 ? "" : "s"} in the last hour
@@ -334,6 +349,7 @@ export function MarketTable({
       <X402ShareFigure />
       <X402ShareSeries />
       <X402StatsParityPanel />
+      <p className="board-table-scroll-hint">Scroll the table sideways to see every column →</p>
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
@@ -650,6 +666,18 @@ function MarketRowView({
         >
           {publishedRoutesSentence(row.host)}
         </span>
+        {/*
+          * Only link a host that is in the published-route atlas (#1291). A market listing that is absent from the
+          * 2026-11-29 atlas would land on a 404, so it keeps the external hostname link above instead.
+          */}
+        {hasRouteHost(row.host) ? (
+          <Link className="board-seller-card-link" href={routeHostPath(row.host)}>
+            published routes →
+          </Link>
+        ) : null}
+      </td>
+      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
+        {count(row.settlements7d)}
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {count(row.payers7d)}

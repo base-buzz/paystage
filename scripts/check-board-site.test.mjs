@@ -50,6 +50,21 @@ test("a page removed from the inventory is caught even if its file exists", () =
   assert.match(evaluate(broken).join("\n"), /required page \/terms is not in board-site\.json/);
 });
 
+test("a route view that loses the published-is-not-live sentence is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/app/board-site/routes/page.tsx";
+  assert.ok(broken.files.has(key), "the routes page must be part of the loaded tree");
+  broken.files.set(key, broken.files.get(key).replaceAll("ROUTE_PROVENANCE_NOTICE", "no provenance"));
+  assert.match(evaluate(broken).join("\n"), /ROUTE_PROVENANCE_NOTICE/);
+});
+
+test("a market row link no longer gated by hasRouteHost is caught", () => {
+  const broken = fresh();
+  const key = "apps/console/src/components/board-site/MarketSections.tsx";
+  assert.ok(broken.files.has(key), "MarketSections.tsx must be part of the loaded tree");
+  broken.files.set(key, broken.files.get(key).replace(/hasRouteHost\(row\.host\)/g, "true"));
+  assert.match(evaluate(broken).join("\n"), /published-routes link is not gated/);
+});
 test("an llms.txt that stops naming the free APIs is caught", () => {
   const broken = fresh();
   const key = "apps/console/src/app/board-site/llms.txt/route.ts";

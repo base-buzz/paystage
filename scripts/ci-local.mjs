@@ -576,6 +576,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-openapi-parity.mjs",
     /* #586: the discovery shares are derived from the atlas; the snapshot must match the rows it claims to summarise. */
     "gen-discovery-shares.mjs --check",
+    /* #1291: the published-route catalogue re-derives from the dated tools atlas — every origin, route count, shard
+       byte and source date; absent atlas on a clean CI checkout is a skip, not a red. */
+    "gen-board-routes.mjs --check",
     /* #1294: the route leaderboard snapshot is derived from the atlas; flagged artifacts stay flagged. */
     "gen-route-leaderboard.mjs --check",
     "check-route-leaderboard.mjs",
@@ -1433,6 +1436,8 @@ try {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1291: the published-route catalogue re-derives from the dated tools atlas, in the clean checkout too. */
+    "gen-board-routes.mjs --check",
     /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
        the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
     "check-payer-type.mjs",
