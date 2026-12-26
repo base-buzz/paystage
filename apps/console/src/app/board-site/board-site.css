@@ -8243,3 +8243,46 @@ a.bs-member-host:hover {
   }
 }
 
+
+/* #1291 vision pass (2026-12-26): the shared footer links are inline anchors with no break between them,
+   so at 390px they ran past the right edge and at desktop width they read as one concatenated word.
+   Lay them out as a wrapping flex row with a real gap; the existing <=560px span rule then takes its own line. */
+.bs-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.bs-footer-links span {
+  margin-left: 0;
+}
+
+@media (max-width: 560px) {
+  .bs-footer-links span {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+}
+
+/* #1291 vision pass: main's later mobile rule made the shared nav a horizontal rail; with the added links
+   the last labels sat past the right edge with no scroll cue. Wrap the whole rail at <=860px again so every
+   label is visible (and the 390px phone keeps the tighter gap/padding). */
+@media (max-width: 860px) {
+  .bs-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 3px;
+  }
+}
+
+@media (max-width: 560px) {
+  .bs-nav {
+    gap: 2px;
+  }
+
+  .bs-nav a {
+    padding: 4px 5px;
+    font-size: 10px;
+  }
+}
