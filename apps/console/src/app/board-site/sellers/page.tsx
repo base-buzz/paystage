@@ -16,6 +16,7 @@ import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermInline } from "@/components/board-site/RefundTerm";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { EnvelopeCompatibility, SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
+import { ResourceQuoteLine } from "@/components/board-site/ResourceQuotePanel";
 import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
 import { CensusFunnel } from "@/components/board-site/CensusFunnel";
@@ -190,6 +191,8 @@ export default async function SellersPage() {
                     </>
                   )}
                   <SellerDiscovery view={sellerDiscovery(seller.host, seller.payees)} compact />
+                  {/* #1653: the 402 quote beside the URL we called, or "not probed" - never a default class. */}
+                  <ResourceQuoteLine host={seller.host} />
                 </li>
               );
             })}

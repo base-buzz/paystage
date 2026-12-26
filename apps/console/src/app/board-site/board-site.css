@@ -7869,3 +7869,246 @@ a.bs-member-host:hover {
   }
 }
 
+/* #1653: the 402 quote identity beside the called endpoint, on /market and the seller rows. */
+.bs-resource-quotes .board-section-head {
+  justify-content: flex-start;
+  gap: 2px 12px;
+}
+
+.bs-resource-quotes .board-section-sub {
+  flex-basis: 100%;
+}
+
+.bs-resource-quotes .board-summary,
+.bs-resource-quotes .board-note {
+  max-width: 105ch;
+  line-height: 1.65;
+}
+
+.bs-resource-quotes .board-summary {
+  text-wrap: pretty;
+}
+
+.bs-resource-quotes {
+  scroll-margin-top: 72px;
+}
+
+.bs-resource-quotes .board-section-sub,
+.bs-resource-quotes .board-note,
+.bs-resource-quotes .board-summary {
+  color: #b8bfcc;
+}
+
+.bs-resource-quotes .board-section-sub {
+  font-size: 12.5px;
+}
+
+.bs-quote-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.bs-quote-group {
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: var(--lp-panel);
+  padding: 8px 12px;
+}
+
+.bs-quote-group > summary {
+  cursor: pointer;
+  line-height: 1.6;
+  color: #c8ceda;
+}
+
+.bs-quote-meaning {
+  color: #b8bfcc;
+  font-size: 12.5px;
+}
+
+.bs-quote-group .board-table-wrap {
+  margin-top: 10px;
+}
+
+.bs-quote-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.bs-quote-table th {
+  text-align: left;
+  vertical-align: bottom;
+  color: #aeb5c2;
+  font-size: 10.5px;
+}
+
+.bs-quote-table td {
+  vertical-align: top;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.bs-quote-table th:first-child,
+.bs-quote-table td:first-child {
+  padding-left: 0;
+}
+
+.bs-quote-host {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.bs-quote-named-host {
+  white-space: nowrap;
+}
+
+/* #1653: a long URL wraps at its own separators (the spans from breakable()), never mid-token. */
+.bs-quote-url > span,
+.bs-quote-host > span {
+  white-space: normal;
+}
+
+.bs-quote-url {
+  display: block;
+  max-width: 100%;
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: #c8ceda;
+}
+
+.bs-quote-description {
+  display: block;
+  max-width: 100%;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #b8bfcc;
+}
+
+.bs-quote-model {
+  font-size: 11.5px;
+  color: #c8ceda;
+}
+
+.bs-quote-absent {
+  font-size: 11.5px;
+  color: #8f97a6;
+  font-style: italic;
+}
+
+.bs-quote-class {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-line);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.bs-quote-class-same {
+  color: #9fd6b1;
+  border-color: #2f5d40;
+}
+
+.bs-quote-class-canonical-host {
+  color: #a9c8ec;
+  border-color: #2f4a63;
+}
+
+.bs-quote-class-scheme {
+  color: #cdbfe6;
+  border-color: #4a3f63;
+}
+
+.bs-quote-class-path-diff {
+  color: #f0b7a8;
+  border-color: #6b3f33;
+}
+
+.bs-quote-class-relative {
+  color: #f0d29a;
+  border-color: #6b5733;
+}
+
+.bs-quote-class-no-resource-url,
+.bs-quote-class-identifier {
+  color: #a5acb9;
+}
+
+.bs-quote-badge {
+  display: block;
+  margin-top: 4px;
+  color: #8f97a6;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.bs-quote-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #b8bfcc;
+}
+
+.bs-quote-line .bs-quote-url,
+.bs-quote-line .bs-quote-description {
+  display: inline;
+  max-width: 100%;
+  font-size: 11.5px;
+}
+
+@media (max-width: 700px) {
+  .bs-quote-table,
+  .bs-quote-table tbody,
+  .bs-quote-table tr,
+  .bs-quote-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-quote-table {
+    min-width: 0;
+  }
+
+  .bs-quote-table thead {
+    display: none;
+  }
+
+  .bs-quote-table tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 8px;
+    background: var(--lp-panel);
+  }
+
+  .bs-quote-table td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .bs-quote-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: #aeb5c2;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .bs-quote-url,
+  .bs-quote-description {
+    max-width: 100%;
+  }
+}

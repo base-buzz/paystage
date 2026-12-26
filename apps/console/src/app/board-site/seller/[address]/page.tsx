@@ -25,6 +25,7 @@ import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermSection } from "@/components/board-site/RefundTerm";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
 import { SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
+import { ResourceQuoteLine } from "@/components/board-site/ResourceQuotePanel";
 import { payeeSources, sellerDiscovery } from "@/lib/seller-discovery";
 import { boardUrl, sellerPath } from "@/lib/board-site";
 import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refund-terms";
@@ -448,6 +449,8 @@ export default async function SellerPage({ params }: PageProps) {
         ) : discovery ? (
           <>
             <SellerDiscovery view={discovery} showFilesLabel={false} />
+            {/* #1653: the quote identity for this host, from the dated census capture. */}
+            <ResourceQuoteLine host={discovery.host} />
             <p className="bs-prose">
               Probed <span className="bs-nowrap">{discovery.measuredOn}</span>. A file the host did not return as itself is shown as{" "}
               <strong>not published</strong>. A payee is a <code>0x</code> address in a payee field that is not a known

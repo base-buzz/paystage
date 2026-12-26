@@ -1,0 +1,143 @@
+{
+  "schema": "402board-resource-quote-fixtures/v1",
+  "cases": [
+    {
+      "name": "a same-URL quote",
+      "input": {
+        "calledUrl": "https://world-clock-aksibol.jefriardi-88.workers.dev/now",
+        "resourceUrl": "https://world-clock-aksibol.jefriardi-88.workers.dev/now",
+        "description": "Current date and time for any IANA timezone: ISO timestamp, unix seconds, UTC offset and day of week."
+      },
+      "expect": {
+        "class": "same",
+        "flagged": false,
+        "same_host": true,
+        "same_path": true,
+        "same_scheme": true,
+        "resource_host": "world-clock-aksibol.jefriardi-88.workers.dev",
+        "resource_path": "/now"
+      }
+    },
+    {
+      "name": "a canonical-host quote (same path, different host)",
+      "input": {
+        "calledUrl": "https://clear-to-send.audiemedhurstcre.workers.dev/fx",
+        "resourceUrl": "https://api.premiumrewards.vip/fx?from=USD&to=EUR&amount=100",
+        "description": "Spot FX: one ECB reference conversion, plain text."
+      },
+      "expect": {
+        "class": "canonical-host",
+        "flagged": false,
+        "same_host": false,
+        "same_path": true,
+        "same_scheme": true,
+        "resource_host": "api.premiumrewards.vip",
+        "resource_path": "/fx"
+      }
+    },
+    {
+      "name": "a path-diff quote (hergertsynthora subhost -> API mapping)",
+      "input": {
+        "calledUrl": "https://sentiment.hergertsynthora.com/service",
+        "resourceUrl": "https://api.hergertsynthora.com/v1/sentiment",
+        "description": "SYNTHORA sentiment: score a text's sentiment with a model-scale probability."
+      },
+      "expect": {
+        "class": "path-diff",
+        "flagged": true,
+        "same_host": false,
+        "same_path": false,
+        "same_scheme": true,
+        "resource_host": "api.hergertsynthora.com",
+        "resource_path": "/v1/sentiment"
+      }
+    },
+    {
+      "name": "a v1-body quote (no resource.url at all)",
+      "input": {
+        "calledUrl": "https://x402-nvidia.vercel.app/api/esmfold",
+        "resourceUrl": null,
+        "description": null
+      },
+      "expect": {
+        "class": "no-resource-url",
+        "flagged": false,
+        "same_host": null,
+        "same_path": null,
+        "same_scheme": null,
+        "resource_host": null,
+        "resource_path": null
+      }
+    },
+    {
+      "name": "a scheme-only quote",
+      "input": {
+        "calledUrl": "https://api.polym.uk/resolution-risk",
+        "resourceUrl": "http://api.polym.uk/resolution-risk"
+      },
+      "expect": {
+        "class": "scheme",
+        "flagged": false,
+        "same_host": true,
+        "same_path": true,
+        "same_scheme": false
+      }
+    },
+    {
+      "name": "a relative-path quote",
+      "input": {
+        "calledUrl": "https://nexus-m2m-gateway.rakhmadaa.workers.dev/v1/x402/fitness",
+        "resourceUrl": "/x402/fitness"
+      },
+      "expect": {
+        "class": "relative",
+        "flagged": true,
+        "same_host": null,
+        "same_path": null,
+        "resource_host": null,
+        "resource_path": "/x402/fitness"
+      }
+    },
+    {
+      "name": "a service-name identifier quote",
+      "input": {
+        "calledUrl": "https://generativelanguage.google.gateway-402.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "resourceUrl": "generativelanguage"
+      },
+      "expect": {
+        "class": "identifier",
+        "flagged": false,
+        "same_host": null,
+        "same_path": null,
+        "resource_host": null,
+        "resource_path": null
+      }
+    },
+    {
+      "name": "a model named in the description",
+      "input": {
+        "calledUrl": "https://llm.example/v1/m/openai~gpt-5",
+        "resourceUrl": "https://llm.example/v1/m/openai~gpt-5",
+        "description": "OpenAI-compatible chat completions for openai/gpt-5 via the gateway."
+      },
+      "expect": {
+        "class": "same",
+        "flagged": false,
+        "description_model": "openai/gpt-5"
+      }
+    },
+    {
+      "name": "a generic description names no model",
+      "input": {
+        "calledUrl": "https://llm.example/v1/models",
+        "resourceUrl": "https://llm.example/v1/models",
+        "description": "OpenAI-compatible LLM chat completions API: 57 models."
+      },
+      "expect": {
+        "class": "same",
+        "flagged": false,
+        "description_model": null
+      }
+    }
+  ]
+}

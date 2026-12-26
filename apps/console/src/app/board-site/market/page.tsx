@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketplaceListings } from "@/components/board-site/MarketplaceListings";
+import { ResourceQuotePanel } from "@/components/board-site/ResourceQuotePanel";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { CUSTODY_STATEMENT, LISTING_MEANING } from "@/lib/marketplace";
 import { marketUnavailableReason, readMarketListings } from "@/lib/marketplace-store";
@@ -59,6 +60,8 @@ export default async function MarketPage() {
       ) : (
         <MarketplaceListings listings={read.listings} />
       )}
+
+      <ResourceQuotePanel />
 
       <section className="bs-section" aria-labelledby="list-heading">
         <h2 id="list-heading">List a resource</h2>
