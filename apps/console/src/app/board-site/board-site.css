@@ -6573,6 +6573,24 @@ a.bs-member-host:hover {
   white-space: nowrap;
 }
 
+/* #1916 / R878: a stale check dims the claim; it is a confidence marker, never a down state. */
+.bs-cat-liveness-stale {
+  opacity: 0.78;
+}
+
+.bs-cat-liveness-down {
+  color: var(--lp-bad, #ffb4a8);
+}
+
+/* The market live cell: the same rule, dim for a stale confidence marker and a plain "down" label. */
+.board-live-stale {
+  opacity: 0.78;
+}
+
+.board-live-down {
+  color: var(--lp-bad, #ffb4a8);
+}
+
 .bs-cat-liveness-age {
   opacity: 0.8;
 }

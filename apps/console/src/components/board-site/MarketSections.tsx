@@ -14,7 +14,14 @@ import MARKET_HEADER from "@/lib/market-header.generated.json";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { MARKET_LIVENESS, marketLivenessSentences } from "@/lib/market-liveness";
-import { liveFlag, liveFlagLabel, liveFlagSentence, type LiveFlag } from "@/lib/observatory-freshness";
+import {
+  liveFlag,
+  liveFlagLabel,
+  liveFlagSentence,
+  livenessLabel,
+  livenessVerdict,
+  type LivenessVerdict,
+} from "@/lib/observatory-freshness";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
@@ -373,7 +380,7 @@ export function MarketTable({
               </th>
               <th
                 scope="col"
-                title="The observatory's live flag at its last check, with the age of that check. It is not a prediction of what the host answers now, and a check older than 7 days is marked stale."
+                title="The observatory's live flag at its last check, with the age of that check. It is not a prediction of what the host answers now; a check older than 7 days is a stale confidence marker, never a down state. Down is only a failed probe or a 5xx last check."
               >
                 Live · checked
               </th>
@@ -509,30 +516,38 @@ function AddressMixCell({ host }: { host: string }) {
 }
 
 /**
- * The live flag with the age of its check, stacked so the column stays narrow (#1912 / R819).
+ * The live flag with the age of its check, stacked so the column stays narrow (#1912 / R819,
+ * #1916 / R878).
  *
- * The flag is never printed alone. Three short lines share one cell: the flag, the check date with
- * its age in days, and a `stale check` badge when the check is older than seven days. The badge is
- * words, not colour, so the warning survives a text browser and a greyscale screenshot; the whole
- * label is also in the `title` for a reader who only hovers.
+ * The flag is never printed alone. Three short lines share one cell: the verdict, the check date
+ * with its age in days, and a `stale check` badge when the check is older than seven days. A stale
+ * check is a **confidence marker**: `live (checked 30d ago)` is dimmed and carries the badge, never
+ * `down`/`dead`. A row is `down` only when a probe failed or the last check answered 5xx. The badge
+ * is words, not colour, so the warning survives a text browser and a greyscale screenshot; the
+ * whole label is also in the `title` for a reader who only hovers.
  */
-function LiveCheckCell({ flag }: { flag: LiveFlag }) {
+function LiveCheckCell({ verdict }: { verdict: LivenessVerdict }) {
+  const flag = verdict.flag;
   const age =
     flag.ageDays === null ? null : flag.ageDays === 0 ? "same day" : flag.ageDays > 0 ? `${flag.ageDays}d old` : `${-flag.ageDays}d newer`;
+  const flagLabel = liveFlagLabel(flag);
+  const title = verdict.down
+    ? `${flagLabel} · down: ${verdict.downReason === "probe-failed" ? "probe failed" : "last check 5xx"}`
+    : flagLabel;
   return (
     <span
-      className="board-dim"
+      className={`board-dim${flag.state === "stale" ? " board-live-stale" : ""}${verdict.down ? " board-live-down" : ""}`}
       data-live-flag={flag.live === null ? "none" : flag.live ? "true" : "false"}
       data-check-state={flag.state}
       data-checked-at={flag.checkedOn ?? ""}
       data-check-age-days={flag.ageDays ?? ""}
       data-stale-check={flag.state === "stale" ? "true" : "false"}
-      title={liveFlagLabel(flag)}
+      data-liveness-state={verdict.state}
+      data-down-reason={verdict.downReason ?? ""}
+      title={title}
       style={{ display: "block", maxWidth: "20ch" }}
     >
-      <span style={{ display: "block", whiteSpace: "nowrap" }}>
-        {flag.live === null ? "no flag" : flag.live ? "live:true" : "live:false"}
-      </span>
+      <span style={{ display: "block", whiteSpace: "nowrap" }}>{livenessLabel(verdict)}</span>
       <span style={{ display: "block", fontSize: 10.5, opacity: 0.8 }}>
         {flag.checkedOn ? `last checked ${flag.checkedOn}` : "no check date"}
         {age ? ` · ${age}` : ""}
@@ -686,7 +701,9 @@ function MarketRowView({
         )}
       </td>
       <td data-source="observatory" data-captured-at={row.checkedAt ? row.checkedAt.slice(0, 10) : capturedOn}>
-        <LiveCheckCell flag={liveFlag(row.live, row.checkedAt, liveCaptureDate)} />
+        <LiveCheckCell
+          verdict={livenessVerdict(row.live, row.checkedAt, liveCaptureDate, row.lastCheck, row.probe)}
+        />
       </td>
     </tr>
   );

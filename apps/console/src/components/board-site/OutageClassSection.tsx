@@ -135,8 +135,14 @@ export function OutageClassSection() {
                 <td data-label="Paid route">
                   <code>{breakableUrl(row.paidRouteUrl ?? "no route named")}</code> · {row.paidRouteStatus ?? "no answer"}
                 </td>
-                <td data-label="Live flag" data-outage-live-from={row.liveFrom}>
-                  {row.live ? "live" : "not live"} · from the latest probe
+                <td
+                  data-label="Live flag"
+                  data-outage-live-from={row.liveFrom}
+                  data-liveness-state={
+                    row.live ? "live" : row.liveProbeStatus !== null && row.liveProbeStatus >= 500 ? "down" : "not-live"
+                  }
+                >
+                  {row.live ? "live" : row.liveProbeStatus !== null && row.liveProbeStatus >= 500 ? "down" : "not live"} · from the latest probe
                   {row.liveProbeAt ? (
                     <span data-live-probed-at={String(row.liveProbeAt).slice(0, 10)}>
                       {" "}

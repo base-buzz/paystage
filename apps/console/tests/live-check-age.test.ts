@@ -9,7 +9,14 @@ import { deriveMarket } from "@/lib/board-model";
 import { CATEGORY_CAPTURE } from "@/lib/board-categories";
 import type { MarketSeller } from "@/lib/listings";
 import { findUnsafeSentences } from "@/lib/observatory-copy";
-import { STALE_AFTER_DAYS, liveFlag, liveFlagLabel, liveFlagSentence } from "@/lib/observatory-freshness";
+import {
+  STALE_AFTER_DAYS,
+  liveFlag,
+  liveFlagLabel,
+  liveFlagSentence,
+  livenessLabel,
+  livenessVerdict,
+} from "@/lib/observatory-freshness";
 
 /**
  * #1912 / R819 — the observatory's live flag is the answer to its last check, never a prediction.
@@ -28,6 +35,37 @@ interface FixtureRow {
   probeStatus: number;
 }
 
+interface FixtureProbe {
+  status?: number | null;
+  failed?: boolean | null;
+}
+
+interface LivenessCase {
+  name: string;
+  live: boolean;
+  checkedAt: string;
+  lastCheck?: { httpStatus: number };
+  probe?: FixtureProbe;
+  expect: { state: string; checkState?: string; down?: boolean; downReason?: string | null };
+}
+
+interface R878Numbers {
+  readOn: string;
+  snapshotAt: string;
+  snapshot: string;
+  probeAt: string;
+  source: string;
+  rows: number;
+  liveTrue: number;
+  liveTrueStaleOver7d: number;
+  allRowsStaleOver7d: number;
+  ageBucketsDays: { "7-13": number; "28-34": number };
+  sample: number;
+  answering: number;
+  status: { "2xx/3xx": number; "4xx": number; "5xx": number; error: number };
+  down: number;
+}
+
 interface Fixture {
   schema: string;
   snapshotAt: string;
@@ -36,6 +74,19 @@ interface Fixture {
   liveFalseCounterExamples: FixtureRow[];
   badCopy: { name: string; copy: string }[];
   goodCopy: { name: string; copy: string }[];
+  r878: R878Numbers;
+  staleLive30d: {
+    host: string;
+    live: boolean;
+    checkedAt: string;
+    readOn: string;
+    lastCheck: { httpStatus: number };
+    probe?: FixtureProbe;
+    expectLabel: string;
+  };
+  livenessCases: LivenessCase[];
+  staleAsDownCopy: { name: string; copy: string }[];
+  staleLiveCopy: { name: string; copy: string }[];
 }
 
 const FIXTURE = JSON.parse(
@@ -63,6 +114,31 @@ function seller(row: FixtureRow, index: number): MarketSeller {
 
 function rowMarkup(html: string, host: string): string {
   return html.match(new RegExp(`<tr[^>]*data-row-key="${host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[\\s\\S]*?</tr>`))?.[0] ?? "";
+}
+
+/** The visible text of a fragment, with tags and attributes removed (a `data-down-reason` is not a claim). */
+function textOf(markup: string): string {
+  return markup
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function marketSeller(overrides: Partial<MarketSeller> = {}): MarketSeller {
+  return {
+    host: "stale-30d.example",
+    name: null,
+    settlements7d: 10,
+    payers7d: 3,
+    income7dUsd: 100,
+    networks: ["eip155:8453"],
+    base: true,
+    live: true,
+    checkedAt: "2026-11-23T12:00:00.000Z",
+    provenance: ["observatory"],
+    payees: [],
+    ...overrides,
+  };
 }
 
 describe("the live flag is aged against its check (#1912 / R819)", () => {
@@ -155,5 +231,168 @@ describe("the category rows print the flag beside its check age (#1912)", () => 
     expect(html).toContain("stale check");
     expect(html).toContain(`${CATEGORY_CAPTURE.at}`);
     expect(html).not.toMatch(/uptime72h/i);
+  });
+});
+
+/* #1916 / R878 — a stale check is a confidence marker, never a down state. */
+
+describe("R878's stale-live numbers are fixture facts (#1916)", () => {
+  it("carries the 12-19 counts, the 96% sample and the 2026-12-23 read date", () => {
+    const r878 = FIXTURE.r878;
+    expect(r878.readOn).toBe("2026-12-23");
+    expect(r878.snapshotAt).toBe("2026-12-19");
+    expect(r878.liveTrue).toBe(4353);
+    expect(r878.liveTrueStaleOver7d).toBe(4353);
+    expect(r878.allRowsStaleOver7d).toBe(4883);
+    expect(r878.ageBucketsDays["28-34"]).toBe(3029);
+    expect(r878.ageBucketsDays["7-13"]).toBe(1324);
+    expect(r878.ageBucketsDays["28-34"] + r878.ageBucketsDays["7-13"]).toBe(r878.liveTrueStaleOver7d);
+    expect(r878.sample).toBe(100);
+    expect(r878.answering).toBe(96);
+    expect(r878.answering / r878.sample).toBe(0.96);
+    expect(r878.status["2xx/3xx"] + r878.status["4xx"]).toBe(r878.answering);
+    expect(r878.status["5xx"]).toBe(1);
+    expect(r878.status.error).toBe(3);
+    expect(r878.down).toBe(r878.status["5xx"] + r878.status.error);
+  });
+});
+
+describe("only a failed probe or a 5xx last check makes a row down (#1916)", () => {
+  it("keeps a 30-day stale live:true check live with its age", () => {
+    const fixture = FIXTURE.staleLive30d;
+    const verdict = livenessVerdict(
+      fixture.live,
+      fixture.checkedAt,
+      fixture.readOn,
+      fixture.lastCheck,
+      fixture.probe,
+    );
+    expect(fixture.live).toBe(true);
+    expect(verdict.state).toBe("live");
+    expect(verdict.down).toBe(false);
+    expect(verdict.flag.state).toBe("stale");
+    expect(verdict.ageDays).toBe(30);
+    expect(livenessLabel(verdict)).toBe("live (checked 30d ago)");
+    expect(livenessLabel(verdict)).not.toMatch(/\b(?:down|dead)\b/i);
+  });
+
+  it("keeps a stale live check with a 2xx/3xx/4xx last answer live", () => {
+    for (const httpStatus of [200, 302, 403, 404]) {
+      const verdict = livenessVerdict(
+        true,
+        "2026-11-23T12:00:00.000Z",
+        "2026-12-23",
+        { httpStatus },
+        { status: httpStatus },
+      );
+      expect(verdict.state, `last check ${httpStatus}`).toBe("live");
+      expect(verdict.flag.state).toBe("stale");
+      expect(verdict.down).toBe(false);
+    }
+  });
+
+  it("makes a live:false row with a 5xx last check down, and a failed probe down", () => {
+    const last5xx = livenessVerdict(
+      false,
+      "2026-11-23T12:00:00.000Z",
+      "2026-12-23",
+      { httpStatus: 502 },
+      { status: 200 },
+    );
+    expect(last5xx.state).toBe("down");
+    expect(last5xx.downReason).toBe("last-check-5xx");
+    expect(livenessLabel(last5xx)).toBe("down (last check 5xx)");
+
+    const probeFailed = livenessVerdict(
+      true,
+      "2026-11-23T12:00:00.000Z",
+      "2026-12-23",
+      { httpStatus: 402 },
+      { failed: true },
+    );
+    expect(probeFailed.state).toBe("down");
+    expect(probeFailed.downReason).toBe("probe-failed");
+    expect(livenessLabel(probeFailed)).toBe("down (probe failed)");
+
+    const probe5xx = livenessVerdict(
+      true,
+      "2026-11-23T12:00:00.000Z",
+      "2026-12-23",
+      { httpStatus: 402 },
+      { status: 503 },
+    );
+    expect(probe5xx.state).toBe("down");
+    expect(probe5xx.downReason).toBe("probe-failed");
+  });
+
+  it("agrees with every liveness case in the fixture", () => {
+    for (const testCase of FIXTURE.livenessCases) {
+      const verdict = livenessVerdict(
+        testCase.live,
+        testCase.checkedAt,
+        FIXTURE.r878.readOn,
+        testCase.lastCheck,
+        testCase.probe,
+      );
+      for (const [key, expected] of Object.entries(testCase.expect)) {
+        expect(verdict[key as keyof typeof verdict], `${testCase.name}: ${key}`).toEqual(expected);
+      }
+    }
+  });
+});
+
+describe("the market table renders the stale case as live-with-age, never down/dead (#1916)", () => {
+  it("shows live (checked 30d ago) for a live:true 30-day-old check", () => {
+    const rows = [marketSeller({ host: "stale-30d.example" })];
+    const view = deriveMarket(rows, [], Date.parse("2026-12-23T12:00:00Z"));
+    const html = renderToStaticMarkup(createElement(MarketTable, { market: view, captureDate: "2026-12-23" }));
+    const tr = rowMarkup(html, "stale-30d.example");
+    expect(tr).toContain("live (checked 30d ago)");
+    expect(tr).toContain('data-stale-check="true"');
+    expect(tr).toContain('data-liveness-state="live"');
+    expect(textOf(tr)).not.toMatch(/\b(?:down|dead)\b/i);
+  });
+
+  it("renders down only for a 5xx last check or a failed probe", () => {
+    const rows = [
+      marketSeller({
+        host: "last-5xx.example",
+        live: false,
+        checkedAt: "2026-11-23T12:00:00.000Z",
+        lastCheck: { httpStatus: 502, note: "HTTP 502 instead of 402" },
+        probe: { status: 200, failed: false },
+      }),
+      marketSeller({
+        host: "probe-failed.example",
+        live: true,
+        checkedAt: "2026-11-23T12:00:00.000Z",
+        lastCheck: { httpStatus: 402, note: "valid x402 v2 terms" },
+        probe: { status: null, failed: true },
+      }),
+    ];
+    const view = deriveMarket(rows, [], Date.parse("2026-12-23T12:00:00Z"));
+    const html = renderToStaticMarkup(createElement(MarketTable, { market: view, captureDate: "2026-12-23" }));
+    const last5xx = rowMarkup(html, "last-5xx.example");
+    expect(last5xx).toContain("down (last check 5xx)");
+    expect(last5xx).toContain('data-liveness-state="down"');
+    expect(last5xx).toContain('data-down-reason="last-check-5xx"');
+    expect(last5xx).not.toContain("live (checked");
+    const probeFailed = rowMarkup(html, "probe-failed.example");
+    expect(probeFailed).toContain("down (probe failed)");
+    expect(probeFailed).toContain('data-liveness-state="down"');
+    expect(probeFailed).toContain('data-down-reason="probe-failed"');
+    expect(probeFailed).not.toContain("live (checked");
+  });
+});
+
+describe("the category rows use the same stale-confidence rule (#1916)", () => {
+  it("renders the stale live rows as live (checked Nd ago), not down", () => {
+    const html = renderToStaticMarkup(createElement(BoardCategories));
+    expect(html).toMatch(/live \(checked \d+d ago\)/);
+    expect(html).toContain('data-liveness-state="live"');
+    expect(html).toContain('data-stale-check="true"');
+    expect(html).not.toContain('data-liveness-state="down"');
+    expect(html).not.toContain('data-down-reason="last-check-5xx"');
+    expect(html).not.toContain('data-down-reason="probe-failed"');
   });
 });

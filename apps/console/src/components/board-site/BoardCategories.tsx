@@ -21,7 +21,14 @@ import {
 } from "@/lib/board-categories";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
-import { liveFlag, liveFlagLabel, liveFlagSentence, type LiveFlag } from "@/lib/observatory-freshness";
+import {
+  liveFlag,
+  liveFlagLabel,
+  liveFlagSentence,
+  livenessLabel,
+  livenessVerdict,
+  type LiveFlag,
+} from "@/lib/observatory-freshness";
 
 /**
  * The category blocks on 402board's `/categories` page (#1271).
@@ -52,22 +59,35 @@ function CategoryVolumes({ category, capture }: { category: BoardCategory; captu
   );
 }
 
-/** The observatory's live flag with the age of its check (#1912 / R819); never a bare verdict. */
+/**
+ * The observatory's live flag with the age of its check (#1912 / R819, #1916 / R878); never a bare
+ * verdict. A stale check is a confidence marker — `live (checked 30d ago)` stays live and dimmed,
+ * never `down`/`dead`. A row is `down` only when a probe failed or the last check answered 5xx.
+ */
 function CategoryLiveness({ row }: { row: CategoryHostRow }) {
-  const flag = liveFlag(row.live, row.checkedAt, CATEGORY_CAPTURE.at);
+  const verdict = livenessVerdict(row.live, row.checkedAt, CATEGORY_CAPTURE.at, row.lastCheck);
+  const flag = verdict.flag;
   const age =
     flag.ageDays === null ? null : flag.ageDays === 0 ? "same day" : flag.ageDays > 0 ? `${flag.ageDays}d old` : `${-flag.ageDays}d newer`;
+  const flagLabel = liveFlagLabel(flag);
+  const title = verdict.down
+    ? `${flagLabel} · down: ${verdict.downReason === "probe-failed" ? "probe failed" : "last check 5xx"}`
+    : flagLabel;
   return (
     <span
-      className={`bs-cat-liveness${flag.state === "stale" ? " bs-cat-liveness-stale" : ""}`}
+      className={`bs-cat-liveness${flag.state === "stale" ? " bs-cat-liveness-stale" : ""}${
+        verdict.down ? " bs-cat-liveness-down" : ""
+      }`}
       data-live-flag={flag.live === null ? "none" : flag.live ? "true" : "false"}
       data-check-state={flag.state}
       data-checked-at={flag.checkedOn ?? ""}
       data-check-age-days={flag.ageDays ?? ""}
       data-stale-check={flag.state === "stale" ? "true" : "false"}
-      title={liveFlagLabel(flag)}
+      data-liveness-state={verdict.state}
+      data-down-reason={verdict.downReason ?? ""}
+      title={title}
     >
-      <span className="bs-cat-liveness-flag">{flag.live === null ? "no flag" : flag.live ? "live:true" : "live:false"}</span>{" "}
+      <span className="bs-cat-liveness-flag">{livenessLabel(verdict)}</span>{" "}
       <span className="bs-cat-liveness-age">
         {flag.checkedOn ? `last checked ${flag.checkedOn}` : "no check date"}
         {age ? ` · ${age}` : ""}

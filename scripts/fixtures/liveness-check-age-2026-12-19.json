@@ -98,5 +98,119 @@
     { "name": "dated stale check", "copy": "<span>live:true last checked 2026-12-07 · 12d old stale check</span>" },
     { "name": "explicitly undated", "copy": "<span>live:true no check date · the flag cannot be aged</span>" },
     { "name": "dated live:false", "copy": "<span>live:false last checked 2026-11-20 · 29d old stale check</span>" }
+  ],
+
+  "r878": {
+    "readOn": "2026-12-23",
+    "snapshotAt": "2026-12-19",
+    "snapshot": "docs/state/market-snapshots/2026-12-19-eb1cd0a97580f136.json.gz",
+    "probeAt": "2026-12-22",
+    "source": "R878 — every live:true host in the 12-19 snapshot has a checkedAt older than 7 days, while a random 100-host probe of that stale set is 96% answering: down 4 of 100 (1 5xx + 3 errors).",
+    "rows": 6036,
+    "liveTrue": 4353,
+    "liveTrueStaleOver7d": 4353,
+    "allRowsStaleOver7d": 4883,
+    "ageBucketsDays": { "7-13": 1324, "28-34": 3029 },
+    "sample": 100,
+    "answering": 96,
+    "status": { "2xx/3xx": 88, "4xx": 8, "5xx": 1, "error": 3 },
+    "down": 4
+  },
+  "staleLive30d": {
+    "host": "stale-30d.example",
+    "live": true,
+    "checkedAt": "2026-11-23T12:00:00.000Z",
+    "readOn": "2026-12-23",
+    "lastCheck": { "httpStatus": 402, "note": "valid x402 v2 terms" },
+    "probe": { "status": 200 },
+    "expectLabel": "live (checked 30d ago)"
+  },
+  "livenessCases": [
+    {
+      "name": "stale live with a 2xx last check and a 2xx probe stays live",
+      "live": true,
+      "checkedAt": "2026-11-23T12:00:00.000Z",
+      "lastCheck": { "httpStatus": 200 },
+      "probe": { "status": 200 },
+      "expect": { "state": "live", "checkState": "stale", "down": false }
+    },
+    {
+      "name": "stale live with a 3xx last check stays live",
+      "live": true,
+      "checkedAt": "2026-11-23T12:00:00.000Z",
+      "lastCheck": { "httpStatus": 302 },
+      "probe": { "status": 301 },
+      "expect": { "state": "live", "checkState": "stale", "down": false }
+    },
+    {
+      "name": "stale live with a 4xx last check stays live",
+      "live": true,
+      "checkedAt": "2026-11-23T12:00:00.000Z",
+      "lastCheck": { "httpStatus": 404 },
+      "probe": { "status": 403 },
+      "expect": { "state": "live", "checkState": "stale", "down": false }
+    },
+    {
+      "name": "stale live with no last-check status stays live",
+      "live": true,
+      "checkedAt": "2026-11-23T12:00:00.000Z",
+      "expect": { "state": "live", "checkState": "stale", "down": false }
+    },
+    {
+      "name": "live:false with a 5xx last check is down",
+      "live": false,
+      "checkedAt": "2026-11-23T12:00:00.000Z",
+      "lastCheck": { "httpStatus": 502 },
+      "probe": { "status": 200 },
+      "expect": { "state": "down", "downReason": "last-check-5xx", "down": true }
+    },
+    {
+      "name": "a failed probe is down even when the last check was 402",
+      "live": true,
+      "checkedAt": "2026-11-23T12:00:00.000Z",
+      "lastCheck": { "httpStatus": 402 },
+      "probe": { "failed": true },
+      "expect": { "state": "down", "downReason": "probe-failed", "down": true }
+    },
+    {
+      "name": "a 5xx probe is down",
+      "live": true,
+      "checkedAt": "2026-11-23T12:00:00.000Z",
+      "lastCheck": { "httpStatus": 402 },
+      "probe": { "status": 503 },
+      "expect": { "state": "down", "downReason": "probe-failed", "down": true }
+    }
+  ],
+  "staleAsDownCopy": [
+    {
+      "name": "stale live row labelled down",
+      "copy": "<span data-live-flag=\"true\" data-check-state=\"stale\" data-liveness-state=\"down\">live (checked 30d ago) · down</span>"
+    },
+    {
+      "name": "stale live row labelled dead",
+      "copy": "<span data-stale-check=\"true\" data-liveness-state=\"dead\">live (checked 30d ago) · dead</span>"
+    },
+    {
+      "name": "stale check called a dead host",
+      "copy": "<p>A host whose check is stale (checked 30d ago) is a dead host.</p>"
+    }
+  ],
+  "staleLiveCopy": [
+    {
+      "name": "stale live with age",
+      "copy": "<span data-live-flag=\"true\" data-check-state=\"stale\" data-stale-check=\"true\" data-liveness-state=\"live\">live (checked 30d ago)</span>"
+    },
+    {
+      "name": "down by last check 5xx",
+      "copy": "<span data-liveness-state=\"down\" data-down-reason=\"last-check-5xx\">down (last check 5xx)</span>"
+    },
+    {
+      "name": "down by failed probe",
+      "copy": "<span data-liveness-state=\"down\" data-down-reason=\"probe-failed\">down (probe failed)</span>"
+    },
+    {
+      "name": "negated stale is not down",
+      "copy": "<p>A stale check is a confidence marker, not a down state.</p>"
+    }
   ]
 }

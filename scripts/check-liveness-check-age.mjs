@@ -16,7 +16,13 @@
  *      matching dated copy passes;
  *   4. every surface that renders a liveness flag prints the check date/age beside it, and the
  *      market / category cells carry `data-stale-check` and the words "stale check";
- *   5. `uptime72h` is not published anywhere in the console source outside the guards that name it.
+ *   5. `uptime72h` is not published anywhere in the console source outside the guards that name it;
+ *   6. (#1916 / R878) the fixture carries R878's stale-live numbers (4,353/4,353 stale; 3,029
+ *      aged 28–34d, 1,324 aged 7–13d; 96% of a 100-host sample answering; down 4 = 1 5xx + 3
+ *      errors) with the 2026-12-23 read date, a live:true 30-day-old check renders
+ *      `live (checked 30d ago)`, and a stale check rendered as down/dead fails the rule;
+ *   7. a row is down only on a failed probe or a 5xx last check; a stale check with a 2xx/3xx/4xx
+ *      last answer stays live-with-age, and the market / category cells render that verdict.
  *
  * Static, offline, committed bytes only.
  *
@@ -70,6 +76,88 @@ export function liveFlagState(live, checkedAt, captureDate, thresholdDays = THRE
 }
 
 /**
+ * #1916 / R878 — a stale check is a confidence marker, never a down state.
+ *
+ * The same rule as `livenessVerdict()` in `observatory-freshness.ts`. A row is down only when an
+ * independent probe failed or the last check answered 5xx. Staleness is not read here at all: a
+ * `live:true` check with a 2xx/3xx/4xx last answer stays live, however old the check is.
+ */
+export function livenessState(live, checkedAt, captureDate, lastCheck, probe, thresholdDays = THRESHOLD_DAYS) {
+  const flag = liveFlagState(live, checkedAt, captureDate, thresholdDays);
+  const lastStatus = typeof lastCheck?.httpStatus === "number" ? lastCheck.httpStatus : null;
+  const probeStatus = typeof probe?.status === "number" ? probe.status : null;
+  const probeFailed = probe?.failed === true || (probeStatus !== null && probeStatus >= 500);
+  const lastCheck5xx = lastStatus !== null && lastStatus >= 500;
+  const down = probeFailed || lastCheck5xx;
+  let state;
+  if (down) state = "down";
+  else if (flag.live === true) state = "live";
+  else if (flag.live === false) state = "not-live";
+  else state = "unchecked";
+  return {
+    ...flag,
+    state,
+    checkState: flag.state,
+    down,
+    downReason: down ? (probeFailed ? "probe-failed" : "last-check-5xx") : null,
+  };
+}
+
+/** `checked 30d ago` — the age phrase the page prints inside `live (…)`. */
+export function checkAgeLabel(ageDays) {
+  if (ageDays === null || ageDays === undefined) return null;
+  if (ageDays === 0) return "checked the same day";
+  return ageDays > 0 ? `checked ${ageDays}d ago` : `checked ${-ageDays}d after the capture`;
+}
+
+/** The visible label: `live (checked 30d ago)` stays live; only a probe failure or 5xx reads down. */
+export function livenessLabel(verdict) {
+  if (verdict.state === "down") {
+    return `down (${verdict.downReason === "probe-failed" ? "probe failed" : "last check 5xx"})`;
+  }
+  if (verdict.state === "unchecked") return "no live flag";
+  const value = verdict.state === "live" ? "live" : "not live";
+  const age = checkAgeLabel(verdict.ageDays);
+  return age === null ? `${value} (no check date)` : `${value} (${age})`;
+}
+
+/**
+ * Refuse copy that turns a stale check into a down/dead host.
+ *
+ * A stale live row must read `live (checked Nd ago)` (or `live:true … stale check`), never a dead
+ * host. This is the copy-level half of the rule; the console renders the real cell in
+ * `apps/console/tests/live-check-age.test.ts`.
+ */
+export function findStaleAsDownCopy(fragment) {
+  const raw = String(fragment ?? "");
+  const text = raw
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const problems = [];
+  if (!text) return problems;
+  const negated = /\b(?:not|never|no|isn't|is not|rather than|instead of)\b/i.test(text);
+  const reason = /5xx|probe failed|failed probe/i.test(text);
+  const staleLiveLabel = /live\s*\(checked\s+\d+d\s+ago\)/i.test(text);
+  const deadOrDown = /\b(?:dead|down)\b/i.test(text);
+  if (staleLiveLabel && deadOrDown && !negated) {
+    problems.push(`a stale live check rendered as a down/dead state: "${text}"`);
+  }
+  const staleWord = /\bstale\b/i.test(text);
+  const deadHost = /\bdead\s+host\b|\bis\s+dead\b|\bhost\s+is\s+dead\b|\bdown\s+host\b|\bis\s+down\b/i.test(text);
+  if (staleWord && deadHost && !negated && !reason) {
+    problems.push(`a stale check called a dead/down host: "${text}"`);
+  }
+  const staleAttr = /data-(?:stale-check|check-state)="(?:true|stale)"/i.test(raw);
+  const livenessAttr = /data-liveness-state="(?:down|dead)"/i.test(raw);
+  if (staleAttr && livenessAttr && !reason) {
+    problems.push("a stale check is marked down/dead without a 5xx last check or a failed probe");
+  }
+  return problems;
+}
+
+/**
  * Find a `live` verdict or `uptime72h` in rendered copy without its check date/age beside it.
  *
  * Exported so the negative self-test can prove the rule bites: an explicit "no check date" or
@@ -105,12 +193,39 @@ const SOURCES = {
   marketSections: {
     file: "apps/console/src/components/board-site/MarketSections.tsx",
     label: "the market live-flag cell",
-    requires: ["liveFlag(", "liveFlagLabel(", "liveFlagSentence(", "data-stale-check", "data-checked-at", "stale check", "last checked"],
+    requires: [
+      "liveFlag(",
+      "liveFlagLabel(",
+      "liveFlagSentence(",
+      "livenessVerdict(",
+      "livenessLabel(",
+      "data-stale-check",
+      "data-checked-at",
+      "data-liveness-state",
+      "stale check",
+      "last checked",
+    ],
   },
   boardCategories: {
     file: "apps/console/src/components/board-site/BoardCategories.tsx",
     label: "the category live-flag row",
-    requires: ["liveFlag(", "liveFlagLabel(", "liveFlagSentence(", "data-stale-check", "data-checked-at", "stale check", "last checked"],
+    requires: [
+      "liveFlag(",
+      "liveFlagLabel(",
+      "liveFlagSentence(",
+      "livenessVerdict(",
+      "livenessLabel(",
+      "data-stale-check",
+      "data-checked-at",
+      "data-liveness-state",
+      "stale check",
+      "last checked",
+    ],
+  },
+  freshness: {
+    file: "apps/console/src/lib/observatory-freshness.ts",
+    label: "the liveness verdict and label",
+    requires: ["livenessVerdict(", "livenessLabel(", "last-check-5xx", "probe-failed", 'state = "down"'],
   },
   outageSection: {
     file: "apps/console/src/components/board-site/OutageClassSection.tsx",
@@ -276,6 +391,133 @@ export function evaluate(site) {
       const found = findUnagedLiveCopy(testCase?.copy);
       if (found.length > 0) fail(`goodCopy "${String(testCase?.name)}" failed the unaged-live copy rule: ${found.join("; ")}`);
     }
+
+    /* 2b. #1916 / R878 — the stale confidence rule and the numbers behind it. */
+    const r878 = fixture.r878;
+    if (!r878 || typeof r878 !== "object") {
+      fail("the R878 stale-confidence block is missing from the fixture");
+    } else {
+      if (r878.readOn !== "2026-12-23") fail(`the R878 read date is ${String(r878.readOn)}, expected 2026-12-23`);
+      const expected = {
+        rows: 6036,
+        liveTrue: 4353,
+        liveTrueStaleOver7d: 4353,
+        allRowsStaleOver7d: 4883,
+        "ageBucketsDays.7-13": 1324,
+        "ageBucketsDays.28-34": 3029,
+        sample: 100,
+        answering: 96,
+        down: 4,
+        "status.2xx/3xx": 88,
+        "status.4xx": 8,
+        "status.5xx": 1,
+        "status.error": 3,
+      };
+      const at = (path) => path.split(".").reduce((value, key) => (value == null ? undefined : value[key]), r878);
+      for (const [path, value] of Object.entries(expected)) {
+        if (at(path) !== value) fail(`the R878 fixture ${path} is ${String(at(path))}, expected ${value}`);
+      }
+      const buckets = r878.ageBucketsDays ?? {};
+      if ((buckets["7-13"] ?? 0) + (buckets["28-34"] ?? 0) !== r878.liveTrueStaleOver7d) {
+        fail("the R878 age buckets do not sum to the live:true stale count");
+      }
+      if (r878.liveTrueStaleOver7d !== r878.liveTrue) {
+        fail("the R878 fixture does not say every live:true host is stale");
+      }
+      const status = r878.status ?? {};
+      if ((status["2xx/3xx"] ?? 0) + (status["4xx"] ?? 0) + (status["5xx"] ?? 0) + (status.error ?? 0) !== r878.sample) {
+        fail("the R878 sample statuses do not sum to the sample size");
+      }
+      if ((status["2xx/3xx"] ?? 0) + (status["4xx"] ?? 0) !== r878.answering) {
+        fail("the R878 answering count is not the 2xx/3xx + 4xx share of the sample");
+      }
+      if (r878.sample <= 0 || r878.answering / r878.sample !== 0.96) {
+        fail("the R878 sample does not carry the measured 96% answering share");
+      }
+      if ((status["5xx"] ?? 0) + (status.error ?? 0) !== r878.down) {
+        fail("the R878 down count is not the 5xx + error share of the sample");
+      }
+    }
+
+    const stale30d = fixture.staleLive30d;
+    if (!stale30d || typeof stale30d !== "object") {
+      fail("the 30-day stale live:true fixture is missing");
+    } else {
+      const readOn = dateOnly(stale30d.readOn);
+      const verdict = livenessState(stale30d.live, stale30d.checkedAt, readOn, stale30d.lastCheck, stale30d.probe);
+      if (stale30d.live !== true) fail("the 30-day stale fixture must be live:true");
+      if (verdict.state !== "live") fail(`the 30-day stale live:true fixture is ${verdict.state}, expected live`);
+      if (verdict.checkState !== "stale") fail("the 30-day stale fixture check is not stale against its read date");
+      if (verdict.ageDays !== 30) fail(`the 30-day stale fixture age is ${String(verdict.ageDays)}, expected 30`);
+      const label = livenessLabel(verdict);
+      if (label !== "live (checked 30d ago)") fail(`the 30-day stale label is "${label}", expected "live (checked 30d ago)"`);
+      if (stale30d.expectLabel !== label) fail(`the fixture's stale label expectation "${String(stale30d.expectLabel)}" does not match "${label}"`);
+      if (/\b(?:down|dead)\b/i.test(label)) fail("the 30-day stale label calls the host down or dead");
+    }
+
+    const livenessCases = Array.isArray(fixture.livenessCases) ? fixture.livenessCases : [];
+    if (livenessCases.length === 0) fail("the R878 fixture has no liveness cases for the down rule");
+    for (const testCase of livenessCases) {
+      const verdict = livenessState(
+        testCase?.live,
+        testCase?.checkedAt,
+        r878?.readOn ?? null,
+        testCase?.lastCheck,
+        testCase?.probe,
+      );
+      for (const [key, value] of Object.entries(testCase?.expect ?? {})) {
+        if (verdict[key] !== value) {
+          fail(`liveness case "${String(testCase?.name)}": expected ${key}=${JSON.stringify(value)}, got ${JSON.stringify(verdict[key])}`);
+        }
+      }
+    }
+    const hasCase = (predicate) => livenessCases.some(predicate);
+    if (!hasCase((c) => c?.live === true && c?.expect?.state === "live" && c?.expect?.checkState === "stale")) {
+      fail("the R878 fixture has no stale live:true case that stays live");
+    }
+    if (!hasCase((c) => c?.expect?.state === "down" && c?.expect?.downReason === "last-check-5xx")) {
+      fail("the R878 fixture has no 5xx last-check case that is down");
+    }
+    if (!hasCase((c) => c?.live === false && c?.expect?.state === "down")) {
+      fail("the R878 fixture has no live:false + 5xx case that is down");
+    }
+    if (!hasCase((c) => c?.expect?.state === "down" && c?.expect?.downReason === "probe-failed")) {
+      fail("the R878 fixture has no failed-probe case that is down");
+    }
+    const fourXx = livenessCases.some(
+      (c) => c?.live === true && c?.expect?.state === "live" && c?.lastCheck?.httpStatus >= 400 && c?.lastCheck?.httpStatus < 500,
+    );
+    if (!fourXx) fail("the R878 fixture has no stale live:true 4xx last-check case that stays live");
+    for (const [band, low, high] of [
+      ["2xx", 200, 299],
+      ["3xx", 300, 399],
+    ]) {
+      if (
+        !livenessCases.some(
+          (c) =>
+            c?.live === true &&
+            c?.expect?.state === "live" &&
+            c?.lastCheck?.httpStatus >= low &&
+            c?.lastCheck?.httpStatus <= high,
+        )
+      ) {
+        fail(`the R878 fixture has no stale live:true ${band} last-check case that stays live`);
+      }
+    }
+
+    const staleAsDown = Array.isArray(fixture.staleAsDownCopy) ? fixture.staleAsDownCopy : [];
+    if (staleAsDown.length === 0) fail("the R878 fixture has no stale-as-down copy cases");
+    for (const testCase of staleAsDown) {
+      if (findStaleAsDownCopy(testCase?.copy).length === 0) {
+        fail(`staleAsDownCopy "${String(testCase?.name)}" did not fail the stale-as-down rule`);
+      }
+    }
+    const staleLiveCopy = Array.isArray(fixture.staleLiveCopy) ? fixture.staleLiveCopy : [];
+    if (staleLiveCopy.length === 0) fail("the R878 fixture has no stale-live copy cases");
+    for (const testCase of staleLiveCopy) {
+      const found = findStaleAsDownCopy(testCase?.copy);
+      if (found.length > 0) fail(`staleLiveCopy "${String(testCase?.name)}" failed the stale-as-down rule: ${found.join("; ")}`);
+    }
   }
 
   /** 3. Every surface that prints a flag also prints its check date/age. */
@@ -338,7 +580,10 @@ export function summary(site) {
     `live-check-age: ok — ${flagged} flagged listings against the ${captureDate} capture; ${stale} older than ` +
     `${THRESHOLD_DAYS}d (${staleLive} of them live:true) marked "stale check", ${undated} undated; ` +
     `the R819 fixture's four live:true / five live:false cases and the unaged-copy fixture both pass; ` +
-    `the market, category, outage and liveness surfaces print the check date beside the flag`
+    `R878's 4,353/4,353 stale live:true (3,029 aged 28-34d, 1,324 aged 7-13d) and its 96% answering sample ` +
+    `(down 4 = 1 5xx + 3 errors) are in the fixture, read 2026-12-23; the 30-day stale fixture renders ` +
+    `"live (checked 30d ago)" and the market/category surfaces keep a stale check a confidence marker, ` +
+    `down only on a failed probe or a 5xx last check`
   );
 }
 

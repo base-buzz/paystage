@@ -366,6 +366,128 @@ export function liveFlagSentence(rows: readonly LiveFlag[], captureDate: string 
     `${number.format(stale)} of them have a check older than ${STALE_AFTER_DAYS} days and are marked stale check ` +
     `(${number.format(staleLive)} of those read live:true); ${number.format(undated)} carry a value with no check date. ` +
     `On 12-19 four down servers read live:true while five live:false servers answered 200/403 on 12-22 (R819), so the value ` +
-    `is shown only beside the age of the check that produced it, and never as a statement about now.`
+    `is shown only beside the age of the check that produced it, and never as a statement about now. ` +
+    `A stale check is a confidence marker, not a down state: the row dims the check and prints its age, while only a failed probe or a 5xx last check is down.`
   );
+}
+
+/* ---------- a stale check is a confidence marker, never a down state (#1916 / R878) ---------- */
+
+/**
+ * What a row's liveness is after its last check is read for what it was.
+ *
+ * R878 measured the 12-19 snapshot: all 4,353 `live:true` rows had a `checkedAt` older than 7 days
+ * (3,029 aged 28–34 days, 1,324 aged 7–13), while a random 100-host probe of that stale set on
+ * 12-22 found 96 answering (88 2xx/3xx, 8 4xx) and 4 down (1 5xx, 3 connection errors). The stale
+ * rule therefore flags the whole live set, and the flag is not a dead flag. This is the state the
+ * page prints from that evidence:
+ *
+ *  - `live`      — the last check found the host answering. A stale check is still live and is
+ *                  shown as `live (checked Nd ago)`, dimmed; age is a confidence marker, not a state.
+ *  - `down`      — only a failed probe or a last check that answered 5xx.
+ *  - `not-live`  — a `live:false` check that did not answer 5xx (a 2xx/3xx/4xx answer). Not down.
+ *  - `unchecked`— no `live` flag at all.
+ */
+export type LivenessState = "live" | "down" | "not-live" | "unchecked";
+/** The only two facts that make a row down: a probe that failed, or a last check that answered 5xx. */
+export type LivenessDownReason = "probe-failed" | "last-check-5xx";
+
+export interface LivenessCheck {
+  httpStatus?: number | null;
+  note?: string | null;
+}
+
+export interface LivenessProbe {
+  /** HTTP status of an independent probe; a 5xx is a failed probe. */
+  status?: number | null;
+  /** True when the probe could not connect at all. */
+  failed?: boolean | null;
+}
+
+export interface LivenessVerdict {
+  state: LivenessState;
+  down: boolean;
+  downReason: LivenessDownReason | null;
+  flag: LiveFlag;
+  /** The #1912 check state (`checked`/`stale`/`undated`/`unflagged`), kept beside the liveness state. */
+  checkState: LiveFlagState;
+  /** Days between the check and the capture; null when unreadable. */
+  ageDays: number | null;
+  /** `checked 30d ago` — the age phrase that keeps a stale check a confidence marker. */
+  ageLabel: string | null;
+}
+
+const isServerError = (status: number | null | undefined): boolean => typeof status === "number" && status >= 500;
+
+/** `checked 30d ago` / `checked the same day`; never a bare check date with no age. */
+export function checkAgeLabel(ageDays: number | null): string | null {
+  if (ageDays === null) return null;
+  if (ageDays === 0) return "checked the same day";
+  if (ageDays > 0) return `checked ${ageDays}d ago`;
+  return `checked ${-ageDays}d after the capture`;
+}
+
+export const LIVENESS_DOWN_LABELS: Record<LivenessDownReason, string> = {
+  "probe-failed": "probe failed",
+  "last-check-5xx": "last check 5xx",
+};
+
+/**
+ * Decide a row's liveness from its last check and any independent probe.
+ *
+ * `down` is deliberately checked first and only from two facts — a failed probe or a 5xx last
+ * check. Staleness is never read here: a `live:true` check 30 days old with a 402 last answer is
+ * `live`, and the page keeps its age as a dimmed confidence marker. A `live:false` row whose last
+ * check is 5xx (the R819 counter-examples) is down because of the 5xx, not because it was stale.
+ */
+export function livenessVerdict(
+  live: boolean | null | undefined,
+  checkedAt: string | null | undefined,
+  captureDate: string | null,
+  lastCheck?: LivenessCheck | null,
+  probe?: LivenessProbe | null,
+  thresholdDays = STALE_AFTER_DAYS,
+): LivenessVerdict {
+  const flag = liveFlag(live, checkedAt, captureDate, thresholdDays);
+  const lastStatus = typeof lastCheck?.httpStatus === "number" ? lastCheck.httpStatus : null;
+  const probeStatus = typeof probe?.status === "number" ? probe.status : null;
+  const probeFailed = probe?.failed === true || isServerError(probeStatus);
+  const lastCheck5xx = isServerError(lastStatus);
+  const down = probeFailed || lastCheck5xx;
+  const downReason: LivenessDownReason | null = down ? (probeFailed ? "probe-failed" : "last-check-5xx") : null;
+  let state: LivenessState;
+  if (down) state = "down";
+  else if (flag.live === true) state = "live";
+  else if (flag.live === false) state = "not-live";
+  else state = "unchecked";
+  return {
+    state,
+    down,
+    downReason,
+    flag,
+    checkState: flag.state,
+    ageDays: flag.ageDays,
+    ageLabel: checkAgeLabel(flag.ageDays),
+  };
+}
+
+/**
+ * The visible cell label. A stale live check reads `live (checked 30d ago)` — the age is part of
+ * the claim, never a reason to flip it to `down`. Only the two down facts read `down (…)`.
+ */
+export function livenessLabel(verdict: LivenessVerdict): string {
+  if (verdict.state === "down") {
+    const reason = verdict.downReason ? LIVENESS_DOWN_LABELS[verdict.downReason] : "unknown";
+    return `down (${reason})`;
+  }
+  if (verdict.state === "unchecked") return "no live flag";
+  const value = verdict.state === "live" ? "live" : "not live";
+  return verdict.ageLabel === null ? `${value} (no check date)` : `${value} (${verdict.ageLabel})`;
+}
+
+/** The hover/tooltip label: the #1912 flag-and-age label, plus the down reason when there is one. */
+export function livenessTitle(verdict: LivenessVerdict): string {
+  const label = liveFlagLabel(verdict.flag);
+  if (!verdict.down || verdict.downReason === null) return label;
+  return `${label} · down: ${LIVENESS_DOWN_LABELS[verdict.downReason]}`;
 }
