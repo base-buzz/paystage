@@ -1,0 +1,177 @@
+{
+  "schema": "paystage-manifest-pricing-fixture/v1",
+  "note": "One case per done-when clause of #1533: a URL pricing field is read from the file with its route count and read date, an inline object and an inline array are price maps and never route lists, and a pricing-file variant the manifest omits is variant-only, not a route.",
+  "cases": [
+    {
+      "name": "a URL pricing field is read from the file: route count with the read date",
+      "clause": "url",
+      "input": {
+        "host": "url.example",
+        "readAt": "2026-12-17T08:00:00.000Z",
+        "manifestRoutes": [
+          {
+            "method": "GET",
+            "path": "/a"
+          },
+          {
+            "method": "GET",
+            "path": "/b"
+          }
+        ],
+        "pricing": "https://url.example/pricing",
+        "pricingFile": {
+          "url": "https://url.example/pricing",
+          "status": 200,
+          "contentType": "application/json",
+          "text": "{\"prices\":{\"GET /a\":0.01,\"GET /b\":0.02}}"
+        }
+      },
+      "expect": {
+        "shape": "url",
+        "pricingUrl": "https://url.example/pricing",
+        "routeCount": 2,
+        "variantOnlyCount": 0,
+        "display": "pricing file \u00b7 2 routes \u00b7 read 2026-12-17"
+      }
+    },
+    {
+      "name": "an inline object pricing is a price map, not a route list",
+      "clause": "object",
+      "input": {
+        "host": "object.example",
+        "readAt": "2026-12-17T08:00:00.000Z",
+        "manifestRoutes": [],
+        "pricing": {
+          "new": "$0.05 USDC",
+          "report": "$0.05 USDC"
+        }
+      },
+      "expect": {
+        "shape": "object",
+        "routeCount": 0,
+        "priceMapEntries": 2,
+        "priceMap": {
+          "new": 0.05,
+          "report": 0.05
+        },
+        "display": "pricing object \u00b7 price map 2 entries \u00b7 read 2026-12-17"
+      }
+    },
+    {
+      "name": "an inline array pricing is a price map, not a route list",
+      "clause": "array",
+      "input": {
+        "host": "array.example",
+        "readAt": "2026-12-17T08:00:00.000Z",
+        "manifestRoutes": [],
+        "pricing": [
+          {
+            "rail": "x402",
+            "asset": "USDC",
+            "network": "base",
+            "amount": "0.02"
+          }
+        ]
+      },
+      "expect": {
+        "shape": "array",
+        "routeCount": 0,
+        "priceMapEntries": 1,
+        "priceMap": {
+          "x402/USDC/base": 0.02
+        },
+        "display": "pricing array \u00b7 price map 1 entry \u00b7 read 2026-12-17"
+      }
+    },
+    {
+      "name": "a pricing-file variant absent from the manifest is variant-only, not a route",
+      "clause": "variant-only",
+      "input": {
+        "host": "variant.example",
+        "readAt": "2026-12-17T08:00:00.000Z",
+        "manifestRoutes": [
+          {
+            "method": "POST",
+            "path": "/v1/extract"
+          }
+        ],
+        "pricing": "https://variant.example/pricing",
+        "pricingFile": {
+          "url": "https://variant.example/pricing",
+          "status": 200,
+          "contentType": "application/json",
+          "text": "{\"prices\":{\"POST /v1/extract\":0.02,\"POST /v1/extract (js rendering needed)\":0.04,\"POST /v1/ghost\":0.5}}"
+        }
+      },
+      "expect": {
+        "routeCount": 1,
+        "variantOnlyCount": 2,
+        "entryClasses": [
+          "manifest-route",
+          "variant-only",
+          "unlisted"
+        ],
+        "display": "pricing file \u00b7 1 route \u00b7 2 variant-only \u00b7 read 2026-12-17"
+      }
+    },
+    {
+      "name": "a markdown pricing file is read line by line",
+      "clause": "url",
+      "input": {
+        "host": "markdown.example",
+        "readAt": "2026-12-17T08:00:00.000Z",
+        "manifestRoutes": [
+          "/v1/hurdle"
+        ],
+        "pricing": "https://markdown.example/pricing.md",
+        "pricingFile": {
+          "url": "https://markdown.example/pricing.md",
+          "status": 200,
+          "contentType": "text/markdown",
+          "text": "# Pricing\n\n- `GET /v1/hurdle` \u2014 $0.02 per call.\n- `GET /free` is free.\n"
+        }
+      },
+      "expect": {
+        "shape": "url",
+        "routeCount": 1,
+        "file": {
+          "url": "https://markdown.example/pricing.md",
+          "status": 200,
+          "contentType": "text/markdown",
+          "format": "markdown",
+          "readAt": "2026-12-17"
+        }
+      }
+    },
+    {
+      "name": "a metadata-only pricing object is not a route list and its bps is not a dollar price",
+      "clause": "object",
+      "input": {
+        "host": "metadata.example",
+        "readAt": "2026-12-17T08:00:00.000Z",
+        "manifestRoutes": [
+          {
+            "method": "POST",
+            "path": "/task-quote"
+          }
+        ],
+        "pricing": {
+          "basis": "cost_plus",
+          "currency": "USDC",
+          "platform_fee_bps": 100,
+          "min_charge_usd": 0.002,
+          "quote_endpoint": "POST /task-quote"
+        }
+      },
+      "expect": {
+        "shape": "object",
+        "routeCount": 0,
+        "priceMapEntries": 1,
+        "priceMap": {
+          "min_charge_usd": 0.002
+        },
+        "display": "pricing object \u00b7 price map 1 entry of 5 keys \u00b7 read 2026-12-17"
+      }
+    }
+  ]
+}

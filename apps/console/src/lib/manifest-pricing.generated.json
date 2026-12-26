@@ -1,0 +1,568 @@
+{
+ "schema": "paystage-manifest-pricing-view/1",
+ "readAt": "2026-12-25T18:38:40.069Z",
+ "definition": "A manifest's pricing field is a published price source in three shapes: a URL to a pricing file, an inline object, or an inline array. A URL file's route count is shown with the read date; an inline object/array is a price map, not a route list. A pricing-file entry that names a variant of a manifest route is variant-only, listed but never counted as a route; an entry with no manifest route is unlisted, also not a route. The 402 challenge stays the authority.",
+ "cohort": {
+  "source": "data/host-liveness/2026-12-16.json",
+  "definition": "the hosts whose /.well-known/x402 answered 200",
+  "hosts": 342
+ },
+ "summary": {
+  "scanned": 342,
+  "withPricing": 7,
+  "shapes": {
+   "url": 2,
+   "object": 4,
+   "array": 1
+  },
+  "urlHostsWithRoutes": 2,
+  "variantOnlyEntries": 1,
+  "notPricingJson": true,
+  "readAt": "2026-12-25",
+  "cohortLine": "7 of 342 manifests carry a pricing field — 2 URL, 4 object, 1 array (read 2026-12-25) · 1 variant-only pricing-file entry listed, never counted as routes · pricing is not a pricing.json."
+ },
+ "hosts": [
+  {
+   "schema": "paystage-manifest-pricing/1",
+   "host": "api.chit402.com",
+   "origin": "https://api.chit402.com",
+   "readAt": "2026-12-25T18:38:40.069Z",
+   "field": "pricing",
+   "shape": "object",
+   "present": true,
+   "pricingUrl": null,
+   "manifestRouteCount": 4,
+   "manifestRoutes": [
+    "POST /a2a-message",
+    "POST /task-request",
+    "POST /v1/chat/completions",
+    "POST /v1/responses"
+   ],
+   "file": null,
+   "entries": [
+    {
+     "key": "basis",
+     "raw": "cost_plus",
+     "priceUsd": null
+    },
+    {
+     "key": "currency",
+     "raw": "USDC",
+     "priceUsd": null
+    },
+    {
+     "key": "platform_fee_bps",
+     "raw": 100,
+     "priceUsd": null
+    },
+    {
+     "key": "min_charge_usd",
+     "raw": 0.002,
+     "priceUsd": 0.002
+    },
+    {
+     "key": "tier2_proof_usd",
+     "raw": null,
+     "priceUsd": null
+    },
+    {
+     "key": "stamp_fee_usd",
+     "raw": 0.002,
+     "priceUsd": 0.002
+    },
+    {
+     "key": "stamp_fee_units",
+     "raw": "2000",
+     "priceUsd": 2000
+    },
+    {
+     "key": "per_model_rates",
+     "raw": "/v1/models",
+     "priceUsd": 1
+    },
+    {
+     "key": "quote_endpoint",
+     "raw": "POST /task-quote",
+     "priceUsd": null
+    },
+    {
+     "key": "description",
+     "raw": "Flat $0.002 per signed receipt. Bring-your-own-key routes pay only that. House-routed inference is measured provider cost plus 1% when that is higher than $0.002, both itemised on the signed receipt, so a buyer can recompute the bill rather than trust a price list. The Tier-2 settlement proof add-on is coming soon and is not priced.",
+     "priceUsd": 0.002
+    }
+   ],
+   "routes": [],
+   "routeCount": 0,
+   "variantOnly": [],
+   "variantOnlyCount": 0,
+   "priceMap": {
+    "min_charge_usd": 0.002,
+    "stamp_fee_usd": 0.002,
+    "stamp_fee_units": 2000,
+    "per_model_rates": 1,
+    "description": 0.002
+   },
+   "priceMapEntries": 5,
+   "display": "pricing object · price map 5 entries of 10 keys · read 2026-12-25",
+   "detail": "Inline object pricing parsed as a price map (5 entries of 10 keys); a price map is not a route list and the 402 challenge stays the authority."
+  },
+  {
+   "schema": "paystage-manifest-pricing/1",
+   "host": "canary.cyberwarex.com",
+   "origin": "https://canary.cyberwarex.com",
+   "readAt": "2026-12-25T18:38:40.069Z",
+   "field": "pricing",
+   "shape": "object",
+   "present": true,
+   "pricingUrl": null,
+   "manifestRouteCount": 0,
+   "manifestRoutes": [],
+   "file": null,
+   "entries": [
+    {
+     "key": "new",
+     "raw": "$0.05 USDC",
+     "priceUsd": 0.05
+    },
+    {
+     "key": "report",
+     "raw": "$0.05 USDC",
+     "priceUsd": 0.05
+    }
+   ],
+   "routes": [],
+   "routeCount": 0,
+   "variantOnly": [],
+   "variantOnlyCount": 0,
+   "priceMap": {
+    "new": 0.05,
+    "report": 0.05
+   },
+   "priceMapEntries": 2,
+   "display": "pricing object · price map 2 entries · read 2026-12-25",
+   "detail": "Inline object pricing parsed as a price map (2 entries); a price map is not a route list and the 402 challenge stays the authority."
+  },
+  {
+   "schema": "paystage-manifest-pricing/1",
+   "host": "api.xfuel.app",
+   "origin": "https://api.xfuel.app",
+   "readAt": "2026-12-25T18:38:40.069Z",
+   "field": "pricing",
+   "shape": "object",
+   "present": true,
+   "pricingUrl": null,
+   "manifestRouteCount": 4,
+   "manifestRoutes": [
+    "POST /a2a-message",
+    "POST /task-request",
+    "POST /v1/chat/completions",
+    "POST /v1/responses"
+   ],
+   "file": null,
+   "entries": [
+    {
+     "key": "basis",
+     "raw": "cost_plus",
+     "priceUsd": null
+    },
+    {
+     "key": "currency",
+     "raw": "USDC",
+     "priceUsd": null
+    },
+    {
+     "key": "platform_fee_bps",
+     "raw": 100,
+     "priceUsd": null
+    },
+    {
+     "key": "min_charge_usd",
+     "raw": 0.002,
+     "priceUsd": 0.002
+    },
+    {
+     "key": "tier2_proof_usd",
+     "raw": null,
+     "priceUsd": null
+    },
+    {
+     "key": "stamp_fee_usd",
+     "raw": 0.002,
+     "priceUsd": 0.002
+    },
+    {
+     "key": "stamp_fee_units",
+     "raw": "2000",
+     "priceUsd": 2000
+    },
+    {
+     "key": "per_model_rates",
+     "raw": "/v1/models",
+     "priceUsd": 1
+    },
+    {
+     "key": "quote_endpoint",
+     "raw": "POST /task-quote",
+     "priceUsd": null
+    },
+    {
+     "key": "description",
+     "raw": "Flat $0.002 per signed receipt. Bring-your-own-key routes pay only that. House-routed inference is measured provider cost plus 1% when that is higher than $0.002, both itemised on the signed receipt, so a buyer can recompute the bill rather than trust a price list. The Tier-2 settlement proof add-on is coming soon and is not priced.",
+     "priceUsd": 0.002
+    }
+   ],
+   "routes": [],
+   "routeCount": 0,
+   "variantOnly": [],
+   "variantOnlyCount": 0,
+   "priceMap": {
+    "min_charge_usd": 0.002,
+    "stamp_fee_usd": 0.002,
+    "stamp_fee_units": 2000,
+    "per_model_rates": 1,
+    "description": 0.002
+   },
+   "priceMapEntries": 5,
+   "display": "pricing object · price map 5 entries of 10 keys · read 2026-12-25",
+   "detail": "Inline object pricing parsed as a price map (5 entries of 10 keys); a price map is not a route list and the 402 challenge stays the authority."
+  },
+  {
+   "schema": "paystage-manifest-pricing/1",
+   "host": "recipients-paywall.onrender.com",
+   "origin": "https://recipients-paywall.onrender.com",
+   "readAt": "2026-12-25T18:38:40.069Z",
+   "field": "pricing",
+   "shape": "object",
+   "present": true,
+   "pricingUrl": null,
+   "manifestRouteCount": 11,
+   "manifestRoutes": [
+    "GET /episode/1",
+    "GET /episode/10",
+    "GET /episode/11",
+    "GET /episode/2",
+    "GET /episode/3",
+    "GET /episode/4",
+    "GET /episode/5",
+    "GET /episode/6",
+    "GET /episode/7",
+    "GET /episode/8",
+    "GET /episode/9"
+   ],
+   "file": null,
+   "entries": [
+    {
+     "key": "rule",
+     "raw": "Episode N costs N cents USDC (Ep1 $0.01 forever, Ep2 $0.02, ...)",
+     "priceUsd": 1
+    }
+   ],
+   "routes": [],
+   "routeCount": 0,
+   "variantOnly": [],
+   "variantOnlyCount": 0,
+   "priceMap": {
+    "rule": 1
+   },
+   "priceMapEntries": 1,
+   "display": "pricing object · price map 1 entry · read 2026-12-25",
+   "detail": "Inline object pricing parsed as a price map (1 entry); a price map is not a route list and the 402 challenge stays the authority."
+  },
+  {
+   "schema": "paystage-manifest-pricing/1",
+   "host": "scraper-production-6a87.up.railway.app",
+   "origin": "https://scraper-production-6a87.up.railway.app",
+   "readAt": "2026-12-25T18:38:40.069Z",
+   "field": "pricing",
+   "shape": "url",
+   "present": true,
+   "pricingUrl": "https://scraper-production-6a87.up.railway.app/pricing",
+   "manifestRouteCount": 4,
+   "manifestRoutes": [
+    "GET /v1/extract",
+    "GET /v1/market-rules/compare",
+    "GET /v1/page/changed",
+    "GET /v1/scrape/markdown"
+   ],
+   "file": {
+    "url": "https://scraper-production-6a87.up.railway.app/pricing",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "format": "json",
+    "readAt": "2026-12-25"
+   },
+   "entries": [
+    {
+     "rawKey": "POST /v1/scrape/markdown",
+     "raw": 0.001,
+     "method": "POST",
+     "path": "/v1/scrape/markdown",
+     "query": "",
+     "variant": null,
+     "routeKey": "POST /v1/scrape/markdown",
+     "priceUsd": 0.001,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    },
+    {
+     "rawKey": "POST /v1/extract",
+     "raw": 0.02,
+     "method": "POST",
+     "path": "/v1/extract",
+     "query": "",
+     "variant": null,
+     "routeKey": "POST /v1/extract",
+     "priceUsd": 0.02,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    },
+    {
+     "rawKey": "POST /v1/extract (js rendering needed)",
+     "raw": 0.04,
+     "method": "POST",
+     "path": "/v1/extract",
+     "query": "",
+     "variant": "js rendering needed",
+     "routeKey": "POST /v1/extract",
+     "priceUsd": 0.04,
+     "inManifest": true,
+     "classification": "variant-only",
+     "countedAsRoute": false
+    },
+    {
+     "rawKey": "POST /v1/market-rules/compare",
+     "raw": 0.05,
+     "method": "POST",
+     "path": "/v1/market-rules/compare",
+     "query": "",
+     "variant": null,
+     "routeKey": "POST /v1/market-rules/compare",
+     "priceUsd": 0.05,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    },
+    {
+     "rawKey": "GET /v1/page/changed",
+     "raw": 0.003,
+     "method": "GET",
+     "path": "/v1/page/changed",
+     "query": "",
+     "variant": null,
+     "routeKey": "GET /v1/page/changed",
+     "priceUsd": 0.003,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    }
+   ],
+   "routes": [
+    "GET /v1/page/changed",
+    "POST /v1/extract",
+    "POST /v1/market-rules/compare",
+    "POST /v1/scrape/markdown"
+   ],
+   "routeCount": 4,
+   "variantOnly": [
+    {
+     "rawKey": "POST /v1/extract (js rendering needed)",
+     "raw": 0.04,
+     "method": "POST",
+     "path": "/v1/extract",
+     "query": "",
+     "variant": "js rendering needed",
+     "routeKey": "POST /v1/extract",
+     "priceUsd": 0.04,
+     "inManifest": true,
+     "classification": "variant-only",
+     "countedAsRoute": false
+    }
+   ],
+   "variantOnlyCount": 1,
+   "priceMap": {
+    "POST /v1/scrape/markdown": 0.001,
+    "POST /v1/extract": [
+     0.02,
+     0.04
+    ],
+    "POST /v1/market-rules/compare": 0.05,
+    "GET /v1/page/changed": 0.003
+   },
+   "priceMapEntries": 4,
+   "display": "pricing file · 4 routes · 1 variant-only · read 2026-12-25",
+   "detail": "The manifest names pricing at https://scraper-production-6a87.up.railway.app/pricing; the file was read 2026-12-25 with 4 routes matching manifest resources and 1 variant-only entry (POST /v1/extract (js rendering needed)) listed but not counted as routes. The 402 challenge stays the authority."
+  },
+  {
+   "schema": "paystage-manifest-pricing/1",
+   "host": "zap-usdc-hurdle.fly.dev",
+   "origin": "https://zap-usdc-hurdle.fly.dev",
+   "readAt": "2026-12-25T18:38:40.069Z",
+   "field": "pricing",
+   "shape": "url",
+   "present": true,
+   "pricingUrl": "https://zap-usdc-hurdle.fly.dev/pricing.md",
+   "manifestRouteCount": 11,
+   "manifestRoutes": [
+    "GET /v1/aero/check-deposit",
+    "GET /v1/allocate-check",
+    "GET /v1/domain-enrich",
+    "GET /v1/mpp-x402-check",
+    "GET /v1/ping",
+    "GET /v1/protocol-risk",
+    "GET /v1/usdc-hurdle",
+    "GET /v1/usdc-hurdle/decision",
+    "GET /v1/usdc-park",
+    "GET /v1/usdc-rwa-hurdle",
+    "GET /v1/wallet-profile"
+   ],
+   "file": {
+    "url": "https://zap-usdc-hurdle.fly.dev/pricing.md",
+    "status": 200,
+    "contentType": "text/markdown; charset=utf-8",
+    "format": "markdown",
+    "readAt": "2026-12-25"
+   },
+   "entries": [
+    {
+     "rawKey": "GET /v1/usdc-hurdle",
+     "raw": 0.02,
+     "line": "- `GET /v1/usdc-hurdle` — $0.02 per call, all listed pools.",
+     "method": "GET",
+     "path": "/v1/usdc-hurdle",
+     "query": "",
+     "variant": null,
+     "routeKey": "GET /v1/usdc-hurdle",
+     "priceUsd": 0.02,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    },
+    {
+     "rawKey": "GET /v1/usdc-hurdle?pool=0x…",
+     "raw": 0.01,
+     "line": "- `GET /v1/usdc-hurdle?pool=0x…` — $0.01 per call, one pool.",
+     "method": "GET",
+     "path": "/v1/usdc-hurdle",
+     "query": "?pool=0x…",
+     "variant": null,
+     "routeKey": "GET /v1/usdc-hurdle",
+     "priceUsd": 0.01,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    },
+    {
+     "rawKey": "GET /v1/usdc-hurdle/decision?role=lp_usdc",
+     "raw": 0.03,
+     "line": "- `GET /v1/usdc-hurdle/decision?role=lp_usdc` or `?role=allocator_aero` — $0.03 per call.",
+     "method": "GET",
+     "path": "/v1/usdc-hurdle/decision",
+     "query": "?role=lp_usdc",
+     "variant": null,
+     "routeKey": "GET /v1/usdc-hurdle/decision",
+     "priceUsd": 0.03,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    },
+    {
+     "rawKey": "GET /v1/usdc-park",
+     "raw": 0.01,
+     "line": "- `GET /v1/usdc-park` — $0.01 per call. Optional `amount_usdc`, `?pool=`, `top=1..5`.",
+     "method": "GET",
+     "path": "/v1/usdc-park",
+     "query": "",
+     "variant": null,
+     "routeKey": "GET /v1/usdc-park",
+     "priceUsd": 0.01,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    },
+    {
+     "rawKey": "GET /v1/usdc-rwa-hurdle",
+     "raw": 0.01,
+     "line": "- `GET /v1/usdc-rwa-hurdle` — $0.01 per call for a single chain (?chain=base default, ethereum, arbitrum, solana); $0.02 for ?chain=all. DeFi USDC vs RWA vaults and USD T-bill anchors, with spread_history (7d/30d/90d) and regime labels. An invalid chain returns HTTP 400 and is never charged.",
+     "method": "GET",
+     "path": "/v1/usdc-rwa-hurdle",
+     "query": "",
+     "variant": null,
+     "routeKey": "GET /v1/usdc-rwa-hurdle",
+     "priceUsd": 0.01,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    },
+    {
+     "rawKey": "GET /v1/aero/check-deposit",
+     "raw": 0.05,
+     "line": "- `GET /v1/aero/check-deposit` (also `POST` with a JSON body) — $0.05 per call. `pool` and `amount_usdc` together, or omit both for the default AERO/USDC pool and 1000 USDC. Optional `wallet`, `slippage_bps`, `stake`, `range_pct`.",
+     "method": "GET",
+     "path": "/v1/aero/check-deposit",
+     "query": "",
+     "variant": null,
+     "routeKey": "GET /v1/aero/check-deposit",
+     "priceUsd": 0.05,
+     "inManifest": true,
+     "classification": "manifest-route",
+     "countedAsRoute": true
+    }
+   ],
+   "routes": [
+    "GET /v1/aero/check-deposit",
+    "GET /v1/usdc-hurdle",
+    "GET /v1/usdc-hurdle/decision",
+    "GET /v1/usdc-park",
+    "GET /v1/usdc-rwa-hurdle"
+   ],
+   "routeCount": 5,
+   "variantOnly": [],
+   "variantOnlyCount": 0,
+   "priceMap": {
+    "GET /v1/usdc-hurdle": [
+     0.02,
+     0.01
+    ],
+    "GET /v1/usdc-hurdle/decision": 0.03,
+    "GET /v1/usdc-park": 0.01,
+    "GET /v1/usdc-rwa-hurdle": 0.01,
+    "GET /v1/aero/check-deposit": 0.05
+   },
+   "priceMapEntries": 5,
+   "display": "pricing file · 5 routes · read 2026-12-25",
+   "detail": "The manifest names pricing at https://zap-usdc-hurdle.fly.dev/pricing.md; the file was read 2026-12-25 with 5 routes matching manifest resources. The 402 challenge stays the authority."
+  },
+  {
+   "schema": "paystage-manifest-pricing/1",
+   "host": "xl402.agentsats.org",
+   "origin": "https://xl402.agentsats.org",
+   "readAt": "2026-12-25T18:38:40.069Z",
+   "field": "pricing",
+   "shape": "array",
+   "present": true,
+   "pricingUrl": null,
+   "manifestRouteCount": 0,
+   "manifestRoutes": [],
+   "file": null,
+   "entries": [
+    {
+     "key": "x402/USDC/base",
+     "raw": "0.02",
+     "priceUsd": 0.02
+    }
+   ],
+   "routes": [],
+   "routeCount": 0,
+   "variantOnly": [],
+   "variantOnlyCount": 0,
+   "priceMap": {
+    "x402/USDC/base": 0.02
+   },
+   "priceMapEntries": 1,
+   "display": "pricing array · price map 1 entry · read 2026-12-25",
+   "detail": "Inline array pricing parsed as a price map (1 entry); a price map is not a route list and the 402 challenge stays the authority."
+  }
+ ]
+}

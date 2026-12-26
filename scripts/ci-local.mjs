@@ -476,6 +476,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #562: 402board.com is a site now — pages, real nav, the /list promise, brand files and four machine files, all
        agreeing with one inventory. Static source only, no network, so both passes check the same bytes. */
     "check-board-site.mjs",
+    /* #1533: the manifest pricing field in three shapes; a variant-only entry is listed, never a route. */
+    "check-manifest-pricing.mjs",
     /* #1268: RFC 9727 api-catalog on board/mint/paystage and the free query-driven /directory.json search. */
     "check-api-catalog.mjs",
     /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
@@ -1450,6 +1452,8 @@ try {
     "check-board-site.mjs",
     /* #1291: the published-route catalogue re-derives from the dated tools atlas, in the clean checkout too. */
     "gen-board-routes.mjs --check",
+    /* #1533: the manifest pricing field in three shapes; a variant-only entry is listed, never a route. */
+    "check-manifest-pricing.mjs",
     /* #1352/#1375: the payer view names the delegate and key count; frames is keyCount 0 (root key only);
        the keyCount 1 fixture pins type+expiry; extra keys carry no safety verdict. Static, no network. */
     "check-payer-type.mjs",
