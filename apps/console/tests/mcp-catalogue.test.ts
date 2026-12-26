@@ -48,6 +48,8 @@ describe("#1386 a disabled manifest is not the last word when /mcp serves a cata
     expect(markup).toContain('data-enabled="false"');
     expect(markup).toContain("manifest disabled");
     expect(markup).toContain("https://erc8004.heyanon.ai/mcp");
+    // The flag and its catalogue are one wrapping unit: the flag cannot be orphaned onto the next line.
+    expect(markup).toMatch(/<span class="bs-liveness-mcp-pair"><span class="bs-liveness-mcp"[^>]*>disabled · MCP 37 tools<\/span><span class="bs-liveness-enabled"[^>]*>manifest disabled<\/span><\/span>/);
   });
 
   it("says `MCP 37 tools` with no disabled prefix when the manifest is enabled or silent", () => {
