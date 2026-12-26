@@ -272,16 +272,26 @@ describe("a chart's latest value equals the number on the matching dashboard tab
     expect(charts.charts.find((chart) => chart.id === "market-income-series")!.series).toHaveLength(2);
   });
 
-  it("Machine and Properties label gaps instead of drawing a zero line", () => {
+  it("Machine draws the vitals it has and labels the gaps instead of drawing a zero line", () => {
     const machine = machineCharts(fixtureMachine());
     const machineMarkup = renderToStaticMarkup(createElement(ChartsTab, { charts: machine }));
     expect(machine.scorecards.find((card) => card.id === "machine-lanes")!.raw).toBe(fixtureMachine().scheduler.sessionCount);
-    for (const chart of machine.charts) {
-      expect(chart.hasSeries).toBe(false);
-      expect(chart.emptyText).toContain("no series yet — recording since");
+    // The snapshot HAS vitals: mem/load/OOM are measured, not "not measured".
+    const vitals = fixtureMachine().telemetryManager.snapshot!.vitals;
+    expect(machine.scorecards.find((card) => card.id === "machine-mem")!.raw).toBe(vitals.memAvailMb);
+    expect(machine.scorecards.find((card) => card.id === "machine-load")!.raw).toBe(vitals.load1);
+    expect(machine.scorecards.find((card) => card.id === "machine-oom")!.raw).toBe(vitals.oomKills);
+    for (const id of ["machine-mem-free", "machine-load", "machine-oom"]) {
+      expect(machine.charts.find((chart) => chart.id === id)!.hasSeries).toBe(true);
     }
-    expect(machineMarkup).not.toContain("data-chart-svg");
-    expect(machineMarkup).not.toContain('data-value="0"');
+    // The hourly lanes series has no rows in this fixture, so it still says recording-since and draws nothing.
+    const lanes = machine.charts.find((chart) => chart.id === "machine-lanes-hourly")!;
+    expect(lanes.hasSeries).toBe(false);
+    expect(lanes.emptyText).toContain("no series yet — recording since");
+    // A line chart with one point draws no SVG (nothing to join), but the bars charts do draw.
+    expect(machine.charts.find((chart) => chart.id === "machine-mem-free")!.kind).toBe("bars");
+    expect(machineMarkup).toContain('data-chart-has-series="true"');
+    expect(machineMarkup).not.toContain("no series yet — recording since 2026-12-14</p><p class=\"admin-meta\" data-panel-meta=\"true\">admin_telemetry_snapshot · vitals.memAvailMb");
 
     const properties = propertiesCharts(fixturePropertyPerformance());
     expect(properties.scorecards).toHaveLength(6);

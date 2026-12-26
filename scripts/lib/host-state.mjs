@@ -268,7 +268,29 @@ export const PROBED_URL_SENTENCE =
   "Each host's root was probed at https://<host>/, its discovery file at https://<host>/.well-known/x402, " +
   "and the resource URLs that file lists with GET; no payment was made.";
 
-const RESOURCE_FIELD_NAMES = ["url", "resource", "endpoint"];
+const RESOURCE_FIELD_NAMES = ["url", "resource", "endpoint", "path", "route", "href", "uri"];
+const METHOD_FIELD_NAMES = ["method", "httpMethod", "http_method"];
+const METHOD_PREFIX = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\S+)$/i;
+
+/**
+ * The route-list keys a discovery manifest has been observed to carry (#1537). `resources[]` and
+ * `items[]` were the only two read before; R512 found 89 of 342 manifests with none of the four
+ * primary keys (`resources`, `endpoints`, `items`, `routes`) and 80 of those were the
+ * `x402-v2-mint-*` family's one-entry `services[]`. A manifest with no primary key is not
+ * route-less, so every observed shape is read here and a key that yields nothing is simply absent.
+ */
+export const MANIFEST_ROUTE_LIST_KEYS = Object.freeze([
+  "resources[]",
+  "endpoints[]",
+  "items[]",
+  "routes[]",
+  "services[]",
+  "tools[]",
+  "bazaar.routes[]",
+  "accepts[]",
+  "resource",
+  "endpoint",
+]);
 
 /** Lower-case a hostname and tolerate a pasted URL; keep a port when the host declares one. */
 export function normalizeHost(input) {
@@ -439,23 +461,65 @@ export function summarizeHandlerProbe(probe) {
   };
 }
 
-/** Read the resource URLs out of an x402 discovery manifest, resolving relative paths against the origin. */
+/**
+ * The route-list items a manifest carries, in a fixed key order, each tagged with the key it came
+ * from so a caller can say `services[]` rather than "some route". Every observed shape is read:
+ * `resources[]`, `endpoints[]` (array or object), `items[]`, `routes[]`, `services[]`, `tools[]`,
+ * `bazaar.routes[]`, `accepts[]` route items, a singleton `resource`, and `endpoint` + `method`.
+ * A missing key contributes nothing; it is never an error and never an empty-string route.
+ */
+export function manifestRouteLists(manifest) {
+  const lists = [];
+  const add = (key, items) => {
+    if (!Array.isArray(items)) return;
+    for (const item of items) lists.push({ key, item });
+  };
+  if (!manifest || typeof manifest !== "object") return lists;
+  add("resources[]", manifest.resources);
+  if (Array.isArray(manifest.endpoints)) add("endpoints[]", manifest.endpoints);
+  else if (manifest.endpoints && typeof manifest.endpoints === "object") add("endpoints[]", Object.values(manifest.endpoints));
+  add("items[]", manifest.items);
+  add("routes[]", manifest.routes);
+  add("services[]", manifest.services);
+  add("tools[]", manifest.tools);
+  if (manifest.bazaar && typeof manifest.bazaar === "object") add("bazaar.routes[]", manifest.bazaar.routes);
+  if (Array.isArray(manifest.accepts)) {
+    const routeItems = manifest.accepts.filter(
+      (item) => item && typeof item === "object" && (item.resource || item.url || item.path || item.endpoint || item.route || item.href || item.uri),
+    );
+    add("accepts[]", routeItems);
+  }
+  if (manifest.resource !== undefined && manifest.resource !== null) {
+    lists.push({ key: "resource", item: manifest.resource });
+  }
+  if (manifest.endpoint !== undefined && manifest.endpoint !== null) {
+    lists.push({
+      key: "endpoint",
+      item: typeof manifest.endpoint === "object" ? manifest.endpoint : { url: manifest.endpoint, method: manifest.method ?? null },
+    });
+  }
+  return lists;
+}
+
+/**
+ * Read the resource URLs out of an x402 discovery manifest, resolving relative paths against the
+ * origin (#1379, widened by #1537). `resources[]` and `items[]` were the only keys read before;
+ * R512 found 89 of 342 manifests carrying none of the four primary keys, 80 of them the
+ * `x402-v2-mint-*` family's `services[]`, so every shape in `MANIFEST_ROUTE_LIST_KEYS` is read and
+ * a manifest that declares none of them yields an empty list (an empty route list, not a failure).
+ * Each returned route keeps the manifest key it came from in `key`.
+ */
 export function extractManifestResources(manifest, host) {
   const origin = `https://${normalizeHost(host)}`;
-  const list = Array.isArray(manifest?.resources)
-    ? manifest.resources
-    : Array.isArray(manifest?.items)
-      ? manifest.items
-      : [];
-  const seen = new Set();
+  const byUrl = new Map();
   const out = [];
-  for (const item of list) {
+  for (const { key, item } of manifestRouteLists(manifest)) {
     let raw = null;
     let method = null;
     if (typeof item === "string") {
       const s = item.trim();
       if (s === "") continue;
-      const methodMatch = /^([A-Z]+)\s+(\S+)$/.exec(s);
+      const methodMatch = METHOD_PREFIX.exec(s);
       if (methodMatch) {
         method = methodMatch[1].toUpperCase();
         raw = methodMatch[2];
@@ -469,10 +533,17 @@ export function extractManifestResources(manifest, host) {
           break;
         }
       }
-      for (const field of ["method", "httpMethod"]) {
+      for (const field of METHOD_FIELD_NAMES) {
         if (typeof item[field] === "string" && item[field].trim() !== "") {
           method = item[field].trim().toUpperCase();
           break;
+        }
+      }
+      if (raw) {
+        const methodMatch = METHOD_PREFIX.exec(raw);
+        if (methodMatch) {
+          method ??= methodMatch[1].toUpperCase();
+          raw = methodMatch[2];
         }
       }
     }
@@ -483,9 +554,15 @@ export function extractManifestResources(manifest, host) {
     } catch {
       continue;
     }
-    if (seen.has(resolved)) continue;
-    seen.add(resolved);
-    out.push(method ? { url: resolved, method } : { url: resolved });
+    const existing = byUrl.get(resolved);
+    if (existing) {
+      if (!existing.method && method) existing.method = method;
+      continue;
+    }
+    const route = { url: resolved, key };
+    if (method) route.method = method;
+    byUrl.set(resolved, route);
+    out.push(route);
   }
   return out;
 }

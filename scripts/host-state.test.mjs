@@ -16,6 +16,7 @@ import {
   classifyHandlerLive,
   classifyHostState,
   extractManifestResources,
+  manifestRouteLists,
 } from "./lib/host-state.mjs";
 import { createHostGate, parseHostList, probeHost, probeSnapshot, sampleResources } from "./atlas-probe.mjs";
 import { evaluateHostState, loadHostStateSite } from "./check-host-state.mjs";
@@ -123,6 +124,42 @@ test("the manifest reader extracts URL strings, relative paths, METHOD /path and
   );
   assert.equal(resources[1].method, "GET");
   assert.equal(resources[3].method, "POST");
+});
+
+test("the manifest reader reads services[], tools[], bazaar.routes[] and a bare resource (#1537)", () => {
+  const manifest = {
+    x402Version: 2,
+    services: [{ route: "/v1/address-validate", method: "POST", price: "$0.001", amount_atomic: "1000" }],
+    tools: [{ route: "POST /api/v1/audit", price_usd: 1.5 }],
+    bazaar: { routes: ["GET /x402/tron/check?address=T..."] },
+    resource: "https://api.example/witness",
+  };
+  const resources = extractManifestResources(manifest, "api.example");
+  assert.deepEqual(
+    resources.map((resource) => [resource.key, resource.method ?? null, resource.url]),
+    [
+      ["services[]", "POST", "https://api.example/v1/address-validate"],
+      ["tools[]", "POST", "https://api.example/api/v1/audit"],
+      ["bazaar.routes[]", "GET", "https://api.example/x402/tron/check?address=T..."],
+      ["resource", null, "https://api.example/witness"],
+    ],
+  );
+});
+
+test("a manifest with none of the route-list keys is an empty route list, not an error", () => {
+  assert.deepEqual(extractManifestResources({ openapi: "https://api.example/openapi.json" }, "api.example"), []);
+  assert.deepEqual(extractManifestResources({ bazaar: { routes: [] } }, "api.example"), []);
+  assert.deepEqual(manifestRouteLists({ resources: ["/a"], services: [] }).map((entry) => entry.key), ["resources[]"]);
+});
+
+test("one URL listed under two keys is one route and keeps the method it was first read with", () => {
+  const resources = extractManifestResources(
+    { resources: ["/same"], services: [{ url: "/same", method: "POST" }] },
+    "api.example",
+  );
+  assert.equal(resources.length, 1);
+  assert.equal(resources[0].key, "resources[]");
+  assert.equal(resources[0].method, "POST");
 });
 
 test("the probe host list reader accepts snapshots, recovery files, JSON arrays and JSONL", () => {
