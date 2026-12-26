@@ -1,3 +1,7 @@
+# CI for the repository. The checks themselves are not listed here: they live in the
+# machine-readable list at ci/checks.json (#2098) and are selected by path/workflow here and
+# by scripts/ci-local.mjs locally, so GitHub and local CI cannot drift. `scripts/check-ci-parity.mjs`
+# fails when a workflow command is absent locally or a local command lacks a documented local-only reason.
 name: CI
 
 on:
@@ -54,24 +58,8 @@ jobs:
       # with exit 127 on every docs-only change (2026-12-15).
       - name: Install dependencies
         run: npm ci --ignore-scripts
-      - name: claim wording and counts
-        run: |
-          node scripts/check-provenance-wording.mjs
-          node scripts/check-count-claims.mjs
-          node scripts/check-claims.mjs
-          node scripts/check-numeric-boundary.mjs
-      - name: links, examples and the queue's own invariants
-        run: |
-          node scripts/check-examples.mjs
-          node scripts/check-strikes.mjs || true
-          node scripts/check-social-claims.mjs
-      # #1356: the seller index's schema, one-file-per-host rule and freshness, plus its offline fixtures.
-      # The live 402 probe is the merge gate and runs in the full job; it is deliberately not skipped here
-      # for the index itself — a stale INDEX.md is red on the fast path too.
-      - name: seller index (schema, freshness, fixtures)
-        run: |
-          node bin/check-seller-index.mjs --no-probe
-          node --test bin/check-seller-index.test.mjs
+      - name: Shared checks (fast)
+        run: node scripts/run-ci-checks.mjs --workflow ci.yml --set fast
 
   ci:
     needs: changes
@@ -94,359 +82,13 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
-      - run: npm run build
-      - run: npm run typecheck
-      - run: npm run test
-      # #1113: the first-external-call alert must fire once per package and record that it fired. The
-      # fixture proves a second call against the same recorded issue opens nothing. Offline.
-      - run: node --test scripts/package-first-call-alert.test.mjs
-      # Copy drift, with the network check on: a README is what a stranger evaluates us on,
-      # and a dead listing link or a stale version is invisible to every other test.
-      #
-      # #987: the three doc/link checkers are independent, and the network one dominates (16s on the 2026-12-10T18:09Z run
-      # vs 1s for the registry scan), so they run concurrently instead of one after another. `check-doc-links` was in
-      # `ci-local` but never in CI; it joins the group here at ~0s. Each checker still fails the step on a non-zero exit —
-      # the step prints all three logs and names the failing codes, so a parallel run cannot hide a failure behind a sibling.
-      - name: Doc and link checks (parallel)
-        run: |
-          set -uo pipefail
-          node scripts/check-copy.mjs --network >/tmp/check-copy.log 2>&1 & copy_pid=$!
-          node scripts/check-doc-links.mjs >/tmp/check-doc-links.log 2>&1 & doc_pid=$!
-          node scripts/check-published-links.mjs >/tmp/check-published-links.log 2>&1 & published_pid=$!
-          copy_code=0; wait "$copy_pid" || copy_code=$?
-          doc_code=0; wait "$doc_pid" || doc_code=$?
-          published_code=0; wait "$published_pid" || published_code=$?
-          for log in /tmp/check-copy.log /tmp/check-doc-links.log /tmp/check-published-links.log; do
-            echo "--- $log"
-            cat "$log"
-          done
-          if [ "$copy_code" -ne 0 ] || [ "$doc_code" -ne 0 ] || [ "$published_code" -ne 0 ]; then
-            echo "::error::doc/link checks failed (check-copy=$copy_code check-doc-links=$doc_code check-published-links=$published_code)"
-            exit 1
-          fi
-      # #1152: every outbound link we publish to PayStage or a listing carries ?channel=<name>, so the
-      # channel can actually be ranked; the negative fixture proves a link without one fails.
-      - run: node scripts/check-channel-links.mjs
-      - run: node --test scripts/check-channel-links.test.mjs
-      # #558: intel402.xyz is static files in apps/intel402 with no build step. This asserts the
-      # required pages, every internal link, the three prices, the not-yet-live sentence on every
-      # priced page, and sitemap/robots/llms/security.txt agreement. No network.
-      - run: node scripts/check-intel402-site.mjs
-      - run: node scripts/check-provenance-wording.mjs
-      # #730: R81 traced ax1's top payers as pre-funded single-purpose wallets, so a payer count is a wallet count.
-      # A published market claim may not call it buyers, agents, users or customers; exceptions are exact phrases
-      # with a reason in scripts/lib/wallet-noun-allowlist.json.
-      - run: node scripts/check-wallet-noun.mjs
-      - run: node --test scripts/check-wallet-noun.test.mjs
-      # #1057: a /lab tile renders a percentage only from summary.ratio or a labelled headline fallback; a mismatch
-      # renders "mismatch" and a non-ratio "no ratio". Static and offline, and it loads the page's own module.
-      - run: node scripts/check-lab-ratio.mjs
-      # #1033: every population count on /lab is sourced from a PopulationFigure — never a raw
-      # .toLocaleString() or a bare literal near a population noun. Static, with fixtures.
-      - run: node scripts/check-lab-denominators.mjs
-      - run: node --test scripts/check-lab-denominators.test.mjs
-      # #1924: a page listing a paying wallet beside a K level must say the K level is the owner's, not the wallet's.
-      - run: node scripts/check-ax1-key-attribution.mjs
-      - run: node --test scripts/check-ax1-key-attribution.test.mjs
-      # #1304: every published count names its unit in the same sentence — resource, hostname or payee.
-      - run: node scripts/check-count-unit.mjs
-      - run: node --test scripts/check-count-unit.test.mjs
-      # #1589: Base App is Coinbase Wallet and mini apps are sunset. A partner app link is not an x402 seller,
-      # the wallet's three x402 buyer channels and their gates are stated, and in-wallet settlements are not
-      # claimed missing from the on-chain counts.
-      - run: node scripts/check-coinbase-wallet-channels.mjs
-      - run: node --test scripts/check-coinbase-wallet-channels.test.mjs
-      # #936: the PIR parser shared by the closure path, the check and the backlog page. The check itself
-      # needs a backlog source and is run by the lane (and by pipeline-status where /work/ops is mounted).
-      - run: node --test scripts/check-closure-pir.test.mjs
-      - run: node --test bin/close-shipped.test.mjs
-      # #1245: the profile's status comes from a build-time probe, and a 200 property cannot render as "no site".
-      - run: node --test scripts/check-profile-probes.test.mjs
-      # #1117: the four market counts carry their units and windows; a "sellers" count without a unit and a
-      # percentile without a population are red. Static, with fixtures.
-      - run: node scripts/check-market-count-units.mjs
-      - run: node --test scripts/check-market-count-units.test.mjs
-      # #1861/R820: no 30-day sum from fewer than 30 consecutive daily counts, overlapping 7-day windows
-      # or a scaled distinct-payer number; the market copy keeps the dated 7-day figure. Static, with fixtures.
-      - run: node scripts/check-market-thirty-day.mjs
-      - run: node --test scripts/check-market-thirty-day.test.mjs
-      # #1136: the three market denominators re-derive from the sweep index, and every published share
-      # names its own denominator (probed / answered402 / realPayee) and its cell's window.
-      - run: node bin/market-population.mjs --check
-      - run: node bin/check-market-population.mjs
-      - run: node --test scripts/market-population.test.mjs
-      # #1321: the daily x402helper discovery log — one dated line per day.
-      - run: node scripts/check-x402helper-discovery.mjs --check
-      - run: node --test scripts/check-x402helper-discovery.test.mjs
-      # The provenance page describes SECURITY.md and KNOWN_DRAINERS.md by size and sha256. The table is
-      # regenerated in the working copy before the check so a lane that edits either file no longer has to
-      # touch PROVENANCE.md — that shared-file edit made every pair of lanes conflict and bounced ~10 rows
-      # in one pass (2026-12-21). The committed table on main is refreshed by the auto-merge step.
-      - run: |
-          node scripts/gen-provenance-table.mjs
-          node scripts/check-provenance-table.mjs
-      # Every shipped policy example must parse with the product's own validator (#406 A6).
-      - run: node scripts/check-examples.mjs
-      - run: node scripts/check-claims.mjs
-      # #1106: the statement, accrual, roll-up and board read one column; it is selected ::text and decoded exactly.
-      - run: node scripts/check-numeric-boundary.mjs
-      # #1196: a per-settlement cost is a dated third-party observation. A page may read the dated
-      # module or print its own read date + source, but no surface may quote the fee undated.
-      - run: node scripts/check-settlement-cost.mjs
-      - run: node --test scripts/check-settlement-cost.test.mjs
-      # #699: /unclaimed's per-query band, its statute quote and its read date, the two labelled assumptions, and the
-      # wiring that makes the page reachable. Static: no network.
-      # #1201: the six-surface external-arrival tripwire — green only when every instrument answered,
-      # own provenance excluded by construction, missing instrument is not measured, and a hit opens one incident row.
-      - run: node scripts/check-external-signal.mjs --fixture scripts/fixtures/external-signal-today.json
-      - run: node --test scripts/check-external-signal.test.mjs
-      - run: node scripts/check-unclaimed-pricing.mjs
-      # #704: the bulk-file hit rate is a division of two printed counts. The committed projection must re-derive, the
-      # 1,000-name sample must keep its seed and source hashes, the bands must sum to the hits, and a zero denominator
-      # must stay an error rather than 0%. Static: the 472 MB CSV is not a CI input.
-      - run: node scripts/gen-unclaimed-hit-rate.mjs --check
-      - run: node scripts/check-unclaimed-hit-rate.mjs
-      # #721/#722: the unclaimed hit rate's provenance. Wisconsin's figures are transcribed from R69 with a verbatim quote
-      # each, every row carries its own state, file and date, and both pages print "measured in ... unverified elsewhere".
-      - run: node scripts/gen-hit-rate-provenance.mjs --check
-      - run: node scripts/check-hit-rate-provenance.mjs
-      # #948: id-set and value comparison, not bytes — a reformat passes, a dropped id fails with the id named.
-      - run: node --test scripts/check-hit-rate-provenance.test.mjs
-      - run: node scripts/check-client-manifests.mjs
-      # #955: one canonical install config derived from packages/mcp/package.json, rendered on every surface
-      # we control. A version bump, a changed bin or a dropped -p without regenerating fails here.
-      - run: node scripts/gen-install-config.mjs --check
-      - run: node scripts/check-install-config.mjs
-      # #987: check-published-links moved into the parallel doc/link step above.
-      # #959: paystage.xyz/mcp renders a manifest generated from packages/mcp. The generator's
-      # --check catches a package change that did not re-emit the page; the parity check then
-      # compares the page with the tarball npm actually publishes and names whichever side is
-      # behind. Exit 2 means the registry could not be reached — a warning, never a pass.
-      - run: node apps/console/scripts/emit-mcp-manifest.mjs --check
-      - run: node --test scripts/check-mcp-manifest-parity.test.mjs
-      - name: Check the MCP page matches the published package
-        run: |
-          set +e
-          node scripts/check-mcp-manifest-parity.mjs
-          status=$?
-          set -e
-          if [ "$status" -eq 2 ]; then
-            echo "::warning::The MCP page parity check could not reach the registry; this is not a pass."
-            exit 0
-          fi
-          exit "$status"
-      # Publish lists are hand-written in three places; a package missing from one is never released and
-      # never asserted. Compare all three against packages/ so the failure lands on the commit that adds it.
-      - run: node scripts/check-publish-list.mjs
-      # #1183: a manifest that says `private: true` while its name is already on npm is a claim that we do
-      # not publish it, and `npm publish -w` refuses it forever. The check fails when the flag returns on a
-      # published name, and treats an unreadable registry as unverified rather than a pass.
-      - run: node scripts/check-private-published.mjs
-      - run: node --test scripts/check-private-published.test.mjs
-      # One registry namespace: io.github.base-buzz is canonical, xyz.paystage is retired
-      # and frozen. --accept-retired prints the known-frozen drift instead of failing on
-      # published state we cannot change; any other drift still fails.
-      - run: node scripts/check-registry-namespace.mjs --accept-retired
-      # #1251: every published PayStage MCP server carries a remote or a stated stdio-only reason;
-      # the canonical remote entry is called over raw Streamable HTTP with no package installed.
-      - run: node scripts/check-registry-remotes.mjs
-      - run: node --test scripts/check-registry-remotes.test.mjs
-      - run: node scripts/mcp-registry-playback.mjs
-      - run: node scripts/check-count-claims.mjs
-      - run: node scripts/check-network-claims.mjs
-      # Every curated drainer entry carries its own https citation and a read date inside 180 days (#362 A3).
-      - run: node scripts/check-drainer-citations.mjs
-      - run: node scripts/gen-integrations.mjs --check
-      # The six grading dimensions: every strong value needs a ref a reviewer can open, unknowns stay unknown,
-      # and the generated page must match the JSON (the guard runs the generator's --check itself).
-      - run: node scripts/check-integrations-grading.mjs
-      - run: node scripts/sync-tool-docs.mjs --check
-      # #953: the mcp.so / mcp.directory audit's expected version and tool count must still match
-      # the package. A bump without re-reading the listings turns this red instead of leaving
-      # "match" rows quietly describing a package that no longer exists. Static: no network.
-      - run: node scripts/check-listing-audit.mjs
-      - run: node scripts/check-privacy.mjs
-      - run: node scripts/check-contrast.mjs
-      - run: node starter/check.mjs
-      - run: node scripts/sync-glossary.mjs --check
-      - run: node examples/run.mjs
-      # #526: the gate inside @x402/fetch, end to end against a fake 402 — an over-cap challenge must leave
-      # the scheme unsignalled, so removing the hook turns this red.
-      - run: node examples/guarded-client.mjs
-      # The seller example's critical test: an over-cap challenge must be refused with
-      # `blocked-by-rule: accept.max_amount`. Removing the gate call turns this red.
-      - run: node --test examples/seller/seller.test.mjs
-      # Starts the published server over stdio and asserts five tools answer. The install
-      # command in every README was wrong for three releases and nothing caught it.
-      - run: node scripts/mcp-handshake.mjs
-      - run: node scripts/check-bins.mjs
-      - run: node scripts/check-registry-probe.mjs
-      - run: node scripts/check-changelog.mjs
-      - run: node scripts/check-route-styles.mjs
-      # #1139: docs/plan/admin-table-guide.md §4 — only the allowlisted table classes, admin-title + admin-lead
-      # on every table page, no page=/pageSize= paging or infinite-scroll sentinel, and an aria-label on every
-      # filter. Static, no network; the four fixtures prove each rule trips and the dated allowlist stays visible.
-      - run: node scripts/check-admin-tables.mjs
-      - run: node --test scripts/check-admin-tables.test.mjs
-      # #1211: the Machine surface's merge-health snapshot names its origin/main base ref, re-derives the
-      # abandoned split and sole-blocker table, and refuses a merge figure rendered without its base ref.
-      - run: node scripts/check-admin-merge-health.mjs
-      - run: node --test scripts/check-admin-merge-health.test.mjs
-      # #1328: the admin_daily writer refuses a historical queue snapshot, and its RPC payloads carry the day.
-      - run: node --test scripts/admin-daily.test.mjs
-      # #922: glass is for actions, never for data. Red when it lands in a data route, a server component,
-      # or the402pump.fun — the one property that stays plain. The fixtures prove each failure separately.
-      - run: node bin/check-glass.mjs
-      - run: node --test bin/check-glass.test.mjs
-      # The six story routes and the machine-readable index share one source; a stale index, a fifth frame or an
-      # image that does not exist is a failed claim, so it fails here.
-      - run: node scripts/check-mocks-index.mjs
-      # #1151: every deck mock carries data-mock="true" and is listed in app/arena/MOCKS.md; a stale manifest row or
-      # a closed replacement package fails here, and the real settlement rail must not be marked as a mock.
-      - run: node scripts/check-arena-mocks.mjs
-      # #482: the mesh page's five panels must still sum to the committed snapshot, and a row without
-      # a tx hash is not a payment. No network: the snapshot is committed.
-      - run: node scripts/check-soak-mesh.mjs
-      # #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows (gzipped fixture), including
-      # the even-length median rule. A published 3,144 against a raw 3,142 fails here.
-      - run: node scripts/derive-census.mjs
-      - run: node --test scripts/derive-census.test.mjs
-      # #1063: the registry half of /state-of-x402 is a generated manifest; the committed copy must match the census
-      # and every printed percentage must recompute from its stated numerator and denominator.
-      - run: node scripts/gen-registry-census.mjs --check
-      - run: node scripts/check-issue-figures.mjs
-      # #1298: the daily x402-list.com capture — attribution, host source tag, outside-census diff
-      # and third-party status re-derive from committed bytes; a licence change fails the guard.
-      - run: node scripts/check-x402-list.mjs
-      - run: node --test scripts/x402-list.test.mjs
-      # #1626: a census payTo whose address is missing from the committed payee set fails, naming the
-      # host and address; the committed snapshot also lists the 427 additions and 441 uncovered merged hosts.
-      - run: node scripts/check-census-payee-set.mjs
-      - run: node --test scripts/check-census-payee-set.test.mjs
-      # #312: the /lab follow-through snapshot is derived from the dated probe JSON; a hand edit or a stale
-      # copy fails here rather than publishing a distribution the transcript does not support.
-      - run: node scripts/derive-agent-followthrough.mjs --check
-      # #466: one fixture per price shape, and a challenge whose price matches no shape must stay unknown, not become
-      # a number. The fixtures are committed, so this runs without the ops volume.
-      - run: node --test scripts/price-shape.test.mjs
-      # #721: the Wisconsin pilot's parser derives distinct owners and the amount percentiles from the state's published
-      # columns. The 66 MB workbook is not a CI input; a committed sample pins the owner key and both percentile rules.
-      - run: node --test scripts/r721-wisconsin-file.test.mjs
-      # #312: what an agent does after the verdict, classified from the stored transcript. The fixtures pin
-      # the five outcomes and keep an unexpected verdict out of them.
-      - run: node --test scripts/agent-outcome.test.mjs
-      # #733: one verified pager for every API walk that publishes a `total`. An exact fit passes, a short
-      # walk fails naming both counts (fetched 4,948 of 5,073), and a walk past the page cap fails. Offline.
-      - run: node --test scripts/verified-pager.test.mjs
-      # #788/R131: a 0-byte 200 is a fetch_failure with its status and size, a 404 is not_found, and a
-      # timeout keeps its attempt count. Offline fixtures — no socket.
-      - run: node --test scripts/fetch-recording.test.mjs
-      # #744: the holder prospect list is sorted, entirely under $10B, and every record has a
-      # contact route; the first ten are pinned so a sort change cannot silently reorder the pitch.
-      - run: node --test scripts/holder-prospects.test.mjs
-      # #490: the pricing page's incoming-payment counts must be the committed classifier snapshot, and every
-      # transfer in it must be classified against the published ours-list. No network: the snapshot is committed.
-      - run: node scripts/check-payments-incoming.mjs
-      # #553: 402board's guard — no fabricated settlement, one data path, and the empty/unavailable states kept apart.
-      - run: node scripts/check-board.mjs
-      # #562: the full site — every required page, internal link, brand file, the /list promise, and sitemap/robots/
-      # llms/security.txt agreeing with the one page inventory. Includes its own negative test.
-      - run: node scripts/check-board-site.mjs
-      # #1293: the MCP x402 superset — all four sources readable, deduped counts/overlap and the /mcp page.
-      - run: node scripts/check-mcp-x402-superset.mjs
-      - run: node --test scripts/check-mcp-x402-superset.test.mjs
-      # #1379: host state from the root-404 + discovery + resource probe; live needs a 402 resource, not just a discovery file.
-      - run: node scripts/check-host-state.mjs
-      - run: node scripts/check-payee-quiet.mjs
-      - run: node --test scripts/host-state.test.mjs
-      # #1627: the outage class — a 5xx paid route with a serving root/discovery is an outage, not dead, and
-      # terminal.themonexus.com's live flag is its 502 probe, never the 12-07 lastCheck that still says 402.
-      - run: node scripts/check-outage-class.mjs
-      - run: node --test scripts/outage-class.test.mjs
-      # #1404: a zero payTo is refused and labelled, a host's payee is recorded once with its sample count,
-      # multiPayee flips only on a second distinct payTo across routes, and one route never calls a host multi-payee.
-      - run: node --test scripts/atlas-402-record.test.mjs
-      # #1351: a seller's product count and host count are two units and two dated lists; no page compares APIs to hosts
-      # without naming the units.
-      - run: node scripts/check-fleet-sellers.mjs
-      - run: node --test scripts/check-fleet-sellers.test.mjs
-      # #1356: the seller index is self-declared, one file per host, and current. The merge gate is the
-      # live check: every listed host must answer a 402 to a read-only GET/HEAD. Offline fixtures are in the test.
-      - run: node --test bin/check-seller-index.test.mjs
-      - run: node bin/check-seller-index.mjs
-      # #572: the host rewrites and the board pages must agree, or the domain breaks while the origin stays green
-      - run: node scripts/check-board-hosts.mjs
-      # #1294: the route leaderboard's sanity rule, advertised-price copy, sortable price column and host-row link.
-      - run: node scripts/check-route-leaderboard.mjs
-      # #1326: the atlas route prices — x-payment-info docPrice, 402 challengePrice converted by asset decimals,
-      # priceAgrees with disagreements visible, and the 11-of-34 no-price paths still carrying a challenge price.
-      - run: node scripts/gen-atlas-route-prices.mjs --check
-      - run: node scripts/check-atlas-route-prices.mjs
-      - run: node --test scripts/atlas-route-prices.test.mjs
-      - run: node --test scripts/check-board-site.test.mjs
-      # #1268: RFC 9727 /.well-known/api-catalog on the board, mint and paystage hosts, and the free
-      # query-driven /directory.json search. Static source assertions plus the negative fixture.
-      - run: node scripts/check-api-catalog.mjs
-      - run: node --test scripts/check-api-catalog.test.mjs
-      # #1159: a sitemap URL that answers 401/404 fails the live check (negative tests, offline).
-      - run: node --test scripts/check-board-sitemap.test.mjs
-      # #986: the published-vs-build comparison in assert-artifact must see added and removed dist files, not only changed ones.
-      - run: node --test scripts/artifact-dist.test.mjs
-      # #1163: the refund convention — the snapshot must still match the directory, and a tampered
-      # or out-of-scope signed promise must fail the checker.
-      - run: node scripts/gen-refund-terms.mjs --check
-      - run: node --test scripts/gen-refund-terms.test.mjs
-      - run: node --test scripts/check-refund-convention.test.mjs
-      - run: node scripts/check-provenance.mjs
-      # #1263: wave one of the mint402 corpus — ten portal sources, licence read from the CKAN/Socrata
-      # field only, shape/size/parse/columns/PII and endpoint answers; static, no network.
-      - run: node scripts/check-mint402-corpus.mjs
-      - run: node --test scripts/mint402-corpus.test.mjs
-      - run: node scripts/check-new-deps.mjs --base origin/main
-      - run: node scripts/check-i18n-discovery.mjs
-      - run: node scripts/check-client-id.mjs
-      - run: node scripts/check-version-parity.mjs
-      - run: node scripts/check-env-vars.mjs
-      # #2016: the scanner reads code, not text. The seller-pay buyer snippet must not count as a
-      # read, and a real undocumented read must still fail (both fixtures, offline).
-      - run: node --test scripts/check-env-vars.test.mjs
-      - run: node scripts/check-workflows.mjs
-      # #1991: the deploy-console workflow must check the encoded sourcemap budget after the build
-      # and before the deploy, or a 60 MiB overflow is a red deploy on main instead of a red check.
-      - run: node scripts/check-console-sourcemap-budget.mjs --wiring
-      - run: node --test scripts/check-console-sourcemap-budget.test.mjs
-      # #1339: the MANIFEST_KEY step must survive a Worker whose latest version is not deployed, and must
-      # deploy the version it binds the key to. The fixtures prove each red shape (the 2026-12-15 error).
-      - run: node scripts/check-manifest-key-step.mjs
-      - run: node --test scripts/check-manifest-key-step.test.mjs
-      - run: node scripts/check-script-bins.mjs
-      - run: node scripts/check-route-docs.mjs
-      - run: node scripts/check-openapi-parity.mjs
-      - run: node scripts/check-openapi-contract.mjs
-      - run: node scripts/check-agent-discovery.mjs
-      # #1958: every social note names @paystage_xyz, its bio and 2026-11-18 last post, and claims neither
-      # an active presence nor verified ownership; the landing page and /llms.txt render the handle and date.
-      - run: node scripts/check-social-claims.mjs
-      - run: node --test scripts/check-social-claims.test.mjs
-      # #1275: the drop-in AGENTS.md block is one block in docs/, @paystage/skill and /agents.md, names the
-      # evaluator and the rule, and says it is a routing instruction, not a guarantee. Static, no network.
-      - run: node scripts/check-agents-md.mjs
-      - run: node --test scripts/check-agents-md.test.mjs
-      - run: node scripts/check-security.mjs
-      - run: node scripts/check-hosted-deps.mjs
-      - run: node scripts/check-staged-secrets.mjs --all
-      - run: node scripts/check-manifests.mjs
-      - run: node scripts/check-manifest-packages.mjs
-      - run: node scripts/check-dep-pins.mjs
-      - run: node scripts/check-canary-badge.mjs
-      - run: node scripts/check-client-env.mjs
-      - run: node scripts/check-deps-budget.mjs
-      - run: node scripts/check-pypi-package.mjs
+      - name: Shared checks (build)
+        run: node scripts/run-ci-checks.mjs --workflow ci.yml --set ci-build
+      - name: Shared checks (typecheck, tests, guards)
+        run: node scripts/run-ci-checks.mjs --workflow ci.yml --set ci-checks
 
   # #985: the paid x402 path end to end, in-process, with a counting mock facilitator. This is a
-  # separate job because apps/hosted keeps its own lockfile, and the smoke needs both installs. It
-  # is offline: no real key, no funded wallet, no facilitator call. The guard test proves the stage
-  # count and order and that a deliberate facilitator failure exits non-zero naming the stage.
+  # separate job because apps/hosted keeps its own lockfile, and the smoke needs both installs.
   paid-smoke:
     runs-on: ubuntu-latest
     steps:
@@ -459,10 +101,8 @@ jobs:
       - name: Install hosted dependencies
         working-directory: apps/hosted
         run: npm ci --ignore-scripts --legacy-peer-deps
-      - name: Paid smoke (local, mocked facilitator)
-        run: node scripts/smoke-paid.mjs
-      - name: Paid smoke guard
-        run: node --test scripts/smoke-paid.test.mjs
+      - name: Shared checks (paid smoke)
+        run: node scripts/run-ci-checks.mjs --workflow ci.yml --set paid-smoke
 
   # #1104 (2026-12-18): the hosted scoped typecheck ran only post-merge in deploy-console, so a console import that
   # apps/hosted cannot resolve (`@/lib/numeric`, no @/* mapping in apps/hosted/tsconfig.json) merged green and broke the
@@ -478,19 +118,17 @@ jobs:
           cache-dependency-path: apps/hosted/package-lock.json
       - name: Install workspace dependencies
         run: npm ci --ignore-scripts
-      - name: Build workspace packages
-        run: npm run build
       - name: Install hosted dependencies
         working-directory: apps/hosted
         run: npm ci --ignore-scripts --legacy-peer-deps
-      - name: Typecheck hosted app (scoped)
-        working-directory: apps/hosted
-        run: npm run typecheck
+      - name: Build workspace packages
+        run: node scripts/run-ci-checks.mjs --workflow ci.yml --set ci-build
+      - name: Shared checks (hosted typecheck)
+        run: node scripts/run-ci-checks.mjs --workflow ci.yml --set hosted-typecheck
 
   # #1661 (2026-12-19): two apps/console tests passed CI on main but failed the deploy-console Test step after the four recovery
   # patches merged. After #987 console-ci.yml runs only on branches/PRs, not main, and ci.yml never ran apps/console at all — so a red
-  # console test was invisible until a deploy. Run the same workspace install, package build, console install, typecheck and test
-  # sequence as deploy-console here on the heavy path, so a deliberately failing console test makes CI red instead.
+  # console test was invisible until a deploy. Run the console typecheck and test sequence as deploy-console here too.
   console:
     needs: changes
     if: always() && (needs.changes.result != 'success' || needs.changes.outputs.scope != 'fast')
@@ -510,10 +148,9 @@ jobs:
         run: npm ci
       - name: Build workspace packages
         working-directory: .
-        run: npm run build
+        run: node scripts/run-ci-checks.mjs --workflow ci.yml --set ci-build
       - name: Install console dependencies
         run: npm ci
-      - name: Typecheck
-        run: npx tsc --noEmit
-      - name: Test
-        run: npm test
+      - name: Shared checks (console typecheck and tests)
+        working-directory: .
+        run: node scripts/run-ci-checks.mjs --workflow ci.yml --set console

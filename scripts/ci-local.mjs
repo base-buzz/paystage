@@ -20,7 +20,7 @@
 import { execFileSync } from "node:child_process";
 import { accessSync, constants, mkdtempSync, rmSync, readdirSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname, relative, resolve } from "node:path";
+import { join, dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   EXTERNAL_LEDGER_REL,
@@ -29,6 +29,7 @@ import {
   runExternalCheck,
   summarizeExternalOutcomes,
 } from "./lib/pre-push-gate.mjs";
+import { commandSignature, readManifest, selectChecksForPaths, spawnCheck } from "./lib/ci-checks.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -38,6 +39,83 @@ const base = baseFlag >= 0 ? args[baseFlag + 1] : "origin/main";
 
 function git(argv, cwd = ROOT) {
   return execFileSync("git", argv, { cwd, encoding: "utf8" }).trim();
+}
+
+/**
+ * #2098: the shared machine-readable check list. `ci/checks.json` is read here and by the three
+ * push/PR workflows (through `scripts/run-ci-checks.mjs`). The selector below picks the workflow sets
+ * whose trigger paths match the changed files; when the paths cannot be read (or `--full` is passed)
+ * it falls back to the full set, never to a smaller one.
+ */
+const sharedManifest = readManifest(ROOT);
+
+function changedPaths() {
+  try {
+    const committed = git(["diff", "--name-only", `${base}...HEAD`]).split("\n").filter(Boolean);
+    const working = git(["diff", "--name-only"]).split("\n").filter(Boolean);
+    const untracked = git(["ls-files", "--others", "--exclude-standard"]).split("\n").filter(Boolean);
+    return [...new Set([...committed, ...working, ...untracked])];
+  } catch {
+    return null;
+  }
+}
+const sharedChanged = changedPaths();
+
+function relativeCwd(cwd, baseRoot) {
+  const rel = relative(baseRoot, cwd);
+  return rel ? rel.split(sep).join("/") : ".";
+}
+
+/**
+ * Only the expensive build/test commands are deduped between the legacy local checks and the shared
+ * list: the list still executes every cheap guard after the build so a pre-build skip cannot hide it.
+ */
+const dedupedSignatures = new Set();
+function recordDedupSignature(command, commandArgs, cwd, baseRoot) {
+  const sig = commandSignature(relativeCwd(cwd, baseRoot), command, commandArgs);
+  if (sig === ".|npm run build" || sig === "apps/console|npx vitest run" || sig === "apps/hosted|npx vitest run") {
+    dedupedSignatures.add(sig);
+  }
+}
+
+/**
+ * Execute the shared-list checks selected for this change, reporting through `onFail`.
+ *
+ * #2109: a shared-list check that talks to a live host or third party goes through `runExternal` and
+ * is advisory (retried, recorded in the monitoring ledger) rather than a gate, exactly like the legacy
+ * local checks; deterministic shared checks still fail the pass.
+ */
+async function runSharedChecks(baseRoot, onFail, externalOutcomes = []) {
+  const selection = selectChecksForPaths(sharedManifest, sharedChanged, { full });
+  let ran = 0;
+  let skipped = 0;
+  console.log(`ci-local: shared check list — ${selection.reason}`);
+  for (const check of selection.checks) {
+    const sig = commandSignature(check.cwd, check.run);
+    if (dedupedSignatures.has(sig)) {
+      skipped += 1;
+      continue;
+    }
+    dedupedSignatures.add(sig);
+    if (isExternalServiceCheck(check.run)) {
+      await runExternal(`[shared] ${check.id}`, "sh", ["-c", check.run], resolve(baseRoot, check.cwd), externalOutcomes);
+      ran += 1;
+      continue;
+    }
+    const started = Date.now();
+    const result = spawnCheck(baseRoot, check);
+    const allowed = result.status === 0 || check.allowFailure || (check.allowExit2 && result.status === 2);
+    if (allowed) {
+      const note = result.status === 0 ? "" : ` — exit ${result.status} allowed`;
+      console.log(`  ok    [shared] ${check.id} (${((Date.now() - started) / 1000).toFixed(0)}s)${note}`);
+    } else {
+      console.error(`  FAIL  [shared] ${check.id} (${check.run})`);
+      for (const line of String(result.output ?? "").split("\n").slice(-12)) console.error(`        ${line}`);
+      onFail(check, result);
+    }
+    ran += 1;
+  }
+  console.log(`ci-local: shared check list — ${ran} ran, ${skipped} already covered by local build/test steps`);
 }
 
 /**
@@ -150,6 +228,7 @@ let built = false;
 
 const runFast = (label, command, commandArgs, cwd) => {
     const started = Date.now();
+    recordDedupSignature(command, commandArgs, cwd, ROOT);
     try {
       execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
       console.log(`  ok    ${label} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
@@ -985,6 +1064,14 @@ const runFast = (label, command, commandArgs, cwd) => {
   if (existsSync(join(ROOT, "scripts/check-facilitator-gas.mjs"))) {
     await runExternal("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT, externalOutcomes);
   }
+  /* #2098: run every check from the shared list that applies to this change (including the root,
+     hosted and console typechecks, console build, OpenNext and sourcemap budget checks missing before). */
+  process.env.EXPECT_BUILT_DIST = "1";
+  process.env.EXPECT_BUILT_HTML = "1";
+  await runSharedChecks(ROOT, (_check, result) => {
+    failedFast = true;
+    if (result.signal === "SIGKILL") console.error("        the process was SIGKILLed — likely memory pressure, not a code failure");
+  }, externalOutcomes);
   if (externalOutcomes.length > 0) {
     console.log(`\n${formatExternalSummary(externalOutcomes, EXTERNAL_LEDGER_DISPLAY)}`);
   }
@@ -1010,6 +1097,7 @@ let killed = false;
 
 function run(label, command, commandArgs, cwd) {
   const started = Date.now();
+  recordDedupSignature(command, commandArgs, cwd, worktree);
   try {
     execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 900_000 });
     console.log(`  ok    ${label} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
@@ -1591,6 +1679,16 @@ try {
     }
     run(check, "node", [join("scripts", script), ...scriptArgs], worktree);
   }
+
+  /* #2098: every check from the shared machine-readable list that applies to this change, in the
+     clean checkout as well — including root/hosted/console typechecks, console build, OpenNext and
+     sourcemap budget. Legacy build/test steps above are deduped by signature so nothing expensive runs twice. */
+  process.env.EXPECT_BUILT_DIST = "1";
+  process.env.EXPECT_BUILT_HTML = "1";
+  await runSharedChecks(worktree, (_check, result) => {
+    failed = true;
+    if (result.signal === "SIGKILL") killed = true;
+  }, externalOutcomes);
 
   // External-service check: needs Base's RPC; retried then advisory, never sets `failed` (#2109).
   if (existsSync(join(worktree, "scripts/check-facilitator-gas.mjs"))) {

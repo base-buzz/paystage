@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+/**
+ * Verify the built console's machine-readable surfaces (used by #2098's shared check list).
+ *
+ * This is the same assertion both push/PR workflows used to run inline after building the
+ * console: start `next start` on a free port, require `/`, `/console`, `/llms.txt`,
+ * `/llms-full.txt`, `/.well-known/paystage.json` and `/api/build` to answer 200, and require
+ * the manifest to carry holds_keys:false, a non-empty tools array and the MCP package version.
+ *
+ *   node scripts/check-console-surfaces.mjs
+ *
+ * Exit 0 all surfaces pass · 1 any surface failed or the server could not start.
+ */
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createServer } from "node:net";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const APP_DIR = join(ROOT, "apps", "console");
+
+function freePort() {
+  return new Promise((resolvePort, reject) => {
+    const server = createServer();
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : null;
+      server.close(() => (port ? resolvePort(port) : reject(new Error("could not pick a free port"))));
+    });
+  });
+}
+
+const nextBin = join(APP_DIR, "node_modules", ".bin", process.platform === "win32" ? "next.cmd" : "next");
+
+function startServer(port) {
+  const command = existsSync(nextBin) ? nextBin : "npx";
+  const args = existsSync(nextBin) ? ["start", "-p", String(port)] : ["next", "start", "-p", String(port)];
+  const child = spawn(command, args, {
+    cwd: APP_DIR,
+    env: process.env,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  const collect = (chunk) => {
+    output += chunk.toString();
+    if (output.length > 16_000) output = output.slice(-16_000);
+  };
+  child.stdout.on("data", collect);
+  child.stderr.on("data", collect);
+  return { child, output: () => output };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const server = { child: null };
+let killed = false;
+function stopServer() {
+  if (killed || !server.child) return;
+  killed = true;
+  try {
+    server.child.kill("SIGTERM");
+  } catch {
+    /* already gone */
+  }
+  setTimeout(() => {
+    try {
+      server.child.kill("SIGKILL");
+    } catch {
+      /* already gone */
+    }
+  }, 2_000).unref();
+}
+process.on("exit", stopServer);
+process.on("SIGINT", () => {
+  stopServer();
+  process.exit(130);
+});
+process.on("SIGTERM", () => {
+  stopServer();
+  process.exit(143);
+});
+
+async function main() {
+  const port = await freePort();
+  const started = startServer(port);
+  server.child = started.child;
+  const base = `http://127.0.0.1:${port}`;
+  let up = false;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (started.child.exitCode !== null) break;
+    try {
+      const response = await fetch(`${base}/`, { redirect: "manual" });
+      if (response.status < 500) {
+        up = true;
+        break;
+      }
+    } catch {
+      /* not listening yet */
+    }
+    await sleep(500);
+  }
+  if (!up) {
+    console.error("check-console-surfaces: the console server did not answer");
+    console.error(started.output().trim().split("\n").slice(-12).join("\n"));
+    stopServer();
+    process.exit(1);
+  }
+
+  const paths = ["/", "/console", "/llms.txt", "/llms-full.txt", "/.well-known/paystage.json", "/api/build"];
+  let failed = false;
+  for (const path of paths) {
+    const response = await fetch(`${base}${path}`);
+    if (response.status !== 200) {
+      console.error(`FAIL ${path} -> ${response.status} (expected 200)`);
+      failed = true;
+      continue;
+    }
+    console.log(`ok   ${path} -> 200`);
+  }
+
+  const manifestResponse = await fetch(`${base}/.well-known/paystage.json`);
+  if (manifestResponse.status !== 200) {
+    failed = true;
+  } else {
+    try {
+      const manifest = await manifestResponse.json();
+      if (manifest.holds_keys !== false) {
+        console.error("FAIL manifest must state holds_keys: false");
+        failed = true;
+      }
+      if (!Array.isArray(manifest.tools) || manifest.tools.length === 0) {
+        console.error("FAIL manifest lists no tools");
+        failed = true;
+      }
+      if (!manifest.package_versions || !manifest.package_versions["@paystage/mcp"]) {
+        console.error("FAIL manifest is missing package versions");
+        failed = true;
+      }
+      if (!failed) {
+        console.log(`ok   manifest: ${manifest.tools.length} tools, mcp@${manifest.package_versions["@paystage/mcp"]}`);
+      }
+    } catch (error) {
+      console.error(`FAIL manifest is not readable JSON: ${error.message}`);
+      failed = true;
+    }
+  }
+
+  stopServer();
+  await sleep(50);
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((error) => {
+  console.error(`check-console-surfaces: ${error instanceof Error ? error.message : String(error)}`);
+  stopServer();
+  process.exit(1);
+});
