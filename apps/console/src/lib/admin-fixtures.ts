@@ -720,6 +720,10 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
       alerts: [
         { key: "main-broken", message: "main is failure" },
         { key: "dave-queue", message: "30 rows are waiting on Dave (threshold 15)" },
+        // TM derives one alert per stale and per missing source (`bin/lib/telemetry.mjs` computeAlerts),
+        // so the fixture's alerts agree with the sources block below instead of hiding them.
+        { key: "stale:loop", message: "loop is stale — 27.2h since 2026-12-17T20:00:00.000Z" },
+        { key: "missing:traffic", message: "traffic has no timestamp — source missing or never written" },
       ],
       waitingOnDave: 30,
       sessions_waiting_approval: 0,

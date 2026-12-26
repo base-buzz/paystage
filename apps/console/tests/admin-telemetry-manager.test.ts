@@ -340,10 +340,12 @@ describe("the Machine tab renders the TM snapshot", () => {
     expect(failed).not.toContain('data-value="0"');
   });
 
-  it("shows the current alert set (main-broken, dave-queue)", () => {
+  it("shows the current alert set (main-broken, dave-queue), including the stale and missing source alerts", () => {
     expect(markup).toContain('data-panel="machine-tm-alerts"');
     expect(markup).toContain('data-tm-alert="main-broken"');
     expect(markup).toContain('data-tm-alert="dave-queue"');
+    expect(markup).toContain('data-tm-alert="stale:loop"');
+    expect(markup).toContain('data-tm-alert="missing:traffic"');
     expect(markup).toContain("30 rows are waiting on Dave");
   });
 
@@ -357,6 +359,9 @@ describe("the Machine tab renders the TM snapshot", () => {
     expect(missing).not.toContain(">0<");
     const stale = markup.split('data-tm-source="loop"')[1]?.split("</tr>")[0] ?? "";
     expect(stale).toContain("27.2h");
+    // the as-of time is read in NZ time with the full ISO kept in the title, never a raw token in the cell
+    expect(stale).toContain('title="2026-12-17T20:00:00.000Z"');
+    expect(stale).not.toContain(">2026-12-17T20:00:00.000Z<");
   });
 
   it("shows waiting-on-Dave, stalled approvals and schedule health", () => {

@@ -187,7 +187,11 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
                 <tr key={source.name} data-tm-source={source.name} data-source-state={sourceState(source) ?? "unknown"}>
                   <TextCell label="Source" value={source.name} mono />
                   <TextCell label="State" value={sourceState(source) ?? "not recorded"} />
-                  <TextCell label="As of" value={source.at ?? "not recorded"} />
+                  <TextCell
+                    label="As of"
+                    value={source.at === null ? "not recorded" : formatNzt(source.at)}
+                    title={source.at ?? undefined}
+                  />
                   <TextCell label="Age" value={ageLabel(source)} num />
                 </tr>
               ))}
