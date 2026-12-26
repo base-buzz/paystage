@@ -22,6 +22,7 @@
  * Modules found by scanning `src/lib` for `Intl.NumberFormat("en-US")` / `toLocaleString("en-US")` and then
  * intersecting with `src/app` + `src/components` imports; the discovery assertion re-runs that scan.
  */
+import { PROVIDER_PAYOUTS } from "@/lib/market-provider-payouts";
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
@@ -716,6 +717,30 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/income-large-value.json",
     derivation: "LARGE_VALUE_INCOME.income7dCounted",
     derive: () => LARGE_VALUE_INCOME.income7dCounted,
+  },
+  {
+    id: "market-provider-payouts.shared-hosts",
+    surface: "402board market — hosts with a shared payout address set",
+    module: "market-provider-payouts.ts",
+    value: 2,
+    population: "hosts whose provider-report payoutAddresses set overlaps another host's, in the 2026-12-20 capture (bitrefill and moonbeam share 0x480cd4…, 5yASL… and 03c913…)",
+    captureDate: "2026-12-20",
+    exclusions: "derived from the payout set, not the single payTo; the upstream flag said one host only (upstreamTrueHosts 1, mismatchCount 1)",
+    artefact: "apps/console/src/lib/provider-payouts.generated.json",
+    derivation: "PROVIDER_PAYOUTS.payoutAddressShared.derivedHosts",
+    derive: () => PROVIDER_PAYOUTS.payoutAddressShared.derivedHosts,
+  },
+  {
+    id: "market-provider-payouts.deduped-income",
+    surface: "402board market — shared-payee income counted once",
+    module: "market-provider-payouts.ts",
+    value: 146430.98,
+    population: "7-day income of the one shared payout group (bitrefill + moonbeam) counted once, 2026-12-20 capture",
+    captureDate: "2026-12-20",
+    exclusions: "excludes the duplicate $146,430.61 from the $292,861.59 raw host sum (the same transfer set counted twice, left out once); shared payees are counted once by payout set",
+    artefact: "apps/console/src/lib/provider-payouts.generated.json",
+    derivation: "PROVIDER_PAYOUTS.incomeTotals.dedupedIncomeUsd",
+    derive: () => PROVIDER_PAYOUTS.incomeTotals.dedupedIncomeUsd,
   },
   {
     id: "host-census.hosts",

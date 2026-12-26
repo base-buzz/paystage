@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
+import { ProviderPayoutPanel } from "@/components/ProviderPayoutPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
@@ -158,6 +159,8 @@ export default function PayeeMarketPage() {
         reproduced from the USDC transfers it describes (R169, 2026-12-06). The ranking below is still a fair comparison —
         one measure applied to every payee — but a dollar figure here is not money that settled.
       </p>
+
+      <ProviderPayoutPanel />
 
       {/*
         #1801 / R730: the income field is one count per payout address, summed over every chain the
