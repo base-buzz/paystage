@@ -157,7 +157,7 @@ export function upstreamCounts(snapshot: DirectorySnapshot = DIRECTORY): { withU
 /** What the page says about where upstreams came from and how many rows cannot name one. */
 export function upstreamSentence(snapshot: DirectorySnapshot = DIRECTORY): string {
   const { counts } = snapshot;
-  return `${counts.withUpstream} of the ${counts.resources} rows name an upstream; ${counts.unstated} say unstated because their host's own catalogue names none. Upstreams were read from each host's own catalogue on ${snapshot.source.upstream?.capturedOn ?? "an unrecorded date"}; none was guessed from a hostname.`;
+  return `${counts.withUpstream} of the ${counts.resources} rows name an upstream; ${counts.unstated} say unstated because their hostname's own catalogue names none. Upstreams were read from each host's own catalogue on ${snapshot.source.upstream?.capturedOn ?? "an unrecorded date"}; none was guessed from a hostname.`;
 }
 
 /** The exact object `/directory.json` serves. The page reads `DIRECTORY`; the test asserts both carry the same rows. */
@@ -371,5 +371,5 @@ export const ORDER_EXPLANATION =
 /** What the census covers, and what it does not. */
 export function coverageSentence(snapshot: DirectorySnapshot = DIRECTORY): string {
   const { counts } = snapshot;
-  return `${counts.resources} resources across ${counts.hosts} hosts answered a correct x402 v2 challenge in the census; the ${counts.notAnswered} endpoints that did not return a correct challenge are not listed.`;
+  return `${counts.resources} resources across ${counts.hosts} hostnames answered a correct x402 v2 challenge in the census; the ${counts.notAnswered} endpoints (resources) that did not return a correct challenge are not listed.`;
 }

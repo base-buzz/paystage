@@ -65,6 +65,7 @@
     "budget"
   ],
   "dependencies": {
+    "@paystage/mandate": "0.1.0",
     "@paystage/policy": "0.4.1",
     "@paystage/preflight": "0.6.3",
     "@paystage/receipt-verify": "0.1.1",

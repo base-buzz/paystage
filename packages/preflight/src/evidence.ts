@@ -24,6 +24,7 @@ import type {
   EvaluateResult,
   EvaluationStep,
   PaymentRequest,
+  SecuritiesSettlementClaim,
 } from "./evaluate.js";
 
 export const EVIDENCE_SCHEMA = "paystage.evidence-bundle.v1";
@@ -35,6 +36,8 @@ export interface EvidenceBundleOptions {
   /** Recorded evaluation time. Required for a verdict that depends on a policy time window. */
   now?: string | Date;
   dedup_window_ms?: number;
+  /** Settlement claim supplied for a regulated instrument (#1272). Part of the hashed inputs. */
+  securities_settlement?: SecuritiesSettlementClaim;
 }
 
 export interface EvidenceBundleInputs {
@@ -104,6 +107,7 @@ function normaliseOptions(options: EvidenceBundleOptions | undefined): Record<st
   const now = normaliseNow(options.now);
   if (now !== undefined) out.now = now;
   if (options.dedup_window_ms !== undefined) out.dedup_window_ms = options.dedup_window_ms;
+  if (options.securities_settlement !== undefined) out.securities_settlement = options.securities_settlement;
   return out;
 }
 

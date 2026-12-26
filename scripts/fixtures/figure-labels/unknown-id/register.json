@@ -1,0 +1,17 @@
+{
+  "note": "#1917 fixture: a surface renders a data-figure id the register does not hold. Must fail (exit 10).",
+  "figures": [
+    {
+      "id": "fixture.known",
+      "label": "A registered figure",
+      "population": "one number",
+      "unit": "count",
+      "unitId": "count",
+      "rows": [{ "key": "fixture.known", "unitId": "count" }],
+      "window": "fixture window",
+      "source": "fixture source",
+      "page": "/fixture"
+    }
+  ],
+  "placements": { "fixture.known": ["page.tsx"] }
+}

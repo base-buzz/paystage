@@ -4,6 +4,9 @@ import { readHostedEndpoint } from "@/lib/hosted-registry";
 import { MINT402_ENVELOPE_SCHEMA_ID, MINT402_ERROR_SCHEMA_ID, mint402ErrorBody } from "@/lib/mint/contract";
 import { buildMint402EndpointDiscovery } from "@/lib/mint/discovery";
 import { readHostedHealth } from "@/lib/mint/hosted-health";
+import { suspendedEndpointResponse, takedownStateUnavailableResponse } from "@/lib/mint/hosted-suspension";
+import { isActiveTakedown } from "@/lib/mint/takedown";
+import { activeTakedownFor } from "@/lib/mint/takedown-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,6 +44,16 @@ export async function GET(
       mint402ErrorBody("unknown_slug", `no hosted endpoint is registered as ${slug}`, 404, { slug, origin }),
       { status: 404, headers: { ...NO_STORE, "x-mint402-schema": MINT402_ERROR_SCHEMA_ID } },
     );
+  }
+
+  /**
+   * #1260: this document now carries the endpoint's `remotes` entry, so it must not describe a suspended
+   * endpoint either. A suspended slug answers 451 like its paid URL; an unreadable register fails closed.
+   */
+  const takedown = await activeTakedownFor(lookup.endpoint.slug);
+  if (!takedown.ok) return takedownStateUnavailableResponse();
+  if (takedown.takedown && isActiveTakedown(takedown.takedown)) {
+    return suspendedEndpointResponse(takedown.takedown);
   }
 
   const health = await readHostedHealth();

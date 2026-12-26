@@ -204,6 +204,11 @@ export function mcpManifest(version: string) {
         package: { registryType: "npm", identifier: MCP_PACKAGE_NAME, version },
       },
     ],
+    /**
+     * #1260: the registry-shaped remote entry an MCP-native crawler reads. It names the same endpoint as the
+     * streamable-http transport above, so the two fields cannot drift.
+     */
+    remotes: [{ type: "streamable-http", url: "https://api.paystage.xyz/mcp" }],
     capabilities: { tools: { listChanged: false } },
     // The words an agent searches with, in the file a crawler reads.
     keywords: ["x402", "payment safety", "spend limits", "drainer", "guard", "usdc", "base", "eip155:8453"],

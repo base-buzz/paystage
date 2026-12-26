@@ -3,6 +3,7 @@ import type { PayeeHeld } from "@/lib/scan";
 import { money, shortPayee } from "@/lib/scan";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import {
   BUYER_CLASS,
   baseClassificationSentence,
@@ -47,10 +48,10 @@ export function PayeeHeldPanel({ held }: { held: PayeeHeld }) {
             <dd>{held.transferRank === null ? "not ranked" : `#${count.format(held.transferRank)}`}</dd>
           </div>
           <div>
-            <dt>7-day income</dt>
-            <dd>
+            <dt>7-day USDC inflow</dt>
+            <dd data-inflow-caveat>
               {money(market.incomeUsd)}
-              <span className="scan-fact-note">the observatory&apos;s relative index, not settled value</span>
+              <span className="scan-fact-note">the observatory&apos;s relative index, not settled value and not x402 revenue. {INCOME_REPEAT_WARNING}</span>
             </dd>
           </div>
           <div>

@@ -175,15 +175,48 @@ if ! node scripts/check-hosted-deps.mjs; then
   fail=1
 fi
 
-# 10. The full build is **CI's job now** (#merge-window speed lever, 2026-12-03).
+# 10. The full build, locally, before the push (operator, 2026-12-25: "lets fail on z440 first").
 #
-#     This stage used to run `scripts/ci-local.mjs` here as well: a clean install, a build, every test suite and a clean-checkout pass — the same six to
-#     eight minutes CI runs, paid twice, on every push. It is why we kept reaching for `--no-verify`, and **a hook everyone bypasses is worse than no
-#     hook: it teaches the bypass.** So the hook keeps only what CI cannot catch quickly (a merge in progress, the window, secrets, manifests, copy and
-#     route claims, security boundaries, the OpenAPI contract) and the rest is CI's, where it runs in minutes either way.
+#     This stage ran `scripts/ci-local.mjs` from 2026-11 to 2026-12-03 and was removed as a speed lever: the same six to eight minutes CI runs,
+#     paid twice, on every push, and it was the reason pushes reached for `--no-verify`. The operator asked for it back for a trial period to
+#     measure the resource impact on this box (32 cores, 60 GB, SSD), arguing a fast machine should absorb it. So it runs again, but as a
+#     measured trial rather than a silent gate:
 #
-#     What this hook can no longer promise: that a push is green. What it still promises: that a push is not obviously wrong. `ci-local` remains the
-#     gate before a branch is offered to `scripts/merge-batch.mjs`, which is where a full build belongs.
+#       - every run appends one line to docs/state/pre-push-ci-local.jsonl (seconds, exit code, rows touched, memory/load before and after),
+#       - it is skipped when the push changes no code path that can break a build (docs/copy-only pushes still get every cheap check above),
+#       - PAYSTAGE_SKIP_CI_LOCAL=1 skips it once, and the skip is recorded in the same ledger with the reason,
+#       - after a few days the ledger decides whether it stays: the operator's question is impact, and the ledger is the answer.
+#
+#     It runs after the cheap checks above: they fail in seconds, and there is no point paying for a clean install to learn what
+#     check-claims already said. (`base` must be computed here — the dependency scoring below used to define it, 250 lines later,
+#     which would have made this stage's `[ -n "$base" ]` always false and the ci-local run a permanent no-op.)
+base=$(git merge-base HEAD origin/main 2>/dev/null || echo "")
+if [ -n "$base" ] && git diff --name-only "$base" HEAD | grep -qE '^(apps|packages|scripts|bin)/.*\.(ts|tsx|js|mjs|json|css|html)$|^(package-lock\.json|package\.json|apps/[^/]+/package(-lock)?\.json|\.github/workflows/)'; then
+  ledger="docs/state/pre-push-ci-local.jsonl"
+  mem_before=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+  load_before=$(cut -d" " -f1 /proc/loadavg 2>/dev/null || echo 0)
+  rows=$(git diff --name-only "$base" HEAD | wc -l | tr -d " ")
+  if [ -n "${PAYSTAGE_SKIP_CI_LOCAL:-}" ]; then
+    note "ci-local skipped (PAYSTAGE_SKIP_CI_LOCAL=${PAYSTAGE_SKIP_CI_LOCAL})"
+    printf '{"at":"%s","sha":"%s","seconds":0,"exit":"skipped","reason":"%s","rows":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD)" "${PAYSTAGE_SKIP_CI_LOCAL//\"/}" "$rows" >> "$ledger"
+  else
+    t0=$(date +%s)
+    if node scripts/ci-local.mjs >/tmp/prepush-ci-local.txt 2>&1; then rc=0; else rc=$?; fi
+    t1=$(date +%s)
+    mem_after=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+    load_after=$(cut -d" " -f1 /proc/loadavg 2>/dev/null || echo 0)
+    printf '{"at":"%s","sha":"%s","seconds":%s,"exit":%s,"rows":%s,"memAvailableKbBefore":%s,"memAvailableKbAfter":%s,"load1Before":%s,"load1After":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD)" "$((t1 - t0))" "$rc" "$rows" "$mem_before" "$mem_after" "$load_before" "$load_after" >> "$ledger"
+    if [ "$rc" != "0" ]; then
+      note "ci-local failed (exit $rc) after $((t1 - t0))s — see /tmp/prepush-ci-local.txt"
+      tail -8 /tmp/prepush-ci-local.txt | sed "s/^/    /"
+      fail=1
+    else
+      note "ci-local ok ($((t1 - t0))s)"
+    fi
+  fi
+else
+  note "ci-local skipped (no build-affecting change)"
+fi
 
 # 11. The OpenAPI document is a contract, not a summary: use/don't-use, formats, problem responses.
 if ! node scripts/check-openapi-contract.mjs; then

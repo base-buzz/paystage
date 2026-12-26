@@ -28,6 +28,7 @@ max_amount {value} USDC` arrives as `amount 1.00 USDC exceeds max_amount 0.05 US
 | `accept.result` | `all accept rules allowed this option` | packages/preflight/src/evaluate.ts |
 | `accept.sanctions` | `sanctioned address (OFAC SDN)` | packages/preflight/src/evaluate.ts |
 | `accept.scheme.batch_settlement` | `<dynamic — assembled from values, see the source>` | packages/preflight/src/evaluate.ts |
+| `accept.securities_settlement` | `securities settlement: {value} is a regulated instrument and the claim is missing {value} — present a verifiable credential or an explicit geography and KYC statement` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.amount` | `step_up.amount_above not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.first_payment` | `the payer has {value} recorded settled payments, so this is not its first` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.unknown_payee` | `payTo {value} is in the payer's recorded payment history` | packages/preflight/src/evaluate.ts |

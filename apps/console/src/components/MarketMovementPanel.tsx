@@ -35,7 +35,7 @@ const METRICS: Array<{ metric: MarketMetric; label: string }> = [
   { metric: "accepts", label: "Supply accepts" },
   { metric: "payeeTransfers", label: "Payee transfers" },
   { metric: "coverage", label: "Coverage" },
-  { metric: "concentration", label: "Top-10 concentration" },
+  { metric: "concentration", label: "Accepts concentration" },
 ];
 
 function DeltaCell({ series, metric, label }: { series: MarketSeries; metric: MarketMetric; label: string }) {

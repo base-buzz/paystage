@@ -4,6 +4,8 @@ import {
   HOST_STATE_DEFINITIONS,
   HOST_STATE_LABELS,
   HOST_STATE_ORDER,
+  NOT_A_CHALLENGE_EVIDENCE,
+  NOT_A_CHALLENGE_RULE,
   SAMPLE_CLASS_ORDER,
   livenessSummarySentence,
   liveResourceSentence,
@@ -102,6 +104,22 @@ describe("the 402board host-liveness view", () => {
       expect(HOST_STATE_DEFINITIONS[state]).toBeTruthy();
       expect(stateLabel(state)).toBe(HOST_STATE_LABELS[state]);
     }
+  });
+
+  it("labels a 402 as a challenge only when PAYMENT-REQUIRED/payTo is present", () => {
+    expect(NOT_A_CHALLENGE_RULE).toContain("PAYMENT-REQUIRED");
+    expect(NOT_A_CHALLENGE_RULE).toContain("payTo");
+    expect(NOT_A_CHALLENGE_RULE).toMatch(/platform 402/i);
+    expect(NOT_A_CHALLENGE_RULE).toMatch(/not a challenge/i);
+    expect(NOT_A_CHALLENGE_EVIDENCE).toMatch(/20 sellers/);
+    expect(NOT_A_CHALLENGE_EVIDENCE).toMatch(/10 returned/);
+    expect(NOT_A_CHALLENGE_EVIDENCE).toContain("2026-12-16");
+    expect(NOT_A_CHALLENGE_EVIDENCE).toMatch(/selected from an outage list/);
+    expect(HOST_STATE_DEFINITIONS.live).toContain("PAYMENT-REQUIRED");
+    expect(HOST_STATE_DEFINITIONS.live).toContain("payTo");
+    expect(HOST_STATE_DEFINITIONS.live).toMatch(/not a challenge/i);
+    expect(liveResourceSentence()).toContain(NOT_A_CHALLENGE_RULE);
+    expect(liveResourceSentence()).toContain(NOT_A_CHALLENGE_EVIDENCE);
   });
 
   it("carries the host payee record on every row and the payTo: zero rule in the view", () => {

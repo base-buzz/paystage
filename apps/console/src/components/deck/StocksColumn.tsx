@@ -1,4 +1,5 @@
 import type { ArenaLedger } from "@/lib/arena";
+import type { LoopBoard } from "@/lib/arena-loop-contract";
 import { nzClock, nzStamp } from "@/lib/arena-time";
 import { basescanTx, topSettlementOf } from "@/lib/arena-ledger";
 
@@ -30,6 +31,59 @@ export interface StocksColumnProps {
   ledger: ArenaLedger;
   now: number;
   unavailable: boolean;
+  /** #1098: the loop's closures and refusals, newest first, on the right rail. */
+  board?: LoopBoard | null;
+  boardReason?: string | null;
+}
+
+/**
+ * The verdict ticker: recent closures and refusals with their row ids and times, newest at the top.
+ *
+ * A verdict is a `loop.events` transition (`closed`, `failed`) or a refused `lane_spawn`, not a mood. An unreachable
+ * board is a named absence and never an empty list, because a quiet ticker and an unread one are different facts.
+ */
+export function VerdictTicker({ board, reason, now }: { board: LoopBoard | null; reason: string | null; now: number }) {
+  if (!board) {
+    return (
+      <section className="deck-verdicts" data-verdict-ticker="unavailable" aria-label="Recent closures and refusals">
+        <p className="deck-verdicts-head">verdicts</p>
+        <p className="deck-empty">{reason ?? "the loop board is unavailable — no verdicts to show, not a quiet loop"}</p>
+      </section>
+    );
+  }
+  if (board.ticker.length === 0) {
+    return (
+      <section className="deck-verdicts" data-verdict-ticker="empty" aria-label="Recent closures and refusals">
+        <p className="deck-verdicts-head">verdicts</p>
+        <p className="deck-empty">no closure or refusal recorded</p>
+      </section>
+    );
+  }
+  return (
+    <section className="deck-verdicts" data-verdict-ticker="live" aria-label="Recent closures and refusals">
+      <p className="deck-verdicts-head">
+        verdicts <span>· newest first · n {board.ticker.length}</span>
+      </p>
+      <ol className="deck-verdict-list">
+        {board.ticker.slice(0, 10).map((verdict) => (
+          <li
+            className="deck-verdict"
+            key={`${verdict.id ?? verdict.at}-${verdict.rowId ?? "none"}`}
+            data-verdict={verdict.verdict}
+            data-row-id={verdict.rowId ?? undefined}
+          >
+            <span className={`deck-verdict-chip deck-verdict-chip--${verdict.verdict}`}>{verdict.verdict}</span>
+            <span className="deck-verdict-row">{verdict.rowId === null ? "#—" : `#${verdict.rowId}`}</span>
+            <span className="deck-verdict-time">{nzClock(Date.parse(verdict.at))}</span>
+            <span className="deck-verdict-title" title={[verdict.title, verdict.reason].filter(Boolean).join(" — ") || undefined}>
+              {verdict.title ?? verdict.reason ?? "—"}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="deck-verdicts-foot">as of {nzStamp(now)}</p>
+    </section>
+  );
 }
 
 /**
@@ -42,8 +96,10 @@ export interface StocksColumnProps {
  *
  * #1309: the column carries `id="ledger"` for the top bar's Ledger tab, leads with the largest settlement's BaseScan
  * link (the same transaction the seller column surfaces), and every tape row's amount is its own BaseScan anchor.
+ *
+ * #1098: the rail also carries the verdict ticker — recent closures and refusals with row ids and times, newest first.
  */
-export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
+export function StocksColumn({ ledger, now, unavailable, board = null, boardReason = null }: StocksColumnProps) {
   const rows = ledger.tape.slice(0, 12);
   const newest = rows[0]?.at;
   const live = isSettlementLive(newest, now);
@@ -79,6 +135,7 @@ export function StocksColumn({ ledger, now, unavailable }: StocksColumnProps) {
       }
     >
       {topSettlement ? <TopSettlementLink settlement={topSettlement} /> : null}
+      <VerdictTicker board={board} reason={boardReason} now={now} />
       {rows.length === 0 ? (
         <div className="deck-stocks-empty" data-stocks-empty={unavailable ? "unavailable" : "empty"}>
           <p className="deck-tape-end-label">{unavailable ? "Tape unavailable" : "No tape"}</p>

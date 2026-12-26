@@ -69,12 +69,18 @@ export function buildMint402EndpointDiscovery(input: {
   generatedAt?: string;
 }) {
   const generatedAt = input.generatedAt ?? new Date().toISOString();
+  const endpoint = hostedEndpointView(input.endpoint, input.health ?? null, input.origin);
   return {
     schema_id: MINT402_ENVELOPE_SCHEMA_ID,
     discovery_schema_id: MINT402_DISCOVERY_SCHEMA_ID,
     contract_version: MINT402_CONTRACT_VERSION,
     contract: buildContractDescriptor(),
-    endpoint: hostedEndpointView(input.endpoint, input.health ?? null, input.origin),
+    endpoint,
+    /**
+     * The same remote the endpoint's own `/.well-known/mcp.json` card carries (#1260), so a crawler that reads
+     * only the discovery document still gets a non-null `remotes` entry for this endpoint.
+     */
+    remotes: endpoint.remotes,
     generated_at: generatedAt,
   };
 }

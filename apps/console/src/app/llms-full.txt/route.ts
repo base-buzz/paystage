@@ -120,6 +120,17 @@ than 404, because a scanner needs an answer and "unknown" is one. The response i
 source configured, every serial answers \`unknown\`; the route reports that rather than inventing an
 active mandate.
 
+\`POST /v1/mandate/request\` turns a described purchase into a one-tap standing approval: the body carries
+\`counterparty\` (a host, URL or 0x payee), \`amount\` (whole-USDC decimal string) and \`purpose\` (one sentence), with
+optional \`cap\` (default 100 × amount), \`period_seconds\` (default 86400) and \`payee\`. The response is a pending request
+with an \`approval_url\` and the seller board row — \`verified_payee\` from the shipped registry and \`deny_list\` state from
+the shipped drainer, sink and sanctions lists — so the person's decision is informed. \`GET /v1/mandate/request/:id\`
+reads the same card and status; \`POST /v1/mandate/request/:id/approve\` signs the mandate with that cap and period and
+one allowed payee; \`POST /v1/mandate/request/:id/revoke\` signs a revocation and flips it to revoked immediately. Once
+approved, \`POST /v1/mandate/:serial/spend\` settles an identical purchase with no prompt against the rolling spend
+ledger: a revoked mandate refuses at once, and the purchase that would push the window over the cap is refused with its
+rule and not recorded. The route issues permissions, never a balance.
+
 \`POST /v1/passes/register\` and \`DELETE /v1/passes/register\` are Apple Wallet's pass web service.
 A device posts \`{ deviceLibraryIdentifier, passTypeIdentifier, serialNumber, pushToken }\` to register, and the
 same identity as query parameters to unregister. Registration answers 201 for a new row and 200 for a
@@ -261,14 +272,17 @@ https://paystage.xyz/glossary
 MCP 工具、USDC、Base。
 
 
-## What the three intel402 routes take
+## What the four intel402 routes take
 
 \`/v1/intel402/seller\` takes \`?host=<seller host>\` and answers one seller's certificate. \`/v1/intel402/category\` takes \`?c=<category slug>\` and answers that
 category's price distribution, p50 and p90 over each seller's lowest advertised price, plus the three sellers with the most attributed payments. An unknown
 slug answers 404 with the list of slugs that exist rather than an empty distribution — an empty distribution would read as "this category is empty", which is a
 different and usually false claim. \`/v1/intel402/cost\` takes \`?host=<seller host>&calls=<1..1000000>\` and answers arithmetic: the total for N calls, the
 per-call price, the category median and the percentage difference. It is arithmetic on an advertised price, not a quote, and it excludes the buyer's gas and
-any upstream surcharge; the body's notes say so.
+any upstream surcharge; the body's notes say so. \`/v1/intel402/wallet\` takes \`?address=<0x-prefixed 40-hex EVM address>\` and returns the stored payee-category
+observations for that address pinned to one Base block height: \`labels\`, \`observations\` and \`disagreements\` with per-source provenance, the
+\`blockNumber\` and snapshot date, and an \`unknown\` list of expected sources with no row at that height (never a \`false\`). There is no score and no combined
+verdict; an address with no stored observations answers 404 before settlement.
 
 ## The free keyed ask route
 

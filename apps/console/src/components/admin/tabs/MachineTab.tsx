@@ -3,6 +3,7 @@ import { formatInteger, formatNzt } from "@/lib/admin-format";
 import { readMachine, type MachineData } from "@/lib/admin-machine";
 import { telemetryManagerFailureSentence } from "@/lib/admin-telemetry-manager";
 import { adminFixtureMode, fixtureMachine } from "@/lib/admin-fixtures";
+import type { OverviewWindow } from "@/lib/admin-overview";
 import { MergeHealthPanel } from "@/components/admin/tabs/MergeHealthPanel";
 import { TelemetryManagerPanels } from "@/components/admin/tabs/TelemetryManagerPanel";
 
@@ -40,8 +41,8 @@ export function machineBanners(data: MachineData): MachineBanner[] {
       source: "Loop API · /telemetry",
       what:
         data.scheduler.state === "not_configured"
-          ? "The loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset). The newest hourly rollup and live-session count would be filled from it."
-          : "The loop API did not answer. The newest hourly rollup and live-session count would be filled from it.",
+          ? "The loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset). The last scheduler tick, newest hourly rollup and live-session count would be filled from it."
+          : "The loop API did not answer. The last scheduler tick, newest hourly rollup and live-session count would be filled from it.",
     });
   }
   if (data.deploy.console === null) {
@@ -59,9 +60,15 @@ export function machineBanners(data: MachineData): MachineBanner[] {
   return banners;
 }
 
-export function MachineView({ data }: { data: MachineData }) {
+export function MachineView({ data, window = "24h" }: { data: MachineData; window?: OverviewWindow }) {
   const { ci, deploy, canary, scheduler, mergeHealth, oldestClaim, telemetryManager } = data;
   const banners = machineBanners(data);
+  const lastTickText = scheduler.lastTick ? formatNzt(scheduler.lastTick) : "not recorded";
+  const newestHourText = scheduler.newestHour ? formatNzt(scheduler.newestHour) : "not reported";
+  // Reserve two lines in each scheduler figure so a one-line value ("3") sits centered beside the wrapped dates and its label aligns.
+  const schedulerValue = (text: string) => (
+    <span style={{ display: "flex", alignItems: "center", minHeight: "2.2em" }}>{text}</span>
+  );
 
   return (
     <>
@@ -72,7 +79,7 @@ export function MachineView({ data }: { data: MachineData }) {
       <PanelGrid>
         <MergeHealthPanel merge={mergeHealth} oldestClaim={oldestClaim} />
 
-        <TelemetryManagerPanels telemetry={telemetryManager} />
+        <TelemetryManagerPanels telemetry={telemetryManager} window={window} />
 
         {ci.state === "ok" && (
           <Panel
@@ -144,24 +151,30 @@ export function MachineView({ data }: { data: MachineData }) {
           <Panel
             id="machine-scheduler"
             title="Loop scheduler"
-            meaning="The newest hourly rollup and how many operator sessions are live."
-            source={scheduler.mirror ? "Telemetry Manager snapshot · loop mirror (loop.items by state)" : "loop API /telemetry · hours[0], sessions"}
+            meaning="The scheduler's last tick, the newest hourly rollup, and how many operator sessions are live."
+            source={scheduler.mirror ? "Telemetry Manager snapshot · loop mirror (loop.items by state)" : "loop API /telemetry · last_tick, hours[0], sessions"}
             meta={{
               asOf: scheduler.generatedAt,
-              window: scheduler.mirror ? "latest loop mirror" : "newest hourly rollup",
+              window: scheduler.mirror ? "latest loop mirror" : "last tick + newest hourly rollup",
               n: scheduler.mirror ? scheduler.mirror.rows : scheduler.sessionCount,
               nLabel: scheduler.mirror ? "rows" : "live sessions",
             }}
             note={scheduler.mirror
-              ? "The loop API tunnel was retired, so this is the TM snapshot's loop mirror: the newest snapshot time and the row count, with the state split below. No scheduler tick is reported."
-              : "There is no scheduler-tick probe: the loop API exposes hourly rollups and live sessions, not a tick timestamp. The newest hourly row is the closest fact, and it is not the same as 'the scheduler ran at…'."
+              ? "The loop API tunnel was retired, so this is the TM snapshot's loop mirror: the newest snapshot time and the row count, with the state split below. The snapshot carries no scheduler tick, so it reads not recorded."
+              : "last_tick is max(loop.events.at) where kind='tick'; with no tick recorded it prints 'not recorded', never a zero or the epoch. The newest hourly rollup is an aggregate, not a tick."
             }
           >
             <FigureGrid>
+              <Figure value={lastTickText} label="last scheduler tick (loop.events kind=tick)" style={{ alignContent: "start" }}>
+                {schedulerValue(lastTickText)}
+              </Figure>
               <Figure
-                value={scheduler.newestHour ? formatNzt(scheduler.newestHour) : "not reported"}
+                value={newestHourText}
                 label={scheduler.mirror ? "newest loop mirror (TM snapshot)" : "newest hourly rollup the loop API reported"}
-              />
+                style={{ alignContent: "start" }}
+              >
+                {schedulerValue(newestHourText)}
+              </Figure>
               {scheduler.mirror ? (
                 <Figure
                   value={scheduler.mirror.rows === null ? "not reported" : formatInteger(scheduler.mirror.rows)}
@@ -169,9 +182,18 @@ export function MachineView({ data }: { data: MachineData }) {
                     .sort((a, b) => b[1] - a[1])
                     .map(([state, n]) => `${state} ${formatInteger(n)}`)
                     .join(" · ") || "no states recorded"}`}
-                />
+                  style={{ alignContent: "start" }}
+                >
+                  {schedulerValue(scheduler.mirror.rows === null ? "not reported" : formatInteger(scheduler.mirror.rows))}
+                </Figure>
               ) : (
-                <Figure value={scheduler.sessionCount === null ? "not reported" : formatInteger(scheduler.sessionCount)} label="live sessions" />
+                <Figure
+                  value={scheduler.sessionCount === null ? "not reported" : formatInteger(scheduler.sessionCount)}
+                  label="live sessions"
+                  style={{ alignContent: "start" }}
+                >
+                  {schedulerValue(scheduler.sessionCount === null ? "not reported" : formatInteger(scheduler.sessionCount))}
+                </Figure>
               )}
             </FigureGrid>
           </Panel>
@@ -181,8 +203,8 @@ export function MachineView({ data }: { data: MachineData }) {
   );
 }
 
-export async function MachineTab() {
-  if (adminFixtureMode()) return <MachineView data={fixtureMachine()} />;
+export async function MachineTab({ window = "24h" }: { window?: OverviewWindow } = {}) {
+  if (adminFixtureMode()) return <MachineView data={fixtureMachine()} window={window} />;
   const data = await readMachine();
-  return <MachineView data={data} />;
+  return <MachineView data={data} window={window} />;
 }

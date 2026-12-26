@@ -724,6 +724,42 @@ describe("@paystage/pass — a stored pass record, without inventing a mandate",
     expect(artifact.face.payees).toHaveLength(2);
   });
 
+  it("prints NETWORKS from the mandate's allowed_networks and no field when absent (#1037)", async () => {
+    const keys = await keypair();
+    const withNetworks = await issue(
+      {
+        principal: "Northwind Ltd",
+        agent: "shopping-agent-7",
+        serial: "vch_0123456789abcdefghijkl",
+        scope: { ...SCOPE, allowed_networks: ["eip155:8453"] },
+        issued_at: ISSUED,
+        expires_at: EXPIRES,
+      },
+      { privateKey: keys.privateKey, kid: keys.jwk.kid as string, now: new Date(ISSUED) },
+    );
+    const artifact = await buildApplePass(withNetworks, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    expect(artifact.face.networkLine).toBe("Base");
+    expect(JSON.parse(artifact.passJson.toString("utf8")).storeCard.headerFields).toEqual([
+      { key: "networks", label: "NETWORKS", value: "Base" },
+    ]);
+
+    const { mandate } = await signedMandate();
+    expect(mandate.scope.allowed_networks).toBeUndefined();
+    const plain = await buildApplePass(mandate, {
+      certificatePath: fixture.path,
+      certificatePassword: fixture.password,
+      now: NOW,
+    });
+    expect(plain.face.networkLine).toBeNull();
+    const plainPass = JSON.parse(plain.passJson.toString("utf8"));
+    expect(plainPass.storeCard.headerFields).toEqual([]);
+    expect(JSON.stringify(plainPass)).not.toContain("NETWORKS");
+  });
+
   it("marks a revoked stored pass voided instead of refusing or looking fresh", async () => {
     const artifact = await buildStoredApplePass(record, {
       certificatePath: fixture.path,

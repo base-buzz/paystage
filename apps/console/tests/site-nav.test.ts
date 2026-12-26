@@ -31,12 +31,13 @@ function middlewareHosts(): string[] {
 }
 
 describe("#1259 mint402's nav names its own surfaces and no nav link leaves the host", () => {
-  it("gives mint402 four same-host links — how to mint, what it costs, the minted list, the console — and one PayStage attribution", () => {
+  it("gives mint402 five same-host links — how to mint, what it costs, the minted list, the console, the dashboard — and one PayStage attribution", () => {
     const nav = SITE_NAV.mint402;
     expect(nav.brand).toBe("mint402");
     expect(nav.home).toBe("/mint");
-    expect(nav.links.map((l) => l.label)).toEqual(["How to mint", "What it costs", "Minted list", "Console"]);
-    expect(nav.links.map((l) => l.href)).toEqual(["/mint", "/mint#price", "/operators", "/console"]);
+    // #1633 adds the account dashboard; it is the same Next app, so the link stays same-host.
+    expect(nav.links.map((l) => l.label)).toEqual(["How to mint", "What it costs", "Minted list", "Console", "Dashboard"]);
+    expect(nav.links.map((l) => l.href)).toEqual(["/mint", "/mint#price", "/operators", "/console", "/developers/dashboard"]);
     expect(nav.attribution).toEqual({ label: "PayStage", href: "https://paystage.xyz" });
   });
 

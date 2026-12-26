@@ -9,7 +9,12 @@
  *
  * If a future snapshot starts recording a method, `supply.methods.recorded` flips and this function publishes the
  * derived per-population count instead. Nothing here needs editing for that to happen — which is the point.
+ *
+ * Backlog #1033 — resources and accepts are `PopulationFigure` objects rendered through `formatPopulation`, not raw
+ * `.toLocaleString()` calls. A population count reaches this sentence in exactly one shape.
  */
+
+import { type PopulationFigure, formatPopulation } from "./population-figure";
 
 export type SupplyMethodCoverage = {
   recorded: boolean;
@@ -20,11 +25,18 @@ export type SupplyMethodCoverage = {
   denominator: number;
 };
 
-export type SupplyRowSchema = {
-  resources: number;
-  accepts: number;
+/**
+ * The shape the page passes to `supplyMethodSentence`.
+ *
+ * `resources` and `accepts` are `PopulationFigure` objects so the sentence renders them through
+ * `formatPopulation` — the one renderer that `check-lab-denominators` allows for population counts.
+ * The raw numbers live in `census.generated.json`; the figures are built in `population-figure.ts`.
+ */
+export type SupplyMethodCensus = {
   rowFields: string[];
   methods: SupplyMethodCoverage;
+  resources: PopulationFigure<"resources">;
+  accepts: PopulationFigure<"accepts">;
 };
 
 export type ProbeMethodSplit = {
@@ -34,7 +46,10 @@ export type ProbeMethodSplit = {
   postOnlyFirstStatus: Record<string, number>;
 } | null;
 
-const count = (value: number) => value.toLocaleString("en-US");
+/** Render a probe-sample count — not a census population, so it uses `toLocaleString` directly. */
+function probeCount(n: number): string {
+  return n.toLocaleString("en-US");
+}
 
 /** "6 returned 405 and 16 returned 404" — the concrete cost of a GET-only crawler, from the probe's own counts. */
 function statusSentence(split: ProbeMethodSplit): string {
@@ -50,19 +65,22 @@ function statusSentence(split: ProbeMethodSplit): string {
 /**
  * The published sentence. It names what was counted, over which population, and what it does not cover.
  */
-export function supplyMethodSentence(supply: SupplyRowSchema, probe: ProbeMethodSplit): string {
-  const population = `${count(supply.resources)} distinct advertised resources (${count(supply.accepts)} accepts)`;
-  const fieldList = supply.rowFields.join(", ");
+export function supplyMethodSentence(
+  census: SupplyMethodCensus,
+  probe: ProbeMethodSplit,
+): string {
+  const population = `${formatPopulation(census.resources)} distinct advertised resources (${formatPopulation(census.accepts)} accepts)`;
+  const fieldList = census.rowFields.join(", ");
 
   const probePopulation =
     probe === null
       ? "No method sample is on record, so no POST-only count is published here."
-      : `The only method measurement in this census is the checked-seller liveness and price monitor (2026-11-27): of 100 sampled resources, ${count(probe.answered)} answered a challenge — ${count(probe.get)} on GET and ${count(probe.post)} on POST only — and ${count(100 - probe.answered)} answered none.${statusSentence(probe)} That is the top of the catalogue by 30-day calls, not the ${count(supply.accepts)} accepts counted here.`;
+      : `The only method measurement in this census is the checked-seller liveness and price monitor (2026-11-27): of 100 sampled resources, ${probeCount(probe.answered)} answered a challenge — ${probeCount(probe.get)} on GET and ${probeCount(probe.post)} on POST only — and ${probeCount(100 - probe.answered)} answered none.${statusSentence(probe)} That is the top of the catalogue by 30-day calls, not the ${formatPopulation(census.accepts)} accepts counted here.`;
 
-  if (!supply.methods.recorded) {
-    return `These are advertised accepts, not GET-reachable endpoints: every one of the ${count(supply.accepts)} rows records only ${fieldList} — no request method — so this census cannot say how many of the ${population} are POST-only, and it does not infer a proxy. ${probePopulation}`;
+  if (!census.methods.recorded) {
+    return `These are advertised accepts, not GET-reachable endpoints: every one of the ${formatPopulation(census.accepts)} rows records only ${fieldList} — no request method — so this census cannot say how many of the ${population} are POST-only, and it does not infer a proxy. ${probePopulation}`;
   }
 
-  const postOnly = supply.methods.postOnly ?? 0;
-  return `Of the ${population}, ${count(postOnly)} are POST-only: the row's own method field says a plain GET does not reach them, so a "reachable endpoints" count that assumes GET would overstate by that many. ${probePopulation}`;
+  const postOnly = census.methods.postOnly ?? 0;
+  return `Of the ${population}, ${probeCount(postOnly)} are POST-only: the row's own method field says a plain GET does not reach them, so a "reachable endpoints" count that assumes GET would overstate by that many. ${probePopulation}`;
 }

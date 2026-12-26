@@ -1,8 +1,17 @@
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
+import {
+  categorise,
+  InvalidPayeeObservationError,
+  type PayeeObservation,
+} from "@paystage/policy";
 
 import { API_KEY_ACCOUNT_VAR, type ApiKeyAccount } from "../api-keys.js";
 import { consumeIntel402FreeCall, secondsUntilFreeTierReset } from "../free-tier.js";
+import {
+  EVM_ADDRESS_RE,
+  type PayeeObservationStore,
+} from "../payee-observation-store.js";
 import { decodeSettlement } from "../settlement.js";
 import type { PassAuthorisation } from "../pass-authorisation.js";
 import { recordEvent, sourceFromHeaders } from "../telemetry.js";
@@ -23,8 +32,8 @@ import {
 } from "../intel402-catalogue.js";
 
 /**
- * `api.paystage.xyz/v1/intel402/*` — the three intelligence routes intel402.xyz prices
- * (2¢ seller, 3¢ category, 1¢ cost).
+ * `api.paystage.xyz/v1/intel402/*` — the four intelligence routes intel402 prices
+ * (2¢ seller, 3¢ category, 1¢ cost, 2¢ wallet observations).
  *
  * Why hosted here and not on `intel402.xyz`: that host is a Cloudflare Pages project, and a
  * Worker cannot claim a hostname Pages still owns — the trap that took 402board.com down for
@@ -40,7 +49,28 @@ export const INTEL402_PRICES = {
   seller: "20000",
   category: "30000",
   cost: "10000",
+  wallet: "20000",
 } as const;
+
+/** Schema tag for the paid wallet-observation answer (#1277). */
+export const INTEL402_WALLET_SCHEMA = "paystage.wallet-observation.v1";
+
+/**
+ * The sources `bin/payee-collect.mjs` asks, with the fields each owns. A source with no row in the
+ * pinned snapshot is reported as `unknown` in the paid answer; the route never turns an absent row
+ * into a `false`. GoPlus emits rows only for positive flags, so an all-negative GoPlus answer also
+ * appears here as unknown rather than as a clean bill — absence is never sold as a negative fact.
+ */
+const EXPECTED_OBSERVATION_SOURCES = [
+  { source: "base-rpc eth_getCode", fields: ["code"] },
+  { source: "base-rpc eth_getTransactionCount", fields: ["nonce"] },
+  { source: "base-rpc eth_getTransactionCount (first outbound tx)", fields: ["first_seen"] },
+  { source: "base-rpc eth_call balanceOf", fields: ["holds_asset"] },
+  { source: "GoPlus address_security", fields: ["goplus"] },
+  { source: "OFAC SDN list (@paystage/preflight)", fields: ["sanctions"] },
+  { source: "PayStage known-drainers list", fields: ["drainer"] },
+  { source: "PayStage non-receivable list", fields: ["non_receivable"] },
+] as const;
 
 /**
  * The public list behind a `not_in_snapshot` refusal (#1018): the 106-row missing-API list,
@@ -54,6 +84,8 @@ const MAX_CALLS = 1_000_000;
 interface Intel402Options {
   /** eip155:8453 in production; the test harness runs eip155:84532. */
   network?: string;
+  /** Stored payee observations (#310); the paid wallet route is a read over this store, not a collector. */
+  payeeObservationStore?: PayeeObservationStore;
 }
 
 function pricePaid(amountAtomic: string, network: string) {
@@ -378,6 +410,7 @@ function isWellFormedPreviewRequest(c: Context): boolean {
     return Boolean(c.req.query("host")?.trim());
   }
   if (c.req.path === "/v1/intel402/category") return Boolean(c.req.query("c")?.trim());
+  if (c.req.path === "/v1/intel402/wallet") return Boolean(c.req.query("address")?.trim());
   return false;
 }
 
@@ -389,11 +422,11 @@ function hasPaymentSignature(c: Context): boolean {
 /**
  * The free preview (#intel402-free, operator 2026-12-03).
  *
- * `INTEL402_FREE_MODE=1` answers the three routes **without a 402** for a well-formed unpaid preview call, capped at
+ * `INTEL402_FREE_MODE=1` answers the four routes **without a 402** for a well-formed unpaid preview call, capped at
  * `INTEL402_FREE_DAILY_LIMIT` calls per IP per day. It is a flag rather than a deletion because "free for now" has an end date, and reconstructing a
  * paywall is worse than flipping a switch back.
  *
- * The three routes stay in the x402 price table while the preview is on. The preview marks a served request with
+ * The four routes stay in the x402 price table while the preview is on. The preview marks a served request with
  * `paystageFree` so the gate is skipped for it; a bare unpaid probe (no required query) or a caller carrying a payment signature
  * goes through the gate instead, so indexers see the route's 402 and a paid call can settle and be indexed.
  *
@@ -907,6 +940,206 @@ export function createIntel402Routes(options: Intel402Options = {}): Hono {
       },
       price_paid: pricePaid(INTEL402_PRICES.cost, network),
       snapshot: snapshotMeta(),
+    });
+  });
+
+  /**
+   * **What named sources observed about one EVM address, at one pinned Base height (#1277).**
+   *
+   * The existing payee classifier (`@paystage/policy`) is the whole derivation: labels, observations
+   * and disagreements with per-source provenance, and no combined number. The answer is pinned to the
+   * newest `block_number` present in the stored snapshot, states its snapshot date, and names every
+   * expected source with no row as `unknown` — never as `false`.
+   *
+   * An address with no stored observations answers 404 before settlement: a paid call must not take
+   * money for an empty answer. Rows collected without a pinned height also refuse before settlement;
+   * the route will not invent a height. Both are the row's drop-if made mechanical: until the
+   * observation layer has pinned, populated snapshots, this route cannot earn.
+   */
+  routes.post("/v1/intel402/wallet", async (c) => {
+    const rawAddress = c.req.query("address");
+    if (!rawAddress) {
+      return c.json(
+        { error: "missing_query", detail: "Pass ?address=<0x-prefixed 40-hex EVM address>.", field: "address", is_retriable: false },
+        400,
+      );
+    }
+    const requested = rawAddress.trim();
+    if (!EVM_ADDRESS_RE.test(requested.toLowerCase())) {
+      return c.json(
+        { error: "invalid_query", detail: "`address` must be a 0x-prefixed 40-hex EVM address.", field: "address", is_retriable: false },
+        400,
+      );
+    }
+    const address = requested.toLowerCase();
+    const store = options.payeeObservationStore;
+    if (!store) {
+      return c.json(
+        {
+          error: "payee_storage_not_configured",
+          title: "Payee observation storage is not configured",
+          detail: `This deployment has nowhere to read observations for ${address}; no payment was settled.`,
+          field: "address",
+          is_retriable: false,
+        },
+        503,
+      );
+    }
+
+    let rows;
+    try {
+      rows = await store.list(address);
+    } catch (error) {
+      console.log(
+        JSON.stringify({
+          level: "error",
+          msg: "intel402_wallet_read_failed",
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      return c.json(
+        {
+          error: "payee_storage_unavailable",
+          title: "Payee observation storage did not answer",
+          detail: `The observation store rejected the read for ${address}; no payment was settled.`,
+          field: "address",
+          is_retriable: true,
+        },
+        503,
+      );
+    }
+
+    const heights = rows
+      .map((row) => row.block_number)
+      .filter((value): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0);
+    if (rows.length > 0 && heights.length === 0) {
+      return c.json(
+        {
+          error: "observation_not_pinned",
+          title: "Stored observations carry no pinned height",
+          detail: `Observations for ${address} were collected without a pinned Base height; this route will not invent one and no payment was settled.`,
+          field: "address",
+          is_retriable: false,
+        },
+        503,
+      );
+    }
+    if (rows.length === 0) {
+      return c.json(
+        {
+          error: "not_observed",
+          title: "No stored observations for this address",
+          detail: `No observations are recorded for ${address}; no payment was settled.`,
+          field: "address",
+          is_retriable: false,
+        },
+        404,
+      );
+    }
+
+    const pinnedBlock = Math.max(...heights);
+    const pinnedRows = rows.filter((row) => row.block_number === pinnedBlock);
+    if (pinnedRows.length === 0) {
+      return c.json(
+        {
+          error: "not_observed",
+          title: "No stored observations at the pinned height",
+          detail: `No observation row for ${address} matches the pinned height; no payment was settled.`,
+          field: "address",
+          is_retriable: false,
+        },
+        404,
+      );
+    }
+
+    let categories;
+    try {
+      const observations: PayeeObservation[] = pinnedRows.map((row) => ({
+        source: row.source,
+        observed_at: row.observed_at,
+        field: row.field,
+        value: row.value,
+      })) as unknown as PayeeObservation[];
+      categories = categorise(observations);
+    } catch (error) {
+      console.log(
+        JSON.stringify({
+          level: "error",
+          msg: "intel402_wallet_corrupt",
+          error:
+            error instanceof InvalidPayeeObservationError
+              ? error.message
+              : error instanceof Error
+                ? error.message
+                : String(error),
+        }),
+      );
+      return c.json(
+        {
+          error: "payee_store_corrupt",
+          title: "A stored observation could not be read",
+          detail: `At least one stored row for ${address} is not a valid observation; no payment was settled.`,
+          field: "address",
+          is_retriable: false,
+        },
+        503,
+      );
+    }
+
+    const presentSources = new Set(categories.observations.map((observation) => observation.source));
+    const unknown = EXPECTED_OBSERVATION_SOURCES.filter((entry) => !presentSources.has(entry.source)).map(
+      (entry) => ({
+        source: entry.source,
+        fields: [...entry.fields],
+        status: "unknown" as const,
+        reason: `no observation row exists for this source at Base height ${pinnedBlock}`,
+      }),
+    );
+
+    const observedTimes = pinnedRows
+      .map((row) => row.observed_at)
+      .filter((value): value is string => typeof value === "string" && value.length > 0)
+      .sort();
+    const snapshotObservedAt = observedTimes[observedTimes.length - 1] ?? "";
+    const snapshotDate = snapshotObservedAt.slice(0, 10);
+    const excluded = rows.length - pinnedRows.length;
+    const notes = [
+      `observations are stored per-source rows pinned to Base height ${pinnedBlock}; this is not a request-time chain read`,
+      "this answer lists observations with provenance only and does not combine them into a number or a recommendation",
+      "unknown means no observation row exists for that source at this pinned height; a source that did not answer is unknown, never false",
+      `snapshot date ${snapshotDate} is the newest observation read date in this pinned snapshot`,
+    ];
+    if (excluded > 0) {
+      notes.push(
+        `excluded ${excluded} stored observation row(s) from earlier or unpinned heights; this response is pinned to the newest height ${pinnedBlock}`,
+      );
+    }
+    if (unknown.some((entry) => entry.fields.includes("goplus"))) {
+      notes.push(
+        "GoPlus writes a row only for a positive flag, so an all-negative GoPlus answer also appears in unknown rather than as a false observation",
+      );
+    }
+
+    return c.json({
+      schema: INTEL402_WALLET_SCHEMA,
+      address,
+      question: "what was observed about this wallet",
+      blockNumber: pinnedBlock,
+      chain: "eip155:8453",
+      snapshot: {
+        observed_at: snapshotObservedAt,
+        date: snapshotDate,
+        blockNumber: pinnedBlock,
+        source: "payee_observations",
+      },
+      answer: {
+        labels: categories.labels,
+        observations: categories.observations,
+        disagreements: categories.disagreements,
+        unknown,
+        notes,
+      },
+      price_paid: pricePaid(INTEL402_PRICES.wallet, network),
     });
   });
 

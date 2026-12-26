@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T18:03:21.517Z",
+  "generatedAt": "2026-12-21T11:59:42.990Z",
   "cap": 250,
   "historyWindow": {
     "from": "2026-12-03",
-    "to": "2026-12-12",
-    "captures": 2,
-    "days": 9,
+    "to": "2026-12-21",
+    "captures": 3,
+    "days": 18,
     "status": "open",
-    "label": "2026-12-03 → 2026-12-12"
+    "label": "2026-12-03 → 2026-12-21"
   },
   "copy": {
-    "historyWindow": "History window: 2026-12-03 → 2026-12-12 · 2 captures",
+    "historyWindow": "History window: 2026-12-03 → 2026-12-21 · 3 captures",
     "disclaimer": "A change on this page is what the history shows — a difference between two dated captures — not a claim about the source's accuracy.",
     "baseline": "The diff is empty until a second capture exists. A single capture is a baseline, not a completed history.",
     "cap": "Each capture keeps the first 250 rows ordered by the dataset's own key; the full source row count is recorded beside it."
@@ -25,19 +25,19 @@
       "keyField": "payee_id",
       "licence": "Public Domain",
       "licenceTerms": null,
-      "sourceRowCount": 732,
-      "captures": 2,
-      "latestSnapshot": "ramsey-unclaimed-money@2026-12-12",
-      "latestDate": "2026-12-12",
-      "latestHash": "sha256:98ec52bbda61396c6f25773cf5c9882ddd719715df1140182b0d04b505230d79",
+      "sourceRowCount": 751,
+      "captures": 3,
+      "latestSnapshot": "ramsey-unclaimed-money@2026-12-21",
+      "latestDate": "2026-12-21",
+      "latestHash": "sha256:57cf6ac9895731286ec6c71312a3f7209ab075292b65bc7d310dba354c607044",
       "capturedRows": 250,
       "diff": {
         "status": "computed",
-        "base": "ramsey-unclaimed-money@2026-12-03",
-        "file": "docs/state/socrata/ramsey-unclaimed-money/2026-12-12.diff.json",
-        "added": 0,
-        "removed": 0,
-        "changed": 0
+        "base": "ramsey-unclaimed-money@2026-12-12",
+        "file": "docs/state/socrata/ramsey-unclaimed-money/2026-12-21.diff.json",
+        "added": 41,
+        "removed": 41,
+        "changed": 30
       }
     },
     {
@@ -49,15 +49,15 @@
       "licence": "Open Data Commons Public Domain Dedication and License",
       "licenceTerms": "http://opendatacommons.org/licenses/pddl/1.0/",
       "sourceRowCount": 35,
-      "captures": 2,
-      "latestSnapshot": "sf-green-roofs@2026-12-12",
-      "latestDate": "2026-12-12",
+      "captures": 3,
+      "latestSnapshot": "sf-green-roofs@2026-12-21",
+      "latestDate": "2026-12-21",
       "latestHash": "sha256:5f10532c3b00aac8db1fffb2e04bc9342083ba88935a7879e046218d9503be49",
       "capturedRows": 35,
       "diff": {
         "status": "computed",
-        "base": "sf-green-roofs@2026-12-03",
-        "file": "docs/state/socrata/sf-green-roofs/2026-12-12.diff.json",
+        "base": "sf-green-roofs@2026-12-12",
+        "file": "docs/state/socrata/sf-green-roofs/2026-12-21.diff.json",
         "added": 0,
         "removed": 0,
         "changed": 0
@@ -71,16 +71,16 @@
       "keyField": "permitnum",
       "licence": "Public Domain",
       "licenceTerms": null,
-      "sourceRowCount": 194800,
-      "captures": 2,
-      "latestSnapshot": "seattle-building-permits@2026-12-12",
-      "latestDate": "2026-12-12",
+      "sourceRowCount": 194984,
+      "captures": 3,
+      "latestSnapshot": "seattle-building-permits@2026-12-21",
+      "latestDate": "2026-12-21",
       "latestHash": "sha256:fbdd5aaff56fa5a7098f7081764df513f4d6ea886e235cda87671acd83d84616",
       "capturedRows": 250,
       "diff": {
         "status": "computed",
-        "base": "seattle-building-permits@2026-12-03",
-        "file": "docs/state/socrata/seattle-building-permits/2026-12-12.diff.json",
+        "base": "seattle-building-permits@2026-12-12",
+        "file": "docs/state/socrata/seattle-building-permits/2026-12-21.diff.json",
         "added": 0,
         "removed": 0,
         "changed": 0
@@ -94,16 +94,16 @@
       "keyField": "entityid",
       "licence": "Public Domain",
       "licenceTerms": null,
-      "sourceRowCount": 3152067,
-      "captures": 2,
-      "latestSnapshot": "colorado-business-entities@2026-12-12",
-      "latestDate": "2026-12-12",
+      "sourceRowCount": 3155321,
+      "captures": 3,
+      "latestSnapshot": "colorado-business-entities@2026-12-21",
+      "latestDate": "2026-12-21",
       "latestHash": "sha256:c72e7cc281c32166caa885cf5d7459e7c175d51dd533d189f48334ac59d530cb",
       "capturedRows": 250,
       "diff": {
         "status": "computed",
-        "base": "colorado-business-entities@2026-12-03",
-        "file": "docs/state/socrata/colorado-business-entities/2026-12-12.diff.json",
+        "base": "colorado-business-entities@2026-12-12",
+        "file": "docs/state/socrata/colorado-business-entities/2026-12-21.diff.json",
         "added": 0,
         "removed": 0,
         "changed": 0
@@ -117,19 +117,19 @@
       "keyField": "location_account",
       "licence": "Creative Commons 1.0 Universal (Public Domain Dedication)",
       "licenceTerms": "http://creativecommons.org/publicdomain/zero/1.0/legalcode",
-      "sourceRowCount": 634397,
-      "captures": 2,
-      "latestSnapshot": "la-active-businesses@2026-12-12",
-      "latestDate": "2026-12-12",
-      "latestHash": "sha256:7c5a1742f5f5053fa68296dbfb2cba5fe590d245c34b6ea5091636a9950dc437",
+      "sourceRowCount": 647214,
+      "captures": 3,
+      "latestSnapshot": "la-active-businesses@2026-12-21",
+      "latestDate": "2026-12-21",
+      "latestHash": "sha256:d58132b1f7d4aec19977e3bc7c3c37dcfc2b17f1c57e1e4a9be1c00866126948",
       "capturedRows": 250,
       "diff": {
         "status": "computed",
-        "base": "la-active-businesses@2026-12-03",
-        "file": "docs/state/socrata/la-active-businesses/2026-12-12.diff.json",
+        "base": "la-active-businesses@2026-12-12",
+        "file": "docs/state/socrata/la-active-businesses/2026-12-21.diff.json",
         "added": 0,
         "removed": 0,
-        "changed": 0
+        "changed": 108
       }
     },
     {
@@ -140,19 +140,19 @@
       "keyField": "credentialnumber",
       "licence": "Public Domain",
       "licenceTerms": null,
-      "sourceRowCount": 2479383,
-      "captures": 2,
-      "latestSnapshot": "wa-provider-credentials@2026-12-12",
-      "latestDate": "2026-12-12",
-      "latestHash": "sha256:6d4a504a5c70de725dcce53519a5a3c5d226bcc6b5358bb2f7da38dbd797a166",
+      "sourceRowCount": 2481642,
+      "captures": 3,
+      "latestSnapshot": "wa-provider-credentials@2026-12-21",
+      "latestDate": "2026-12-21",
+      "latestHash": "sha256:191d94a20b2b3b2835e873b4d3d6c4f0409c6b3e65ae7c5dc1a0a3bbdb391d0a",
       "capturedRows": 250,
       "diff": {
         "status": "computed",
-        "base": "wa-provider-credentials@2026-12-03",
-        "file": "docs/state/socrata/wa-provider-credentials/2026-12-12.diff.json",
+        "base": "wa-provider-credentials@2026-12-12",
+        "file": "docs/state/socrata/wa-provider-credentials/2026-12-21.diff.json",
         "added": 0,
         "removed": 0,
-        "changed": 4
+        "changed": 2
       }
     }
   ]

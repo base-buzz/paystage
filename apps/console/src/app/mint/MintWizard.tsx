@@ -99,6 +99,7 @@ export function MintWizard() {
   const [payTo, setPayTo] = useState("");
   const [kind, setKind] = useState<MintKind>("current");
   const [mode, setMode] = useState<MintMode>("preview");
+  const [privateRail, setPrivateRail] = useState<"blind-pack" | null>(null);
   const [price, setPrice] = useState("");
   const [wallet, setWallet] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -162,6 +163,7 @@ export function MintWizard() {
           url,
           kind,
           mode,
+          ...(privateRail ? { privateRail } : {}),
           ...(payTo.trim() ? { pay_to: payTo.trim() } : {}),
           ...(mode === "dataset" && price.trim() ? { price: price.trim() } : {}),
           wallet,
@@ -312,6 +314,57 @@ export function MintWizard() {
                 <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
                   Stores the source at mint (up to 10 MB). Paid reads advance with <span className="font-mono">?offset=</span> or{" "}
                   <span className="font-mono">?range=</span> in {REPLY_CAP_LABEL} slices. You set the price.
+                </span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset className="mt-6 max-w-2xl">
+          <legend className="text-sm font-medium text-ink/80">Payment rail</legend>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm ${
+                privateRail === null
+                  ? "border-[color:var(--lp-mint)] bg-[color:var(--lp-surface)]"
+                  : "border-[color:var(--lp-line)]"
+              }`}
+            >
+              <input
+                checked={privateRail === null}
+                className="mt-1"
+                name="private_rail"
+                onChange={() => setPrivateRail(null)}
+                type="radio"
+                value="standard"
+              />
+              <span>
+                <span className="block font-semibold text-ink">Standard x402</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
+                  One payment per call. The challenge is the per-call x402 402 and the chain shows each payer.
+                </span>
+              </span>
+            </label>
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm ${
+                privateRail === "blind-pack"
+                  ? "border-[color:var(--lp-mint)] bg-[color:var(--lp-surface)]"
+                  : "border-[color:var(--lp-line)]"
+              }`}
+            >
+              <input
+                checked={privateRail === "blind-pack"}
+                className="mt-1"
+                name="private_rail"
+                onChange={() => setPrivateRail("blind-pack")}
+                type="radio"
+                value="blind-pack"
+              />
+              <span>
+                <span className="block font-semibold text-ink">Private rail — blind tokens</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-ink/70">
+                  One x402 payment buys 100 Privacy Pass tokens; each call presents one and makes no chain call, so
+                  the call is not linked to the deposit. We still see the connection, time and call content.
                 </span>
               </span>
             </label>

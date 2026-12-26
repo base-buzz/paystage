@@ -9,6 +9,8 @@ import { ArenaDeck } from "@/components/deck/ArenaDeck";
 import { bindSearchShortcut, type ShortcutEvent } from "@/components/deck/search-shortcut";
 import { isSettlementLive, LIVE_WINDOW_MS } from "@/components/deck/StocksColumn";
 import type { ArenaLedger } from "@/lib/arena";
+import type { ArenaCardSeries } from "@/lib/arena-card-series";
+import type { LoopBoard } from "@/lib/arena-loop-contract";
 
 /**
  * Lane A — the shell's non-negotiables, asserted at the markup and stylesheet level.
@@ -41,9 +43,109 @@ const LEDGER: ArenaLedger = {
   ],
 };
 
+
+function card(over: Partial<ArenaCardSeries> = {}): ArenaCardSeries {
+  return {
+    rank: 1,
+    host: "seller.example",
+    settlements7d: 100,
+    payers7d: 3,
+    heat: null,
+    split: { external: 4, selfFunded: 1, unknown: 0 },
+    deltaPct: 2.5,
+    window: "24h",
+    value24h: 4,
+    previous24h: 2,
+    changePct: 100,
+    direction: "up",
+    moved: true,
+    sparkline: new Array(24).fill(0).map((_, i) => (i === 23 ? 4 : 0)),
+    ...over,
+  };
+}
+
+const BOARD: LoopBoard = {
+  generatedAt: new Date(NOW).toISOString(),
+  window: "24h",
+  readiness: { ok: true, reason: null },
+  tabs: {
+    new: {
+      available: true,
+      n: 1,
+      reason: null,
+      rows: [
+        {
+          rowId: 1150,
+          title: "Re-probe the status-400 hosts",
+          state: "queued",
+          kind: "product",
+          repo: "ops",
+          ageMinutes: 120,
+          figure: {
+            label: "events",
+            window: "24h",
+            value: 3,
+            previous: 1,
+            deltaPct: 200,
+            direction: "up",
+            moved: true,
+            sparkline: new Array(24).fill(0).map((_, i) => (i === 22 ? 1 : i === 23 ? 2 : 0)),
+          },
+          take: { href: "/admin?tab=queue&row=1150", command: "node bin/lane-spawn.mjs --row 1150 --repo ops", preset: "ops" },
+        },
+      ],
+    },
+    oneConditionFromDone: { available: true, n: 0, reason: null, rows: [] },
+    closed: {
+      available: true,
+      n: 1,
+      reason: null,
+      rows: [
+        {
+          rowId: 1142,
+          title: "Give the loop an unblock path",
+          state: "closed",
+          kind: "loop_fix",
+          repo: "ops",
+          ageMinutes: 300,
+          figure: { label: "events", window: "24h", value: 4, previous: 0, deltaPct: null, direction: "up", moved: true, sparkline: new Array(24).fill(0) },
+          take: { href: "/admin?tab=queue&row=1142", command: "", preset: "ops" },
+        },
+      ],
+    },
+  },
+  ticker: [
+    { id: 2, at: new Date(NOW - 60_000).toISOString(), verdict: "closed", rowId: 1142, title: "Give the loop an unblock path", reason: "shipped" },
+    { id: 1, at: new Date(NOW - 120_000).toISOString(), verdict: "refused", rowId: 1149, title: "A refused lane", reason: "short host" },
+  ],
+};
+
 function renderedShell(): string {
   return renderToStaticMarkup(
-    createElement(ArenaLayout, null, createElement(ArenaDeck, { ledger: LEDGER, now: NOW, unavailable: false })),
+    createElement(
+      ArenaLayout,
+      null,
+      createElement(ArenaDeck, {
+        ledger: LEDGER,
+        now: NOW,
+        unavailable: false,
+        cards: [
+          card(),
+          card({
+            rank: 2,
+            host: "flat.example",
+            value24h: 0,
+            previous24h: 0,
+            changePct: null,
+            direction: "flat",
+            moved: false,
+            sparkline: new Array(24).fill(0),
+          }),
+        ],
+        board: BOARD,
+        boardReason: null,
+      }),
+    ),
   );
 }
 
@@ -202,26 +304,30 @@ describe("the ⌘K binding actually focuses the search", () => {
   });
 });
 
-describe("every mock row is marked, and the manifest names its replacement", () => {
+describe("the one remaining sample is marked, and the real rows are not", () => {
   const html = renderedShell();
   const rows = [...html.matchAll(/<li class="deck-row"[^>]*>/g)].map((match) => match[0]);
 
-  it("gives every sample row data-mock=true and leaves the real settlement rail unmarked", () => {
+  it("renders real seller and callout rows without data-mock", () => {
     expect(rows.length).toBeGreaterThan(0);
-    const mockRows = rows.filter((tag) => tag.includes('data-mock="true"'));
-    expect(mockRows.length).toBe(rows.length - 1);
-    expect(rows.length - mockRows.length).toBe(1);
-    expect((html.match(/data-mock="true"/g) ?? []).length).toBeGreaterThanOrEqual(mockRows.length);
+    expect(html).toContain("seller.example");
+    expect(html).toContain("#1150");
+    const sellerStart = html.indexOf('data-deck-column="sellers"');
+    const calloutStart = html.indexOf('data-deck-column="callouts"');
+    const leaderboardStart = html.indexOf('data-deck-column="leaderboard"');
+    expect(html.slice(sellerStart, calloutStart)).not.toContain('data-mock="true"');
+    expect(html.slice(calloutStart, leaderboardStart)).not.toContain('data-mock="true"');
     const stocks = html.slice(html.indexOf('data-deck-column="stocks"'));
     expect(stocks).toMatch(/<li class="deck-row" data-row-host=/);
     expect(stocks).not.toContain('data-mock="true"');
   });
 
-  it("marks the callout cards and the leaderboard top card too", () => {
-    const callouts = [...html.matchAll(/<article class="deck-callout"[^>]*>/g)].map((match) => match[0]);
-    expect(callouts.length).toBeGreaterThan(0);
-    for (const tag of callouts) expect(tag).toContain('data-mock="true"');
-    expect(html).toMatch(/<section class="deck-boost" data-mock="true"/);
+  it("marks the leaderboard sample rows and its top card, which are still mocked", () => {
+    const leaderboardStart = html.indexOf('data-deck-column="leaderboard"');
+    const stocksStart = html.indexOf('data-deck-column="stocks"');
+    const leaderboard = html.slice(leaderboardStart, stocksStart);
+    expect(leaderboard).toContain('data-mock="true"');
+    expect(leaderboard).toMatch(/<section class="deck-boost" data-mock="true"/);
   });
 
   it("passes the panel-specific avatar shape, and differs on purpose", () => {
@@ -244,10 +350,9 @@ describe("every mock row is marked, and the manifest names its replacement", () 
     expect(CSS).toMatch(/\.deck-boost\s*{[^}]*justify-content:\s*space-between;/);
   });
 
-  it("lists the replacement work packages in MOCKS.md", () => {
-    expect(MOCKS).toContain("#1151-B1");
-    expect(MOCKS).toContain("#1151-B2");
+  it("lists the replacement work package that is still open in MOCKS.md", () => {
     expect(MOCKS).toContain("#1151-B3");
+    expect(MOCKS).toContain("#1098");
     expect(MOCKS).toContain("data-mock");
   });
 });
@@ -318,9 +423,9 @@ describe("column chrome is the measured set, with no collapse chevron", () => {
     expect(html).toContain(">all<");
     expect(html).toContain(">movers<");
     expect(html).toContain(">unchanged<");
-    expect(html).toContain(">For you<");
-    expect(html).toContain(">Most recent<");
-    expect(html).toContain(">Best<");
+    expect(html).toContain(">new<");
+    expect(html).toContain(">one condition from done<");
+    expect(html).toContain(">closed<");
     expect(html).toContain(">Traders<");
     expect(html).toContain(">Rewards<");
     expect(CSS).toContain("gap: 24px");

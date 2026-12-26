@@ -1,0 +1,2053 @@
+{
+  "schema": "paystage-atlas-route-prices-capture/v1",
+  "capturedOn": "2026-12-15",
+  "research": "R428",
+  "source": {
+    "name": "R428 openapi sample",
+    "note": "100 real /openapi.json docs from R415 unread-host sample (R422 sample); 40 marked paths probed (one or two per host).",
+    "documentsRead": 100,
+    "documentsParsed": 100,
+    "documentsWithXPaymentInfo": 78,
+    "documentsWithAnyX402Mark": 96,
+    "markedPaths": 7964
+  },
+  "documents": [
+    {
+      "host": "web-intel-x402.x402-web-intel-api.workers.dev",
+      "paths": 3,
+      "xPaymentInfoMentions": 3,
+      "x402Mentions": 6,
+      "markedPaths": 3
+    },
+    {
+      "host": "paycheck.hectichustle.workers.dev",
+      "paths": 53,
+      "xPaymentInfoMentions": 5,
+      "x402Mentions": 29,
+      "markedPaths": 11
+    },
+    {
+      "host": "jp-legacy-address.factory-tour-data.workers.dev",
+      "paths": 2,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 3,
+      "markedPaths": 1
+    },
+    {
+      "host": "api.brightonhilyard.com",
+      "paths": 7,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 10,
+      "markedPaths": 6
+    },
+    {
+      "host": "text.openverbs.com",
+      "paths": 5,
+      "xPaymentInfoMentions": 4,
+      "x402Mentions": 17,
+      "markedPaths": 4
+    },
+    {
+      "host": "preauth-terminal.onrender.com",
+      "paths": 4,
+      "xPaymentInfoMentions": 3,
+      "x402Mentions": 24,
+      "markedPaths": 4
+    },
+    {
+      "host": "sanctions-screen.agent-data-apis.workers.dev",
+      "paths": 3,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 5,
+      "markedPaths": 2
+    },
+    {
+      "host": "company-enrich-72343955726.us-central1.run.app",
+      "paths": 24,
+      "xPaymentInfoMentions": 48,
+      "x402Mentions": 64,
+      "markedPaths": 48
+    },
+    {
+      "host": "koreakit.celee.workers.dev",
+      "paths": 11,
+      "xPaymentInfoMentions": 11,
+      "x402Mentions": 35,
+      "markedPaths": 11
+    },
+    {
+      "host": "pet-calc.x402tookit.com",
+      "paths": 8,
+      "xPaymentInfoMentions": 8,
+      "x402Mentions": 71,
+      "markedPaths": 8
+    },
+    {
+      "host": "sigcheckbase.pythonanywhere.com",
+      "paths": 3,
+      "xPaymentInfoMentions": 5,
+      "x402Mentions": 10,
+      "markedPaths": 5
+    },
+    {
+      "host": "the-wild-x402.mhoydich.workers.dev",
+      "paths": 16,
+      "xPaymentInfoMentions": 7,
+      "x402Mentions": 36,
+      "markedPaths": 7
+    },
+    {
+      "host": "x402-service.dshx402.workers.dev",
+      "paths": 8,
+      "xPaymentInfoMentions": 3,
+      "x402Mentions": 23,
+      "markedPaths": 4
+    },
+    {
+      "host": "prompt-guard-72343955726.us-central1.run.app",
+      "paths": 24,
+      "xPaymentInfoMentions": 48,
+      "x402Mentions": 64,
+      "markedPaths": 48
+    },
+    {
+      "host": "softbot-reader-mainnet.softbot.workers.dev",
+      "paths": 3,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 18,
+      "markedPaths": 2
+    },
+    {
+      "host": "x402.onhub.ai",
+      "paths": 37,
+      "xPaymentInfoMentions": 37,
+      "x402Mentions": 81,
+      "markedPaths": 37
+    },
+    {
+      "host": "mpp.tracefast.xyz",
+      "paths": 106,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 2,
+      "markedPaths": 0
+    },
+    {
+      "host": "klearflow.vercel.app",
+      "paths": 5,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 18,
+      "markedPaths": 3
+    },
+    {
+      "host": "rpc.holosol.xyz",
+      "paths": 44,
+      "xPaymentInfoMentions": 20,
+      "x402Mentions": 121,
+      "markedPaths": 29
+    },
+    {
+      "host": "x402-services.dearfrank19.workers.dev",
+      "paths": 9,
+      "xPaymentInfoMentions": 8,
+      "x402Mentions": 20,
+      "markedPaths": 8
+    },
+    {
+      "host": "sellat.app",
+      "paths": 3,
+      "xPaymentInfoMentions": 3,
+      "x402Mentions": 7,
+      "markedPaths": 3
+    },
+    {
+      "host": "x402.coinstats.app",
+      "paths": 35,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 110,
+      "markedPaths": 35
+    },
+    {
+      "host": "sol.onhub.ai",
+      "paths": 37,
+      "xPaymentInfoMentions": 37,
+      "x402Mentions": 79,
+      "markedPaths": 37
+    },
+    {
+      "host": "data.spencermcw.com",
+      "paths": 20,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 118,
+      "markedPaths": 19
+    },
+    {
+      "host": "developers.ethos.network",
+      "paths": 5,
+      "xPaymentInfoMentions": 5,
+      "x402Mentions": 35,
+      "markedPaths": 5
+    },
+    {
+      "host": "aspern.org",
+      "paths": 37,
+      "xPaymentInfoMentions": 38,
+      "x402Mentions": 186,
+      "markedPaths": 37
+    },
+    {
+      "host": "domain-osint.agentdiet.dev",
+      "paths": 295,
+      "xPaymentInfoMentions": 586,
+      "x402Mentions": 1929,
+      "markedPaths": 588
+    },
+    {
+      "host": "agents.samedaydesk.com",
+      "paths": 51,
+      "xPaymentInfoMentions": 32,
+      "x402Mentions": 319,
+      "markedPaths": 37
+    },
+    {
+      "host": "dawn.xoghks.com",
+      "paths": 2,
+      "xPaymentInfoMentions": 2,
+      "x402Mentions": 8,
+      "markedPaths": 2
+    },
+    {
+      "host": "tcg-feed-x402.restockalarm.workers.dev",
+      "paths": 2,
+      "xPaymentInfoMentions": 2,
+      "x402Mentions": 11,
+      "markedPaths": 2
+    },
+    {
+      "host": "cf-package-check.cf-exclusion-check.workers.dev",
+      "paths": 4,
+      "xPaymentInfoMentions": 2,
+      "x402Mentions": 6,
+      "markedPaths": 3
+    },
+    {
+      "host": "x402-public-data.loudtzu.workers.dev",
+      "paths": 5,
+      "xPaymentInfoMentions": 4,
+      "x402Mentions": 8,
+      "markedPaths": 4
+    },
+    {
+      "host": "monitor.intel.rallylive.ca",
+      "paths": 1345,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 2690,
+      "markedPaths": 2688
+    },
+    {
+      "host": "x402.fullstack.cash",
+      "paths": 63,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 126,
+      "markedPaths": 63
+    },
+    {
+      "host": "bruk-agent-api.fly.dev",
+      "paths": 23,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 5,
+      "markedPaths": 2
+    },
+    {
+      "host": "api.videodataapi.com",
+      "paths": 9,
+      "xPaymentInfoMentions": 9,
+      "x402Mentions": 20,
+      "markedPaths": 9
+    },
+    {
+      "host": "www.blockchainiq.co",
+      "paths": 63,
+      "xPaymentInfoMentions": 54,
+      "x402Mentions": 187,
+      "markedPaths": 60
+    },
+    {
+      "host": "trend-agent-production.up.railway.app",
+      "paths": 12,
+      "xPaymentInfoMentions": 6,
+      "x402Mentions": 30,
+      "markedPaths": 6
+    },
+    {
+      "host": "domain.hugen.tokyo",
+      "paths": 11,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 5,
+      "markedPaths": 1
+    },
+    {
+      "host": "canary.node01.org",
+      "paths": 2,
+      "xPaymentInfoMentions": 1,
+      "x402Mentions": 8,
+      "markedPaths": 1
+    },
+    {
+      "host": "agent-house.redomicspare.workers.dev",
+      "paths": 8,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 2,
+      "markedPaths": 1
+    },
+    {
+      "host": "wxcheck.netlify.app",
+      "paths": 2,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 2,
+      "markedPaths": 1
+    },
+    {
+      "host": "token-verdict.scriptmasterlabs.com",
+      "paths": 6,
+      "xPaymentInfoMentions": 6,
+      "x402Mentions": 29,
+      "markedPaths": 6
+    },
+    {
+      "host": "aegis-audit-x402.project-easy-x.workers.dev",
+      "paths": 23,
+      "xPaymentInfoMentions": 27,
+      "x402Mentions": 71,
+      "markedPaths": 30
+    },
+    {
+      "host": "rivalwatch.psyverse.fun",
+      "paths": 6,
+      "xPaymentInfoMentions": 2,
+      "x402Mentions": 8,
+      "markedPaths": 2
+    },
+    {
+      "host": "agent-card-check.x402tookit.com",
+      "paths": 1,
+      "xPaymentInfoMentions": 1,
+      "x402Mentions": 12,
+      "markedPaths": 1
+    },
+    {
+      "host": "safetocall.xyz",
+      "paths": 29,
+      "xPaymentInfoMentions": 14,
+      "x402Mentions": 77,
+      "markedPaths": 14
+    },
+    {
+      "host": "kitchen-pass.netlify.app",
+      "paths": 13,
+      "xPaymentInfoMentions": 11,
+      "x402Mentions": 18,
+      "markedPaths": 11
+    },
+    {
+      "host": "x402centre.roverbot.workers.dev",
+      "paths": 94,
+      "xPaymentInfoMentions": 89,
+      "x402Mentions": 250,
+      "markedPaths": 90
+    },
+    {
+      "host": "docmaker-2e42.onrender.com",
+      "paths": 18,
+      "xPaymentInfoMentions": 13,
+      "x402Mentions": 48,
+      "markedPaths": 12
+    },
+    {
+      "host": "orbit-kz.orbit-builder.workers.dev",
+      "paths": 6,
+      "xPaymentInfoMentions": 10,
+      "x402Mentions": 21,
+      "markedPaths": 10
+    },
+    {
+      "host": "time-place.agent-utils.workers.dev",
+      "paths": 8,
+      "xPaymentInfoMentions": 8,
+      "x402Mentions": 30,
+      "markedPaths": 8
+    },
+    {
+      "host": "app.criptonous.com",
+      "paths": 21,
+      "xPaymentInfoMentions": 19,
+      "x402Mentions": 125,
+      "markedPaths": 21
+    },
+    {
+      "host": "x402-v2-mint-usgs-water-flow.vercel.app",
+      "paths": 3,
+      "xPaymentInfoMentions": 1,
+      "x402Mentions": 2,
+      "markedPaths": 1
+    },
+    {
+      "host": "api.synairo.com",
+      "paths": 66,
+      "xPaymentInfoMentions": 49,
+      "x402Mentions": 237,
+      "markedPaths": 53
+    },
+    {
+      "host": "mru-oracle.com",
+      "paths": 43,
+      "xPaymentInfoMentions": 59,
+      "x402Mentions": 120,
+      "markedPaths": 31
+    },
+    {
+      "host": "labs.theatlasproject.dev",
+      "paths": 2,
+      "xPaymentInfoMentions": 2,
+      "x402Mentions": 7,
+      "markedPaths": 2
+    },
+    {
+      "host": "write-read-back-checker.fmf-x402.workers.dev",
+      "paths": 1,
+      "xPaymentInfoMentions": 1,
+      "x402Mentions": 45,
+      "markedPaths": 1
+    },
+    {
+      "host": "tools.landingen24h.com",
+      "paths": 3,
+      "xPaymentInfoMentions": 3,
+      "x402Mentions": 19,
+      "markedPaths": 3
+    },
+    {
+      "host": "companylens.ve1iko.chatgpt.site",
+      "paths": 3,
+      "xPaymentInfoMentions": 1,
+      "x402Mentions": 4,
+      "markedPaths": 1
+    },
+    {
+      "host": "pitcrew-api.appin60.com",
+      "paths": 7,
+      "xPaymentInfoMentions": 9,
+      "x402Mentions": 32,
+      "markedPaths": 7
+    },
+    {
+      "host": "mcapi.jackiscool.com",
+      "paths": 5,
+      "xPaymentInfoMentions": 5,
+      "x402Mentions": 7,
+      "markedPaths": 5
+    },
+    {
+      "host": "mcp-server-json-validate.x402tookit.com",
+      "paths": 1,
+      "xPaymentInfoMentions": 1,
+      "x402Mentions": 13,
+      "markedPaths": 1
+    },
+    {
+      "host": "solana-x402-data.netlify.app",
+      "paths": 10,
+      "xPaymentInfoMentions": 8,
+      "x402Mentions": 79,
+      "markedPaths": 8
+    },
+    {
+      "host": "schemaguard.kopachelli.workers.dev",
+      "paths": 1,
+      "xPaymentInfoMentions": 2,
+      "x402Mentions": 6,
+      "markedPaths": 2
+    },
+    {
+      "host": "orbit-chain.orbit-builder.workers.dev",
+      "paths": 6,
+      "xPaymentInfoMentions": 10,
+      "x402Mentions": 20,
+      "markedPaths": 10
+    },
+    {
+      "host": "sandbox.node4all.com",
+      "paths": 4,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 11,
+      "markedPaths": 3
+    },
+    {
+      "host": "agent.regimecard.com",
+      "paths": 11,
+      "xPaymentInfoMentions": 11,
+      "x402Mentions": 66,
+      "markedPaths": 11
+    },
+    {
+      "host": "agents.supremeai.ca",
+      "paths": 9,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 1,
+      "markedPaths": 0
+    },
+    {
+      "host": "dice.openverbs.com",
+      "paths": 4,
+      "xPaymentInfoMentions": 3,
+      "x402Mentions": 13,
+      "markedPaths": 3
+    },
+    {
+      "host": "mint-check.vercel.app",
+      "paths": 9,
+      "xPaymentInfoMentions": 18,
+      "x402Mentions": 53,
+      "markedPaths": 18
+    },
+    {
+      "host": "www.skavio.eu",
+      "paths": 14,
+      "xPaymentInfoMentions": 7,
+      "x402Mentions": 63,
+      "markedPaths": 20
+    },
+    {
+      "host": "georesolve.kopachelli.workers.dev",
+      "paths": 2,
+      "xPaymentInfoMentions": 2,
+      "x402Mentions": 6,
+      "markedPaths": 2
+    },
+    {
+      "host": "bbsenai.app",
+      "paths": 18,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 8,
+      "markedPaths": 2
+    },
+    {
+      "host": "api.energitology.org",
+      "paths": 9,
+      "xPaymentInfoMentions": 9,
+      "x402Mentions": 47,
+      "markedPaths": 9
+    },
+    {
+      "host": "api.autosophia.io",
+      "paths": 4,
+      "xPaymentInfoMentions": 4,
+      "x402Mentions": 6,
+      "markedPaths": 4
+    },
+    {
+      "host": "x402-shop-check.restockalarm.workers.dev",
+      "paths": 1,
+      "xPaymentInfoMentions": 1,
+      "x402Mentions": 7,
+      "markedPaths": 1
+    },
+    {
+      "host": "test.thelasttokenbar.com",
+      "paths": 65,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 14,
+      "markedPaths": 6
+    },
+    {
+      "host": "json-tool.restockalarm.workers.dev",
+      "paths": 3,
+      "xPaymentInfoMentions": 2,
+      "x402Mentions": 7,
+      "markedPaths": 2
+    },
+    {
+      "host": "grokzilla.shop",
+      "paths": 83,
+      "xPaymentInfoMentions": 41,
+      "x402Mentions": 84,
+      "markedPaths": 45
+    },
+    {
+      "host": "api.earntao.page",
+      "paths": 15,
+      "xPaymentInfoMentions": 5,
+      "x402Mentions": 19,
+      "markedPaths": 5
+    },
+    {
+      "host": "x402-v1.sky-1.org",
+      "paths": 26,
+      "xPaymentInfoMentions": 15,
+      "x402Mentions": 83,
+      "markedPaths": 16
+    },
+    {
+      "host": "x402.sifting.io",
+      "paths": 39,
+      "xPaymentInfoMentions": 39,
+      "x402Mentions": 124,
+      "markedPaths": 39
+    },
+    {
+      "host": "finanz-seo-x402.vercel.app",
+      "paths": 64,
+      "xPaymentInfoMentions": 62,
+      "x402Mentions": 262,
+      "markedPaths": 62
+    },
+    {
+      "host": "trashpan-recycle-worker.moremasatoshi.workers.dev",
+      "paths": 16,
+      "xPaymentInfoMentions": 32,
+      "x402Mentions": 212,
+      "markedPaths": 32
+    },
+    {
+      "host": "balogvn--aimart-parquet.us-east.modal.run",
+      "paths": 10,
+      "xPaymentInfoMentions": 5,
+      "x402Mentions": 8,
+      "markedPaths": 5
+    },
+    {
+      "host": "api.predge.io",
+      "paths": 31,
+      "xPaymentInfoMentions": 29,
+      "x402Mentions": 63,
+      "markedPaths": 29
+    },
+    {
+      "host": "genesis.apivend.dev",
+      "paths": 1,
+      "xPaymentInfoMentions": 1,
+      "x402Mentions": 3,
+      "markedPaths": 1
+    },
+    {
+      "host": "api.tradebot.devs.surf",
+      "paths": 2,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 0,
+      "markedPaths": 0
+    },
+    {
+      "host": "almanac.locomot.io",
+      "paths": 90,
+      "xPaymentInfoMentions": 37,
+      "x402Mentions": 135,
+      "markedPaths": 43
+    },
+    {
+      "host": "www.aifoundry.sh",
+      "paths": 8,
+      "xPaymentInfoMentions": 8,
+      "x402Mentions": 8,
+      "markedPaths": 8
+    },
+    {
+      "host": "pegproof.com",
+      "paths": 7,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 0,
+      "markedPaths": 0
+    },
+    {
+      "host": "dub.town",
+      "paths": 29,
+      "xPaymentInfoMentions": 5,
+      "x402Mentions": 7,
+      "markedPaths": 6
+    },
+    {
+      "host": "indo-news-api.vercel.app",
+      "paths": 32,
+      "xPaymentInfoMentions": 25,
+      "x402Mentions": 65,
+      "markedPaths": 26
+    },
+    {
+      "host": "allai-api.allaihq.workers.dev",
+      "paths": 1417,
+      "xPaymentInfoMentions": 1364,
+      "x402Mentions": 1402,
+      "markedPaths": 1367
+    },
+    {
+      "host": "br-green-truth-aumezwo2-bluebreathx402.compute.c-10.us-east-1.aws.neon.tech",
+      "paths": 3,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 4,
+      "markedPaths": 1
+    },
+    {
+      "host": "207-246-77-68.sslip.io",
+      "paths": 64,
+      "xPaymentInfoMentions": 55,
+      "x402Mentions": 119,
+      "markedPaths": 57
+    },
+    {
+      "host": "daten.halowerk.com",
+      "paths": 920,
+      "xPaymentInfoMentions": 919,
+      "x402Mentions": 924,
+      "markedPaths": 919
+    },
+    {
+      "host": "tomoe-x402.realstreetsmartnyc.workers.dev",
+      "paths": 1043,
+      "xPaymentInfoMentions": 0,
+      "x402Mentions": 1725,
+      "markedPaths": 1028
+    },
+    {
+      "host": "date-firme.dev-box.ro",
+      "paths": 20,
+      "xPaymentInfoMentions": 16,
+      "x402Mentions": 97,
+      "markedPaths": 19
+    }
+  ],
+  "routes": [
+    {
+      "host": "web-intel-x402.x402-web-intel-api.workers.dev",
+      "method": "GET",
+      "path": "/v1/extract",
+      "url": "https://web-intel-x402.x402-web-intel-api.workers.dev/v1/extract",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.002000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "2000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "web-intel-x402.x402-web-intel-api.workers.dev",
+      "method": "GET",
+      "path": "/v1/seo-audit",
+      "url": "https://web-intel-x402.x402-web-intel-api.workers.dev/v1/seo-audit",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.005000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "5000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "paycheck.hectichustle.workers.dev",
+      "method": "POST",
+      "path": "/check",
+      "url": "https://paycheck.hectichustle.workers.dev/check",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.010000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "paycheck.hectichustle.workers.dev",
+      "method": "POST",
+      "path": "/check/deep",
+      "url": "https://paycheck.hectichustle.workers.dev/check/deep",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.050000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "jp-legacy-address.factory-tour-data.workers.dev",
+      "method": "POST",
+      "path": "/resolve",
+      "url": "https://jp-legacy-address.factory-tour-data.workers.dev/resolve",
+      "xPaymentInfo": null,
+      "status": 400,
+      "challengeSource": null,
+      "challengeVersion": null,
+      "accepts": [],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "api.brightonhilyard.com",
+      "method": "POST",
+      "path": "/api/eudr/preflight",
+      "url": "https://api.brightonhilyard.com/api/eudr/preflight",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "500000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "500000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "amount": "500000"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "500000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "api.brightonhilyard.com",
+      "method": "POST",
+      "path": "/api/sam/registration",
+      "url": "https://api.brightonhilyard.com/api/sam/registration",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "50000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "amount": "50000"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "50000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "text.openverbs.com",
+      "method": "POST",
+      "path": "/v1/case",
+      "url": "https://text.openverbs.com/v1/case",
+      "xPaymentInfo": {
+        "amount": "2000",
+        "currency": "0x20c000000000000000000000b9537d11c60e8b50",
+        "description": "Recase a string into camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, dot.case, path/case, Sentence case, Capital Case, Train-Case, no case, Title Case, or plain UPPER/lower \u2014 the word boundaries are detected regardless of the input casing.",
+        "method": "tempo",
+        "preferredOffer": "mpp-tempo",
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.002000"
+        },
+        "protocols": [
+          {
+            "x402": {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "currency": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+            }
+          },
+          {
+            "mpp": {
+              "method": "evm",
+              "intent": "charge",
+              "network": "8453",
+              "currency": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+            }
+          },
+          {
+            "mpp": {
+              "method": "tempo",
+              "intent": "charge",
+              "network": "4217",
+              "currency": "0x20c000000000000000000000b9537d11c60e8b50",
+              "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+            }
+          }
+        ],
+        "network": "4217",
+        "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A",
+        "offers": [
+          {
+            "amount": "2000",
+            "currency": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "description": "Recase a string into camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, dot.case, path/case, Sentence case, Capital Case, Train-Case, no case, Title Case, or plain UPPER/lower \u2014 the word boundaries are detected regardless of the input casing.",
+            "intent": "charge",
+            "method": "evm",
+            "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+          },
+          {
+            "amount": "2000",
+            "currency": "0x20c000000000000000000000b9537d11c60e8b50",
+            "description": "Recase a string into camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, dot.case, path/case, Sentence case, Capital Case, Train-Case, no case, Title Case, or plain UPPER/lower \u2014 the word boundaries are detected regardless of the input casing.",
+            "intent": "charge",
+            "method": "tempo",
+            "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "2000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "text.openverbs.com",
+      "method": "POST",
+      "path": "/v1/encode",
+      "url": "https://text.openverbs.com/v1/encode",
+      "xPaymentInfo": {
+        "amount": "2000",
+        "currency": "0x20c000000000000000000000b9537d11c60e8b50",
+        "description": "Encode a UTF-8 string into base64, base64url, hex, base32, or URL percent-encoding.",
+        "method": "tempo",
+        "preferredOffer": "mpp-tempo",
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.002000"
+        },
+        "protocols": [
+          {
+            "x402": {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "currency": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+            }
+          },
+          {
+            "mpp": {
+              "method": "evm",
+              "intent": "charge",
+              "network": "8453",
+              "currency": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+            }
+          },
+          {
+            "mpp": {
+              "method": "tempo",
+              "intent": "charge",
+              "network": "4217",
+              "currency": "0x20c000000000000000000000b9537d11c60e8b50",
+              "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+            }
+          }
+        ],
+        "network": "4217",
+        "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A",
+        "offers": [
+          {
+            "amount": "2000",
+            "currency": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "description": "Encode a UTF-8 string into base64, base64url, hex, base32, or URL percent-encoding.",
+            "intent": "charge",
+            "method": "evm",
+            "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+          },
+          {
+            "amount": "2000",
+            "currency": "0x20c000000000000000000000b9537d11c60e8b50",
+            "description": "Encode a UTF-8 string into base64, base64url, hex, base32, or URL percent-encoding.",
+            "intent": "charge",
+            "method": "tempo",
+            "recipient": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A"
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "2000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "preauth-terminal.onrender.com",
+      "method": "GET",
+      "path": "/api/x402/v1",
+      "url": "https://preauth-terminal.onrender.com/api/x402/v1",
+      "xPaymentInfo": null,
+      "status": 200,
+      "challengeSource": null,
+      "challengeVersion": null,
+      "accepts": [],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "preauth-terminal.onrender.com",
+      "method": "GET",
+      "path": "/api/x402/v1/risk",
+      "url": "https://preauth-terminal.onrender.com/api/x402/v1/risk",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.020000"
+        },
+        "protocols": [
+          {
+            "x402": {
+              "scheme": "exact",
+              "network": "base",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "assetSymbol": "USDC",
+              "x402Versions": [
+                1,
+                2
+              ],
+              "networkCaip2": "eip155:8453",
+              "payTo": "0x120AcAE8DB75d7649458d05126DBDDF1e8Afd391",
+              "maxAmountRequired": "20000"
+            }
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "20000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "sanctions-screen.agent-data-apis.workers.dev",
+      "method": "GET",
+      "path": "/v1/screen",
+      "url": "https://sanctions-screen.agent-data-apis.workers.dev/v1/screen",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "5000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "sanctions-screen.agent-data-apis.workers.dev",
+      "method": "POST",
+      "path": "/v1/screen/batch",
+      "url": "https://sanctions-screen.agent-data-apis.workers.dev/v1/screen/batch",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "company-enrich-72343955726.us-central1.run.app",
+      "method": "GET",
+      "path": "/v1/distill",
+      "url": "https://company-enrich-72343955726.us-central1.run.app/v1/distill",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.001000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "amount": "1000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "company-enrich-72343955726.us-central1.run.app",
+      "method": "POST",
+      "path": "/v1/distill",
+      "url": "https://company-enrich-72343955726.us-central1.run.app/v1/distill",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.001000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "amount": "1000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "koreakit.celee.workers.dev",
+      "method": "GET",
+      "path": "/v1/holidays",
+      "url": "https://koreakit.celee.workers.dev/v1/holidays",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.003"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "3000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "koreakit.celee.workers.dev",
+      "method": "GET",
+      "path": "/v1/holidays/check",
+      "url": "https://koreakit.celee.workers.dev/v1/holidays/check",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.003"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "3000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "pet-calc.x402tookit.com",
+      "method": "GET",
+      "path": "/aquarium-volume",
+      "url": "https://pet-calc.x402tookit.com/aquarium-volume",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.0200"
+        },
+        "protocols": [
+          {
+            "x402": {
+              "network": "eip155:8453",
+              "scheme": "exact",
+              "currency": "USDC",
+              "endpoint": "https://pet-calc.x402tookit.com/aquarium-volume"
+            }
+          },
+          {
+            "x402": {
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "scheme": "exact",
+              "currency": "USDC",
+              "endpoint": "https://pet-calc.x402tookit.com/aquarium-volume"
+            }
+          },
+          {
+            "x402": {
+              "network": "eip155:137",
+              "scheme": "exact",
+              "currency": "USDC",
+              "endpoint": "https://pet-calc.x402tookit.com/aquarium-volume"
+            }
+          },
+          {
+            "x402": {
+              "network": "eip155:42161",
+              "scheme": "exact",
+              "currency": "USDC",
+              "endpoint": "https://pet-calc.x402tookit.com/aquarium-volume"
+            }
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "20000"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "20000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "20000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "amount": "20000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "pet-calc.x402tookit.com",
+      "method": "GET",
+      "path": "/daily-energy",
+      "url": "https://pet-calc.x402tookit.com/daily-energy",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.0200"
+        },
+        "protocols": [
+          {
+            "x402": {
+              "network": "eip155:8453",
+              "scheme": "exact",
+              "currency": "USDC",
+              "endpoint": "https://pet-calc.x402tookit.com/daily-energy"
+            }
+          },
+          {
+            "x402": {
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "scheme": "exact",
+              "currency": "USDC",
+              "endpoint": "https://pet-calc.x402tookit.com/daily-energy"
+            }
+          },
+          {
+            "x402": {
+              "network": "eip155:137",
+              "scheme": "exact",
+              "currency": "USDC",
+              "endpoint": "https://pet-calc.x402tookit.com/daily-energy"
+            }
+          },
+          {
+            "x402": {
+              "network": "eip155:42161",
+              "scheme": "exact",
+              "currency": "USDC",
+              "endpoint": "https://pet-calc.x402tookit.com/daily-energy"
+            }
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "20000"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "20000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "20000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "amount": "20000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "sigcheckbase.pythonanywhere.com",
+      "method": "GET",
+      "path": "/review",
+      "url": "https://sigcheckbase.pythonanywhere.com/review",
+      "xPaymentInfo": {
+        "price": "0.05",
+        "currency": "USD",
+        "protocols": [
+          "x402"
+        ],
+        "priceDetail": {
+          "mode": "fixed",
+          "amount": "0.05",
+          "currency": "USD"
+        },
+        "x402Version": 2,
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "decimals": 6,
+        "amountAtomic": "50000",
+        "payTo": "0x144631492a07C3B6B51186835fc784867B50743C"
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "sigcheckbase.pythonanywhere.com",
+      "method": "POST",
+      "path": "/review",
+      "url": "https://sigcheckbase.pythonanywhere.com/review",
+      "xPaymentInfo": {
+        "price": "0.05",
+        "currency": "USD",
+        "protocols": [
+          "x402"
+        ],
+        "priceDetail": {
+          "mode": "fixed",
+          "amount": "0.05",
+          "currency": "USD"
+        },
+        "x402Version": 2,
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "decimals": 6,
+        "amountAtomic": "50000",
+        "payTo": "0x144631492a07C3B6B51186835fc784867B50743C"
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "50000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "the-wild-x402.mhoydich.workers.dev",
+      "method": "POST",
+      "path": "/api/prayers/{familiarId}",
+      "url": "https://the-wild-x402.mhoydich.workers.dev/api/prayers/{familiarId}",
+      "xPaymentInfo": {
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ],
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.01"
+        }
+      },
+      "status": 404,
+      "challengeSource": null,
+      "challengeVersion": null,
+      "accepts": [],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "the-wild-x402.mhoydich.workers.dev",
+      "method": "POST",
+      "path": "/api/acquire/{familiarId}",
+      "url": "https://the-wild-x402.mhoydich.workers.dev/api/acquire/{familiarId}",
+      "xPaymentInfo": {
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ],
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.01"
+        }
+      },
+      "status": 404,
+      "challengeSource": null,
+      "challengeVersion": null,
+      "accepts": [],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "x402-service.dshx402.workers.dev",
+      "method": "GET",
+      "path": "/v1/solana/token-risk",
+      "url": "https://x402-service.dshx402.workers.dev/v1/solana/token-risk",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.005"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "5000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "x402-service.dshx402.workers.dev",
+      "method": "GET",
+      "path": "/v1/solana/wallet-snapshot",
+      "url": "https://x402-service.dshx402.workers.dev/v1/solana/wallet-snapshot",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.02"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "20000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "prompt-guard-72343955726.us-central1.run.app",
+      "method": "GET",
+      "path": "/v1/distill",
+      "url": "https://prompt-guard-72343955726.us-central1.run.app/v1/distill",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.001000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "amount": "1000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "prompt-guard-72343955726.us-central1.run.app",
+      "method": "POST",
+      "path": "/v1/distill",
+      "url": "https://prompt-guard-72343955726.us-central1.run.app/v1/distill",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.001000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "amount": "1000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "softbot-reader-mainnet.softbot.workers.dev",
+      "method": "POST",
+      "path": "/v1/read",
+      "url": "https://softbot-reader-mainnet.softbot.workers.dev/v1/read",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "3000"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "3000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "3000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "amount": "3000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "softbot-reader-mainnet.softbot.workers.dev",
+      "method": "POST",
+      "path": "/v1/extract",
+      "url": "https://softbot-reader-mainnet.softbot.workers.dev/v1/extract",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "4000"
+        },
+        {
+          "scheme": "exact",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+          "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "amount": "4000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:137",
+          "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "amount": "4000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "amount": "4000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "x402.onhub.ai",
+      "method": "POST",
+      "path": "/v1/search",
+      "url": "https://x402.onhub.ai/v1/search",
+      "xPaymentInfo": {
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ],
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.025"
+        }
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "25000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "x402.onhub.ai",
+      "method": "POST",
+      "path": "/v1/places",
+      "url": "https://x402.onhub.ai/v1/places",
+      "xPaymentInfo": {
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ],
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.04"
+        }
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "40000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "klearflow.vercel.app",
+      "method": "POST",
+      "path": "/api/relay/v1/inspect-revenue-opportunity",
+      "url": "https://klearflow.vercel.app/api/relay/v1/inspect-revenue-opportunity",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "5000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "klearflow.vercel.app",
+      "method": "POST",
+      "path": "/api/relay/v1/route-task",
+      "url": "https://klearflow.vercel.app/api/relay/v1/route-task",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "5000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "rpc.holosol.xyz",
+      "method": "POST",
+      "path": "/rpc",
+      "url": "https://rpc.holosol.xyz/rpc",
+      "xPaymentInfo": {
+        "protocols": [
+          "x402"
+        ],
+        "price": {
+          "mode": "dynamic",
+          "currency": "USD",
+          "min": "0.00001",
+          "max": "0.01"
+        }
+      },
+      "status": 404,
+      "challengeSource": null,
+      "challengeVersion": null,
+      "accepts": [],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "rpc.holosol.xyz",
+      "method": "POST",
+      "path": "/api/mpp/pack",
+      "url": "https://rpc.holosol.xyz/api/mpp/pack",
+      "xPaymentInfo": {
+        "protocols": [
+          "mpp"
+        ],
+        "price": {
+          "mode": "tiered",
+          "currency": "USD",
+          "min": "0.01",
+          "max": "99.00"
+        },
+        "methods": [
+          "base",
+          "tempo",
+          "solana",
+          "stripe"
+        ]
+      },
+      "status": 404,
+      "challengeSource": null,
+      "challengeVersion": null,
+      "accepts": [],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "x402-services.dearfrank19.workers.dev",
+      "method": "POST",
+      "path": "/v1/verify/onchain",
+      "url": "https://x402-services.dearfrank19.workers.dev/v1/verify/onchain",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.030000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "30000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "amount": "30000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "x402-services.dearfrank19.workers.dev",
+      "method": "POST",
+      "path": "/v1/verify/rugcheck",
+      "url": "https://x402-services.dearfrank19.workers.dev/v1/verify/rugcheck",
+      "xPaymentInfo": {
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.010000"
+        },
+        "protocols": [
+          {
+            "x402": {}
+          }
+        ]
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000"
+        },
+        {
+          "scheme": "exact",
+          "network": "eip155:42161",
+          "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "amount": "10000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "sellat.app",
+      "method": "POST",
+      "path": "/api/v2/proofs",
+      "url": "https://sellat.app/api/v2/proofs",
+      "xPaymentInfo": {
+        "protocols": [
+          "x402"
+        ],
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.01"
+        }
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "10000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "sellat.app",
+      "method": "POST",
+      "path": "/api/v2/proofs/{id}/qualified",
+      "url": "https://sellat.app/api/v2/proofs/{id}/qualified",
+      "xPaymentInfo": {
+        "protocols": [
+          "x402"
+        ],
+        "price": {
+          "mode": "fixed",
+          "currency": "USD",
+          "amount": "0.90"
+        }
+      },
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "900000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    },
+    {
+      "host": "x402.coinstats.app",
+      "method": "GET",
+      "path": "/coins",
+      "url": "https://x402.coinstats.app/coins",
+      "xPaymentInfo": null,
+      "status": 402,
+      "challengeSource": "header",
+      "challengeVersion": 2,
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "amount": "1000"
+        }
+      ],
+      "capturedOn": "2026-12-15"
+    }
+  ]
+}

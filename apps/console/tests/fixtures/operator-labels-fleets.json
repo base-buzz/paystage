@@ -1,0 +1,79 @@
+{
+  "schema": "operator-labels-fleet-fixture/1",
+  "description": "A resources[] fleet and a services[] fleet, each one seller by payee: 2 sellers / 7 host listings, not 7 sellers. A fleet's host count is not its seller count.",
+  "expected": {
+    "fleets": 2,
+    "sellers": 2,
+    "hostListings": 7,
+    "shapes": {
+      "resources": 3,
+      "services": 4
+    }
+  },
+  "fleets": [
+    {
+      "payee": "0x1111111111111111111111111111111111111111",
+      "label": "Resources fleet",
+      "hosts": [
+        "resources-a.fixture.example",
+        "resources-b.fixture.example",
+        "resources-c.fixture.example"
+      ],
+      "hostListings": 3,
+      "sellerCount": 1,
+      "shapes": {
+        "resources": 3
+      },
+      "shapeKind": "resources",
+      "shape": "resources[]",
+      "examples": [
+        "resources-a.fixture.example",
+        "resources-b.fixture.example",
+        "resources-c.fixture.example"
+      ]
+    },
+    {
+      "payee": "0x2222222222222222222222222222222222222222",
+      "label": "Services fleet",
+      "hosts": [
+        "services-a.fixture.example",
+        "services-b.fixture.example",
+        "services-c.fixture.example",
+        "services-d.fixture.example"
+      ],
+      "hostListings": 4,
+      "sellerCount": 1,
+      "shapes": {
+        "services": 4
+      },
+      "shapeKind": "services",
+      "shape": "services[], 3 entries each, payment_status: not_enabled",
+      "servicesEach": 3,
+      "paymentStatus": "not_enabled",
+      "examples": [
+        "services-a.fixture.example",
+        "services-b.fixture.example",
+        "services-c.fixture.example"
+      ]
+    }
+  ],
+  "copyCases": {
+    "refuse": [
+      "3 sellers",
+      "the resources[] fleet is 3 sellers",
+      "4 sellers",
+      "the services[] fleet has 4 sellers",
+      "7 sellers",
+      "these two fleets are 7 sellers",
+      "Resources fleet: 3 sellers"
+    ],
+    "allow": [
+      "3 hosts / 1 seller — not 3 sellers",
+      "4 hosts / 1 seller — not 4 sellers",
+      "2 sellers / 7 host listings across 2 fleets — not 7 sellers",
+      "2 fleets: 2 sellers and 7 host listings",
+      "7 host listings, not 7 sellers",
+      "the services[] fleet has 3 entries each and is 4 hosts / 1 seller"
+    ]
+  }
+}

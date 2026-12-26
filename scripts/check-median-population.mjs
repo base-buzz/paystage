@@ -16,7 +16,7 @@ import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIRS = ["apps/console/src", "apps/vouchguard/src"];
-const POPULATION = /\b(resources?|accepts?|payees?|hosts?|population|sample|catalogue|slice|rows?)\b/i;
+const POPULATION = /\b(resources?|accepts?|payees?|hosts?|sellers?|prices?|priced|listings?|lanes?|calls?|providers?|population|sample|catalogue|slice|rows?)\b/i;
 const WINDOW = 5;
 
 const walk = (dir, out = []) => {
@@ -32,8 +32,9 @@ const problems = [];
 for (const file of DIRS.flatMap((d) => { try { return walk(join(ROOT, d)); } catch { return []; } })) {
   const lines = readFileSync(file, "utf8").split("\n");
   lines.forEach((line, i) => {
-    if (!/median/i.test(line)) return;
+    if (!/\bmedian\b/i.test(line)) return; // word boundary: medianSellerRevenueUsd is an identifier, not rendered copy
     if (/^\s*(\*|\/\/)/.test(line)) return; // a comment explains the rule; it does not render a number
+    if (/^\s*import\b/.test(line)) return; // an import names the helper; it renders nothing
     const near = lines.slice(Math.max(0, i - WINDOW), i + WINDOW + 1).join(" ");
     if (!POPULATION.test(near)) problems.push(`${file.replace(ROOT, "")}:${i + 1}  ${line.trim().slice(0, 90)}`);
   });

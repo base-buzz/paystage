@@ -19,6 +19,7 @@ const readers = vi.hoisted(() => ({
   readMoney: vi.fn(),
   readTraffic: vi.fn(),
   readSpend: vi.fn(),
+  readCompetitors: vi.fn(),
   readOverview: vi.fn(),
   prospectStats: vi.fn(),
   authorize: vi.fn(async () => ({ ok: false })),
@@ -48,6 +49,7 @@ vi.mock("@/lib/admin-traffic", async (importOriginal) => {
   return { ...actual, readTraffic: readers.readTraffic };
 });
 vi.mock("@/lib/admin-spend", () => ({ readSpend: readers.readSpend, summariseSpend: vi.fn() }));
+vi.mock("@/lib/competitors-read", () => ({ readCompetitors: readers.readCompetitors }));
 vi.mock("@/lib/admin-overview", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/admin-overview")>();
   return { ...actual, readOverview: readers.readOverview };
@@ -66,8 +68,8 @@ function resetReaders(): void {
 }
 
 describe("signed out, no tab queries", () => {
-  it("does not call any tab reader or the queue badge, for any of the nine tabs", async () => {
-    for (const tab of ["now", "traffic", "queue", "machine", "research", "market", "money", "spend", "properties"]) {
+  it("does not call any tab reader or the queue badge, for any of the ten tabs", async () => {
+    for (const tab of ["now", "traffic", "queue", "machine", "research", "market", "money", "spend", "properties", "competitors"]) {
       resetReaders();
       const markup = await render(tab);
       for (const [name, reader] of Object.entries(readers)) {

@@ -22,7 +22,7 @@ import { lowerPassCapAction, revokePassAction } from "@/app/dashboard/actions";
 import { getSession } from "@/lib/auth";
 import { DEMO_PASSES, activityForSerial, passBySerial, type Verdict } from "@/lib/demo-data";
 import { getLivePasses } from "@/lib/live-passes";
-import { passLimits } from "@/lib/pass-limits";
+import { networkLine, passLimits } from "@/lib/pass-limits";
 import { getPass, messageForPassStoreReason, pkpassReadiness, type OwnedPass } from "@/lib/passes";
 import { runtimeEnv } from "@/lib/runtime-env";
 import { getPassUsage, type PassUsage } from "@/lib/settlements";
@@ -161,10 +161,12 @@ function StoredPassDetail({
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Lifetime cap</p>
               <p className="mt-1 text-2xl font-bold text-ink">{limits.totalCapLabel ?? "none"}</p>
             </div>
-            <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Network</p>
-              <p className="mt-1 text-lg font-semibold text-ink">{limits.networkLine ?? "—"}</p>
-            </div>
+            {limits.networkLine === null ? null : (
+              <div className="rounded-lg border border-ink/10 bg-ink/[0.02] p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Network</p>
+                <p className="mt-1 text-lg font-semibold text-ink">{limits.networkLine}</p>
+              </div>
+            )}
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Expires</dt>
               <dd className="mt-0.5 text-ink">{limits.expiryLabel}</dd>
@@ -344,6 +346,7 @@ export default async function PassDetailPage({
     const { passes, fetchedAt, error } = await getLivePasses();
     const live = passes.find((candidate) => candidate.serial === serial);
     if (error || !live) notFound();
+    const liveNetworkLine = networkLine(live.allowedNetworks);
     return (
       <div className="space-y-6">
         <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink">
@@ -376,6 +379,12 @@ export default async function PassDetailPage({
                 {live.windowAmount ?? "—"} {live.windowLabel}
               </dd>
             </div>
+            {liveNetworkLine === null ? null : (
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Network</dt>
+                <dd className="mt-0.5 text-ink">{liveNetworkLine}</dd>
+              </div>
+            )}
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">Expires</dt>
               <dd className="mt-0.5 text-ink">{live.expiresAt ? live.expiresAt.slice(0, 10) : "—"}</dd>

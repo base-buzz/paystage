@@ -11,6 +11,7 @@ import {
   type FacilitatorSettlingRow,
 } from "@/lib/facilitator-settling";
 import { FEE_SPONSOR_IS_OPTIONAL } from "@/lib/sponsor-concentration";
+import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
 
 /**
  * **The settling address beside every facilitator (#961).**
@@ -70,6 +71,7 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
       <p className="board-note" data-fee-sponsor-optional>
         {FEE_SPONSOR_IS_OPTIONAL}
       </p>
+      <SponsorConcentrationPanel />
       <p className="board-note">{observedDefinition()}</p>
 
       <div className="board-table-wrap">

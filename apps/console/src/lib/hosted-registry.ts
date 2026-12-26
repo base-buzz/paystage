@@ -2,7 +2,7 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 
-import { HOSTED_NETWORK, type HostedEndpoint } from "./hosted-endpoints";
+import { HOSTED_NETWORK, isPrivateRail, type HostedEndpoint, type PrivateRail } from "./hosted-endpoints";
 import { listActiveTakedowns } from "./mint/takedown-store";
 import { asCount } from "./numeric";
 import { isMintKind } from "./mint/kind";
@@ -56,6 +56,7 @@ function normaliseRow(raw: unknown): HostedEndpoint | null {
   const network = typeof row.network === "string" && row.network ? row.network : HOSTED_NETWORK;
   const dataKind = isMintKind(row.data_kind) ? row.data_kind : null;
   const priceBasis = typeof row.price_basis === "string" && row.price_basis.trim() ? row.price_basis : null;
+  const privateRail = isPrivateRail(row.private_rail) ? row.private_rail : null;
   return {
     slug: row.slug,
     price_micro_usd: price,
@@ -67,6 +68,7 @@ function normaliseRow(raw: unknown): HostedEndpoint | null {
     source_provenance: typeof row.source_provenance === "string" && row.source_provenance ? row.source_provenance : null,
     data_kind: dataKind,
     price_basis: priceBasis,
+    private_rail: privateRail,
   };
 }
 
@@ -86,6 +88,21 @@ async function readFileRows(): Promise<HostedEndpoint[] | null> {
   }
 }
 
+/**
+ * #1287: `private_rail` is an additive column applied by hand, so it is read in a second best-effort query rather
+ * than in FIELDS. A database that has not applied the DDL answers 400/42703, `selectRows` returns null, and every
+ * row reads as the standard rail instead of making the whole registry unreadable.
+ */
+async function privateRails(query: string): Promise<Map<string, PrivateRail>> {
+  const rows = await selectRows<Record<string, unknown>>("hosted_endpoints", query);
+  const map = new Map<string, PrivateRail>();
+  if (rows === null) return map;
+  for (const row of rows) {
+    if (typeof row.slug === "string" && isPrivateRail(row.private_rail)) map.set(row.slug, row.private_rail);
+  }
+  return map;
+}
+
 export async function listHostedEndpoints(): Promise<HostedListResult> {
   let rows: HostedEndpoint[];
   let source: HostedRegistrySource;
@@ -101,7 +118,10 @@ export async function listHostedEndpoints(): Promise<HostedListResult> {
       `select=${FIELDS}&order=created_at.desc&limit=200`,
     );
     if (liveRows === null) return { ok: false, reason: "unreadable" };
-    rows = liveRows.map(normaliseRow).filter((row): row is HostedEndpoint => row !== null);
+    const rails = await privateRails("select=slug,private_rail&limit=200");
+    rows = liveRows
+      .map((row) => normaliseRow({ ...row, private_rail: rails.get(String(row.slug)) ?? null }))
+      .filter((row): row is HostedEndpoint => row !== null);
     source = "supabase";
   }
 
@@ -132,5 +152,13 @@ export async function readHostedEndpoint(slug: string): Promise<HostedReadResult
     `select=${FIELDS}&slug=eq.${encodeURIComponent(wanted)}&limit=1`,
   );
   if (rows === null) return { ok: false, reason: "unreadable" };
-  return { ok: true, endpoint: rows.map(normaliseRow).find((row) => row !== null) ?? null, source: "supabase" };
+  const rails = await privateRails(`select=slug,private_rail&slug=eq.${encodeURIComponent(wanted)}&limit=1`);
+  return {
+    ok: true,
+    endpoint:
+      rows
+        .map((row) => normaliseRow({ ...row, private_rail: rails.get(String(row.slug)) ?? null }))
+        .find((row) => row !== null) ?? null,
+    source: "supabase",
+  };
 }

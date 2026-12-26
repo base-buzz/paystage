@@ -48,6 +48,7 @@ function seller(host: string, payee: string, price: number, status: "verified" |
     route: "/x",
     verifiedOn: "2026-11-27",
     probeStatus: status,
+    mpp: null,
   };
 }
 
@@ -236,10 +237,15 @@ describe("the ticker", () => {
     expect(board.ticker[1].seller).toBe("alpha.test");
   });
 
-  it("marks First Blood only on a payee's first settlement we ever recorded", () => {
+  it("marks the payee's first loaded line, and labels it first observed in this window", () => {
     expect(board.ticker[2].firstBlood).toBe(true); // the oldest alpha line
     expect(board.ticker[1].firstBlood).toBe(false);
     expect(board.ticker[0].firstBlood).toBe(true); // nobody's only line is its first
+    // No store was passed, so the only first the loaded rows can support is "in this window" (#1125).
+    expect(board.ticker[2].firstObservedHere).toBe(true);
+    expect(board.ticker[2].firstObservedLabel).toBe("First observed in this window");
+    expect(board.ticker[1].firstObservedHere).toBe(false);
+    expect(board.ticker[1].firstObservedLabel).toBeNull();
   });
 
   it("caps at 20 lines", () => {

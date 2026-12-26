@@ -1,0 +1,48 @@
+{
+ "schema": 2,
+ "lastCheckedAt": "2026-12-20T01:41:51.032Z",
+ "lastPayerCheckAt": "2026-12-20T01:41:51.032Z",
+ "lastPayeeObservationAt": "2026-12-14T11:52:37.811Z",
+ "knownPayers": 11,
+ "window": {
+  "start": "2026-11-14T11:52:37.811Z",
+  "end": "2026-12-14T11:52:37.811Z",
+  "days": 30,
+  "source": "supabase:public.events"
+ },
+ "source": "supabase:public.events",
+ "sweep": {
+  "file": "docs/state/host-sweep-2026-12-06.json",
+  "at": "2026-12-06T03:01:43.914Z"
+ },
+ "payees": {
+  "0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae": {
+   "firstObservedAt": "2026-11-17T09:54:10.993Z",
+   "lastObservedAt": "2026-11-27T23:26:06.468Z",
+   "windowStart": "2026-11-14T11:52:37.811Z",
+   "source": "supabase:public.events",
+   "observations": 42,
+   "hosts": [
+    "api.paystage.xyz"
+   ],
+   "addressChange": null
+  }
+ },
+ "payers": {
+  "0xc64a71e150cd21ebc4b12695850bed6b067743bc": {
+   "firstObservedAt": "2026-11-17T09:54:10.993Z",
+   "lastObservedAt": "2026-11-27T23:26:06.468Z",
+   "windowStart": "2026-11-14T11:52:37.811Z",
+   "source": "supabase:public.events",
+   "observations": 42,
+   "hosts": [],
+   "addressChange": null
+  }
+ },
+ "observation": {
+  "settlements": 42,
+  "dropped": 0,
+  "payees": 1,
+  "payers": 1
+ }
+}

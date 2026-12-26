@@ -91,7 +91,7 @@ try {
   process.exit(2);
 }
 
-const baseDirs = [ROOT, "/work/paystage", "/work/ops"];
+const baseDirs = [ROOT, "/work/paystage", "/work/ops"]; // hardcoded-path-ok — deliberate operator-tree search roots
 const rowIds = rows.find((row) => row.rowIds)?.rowIds ?? new Set(rows.map((row) => row.id));
 const baseline = loadBaseline();
 const baselineSet = baseline?.rows ?? new Set();
