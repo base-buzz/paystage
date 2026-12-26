@@ -28,6 +28,26 @@
  */
 import ATTRIBUTION from "@/lib/facilitator-attribution.generated.json";
 import DISCLOSURE from "@/lib/facilitator-disclosure.json";
+import { SETTLER_ACTIVITY_BY_ADDRESS, settlerActivityCounts } from "@/lib/market-organic";
+
+/**
+ * **Who pays the fee, in one sentence (#1777).** A facilitator's per-settlement fee is the seller's
+ * cost, deducted at the seller's facilitator account after the free tier; it is never added to the
+ * route price the buyer pays. The CDP figure is quoted from its own docs (read 2026-12-26), and the
+ * sentence names the payer because a buyer reading "0.001" would otherwise read it as a markup.
+ */
+export const CDP_FEE_PAYER_SENTENCE =
+  "Coinbase CDP charges the seller, not the buyer: the first 1,000 onchain Facilitator transactions each month are free, then each additional onchain transaction costs $0.001 (docs.cdp.coinbase.com/x402/seller/facilitator.md, read 2026-12-26). It is deducted at the seller's CDP account and never added to the route price.";
+
+/** The map's per-operator settler activity, so the board can name the live subset (#1777). */
+export function settlerActivity() {
+  return settlerActivityCounts();
+}
+
+/** `live`/`idle` for one settler address, or null when it was not measured (#1777). */
+export function settlerActivityFor(address: string): "live" | "idle" | null {
+  return SETTLER_ACTIVITY_BY_ADDRESS.get(address.trim().toLowerCase()) ?? null;
+}
 
 /** The only two labels a facilitator row may carry. A label outside this set is a defect. */
 export const SETTLING_LABELS = {
