@@ -31,6 +31,7 @@ import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
 import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
+import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
@@ -527,9 +528,6 @@ function MarketRowView({
         </span>
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
-        {count(row.settlements7d)}
-      </td>
-      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {count(row.payers7d)}
       </td>
       <td className="board-num" data-source="probe" data-captured-at={REPEAT_SOURCE.captureDate}>
@@ -627,6 +625,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
       </p>
       <HostPayeeCensusPanel />
       <HostCoveragePanel />
+      <OperatorPayeeViewPanel />
     </>
   );
 }

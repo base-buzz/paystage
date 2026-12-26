@@ -1,0 +1,241 @@
+{
+  "schema": "paystage-seller-index/v1",
+  "description": "Self-declared seller profiles. Not a ranking; 402board.com measures sellers.",
+  "sellers": [
+    {
+      "host": "aegisaudit.org",
+      "name": "AegisAudit",
+      "category": "security",
+      "website": "https://aegisaudit.org/",
+      "payTo": "0x111ef680B6EFdd859FbEc473b907aCe95F0D1acB",
+      "added": "2026-12-16",
+      "profile": "sellers/aegisaudit.org.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v1/token/audit/base/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "price": "0.01 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "agent.pocket.network",
+      "name": "Pocket Network",
+      "category": "messaging",
+      "website": "https://agent.pocket.network/",
+      "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
+      "added": "2026-12-16",
+      "profile": "sellers/agent.pocket.network.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/v1/meadow",
+          "price": "0.005 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "api.aidress.ai",
+      "name": "Aidress",
+      "category": "news",
+      "website": "https://api.aidress.ai/",
+      "payTo": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
+      "added": "2026-12-16",
+      "profile": "sellers/api.aidress.ai.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/pay/agent_ottoai_crypto_news",
+          "price": "0.001 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "api.chit402.com",
+      "name": "Chit402",
+      "category": "receipts",
+      "website": "https://api.chit402.com/",
+      "payTo": "0x23f713411c30BBd9A989c9cbC22EB0b55F7f7334",
+      "added": "2026-12-16",
+      "profile": "sellers/api.chit402.com.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/v1/chat/completions",
+          "price": "0.002 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "api.nansen.ai",
+      "name": "Nansen",
+      "category": "crypto-data",
+      "website": "https://api.nansen.ai/",
+      "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
+      "added": "2026-12-16",
+      "profile": "sellers/api.nansen.ai.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v1/profiler/address/current-balance",
+          "price": "0.01 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "api.nullclear.dev",
+      "name": "NullClear",
+      "category": "security",
+      "website": "https://api.nullclear.dev/",
+      "payTo": "0xB586eFcCa41dF27ad3873BEcA54da0c30bf04d5c",
+      "added": "2026-12-16",
+      "profile": "sellers/api.nullclear.dev.md",
+      "endpointCount": 3,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/v1/bazaar/token-security",
+          "price": "$0.005 per call"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/bazaar/scan-batch",
+          "price": "$0.025 per call"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/bazaar/market-oracle",
+          "price": "$0.005 per call"
+        }
+      ]
+    },
+    {
+      "host": "headers.use.x402atlas.com",
+      "name": "x402atlas headers",
+      "category": "web-data",
+      "website": "https://headers.use.x402atlas.com/",
+      "payTo": "0x7f8043c400799643bcb62B41B84b297a8Ecb7b9c",
+      "added": "2026-12-16",
+      "profile": "sellers/headers.use.x402atlas.com.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/",
+          "price": "0.01 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "hyperliquid-predict.use.x402atlas.com",
+      "name": "x402atlas hyperliquid predict",
+      "category": "prediction-markets",
+      "website": "https://hyperliquid-predict.use.x402atlas.com/",
+      "payTo": "0xA55B06462A2e48661bAdF22f5841F95aE654b716",
+      "added": "2026-12-16",
+      "profile": "sellers/hyperliquid-predict.use.x402atlas.com.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/outcomes",
+          "price": "0.005 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "search.cyberwarex.com",
+      "name": "Cyberwarex search",
+      "category": "search",
+      "website": "https://search.cyberwarex.com/",
+      "payTo": "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2",
+      "added": "2026-12-16",
+      "profile": "sellers/search.cyberwarex.com.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/search",
+          "price": "0.00435 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "websearch.use.x402atlas.com",
+      "name": "x402atlas web search",
+      "category": "search",
+      "website": "https://websearch.use.x402atlas.com/",
+      "payTo": "0xF752eEB75d3Bea24AA867ad93bfd8EF5a2F431B9",
+      "added": "2026-12-16",
+      "profile": "sellers/websearch.use.x402atlas.com.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/search",
+          "price": "0.01 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "wiki.use.x402atlas.com",
+      "name": "x402atlas wiki",
+      "category": "reference",
+      "website": "https://wiki.use.x402atlas.com/",
+      "payTo": "0x6A706D6Fcf192C15fB592d7502258Ed41425DD36",
+      "added": "2026-12-16",
+      "profile": "sellers/wiki.use.x402atlas.com.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/summary",
+          "price": "0.005 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "x402.clashofcoins.com",
+      "name": "Clash of Coins x402",
+      "category": "infrastructure",
+      "website": "https://x402.clashofcoins.com/",
+      "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+      "added": "2026-12-16",
+      "profile": "sellers/x402.clashofcoins.com.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/x402/cheap-health",
+          "price": "0.001 USDC per call"
+        }
+      ]
+    },
+    {
+      "host": "x402.tbs-digital.com",
+      "name": "tbs-digital x402",
+      "category": "weather",
+      "website": "https://x402.tbs-digital.com/",
+      "payTo": "0xd6fCE15298Fc9D60f867d9455D497177Da9BFB0a",
+      "added": "2026-12-16",
+      "profile": "sellers/x402.tbs-digital.com.md",
+      "endpointCount": 1,
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/weather/current",
+          "price": "0.002 USDC per call"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "sellers": 13,
+    "endpoints": 15
+  }
+}

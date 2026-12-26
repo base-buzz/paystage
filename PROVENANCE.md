@@ -10,10 +10,5 @@ content does.
 
 | File | Size (bytes) | mtime (UTC) | sha256 |
 | --- | ---: | --- | --- |
-<<<<<<< HEAD
-| [`SECURITY.md`](SECURITY.md) | 40984 | 2026-12-25T22:15:35Z | `a50cad6b844722e3f19f5145c99bdfbec3464bf0b73b11ad5d36bf62b442cca1` |
-| [`packages/preflight/KNOWN_DRAINERS.md`](packages/preflight/KNOWN_DRAINERS.md) | 7011 | 2026-12-25T22:14:47Z | `3a2992e6d2f4c04a107215aa815c94404cb9991b5bc97485effd643168f6b340` |
-=======
-| [`SECURITY.md`](SECURITY.md) | 39970 | 2026-12-25T18:19:11Z | `ecb03f35957974cfa6440f1dca4b77cc854d8e937aed2db00578ec442573b32d` |
-| [`packages/preflight/KNOWN_DRAINERS.md`](packages/preflight/KNOWN_DRAINERS.md) | 7011 | 2026-12-25T18:18:53Z | `3a2992e6d2f4c04a107215aa815c94404cb9991b5bc97485effd643168f6b340` |
->>>>>>> c0e6f425a (fix(1299): pin the union date to the snapshot that counted it)
+| [`SECURITY.md`](SECURITY.md) | 40984 | 2026-12-26T00:36:18Z | `a50cad6b844722e3f19f5145c99bdfbec3464bf0b73b11ad5d36bf62b442cca1` |
+| [`packages/preflight/KNOWN_DRAINERS.md`](packages/preflight/KNOWN_DRAINERS.md) | 7011 | 2026-12-25T14:44:25Z | `3a2992e6d2f4c04a107215aa815c94404cb9991b5bc97485effd643168f6b340` |
