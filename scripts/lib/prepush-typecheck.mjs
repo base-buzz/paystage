@@ -115,14 +115,29 @@ export function typecheckedPackages(root) {
 /**
  * Workspace packages whose `dist/` is missing, so a typecheck would read a stale or absent `.d.ts`.
  *
+ * Any package that declares `types`/`typings` and has a build script is included, not only the ones
+ * with their own `typecheck` script: `@paystage/mcp` reads `@paystage/x402-guard`'s `.d.ts` and
+ * `@paystage/x402-guard` is not in the root typecheck list. A package whose build emits no types
+ * (e.g. `@paystage/skill`'s no-op build) is not required to have a `dist/`.
+ *
  * `dist` is gitignored, so this is every package in a fresh worktree. The hook's answer is to build
  * once, not to skip: a typecheck without it is the "Cannot find module" noise that trained everyone
  * to bypass the hook.
  */
 export function unbuiltPackages(root) {
-  return typecheckedPackages(root)
-    .filter((pkg) => Boolean(pkg.manifest.scripts?.build) && !existsSync(join(pkg.dir, "dist")))
-    .map((pkg) => pkg.rel);
+  const out = [];
+  for (const rel of workspacePackages(root)) {
+    let manifest;
+    try {
+      manifest = JSON.parse(readFileSync(join(root, rel, "package.json"), "utf8"));
+    } catch {
+      continue;
+    }
+    if (!manifest.scripts?.build) continue;
+    if (!manifest.types && !manifest.typings) continue;
+    if (!existsSync(join(root, rel, "dist"))) out.push(rel);
+  }
+  return out;
 }
 
 /**
@@ -204,7 +219,11 @@ export function foreignModuleLinks(root) {
 export function prepareWorkspace(root, { run = defaultRun, env = process.env, remove = rmSync } = {}) {
   const steps = [];
   const install = installIsLocal(root);
-  if (!install.local) {
+  const links = workspaceLinks(root);
+  /* A local `node_modules` can still carry `@paystage/*` links into another checkout (or miss some),
+     so the install is only trusted when the links under it resolve here too. */
+  const needsInstall = !install.local || links.missing.length > 0 || links.entries.some((entry) => !entry.inside);
+  if (needsInstall) {
     for (const link of foreignModuleLinks(root)) {
       /* A symlink is the link itself; removing it can never delete the tree it points at. */
       remove(link.path, { recursive: false, force: true });

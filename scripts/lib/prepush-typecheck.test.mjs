@@ -50,7 +50,7 @@ process.on("exit", () => {
 });
 
 /** A minimal checkout: a root manifest declaring `packages/*`, one typechecked package, one link. */
-function fixture({ packages = ["policy"], typecheck = true, build = true } = {}) {
+function fixture({ packages = ["policy"], typecheck = true, build = true, typed = true } = {}) {
   const root = scratch("prepush-typecheck-");
   writeFileSync(join(root, "package.json"), JSON.stringify({ name: "fixture", workspaces: ["packages/*"] }));
   for (const name of packages) {
@@ -60,6 +60,7 @@ function fixture({ packages = ["policy"], typecheck = true, build = true } = {})
       join(dir, "package.json"),
       JSON.stringify({
         name: `@paystage/${name}`,
+        ...(typed ? { types: "dist/index.d.ts" } : {}),
         scripts: { ...(typecheck ? { typecheck: "tsc --noEmit" } : {}), ...(build ? { build: "tsc" } : {}) },
       }),
     );
@@ -118,6 +119,19 @@ test("a package with no build script needs no dist", () => {
   assert.deepEqual(unbuiltPackages(root), []);
 });
 
+test("a build-only typed package needs its dist even without its own typecheck script", () => {
+  const root = fixture({ packages: ["guard"], typecheck: false, build: true });
+  link(root, "guard", join(root, "packages", "guard"));
+  assert.deepEqual(unbuiltPackages(root), ["packages/guard"]);
+  assert.match(typecheckProblems(root).join("\n"), /workspace packages with no dist\/: packages\/guard/);
+});
+
+test("a package whose build emits no types needs no dist", () => {
+  const root = fixture({ packages: ["skill"], typecheck: false, build: true, typed: false });
+  link(root, "skill", join(root, "packages", "skill"));
+  assert.deepEqual(unbuiltPackages(root), []);
+});
+
 test("a local install, local links and a built workspace report nothing", () => {
   const root = fixture();
   link(root, "policy", join(root, "packages", "policy"));
@@ -158,6 +172,30 @@ test("prepare removes the foreign link, installs locally and builds, in that ord
   assert.deepEqual(commands, ["npm ci --ignore-scripts --no-audit --no-fund", "npm run build --silent"]);
   assert.equal(prepared.ok, true);
   assert.deepEqual(foreignModuleLinks(root), []);
+});
+
+test("prepare repairs a local node_modules whose package link leaves the checkout", () => {
+  const root = fixture();
+  const other = scratch("prepush-other-");
+  mkdirSync(join(other, "packages", "policy"), { recursive: true });
+  link(root, "policy", join(other, "packages", "policy"));
+
+  const commands = [];
+  const run = (command, args) => {
+    commands.push([command, ...args].join(" "));
+    if (command === "npm" && args[0] === "ci") {
+      rmSync(join(root, "node_modules"), { recursive: true, force: true });
+      mkdirSync(join(root, "node_modules", "@paystage"), { recursive: true });
+      symlinkSync(join(root, "packages", "policy"), join(root, "node_modules", "@paystage", "policy"), "dir");
+    }
+    if (command === "npm" && args[0] === "run") build(root, "policy");
+    return { status: 0, output: "" };
+  };
+
+  const prepared = prepareWorkspace(root, { run });
+  assert.deepEqual(commands, ["npm ci --ignore-scripts --no-audit --no-fund", "npm run build --silent"]);
+  assert.equal(prepared.ok, true);
+  assert.deepEqual(typecheckProblems(root), []);
 });
 
 test("a failed install stops before the build and says so", () => {
