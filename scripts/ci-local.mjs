@@ -207,6 +207,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        are unchecked (not dead); "seller" is only the price + 402 + payee count, and a seller count over
        the census hosts is refused. Static: the artifact is the ops copy, so arithmetic and wording only. */
     "check-census-funnel.mjs",
+    /* #1752: the four hosts that quote a fresh EVM payee per 402 request are printed as `one-shot payee
+       (per request)` with their sample date, never as one address a reader would take for a seller wallet;
+       the list matches R624's committed classification and no wallet family is inferred. Static, no network. */
+    "check-one-shot-payees.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -253,6 +257,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
        hosted provenance-extension test below. Static, no network. */
     "check-provenance-extension.mjs",
+    /* #1863/R850: `as_of` is the one date we ask for and publish; `fetched`/`generated` stay optional
+       metadata and never substitute. The new check holds the ask copy, the provenance schema and the
+       intel402 ask response in step and runs the fixture where `fetched_at` alone is undated. Static. */
+    "check-as-of-convention.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -417,6 +425,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
        without one of the four units, or a percentile without its population, is red. Static, no network. */
     "check-market-count-units.mjs",
+    /* #1861/R820: a 30-day sum from fewer than 30 consecutive daily counts, from overlapping 7-day
+       windows, or a scaled distinct-payer number is refused; the market tab keeps the dated 7-day figure. */
+    "check-market-thirty-day.mjs",
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
@@ -641,6 +652,10 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1263: wave-one corpus — field-only licence admission, CSV/JSON/XLSX/ZIP parsing without a dependency,
      PII verdicts that keep no values, and the mutations proving a page-inferred licence is refused. */
   runFast("test scripts/mint402-corpus", "node", ["--test", "scripts/mint402-corpus.test.mjs"], ROOT);
+  /* #1910 / R833: a directory price is a dated quote and the live 402 is the authority. The fixture pins a
+     dynamic row (varies label, never a flat amount), a stale fixed price (refused), an agreeing row and an
+     unreadable one that keeps its cause instead of a price. Offline. */
+  runFast("test scripts/directory-prices", "node", ["--test", "scripts/directory-prices.test.mjs"], ROOT);
   /**
    * #552: the decision log stopped taking rows for hours and nothing was red. The live check reads the events table,
    * so it cannot gate here — but the rule that makes it fail (a 20-minute off-peak ceiling, stale exits 10, unreadable
@@ -690,6 +705,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-profile-probes", "node", ["--test", "scripts/check-profile-probes.test.mjs"], ROOT);
   /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
   runFast("test scripts/check-market-count-units", "node", ["--test", "scripts/check-market-count-units.test.mjs"], ROOT);
+  /* #1861/R820: 14 rows / 11 pairs and overlapping 7-day windows are refused; 30 daily counts are allowed. */
+  runFast("test scripts/check-market-thirty-day", "node", ["--test", "scripts/check-market-thirty-day.test.mjs"], ROOT);
   /* #1321: once a day, one query + manifest grep, first appearance recorded, and a 429
      waits for `until` rather than retrying immediately. Offline fixtures, no socket. */
   runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
@@ -711,6 +728,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1305: the census host payee rows — lower-cased sets, unknown != zero, shared payees and the
      payoutAddressShared boundary. Fixtures only, no network. */
   runFast("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], ROOT);
+  /* #1752: the one-shot payee guard's negative cases — a drifted sample, a missing host, an asserted wallet family, a linked payee field, a dropped label. */
+  runFast("test scripts/check-one-shot-payees", "node", ["--test", "scripts/check-one-shot-payees.test.mjs"], ROOT);
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
      the cap fails. Fixtures only, no network; the static case keeps every observatory walker on the module. */
   runFast("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], ROOT);
@@ -1011,6 +1030,8 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #1305: the census host payee rows and their refusals, in the clean checkout too.
   run("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], worktree);
+  // #1752: the one-shot payee guard and its negative cases, in the clean checkout too.
+  run("test scripts/check-one-shot-payees", "node", ["--test", "scripts/check-one-shot-payees.test.mjs"], worktree);
   // #1268: the api-catalog and free-directory-search guard's negative fixture, in the clean checkout too.
   run("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], worktree);
   // #1293: the same negative cases for the MCP x402 superset guard in the clean checkout.
@@ -1071,6 +1092,8 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #2043: the surface check's negative fixture — a dropped file, a broken parity claim or a 200 on a guessed path is red.
+  run("test scripts/check-discovery-surface", "node", ["--test", "scripts/check-discovery-surface.test.mjs"], worktree);
   // #1321: the daily x402helper log's guard — same-day rerun is a no-op, a 429 waits for `until`, first appearance is dated.
   run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
@@ -1157,6 +1180,10 @@ try {
        payee set. Static, re-derived from the committed snapshot. */
     "gen-host-census.mjs --check",
     "check-host-census.mjs",
+    /* #1752: the four hosts that quote a fresh EVM payee per 402 request are printed as `one-shot payee
+       (per request)` with their sample date, never as one address a reader would take for a seller wallet;
+       the list matches R624's committed classification and no wallet family is inferred. Static, no network. */
+    "check-one-shot-payees.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -1203,6 +1230,10 @@ try {
        `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
        hosted provenance-extension test below. Static, no network. */
     "check-provenance-extension.mjs",
+    /* #1863/R850: `as_of` is the one date we ask for and publish; `fetched`/`generated` stay optional
+       metadata and never substitute. The new check holds the ask copy, the provenance schema and the
+       intel402 ask response in step and runs the fixture where `fetched_at` alone is undated. Static. */
+    "check-as-of-convention.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -1307,6 +1338,9 @@ try {
     "check-receipt-live.mjs",
     "check-repo-depth.mjs",
     "check-mcp-live.mjs",
+    /* #2043: the seven discovery files on both hosts, the byte-identical x402/openapi pair, the thin API
+       manifest naming the apex, and the six guessed paths still 404. Network read, like check-mcp-live. */
+    "check-discovery-surface.mjs",
     "check-manifests.mjs",
     "check-changelog.mjs",
     "check-version-parity.mjs",
