@@ -1329,6 +1329,29 @@ html {
   background: transparent;
 }
 
+/* #1683: a full payee is 42 characters and a Vercel host is one token. Both wrap anywhere rather than
+ * pushing the cell (and on a phone the card) past its column. */
+.bs-fleet-payee,
+.bs-fleet-payee code {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.bs-fleet-hosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+.bs-fleet-host {
+  overflow-wrap: anywhere;
+}
+
+.bs-fleet-host + .bs-fleet-host::before {
+  content: "· ";
+  word-break: normal;
+}
+
 .bs-fleet-source {
   margin-top: 14px;
   font-size: 13px;
