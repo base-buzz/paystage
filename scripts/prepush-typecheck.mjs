@@ -41,6 +41,12 @@ if (problems.length) {
     if (step.output) for (const line of step.output.split("\n")) console.log(`        ${line}`);
   }
   if (!prepared.ok) {
+    if (prepared.reason === "the workspace build failed") {
+      /* The build compiles the workspace packages the typecheck reads: a failure here is a real
+         type/build error in the tree, not a tree that could not be prepared. Exit 1. */
+      console.error("prepush-typecheck: the workspace build failed — fix the type error above.");
+      process.exit(1);
+    }
     console.error(`prepush-typecheck: could not prepare this worktree (${prepared.reason}).`);
     console.error("  Fix the tree above, or push with --no-verify and say why in the commit.");
     process.exit(2);
