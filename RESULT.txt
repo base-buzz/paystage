@@ -1,5 +1,5 @@
 ROW: #1537
-SHA: a18226925
+SHA: 8982dd5b3 (lane HEAD after merging origin/main; the row code change is in 5f6aabd37)
 CHANGED: 3 file(s) — scripts/lib/host-state.mjs (new manifestRouteLists() + MANIFEST_ROUTE_LIST_KEYS; extractManifestResources reads resources[], endpoints[] array or object, items[], routes[], services[], tools[], bazaar.routes[], accepts[] route items, a bare resource and endpoint + method, tagging each route with its source key; one URL under two keys stays one route and keeps the first method), scripts/host-state.test.mjs (3 new tests: the four new shapes, none-of-the-keys is an empty list not an error, duplicate URL across keys), RESULT.txt
 TESTS: 20 pass, 0 fail (node --test scripts/host-state.test.mjs); npm run typecheck exit 0; npm test exit 0 (all workspaces); node scripts/check-host-state.mjs exit 0 (14 fixture cases, 698 root-404 hosts: 74 live, 120 discovery-only, 350 dead); node /work/.wt/ops-run/bin/check-route-keys.mjs exit 0
 FAILED: none
