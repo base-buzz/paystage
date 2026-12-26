@@ -755,6 +755,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/atlas-route-prices", "node", ["--test", "scripts/atlas-route-prices.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
+  /* #2111: the fixed per-transfer ratio and copy pass the mean-claims guard, and an unlabelled average still fails. */
+  runFast("test scripts/check-mean-claims", "node", ["--test", "scripts/check-mean-claims.test.mjs"], ROOT);
   runFast("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], ROOT);
   /* #1299: the host-coverage union derivation — a source gaining a host changes its count, the outside
      count and the union; an inconsistent snapshot is refused. Fixtures only, no network. */
