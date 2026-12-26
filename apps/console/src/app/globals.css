@@ -1110,6 +1110,24 @@ html[data-admin] .lp-wide {
   min-width: 0;
 }
 
+/* #1718: the 13-column model scorecard wraps its long header labels and tightens gutters so it fits at 1624px. */
+html[data-admin] [data-tm-scorecard-table] .admin-table th {
+  white-space: normal;
+}
+html[data-admin] [data-tm-scorecard-table] .admin-table th,
+html[data-admin] [data-tm-scorecard-table] .admin-table td {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+@media (max-width: 759px) {
+  html[data-admin] [data-tm-scorecard-table] .admin-table td::before {
+    display: block;
+    margin-right: 0;
+    margin-bottom: 2px;
+  }
+}
+
 .admin-table {
   width: 100%;
   max-width: 100%;
