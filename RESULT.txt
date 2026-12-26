@@ -1,5 +1,5 @@
 ROW: #1961
-SHA: 9701b3ca8a166bda9bb2bcb196fdc88d501b1ec3
+SHA: 789fb5dbedc1a6394935330b3dad46cf28c87723
 CHANGED: 8 file(s) of the row plus the main merge — apps/console/src/lib/facilitator-split.record.json, apps/console/src/lib/facilitator-split.ts, apps/console/src/components/FacilitatorSettlingPanel.tsx, apps/console/src/app/board/method/page.tsx, apps/console/tests/facilitator-split.test.ts, apps/console/tests/hostile-reader.test.ts, scripts/check-facilitator-split.mjs, scripts/ci-local.mjs (AREA: scripts/ci-local.mjs hot file; apps/console/src/components/FacilitatorSettlingPanel.tsx)
 TESTS: root npm test 19 pass / 0 fail / 1 skipped; console npx vitest run 3352 pass / 0 fail / 1 skipped; npm run typecheck exit 0; node scripts/check-facilitator-split.mjs exit 0; check-contrast/check-board-site/check-board/check-count-claims/check-count-unit/check-claims/check-copy exit 0
 FAILED: none in row scope; node scripts/check-figure-labels.mjs exit 10 on apps/console/src/components/deck/CalloutsColumn.tsx (data-figure loop-events-24h / loop-change-24h not in the register) — a pre-existing failure on origin/main (last touched by 99fc3b606, 2026-12-25), not this lane's file
