@@ -12,7 +12,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -130,6 +130,16 @@ test("a package whose build emits no types needs no dist", () => {
   const root = fixture({ packages: ["skill"], typecheck: false, build: true, typed: false });
   link(root, "skill", join(root, "packages", "skill"));
   assert.deepEqual(unbuiltPackages(root), []);
+});
+
+test("a dist older than its sources is reported as needing a build", () => {
+  const root = fixture();
+  link(root, "policy", join(root, "packages", "policy"));
+  build(root, "policy");
+  const old = new Date("2020-01-01T00:00:00Z");
+  utimesSync(join(root, "packages", "policy", "dist", "index.d.ts"), old, old);
+  utimesSync(join(root, "packages", "policy", "dist"), old, old);
+  assert.deepEqual(unbuiltPackages(root), ["packages/policy"]);
 });
 
 test("a local install, local links and a built workspace report nothing", () => {

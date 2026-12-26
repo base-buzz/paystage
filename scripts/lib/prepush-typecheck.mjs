@@ -26,7 +26,7 @@
  * prints it. It is a library so the rules are testable without a 1.2 GB install.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync } from "node:fs";
 import { join, isAbsolute } from "node:path";
 
 /** Workspace directories declared by the root manifest (`workspaces`, default `packages/*`). */
@@ -112,17 +112,53 @@ export function typecheckedPackages(root) {
   return out;
 }
 
+/** Newest mtime under a file or directory (0 when it does not exist). */
+function newestMtime(path) {
+  let stat;
+  try {
+    stat = statSync(path);
+  } catch {
+    return 0;
+  }
+  if (!stat.isDirectory()) return stat.mtimeMs;
+  let newest = stat.mtimeMs;
+  let entries = [];
+  try {
+    entries = readdirSync(path, { withFileTypes: true });
+  } catch {
+    return newest;
+  }
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) continue;
+    const sub = newestMtime(join(path, entry.name));
+    if (sub > newest) newest = sub;
+  }
+  return newest;
+}
+
+/** The newest mtime of a package's build inputs: `src/`, its manifest and tsconfig. */
+function sourceMtime(root, rel) {
+  let newest = newestMtime(join(root, rel, "src"));
+  for (const file of ["package.json", "tsconfig.json"]) {
+    const mtime = newestMtime(join(root, rel, file));
+    if (mtime > newest) newest = mtime;
+  }
+  return newest;
+}
+
 /**
- * Workspace packages whose `dist/` is missing, so a typecheck would read a stale or absent `.d.ts`.
+ * Workspace packages whose `dist/` is missing or older than its sources, so a typecheck would read
+ * a stale or absent `.d.ts`.
  *
  * Any package that declares `types`/`typings` and has a build script is included, not only the ones
  * with their own `typecheck` script: `@paystage/mcp` reads `@paystage/x402-guard`'s `.d.ts` and
  * `@paystage/x402-guard` is not in the root typecheck list. A package whose build emits no types
  * (e.g. `@paystage/skill`'s no-op build) is not required to have a `dist/`.
  *
- * `dist` is gitignored, so this is every package in a fresh worktree. The hook's answer is to build
- * once, not to skip: a typecheck without it is the "Cannot find module" noise that trained everyone
- * to bypass the hook.
+ * `dist` is gitignored, so this is every package in a fresh worktree; a lane that merged main has
+ * `dist/` from before the merge, so freshness is checked too and not just existence. The hook's
+ * answer is to build once, not to skip: a typecheck without it is the "Cannot find module" noise
+ * that trained everyone to bypass the hook.
  */
 export function unbuiltPackages(root) {
   const out = [];
@@ -135,7 +171,8 @@ export function unbuiltPackages(root) {
     }
     if (!manifest.scripts?.build) continue;
     if (!manifest.types && !manifest.typings) continue;
-    if (!existsSync(join(root, rel, "dist"))) out.push(rel);
+    const dist = join(root, rel, "dist");
+    if (!existsSync(dist) || newestMtime(dist) < sourceMtime(root, rel)) out.push(rel);
   }
   return out;
 }
