@@ -8,6 +8,7 @@
  * Deliberately conservative: redirects are not followed (a redirect chain is where an SSRF check goes to die), the timeout is short, and a body that is not
  * JSON is not parsed.
  */
+import { classifyEnvelopeResponse, type EnvelopeClass } from "@/lib/envelope-class";
 
 export type ProbeOutcome = "challenged" | "no-challenge" | "unreachable";
 
@@ -20,6 +21,12 @@ export interface ProbeResult {
   priceUsdc: string | null;
   /** One sentence a person can read, or null when the outcome speaks for itself. */
   detail: string | null;
+  /**
+   * Which x402 envelope the 402 carried (#1616): v2 header, v1 body only, or no challenge.
+   * `not-402-today` when the answer was not a 402 at all. It is read from the same response as
+   * `outcome`, so a row cannot claim one shape and have been probed for another.
+   */
+  envelope: EnvelopeClass;
 }
 
 const TIMEOUT_MS = 10_000;
@@ -88,8 +95,18 @@ export async function probeSeller(url: string): Promise<ProbeResult> {
       probedAt,
       status: res.status,
       ...challenge,
+      envelope: classifyEnvelopeResponse(res.status, res.headers, body).class,
     };
   } catch {
-    return { outcome: "unreachable", probedAt, status: null, payTo: null, network: null, priceUsdc: null, detail: "no answer within 10 seconds" };
+    return {
+      outcome: "unreachable",
+      probedAt,
+      status: null,
+      payTo: null,
+      network: null,
+      priceUsdc: null,
+      detail: "no answer within 10 seconds",
+      envelope: "not-402-today",
+    };
   }
 }

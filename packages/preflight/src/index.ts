@@ -150,3 +150,21 @@ export type {
   VerificationStatus,
 } from "./verify-bundle.js";
 export type { EvaluationStep, EvaluationStepOutcome } from "./evaluate.js";
+// Over-cap warning (#1854): a request body field above the seller's documented cap is a buyer
+// caution before signing. The cap never clamps the 402; settlement equals the quote in the exact
+// scheme. The dated table is exported so the guard and the market price-band copy share one source.
+export {
+  DOCUMENTED_CAPS,
+  OVER_CAP_SOURCE,
+  OVER_CAP_SOURCE_DATE,
+  OVER_CAP_REREAD_DATE,
+  OVER_CAP_SETTLEMENT_SENTENCE,
+  OVER_CAP_RULE_HEADLINE,
+  documentedCapFor,
+  formatQuotedUsd,
+  parseRequestBody,
+  overCapWarning,
+  overCapWarnings,
+  overCapRuleSentence,
+} from "./over-cap.js";
+export type { DocumentedCap, OverCapWarning, OverCapCheckInput } from "./over-cap.js";

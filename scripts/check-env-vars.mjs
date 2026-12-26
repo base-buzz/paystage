@@ -92,6 +92,13 @@ const INTERNAL = new Set([
    */
   "DEVELOPER_FIXTURES",
   /**
+   * #1633 dashboard screenshot fixture: renders the account state (usage, allowance, claimed wallet,
+   * apps, offers) with example rows so the shadcn dashboard can be screenshotted and read without a
+   * database or a sign-in. Same rule as DEVELOPER_FIXTURES: read only by the page, never set by the
+   * deployed app, and a reader cannot supply it.
+   */
+  "DASHBOARD_FIXTURES",
+  /**
    * #1293 MCP x402 superset generator/guard overrides: point the builder and its check at the ops artefacts, a
    * fixture directory or a narrower sweep. Read only by `scripts/gen-mcp-x402-superset.mjs` and
    * `scripts/check-mcp-x402-superset.mjs`; nothing deployed reads them and a reader cannot set them.

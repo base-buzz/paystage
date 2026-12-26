@@ -120,6 +120,14 @@ export interface TelemetryManagerScorecardLane {
   failuresUnknown: number | null;
   stepLatencyMsMedian: number | null;
   stallRate: number | null;
+  tokensUncachedIn: number | null;
+  tokensCachedIn: number | null;
+  tokensOut: number | null;
+  costUsd: number | null;
+  costPricedLanes: number | null;
+  costUnpricedLanes: number | null;
+  costPricedMerged: number | null;
+  costPerMergedLaneUsd: number | null;
 }
 
 export interface TelemetryManagerScorecardKey {
@@ -134,7 +142,7 @@ export interface TelemetryManagerScorecardKey {
   mergedRowsPerKey24h: number | null;
 }
 
-/** The TM v2 model scorecard (Section B, 2026-12-19): per-route and per-key lane performance, absent = null. */
+/** The TM v2 model scorecard (Section B, 2026-12-19; per-window #1718): per-route performance, absent = null. */
 export interface TelemetryManagerModelScorecard {
   at: string | null;
   windowHours: number | null;
@@ -238,6 +246,21 @@ export interface TelemetryManagerLoopMirror {
   states: Record<string, number> | null;
 }
 
+/**
+ * One Telemetry Manager source's freshness (`latest.json.sources.<name>` from `bin/lib/telemetry.mjs`
+ * freshness()): its last timestamp and whether it answered fresh, is stale or was missing entirely.
+ * Every field is `null` when the source entry did not record it — a missing source has `at: null`, and an
+ * unparseable age is null, never 0.
+ */
+export interface TelemetryManagerSourceFreshness {
+  name: string;
+  at: string | null;
+  ageHours: number | null;
+  fresh: boolean | null;
+  stale: boolean | null;
+  missing: boolean | null;
+}
+
 export interface TelemetryManagerSnapshot {
   generated_at: string | null;
   /** TM's own measurement time (`latest.json.at`), distinct from the Worker's read time. */
@@ -251,13 +274,16 @@ export interface TelemetryManagerSnapshot {
   sessions_waiting_approval: number | null;
   scheduleHealth: TelemetryManagerScheduleHealth | null;
   traffic: TelemetryManagerTrafficSummary | null;
-  sources: Record<string, unknown> | null;
+  /** Per-source freshness; null when the sources block was not recorded, `[]` when it was recorded empty. */
+  sources: TelemetryManagerSourceFreshness[] | null;
   /** The loop mirror (loop.items grouped by state) the host TM reads when the Worker cannot reach the loop API. */
   loop: TelemetryManagerLoopMirror | null;
   /** Model Router v2 / TM v2 scorecard / endpoint probe (Section B, 2026-12-19); null when not recorded. */
   routerModel: TelemetryManagerRouterModel | null;
   modelRouting: TelemetryManagerModelRouting | null;
   modelScorecard: TelemetryManagerModelScorecard | null;
+  /** One scorecard per window key (`24h`/`7d`/`30d`); null when the snapshot predates #1718. */
+  modelScorecards: Record<string, TelemetryManagerModelScorecard | null> | null;
   modelEndpoints: TelemetryManagerModelEndpoints | null;
 }
 
@@ -541,6 +567,14 @@ function parseModelScorecard(value: unknown): TelemetryManagerModelScorecard | n
         failuresUnknown: numberOrNull(failures?.unknown),
         stepLatencyMsMedian: numberOrNull(row.step_latency_ms_median ?? row.stepLatencyMsMedian),
         stallRate: numberOrNull(row.stall_rate ?? row.stallRate),
+        tokensUncachedIn: numberOrNull(row.tokens_uncached_in ?? row.tokensUncachedIn),
+        tokensCachedIn: numberOrNull(row.tokens_cached_in ?? row.tokensCachedIn),
+        tokensOut: numberOrNull(row.tokens_out ?? row.tokensOut),
+        costUsd: numberOrNull(row.cost_usd ?? row.costUsd),
+        costPricedLanes: numberOrNull(row.cost_priced_lanes ?? row.costPricedLanes),
+        costUnpricedLanes: numberOrNull(row.cost_unpriced_lanes ?? row.costUnpricedLanes),
+        costPricedMerged: numberOrNull(row.cost_priced_merged ?? row.costPricedMerged),
+        costPerMergedLaneUsd: numberOrNull(row.cost_per_merged_lane_usd ?? row.costPerMergedLaneUsd),
       });
     }
   }
@@ -566,6 +600,14 @@ function parseModelScorecard(value: unknown): TelemetryManagerModelScorecard | n
     }
   }
   return { at: isoOrNull(src.at), windowHours: numberOrNull(src.window_hours ?? src.windowHours), lanes, keys };
+}
+
+function parseModelScorecards(value: unknown): Record<string, TelemetryManagerModelScorecard | null> | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  const out: Record<string, TelemetryManagerModelScorecard | null> = {};
+  for (const key of ["24h", "7d", "30d"]) out[key] = parseModelScorecard(src[key]);
+  return out;
 }
 
 function parseModelEndpoints(value: unknown): TelemetryManagerModelEndpoints | null {
@@ -610,6 +652,29 @@ function parseLoopMirror(value: unknown): TelemetryManagerLoopMirror | null {
   return { at: isoOrNull(src.at), source: textOrNull(src.source), rows: numberOrNull(src.rows), states };
 }
 
+/**
+ * Per-source freshness. A source the block does not name is not invented; a named source keeps every
+ * absent field null (a missing source's `at` stays null, its `missing` flag is what says why).
+ */
+function parseSources(value: unknown): TelemetryManagerSourceFreshness[] | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  const rows: TelemetryManagerSourceFreshness[] = [];
+  for (const [name, entry] of Object.entries(src)) {
+    const row = asRecord(entry);
+    rows.push({
+      name,
+      at: isoOrNull(row?.at),
+      ageHours: numberOrNull(row?.ageHours),
+      fresh: booleanOrNull(row?.fresh),
+      stale: booleanOrNull(row?.stale),
+      missing: booleanOrNull(row?.missing),
+    });
+  }
+  rows.sort((a, b) => a.name.localeCompare(b.name));
+  return rows;
+}
+
 export function parseTelemetryManagerSnapshot(
   raw: unknown,
   fallbackGeneratedAt: string | null = null,
@@ -620,6 +685,11 @@ export function parseTelemetryManagerSnapshot(
   const rawTraffic = asRecord(metrics?.traffic);
   const rawHuman = asRecord(metrics?.humanQueue);
   const traffic = rawTraffic ?? asRecord(record.traffic);
+  const modelScorecards = parseModelScorecards(record.modelScorecards ?? metrics?.modelScorecards);
+  const modelScorecard =
+    parseModelScorecard(record.modelScorecard ?? metrics?.modelScorecard)
+    ?? modelScorecards?.["24h"]
+    ?? null;
   return {
     generated_at: isoOrNull(record.generated_at) ?? fallbackGeneratedAt,
     at: isoOrNull(record.at),
@@ -630,11 +700,12 @@ export function parseTelemetryManagerSnapshot(
     sessions_waiting_approval: numberOrNull(record.sessions_waiting_approval ?? metrics?.sessions_waiting_approval),
     scheduleHealth: parseScheduleHealth(record.scheduleHealth ?? record.schedule_health),
     traffic: traffic ? { ok: booleanOrNull(traffic.ok), at: isoOrNull(traffic.at), error: textOrNull(traffic.error) } : null,
-    sources: asRecord(record.sources),
+    sources: parseSources(record.sources),
     loop: parseLoopMirror(record.loop ?? metrics?.loop),
     routerModel: parseRouterModel(record.routerModel ?? metrics?.routerModel),
     modelRouting: parseModelRouting(record.modelRouting ?? metrics?.modelRouting),
-    modelScorecard: parseModelScorecard(record.modelScorecard ?? metrics?.modelScorecard),
+    modelScorecard,
+    modelScorecards,
     modelEndpoints: parseModelEndpoints(record.modelEndpoints ?? metrics?.modelEndpoints),
   };
 }

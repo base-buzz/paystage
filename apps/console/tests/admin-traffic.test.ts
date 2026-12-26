@@ -236,3 +236,44 @@ describe("npm downloads subtract the CI floor and say includes our CI", () => {
     expect(markup.match(/includes our CI/gi)?.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("the 24h traffic series is keyed hourly from events", () => {
+  it("puts each event in the whole UTC hour it happened in, oldest first, and keeps the total", async () => {
+    const { summariseTrafficDaily } = await import("@/lib/admin-traffic");
+    const now = Date.parse("2026-12-21T04:18:00Z");
+    const rows: TrafficEventRow[] = [
+      event({ ts: "2026-12-20T04:59:00Z" }), // outside the 24h window (before 04:18 yesterday)
+      event({ ts: "2026-12-20T05:00:00Z" }), // first bucket's start
+      event({ ts: "2026-12-21T03:05:00Z", source: "our-probe", tool: "intel402.x" }),
+      event({ ts: "2026-12-21T03:55:00Z", source: "operator-agent" }),
+      event({ ts: "2026-12-21T04:18:00Z" }), // the hour in progress
+      event({ ts: "2026-12-21T04:59:59Z" }),
+    ];
+    const daily = summariseTrafficDaily(rows, "24h", now);
+    expect(daily).toHaveLength(24);
+    expect(daily[0].key).toBe("2026-12-20 05:00 UTC");
+    expect(daily[23].key).toBe("2026-12-21 04:00 UTC");
+    // Every key is an hour boundary, and labels are UTC.
+    for (const point of daily) expect(point.key).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:00 UTC$/);
+    // The rows land in their own hours, not a rolling window from `now`.
+    expect(daily[0].total).toBe(1);
+    expect(daily.find((p) => p.key === "2026-12-21 03:00 UTC")?.total).toBe(2);
+    expect(daily[23].total).toBe(2);
+    expect(daily.reduce((sum, p) => sum + p.total, 0)).toBe(5);
+    // Provenance and property splits are the same rows, bucketed the same way.
+    const three = daily.find((p) => p.key === "2026-12-21 03:00 UTC")!;
+    expect(three.bySource["our-probe"]).toBe(1);
+    expect(three.bySource["operator-agent"]).toBe(1);
+    expect(three.byProperty["intel402.xyz"]).toBe(1);
+  });
+
+  it("is not shifted by a non-hour-boundary read time: the same event lands in one bucket", async () => {
+    const { summariseTrafficDaily } = await import("@/lib/admin-traffic");
+    const rows: TrafficEventRow[] = [event({ ts: "2026-12-21T02:30:00Z" })];
+    const a = summariseTrafficDaily(rows, "24h", Date.parse("2026-12-21T04:00:01Z"));
+    const b = summariseTrafficDaily(rows, "24h", Date.parse("2026-12-21T04:59:59Z"));
+    const keyOf = (daily: ReturnType<typeof summariseTrafficDaily>) => daily.find((p) => p.total > 0)?.key;
+    expect(keyOf(a)).toBe("2026-12-21 02:00 UTC");
+    expect(keyOf(b)).toBe("2026-12-21 02:00 UTC");
+  });
+});

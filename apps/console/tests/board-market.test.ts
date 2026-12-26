@@ -68,6 +68,7 @@ const probeSeller = (host: string, payee: string): Seller => ({
   route: "/x",
   verifiedOn: "2026-11-27",
   probeStatus: "verified",
+  mpp: null,
 });
 
 describe("the committed market snapshot", () => {

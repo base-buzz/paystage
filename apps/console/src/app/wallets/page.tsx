@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "../landing.css";
+import { NonEvmGapPanel } from "@/components/NonEvmGapPanel";
 import {
   EMPTY_MESSAGE,
   loadWalletView,
@@ -387,6 +388,7 @@ export default async function WalletsPage({
       <StoreCoverage coverage={PAYEE_STORE_COVERAGE} />
 
       <h2>Read one address</h2>
+      <NonEvmGapPanel />
       <AddressForm address={address} />
 
       {view.kind === "idle" ? (

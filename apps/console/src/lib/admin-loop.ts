@@ -33,6 +33,8 @@ export interface LoopHourRow {
   queue_waiting: number | null;
   jam: number | null;
   rows_taken: number | null;
+  /** Peak lanes in flight that hour; null when the rollup did not report it. */
+  max_concurrent_lanes: number | null;
 }
 
 export interface LoopSession {
@@ -182,6 +184,7 @@ function parseHours(value: unknown): LoopHourRow[] {
       queue_waiting: numberOrNull(row.queue_waiting),
       jam: numberOrNull(row.jam),
       rows_taken: numberOrNull(row.rows_taken),
+      max_concurrent_lanes: numberOrNull(row.max_concurrent_lanes),
     });
   }
   return rows;
