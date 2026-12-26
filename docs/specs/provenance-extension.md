@@ -37,7 +37,7 @@ On a v2 `402 Payment Required` challenge (`PAYMENT-REQUIRED` header, or the body
     "paystage.provenance": {
       "source": "apps/hosted/src/intel402-snapshot.generated.json",
       "datasetVersion": "intel402-seller-snapshot/v2",
-      "asOf": "2026-12-01",
+      "as_of": "2026-12-01",
       "snapshotId": "intel402-seller-snapshot@2026-12-01#sha256:4af8349e2eb3c0c6afcf15543f46e6626d6b14d44e6fefd14fb132bb37b8147f"
     }
   }
@@ -51,7 +51,7 @@ byte ceiling (`scripts/check-provenance-extension.mjs` and the hosted header-siz
 
 - **Carriers:** the 402 challenge's `extensions` map (the protocol slot), and the Bazaar discovery item's
   `extensions` object when the challenge is catalogued (R501 measured that carrier).
-- **Human-readable track:** the resource `description` carries the same source, `datasetVersion` and `asOf` in a
+- **Human-readable track:** the resource `description` carries the same source, `datasetVersion` and `as_of` in a
   sentence, plus the words `paystage.provenance`, for directories that show only `description`.
 
 ## JSON Schema
@@ -70,7 +70,7 @@ serve the same committed document, `paystage-provenance-1.schema.json`, checked 
   "description": "PayStage's own extension naming the dataset a derived x402 answer came from. Not an x402 standard.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["source", "datasetVersion", "asOf", "snapshotId"],
+  "required": ["source", "datasetVersion", "as_of", "snapshotId"],
   "properties": {
     "source": {
       "type": "string",
@@ -82,10 +82,10 @@ serve the same committed document, `paystage-provenance-1.schema.json`, checked 
       "minLength": 1,
       "description": "The version or schema of the dataset/snapshot the answer was derived from, e.g. intel402-seller-snapshot/v2."
     },
-    "asOf": {
+    "as_of": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2}))?$",
-      "description": "The date or ISO-8601 timestamp the data is as of (the snapshot's own date, never the request time)."
+      "description": "The one date: the date the data is true for (ISO-8601 calendar date or timestamp), the snapshot's own date, never the request, fetch or generation time. fetched_at/generated_at are optional metadata and never substitute for as_of."
     },
     "snapshotId": {
       "type": "string",
@@ -103,8 +103,13 @@ serve the same committed document, `paystage-provenance-1.schema.json`, checked 
    intel402 routes, `apps/hosted/src/intel402-snapshot.generated.json`).
 3. **`datasetVersion` is the source's own version.** For intel402 it is the snapshot's `schema` field
    (`intel402-seller-snapshot/v2`), not a hand-typed release number.
-4. **`asOf` is the snapshot's own date/time**, never the request time. For intel402 it is the snapshot's
+4. **`as_of` is the one date we ask for and publish: the date the data is true for.** It is the snapshot's own date/time, never the request time. For intel402 it is the snapshot's
    `verifiedOn` (`2026-12-01`); the snapshot was generated `2026-11-30T22:00:37.633Z`.
+   **`generated_at` / `fetched_at` are optional metadata beside `as_of`, never its value** (R850, #1863): a payload
+   that carries only `fetched_at` or `generated_at` has no date we can publish as the date the data is true for.
+   `scripts/check-provenance-extension.mjs` rejects a provenance value whose date is a metadata key, and
+   `scripts/check-as-of-convention.mjs` holds the `fetched_at`-only fixture. The same rule is implemented once in
+   `@paystage/ask` (`as-of.ts`) for the ask object.
 5. **`snapshotId` is derived from the committed bytes and the date.** `#669` defines
    `<slug>@<YYYY-MM-DD>#sha256:<64 hex>`; the intel402 value hashes
    `apps/hosted/src/intel402-snapshot.generated.json` and uses the schema slug
@@ -112,7 +117,25 @@ serve the same committed document, `paystage-provenance-1.schema.json`, checked 
    time, so the digest is a constant in `apps/hosted/src/provenance-extension.ts`; the check recomputes it from
    the file and fails if the snapshot changes without the constant.
 6. **The `description` sentence says the same thing.** The derived-data routes prefix the readable provenance
-   sentence: *"Derived from PayStage intel402 snapshot (datasetVersion …, asOf …); exact id in paystage.provenance."*
+   sentence: *"Derived from PayStage intel402 snapshot (datasetVersion …, as_of …); exact id in paystage.provenance."*
+
+## Compatibility and version (#1863)
+
+- **`asOf` is renamed to `as_of` with no reader-side alias** in this extension. The rule is clean: one
+  name on the wire, one date. This is our own convention, not an x402 standard, it has one producer (the
+  three intel402 routes), and it was published five days before this rename; keeping a second key would
+  publish two dates for one fact and let a consumer pick the wrong one. A payload that still sends
+  `asOf` fails the schema (`additionalProperties: false`), and a payload that sends only
+  `fetched_at`/`generated_at` fails as undated.
+- **`title` and `$id` stay `paystage.provenance` / `…-1.schema.json`.** The four-field shape and the
+  schema version do not change; only the date key's spelling does, and a second schema URL would put two
+  paths in front of one four-field object. If a third party ships a consumer before the convention is
+  stable, the next change to the field set ships `paystage-provenance-2` and this document records the
+  old URL as superseded.
+- **The ask object (`@paystage/ask`) keeps `presentedAt` as a reader-side legacy alias** because the
+  published package accepts asks from existing callers; `parseAsk` normalises it into `as_of`, emits
+  only `as_of`, and `fetchedAt`/`generatedAt` are never read as a date. The ask schema marks
+  `presentedAt` deprecated. The ask/publish name is `as_of` only.
 
 ## Which challenges carry it
 
