@@ -50,6 +50,9 @@ import X402STATS_CONCENTRATION_JSON from "@/lib/x402stats-concentration.generate
 import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { HOST_CENSUS } from "@/lib/host-census";
 import { CENSUS_FUNNEL } from "@/lib/census-funnel";
+import { OUTAGE_THEMONEXUS, outageSummary } from "@/lib/outage-class";
+import { MPP_OFFER } from "@/lib/mpp-offer";
+import { LARGE_VALUE_INCOME } from "@/lib/income-large-value";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PUBLISHED_ROUTES, censusEndpointCountFor } from "@/lib/published-routes";
@@ -69,7 +72,7 @@ import { PAYEE_COHORTS } from "@/lib/payee-cohorts";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
 import { FACILITATOR_SPLIT } from "@/lib/facilitator-split";
-import { OPERATOR_LABELS } from "@/lib/operator-labels";
+import { OPERATOR_FLEETS, OPERATOR_LABELS } from "@/lib/operator-labels";
 import { OPERATOR_PAYEE_VIEW, halowerkRow } from "@/lib/operator-payee-view";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
@@ -628,6 +631,90 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/census-funnel.generated.json",
     derivation: "CENSUS_FUNNEL.seller.count",
     derive: () => CENSUS_FUNNEL.seller.count,
+  },
+  {
+    id: "mpp-offer.services",
+    surface: "402board MPP offer class — services in the 2026-12-18 directory read",
+    module: "mpp-offer.ts",
+    value: 143,
+    population: "services in https://mpp.dev/api/services fetched 2026-12-18",
+    captureDate: "2026-12-18",
+    exclusions: "a service is not a seller; the class is what the service answered to an unauthenticated call",
+    artefact: "apps/console/src/lib/mpp-offer.generated.json",
+    derivation: "MPP_OFFER.total",
+    derive: () => MPP_OFFER.total,
+  },
+  {
+    id: "mpp-offer.mpp-only",
+    surface: "402board MPP offer class — MPP-only services",
+    module: "mpp-offer.ts",
+    value: 54,
+    population: "services answering 402 with WWW-Authenticate: Payment and no x402 challenge in the 2026-12-18 probe",
+    captureDate: "2026-12-18",
+    exclusions: "MPP-only is a class, not a payee count; the 8 MPP-only hosts absent from the census are counted separately",
+    artefact: "apps/console/src/lib/mpp-offer.generated.json",
+    derivation: "MPP_OFFER.classes['mpp-only']",
+    derive: () => MPP_OFFER.classes["mpp-only"],
+  },
+  {
+    id: "mpp-offer.census-missed",
+    surface: "402board MPP offer class — MPP-only hosts absent from the x402 census",
+    module: "mpp-offer.ts",
+    value: 8,
+    population: "MPP-only hosts whose domain is absent from the x402 census (2026-12-18 read)",
+    captureDate: "2026-12-18",
+    exclusions: "absent from the census is not absent from the market; the class is from the probe",
+    artefact: "apps/console/src/lib/mpp-offer.generated.json",
+    derivation: "MPP_OFFER.census.missed",
+    derive: () => MPP_OFFER.census.missed.length,
+  },
+  {
+    id: "outage-class.hosts",
+    surface: "402board liveness — themonexus.com outage hosts",
+    module: "outage-class.ts",
+    value: 6,
+    population: "themonexus.com hostnames in the 2026-12-18 outage capture (R1627)",
+    captureDate: "2026-12-18",
+    exclusions: "an outage is not dead; the class is from the paid-route probe while root and discovery serve",
+    artefact: "data/host-liveness/outage-themonexus-2026-12-18.json",
+    derivation: "outageSummary(OUTAGE_THEMONEXUS).hosts",
+    derive: () => outageSummary().hosts,
+  },
+  {
+    id: "outage-class.outage",
+    surface: "402board liveness — hosts classed outage",
+    module: "outage-class.ts",
+    value: 6,
+    population: "hosts whose paid routes answer 5xx while root and discovery serve (2026-12-18 capture)",
+    captureDate: "2026-12-18",
+    exclusions: "hosts classed dead are not outage; the six share one origin 187.77.71.153 and one payee",
+    artefact: "data/host-liveness/outage-themonexus-2026-12-18.json",
+    derivation: "outageSummary(OUTAGE_THEMONEXUS).outage",
+    derive: () => outageSummary().outage,
+  },
+  {
+    id: "income-large-value.excluded",
+    surface: "402board market — the largeValueAddress provider excluded from the counted total",
+    module: "income-large-value.ts",
+    value: 391433,
+    population: "developers.ethos.network 7-day USDC inflows on the 2026-12-20 market-series line (largeValueAddress: true) — the whole +66% day",
+    captureDate: "2026-12-20",
+    exclusions: "excluded from income7dCounted by the largeValueAddress-exclusion rule; the observatory says it is a treasury, exchange or trading address, not API sales",
+    artefact: "apps/console/src/lib/income-large-value.json",
+    derivation: "LARGE_VALUE_INCOME.largeValueExcludedUsd",
+    derive: () => LARGE_VALUE_INCOME.largeValueExcludedUsd,
+  },
+  {
+    id: "income-large-value.counted",
+    surface: "402board market — the counted total without the largeValueAddress provider",
+    module: "income-large-value.ts",
+    value: 606583,
+    population: "providers' 7-day USDC inflows excluding the largeValueAddress provider, 2026-12-20 market-series line",
+    captureDate: "2026-12-20",
+    exclusions: "excludes the largeValueAddress provider developers.ethos.network ($391,433 on 2026-12-20, left out of the counted total); the 998,016 total with it includes that address",
+    artefact: "apps/console/src/lib/income-large-value.json",
+    derivation: "LARGE_VALUE_INCOME.income7dCounted",
+    derive: () => LARGE_VALUE_INCOME.income7dCounted,
   },
   {
     id: "host-census.hosts",
@@ -2388,6 +2475,78 @@ const FIXTURE: readonly CountFixture[] = [
     derivation: "halowerkRow(OPERATOR_PAYEE_VIEW).resources_cdp",
     derive: () => halowerkRow().resources_cdp,
   },
+  {
+    id: "operator-labels.fleet-sellers",
+    surface: "402board /sellers — the 19 non-mint Vercel payee fleets, sellers by distinct payee",
+    module: "operator-labels.ts",
+    value: 19,
+    population: "distinct payees behind the 63 Vercel host listings in the 2026-12-14 sweep (>=2 hosts, minus the mint), 2026-12-19 R627 capture",
+    captureDate: "2026-12-19",
+    exclusions: "host listings are not sellers; the 63 hosts are 63 host listings, not 63 sellers",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.sellers",
+    derive: () => OPERATOR_FLEETS.totals.sellers,
+  },
+  {
+    id: "operator-labels.fleet-host-listings",
+    surface: "402board /sellers — the 19 non-mint Vercel payee fleets, host listings",
+    module: "operator-labels.ts",
+    value: 63,
+    population: "Vercel hosts in the 2026-12-14 sweep grouped onto the 19 non-mint payees (>=2 hosts each), 2026-12-19 R627 capture",
+    captureDate: "2026-12-19",
+    exclusions: "the mint fleet is excluded; host listings are not sellers",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.hostListings",
+    derive: () => OPERATOR_FLEETS.totals.hostListings,
+  },
+  {
+    id: "operator-labels.fleet-resources-hosts",
+    surface: "402board /sellers — Vercel fleet hosts publishing resources[]",
+    module: "operator-labels.ts",
+    value: 47,
+    population: "hosts among the 63 non-mint Vercel fleet hosts that publish a resources[] x402 manifest in the 2026-12-19 probe",
+    captureDate: "2026-12-19",
+    exclusions: "the 12 no-manifest, 2 services[] and 2 402-walled hosts are excluded from this count as separate shapes",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.shapes.resources",
+    derive: () => OPERATOR_FLEETS.totals.shapes.resources ?? 0,
+  },
+  {
+    id: "operator-labels.fleet-no-manifest-hosts",
+    surface: "402board /sellers — Vercel fleet hosts publishing no x402 manifest",
+    module: "operator-labels.ts",
+    value: 12,
+    population: "hosts among the 63 non-mint Vercel fleet hosts that publish no x402 manifest in the 2026-12-19 probe",
+    captureDate: "2026-12-19",
+    exclusions: "8 of the 12 still serve llms.txt or openapi.json 200; a host with no x402 manifest is not counted as resources[]",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.shapes['no-manifest']",
+    derive: () => OPERATOR_FLEETS.totals.shapes["no-manifest"] ?? 0,
+  },
+  {
+    id: "operator-labels.fleet-services-hosts",
+    surface: "402board /sellers — Vercel fleet hosts publishing services[]",
+    module: "operator-labels.ts",
+    value: 2,
+    population: "hosts among the 63 non-mint Vercel fleet hosts that publish services[] (3 entries each, payment_status: not_enabled) in the 2026-12-19 probe",
+    captureDate: "2026-12-19",
+    exclusions: "the mint's one-service shape is a separate cluster and is not counted here; these two hosts are on payee 0xc93f8449…",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.shapes.services",
+    derive: () => OPERATOR_FLEETS.totals.shapes.services ?? 0,
+  },
+  {
+    id: "operator-labels.fleet-402-hosts",
+    surface: "402board /sellers — Vercel fleet hosts behind a host-level 402 wall",
+    module: "operator-labels.ts",
+    value: 2,
+    population: "hosts among the 63 non-mint Vercel fleet hosts answering 402 on all four discovery files and the root in the 2026-12-19 probe",
+    captureDate: "2026-12-19",
+    exclusions: "their manifest is not readable without paying; they are counted as a 402 wall, not as no-manifest",
+    artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
+    derivation: "OPERATOR_FLEETS.totals.shapes['402']",
+    derive: () => OPERATOR_FLEETS.totals.shapes["402"] ?? 0,
+  },
 ];
 
 /**
@@ -2422,6 +2581,8 @@ const EXCLUDED: Record<string, string> = {
     "per-result facts read from payee-sweep.generated.json and market-payees.generated.json, whose aggregates are registered under payee-sweep.ts and market-payees.ts; the scan module adds no new market-wide count, and every result prints its own source and capture date",
   "coverage-line.ts":
     "every figure it formats is either re-printed from a module already registered here (CDP/Circle hosts and resources under discovery-index.ts, the census under population-figure.ts, x402-list hosts and services under x402-list.ts) or quoted from the dated R406 finding (2026-12-15: the 7,449-host union, 1,738 outside the census, and the 1,237-origin tool atlas on 2026-11-29) whose source host lists are not all committed in this repo; the module states each number with its source and capture date rather than deriving a union it cannot re-derive from committed bytes",
+  "market-inflow.ts":
+    "formats the row counts of its own committed capture (market-inflow-band.generated.json) and the per-transfer ratio derived from those rows; the inflow aggregate is the capture's, printed with its capture date beside it, and no new market-wide count is published",
   "arena-live.ts":
     "formats the committed arena capture's own totals for the degraded live strip (hosts and the sum of the observatory's reported transfers7d); the bytes are arena-capture.generated.json and the capture date is printed beside them, so no new market count is published",
 };

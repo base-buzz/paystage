@@ -18,6 +18,8 @@ import {
   tokenizedEquityRows,
   type BoardCategory,
 } from "@/lib/board-categories";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 
 /**
  * The category blocks on 402board's `/categories` page (#1271).
@@ -39,7 +41,7 @@ function CategoryVolumes({ category, capture }: { category: BoardCategory; captu
       </a>
       <a className="bs-cat-volume" href={capture.source} target="_blank" rel="noopener noreferrer">
         <span className="bs-cat-volume-value">{formatCategoryUsd(category.totals.income7dUsd)}</span>
-        <span className="bs-cat-volume-label">reported income in {capture.windowDays} days</span>
+        <span className="bs-cat-volume-label">{INFLOW_LABEL} in {capture.windowDays} days</span>
         <span className="bs-cat-volume-date">
           observatory capture <time dateTime={capture.at}>{capture.at}</time>
         </span>
@@ -59,7 +61,7 @@ function CategoryHostList({ category }: { category: BoardCategory }) {
           <span>Price</span>
           <span>Transfers 7d</span>
           <span>Wallets 7d</span>
-          <span>Income 7d</span>
+          <span>{INFLOW_LABEL} 7d</span>
         </span>
       </div>
       <ul className="bs-cat-hosts">
@@ -94,7 +96,7 @@ function CategoryHostList({ category }: { category: BoardCategory }) {
             <span>{formatCategoryPrice(row.priceUsd)}</span>
             <span>{formatCategoryTransfers(row.transfers7d)}</span>
             <span>{formatCategoryWallets(row.payers7d)}</span>
-            <span>{formatCategoryUsd(row.income7dUsd)} income 7d</span>
+            <span>{formatCategoryUsd(row.income7dUsd)} {INFLOW_LABEL} 7d</span>
           </span>
         </li>
       ))}
@@ -166,10 +168,11 @@ export function BoardCategories() {
           <h3 className="bs-cat-list-heading">Every host in the category</h3>
           <CategoryHostList category={category} />
 
-          <p className="bs-cat-note">
-            Transfers and income are the observatory&apos;s reported 7-day figures (multichain) for each host,
-            dated by the capture above. The transfer figure is a relative index — {TRANSFERS_INDEX_LABEL} — not a
-            chain-verifiable transaction count or settled value. A shared payout address reports the same income
+          <p className="bs-cat-note" data-inflow-caveat>
+            Transfers and {INFLOW_LABEL} are the observatory&apos;s reported 7-day figures (multichain) for each host,
+            dated by the capture above. <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}. The transfer
+            figure is a relative index — {TRANSFERS_INDEX_LABEL} — not a chain-verifiable transaction count or settled
+            value. {INCOME_REPEAT_WARNING} A shared payout address reports the same USDC inflow
             on each host that advertises it; the category total is the sum of those per-host rows.
           </p>
         </section>

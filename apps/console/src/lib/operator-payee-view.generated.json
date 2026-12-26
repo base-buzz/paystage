@@ -1,6 +1,9 @@
 {
  "schema": "operator-payee-view/v1",
  "at": "2026-12-15",
+ "windowless": {
+  "method.income": "#1118: method.income is a prose method note, not a count. It explains that income7dUsd is the per-payee 7-day observatory figure repeated on every host sharing the payee and counted once, so the window is named in the sentence itself; it is not a bare transfers/payers/income count to rename."
+ },
  "title": "402board operator view — one row per shared payee",
  "sources": {
   "hostCensus": {

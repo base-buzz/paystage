@@ -11,6 +11,7 @@
  * nothing here reads the network or re-derives a count from memory.
  */
 import snapshot from "@/lib/operator-labels.generated.json";
+import fleetSnapshot from "@/lib/operator-labels-fleets.generated.json";
 
 export interface OperatorClusterSet {
   label: string;
@@ -60,6 +61,61 @@ export interface OperatorLabelsSnapshot {
 
 export const OPERATOR_LABELS = snapshot as unknown as OperatorLabelsSnapshot;
 
+/** #1683 — the other 19 Vercel payee fleets: 19 sellers / 63 host listings, not 63 sellers. */
+export interface OperatorFleetShapes {
+  resources?: number;
+  services?: number;
+  "no-manifest"?: number;
+  "402"?: number;
+  [key: string]: number | undefined;
+}
+
+export interface OperatorFleet {
+  payee: string;
+  label?: string;
+  hosts: string[];
+  hostListings: number;
+  sellerCount: number;
+  shapes: OperatorFleetShapes;
+  shapeKind: string;
+  shape: string;
+  servicesEach?: number;
+  paymentStatus?: string;
+  examples?: string[];
+}
+
+export interface OperatorFleetsSnapshot {
+  schema: string;
+  row: number;
+  date: string;
+  measuredAt: string;
+  definition: string;
+  source: {
+    r627?: { path?: string; at?: string; date?: string };
+    sweep1214?: { path?: string; at?: string; date?: string };
+    sweep1219?: { path?: string; at?: string; date?: string; checkedHosts?: number; missingHosts?: string[] };
+    [key: string]: unknown;
+  };
+  totals: {
+    fleets: number;
+    sellers: number;
+    hostListings: number;
+    shapes: OperatorFleetShapes;
+  };
+  counting: {
+    unit: string;
+    sellerByPayee: number;
+    fleets: number;
+    sellers: number;
+    hostListings: number;
+    censusOperatorTenants: number;
+    note: string;
+  };
+  fleets: OperatorFleet[];
+}
+
+export const OPERATOR_FLEETS = fleetSnapshot as unknown as OperatorFleetsSnapshot;
+
 export interface PayeeHostListing {
   host: string;
   payee: string;
@@ -101,11 +157,64 @@ export function operatorClusterLabel(cluster: OperatorCluster): string {
   return sites.length > 0 ? `${cluster.operator} (${sites.join(" / ")})` : cluster.operator;
 }
 
+export interface CountableFleet {
+  hostListings?: number;
+  hosts?: readonly string[];
+  sellerCount?: number;
+}
+
 /** "84 hosts / 1 seller" — host listings and distinct-payee sellers are different units. */
-export function fleetCountSentence(cluster: OperatorCluster): string {
-  const hosts = cluster.hostListings ?? cluster.hosts.length;
-  const sellers = cluster.sellerCount ?? 1;
+export function fleetCountSentence(fleet: CountableFleet): string {
+  const hosts = fleet.hostListings ?? fleet.hosts?.length ?? 0;
+  const sellers = fleet.sellerCount ?? 1;
   return `${formatOperatorCount(hosts)} hosts / ${sellers} seller${sellers === 1 ? "" : "s"}`;
+}
+
+export function shortPayee(payee: string): string {
+  const text = String(payee ?? "");
+  if (text.toLowerCase().startsWith("0x") && text.length > 12) return `${text.slice(0, 10)}…`;
+  if (text.length > 16) return `${text.slice(0, 8)}…${text.slice(-4)}`;
+  return text;
+}
+
+/** Display label for a fleet: a fixture label, else the short payee + "fleet". */
+export function fleetLabel(fleet: Pick<OperatorFleet, "label" | "payee">): string {
+  if (fleet.label) return fleet.label;
+  return `${shortPayee(fleet.payee)} fleet`;
+}
+
+/** Host-listing counts and distinct-payee sellers are different units. */
+export function fleetNotSellersSentence(fleet: CountableFleet): string {
+  const hosts = fleet.hostListings ?? fleet.hosts?.length ?? 0;
+  const sellers = fleet.sellerCount ?? 1;
+  return `${formatOperatorCount(hosts)} host listings on one payee — ${sellers} seller${sellers === 1 ? "" : "s"} by distinct payee, not ${formatOperatorCount(hosts)} sellers.`;
+}
+
+/**
+ * The wrong unit, refused: a fleet with more than one host can never carry its host count as its
+ * seller count. Returns one problem per fleet that does, so a fixture built from N hosts and
+ * "sellerCount: N" fails instead of rendering as N sellers.
+ */
+export function fleetCountingProblems(fleets: readonly CountableFleet[]): string[] {
+  const problems: string[] = [];
+  for (const fleet of fleets) {
+    const hosts = fleet.hostListings ?? fleet.hosts?.length ?? 0;
+    const sellers = fleet.sellerCount ?? 1;
+    if (hosts > 1 && hosts === sellers) {
+      problems.push(`${hosts} hosts shown as ${sellers} seller${sellers === 1 ? "" : "s"} — a host listing is not a seller`);
+    }
+  }
+  return problems;
+}
+
+export function fleetTotalSentence(totals: OperatorFleetsSnapshot["totals"]): string {
+  const sellers = totals.sellers ?? totals.fleets;
+  return `${formatOperatorCount(sellers)} sellers / ${formatOperatorCount(totals.hostListings)} host listings across ${formatOperatorCount(totals.fleets)} payee fleets — not ${formatOperatorCount(totals.hostListings)} sellers.`;
+}
+
+export function operatorFleetForPayee(payee: string): OperatorFleet | null {
+  const target = normalisePayee(payee);
+  return OPERATOR_FLEETS.fleets.find((fleet) => normalisePayee(fleet.payee) === target) ?? null;
 }
 
 /** The three dated set sizes: sweep 84 · census 81 · manifests 80. */
