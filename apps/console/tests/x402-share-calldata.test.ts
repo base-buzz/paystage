@@ -78,11 +78,21 @@ describe("committed calldata evidence", () => {
   it("quotes the evidence in its claim: the EIP-3009 share and fraction, the settlement path, the plain share", () => {
     const evidence = committed();
     expect(evidence.claim).toContain("EIP-3009 transferWithAuthorization 12,744 of 12,911");
-    expect(evidence.claim).toContain(`(${evidence.transferWithAuthorization.sharePercent})`);
+    expect(evidence.claim).toContain(`(${evidence.transferWithAuthorization.sharePercent}`);
+    expect(evidence.claim).toContain(evidence.transferWithAuthorization.sharePercent);
     expect(evidence.claim).toContain("settlement path 12,898 of 12,911");
     expect(evidence.claim).toContain(`(${evidence.settlementPath.sharePercent})`);
     expect(evidence.claim).toContain("plain transfer 5 of 12,911");
     expect(evidence.claim).toContain(`(${evidence.plainTransfer.sharePercent})`);
+  });
+
+  it("quotes R849's stated 98.70% beside the re-derived 98.71% and names the 12,912 band it divides by", () => {
+    const evidence = committed();
+    expect(evidence.previousBand?.transfers).toBe(12912);
+    expect(evidence.previousBand?.eip3009Share).toBeCloseTo(12744 / 12912, 12);
+    expect(evidence.previousBand?.eip3009SharePercent).toBe("98.70%");
+    expect(evidence.claim).toContain("98.70%");
+    expect(evidence.claim).toContain("R796's 12,912");
   });
 
   it("rejects a share that does not re-derive, and a witness that does not limit itself", () => {
@@ -120,6 +130,7 @@ describe("published calldata note (#2002)", () => {
     const text = plainText(html);
     expect(html).toContain("data-x402-share-calldata");
     expect(text).toContain(evidence.claim);
+    expect(text).toContain("98.70%");
     expect(text).toContain("PAYMENT-SIGNATURE");
     expect(text).toContain("not on chain");
     expect(text).toContain(`Transfers to AX1's payTo: 10,338 of 10,338 used EIP-3009 and 0 used a plain transfer`);

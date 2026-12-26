@@ -30,6 +30,7 @@
     "label": "<= $0.05 to known payees",
     "maxUsd": 0.05,
     "transfers": 12911,
+    "previousBandTransfers": 12912,
     "distinctTransactions": 12911,
     "usd": 211.54,
     "distinctTransactionsNote": "12,911 distinct transaction hashes for 12,911 transfers: in this band each transfer was its own transaction, so the selector counts are per transfer."
@@ -103,6 +104,6 @@
   },
   "notes": {
     "previousMeasurement": "R796 measured 12,912 in the same band; this pass reads 12,911. The one-transfer difference is a chunk boundary, recorded rather than reconciled into a single number.",
-    "percentRounding": "The row states 98.70% for EIP-3009. That is 12,744/12,912, R796's band; against this pass's 12,911 the share is 98.7069%, printed 98.71% at two decimals. The published figure is re-derived from the count, never copied from the row."
+    "percentRounding": "The row states 98.70% for EIP-3009 beside 12,744 of 12,911. Against this pass's 12,911 transfers that count is 98.7065%, printed 98.71% at two decimals; against R796's 12,912 it is 98.6989%, printed 98.70%. The note quotes both, each re-derived from its count; the published figure is never copied from the row."
   }
 }

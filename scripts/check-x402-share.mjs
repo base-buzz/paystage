@@ -305,6 +305,16 @@ if (calldataSource) {
     if (!claim.includes(`${derived.transferWithAuthorization.count.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`)) {
       fail("the calldata claim does not quote the EIP-3009 fraction");
     }
+    if (derived.previousBand) {
+      if (Math.abs(derived.previousBand.eip3009Share - derived.transferWithAuthorization.count / derived.previousBand.transfers) > 1e-12) {
+        fail("the previous band's EIP-3009 share does not re-derive from its count");
+      }
+      if (!claim.includes(derived.previousBand.eip3009SharePercent)) {
+        fail(`the calldata claim does not quote R849's stated ${derived.previousBand.eip3009SharePercent} against R796's ${derived.previousBand.transfers}`);
+      }
+    } else {
+      fail("the calldata transcription no longer records R796's earlier band, so the row's stated 98.70% is not accounted for");
+    }
     if (!claim.includes(derived.settlementPath.sharePercent) || !claim.includes("settlement path")) fail("the calldata claim does not quote the settlement path");
     if (!claim.includes(derived.plainTransfer.sharePercent) || !claim.includes("plain transfer")) fail("the calldata claim does not quote the plain-transfer share");
     if (derived.ax1.plainTransfer !== 0) fail(`the calldata evidence records ${derived.ax1.plainTransfer} plain transfers to AX1, not none`);

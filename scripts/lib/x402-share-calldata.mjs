@@ -85,6 +85,10 @@ export function sourceProblems(source) {
   if (!band || countProblem(band.transfers, "band.transfers")) problems.push("band.transfers is not a count");
   else if (band.transfers <= 0) problems.push("band.transfers is zero");
   if (band && countProblem(band.distinctTransactions, "band.distinctTransactions")) problems.push("band.distinctTransactions is not a count");
+  if (band && band.previousBandTransfers !== undefined) {
+    if (countProblem(band.previousBandTransfers, "band.previousBandTransfers")) problems.push("band.previousBandTransfers is not a count");
+    else if (band.previousBandTransfers <= 0) problems.push("band.previousBandTransfers is zero");
+  }
   if (band && typeof band.usd !== "number") problems.push("band.usd is not a number");
   if (band && typeof band.maxUsd !== "number") problems.push("band.maxUsd is not a number");
   if (band && typeof band.label === "string" && !/<= \$/.test(band.label)) problems.push("band.label does not state the price ceiling");
@@ -159,6 +163,11 @@ export function deriveEvidence(source) {
   const transferWithAuthorization = byId("transferWithAuthorization");
   const plainTransfer = byId("plainTransfer");
   const settlement = shareOf(source.settlementPath.count, total);
+  const previousBandTransfers = source.band.previousBandTransfers;
+  const previousBand =
+    Number.isInteger(previousBandTransfers) && previousBandTransfers > 0
+      ? { transfers: previousBandTransfers, ...shareOf(transferWithAuthorization.count, previousBandTransfers) }
+      : null;
   const ax1Share = source.ax1.transfers > 0 ? source.ax1.transferWithAuthorization / source.ax1.transfers : 0;
   const otherShare = source.otherPayees.transfers > 0 ? source.otherPayees.transferWithAuthorization / source.otherPayees.transfers : 0;
   const thousands = (value) => value.toLocaleString("en-US");
@@ -172,10 +181,17 @@ export function deriveEvidence(source) {
     transferWithAuthorization,
     settlementPath: { definition: source.settlementPath.definition, count: source.settlementPath.count, ...settlement },
     plainTransfer,
+    ...(previousBand
+      ? { previousBand: { transfers: previousBand.transfers, eip3009Share: previousBand.share, eip3009SharePercent: previousBand.sharePercent } }
+      : {}),
     ax1: { ...source.ax1, shareTransferWithAuthorization: ax1Share, percentTransferWithAuthorization: formatEvidencePercent(ax1Share) },
     otherPayees: { ...source.otherPayees, shareTransferWithAuthorization: otherShare, percentTransferWithAuthorization: formatEvidencePercent(otherShare) },
     claim:
-      `EIP-3009 transferWithAuthorization ${thousands(transferWithAuthorization.count)} of ${thousands(total)} (${transferWithAuthorization.sharePercent}), ` +
+      `EIP-3009 transferWithAuthorization ${thousands(transferWithAuthorization.count)} of ${thousands(total)} (${transferWithAuthorization.sharePercent}` +
+      (previousBand
+        ? `; against R796's ${thousands(previousBand.transfers)} the same count is ${previousBand.sharePercent}`
+        : "") +
+      `), ` +
       `the EIP-3009 plus Permit2 settlement path ${thousands(source.settlementPath.count)} of ${thousands(total)} (${settlement.sharePercent}), ` +
       `plain transfer ${thousands(plainTransfer.count)} of ${thousands(total)} (${plainTransfer.sharePercent})`,
     note:

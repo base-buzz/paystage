@@ -39,11 +39,13 @@ export interface CalldataEvidence {
   researchId: string;
   readAt: string;
   witness: { what: string; how: string; whatItShows: string; whatItDoesNotShow: string };
-  band: { id: string; label: string; maxUsd: number; transfers: number; distinctTransactions: number; usd: number };
+  band: { id: string; label: string; maxUsd: number; transfers: number; previousBandTransfers?: number; distinctTransactions: number; usd: number };
   classes: CalldataClass[];
   transferWithAuthorization: CalldataClass;
   settlementPath: { definition: string; count: number; share: number; sharePercent: string };
   plainTransfer: CalldataClass;
+  /** R796's earlier band; R849's stated 98.70% re-derives from the same count over 12,912 while this pass reads 12,911. */
+  previousBand?: { transfers: number; eip3009Share: number; eip3009SharePercent: string };
   ax1: { hosts: string[]; payTo: string; transfers: number; transferWithAuthorization: number; plainTransfer: number; shareTransferWithAuthorization: number; percentTransferWithAuthorization: string };
   otherPayees: { transfers: number; transferWithAuthorization: number; shareTransferWithAuthorization: number; percentTransferWithAuthorization: string };
   /** The one-line calldata claim the share note carries. */
@@ -91,6 +93,19 @@ export function readCalldataEvidence(input: unknown): CalldataEvidence {
   }
   if (typeof evidence.claim !== "string" || !evidence.claim.includes(evidence.transferWithAuthorization.sharePercent)) {
     throw new Error("x402 share calldata: the claim does not quote the EIP-3009 share");
+  }
+  if (evidence.previousBand) {
+    const expected = evidence.transferWithAuthorization.count / evidence.previousBand.transfers;
+    if (Math.abs(evidence.previousBand.eip3009Share - expected) > 1e-12) {
+      throw new Error("x402 share calldata: the previous band's share does not re-derive from its count");
+    }
+    const printed = Number.parseFloat(evidence.previousBand.eip3009SharePercent);
+    if (!Number.isFinite(printed) || Math.abs(printed - expected * 100) > 0.005) {
+      throw new Error("x402 share calldata: the previous band's percentage does not match its share");
+    }
+    if (!evidence.claim.includes(evidence.previousBand.eip3009SharePercent)) {
+      throw new Error("x402 share calldata: the claim does not quote the previous band's stated EIP-3009 share");
+    }
   }
   const problem = shareClaimProblem(evidence.note);
   if (problem !== null) throw new Error(`x402 share calldata: ${problem}`);

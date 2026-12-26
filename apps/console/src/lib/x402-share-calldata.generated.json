@@ -13,6 +13,7 @@
     "label": "<= $0.05 to known payees",
     "maxUsd": 0.05,
     "transfers": 12911,
+    "previousBandTransfers": 12912,
     "distinctTransactions": 12911,
     "usd": 211.54,
     "distinctTransactionsNote": "12,911 distinct transaction hashes for 12,911 transfers: in this band each transfer was its own transaction, so the selector counts are per transfer."
@@ -101,6 +102,11 @@
     "share": 0.0003872666718302223,
     "sharePercent": "0.04%"
   },
+  "previousBand": {
+    "transfers": 12912,
+    "eip3009Share": 0.9869888475836431,
+    "eip3009SharePercent": "98.70%"
+  },
   "ax1": {
     "hosts": [
       "ax1-new.vercel.app",
@@ -119,10 +125,10 @@
     "shareTransferWithAuthorization": 0.9350952195880295,
     "percentTransferWithAuthorization": "93.51%"
   },
-  "claim": "EIP-3009 transferWithAuthorization 12,744 of 12,911 (98.71%), the EIP-3009 plus Permit2 settlement path 12,898 of 12,911 (99.90%), plain transfer 5 of 12,911 (0.04%)",
+  "claim": "EIP-3009 transferWithAuthorization 12,744 of 12,911 (98.71%; against R796's 12,912 the same count is 98.70%), the EIP-3009 plus Permit2 settlement path 12,898 of 12,911 (99.90%), plain transfer 5 of 12,911 (0.04%)",
   "note": "Witness: the top-level calldata selector of the settlement transaction, read with eth_getTransactionByHash on each distinct transaction hash, first four bytes of input. It shows the top-level call the settlement transaction made: an EIP-3009 transferWithAuthorization, the x402 Permit2 proxy, a MultiCall wrapper or a plain ERC-20 transfer (a wrapper can hide the inner USDC call). It does not show the HTTP PAYMENT-SIGNATURE header. That header is the x402 payment payload the client sends with its request; it is not on chain and no calldata can witness it. The on-chain evidence is the transaction the facilitator settled, not the header that authorised it.",
   "notes": {
     "previousMeasurement": "R796 measured 12,912 in the same band; this pass reads 12,911. The one-transfer difference is a chunk boundary, recorded rather than reconciled into a single number.",
-    "percentRounding": "The row states 98.70% for EIP-3009. That is 12,744/12,912, R796's band; against this pass's 12,911 the share is 98.7069%, printed 98.71% at two decimals. The published figure is re-derived from the count, never copied from the row."
+    "percentRounding": "The row states 98.70% for EIP-3009 beside 12,744 of 12,911. Against this pass's 12,911 transfers that count is 98.7065%, printed 98.71% at two decimals; against R796's 12,912 it is 98.6989%, printed 98.70%. The note quotes both, each re-derived from its count; the published figure is never copied from the row."
   }
 }
