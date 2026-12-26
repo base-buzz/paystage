@@ -16,12 +16,37 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * Nothing reaches the network.
  */
 const PACKAGES_ASK = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = resolve(PACKAGES_ASK, "..", "..");
+const RELEASE_WORKFLOW = join(REPO_ROOT, ".github/workflows/release.yml");
+const PACKAGE_NAME = (JSON.parse(readFileSync(join(PACKAGES_ASK, "package.json"), "utf8")) as { name: string }).name;
 let workspace = "";
 let tarball = "";
 let packageDir = "";
 
 function runNode(args: string[], cwd: string): string {
   return execFileSync("node", args, { cwd, encoding: "utf8", timeout: 30_000 });
+}
+
+type PackEntry = { filename: string; name?: string; files: Array<{ path: string }> };
+
+/**
+ * `npm pack --json` changed shape in npm 12: npm 11 writes a one-entry array, npm 12 writes an
+ * object keyed by package name. Read either so the runtime tests pass under both npm majors.
+ */
+function packEntry(packed: string, packageName = PACKAGE_NAME): PackEntry {
+  const parsed = JSON.parse(packed) as unknown;
+  if (Array.isArray(parsed)) {
+    if (parsed.length === 0) throw new Error("npm pack --json returned an empty array");
+    return parsed[0] as PackEntry;
+  }
+  if (parsed && typeof parsed === "object") {
+    const entries = parsed as Record<string, PackEntry>;
+    if (entries[packageName]) return entries[packageName];
+    const values = Object.values(entries);
+    if (values.length > 0) return values[0];
+    throw new Error("npm pack --json returned an empty object");
+  }
+  throw new Error(`npm pack --json returned ${typeof parsed}, expected an array or an object`);
 }
 
 beforeAll(() => {
@@ -34,8 +59,7 @@ beforeAll(() => {
     timeout: 60_000,
     env: { ...process.env, npm_config_cache: join(workspace, "npm-cache") },
   });
-  const manifest = JSON.parse(packed) as Array<{ filename: string; files: Array<{ path: string }> }>;
-  tarball = join(packDir, manifest[0].filename);
+  tarball = join(packDir, packEntry(packed).filename);
   const extractDir = join(workspace, "extract");
   mkdirSync(extractDir, { recursive: true });
   execFileSync("tar", ["xzf", tarball, "-C", extractDir]);
@@ -270,5 +294,36 @@ console.log(JSON.stringify({
       noCardInput: true,
       buttons: true,
     });
+  });
+});
+
+describe("npm pack --json compatibility and release npm pin", () => {
+  const sample: PackEntry = {
+    filename: "paystage-ask-0.1.0.tgz",
+    name: PACKAGE_NAME,
+    files: [{ path: "dist/index.js" }, { path: "dist/browser.js" }],
+  };
+
+  it("reads npm 11's array of pack entries", () => {
+    expect(packEntry(JSON.stringify([sample]), PACKAGE_NAME)).toEqual(sample);
+  });
+
+  it("reads npm 12's object keyed by package name", () => {
+    expect(packEntry(JSON.stringify({ [PACKAGE_NAME]: sample }), PACKAGE_NAME)).toEqual(sample);
+  });
+
+  it("rejects empty or unexpected pack output", () => {
+    expect(() => packEntry("[]", PACKAGE_NAME)).toThrow(/empty array/);
+    expect(() => packEntry("{}", PACKAGE_NAME)).toThrow(/empty object/);
+    expect(() => packEntry('"nope"', PACKAGE_NAME)).toThrow(/expected an array or an object/);
+  });
+
+  it("pins an exact npm version in release.yml instead of npm@latest", () => {
+    const workflow = readFileSync(RELEASE_WORKFLOW, "utf8");
+    const pinned = workflow.match(/^\s*NPM_VERSION:\s*["']?(\d+\.\d+\.\d+)["']?\s*$/m);
+    expect(pinned?.[1]).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(workflow).not.toMatch(/npm@latest\b/);
+    expect(workflow).toContain('npm install -g "npm@${NPM_VERSION}"');
+    expect(workflow).toContain('if [ "$installed" != "$NPM_VERSION" ]');
   });
 });
