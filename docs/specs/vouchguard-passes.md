@@ -63,15 +63,19 @@ create index if not exists vouchguard_pass_ledger_pass_at_idx
 ## Row-level security
 
 The Worker uses the **anon key plus the user's access token** — never a service-role key on a public path (the app
-refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read and insert
-their own rows, and nothing else. There is no delete policy. An update policy is owner-scoped: it lets the owner lower the cap and
-revoke, and it cannot change `owner_id`. The #1079 DDL is `apps/vouchguard/sql/pass_limits.sql` and the #937 column is
-`apps/vouchguard/sql/pass_mandate.sql`; apply each once by hand, like the hosted pass-registration DDL. Revoking also
-uses the owner-scoped update policy and terminal trigger in
-[`apps/vouchguard/sql/pass_revocation.sql`](../../apps/vouchguard/sql/pass_revocation.sql); the policy repeats
-`owner_id = auth.uid()` on both `using` and `with check`, and the trigger refuses any change to a non-null `revoked_at`
-so a blanket update cannot un-revoke the row. A wallet session has no Supabase JWT, so `revokePass` writes with the
-server-side service key and sends `holder_address=eq.<signed address>`; it never trusts a posted owner.
+refuses one by name). So RLS is the barrier, and the policies are deliberately the minimum: a user can read, insert and —
+since #1307 — edit only their own rows, and nothing else. There is no delete policy. An update policy is owner-scoped: it
+lets the owner lower the cap, edit an active pass and revoke, and it cannot change `owner_id`. The #1079 DDL is
+`apps/vouchguard/sql/pass_limits.sql`, the #937 column is `apps/vouchguard/sql/pass_mandate.sql`, and the #1307 active-only
+update policy is [`apps/vouchguard/sql/pass_edit.sql`](../../apps/vouchguard/sql/pass_edit.sql); apply each once by hand,
+like the hosted pass-registration DDL. #1307 replaces the earlier owner-only update policy with
+`USING (owner_id = (select auth.uid()) and revoked_at is null)` and the matching `WITH CHECK`: a revoked or expired row
+matches no update, and the edit PATCH additionally filters `revoked_at=is.null` and `expires_at=gt.<now>` and never sends
+`owner_id` or `revoked_at`. Revoking also uses the owner-scoped update policy and terminal trigger in
+[`apps/vouchguard/sql/pass_revocation.sql`](../../apps/vouchguard/sql/pass_revocation.sql); the trigger refuses any
+change to a non-null `revoked_at` so a blanket update cannot un-revoke the row. A wallet session has no Supabase JWT, so
+`revokePass` writes with the server-side service key and sends `holder_address=eq.<signed address>`; it never trusts a
+posted owner.
 
 ```sql
 alter table public.vouchguard_passes enable row level security;
@@ -86,14 +90,16 @@ create policy "vouchguard_passes_insert_own"
   to authenticated
   with check (owner_id = (select auth.uid()));
 
--- #1079: the owner may lower a cap or set revoked_at. The policy's USING and WITH CHECK both
--- name the session, so an update cannot move a row to another owner.
+-- #1079 + #1307: the owner may lower a cap, edit an active pass or set revoked_at. The policy's
+-- USING and WITH CHECK both name the session, so an update cannot move a row to another owner;
+-- the active-only clause (#1307, apps/vouchguard/sql/pass_edit.sql) refuses a revoked row, so an
+-- edit cannot un-revoke it.
 drop policy if exists "vouchguard_passes_update_own" on public.vouchguard_passes;
 create policy "vouchguard_passes_update_own"
   on public.vouchguard_passes for update
   to authenticated
-  using (owner_id = (select auth.uid()))
-  with check (owner_id = (select auth.uid()));
+  using (owner_id = (select auth.uid()) and revoked_at is null)
+  with check (owner_id = (select auth.uid()) and revoked_at is null);
 
 -- No policy for anon: signed-out reads and writes get zero rows, not an error that could be mistaken for an empty list.
 revoke all on public.vouchguard_passes from anon;
