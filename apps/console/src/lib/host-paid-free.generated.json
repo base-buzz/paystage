@@ -1,0 +1,1783 @@
+{
+  "schema": "free-paid-overlap/1",
+  "readAt": "2026-12-17T08:49:08Z",
+  "readDate": "2026-12-17",
+  "source": "live GET of /.well-known/x402 for the 8 manifests R509 found with a free* field (raw fixtures under test/fixtures/free-paid/manifests/); paid list = distinct paths in resources[]/endpoints[]/items[], free list = declared free* field",
+  "previous": {
+    "research": "R510",
+    "date": "2026-12-16",
+    "result": "8 hosts, 0 overlap; R510 counts match this read"
+  },
+  "definitions": {
+    "paid": "a route in the manifest paid containers (resources[]/endpoints[]/items[]) or answering a 402; never inferred as the complement of free",
+    "free": "a route declared in a free* field or pricing file; never inferred as \"not in resources[]\"",
+    "overlap": "a path present in both the paid list and the declared free list — a contradiction to flag, not merge",
+    "freeAnswers402": "a declared free route that answers 402 is flagged free-route-answers-402",
+    "freeTier": "a prose freeTier is a rate limit, not a route list"
+  },
+  "summary": {
+    "hosts": 8,
+    "paidRoutes": 143,
+    "freeRoutes": 35,
+    "overlapRoutes": 0,
+    "hostsWithOverlap": 0,
+    "hostsWithFree": 7,
+    "hostsWithRateLimitProse": 1,
+    "contradictions": 0,
+    "totalManifests": 342,
+    "overlapTotal": 0
+  },
+  "published": "8 of 342 manifests declare a free list · 8 hosts, 0 overlap · read 2026-12-17",
+  "hosts": [
+    {
+      "host": "trust.ioconnex.dev",
+      "manifestUrl": "https://trust.ioconnex.dev/.well-known/x402",
+      "readAt": "2026-12-17",
+      "paidCount": 19,
+      "freeCount": 12,
+      "overlapCount": 0,
+      "label": "paid 19 · free 12 · overlap 0",
+      "status": "ok",
+      "paidSource": "manifest resources[]",
+      "freeSource": "manifest free_endpoints[]",
+      "paidSources": [
+        "resources"
+      ],
+      "freeFields": [
+        "free_endpoints"
+      ],
+      "freeShapes": [
+        "path-list"
+      ],
+      "rateLimit": [],
+      "freeProbe": {
+        "method": "GET",
+        "path": "/health",
+        "status": 200
+      },
+      "freeProbeResults": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "status": 200
+        }
+      ],
+      "flags": [],
+      "overlap": [],
+      "refusal": null,
+      "paid": [
+        {
+          "method": "POST",
+          "path": "/credential/issue",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/consent/capture",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/consent/{consent_id}",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/reputation/register",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/reputation/revoke",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/reputation/report",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/credential/issue",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/consent/capture",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/reputation/register",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/reputation/revoke",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/reputation/report",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/paid/consent/{consent_id}",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/mcp",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/mcp/capture_consent",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/mcp/get_consent_record",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/mcp/issue_agent_credential",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/mcp/register_agent_addresses",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/mcp/report_outcome",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/paid/mcp/revoke_agent_address",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        }
+      ],
+      "free": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/.well-known/x402",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/.well-known/x402.json",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/.well-known/trust-pubkey.json",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/legal/terms",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/legal/privacy",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/legal/refunds",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/credential/verify",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/agent/spending",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/reputation/challenge",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/reputation/{credential_id}",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/reputation/{credential_id}/history",
+          "source": "manifest",
+          "field": "free_endpoints",
+          "shape": "path-list",
+          "note": null
+        }
+      ]
+    },
+    {
+      "host": "vaunt-dispatch-production.up.railway.app",
+      "manifestUrl": "https://vaunt-dispatch-production.up.railway.app/.well-known/x402",
+      "readAt": "2026-12-17",
+      "paidCount": 20,
+      "freeCount": 5,
+      "overlapCount": 0,
+      "label": "paid 20 · free 5 · overlap 0",
+      "status": "ok",
+      "paidSource": "manifest resources[]",
+      "freeSource": "manifest free[]",
+      "paidSources": [
+        "resources"
+      ],
+      "freeFields": [
+        "free"
+      ],
+      "freeShapes": [
+        "url-list"
+      ],
+      "rateLimit": [],
+      "freeProbe": {
+        "method": "GET",
+        "path": "/agent",
+        "status": 200
+      },
+      "freeProbeResults": [
+        {
+          "method": "GET",
+          "path": "/agent",
+          "status": 200
+        }
+      ],
+      "flags": [],
+      "overlap": [],
+      "refusal": null,
+      "paid": [
+        {
+          "method": "POST",
+          "path": "/agent/x402/evaluate",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/agent/x402/ask",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/agent/x402/evidence",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/agent/x402/preview",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/venues",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/news-evidence",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/sample",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/scorecard",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/BTC",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/ETH",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/SOL",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/HYPE",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/XRP",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/DOGE",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/SUI",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/LINK",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/ARB",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/xyz-NVDA",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/xyz-TSLA",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/agent/x402/cost/xyz-COIN",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        }
+      ],
+      "free": [
+        {
+          "method": "GET",
+          "path": "/agent",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/agent/evidence",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/agent/sample",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/agent/venues",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/agent/opportunities",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        }
+      ]
+    },
+    {
+      "host": "api.moltrust.ch",
+      "manifestUrl": "https://api.moltrust.ch/.well-known/x402.json",
+      "readAt": "2026-12-17",
+      "paidCount": 12,
+      "freeCount": 3,
+      "overlapCount": 0,
+      "label": "paid 12 · free 3 · overlap 0",
+      "status": "ok",
+      "paidSource": "manifest endpoints[]",
+      "freeSource": "manifest free[]",
+      "paidSources": [
+        "endpoints"
+      ],
+      "freeFields": [
+        "free"
+      ],
+      "freeShapes": [
+        "object-list"
+      ],
+      "rateLimit": [],
+      "freeProbe": {
+        "method": "GET",
+        "path": "/guard/api/market/feed",
+        "status": 200
+      },
+      "freeProbeResults": [
+        {
+          "method": "GET",
+          "path": "/guard/api/market/feed",
+          "status": 200
+        }
+      ],
+      "flags": [],
+      "overlap": [],
+      "refusal": null,
+      "paid": [
+        {
+          "method": "GET",
+          "path": "/guard/api/agent/score/{address}",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/guard/api/agent/detail/{address}",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/guard/api/sybil/scan/{address}",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/guard/api/market/check/{marketId}",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/guard/api/credential/issue",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/guard/api/molcheck/check",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/guard/prediction/integrity/{market_id}",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/guard/radar/market/{id}",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/guard/vc/skill/issue",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/guard/vc/prediction/issue",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/guard/vc/buyer-agent/issue",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/guard/vc/travel-agent/issue",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        }
+      ],
+      "free": [
+        {
+          "method": "GET",
+          "path": "/guard/api/market/feed",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-list",
+          "note": "Early Access — free during launch"
+        },
+        {
+          "method": "GET",
+          "path": "/guard/api/agent/score-free/{address}",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-list",
+          "note": "Free limited agent score"
+        },
+        {
+          "method": "GET",
+          "path": "/guard/api/market/check-free/{marketId}",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-list",
+          "note": "Free limited market check"
+        }
+      ]
+    },
+    {
+      "host": "x402-defi-yield-finder.yieldagent.workers.dev",
+      "manifestUrl": "https://x402-defi-yield-finder.yieldagent.workers.dev/.well-known/x402",
+      "readAt": "2026-12-17",
+      "paidCount": 1,
+      "freeCount": 3,
+      "overlapCount": 0,
+      "label": "paid 1 · free 3 · overlap 0",
+      "status": "ok",
+      "paidSource": "manifest endpoints[]",
+      "freeSource": "manifest free[]",
+      "paidSources": [
+        "endpoints"
+      ],
+      "freeFields": [
+        "free"
+      ],
+      "freeShapes": [
+        "url-list"
+      ],
+      "rateLimit": [],
+      "freeProbe": {
+        "method": "GET",
+        "path": "/health",
+        "status": 200
+      },
+      "freeProbeResults": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "status": 200
+        }
+      ],
+      "flags": [],
+      "overlap": [],
+      "refusal": null,
+      "paid": [
+        {
+          "method": "GET",
+          "path": "/v1/yield/find",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        }
+      ],
+      "free": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/openapi.json",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/yield/sample",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        }
+      ]
+    },
+    {
+      "host": "x402-endpoint-checker.yieldagent.workers.dev",
+      "manifestUrl": "https://x402-endpoint-checker.yieldagent.workers.dev/.well-known/x402",
+      "readAt": "2026-12-17",
+      "paidCount": 1,
+      "freeCount": 3,
+      "overlapCount": 0,
+      "label": "paid 1 · free 3 · overlap 0",
+      "status": "ok",
+      "paidSource": "manifest endpoints[]",
+      "freeSource": "manifest free[]",
+      "paidSources": [
+        "endpoints"
+      ],
+      "freeFields": [
+        "free"
+      ],
+      "freeShapes": [
+        "url-list"
+      ],
+      "rateLimit": [],
+      "freeProbe": {
+        "method": "GET",
+        "path": "/health",
+        "status": 200
+      },
+      "freeProbeResults": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "status": 200
+        }
+      ],
+      "flags": [],
+      "overlap": [],
+      "refusal": null,
+      "paid": [
+        {
+          "method": "POST",
+          "path": "/v1/x402/check",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        }
+      ],
+      "free": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/openapi.json",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/x402/check/sample",
+          "source": "manifest",
+          "field": "free",
+          "shape": "url-list",
+          "note": null
+        }
+      ]
+    },
+    {
+      "host": "recipients-paywall.onrender.com",
+      "manifestUrl": "https://recipients-paywall.onrender.com/.well-known/x402",
+      "readAt": "2026-12-17",
+      "paidCount": 10,
+      "freeCount": 7,
+      "overlapCount": 0,
+      "label": "paid 10 · free 7 · overlap 0",
+      "status": "ok",
+      "paidSource": "manifest resources[]",
+      "freeSource": "manifest free[]",
+      "paidSources": [
+        "resources"
+      ],
+      "freeFields": [
+        "free"
+      ],
+      "freeShapes": [
+        "object-map"
+      ],
+      "rateLimit": [],
+      "freeProbe": {
+        "method": "GET",
+        "path": "/health",
+        "status": 200
+      },
+      "freeProbeResults": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "status": 200
+        }
+      ],
+      "flags": [],
+      "overlap": [],
+      "refusal": null,
+      "paid": [
+        {
+          "method": "GET",
+          "path": "/episode/1",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/2",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/3",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/4",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/5",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/6",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/7",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/8",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/9",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/episode/10",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        }
+      ],
+      "free": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-map",
+          "note": "map key: health"
+        },
+        {
+          "method": "GET",
+          "path": "/teaser",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-map",
+          "note": "map key: teaser"
+        },
+        {
+          "method": "GET",
+          "path": "/pay",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-map",
+          "note": "map key: browserUnlock"
+        },
+        {
+          "method": "GET",
+          "path": "/episodes",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-map",
+          "note": "map key: catalog"
+        },
+        {
+          "method": "GET",
+          "path": "/skill.md",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-map",
+          "note": "map key: skill"
+        },
+        {
+          "method": "GET",
+          "path": "/api/skill/SKILL.md",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-map",
+          "note": "map key: skillApi"
+        },
+        {
+          "method": "GET",
+          "path": "/api/skill/PAYMENT.md",
+          "source": "manifest",
+          "field": "free",
+          "shape": "object-map",
+          "note": "map key: paymentDoc"
+        }
+      ]
+    },
+    {
+      "host": "api.alaserver.com.br",
+      "manifestUrl": "https://api.alaserver.com.br/.well-known/x402",
+      "readAt": "2026-12-17",
+      "paidCount": 2,
+      "freeCount": 2,
+      "overlapCount": 0,
+      "label": "paid 2 · free 2 · overlap 0",
+      "status": "ok",
+      "paidSource": "manifest endpoints[]",
+      "freeSource": "manifest free[]",
+      "paidSources": [
+        "endpoints"
+      ],
+      "freeFields": [
+        "free"
+      ],
+      "freeShapes": [
+        "path-list"
+      ],
+      "rateLimit": [],
+      "freeProbe": {
+        "method": "GET",
+        "path": "/api/v1/x402/sample",
+        "status": 200
+      },
+      "freeProbeResults": [
+        {
+          "method": "GET",
+          "path": "/api/v1/x402/sample",
+          "status": 200
+        }
+      ],
+      "flags": [],
+      "overlap": [],
+      "refusal": null,
+      "paid": [
+        {
+          "method": "GET",
+          "path": "/api/v1/x402/deals",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/x402/search",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        }
+      ],
+      "free": [
+        {
+          "method": "GET",
+          "path": "/api/v1/x402/sample",
+          "source": "manifest",
+          "field": "free",
+          "shape": "path-list",
+          "note": null
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/x402/info",
+          "source": "manifest",
+          "field": "free",
+          "shape": "path-list",
+          "note": null
+        }
+      ]
+    },
+    {
+      "host": "api.quantoracle.dev",
+      "manifestUrl": "https://api.quantoracle.dev/.well-known/x402",
+      "readAt": "2026-12-17",
+      "paidCount": 78,
+      "freeCount": 0,
+      "overlapCount": 0,
+      "label": "paid 78 · free 0 · overlap 0",
+      "status": "ok",
+      "paidSource": "manifest resources[]",
+      "freeSource": "manifest freeTier (prose rate limit, not routes)",
+      "paidSources": [
+        "resources"
+      ],
+      "freeFields": [
+        "freeTier"
+      ],
+      "freeShapes": [
+        "prose"
+      ],
+      "rateLimit": [
+        {
+          "key": "freeTier",
+          "source": "manifest",
+          "field": "manifest.freeTier",
+          "shape": "prose",
+          "text": "1,000 calls/IP/day, no API key",
+          "kind": "rate-limit"
+        }
+      ],
+      "freeProbe": null,
+      "freeProbeResults": [],
+      "flags": [],
+      "overlap": [],
+      "refusal": null,
+      "paid": [
+        {
+          "method": "POST",
+          "path": "/v1/stats/zscore",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/crypto/apy-apr-convert",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/derivatives/put-call-parity",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/indicators/fibonacci-retracement",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/macro/inflation-adjusted",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/macro/taylor-rule",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/macro/real-yield",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/crypto/liquidation-price",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/indicators/bollinger-bands",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/indicators/atr",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tvm/present-value",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tvm/future-value",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tvm/npv",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tvm/cagr",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/normal-distribution",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/sharpe-ratio",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/options/price",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/options/implied-vol",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/kelly",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/position-size",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/drawdown",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/indicators/technical",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/indicators/crossover",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/indicators/regime",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/fx/interest-rate-parity",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/fx/purchasing-power-parity",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/fx/forward-rate",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/fx/carry-trade",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/crypto/funding-rate",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/crypto/dex-slippage",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/crypto/vesting-schedule",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/crypto/rebalance-threshold",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/fixed-income/amortization",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/options/payoff-diagram",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/crypto/impermanent-loss",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/transaction-cost",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/probabilistic-sharpe",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tvm/irr",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/realized-volatility",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/options/strategy",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/portfolio",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/correlation",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/var-parametric",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/stress-test",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/derivatives/binomial-tree",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/derivatives/barrier-option",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/derivatives/lookback-option",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/derivatives/asian-option",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/hurst-exponent",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/cointegration",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/linear-regression",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/polynomial-regression",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/distribution-fit",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/fi/credit-spread",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/fixed-income/bond",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/portfolio/risk-parity-weights",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/simulate/montecarlo",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/portfolio/optimize",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/garch-forecast",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/derivatives/volatility-surface",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/derivatives/option-chain-analysis",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/fi/yield-curve-interpolate",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/stats/correlation-matrix",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/options/spread-scan",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/indicators/regime-classify",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/risk/full-analysis",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/trade/evaluate",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/portfolio/health",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/pairs/signal",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/backtest/strategy",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/portfolio/rebalance-plan",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/options/strategy-optimizer",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/hedging/recommend",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/live/volatility",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/live/funding-rates",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/crypto/leverage-check",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/watch/position",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/watch/extend",
+          "source": "manifest",
+          "sources": [
+            "manifest"
+          ]
+        }
+      ],
+      "free": []
+    }
+  ]
+}

@@ -36,6 +36,7 @@ import { CoverageLabel } from "@/components/CoverageLabel";
 import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
 import { CoverageLine } from "@/components/board-site/CoverageLine";
+import { PaidFreePanel } from "@/components/board-site/PaidFreePanel";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
@@ -90,6 +91,8 @@ export function MarketTabContent({
       <MarketTrendPanel />
       <DiscoveryIndexPanel />
       <CoverageLine />
+      {/* #1535: the declared free list stays beside the paid resources[], never folded into it. */}
+      <PaidFreePanel />
       <MarketRankings />
       <InflowBandPanel />
       <PayerOverlapTop8 />
