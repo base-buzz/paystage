@@ -1,5 +1,5 @@
 ROW: #1807
-SHA: 11837e32f0b36a49dc8b20d3fe2738123ff3a38e
+SHA: 11837e32f (lane HEAD after merging origin/main; this RESULT edit is a later docs commit)
 CHANGED: 9 file(s) — apps/console/src/lib/admin-overview.ts, apps/console/src/lib/admin-charts.ts, apps/console/src/lib/admin-loop.ts, apps/console/src/lib/admin-machine.ts, apps/console/src/lib/admin-fixtures.ts, apps/console/tests/admin-traffic.test.ts, apps/console/tests/admin-charts.test.ts, apps/console/tests/admin-dashboard-tabs.test.ts, apps/console/tests/admin-tab-layout.test.ts
 TESTS: 3312 pass, 0 fail (apps/console vitest: 327 files, 3312 pass + 1 skipped; root npm test exit 0; npm run typecheck exit 0; node --test bin/admin-rollup.test.mjs in ops-run: 8 pass)
 FAILED: none
