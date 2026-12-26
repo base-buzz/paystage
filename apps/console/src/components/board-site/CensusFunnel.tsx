@@ -61,6 +61,54 @@ export function CensusFunnel() {
         <strong>Seller means all three.</strong> {CENSUS_FUNNEL.seller.definition} {CENSUS_FUNNEL.seller.sentence}{" "}
         {CENSUS_FUNNEL.seller.note}
       </p>
+      {(() => {
+        // #2052 (adopting ops #1706): a 402 is not one state. A Vercel DEPLOYMENT_DISABLED 402 is
+        // not an x402 seller and not a paywall, and a seller with no discovery manifest is still a
+        // seller; the block names both so a bare 402 count is never read as supply.
+        const liveState = CENSUS_FUNNEL.liveState;
+        if (!liveState) return null;
+        return (
+          <div
+            className="bs-callout bs-funnel-callout bs-funnel-live-state"
+            data-census-live-state="true"
+            data-live-state-disabled={liveState.deploymentDisabled.count}
+            data-live-state-disabled-hosts={liveState.deploymentDisabled.hostList.join(",")}
+            data-live-state-manifestless={liveState.manifestless.count}
+            data-live-state-manifestless-hosts={liveState.manifestless.hostList.join(",")}
+            data-live-state-in-census={liveState.manifestless.inCensus}
+            data-live-state-not-in-census={liveState.manifestless.notInCensus.join(",")}
+            data-live-state-measured={liveState.measuredOn}
+          >
+            <strong>{liveState.title}.</strong> <span data-live-state-sentence>{liveState.sentence}</span>
+            <ul className="bs-funnel-live-state-classes" data-live-state-class-list>
+              {liveState.classes.map((entry) => (
+                <li
+                  className="bs-funnel-live-state-class"
+                  key={entry.key}
+                  data-live-state-class={entry.key}
+                  data-live-state-class-count={entry.count}
+                >
+                  <span className="bs-funnel-live-state-head">
+                    <code className="bs-funnel-live-state-label">{entry.label}</code>
+                    <span className="bs-funnel-live-state-count">{entry.count}</span>
+                  </span>
+                  <span className="bs-funnel-live-state-definition">{entry.definition}</span>
+                  <span className="bs-funnel-live-state-hosts">
+                    {entry.hosts.map((host) => (
+                      <code className="bs-funnel-live-state-host" key={host}>
+                        {host}
+                      </code>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <span className="bs-funnel-live-state-note" data-live-state-note>
+              {liveState.note}
+            </span>
+          </div>
+        );
+      })()}
       <p className="bs-prose bs-funnel-note" data-census-funnel-overlaps>
         {CENSUS_FUNNEL.gaps.note} {CENSUS_FUNNEL.sources.sweep.note}
       </p>
