@@ -566,6 +566,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #2112: the committed multi-list address index must match the last refresh snapshot line
+       (counts, list dates, sha256, source URLs); offline, no fetch. The same offline test suite
+       proves the SDN-drop refusal, the unreadable-list refusal and that the UN is never fetched. */
+    "refresh-sanctioned-addresses.mjs --check",
     /* #1265: the written licence allowlist is the one corpus admission rule — a source per id, and
        SEE_TERMS_OF_USE plus an absent licence field refused as "licence not stated". Offline; no terms
        page is fetched. */
@@ -926,6 +930,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #805: the sanctions index rebuilds byte-identically from the same fixtures, the manifest carries a hash and a
      date per source, and every record names the list version it came from. Fixtures only, no network. */
   runFast("test scripts/build-sanctions-index", "node", ["--test", "scripts/build-sanctions-index.test.mjs"], ROOT);
+  /* #2112: the weekly address refresh — clean snapshot counts/dates, an SDN address or entry drop
+     refused without writing, an unreadable list refused, the UN never fetched. Fixtures only. */
+  runFast("test scripts/refresh-sanctioned-addresses", "node", ["--test", "scripts/refresh-sanctioned-addresses.test.mjs"], ROOT);
   /* #986: the artifact assertion's comparison must see a new or deleted dist file, not just a changed one, and must
      respect the package's own `files` filter (`.map` is excluded by the manifest, not by a hardcoded rule). Fixtures only. */
   runFast("test scripts/artifact-dist", "node", ["--test", "scripts/artifact-dist.test.mjs"], ROOT);
@@ -1162,6 +1169,8 @@ try {
   run("test scripts/product-names", "node", ["--test", "scripts/product-names.test.mjs"], worktree);
   // #805: the sanctions index's byte-identical rebuild, manifest hashes and list versions, in the clean checkout too.
   run("test scripts/build-sanctions-index", "node", ["--test", "scripts/build-sanctions-index.test.mjs"], worktree);
+  // #2112: the address refresh's clean record, SDN-drop and unreadable-list refusals, and no UN fetch, in the clean checkout too.
+  run("test scripts/refresh-sanctioned-addresses", "node", ["--test", "scripts/refresh-sanctioned-addresses.test.mjs"], worktree);
   // #579/#581: the observatory arithmetic and its naive-total failure, in the clean checkout too.
   run("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], worktree);
   // #726: the append guard's refusal on a diverging fixture, in the clean checkout too.
@@ -1539,6 +1548,10 @@ try {
        proved empty, a computed diff recomputed from its two files, and the page projection matched
        to the manifest. Offline; no network. */
     "check-socrata-snapshots.mjs",
+    /* #2112: the committed multi-list address index must match the last refresh snapshot line
+       (counts, list dates, sha256, source URLs); offline, no fetch. The same offline test suite
+       proves the SDN-drop refusal, the unreadable-list refusal and that the UN is never fetched. */
+    "refresh-sanctioned-addresses.mjs --check",
     /* #1265: the written licence allowlist is the one corpus admission rule — a source per id, and
        SEE_TERMS_OF_USE plus an absent licence field refused as "licence not stated". Offline; no terms
        page is fetched. */

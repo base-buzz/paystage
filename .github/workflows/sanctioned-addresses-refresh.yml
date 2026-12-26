@@ -1,0 +1,78 @@
+# #2112 — the weekly refresh of the multi-list sanctioned-address index.
+#
+# Why a schedule and not a request path: the SDN's Digital Currency Address entries went 0 (2018) to
+# 114 (2026-12-26) and the EU added its only two address entries in 2025, so the screen is
+# data-resident. The job rebuilds packages/preflight/src/sanctioned-address-index.ts from OFAC SDN,
+# EU FSF and the UK Sanctions List, appends a dated record to
+# docs/state/sanctions/address-refresh.jsonl, and never fetches the UN (0 addresses).
+#
+# Why a PR and not a push to main: the push-holding session is the only identity that pushes this
+# repo (AGENTS.md rule 14). The bot opens a reviewable PR; the workflow never merges and never
+# pushes to main. A failed fetch or an SDN address/entry drop exits non-zero before either file is
+# written, so the run is red and no partial snapshot is committed.
+#
+# No `npm ci`: the script imports only node: builtins and repo files.
+
+name: sanctioned-addresses-refresh
+
+on:
+  schedule:
+    - cron: "41 4 * * 1" # Mondays, 04:41 UTC — off the hour so it does not queue behind every other cron
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sanctioned-addresses-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: refresh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Refresh the sanctioned-address index from SDN/EU/UK
+        run: node scripts/refresh-sanctioned-addresses.mjs
+
+      - name: Check the committed index against the last snapshot offline
+        run: node scripts/refresh-sanctioned-addresses.mjs --check
+
+      - name: Open a PR with the new index and snapshot line
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/preflight/src/sanctioned-address-index.ts docs/state/sanctions/address-refresh.jsonl
+          if git diff --cached --quiet; then
+            echo "no change in the sanctioned-address index this week" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="sanctions/address-refresh-$(date -u +%F)"
+          git checkout -B "$branch"
+          git commit -m "data(2112): weekly sanctioned-address refresh $(date -u +%F)"
+          git push --force-with-lease origin "$branch"
+          {
+            echo "## Sanctioned-address refresh $(date -u +%F)"
+            echo
+            echo "Rebuilt from OFAC SDN, EU FSF and the UK Sanctions List; the UN list is skipped (0 addresses)."
+            echo "The snapshot line records counts, list dates, sha256 and the unverified EU/UK licence labels."
+            echo "The refresh exits non-zero on an unreadable list or an SDN address/entry drop, so a partial capture cannot open a PR."
+            echo
+            echo "Merge after \`node scripts/refresh-sanctioned-addresses.mjs --check\` is green."
+          } > /tmp/sanctioned-address-pr-body.md
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo "a PR for $branch is already open"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "data(2112): weekly sanctioned-address refresh $(date -u +%F)" \
+              --body-file /tmp/sanctioned-address-pr-body.md
+          fi

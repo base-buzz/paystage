@@ -44,6 +44,17 @@ Sanctions List is the only source for UK designations from that date. The old
 `assets.publishing.service.gov.uk/media/ConsolidatedListOfTargets.csv` URL returns 404. The manifest records that
 retirement under `supersessions`, so the replacement is visible rather than silent.
 
+## Address refresh (`address-refresh.jsonl`)
+
+The multi-list address screen is separate from the name index above. It is refreshed weekly by
+`scripts/refresh-sanctioned-addresses.mjs` (#2112), which reads OFAC SDN, the EU FSF XML and the UK Sanctions
+List, rebuilds `packages/preflight/src/sanctioned-address-index.ts`, and appends one line per successful run to
+`address-refresh.jsonl`. The UN consolidated list is not fetched (0 addresses on 2026-12-26), so the line records
+`unSkipped: true`; the JSONL keeps the per-list counts, list dates, sha256, source URLs and the unverified EU/UK
+licence labels. An unreadable list, or an SDN address or entry count below the previous line, exits non-zero
+before either file is written. `node scripts/refresh-sanctioned-addresses.mjs --check` compares the committed
+index with the last line without fetching. The queryable projection is `apps/console/sql/sanctioned_address_snapshots.sql`.
+
 ## Not included: the UN consolidated list
 
 `not-included.json` declares the UN Security Council Consolidated List as **not in this index**. The list is
