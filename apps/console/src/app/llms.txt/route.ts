@@ -120,6 +120,10 @@ ${m.tools.length} for callers that want the whole gate.
   OFAC SDN, EU Consolidated and UK Sanctions lists. A hit names the list, its list version, the source URL and
   SHA-256, the index build timestamp and the record id; a clean name names the versions that were checked. It is free
   for now. A missing index answers \`503 screen_index_unavailable\`, never \`no-match\`: "could not screen" is not "clean".
+- **Entity screen: \`https://api.paystage.xyz/v1/screen/entity\`** — POST \`{ "name": "…", "identifiers": [{ "type": "ofac-sdn-number", "value": "…" }], "jurisdiction": "GB", "include": ["sanctions","dockets","offshore"] }\`.
+  It keeps exact identifier matches separate from name matches with a confidence, never emits a numeric risk score,
+  and returns provenance URLs plus caveats. Free for now. \`active_dockets.count\` is \`null\` (a declared gap: no
+  CC0-licensed docket index is loaded) and the UN list is named under \`sanctions_hit.listsNotChecked\`.
 - **Curated ChatGPT-facing subset: \`https://api.paystage.xyz/mcp/chatgpt\`** — the read-only payment tools only
   (gate, decode, verify), on the same free tier (1,000 calls/day per Worker instance); past the cap it says so and
   names the paid path. The testnet faucet writer and the trade preflight stay on \`/mcp\`, so "read-only" describes

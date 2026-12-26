@@ -35,7 +35,7 @@ test("the committed record derives cleanly from R808", () => {
   assert.deepEqual(solanaLegProblems(record), []);
   assert.equal(record.wallet.address, "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn");
   assert.equal(record.sevenDay.usdc, 448638.39);
-  assert.equal(record.sevenDay.transfers, 3274);
+  assert.equal(record.sevenDay.transfers7d, 3274);
   assert.equal(record.sevenDay.senders, 1059);
   assert.equal(record.boundedRead.usdc, 384685.82);
   assert.equal(record.boundedRead.overBoundPct, 16.6);
