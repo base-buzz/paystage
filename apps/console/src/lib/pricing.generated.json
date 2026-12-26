@@ -96,8 +96,8 @@
     "windowSeconds": 86400,
     "sourcePath": "apps/vouchguard/public/demo/vouch-demo.pkpass",
     "provenancePath": "apps/vouchguard/public/demo/vouch-demo.provenance.json",
-    "lastChanged": "2026-12-03",
+    "lastChanged": "2026-12-26",
     "demoNote": "Demo value, not a live store record.",
-    "provenanceLine": "Not live: Demo value, not a live store record. Read from the committed demo Vouch pass (apps/vouchguard/public/demo/vouch-demo.pkpass), last changed 2026-12-03."
+    "provenanceLine": "Not live: Demo value, not a live store record. Read from the committed demo Vouch pass (apps/vouchguard/public/demo/vouch-demo.pkpass), last changed 2026-12-26."
   }
 }

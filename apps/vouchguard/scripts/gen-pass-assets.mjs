@@ -19,7 +19,18 @@ const ASSETS = resolve(APP, "../../packages/pass/assets");
 const OUT = join(APP, "src/lib/pass-assets.generated.ts");
 
 /** The names are the package's contract; loading one that is absent would fail only at signing time. */
-export const PASS_ASSET_FILES = ["icon.png", "icon@2x.png", "icon@3x.png", "logo.png", "strip.png"];
+export const PASS_ASSET_FILES = [
+  "icon.png",
+  "icon@2x.png",
+  "icon@3x.png",
+  "logo.png",
+  "logo@2x.png",
+  "strip.png",
+  "strip@2x.png",
+  "background.png",
+  "background@2x.png",
+  "background@3x.png",
+];
 
 const problems = [];
 const entries = [];
