@@ -19,6 +19,7 @@ import {
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
 import { EnvelopeSection } from "@/components/board-site/EnvelopeCompatibility";
+import { CoinbaseWalletChannelsPanel } from "@/components/board-site/CoinbaseWalletChannelsPanel";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
@@ -563,26 +564,30 @@ export default async function MethodPage() {
       </section>
 
       <section className="bs-section" aria-labelledby="ax1-owner-agent" data-ax1-owner-agent>
-        <h2 id="ax1-owner-agent">AX1: the owner holds the Key, the agent wallet pays</h2>
-        <p className="bs-prose">
+        <h2 id="ax1-owner-agent">AX1: the funding trace reads the owner→agent link; the price tier is per paying wallet</h2>
+        <p className="bs-prose" data-ax1-funding-trace>
           AX1&apos;s per-wallet console pages are login-gated and there is no public API for them, so the owner wallet
-          → agent wallets → each agent&apos;s K level map is not published. The public token page exposes the $AX1 Key
-          ladder only — levels K0 through K3 and their weekly scored-run caps — with no wallet, owner or agent field.
+          → agent wallets → each agent&apos;s K level map is not published. The owner→agent link is readable on chain
+          as a funding trace: the first inbound Base USDC transfer to a paying wallet names its funder. R885 traced
+          the four price groups over R658&apos;s window and found one wallet — 0x3dd6f35c…1af7, which held 186,040
+          $AX1 at the window start (K3) — funded 29 of 48 wallets paying $0.0185, 12 of 14 sampled at $0.019 and
+          14 of 14 sampled at $0.0195.
         </p>
         <p className="bs-prose" data-ax1-k-level-attribution>
-          <strong>The K level is the owner&apos;s, not the paying wallet&apos;s.</strong> The owner wallet holds the
-          $AX1 Key and sets the owner&apos;s K level; the paying wallet is the agent&apos;s wallet and pays the Verdict
-          price. The billed K level belongs to the owner (the Key holder), even when the paying wallet&apos;s own $AX1
-          balance is zero.
+          <strong>Funding does not set the price; the tier is per paying wallet.</strong> The same wallet also funded
+          8 of 8 sampled $0.02 control wallets, so a discounted wallet is not discounted because of its funder — the
+          paying wallet&apos;s own $AX1 balance sets its price tier. A K0 paying wallet in a discounted group is
+          therefore not explained by its funder: R658 measured paying-wallet balances at the window start and found
+          K0 wallets at each discounted price point while all $0.02 payers were K0.
         </p>
         <p className="bs-prose" data-ax1-k0-case>
-          A K0 paying wallet in a discounted group is therefore expected: R658 measured the paying agent wallets&apos;
-          own balances, not their owners&apos; Keys, and found K0 wallets at each discounted price point while all
-          $0.02 payers were K0. The price steps matching the Key thresholds are inferred from that data; AX1 documents
-          the $0.02 list price and the weekly caps, not the discount. The mapping and the dated public-surface probe
-          are recorded in <code>docs/specs/ax1-owner-agent-mapping.md</code>.
+          The price steps matching the Key thresholds are inferred from that data; AX1 documents the $0.02 list price
+          and the weekly caps, not the discount. The mapping, funding trace and dated probes are recorded in{" "}
+          <code>docs/specs/ax1-owner-agent-mapping.md</code>.
         </p>
       </section>
+
+      <CoinbaseWalletChannelsPanel />
 
       <DeadPathSection />
 
