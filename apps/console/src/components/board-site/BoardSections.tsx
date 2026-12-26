@@ -19,6 +19,7 @@ import {
   type TickerLine,
 } from "@/lib/board-model";
 import { sellerPath } from "@/lib/board-site";
+import { EnvelopeCompatibility, SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { probeSourceLegend } from "@/lib/board-source";
@@ -399,6 +400,8 @@ export function BoardTable({ board }: { board: BoardView }) {
                   </td>
                   <td data-source="probe" data-captured-at={row.verifiedOn ?? PROBE_SNAPSHOT_DATE}>
                     <StatusBadge status={row.status} verifiedOn={row.verifiedOn} />
+                    {/* #1616: the envelope class beside the seller's probe status, from a dated probe. */}
+                    <SellerEnvelope host={row.host} />
                   </td>
                 </tr>
               ))}
@@ -495,6 +498,8 @@ export function Coverage({ board }: { board: BoardView }) {
           <dd data-source="probe" data-captured-at={coverage.probeDate ?? PROBE_SNAPSHOT_DATE}>
             {coverage.probedSellers} hostnames with a Base payee answered our payment challenge on{" "}
             {coverage.probeDate ?? "an unrecorded date"}
+            {/* #1616: the compatibility line beside the 402 count, with the v1 exception. */}
+            <EnvelopeCompatibility compact />
           </dd>
         </div>
         <div>
