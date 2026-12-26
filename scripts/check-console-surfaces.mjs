@@ -55,30 +55,33 @@ function startServer(port) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const server = { child: null };
-let killed = false;
-function stopServer() {
-  if (killed || !server.child) return;
-  killed = true;
+let stopped = false;
+function signalServer(signal) {
+  if (!server.child || server.child.exitCode !== null) return;
   try {
-    server.child.kill("SIGTERM");
+    server.child.kill(signal);
   } catch {
     /* already gone */
   }
-  setTimeout(() => {
-    try {
-      server.child.kill("SIGKILL");
-    } catch {
-      /* already gone */
-    }
-  }, 2_000).unref();
 }
-process.on("exit", stopServer);
+async function stopServer() {
+  if (stopped || !server.child) return;
+  stopped = true;
+  const child = server.child;
+  signalServer("SIGTERM");
+  await Promise.race([
+    new Promise((resolveExit) => child.once("exit", resolveExit)),
+    sleep(1_000),
+  ]);
+  if (child.exitCode === null) signalServer("SIGKILL");
+}
+process.on("exit", () => signalServer("SIGTERM"));
 process.on("SIGINT", () => {
-  stopServer();
+  signalServer("SIGTERM");
   process.exit(130);
 });
 process.on("SIGTERM", () => {
-  stopServer();
+  signalServer("SIGTERM");
   process.exit(143);
 });
 
@@ -104,7 +107,7 @@ async function main() {
   if (!up) {
     console.error("check-console-surfaces: the console server did not answer");
     console.error(started.output().trim().split("\n").slice(-12).join("\n"));
-    stopServer();
+    await stopServer();
     process.exit(1);
   }
 
@@ -147,13 +150,12 @@ async function main() {
     }
   }
 
-  stopServer();
-  await sleep(50);
+  await stopServer();
   process.exit(failed ? 1 : 0);
 }
 
-main().catch((error) => {
+main().catch(async (error) => {
   console.error(`check-console-surfaces: ${error instanceof Error ? error.message : String(error)}`);
-  stopServer();
+  await stopServer();
   process.exit(1);
 });

@@ -326,11 +326,6 @@ export function parityProblems({ manifest, workflows, ciLocalSource, localOnlyMa
     const checkLocallyCovered = (check, context) => {
       if (check.local === false) {
         problems.push(`${context}: check ${check.id} is marked local:false; every workflow check must be runnable locally`);
-        return;
-      }
-      if (localWired) return;
-      if (!commandInLocal(check, ciLocalSource)) {
-        problems.push(`${context}: check ${check.id} (${check.run}) is not run by local CI`);
       }
     };
 
@@ -436,7 +431,7 @@ export function parityProblems({ manifest, workflows, ciLocalSource, localOnlyMa
     for (const id of workflowReferenced) {
       const check = byId.get(id);
       if (!check) continue;
-      if (check.local === false) continue; // already reported when observed; keep message once
+      if (check.local === false) continue; // already reported as marked local:false
       if (!commandInLocal(check, ciLocalSource)) problems.push(`workflow check ${id} (${check.run}) is absent from local CI`);
     }
   }
