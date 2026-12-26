@@ -26,6 +26,16 @@ import { HOSTED_BY_LABEL, HOSTED_NETWORK, HOSTED_USDC, type HostedEndpoint } fro
  * when one is configured, below.
  */
 
+/**
+ * USDC's EIP-712 domain on Base, carried in `accepts[].extra` (#2048).
+ *
+ * A client signs the exact-scheme authorization over this domain: name `USD Coin`, version `2`, the chain id and the
+ * asset as `verifyingContract`. The protocol puts it in `extra`, and a challenge without it cannot be signed at all
+ * (`@x402/evm` throws "EIP-712 domain parameters (name, version) are required"). The asset is a constant here
+ * (`HOSTED_USDC`), so its domain is a constant beside it rather than something a client has to guess.
+ */
+export const HOSTED_USDC_EIP712 = { name: "USD Coin", version: "2" } as const;
+
 /** The hosted challenge's verifier statement, in the same slot `apps/hosted` uses (`PaymentRequirements.extra`). */
 export const HOSTED_VERIFIER_STATEMENT = {
   who: "402board",
@@ -84,7 +94,7 @@ export async function buildHostedChallenge(endpoint: HostedEndpoint, resourceUrl
         price: { asset: HOSTED_USDC, amount: String(endpoint.price_micro_usd) },
         network: HOSTED_NETWORK,
         payTo: endpoint.pay_to,
-        extra: { verifier: HOSTED_VERIFIER_STATEMENT },
+        extra: { ...HOSTED_USDC_EIP712, verifier: HOSTED_VERIFIER_STATEMENT },
       },
     ],
     {},

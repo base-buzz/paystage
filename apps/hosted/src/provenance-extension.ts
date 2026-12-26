@@ -7,7 +7,7 @@
  * unknown keys (#1527, R501). The readable half therefore travels in the route `description` for
  * discoverers that strip unknown extensions.
  *
- * The payload shape is exactly `{ source, datasetVersion, asOf, snapshotId }`. The JSON Schema and
+ * The payload shape is exactly `{ source, datasetVersion, as_of, snapshotId }`. The JSON Schema and
  * the two-track explanation live in `docs/specs/provenance-extension.md` and are served at
  * `https://paystage.xyz/specs/paystage-provenance-1.schema.json`.
  *
@@ -37,7 +37,7 @@ const INTEL402_SNAPSHOT_AS_OF = "2026-12-01";
 export const INTEL402_PROVENANCE = {
   source: INTEL402_SNAPSHOT_PATH,
   datasetVersion: INTEL402_SNAPSHOT_SCHEMA,
-  asOf: INTEL402_SNAPSHOT_AS_OF,
+  as_of: INTEL402_SNAPSHOT_AS_OF,
   snapshotId: `${INTEL402_DATASET_SLUG}@${INTEL402_SNAPSHOT_AS_OF}#sha256:${INTEL402_SNAPSHOT_SHA256}`,
 } as const;
 
@@ -50,7 +50,7 @@ export const DERIVED_DATA_ROUTES = [
 
 /** A readable provenance sentence for discoverers that display only the resource `description`. */
 export function provenanceDescription(question: string): string {
-  return `${question} Derived from PayStage intel402 snapshot (datasetVersion ${INTEL402_PROVENANCE.datasetVersion}, asOf ${INTEL402_PROVENANCE.asOf}); exact id in ${PROVENANCE_EXTENSION_KEY}.`;
+  return `${question} Derived from PayStage intel402 snapshot (datasetVersion ${INTEL402_PROVENANCE.datasetVersion}, as_of ${INTEL402_PROVENANCE.as_of}); exact id in ${PROVENANCE_EXTENSION_KEY}.`;
 }
 
 /** Attach the four-field object under `extensions["paystage.provenance"]` beside the bazaar extension. */

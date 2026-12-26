@@ -2,10 +2,12 @@ import { Fragment } from "react";
 
 import { AdminTable, EnumChip, Figure, FigureGrid, Panel, TextCell } from "@/components/admin/tabs/parts";
 import { formatInteger, formatNzt } from "@/lib/admin-format";
+import type { OverviewWindow } from "@/lib/admin-overview";
 import {
   TM_VITALS_FIELDS,
   type TelemetryManagerRead,
   type TelemetryManagerScheduleSource,
+  type TelemetryManagerSourceFreshness,
 } from "@/lib/admin-telemetry-manager";
 
 /**
@@ -42,6 +44,24 @@ function healthLabel(source: TelemetryManagerScheduleSource): "healthy" | "unhea
   return source.healthy ? "healthy" : "unhealthy";
 }
 
+/**
+ * One source's state, from what the snapshot recorded: a missing source is `missing` even when its
+ * freshness flags were not written; an existing source is `stale` or `fresh` only when the flag says so.
+ * Null when the source's entry recorded neither a timestamp nor a flag.
+ */
+function sourceState(source: TelemetryManagerSourceFreshness): "fresh" | "stale" | "missing" | null {
+  if (source.missing === true) return "missing";
+  if (source.stale === true) return "stale";
+  if (source.fresh === true) return "fresh";
+  if (source.at === null) return "missing";
+  return null;
+}
+
+function ageLabel(source: TelemetryManagerSourceFreshness): string {
+  if (source.ageHours === null) return "not recorded";
+  return `${source.ageHours.toFixed(1)}h`;
+}
+
 function countLabel(value: number | null): string {
   return value === null ? "not recorded" : formatInteger(value);
 }
@@ -58,7 +78,35 @@ function percentLabel(value: number | null): string {
   return value === null ? "not recorded" : `${value.toFixed(1)}%`;
 }
 
-export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryManagerRead }) {
+function costLabel(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return "not recorded";
+  if (value === 0) return "$0";
+  if (value < 0.01) return `$${value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
+  return value < 1 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
+}
+
+function compactTokens(value: number): string {
+  if (value >= 1e9) return `${(value / 1e9).toFixed(1).replace(/\.0$/, "")}B`;
+  if (value >= 1e6) return `${(value / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
+  if (value >= 1e3) return `${(value / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(value);
+}
+
+function tokenTripletLabel(uncached: number | null, cached: number | null, out: number | null): string {
+  if (uncached === null || cached === null || out === null) return "not recorded";
+  return `${compactTokens(uncached)} / ${compactTokens(cached)} / ${compactTokens(out)}`;
+}
+
+function tokenTripletTitle(uncached: number | null, cached: number | null, out: number | null): string | undefined {
+  if (uncached === null || cached === null || out === null) return undefined;
+  return `${formatInteger(uncached)} uncached in / ${formatInteger(cached)} cached in / ${formatInteger(out)} out`;
+}
+
+function tripletLabel(a: number | null, b: number | null, c: number | null): string {
+  return `${countLabel(a)} / ${countLabel(b)} / ${countLabel(c)}`;
+}
+
+export function TelemetryManagerPanels({ telemetry, window = "24h" }: { telemetry: TelemetryManagerRead; window?: OverviewWindow }) {
   if (telemetry.state !== "ok") return null;
   const { snapshot: snap, source } = telemetry;
   const pathLabel = source === "supabase" ? "Supabase admin_telemetry_snapshot" : "loop API /telemetry-manager";
@@ -79,6 +127,7 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
   const trafficAsOf = snap.traffic?.at ?? snap.at;
 
   const alerts = snap.alerts;
+  const sources = snap.sources;
   const daveValue = numericValue(snap.waitingOnDave, formatInteger);
   const approvalsValue = numericValue(snap.sessions_waiting_approval, formatInteger);
 
@@ -86,7 +135,7 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
   const routerModel = snap.routerModel;
   const modelPool = routerModel?.pool ?? null;
   const routing = snap.modelRouting;
-  const scorecard = snap.modelScorecard;
+  const scorecard = snap.modelScorecards?.[window] ?? (window === "24h" ? snap.modelScorecard : null);
   const endpoints = snap.modelEndpoints;
 
   return (
@@ -118,14 +167,14 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
         id="machine-tm-alerts"
         title="Current alerts"
         meaning="The alert set Telemetry Manager computed for main broken, the Dave queue, and stale or missing sources."
-        source={`Telemetry Manager · docs/state/telemetry/latest.json · alerts · ${pathLabel}`}
+        source={`Telemetry Manager · docs/state/telemetry/latest.json · alerts + sources · ${pathLabel}`}
         meta={{
           asOf: snap.at,
           window: "current alert set",
           n: alerts === null ? null : alerts.length,
           nLabel: "alerts",
         }}
-        note="An unrecorded alert set is not recorded; a recorded empty set is no current alerts (a measured zero)."
+        note="An unrecorded alert set is not recorded; a recorded empty set is no current alerts (a measured zero). Each source below says whether it answered fresh, is stale or is missing; a missing source's age is not recorded."
       >
         {alerts === null ? (
           <p className="admin-meta" style={{ margin: 0 }}>
@@ -148,6 +197,35 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
               </Fragment>
             ))}
           </dl>
+        )}
+        {sources === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            Source freshness was not recorded in this snapshot.
+          </p>
+        ) : sources.length === 0 ? (
+          <p className="admin-meta" data-count-state="zero" style={{ margin: 0 }}>
+            No sources were recorded (measured zero).
+          </p>
+        ) : (
+          <>
+            <h3 className="admin-meta" style={{ margin: "12px 0 0", fontWeight: 600 }}>
+              Sources
+            </h3>
+            <AdminTable head={["Source", "State", "As of", "Age"]} numeric={["Age"]}>
+              {sources.map((source) => (
+                <tr key={source.name} data-tm-source={source.name} data-source-state={sourceState(source) ?? "unknown"}>
+                  <TextCell label="Source" value={source.name} mono />
+                  <TextCell label="State" value={sourceState(source) ?? "not recorded"} />
+                  <TextCell
+                    label="As of"
+                    value={source.at === null ? "not recorded" : formatNzt(source.at)}
+                    title={source.at ?? undefined}
+                  />
+                  <TextCell label="Age" value={ageLabel(source)} num />
+                </tr>
+              ))}
+            </AdminTable>
+          </>
         )}
       </Panel>
 
@@ -437,16 +515,16 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
       <Panel
         id="machine-tm-model-scorecard"
         wide
-        title="Model scorecard (24h)"
-        meaning="Per (provider, model, role) lane performance from the loop store: started, merged, first-pass merges, bounces, parked, wall time, steps, failure split (infra vs capability) and stall rate; then per-key headroom from the endpoint probes."
-        source={`Telemetry Manager · docs/state/telemetry/model-scorecard.json · modelScorecard · ${pathLabel}`}
+        title={`Model scorecard (${window})`}
+        meaning={`Per (provider, model, role) lane performance for the selected ${window} window: started, merged, first-pass merges, bounces, parked, wall time, steps, failure split, stall rate, recorded usage tokens and cost per merged lane priced from the dated price book.`}
+        source={`Telemetry Manager · docs/state/telemetry/model-scorecard-${window}.json · modelScorecards.${window} · ${pathLabel}`}
         meta={{
           asOf: scorecard?.at ?? snap.at,
           window: `${scorecard?.windowHours ?? "not recorded"}h`,
           n: scorecard?.lanes?.length ?? null,
           nLabel: "routes",
         }}
-        note="An absent field is not recorded, never 0. Median step latency stays not recorded until lane logs carry timestamps."
+        note="The page window picker chooses 24h, 7d or 30d. An absent field is not recorded, never 0. Cost per merged lane is priced from recorded usage tokens × the dated price book over priced lanes; unpriced lanes are counted beside it."
       >
         {scorecard === null ? (
           <p className="admin-meta" style={{ margin: 0 }}>
@@ -463,40 +541,49 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
                 No routes were scored in this window (measured zero).
               </p>
             ) : (
-              <AdminTable
-                head={[
-                  "Route",
-                  "Started",
-                  "Merged",
-                  "First pass",
-                  "Bounced",
-                  "Parked",
-                  "Avg wall (min)",
-                  "Avg steps",
-                  "Infra fail",
-                  "Capability fail",
-                  "Step latency (ms)",
-                  "Stall rate",
-                ]}
-                numeric={["Started", "Merged", "First pass", "Bounced", "Parked", "Avg wall (min)", "Avg steps", "Infra fail", "Capability fail", "Step latency (ms)", "Stall rate"]}
-              >
-                {scorecard.lanes.map((lane, index) => (
-                  <tr key={`${lane.role}-${lane.provider}-${lane.model}-${index}`} data-tm-scorecard-route={`${lane.provider}/${lane.model}`}>
-                    <TextCell label="Route" value={`${lane.provider}/${lane.model}`} mono />
-                    <TextCell label="Started" value={countLabel(lane.started)} num />
-                    <TextCell label="Merged" value={countLabel(lane.merged)} num />
-                    <TextCell label="First pass" value={countLabel(lane.firstPassMerged)} num />
-                    <TextCell label="Bounced" value={countLabel(lane.ciBounced)} num />
-                    <TextCell label="Parked" value={countLabel(lane.parked)} num />
-                    <TextCell label="Avg wall (min)" value={decimalLabel(lane.avgWallMin, 2)} num />
-                    <TextCell label="Avg steps" value={decimalLabel(lane.avgSteps, 1)} num />
-                    <TextCell label="Infra fail" value={countLabel(lane.failuresInfra)} num />
-                    <TextCell label="Capability fail" value={countLabel(lane.failuresCapability)} num />
-                    <TextCell label="Step latency (ms)" value={countLabel(lane.stepLatencyMsMedian)} num />
-                    <TextCell label="Stall rate" value={lane.stallRate === null ? "not recorded" : `${(lane.stallRate * 100).toFixed(1)}%`} num />
-                  </tr>
-                ))}
-              </AdminTable>
+              <div data-tm-scorecard-table>
+                <AdminTable
+                  head={[
+                    "Route",
+                    "Started",
+                    "Merged",
+                    "Pass / bounce / park",
+                    "Avg wall (min)",
+                    "Avg steps",
+                    "Failures infra / cap / unk",
+                    "Step latency (ms)",
+                    "Stall rate",
+                    "Tokens in / cache / out",
+                    "Cost (USD)",
+                    "Cost / merged",
+                    "Unpriced lanes",
+                  ]}
+                  numeric={["Started", "Merged", "Pass / bounce / park", "Avg wall (min)", "Avg steps", "Failures infra / cap / unk", "Step latency (ms)", "Stall rate", "Tokens in / cache / out", "Cost (USD)", "Cost / merged", "Unpriced lanes"]}
+                >
+                  {scorecard.lanes.map((lane, index) => (
+                    <tr key={`${lane.role}-${lane.provider}-${lane.model}-${index}`} data-tm-scorecard-route={`${lane.provider}/${lane.model}`}>
+                      <TextCell label="Route" value={`${lane.provider}/${lane.model}`} mono />
+                      <TextCell label="Started" value={countLabel(lane.started)} num />
+                      <TextCell label="Merged" value={countLabel(lane.merged)} num />
+                      <TextCell label="Pass / bounce / park" value={tripletLabel(lane.firstPassMerged, lane.ciBounced, lane.parked)} num />
+                      <TextCell label="Avg wall (min)" value={decimalLabel(lane.avgWallMin, 2)} num />
+                      <TextCell label="Avg steps" value={decimalLabel(lane.avgSteps, 1)} num />
+                      <TextCell label="Failures infra / cap / unk" value={tripletLabel(lane.failuresInfra, lane.failuresCapability, lane.failuresUnknown)} num />
+                      <TextCell label="Step latency (ms)" value={countLabel(lane.stepLatencyMsMedian)} num />
+                      <TextCell label="Stall rate" value={lane.stallRate === null ? "not recorded" : `${(lane.stallRate * 100).toFixed(1)}%`} num />
+                      <TextCell label="Tokens in / cache / out" value={tokenTripletLabel(lane.tokensUncachedIn, lane.tokensCachedIn, lane.tokensOut)} title={tokenTripletTitle(lane.tokensUncachedIn, lane.tokensCachedIn, lane.tokensOut)} num />
+                      <TextCell label="Cost (USD)" value={costLabel(lane.costUsd)} num />
+                      <TextCell
+                        label="Cost / merged"
+                        value={costLabel(lane.costPerMergedLaneUsd)}
+                        title={lane.costPerMergedLaneUsd === null ? undefined : `$${lane.costUsd ?? 0} priced spend ÷ ${lane.costPricedMerged ?? 0} priced merged lane(s)`}
+                        num
+                      />
+                      <TextCell label="Unpriced lanes" value={countLabel(lane.costUnpricedLanes)} num />
+                    </tr>
+                  ))}
+                </AdminTable>
+              </div>
             )}
             {scorecard.keys === null ? null : scorecard.keys.length === 0 ? (
               <p className="admin-meta" style={{ margin: 0 }}>
@@ -504,16 +591,16 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
               </p>
             ) : (
               <AdminTable
-                head={["Key", "Account", "24h healthy", "Cooldowns 24h", "Merged rows 24h"]}
-                numeric={["Cooldowns 24h", "Merged rows 24h"]}
+                head={["Key", "Account", `${window} healthy`, `Cooldowns ${window}`, `Merged rows ${window}`]}
+                numeric={[`Cooldowns ${window}`, `Merged rows ${window}`]}
               >
                 {scorecard.keys.map((key) => (
                   <tr key={key.keyEnv} data-tm-scorecard-key={key.keyEnv}>
                     <TextCell label="Key" value={key.keyEnv} mono />
                     <TextCell label="Account" value={key.account ?? "not recorded"} />
-                    <TextCell label="24h healthy" value={percentLabel(key.healthyPct24h)} num />
-                    <TextCell label="Cooldowns 24h" value={countLabel(key.cooldowns24h)} num />
-                    <TextCell label="Merged rows 24h" value={countLabel(key.mergedRowsPerKey24h)} num />
+                    <TextCell label={`${window} healthy`} value={percentLabel(key.healthyPct24h)} num />
+                    <TextCell label={`Cooldowns ${window}`} value={countLabel(key.cooldowns24h)} num />
+                    <TextCell label={`Merged rows ${window}`} value={countLabel(key.mergedRowsPerKey24h)} num />
                   </tr>
                 ))}
               </AdminTable>

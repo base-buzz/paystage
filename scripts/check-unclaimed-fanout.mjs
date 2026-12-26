@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * `/unclaimed` fan-out cost guard (#714).
+ * `/unclaimed` fan-out cost guard (#714, #1560).
  *
  * The row asks for the browser-minute fan-out priced against a named hosting price, a twelve-state first tranche chosen
- * by a stated rule, and the forty-seven-state total labelled as an extrapolation rather than presented as measured. The
- * page can render all of that correctly today and stop being true tomorrow: a provider price is typed as a per-minute
- * rate, the twelve states stop being the twelve most populous, a null variance is coerced to zero, or the 47-state total
- * loses its `extrapolated` label.
+ * by a stated rule, and the fan-out priced per query class (#1560) rather than one flat per-state number. The page can
+ * render all of that correctly today and stop being true tomorrow: a provider price is typed as a per-minute rate, the
+ * twelve states stop being the twelve most populous, a null variance is coerced to zero, the js-app total loses its
+ * `extrapolated` label, or the 50-state class counts drift from the manifest.
  *
  *   node scripts/check-unclaimed-fanout.mjs            # static check, no network: exit 0 clean · 1 a problem · 2 unreadable
  *   node scripts/check-unclaimed-fanout.mjs --fetch    # also fetches the two citations and fails if either changes
@@ -26,6 +26,8 @@ const PATHS = {
   page: "apps/console/src/app/unclaimed/page.tsx",
   test: "apps/console/tests/unclaimed-fanout.test.ts",
   pricing: "apps/console/src/lib/unclaimed-pricing.json",
+  queryClass: "apps/console/src/lib/unclaimed-query-class.generated.json",
+  queryClassLib: "apps/console/src/lib/unclaimed-query-class.ts",
 };
 
 const problems = [];
@@ -42,9 +44,11 @@ function read(relative) {
 
 let inputs;
 let pricing;
+let queryClass;
 try {
   inputs = JSON.parse(read(PATHS.inputs));
   pricing = JSON.parse(read(PATHS.pricing));
+  queryClass = JSON.parse(read(PATHS.queryClass));
 } catch (error) {
   console.error(`check-unclaimed-fanout: input JSON is unreadable — ${error instanceof Error ? error.message : error}`);
   process.exit(2);
@@ -53,6 +57,52 @@ try {
 const page = read(PATHS.page);
 const lib = read(PATHS.lib);
 const test = read(PATHS.test);
+const queryClassLib = read(PATHS.queryClassLib);
+
+/** 0. The 50-state query-class manifest (#1560) is the input the per-class fan-out prices. */
+const CLASS_ORDER = ["get", "post", "session", "js-app", "blocked"];
+if (queryClass?.read_date !== "2026-12-17") {
+  problems.push(`query-class manifest read_date is ${JSON.stringify(queryClass?.read_date)}, expected 2026-12-17`);
+}
+if (!Array.isArray(queryClass?.states) || queryClass.states.length !== 50) {
+  problems.push(`query-class manifest holds ${queryClass?.states?.length} states, expected 50`);
+}
+const classCounts = Object.fromEntries(CLASS_ORDER.map((id) => [id, 0]));
+for (const state of queryClass?.states ?? []) {
+  if (!CLASS_ORDER.includes(state.query_class)) problems.push(`${state.state}: query_class ${JSON.stringify(state.query_class)} is not one of ${CLASS_ORDER.join("/")}`);
+  else classCounts[state.query_class] += 1;
+  if (state.read_date !== queryClass?.read_date) problems.push(`${state.state}: read_date ${state.read_date} does not match the manifest read date`);
+  if (!["measured", "inferred"].includes(state.basis)) problems.push(`${state.state}: basis ${JSON.stringify(state.basis)} is not measured/inferred`);
+}
+const expectedClassCounts = { get: 1, post: 0, session: 7, "js-app": 33, blocked: 9 };
+for (const id of CLASS_ORDER) {
+  if (classCounts[id] !== expectedClassCounts[id]) {
+    problems.push(`query-class ${id} count is ${classCounts[id]}, expected ${expectedClassCounts[id]}`);
+  }
+  if (queryClass?.counts?.[id] !== classCounts[id]) {
+    problems.push(`query-class counts.${id} is ${queryClass?.counts?.[id]}, states give ${classCounts[id]}`);
+  }
+}
+if (queryClass?.measured_vs_inferred?.inferred_classes?.join(",") !== "session") {
+  problems.push("query-class manifest must mark session as the inferred class");
+}
+if (queryClass?.measured_vs_inferred?.measured_states !== 43 || queryClass?.measured_vs_inferred?.inferred_states !== 7) {
+  problems.push("query-class measured/inferred state counts must be 43/7");
+}
+const mo = queryClass?.states?.find((state) => state.state === "MO");
+if (mo?.query_class !== "get") problems.push("Missouri must be the get class");
+if (typeof mo?.get_url !== "string" || !/lastName=Smith/.test(mo.get_url)) {
+  problems.push("Missouri must carry the GET URL with lastName=Smith that returns results");
+}
+if (mo?.seed_result?.status !== 200 || !(mo.seed_result.matches_case_insensitive >= 5)) {
+  problems.push("Missouri seed_result must record HTTP 200 and at least 5 Smith matches");
+}
+if (!/unclaimed-query-class\.generated\.json/.test(queryClassLib)) {
+  problems.push(`${PATHS.queryClassLib}: does not read the generated query-class manifest`);
+}
+if (!/per class/.test(queryClassLib)) {
+  problems.push(`${PATHS.queryClassLib}: does not price per class`);
+}
 
 /** 1. The measured rate and the two unknowns: the row's own numbers must not drift silently. */
 if (inputs.measurement?.portals?.length !== 3) {
@@ -93,26 +143,30 @@ const usdPerMinute = hosting.usdPerHour / 60 / hosting.concurrentBrowserSessions
 const seconds = inputs.measurement.secondsPerStatePerName;
 const minutesFor = (states) => (states * seconds) / 60;
 const costFor = (states) => minutesFor(states) * usdPerMinute;
+const trancheJsApp = (inputs.states.chosen ?? []).filter((state) => {
+  const entry = queryClass?.states?.find((row) => row.name === state.name);
+  return entry?.query_class === "js-app";
+}).length;
 const totals = {
   oneState: costFor(1),
-  tranche: costFor(inputs.states.tranche),
-  total: costFor(inputs.states.total),
+  tranche: costFor(trancheJsApp),
+  total: costFor(classCounts["js-app"]),
 };
 if (!(totals.total > 0) || !(totals.total < 1)) {
-  problems.push(`the 47-state hosting cost recomputes to $${totals.total} per name — outside the range a cents-priced query can carry`);
+  problems.push(`the 33-state js-app hosting cost recomputes to ${totals.total} per name — outside the range a cents-priced query can carry`);
 }
 const highCents = pricing.price.highCents;
-const breakEvenSeconds = (highCents / 100) / ((inputs.states.total * usdPerMinute) / 60);
+const breakEvenSeconds = (highCents / 100) / (((classCounts["js-app"] || 1) * usdPerMinute) / 60);
 notes.push(
-  `${usdPerMinute.toFixed(8)}/browser-min · one state $${totals.oneState.toFixed(5)} · ` +
-    `${inputs.states.tranche} states $${totals.tranche.toFixed(5)} · ${inputs.states.total} states $${totals.total.toFixed(5)} ` +
-    `(extrapolated) · break-even ${Math.round(breakEvenSeconds)} s/state`,
+  `${usdPerMinute.toFixed(8)}/browser-min · 1 state ${totals.oneState.toFixed(5)} · ` +
+    `${trancheJsApp} js-app tranche states ${totals.tranche.toFixed(5)} · ${classCounts["js-app"]} js-app states ${totals.total.toFixed(5)} ` +
+    `(extrapolated) · break-even ${Math.round(breakEvenSeconds)} s/browser-rendered state`,
 );
 
 /** 4. Twelve states, ordered by population, with the citation the page prints. */
 if (inputs.states?.rule !== "population") problems.push("states.rule must be \"population\"");
 if (inputs.states?.tranche !== 12) problems.push("states.tranche must be 12");
-if (inputs.states?.total !== 47) problems.push("states.total must be 47");
+if (inputs.states?.total !== 50) problems.push("states.total must be 50 (the 50-state manifest)");
 const chosen = inputs.states?.chosen ?? [];
 if (chosen.length !== 12) problems.push(`states.chosen holds ${chosen.length} states, not 12`);
 if (new Set(chosen.map((state) => state.name)).size !== chosen.length) problems.push("states.chosen repeats a state");
@@ -130,12 +184,19 @@ if (!/^https:\/\/www2\.census\.gov\//.test(source.url ?? "")) problems.push("pop
 /** 5. The page reads the module, renders the labels and types no derived figure. */
 if (!/from "@\/lib\/unclaimed-fanout"/.test(page)) problems.push(`${PATHS.page}: does not read the fan-out model`);
 if (!/FAN_OUT_ROWS\.map/.test(page)) problems.push(`${PATHS.page}: does not render the fan-out rows from the model`);
+if (!/data-fanout-per-class/.test(page)) problems.push(`${PATHS.page}: does not render the per-class fan-out table`);
+if (!/STATES\.map/.test(page)) problems.push(`${PATHS.page}: does not render every state's query class`);
+if (!/MISSOURI_GET_URL/.test(page)) problems.push(`${PATHS.page}: does not render Missouri's GET URL`);
+if (!/site-search-only/.test(page)) problems.push(`${PATHS.page}: does not name the site-search-only class`);
+if (/47-state|forty-seven-state/.test(page)) problems.push(`${PATHS.page}: still prices a flat 47-state total`);
 if (!/TOTAL\.costUsd|TOTAL_SHARE_OF_CEILING|TRANCHES_POPULATION_SHARE/.test(page)) {
   problems.push(`${PATHS.page}: renders none of the derived totals`);
 }
 if (!/extrapolation, not a measurement/i.test(page)) {
-  problems.push(`${PATHS.page}: the 47-state total is not labelled an extrapolation`);
+  problems.push(`${PATHS.page}: the js-app total is not labelled an extrapolation`);
 }
+if (!/priced per (?:query )?class/i.test(page)) problems.push(`${PATHS.page}: does not say the fan-out is priced per class`);
+if (!/Measured:/.test(page) || !/Inferred:/.test(page)) problems.push(`${PATHS.page}: does not state measured vs inferred classes`);
 if (!/VARIANCE\.status/.test(page)) problems.push(`${PATHS.page}: the page does not render the variance status`);
 if (!/CHOSEN_STATES\.map/.test(page)) problems.push(`${PATHS.page}: the twelve states are not rendered from the model`);
 if (!/POPULATION_SOURCE\.url/.test(page) || !/POPULATION_SOURCE\.readOn/.test(page)) {
@@ -155,6 +216,9 @@ for (const [label, pattern] of [
   ["an unverified status assertion", /status\)\.toBe\("unverified"\)/],
   ["a never-zero assertion", /costUsd\)\.not\.toBe\(0\)/],
   ["the extrapolation label assertion", /extrapolation, not a measurement/],
+  ["a per-class (not 50-state) assertion", /JS_APP_STATES\)\.toBe\(33\)/],
+  ["a Missouri GET URL assertion", /MISSOURI_GET_URL/],
+  ["a measured/inferred assertion", /MEASURED_INFERRED\.inferred_classes/],
 ]) {
   if (!pattern.test(test)) problems.push(`${PATHS.test}: missing ${label}`);
 }

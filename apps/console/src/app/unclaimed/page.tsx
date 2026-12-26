@@ -19,6 +19,11 @@ import {
   TOTAL_SHARE_OF_CEILING,
   TOTAL_SHARE_OF_FLOOR,
   TRANCHE,
+  GET_STATES,
+  POST_STATES,
+  SESSION_STATES,
+  BLOCKED_STATES,
+  JS_APP_STATES,
   TRANCHES_POPULATION_SHARE,
   TRANCHE_SHARE_OF_CEILING,
   USD_PER_BROWSER_MINUTE,
@@ -31,6 +36,19 @@ import {
   times as fanTimes,
   usdFine,
 } from "@/lib/unclaimed-fanout";
+import {
+  CLASS_LABELS,
+  CLASS_ORDER,
+  COUNTS as UQC_COUNTS,
+  MEASURED_INFERRED,
+  MISSOURI_GET_URL,
+  QUERY_CLASS_CSS,
+  READ_AT,
+  READ_DATE,
+  SEED_QUERY,
+  STATE_BY_NAME,
+  STATES,
+} from "@/lib/unclaimed-query-class";
 import {
   BATCHES,
   BEST_EV_USD,
@@ -84,6 +102,14 @@ import { productClass } from "@/lib/product-names";
 
 /** #724: this page prices the escheated-property list, the product sold as unclaimed property. */
 const ESCHEATED = productClass("escheated-property");
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
 
 export const metadata: Metadata = {
   title: "Unclaimed-property screening — 10 to 25 cents per query",
@@ -513,128 +539,288 @@ export default function UnclaimedPricingPage() {
         not &ldquo;this person owns unclaimed property&rdquo;.
       </p>
 
-      <h2>What the fan-out costs to run, and why twelve states come first</h2>
+      <section className="uqc" id="unclaimed-query-class" data-read-date={READ_DATE} data-row="1560">
+        <style>{QUERY_CLASS_CSS}</style>
+        <h2 id="query-class">What the fan-out costs to run, priced per query class</h2>
 
-      <p>
-        The band prices an answer. Producing one means opening each state&rsquo;s search in a browser and reading the
-        result, because in every portal measured the lookup is a JavaScript app rather than a form a plain request can post
-        to. R68 timed three of them to a usable form:
-      </p>
-
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">state portal</th>
-            <th scope="col">seconds to usable</th>
-          </tr>
-        </thead>
-        <tbody>
-          {MEASURED_PORTALS.map((portal) => (
-            <tr key={portal.state}>
-              <td>{portal.state}</td>
-              <td>{portal.secondsToUsable.toFixed(1)}</td>
-            </tr>
+        <p className="uqc-lead">
+          The band prices an answer. Producing one means querying each state&rsquo;s search, and the 50 states do not answer
+          the same way. On <time dateTime={READ_AT}>{READ_DATE}</time>, a plain GET with a browser user agent read all 50
+          official state portals: <strong>{UQC_COUNTS.get} answers an owner-name query from a plain GET (Missouri)</strong>,{" "}
+          <strong>{UQC_COUNTS["js-app"]} are JavaScript apps that need a browser</strong> (Wisconsin answers with no challenge;{" "}
+          Arkansas and Georgia sit behind an anti-bot challenge a browser does not clear), {UQC_COUNTS.session} carry only a
+          site-search form, and {UQC_COUNTS.blocked} are blocked to this client. No state is left in the POST class. That is why
+          the fan-out is priced per class, not one flat per-state number.
+        </p>
+        <div className="uqc-chips" aria-label="Query-class summary">
+          {CLASS_ORDER.map((id) => (
+            <span key={id} className={`uqc-chip ${id}`}>
+              <strong>{UQC_COUNTS[id]}</strong> {id}
+            </span>
           ))}
-        </tbody>
-      </table>
+        </div>
+        <p className="uqc-stamp">
+          Read date <strong>{READ_DATE}</strong> · measured {MEASURED_INFERRED.measured_states} / inferred{" "}
+          {MEASURED_INFERRED.inferred_states} states
+        </p>
 
-      <p>
-        R68 adds about four seconds to fill, submit and read a result and rounds the unit to{" "}
-        <strong>{fanSeconds(SECONDS_PER_STATE)} seconds per state per name</strong>. A browser-minute is one browser
-        session running for sixty seconds. The host is a{" "}
-        <a href={HOSTING.url} rel="noopener">
-          {HOSTING.provider} {HOSTING.plan} Basic Droplet
-        </a>
-        , quoted at <strong>{usdFine(HOSTING.usdPerHour)} per hour</strong> when read on {HOSTING.readOn}. One browser
-        session at a time gives <strong>{usdFine(USD_PER_BROWSER_MINUTE)} per browser-minute</strong> (
-        {usdFine(HOSTING.usdPerHour)} ÷ 60 ÷ {HOSTING.concurrentBrowserSessions} session). The provider&rsquo;s billing
-        rule, copied rather than paraphrased, is: &ldquo;{HOSTING.quote}&rdquo;
-      </p>
+        <div className="uqc-callout" data-missouri-get>
+          <h3>One state answers an owner-name query from a plain GET: Missouri</h3>
+          <p>
+            Seeded <code>lastName=Smith</code> on {READ_DATE}: HTTP {SEED_QUERY.status}, {fanCount(SEED_QUERY.bytes)} B,
+            &ldquo;Smith&rdquo; ×{SEED_QUERY.matches_case_insensitive} case-insensitive, a results page — no browser, no
+            cookie.
+          </p>
+          <a className="uqc-url" href={MISSOURI_GET_URL} rel="noopener">
+            {MISSOURI_GET_URL}
+          </a>
+        </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">quantity</th>
-            <th scope="col">browser-minutes</th>
-            <th scope="col">hosting cost at the named price</th>
-            <th scope="col">status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {FAN_OUT_ROWS.map((row) => (
-            <tr key={row.id}>
-              <td>{row.label}</td>
-              <td>{fanMinutes(row.estimate.browserMinutes)}</td>
-              <td>
-                {usdFine(row.estimate.costUsd)} <span className="text-ink/60">({centsFine(row.estimate.costUsd)})</span>
-              </td>
-              <td>{row.estimate.status}</td>
+        <h3 id="fanout-per-class">Fan-out price per class, per name</h3>
+
+        <p>R68 timed three state portals to a usable form:</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">state portal</th>
+              <th scope="col">seconds to usable</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {MEASURED_PORTALS.map((portal) => (
+              <tr key={portal.state}>
+                <td>{portal.state}</td>
+                <td>{portal.secondsToUsable.toFixed(1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
 
-      <p>
-        The forty-seven-state row is <strong>an extrapolation, not a measurement</strong>: three of those forty-seven
-        portals were timed, and the other forty-four are assumed to behave like them. It comes to{" "}
-        <strong>{usdFine(TOTAL.costUsd)} per name</strong> — {fanPercent(TOTAL_SHARE_OF_CEILING)} of the top of the band
-        and {fanPercent(TOTAL_SHARE_OF_FLOOR)} of the bottom. A droplet kept running and fully used would answer about{" "}
-        {fanCount(NAMES_PER_DROPLET_MONTH)} names a month at that rate. R68 costed the same fan-out at its
-        planning rate of one cent per browser-minute: {usdFine(TOTAL_AT_R68_RATE)} per name. The named quote is{" "}
-        {fanTimes(NAMED_RATE_IS_R68_TIMES)} times cheaper, so the model&rsquo;s premise that the hosting bill sets the
-        margin does not survive a fetched price. What the price has to survive is coverage: a state would have to take{" "}
-        {fanSeconds(BREAK_EVEN_SECONDS_PER_STATE)} seconds of browser time before hosting alone reached the top of the
-        band.
-      </p>
+        <p>
+          R68 adds about four seconds to fill, submit and read a result and rounds the unit to{" "}
+          <strong>{fanSeconds(SECONDS_PER_STATE)} seconds per state per name</strong>. A browser-minute is one browser
+          session running for sixty seconds. The host is a{" "}
+          <a href={HOSTING.url} rel="noopener">
+            {HOSTING.provider} {HOSTING.plan} Basic Droplet
+          </a>
+          , quoted at <strong>{usdFine(HOSTING.usdPerHour)} per hour</strong> when read on {HOSTING.readOn}. One browser
+          session at a time gives <strong>{usdFine(USD_PER_BROWSER_MINUTE)} per browser-minute</strong> (
+          {usdFine(HOSTING.usdPerHour)} ÷ 60 ÷ {HOSTING.concurrentBrowserSessions} session). The provider&rsquo;s billing
+          rule, copied rather than paraphrased, is: &ldquo;{HOSTING.quote}&rdquo;
+        </p>
 
-      <h3>The twelve-state first tranche</h3>
-
-      <p>
-        <strong>The rule is population.</strong> The twelve states with the largest resident population in the Census
-        Bureau&rsquo;s{" "}
-        <a href={POPULATION_SOURCE.url} rel="noopener">
-          {POPULATION_SOURCE.dataset}
-        </a>
-        , column <code>{POPULATION_SOURCE.column}</code>, read {POPULATION_SOURCE.readOn}. Population is the only
-        per-state quantity on the record, and it sets how many names one integration can reach. The guarded ratio from
-        #702 is a category-level ratio, not a per-state one, and per-state search volume is unmeasured, so neither can
-        rank states. The twelve chosen hold {fanPercent(TRANCHES_POPULATION_SHARE * 100, 1)} of the national population.
-      </p>
-
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">state</th>
-            <th scope="col">resident population, {POPULATION_SOURCE.column}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CHOSEN_STATES.map((state) => (
-            <tr key={state.name}>
-              <td>{state.name}</td>
-              <td>{fanCount(state.population)}</td>
+        <table data-fanout-per-class>
+          <thead>
+            <tr>
+              <th scope="col">query class</th>
+              <th scope="col">states</th>
+              <th scope="col">browser-minutes / name</th>
+              <th scope="col">hosting cost / name</th>
+              <th scope="col">status</th>
+              <th scope="col">how it is priced</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {FAN_OUT_ROWS.map((row) => (
+              <tr key={row.id} data-class-row={row.id} data-class-states={row.states}>
+                <td>
+                  <span className={`uqc-badge ${row.id}`}>{row.id}</span>
+                  <br />
+                  <span className="uqc-note">{CLASS_LABELS[row.id]}</span>
+                </td>
+                <td>
+                  <strong>{row.states}</strong>
+                </td>
+                <td>
+                  {row.estimate.status === "not-priced" ? "not priced" : fanMinutes(row.estimate.browserMinutes)}
+                </td>
+                <td>
+                  {row.estimate.status === "not-priced" ? (
+                    "not priced"
+                  ) : row.estimate.costUsd === null ? (
+                    "unverified"
+                  ) : (
+                    <>
+                      {usdFine(row.estimate.costUsd)}{" "}
+                      <span className="text-ink/60">({centsFine(row.estimate.costUsd)})</span>
+                    </>
+                  )}
+                </td>
+                <td>
+                  <strong>{row.estimate.status}</strong>
+                  {row.basis === row.estimate.status ? null : (
+                    <>
+                      <br />
+                      <span className={`uqc-basis ${row.basis}`}>class {row.basis}</span>
+                    </>
+                  )}
+                </td>
+                <td>{row.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
 
-      <p>
-        At the same rate the tranche costs <strong>{usdFine(TRANCHE.costUsd)} per name</strong> (
-        {centsFine(TRANCHE.costUsd)}, {fanPercent(TRANCHE_SHARE_OF_CEILING)} of the band&rsquo;s ceiling) and{" "}
-        {fanMinutes(TRANCHE.browserMinutes)} browser-minutes. Twelve first is not a saving — it is a measurement: the
-        per-state time is known for three portals and unknown for the other forty-four, and a block is not a slow page.
-      </p>
+        <p>
+          The {JS_APP_STATES}-state js-app row is <strong>an extrapolation, not a measurement</strong>: three of those
+          portals were timed, and the other thirty are assumed to behave like them. It comes to{" "}
+          <strong>{usdFine(TOTAL.costUsd)} per name</strong> — {fanPercent(TOTAL_SHARE_OF_CEILING)} of the top of the
+          band and {fanPercent(TOTAL_SHARE_OF_FLOOR)} of the bottom. A droplet kept running and fully used would answer
+          about {fanCount(NAMES_PER_DROPLET_MONTH)} names a month at that rate. R68 costed the same fan-out at its
+          planning rate of one cent per browser-minute: {usdFine(TOTAL_AT_R68_RATE)} per name. The named quote is{" "}
+          {fanTimes(NAMED_RATE_IS_R68_TIMES)} times cheaper, so the model&rsquo;s premise that the hosting bill sets the
+          margin does not survive a fetched price. What the price has to survive is coverage: a browser-rendered state
+          would have to take {fanSeconds(BREAK_EVEN_SECONDS_PER_STATE)} seconds of browser time before hosting alone
+          reached the top of the band.
+        </p>
 
-      <p>
-        <strong>What is not measured.</strong> Per-state variance beyond those three portals is{" "}
-        <strong>{VARIANCE.status}</strong>, and this page puts no number on it. R701 timed Texas at 13.4 s to a fillable
-        form and then hit a browser-verification challenge at submit, so one known state is slower than the unit rate and
-        one known state produced no answer. The forty-seven-state figure is an extrapolation from three portals and is
-        labelled that way wherever it appears; it is not a measured total, and no blocked-state rate is priced. The
-        hosting number also excludes proxies, anti-bot clearance and engineering time. If a droplet were started and
-        destroyed per name, the provider&rsquo;s {usdFine(MINIMUM_CHARGE_USD)} minimum would dominate at{" "}
-        {centsFine(MINIMUM_CHARGE_USD)} per name.
-      </p>
+        <p className="uqc-note">
+          Per class, not per state: {GET_STATES} GET opens no browser (Missouri, capped at 250); {JS_APP_STATES} JS apps
+          are {fanMinutes(TOTAL.browserMinutes)} browser-minutes = {usdFine(TOTAL.costUsd)} per name, extrapolated from
+          three timed portals and not measured on {JS_APP_STATES}. Of those {JS_APP_STATES}, <strong>Wisconsin</strong> is
+          browser-addressable with no challenge (R552: ~4 s per query, 2.57 s per result page, 250-match cap, 50 rows per
+          page, 5 pages) beside <strong>Missouri</strong>'s plain GET, while <strong>Arkansas</strong> (Turnstile) and{" "}
+          <strong>Georgia</strong> (reCAPTCHA) issue no token to an automated browser and need a human, not a browser;
+          their browser cost is unverified rather than priced as 0. {POST_STATES} states remain in the POST class,{" "}
+          {SESSION_STATES} site-search-only states stay unverified because no property-lookup form was found, and{" "}
+          {BLOCKED_STATES} blocked states are not priced.
+        </p>
+
+        <h3 id="state-classes">Every state, its class and the read date</h3>
+
+        <p>
+          <strong>Measured:</strong> {MEASURED_INFERRED.measured_classes.join(", ")} (
+          {MEASURED_INFERRED.measured_states} states). <strong>Inferred:</strong>{" "}
+          {MEASURED_INFERRED.inferred_classes.join(", ")} ({MEASURED_INFERRED.inferred_states} states).{" "}
+          {MEASURED_INFERRED.rule}
+        </p>
+
+        <table className="uqc-states">
+          <thead>
+            <tr>
+              <th scope="col">state</th>
+              <th scope="col">query class</th>
+              <th scope="col">basis</th>
+              <th scope="col">read</th>
+              <th scope="col">evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            {STATES.map((state) => (
+              <tr
+                key={state.state}
+                data-state={state.state}
+                data-query-class={state.query_class}
+                data-read-date={state.read_date}
+                data-basis={state.basis}
+              >
+                <td className="uqc-state-cell" data-label="State">
+                  <strong>{state.name}</strong> <code>{state.state}</code>
+                  <br />
+                  <a className="uqc-state-url" href={state.url} rel="noopener" title={state.url}>
+                    {hostOf(state.url)}
+                  </a>
+                </td>
+                <td data-label="Class">
+                  <span className={`uqc-badge ${state.query_class}`}>{state.query_class}</span>
+                  <br />
+                  <span className="uqc-note">{CLASS_LABELS[state.query_class]}</span>
+                </td>
+                <td data-label="Basis">
+                  <span className={`uqc-basis ${state.basis}`}>{state.basis}</span>
+                </td>
+                <td data-label="Read">
+                  <span className="uqc-basis">{state.read_date}</span>
+                </td>
+                <td data-label="Evidence">
+                  {state.evidence}
+                  {state.seed_result ? (
+                    <>
+                      {" "}
+                      · seeded GET returns HTTP {state.seed_result.status}, {fanCount(state.seed_result.bytes)} B,
+                      &ldquo;Smith&rdquo; ×{state.seed_result.matches_case_insensitive}
+                    </>
+                  ) : null}
+                  {state.state === "MO" && state.get_url ? (
+                    <>
+                      <br />
+                      <code className="uqc-get-url">{state.get_url}</code>
+                    </>
+                  ) : null}
+                  {state.anti_bot.length ? (
+                    <>
+                      <br />
+                      <span className="uqc-note">anti-bot: {state.anti_bot.join(", ")}</span>
+                    </>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <h3>The twelve-state first tranche</h3>
+
+        <p>
+          <strong>The rule is population.</strong> The twelve states with the largest resident population in the Census
+          Bureau&rsquo;s{" "}
+          <a href={POPULATION_SOURCE.url} rel="noopener">
+            {POPULATION_SOURCE.dataset}
+          </a>
+          , column <code>{POPULATION_SOURCE.column}</code>, read {POPULATION_SOURCE.readOn}. Population is the only
+          per-state quantity on the record, and it sets how many names one integration can reach. The guarded ratio from
+          #702 is a category-level ratio, not a per-state one, and per-state search volume is unmeasured, so neither can
+          rank states. The twelve chosen hold {fanPercent(TRANCHES_POPULATION_SHARE * 100, 1)} of the national
+          population.
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">state</th>
+              <th scope="col">query class</th>
+              <th scope="col">resident population, {POPULATION_SOURCE.column}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CHOSEN_STATES.map((state) => {
+              const entry = STATE_BY_NAME.get(state.name);
+              const cls = entry?.query_class ?? "session";
+              return (
+                <tr key={state.name}>
+                  <td>{state.name}</td>
+                  <td>
+                    <span className={`uqc-badge ${cls}`}>{cls}</span>
+                  </td>
+                  <td>{fanCount(state.population)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        <p>
+          Priced by class the tranche holds <strong>{TRANCHE.counts["js-app"]} js-app</strong>, {TRANCHE.counts.get} get,{" "}
+          {TRANCHE.counts.post} post, {TRANCHE.counts.session} site-search-only and {TRANCHE.counts.blocked} blocked
+          states. At the same rate the tranche costs <strong>{usdFine(TRANCHE.costUsd)} per name</strong> (
+          {centsFine(TRANCHE.costUsd)}, {fanPercent(TRANCHE_SHARE_OF_CEILING)} of the band&rsquo;s ceiling) and{" "}
+          {fanMinutes(TRANCHE.browserMinutes)} browser-minutes — {TRANCHE.browserStates} browser-rendered states, not
+          twelve. Twelve first is not a saving — it is a measurement: the per-state time is known for three portals and
+          unknown for the other forty-seven, and a block is not a slow page.
+        </p>
+
+        <p>
+          <strong>What is not measured.</strong> Per-state variance beyond those three portals is{" "}
+          <strong>{VARIANCE.status}</strong>, and this page puts no number on it. R701 timed Texas at 13.4 s to a
+          fillable form and then hit a browser-verification challenge at submit, so one known state is slower than the
+          unit rate and one known state produced no answer. The {JS_APP_STATES}-state js-app figure is an extrapolation
+          from three portals and is labelled that way wherever it appears; it is not a measured total, and no
+          blocked-state or site-search-only rate is priced. The hosting number also excludes proxies, anti-bot clearance
+          and engineering time. If a droplet were started and destroyed per name, the provider&rsquo;s{" "}
+          {usdFine(MINIMUM_CHARGE_USD)} minimum would dominate at {centsFine(MINIMUM_CHARGE_USD)} per name.
+        </p>
+      </section>
 
       <h2>Per query, never per hit</h2>
 

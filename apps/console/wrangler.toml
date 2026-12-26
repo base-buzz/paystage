@@ -12,6 +12,15 @@ workers_dev = true
 # is a budget question answered by that check, not by flipping the line back.
 upload_source_maps = false
 
+
+# The facilitator the hosted paid route delegates verify/settle to (#2048). Without it the route can
+# serve a 402 challenge but refuses every paid call with `payment_verification_not_configured`.
+# api.paystage.xyz is our own Worker (`apps/hosted`), whose /supported /verify /settle are live and
+# settle Base mainnet USDC with the gas wallet. It is a plain var, not a secret: it is a public URL.
+# `apps/console/tests/hosted-facilitator-config.test.ts` fails if this deployment loses it.
+[vars]
+FACILITATOR_URL = "https://api.paystage.xyz"
+
 # Production console at apex. Old static lander tagged site-static-pre-console-20261101.
 
 [assets]

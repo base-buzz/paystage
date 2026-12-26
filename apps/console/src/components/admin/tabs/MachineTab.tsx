@@ -3,6 +3,7 @@ import { formatInteger, formatNzt } from "@/lib/admin-format";
 import { readMachine, type MachineData } from "@/lib/admin-machine";
 import { telemetryManagerFailureSentence } from "@/lib/admin-telemetry-manager";
 import { adminFixtureMode, fixtureMachine } from "@/lib/admin-fixtures";
+import type { OverviewWindow } from "@/lib/admin-overview";
 import { MergeHealthPanel } from "@/components/admin/tabs/MergeHealthPanel";
 import { TelemetryManagerPanels } from "@/components/admin/tabs/TelemetryManagerPanel";
 
@@ -59,7 +60,7 @@ export function machineBanners(data: MachineData): MachineBanner[] {
   return banners;
 }
 
-export function MachineView({ data }: { data: MachineData }) {
+export function MachineView({ data, window = "24h" }: { data: MachineData; window?: OverviewWindow }) {
   const { ci, deploy, canary, scheduler, mergeHealth, oldestClaim, telemetryManager } = data;
   const banners = machineBanners(data);
   const lastTickText = scheduler.lastTick ? formatNzt(scheduler.lastTick) : "not recorded";
@@ -78,7 +79,7 @@ export function MachineView({ data }: { data: MachineData }) {
       <PanelGrid>
         <MergeHealthPanel merge={mergeHealth} oldestClaim={oldestClaim} />
 
-        <TelemetryManagerPanels telemetry={telemetryManager} />
+        <TelemetryManagerPanels telemetry={telemetryManager} window={window} />
 
         {ci.state === "ok" && (
           <Panel
@@ -202,8 +203,8 @@ export function MachineView({ data }: { data: MachineData }) {
   );
 }
 
-export async function MachineTab() {
-  if (adminFixtureMode()) return <MachineView data={fixtureMachine()} />;
+export async function MachineTab({ window = "24h" }: { window?: OverviewWindow } = {}) {
+  if (adminFixtureMode()) return <MachineView data={fixtureMachine()} window={window} />;
   const data = await readMachine();
-  return <MachineView data={data} />;
+  return <MachineView data={data} window={window} />;
 }

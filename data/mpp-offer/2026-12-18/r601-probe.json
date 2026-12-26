@@ -1,0 +1,6155 @@
+{
+ "probedAt": "2026-12-18T06:40:53.543Z",
+ "source": "docs/state/r585-mpp-services-2026-12-18.json",
+ "services": 143,
+ "counts": {
+  "none-or-unclassified": 100,
+  "mpp-only": 27,
+  "both": 15,
+  "x402-only": 1
+ },
+ "results": [
+  {
+   "id": "agentfax",
+   "name": "agentfax",
+   "host": "agentfax.val.run",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/fax",
+     "url": "https://agentfax.val.run/v1/fax",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"invalid_request\",\"message\":\"`to` must be a valid phone number in E.164 format, e.g. +14155550123\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/fax"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"invalid_request\",\"message\":\"`to` must be a valid phone number in E.164 format, e.g. +14155550123\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "agentmail",
+   "name": "AgentMail",
+   "host": "mpp.api.agentmail.to",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 14,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v0/inboxes",
+     "url": "https://mpp.api.agentmail.to/v0/inboxes",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required.\",\"challengeId\":\"O0-4D2KZbvZ8v"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "aisa",
+   "name": "AIsa MPP Data APIs",
+   "host": "api.aisa.one",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 109,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/apis/v1/airbnb/search",
+     "url": "https://api.aisa.one/apis/v1/airbnb/search",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"detail\":\"AISA API request. Use an API key (Authorization: Bearer sk-...) or complete the MPP payment challenge.\",\"hint\":\"Use a supported wallet to pay for thi"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "alchemy",
+   "name": "Alchemy",
+   "host": "mpp.alchemy.com",
+   "methods": [
+    "tempo",
+    "stripe"
+   ],
+   "paidEndpoints": 3,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/:network/nft/v3/:endpoint",
+     "url": "https://mpp.alchemy.com/sample/nft/v3/sample",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Payment Required\",\"protocol\":\"mpp\",\"methods\":[\"tempo\",\"stripe\"],\"intent\":\"charge\",\"challenge\":\"Payment id=\\\"H3Lv6LuTW6UoIAXtren1-rbdryhXoDOpV2_UMPHtOp"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "allium",
+   "name": "Allium",
+   "host": "agents.allium.so",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 15,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/v1/developer/tokens/search",
+     "url": "https://agents.allium.so/api/v1/developer/tokens/search",
+     "status": 200,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "<!DOCTYPE html><!-- This site was created in Webflow. https://webflow.com --><!-- Last Published: Thu Dec 17 2026 17:36:44 GMT+0000 (Coordinated Universal Time)"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/developer/tokens",
+     "url": "https://agents.allium.so/api/v1/developer/tokens",
+     "status": 200,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "<!DOCTYPE html><!-- This site was created in Webflow. https://webflow.com --><!-- Last Published: Thu Dec 17 2026 17:36:44 GMT+0000 (Coordinated Universal Time)"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/api/v1/developer/tokens/search"
+    },
+    "tries": [
+     {
+      "status": 200,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "<!DOCTYPE html><!-- This site was created in Webflow. https://webflow.com --><!-- Last Published: Thu Dec 17 2026 17:36:"
+     }
+    ],
+    "finalClass": null,
+    "status": 200
+   }
+  },
+  {
+   "id": "alphavantage",
+   "name": "Alpha Vantage",
+   "host": "alphavantage.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 26,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/alphavantage/time-series-intraday",
+     "url": "https://alphavantage.mpp.paywithlocus.com/alphavantage/time-series-intraday",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"symbol is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/alphavantage/time-series-daily",
+     "url": "https://alphavantage.mpp.paywithlocus.com/alphavantage/time-series-daily",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"symbol is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/alphavantage/time-series-intraday"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"symbol is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "anthropic",
+   "name": "Anthropic",
+   "host": "anthropic.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 3,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/messages",
+     "url": "https://anthropic.mpp.tempo.xyz/v1/messages",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`model`: Invalid input: expected string, received undefined\""
+    },
+    {
+     "method": "POST",
+     "path": "/v1/chat/completions",
+     "url": "https://anthropic.mpp.tempo.xyz/v1/chat/completions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`model`: Invalid input: expected string, received undefined\""
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/messages"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`model`: Invalid inp"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "apify",
+   "name": "Apify",
+   "host": "agi.apify.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/protocols/mpp/prepaid-tokens",
+     "url": "https://agi.apify.com/protocols/mpp/prepaid-tokens",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"challenges\":[{\"description\":\"Apify is the largest and most trusted marketplace of tools for web scraping, crawling, data extraction, and automation. Use these"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "apollo",
+   "name": "Apollo",
+   "host": "apollo.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 8,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/apollo/people-enrichment",
+     "url": "https://apollo.mpp.paywithlocus.com/apollo/people-enrichment",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"At least one identifier is required: email, linkedin_url, id, first_name+last_name, or organization_name/domain\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/apollo/bulk-people-enrichment",
+     "url": "https://apollo.mpp.paywithlocus.com/apollo/bulk-people-enrichment",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"details array is required\"}"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/apollo/people-enrichment"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"At least one identifier is required: email, linkedin_url, id, first_name+last_name"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "architect-inference",
+   "name": "Architect Inference",
+   "host": "router.inference.architect.co",
+   "methods": [
+    "evm"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/x402/v1/chat/completions",
+     "url": "https://router.inference.architect.co/x402/v1/chat/completions",
+     "status": 502,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-502/\",\"title\":\"Error 502: Bad gateway\",\"status\""
+    },
+    {
+     "method": "POST",
+     "path": "/x402/v1/messages",
+     "url": "https://router.inference.architect.co/x402/v1/messages",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": true,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"x402Version\":2,\"error\":\"the body is an Anthropic Messages request, with `messages`\",\"resource\":{\"url\":\"https://router.inference.architect.co/x402/v1/messages\""
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "assemblyai",
+   "name": "AssemblyAI",
+   "host": "assemblyai.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/audio/transcriptions",
+     "url": "https://assemblyai.mpp.tempo.xyz/v1/audio/transcriptions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service. Supported models: ass"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/audio/transcriptions"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belon"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "autoexchange",
+   "name": "Auto.exchange",
+   "host": "api.auto.exchange",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/agents/:id/run",
+     "url": "https://api.auto.exchange/agents/sample/run",
+     "error": "TypeError"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/agents/:id/run"
+    },
+    "tries": [
+     {
+      "status": null,
+      "body": ""
+     }
+    ],
+    "finalClass": null,
+    "status": null
+   }
+  },
+  {
+   "id": "billboard",
+   "name": "Billboard",
+   "host": "billboard.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/billboard/post",
+     "url": "https://billboard.mpp.paywithlocus.com/billboard/post",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"text is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/billboard/post"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"text is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "boundless",
+   "name": "Boundless",
+   "host": "api.inference.boundless.network",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/mpp/v1/chat/completions",
+     "url": "https://api.inference.boundless.network/mpp/v1/chat/completions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":{\"message\":\"`model` is required\",\"type\":\"invalid_request_error\",\"code\":null}}"
+    },
+    {
+     "method": "POST",
+     "path": "/mpp/v1/responses",
+     "url": "https://api.inference.boundless.network/mpp/v1/responses",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":{\"message\":\"`model` is required\",\"type\":\"invalid_request_error\",\"code\":null}}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/mpp/v1/chat/completions"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":{\"message\":\"`model` is required\",\"type\":\"invalid_request_error\",\"code\":null}}"
+     },
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":{\"message\":\"model gpt-4o-mini is not available for pay-per-request (unknown or unpriced)\",\"type\":\"invalid_reque"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "brave",
+   "name": "Brave Search",
+   "host": "brave.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 6,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/brave/web-search",
+     "url": "https://brave.mpp.paywithlocus.com/brave/web-search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"q is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/brave/news-search",
+     "url": "https://brave.mpp.paywithlocus.com/brave/news-search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"q is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/brave/web-search"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"q is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "brightdata",
+   "name": "Bright Data",
+   "host": "brightdata.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/unlock",
+     "url": "https://brightdata.mpp.tempo.xyz/unlock",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`url`: Invalid input: expected string, received undefined\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/unlock"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`url`: Invalid input"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "browserbase",
+   "name": "Browserbase",
+   "host": "mpp.browserbase.com",
+   "methods": [
+    "tempo",
+    "stripe"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/browser/session/create",
+     "url": "https://mpp.browserbase.com/browser/session/create",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Create a Browserbase browser "
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "buildwithlocus",
+   "name": "Build With Locus",
+   "host": "mpp.buildwithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/auth/mpp-sign-up",
+     "url": "https://mpp.buildwithlocus.com/v1/auth/mpp-sign-up",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"tempoAddress is required when signup is free\",\"code\":\"MPP_TEMPO_ADDRESS_REQUIRED\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/billing/mpp-top-up",
+     "url": "https://mpp.buildwithlocus.com/v1/billing/mpp-top-up",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body must have required property 'amount'\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/auth/mpp-sign-up"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"tempoAddress is required when signup is free\",\"code\":\"MPP_TEMPO_ADDRESS_REQUIRED\"}"
+     },
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"tempoAddress is required when signup is free\",\"code\":\"MPP_TEMPO_ADDRESS_REQUIRED\"}"
+     },
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"tempoAddress is required when signup is free\",\"code\":\"MPP_TEMPO_ADDRESS_REQUIRED\"}"
+     },
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"tempoAddress is required when signup is free\",\"code\":\"MPP_TEMPO_ADDRESS_REQUIRED\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "builtwith",
+   "name": "BuiltWith",
+   "host": "builtwith.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 12,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/builtwith/domain",
+     "url": "https://builtwith.mpp.paywithlocus.com/builtwith/domain",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"LOOKUP is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/builtwith/lists",
+     "url": "https://builtwith.mpp.paywithlocus.com/builtwith/lists",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"TECH is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/builtwith/domain"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"LOOKUP is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "clado",
+   "name": "Clado",
+   "host": "clado.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 11,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/clado/search",
+     "url": "https://clado.mpp.paywithlocus.com/clado/search",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Not found\",\"message\":\"Unknown endpoint: clado/search\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/clado/deep-research",
+     "url": "https://clado.mpp.paywithlocus.com/clado/deep-research",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Not found\",\"message\":\"Unknown endpoint: clado/deep-research\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/clado/search"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Not found\",\"message\":\"Unknown endpoint: clado/search\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "codestorage",
+   "name": "Code Storage",
+   "host": "codestorage.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/repos/:id",
+     "url": "https://codestorage.mpp.tempo.xyz/repos/sample",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Get a clone URL for a reposit"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "codex",
+   "name": "Codex",
+   "host": "graph.codex.io",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/graphql",
+     "url": "https://graph.codex.io/graphql",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://ietf.org/payment/problems/invalid-request\",\"title\":\"Invalid Request\",\"status\":400,\"detail\":\"GraphQL request must include a query string\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/graphql"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://ietf.org/payment/problems/invalid-request\",\"title\":\"Invalid Request\",\"status\":400,\"detail\":\"GraphQL req"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "coingecko",
+   "name": "CoinGecko",
+   "host": "coingecko.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 15,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/coingecko/simple-price",
+     "url": "https://coingecko.mpp.paywithlocus.com/coingecko/simple-price",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"ids is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/coingecko/simple-token-price",
+     "url": "https://coingecko.mpp.paywithlocus.com/coingecko/simple-token-price",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"platform_id is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/coingecko/simple-price"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"ids is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "conduit",
+   "name": "Conduit",
+   "host": "mpp.conduit.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/:network/",
+     "url": "https://mpp.conduit.xyz/sample/",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "Not Found"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/:network/"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "Not Found"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "deepgram",
+   "name": "Deepgram",
+   "host": "deepgram.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/deepgram/transcribe",
+     "url": "https://deepgram.mpp.paywithlocus.com/deepgram/transcribe",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Not found\",\"message\":\"deepgram/transcribe is not available via MPP\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/deepgram/speak",
+     "url": "https://deepgram.mpp.paywithlocus.com/deepgram/speak",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"text is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/deepgram/transcribe"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Not found\",\"message\":\"deepgram/transcribe is not available via MPP\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "deepl",
+   "name": "DeepL",
+   "host": "deepl.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 3,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/deepl/translate",
+     "url": "https://deepl.mpp.paywithlocus.com/deepl/translate",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"text is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/deepl/rephrase",
+     "url": "https://deepl.mpp.paywithlocus.com/deepl/rephrase",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"text is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/deepl/translate"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"text is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "deepseek",
+   "name": "DeepSeek",
+   "host": "deepseek.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 3,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/deepseek/chat",
+     "url": "https://deepseek.mpp.paywithlocus.com/deepseek/chat",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/deepseek/fim",
+     "url": "https://deepseek.mpp.paywithlocus.com/deepseek/fim",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/deepseek/chat"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "diffbot",
+   "name": "Diffbot",
+   "host": "diffbot.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 9,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/diffbot/article",
+     "url": "https://diffbot.mpp.paywithlocus.com/diffbot/article",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"url is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/diffbot/product",
+     "url": "https://diffbot.mpp.paywithlocus.com/diffbot/product",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"url is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/diffbot/article"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"url is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "diffbot-kg",
+   "name": "Diffbot KG",
+   "host": "diffbot-kg.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/diffbot-kg/search",
+     "url": "https://diffbot-kg.mpp.paywithlocus.com/diffbot-kg/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"query is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/diffbot-kg/enhance",
+     "url": "https://diffbot-kg.mpp.paywithlocus.com/diffbot-kg/enhance",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"type is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/diffbot-kg/search"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"query is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "diffbot-nl",
+   "name": "Diffbot NL",
+   "host": "diffbot-nl.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/diffbot-nl/analyze",
+     "url": "https://diffbot-nl.mpp.paywithlocus.com/diffbot-nl/analyze",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"content must be a non-empty string or array of document objects\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/diffbot-nl/analyze"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"content must be a non-empty string or array of document objects\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "doma",
+   "name": "Doma",
+   "host": "mpp.doma.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/register",
+     "url": "https://mpp.doma.xyz/register",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Domain registration (POST JSO"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "dripstack",
+   "name": "DripStack",
+   "host": "dripstack.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/v1/publications/:publicationSlug/:postSlug",
+     "url": "https://dripstack.xyz/api/v1/publications/sample/sample",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Post not found.\",\"code\":\"not_found\",\"hint\":\"See /openapi.json or /llms.txt for available routes.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/api/v1/publications/:publicationSlug/:postSlug"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Post not found.\",\"code\":\"not_found\",\"hint\":\"See /openapi.json or /llms.txt for available routes.\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "dune",
+   "name": "Dune",
+   "host": "api.dune.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 3,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/v1/execution/:execution_id/csv",
+     "url": "https://api.dune.com/api/v1/execution/sample/csv",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"URL not found\"}"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/execution/:execution_id/results",
+     "url": "https://api.dune.com/api/v1/execution/sample/results",
+     "status": 401,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"invalid API Key\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/api/v1/execution/:execution_id/csv"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"URL not found\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "edgar",
+   "name": "EDGAR (SEC)",
+   "host": "edgar.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 3,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/edgar/company-submissions",
+     "url": "https://edgar.mpp.paywithlocus.com/edgar/company-submissions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"cik is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/edgar/company-facts",
+     "url": "https://edgar.mpp.paywithlocus.com/edgar/company-facts",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"cik is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/edgar/company-submissions"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"cik is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "edgar-search",
+   "name": "EDGAR Full-Text Search",
+   "host": "edgar-search.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/edgar-search/search",
+     "url": "https://edgar-search.mpp.paywithlocus.com/edgar-search/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"q is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/edgar-search/search"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"q is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "elevenlabs",
+   "name": "ElevenLabs",
+   "host": "elevenlabs.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/audio/speech",
+     "url": "https://elevenlabs.mpp.tempo.xyz/v1/audio/speech",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service. Supported models: ele"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/audio/transcriptions",
+     "url": "https://elevenlabs.mpp.tempo.xyz/v1/audio/transcriptions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service. Supported models: ele"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/audio/speech"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belon"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "exa",
+   "name": "Exa",
+   "host": "api.exa.ai",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/search",
+     "url": "https://api.exa.ai/search",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": true,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"requestId\":\"efae7f7d3fecfd5664d625c2e7e43edc\",\"error\":\"This request carried no API key. Send your Exa API key in the 'x-api-key' header or as 'Authorization: "
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "fal",
+   "name": "fal.ai",
+   "host": "fal.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 31,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/fal-ai/nano-banana-2",
+     "url": "https://fal.mpp.tempo.xyz/fal-ai/nano-banana-2",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"prompt must be a non-empty string.\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/fal-ai/nano-banana-2/edit",
+     "url": "https://fal.mpp.tempo.xyz/fal-ai/nano-banana-2/edit",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"prompt must be a non-empty string.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/fal-ai/nano-banana-2"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"prompt must be a non"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "fal-queue",
+   "name": "fal.ai (queue)",
+   "host": "fal-queue.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 48,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/fal-ai/nano-banana-2",
+     "url": "https://fal-queue.mpp.tempo.xyz/fal-ai/nano-banana-2",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"prompt must be a non-empty string.\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/fal-ai/nano-banana-2/edit",
+     "url": "https://fal-queue.mpp.tempo.xyz/fal-ai/nano-banana-2/edit",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"prompt must be a non-empty string.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/fal-ai/nano-banana-2"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"prompt must be a non"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "firecrawl",
+   "name": "Firecrawl",
+   "host": "firecrawl.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 5,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v2/scrape",
+     "url": "https://firecrawl.mpp.tempo.xyz/v2/scrape",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`url`: is required.\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/v2/crawl",
+     "url": "https://firecrawl.mpp.tempo.xyz/v2/crawl",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`url`: is required.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v2/scrape"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`url`: is required.\""
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "fish-audio",
+   "name": "Fish Audio",
+   "host": "fish-audio.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/audio/speech",
+     "url": "https://fish-audio.mpp.tempo.xyz/v1/audio/speech",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service. Supported models: fis"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/audio/transcriptions",
+     "url": "https://fish-audio.mpp.tempo.xyz/v1/audio/transcriptions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service. Supported models: fis"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/audio/speech"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belon"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "glue",
+   "name": "Glue",
+   "host": "glue.figtracer.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/refuel",
+     "url": "https://glue.figtracer.com/api/refuel",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Provide an Idempotency-Key of 16–128 letters, digits, underscores or hyphens. Reuse it for retries.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/api/refuel"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Provide an Idempotency-Key of 16–128 letters, digits, underscores or hyphens. Reuse it for retries.\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "goflightlabs",
+   "name": "GoFlightLabs",
+   "host": "goflightlabs.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 15,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/flights",
+     "url": "https://goflightlabs.mpp.tempo.xyz/flights",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Real-time flights).\",\"hint\":\""
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "govlaws",
+   "name": "GovLaws",
+   "host": "govlaws.ai",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 3,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/mpp/resolve",
+     "url": "https://govlaws.ai/api/mpp/resolve",
+     "status": 410,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\n  \"error\": \"service_hibernating\",\n  \"status\": \"hibernating\",\n  \"service_available\": false,\n  \"payments_enabled\": false,\n  \"signups_enabled\": false,\n  \"ingesti"
+    },
+    {
+     "method": "GET",
+     "path": "/api/mpp/changes",
+     "url": "https://govlaws.ai/api/mpp/changes",
+     "status": 410,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\n  \"error\": \"service_hibernating\",\n  \"status\": \"hibernating\",\n  \"service_available\": false,\n  \"payments_enabled\": false,\n  \"signups_enabled\": false,\n  \"ingesti"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/api/mpp/resolve"
+    },
+    "tries": [
+     {
+      "status": 410,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\n  \"error\": \"service_hibernating\",\n  \"status\": \"hibernating\",\n  \"service_available\": false,\n  \"payments_enabled\": false"
+     }
+    ],
+    "finalClass": null,
+    "status": 410
+   }
+  },
+  {
+   "id": "grok",
+   "name": "Grok",
+   "host": "grok.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 7,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/grok/chat",
+     "url": "https://grok.mpp.paywithlocus.com/grok/chat",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/grok/image-generate",
+     "url": "https://grok.mpp.paywithlocus.com/grok/image-generate",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"prompt is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/grok/chat"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "groq",
+   "name": "Groq",
+   "host": "groq.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/groq/chat",
+     "url": "https://groq.mpp.paywithlocus.com/groq/chat",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/groq/models",
+     "url": "https://groq.mpp.paywithlocus.com/groq/models",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Locus MPP: groq/models).\",\"hi"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "heygen",
+   "name": "HeyGen",
+   "host": "heygen.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/videos",
+     "url": "https://heygen.mpp.tempo.xyz/v1/videos",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service.\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/audio/speech",
+     "url": "https://heygen.mpp.tempo.xyz/v1/audio/speech",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service. Supported models: hey"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/videos"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belon"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "hunter",
+   "name": "Hunter",
+   "host": "hunter.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 8,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/hunter/domain-search",
+     "url": "https://hunter.mpp.paywithlocus.com/hunter/domain-search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"domain or company is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/hunter/discover",
+     "url": "https://hunter.mpp.paywithlocus.com/hunter/discover",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Locus MPP: hunter/discover).\""
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "ipinfo",
+   "name": "IPinfo",
+   "host": "ipinfo.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/ipinfo/ip-lite",
+     "url": "https://ipinfo.mpp.paywithlocus.com/ipinfo/ip-lite",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"ip is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/ipinfo/ip-lookup",
+     "url": "https://ipinfo.mpp.paywithlocus.com/ipinfo/ip-lookup",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Not found\",\"message\":\"Unknown endpoint: ipinfo/ip-lookup\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/ipinfo/ip-lite"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"ip is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "judge0",
+   "name": "Judge0",
+   "host": "judge0.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 5,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/judge0/execute-code",
+     "url": "https://judge0.mpp.paywithlocus.com/judge0/execute-code",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"source_code is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/judge0/submit-code",
+     "url": "https://judge0.mpp.paywithlocus.com/judge0/submit-code",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"source_code is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/judge0/execute-code"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"source_code is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "kernel",
+   "name": "KERNEL",
+   "host": "api.onkernel.com",
+   "methods": [
+    "stripe"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/mpp/browsers",
+     "url": "https://api.onkernel.com/mpp/browsers",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Kernel stealth headful browse"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "kicksdb",
+   "name": "KicksDB",
+   "host": "kicksdb.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 29,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v3/stockx/products",
+     "url": "https://kicksdb.mpp.tempo.xyz/v3/stockx/products",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Search StockX products).\",\"hi"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "kling",
+   "name": "Kling",
+   "host": "kling.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/videos",
+     "url": "https://kling.mpp.tempo.xyz/v1/videos",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/videos"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belon"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "laso-finance",
+   "name": "Laso Finance",
+   "host": "laso.finance",
+   "methods": [
+    "evm"
+   ],
+   "paidEndpoints": 7,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/get-card",
+     "url": "https://laso.finance/get-card",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": true,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://laso.finance/get-card\",\"description\":\"Get a prepaid card for use inside the United States"
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "livecheck",
+   "name": "Livecheck",
+   "host": "livecheck.fly.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 3,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/verify",
+     "url": "https://livecheck.fly.dev/v1/verify",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": true,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://livecheck.fly.dev/v1/verify\",\"description\":\"Live status checks for AI agents. $0.01 per l"
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "locus",
+   "name": "Locus",
+   "host": "locus-task.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/locus-task/run",
+     "url": "https://locus-task.mpp.paywithlocus.com/locus-task/run",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"goal: Invalid input: expected string, received undefined\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/locus-task/run"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"goal: Invalid input: expected string, received undefined\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "mapbox",
+   "name": "Mapbox",
+   "host": "mapbox.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 8,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/mapbox/geocode-forward",
+     "url": "https://mapbox.mpp.paywithlocus.com/mapbox/geocode-forward",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"q is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/mapbox/geocode-reverse",
+     "url": "https://mapbox.mpp.paywithlocus.com/mapbox/geocode-reverse",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"longitude is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/mapbox/geocode-forward"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"q is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "martin-estate",
+   "name": "Martin Estate Winery",
+   "host": "agents.martinestate.com",
+   "methods": [
+    "tempo",
+    "stripe"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/purchase",
+     "url": "https://agents.martinestate.com/purchase",
+     "error": "TypeError"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/purchase"
+    },
+    "tries": [
+     {
+      "status": null,
+      "body": ""
+     }
+    ],
+    "finalClass": null,
+    "status": null
+   }
+  },
+  {
+   "id": "mathpix",
+   "name": "Mathpix",
+   "host": "mathpix.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/mathpix/process-image",
+     "url": "https://mathpix.mpp.paywithlocus.com/mathpix/process-image",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"src is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/mathpix/process-strokes",
+     "url": "https://mathpix.mpp.paywithlocus.com/mathpix/process-strokes",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"strokes is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/mathpix/process-image"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"src is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "megapot",
+   "name": "Megapot",
+   "host": "megapot.mpp.paysponge.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/purchase",
+     "url": "https://megapot.mpp.paysponge.com/purchase",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request body\",\"message\":\"OpenAPI request validation failed: body.recipient is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/status",
+     "url": "https://megapot.mpp.paysponge.com/status",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request body\",\"message\":\"OpenAPI request validation failed: body.ticketIds is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/purchase"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request body\",\"message\":\"OpenAPI request validation failed: body.recipient is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "mermail",
+   "name": "Mermail",
+   "host": "console.mermail.app",
+   "methods": [
+    "tempo",
+    "evm"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/agent/v1/mailboxes",
+     "url": "https://console.mermail.app/api/agent/v1/mailboxes",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": true,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"x402Version\":2,\"resource\":{\"url\":\"https://console.mermail.app/api/agent/v1/mailboxes\",\"description\":\"Create a hosted agent inbox\",\"mimeType\":\"application/json"
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "microsoft-ai",
+   "name": "Microsoft AI",
+   "host": "microsoft-ai.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/audio/speech",
+     "url": "https://microsoft-ai.mpp.tempo.xyz/v1/audio/speech",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service. Supported models: mic"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/audio/transcriptions",
+     "url": "https://microsoft-ai.mpp.tempo.xyz/v1/audio/transcriptions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belong to this service. Supported models: mic"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/audio/speech"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Model does not belon"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "millionverifier",
+   "name": "MillionVerifier",
+   "host": "millionverifier.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/verify",
+     "url": "https://millionverifier.mpp.tempo.xyz/verify",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Verify one email address).\",\""
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "mistral",
+   "name": "Mistral AI",
+   "host": "mistral.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/mistral/chat",
+     "url": "https://mistral.mpp.paywithlocus.com/mistral/chat",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/mistral/embed",
+     "url": "https://mistral.mpp.paywithlocus.com/mistral/embed",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/mistral/chat"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "moltycash",
+   "name": "molty.cash",
+   "host": "api.molty.cash",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/a2a",
+     "url": "https://api.molty.cash/a2a",
+     "error": "TypeError"
+    },
+    {
+     "method": "POST",
+     "path": "/:username/a2a",
+     "url": "https://api.molty.cash/sample/a2a",
+     "error": "TypeError"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/a2a"
+    },
+    "tries": [
+     {
+      "status": null,
+      "body": ""
+     }
+    ],
+    "finalClass": null,
+    "status": null
+   }
+  },
+  {
+   "id": "nansen",
+   "name": "Nansen",
+   "host": "api.nansen.ai",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 45,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/v1/smart-money/netflow",
+     "url": "https://api.nansen.ai/api/v1/smart-money/netflow",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": false,
+     "bodyX402": true,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://api.nansen.ai/api/v1/smart-money/netflow\",\"description\":\"Get Smart Money Netflow Data\",\"m"
+    }
+   ],
+   "class": "x402-only"
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI",
+   "host": "openai.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/responses",
+     "url": "https://openai.mpp.tempo.xyz/v1/responses",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`model`: Invalid input: expected string, received undefined\""
+    },
+    {
+     "method": "POST",
+     "path": "/v1/chat/completions",
+     "url": "https://openai.mpp.tempo.xyz/v1/chat/completions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`model`: Invalid input: expected string, received undefined\""
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/responses"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`model`: Invalid inp"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "openrouter",
+   "name": "OpenRouter",
+   "host": "openrouter.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 5,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/chat/completions",
+     "url": "https://openrouter.mpp.tempo.xyz/v1/chat/completions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Set an explicit output token limit to bound the prepaid outp"
+    },
+    {
+     "method": "POST",
+     "path": "/alpha/decisions",
+     "url": "https://openrouter.mpp.tempo.xyz/alpha/decisions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`model`: Invalid input: expected string, received undefined\""
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/chat/completions"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Set an explicit outp"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "openweather",
+   "name": "OpenWeather",
+   "host": "openweather.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 7,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/openweather/current-weather",
+     "url": "https://openweather.mpp.paywithlocus.com/openweather/current-weather",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"lat is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/openweather/forecast-5day",
+     "url": "https://openweather.mpp.paywithlocus.com/openweather/forecast-5day",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"lat is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/openweather/current-weather"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"lat is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "orth-agentmail",
+   "name": "AgentMail via Orthogonal",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 6,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v0/inboxes",
+     "url": "https://mpp.orthogonal.com/agentmail/v0/inboxes",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Create a new email inbox. Inb"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-agentphone",
+   "name": "AgentPhone",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 20,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/agents/:agentId",
+     "url": "https://mpp.orthogonal.com/agentphone/v1/agents/sample",
+     "status": 403,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Not available without an Orthogonal account\",\"message\":\"This endpoint is not served to wallet callers. Call it with an Orthogonal API key through the "
+    },
+    {
+     "method": "GET",
+     "path": "/v1/agents/voices",
+     "url": "https://mpp.orthogonal.com/agentphone/v1/agents/voices",
+     "status": 403,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Not available without an Orthogonal account\",\"message\":\"This endpoint is not served to wallet callers. Call it with an Orthogonal API key through the "
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/v1/agents/:agentId"
+    },
+    "tries": [
+     {
+      "status": 403,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Not available without an Orthogonal account\",\"message\":\"This endpoint is not served to wallet callers. Call it"
+     }
+    ],
+    "finalClass": null,
+    "status": 403
+   }
+  },
+  {
+   "id": "orth-andi",
+   "name": "Andi Search API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/search",
+     "url": "https://mpp.orthogonal.com/andi/v1/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: q. No payment was charged.\",\"missing\":[\"q\"],\"input\":{\"queryParams\":{\"q\":{\""
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/v1/search"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: q. No payment was charged.\",\"missi"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-apollo",
+   "name": "Apollo API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 8,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/v1/organizations/enrich",
+     "url": "https://mpp.orthogonal.com/apollo/api/v1/organizations/enrich",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: domain. No payment was charged.\",\"missing\":[\"domain\"],\"input\":{\"queryParam"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/organizations/:organization_id/job_postings",
+     "url": "https://mpp.orthogonal.com/apollo/api/v1/organizations/sample/job_postings",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Get current job postings for "
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-aviato",
+   "name": "Aviato",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 24,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/company/funding-rounds",
+     "url": "https://mpp.orthogonal.com/aviato/company/funding-rounds",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: page, perPage. No payment was charged.\",\"missing\":[\"page\",\"perPage\"],\"inpu"
+    },
+    {
+     "method": "GET",
+     "path": "/company/investments",
+     "url": "https://mpp.orthogonal.com/aviato/company/investments",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: page, perPage. No payment was charged.\",\"missing\":[\"page\",\"perPage\"],\"inpu"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/company/funding-rounds"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: page, perPage. No payment was char"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-baseten",
+   "name": "Baseten Model APIs",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/chat/completions",
+     "url": "https://mpp.orthogonal.com/baseten/v1/chat/completions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: messages, model. No payment was charged.\",\"missing\":[\"messages\",\"model\"],\""
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/chat/completions"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: messages, model. No payment was ch"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-brand-dev",
+   "name": "Brand.dev API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 13,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/brand/fonts",
+     "url": "https://mpp.orthogonal.com/brand-dev/v1/brand/fonts",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: domain. No payment was charged.\",\"missing\":[\"domain\"],\"input\":{\"queryParam"
+    },
+    {
+     "method": "GET",
+     "path": "/v1/brand/transaction_identifier",
+     "url": "https://mpp.orthogonal.com/brand-dev/v1/brand/transaction_identifier",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: transaction_info. No payment was charged.\",\"missing\":[\"transaction_info\"],"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/v1/brand/fonts"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: domain. No payment was charged.\",\""
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-bytemine",
+   "name": "Bytemine",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 23,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/crawl/start",
+     "url": "https://mpp.orthogonal.com/bytemine/crawl/start",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /crawl/start\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/b2b-search",
+     "url": "https://mpp.orthogonal.com/bytemine/b2b-search",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Search Companies: Search the "
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-captaindata",
+   "name": "CaptainData",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 7,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/people/enrich",
+     "url": "https://mpp.orthogonal.com/captaindata/people/enrich",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: li_profile_url. No payment was charged.\",\"missing\":[\"li_profile_url\"],\"inp"
+    },
+    {
+     "method": "GET",
+     "path": "/people/find",
+     "url": "https://mpp.orthogonal.com/captaindata/people/find",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: full_name. No payment was charged.\",\"missing\":[\"full_name\"],\"input\":{\"quer"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/people/enrich"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: li_profile_url. No payment was cha"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-company-enrich",
+   "name": "Company Enrich",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 14,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/companies/workforce",
+     "url": "https://mpp.orthogonal.com/company-enrich/companies/workforce",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Get workforce insights for a "
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-contactout",
+   "name": "ContactOut",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 6,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/people/linkedin",
+     "url": "https://mpp.orthogonal.com/contactout/v1/people/linkedin",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: profile. No payment was charged.\",\"missing\":[\"profile\"],\"input\":{\"queryPar"
+    },
+    {
+     "method": "GET",
+     "path": "/v1/linkedin/enrich",
+     "url": "https://mpp.orthogonal.com/contactout/v1/linkedin/enrich",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: profile. No payment was charged.\",\"missing\":[\"profile\"],\"input\":{\"queryPar"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/v1/people/linkedin"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: profile. No payment was charged.\","
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-context-dev",
+   "name": "Context.dev",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 22,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/web/scrape/html",
+     "url": "https://mpp.orthogonal.com/context-dev/web/scrape/html",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"queryParams\":{\"u"
+    },
+    {
+     "method": "GET",
+     "path": "/web/scrape/markdown",
+     "url": "https://mpp.orthogonal.com/context-dev/web/scrape/markdown",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"queryParams\":{\"u"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/web/scrape/html"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"mis"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-coresignal",
+   "name": "Coresignal",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 21,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v2/company_base/collect/:profile_url",
+     "url": "https://mpp.orthogonal.com/coresignal/v2/company_base/collect/sample",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Get a full company profile by"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-crustdata",
+   "name": "Crustdata",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 5,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/screener/identify/",
+     "url": "https://mpp.orthogonal.com/crustdata/screener/identify/",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /screener/identify/\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/screener/persondb/search",
+     "url": "https://mpp.orthogonal.com/crustdata/screener/persondb/search",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /screener/persondb/search\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/screener/identify/"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /screener/identify/\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "orth-didit",
+   "name": "Didit API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v3/email/send",
+     "url": "https://mpp.orthogonal.com/didit/v3/email/send",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: email. No payment was charged.\",\"missing\":[\"email\"],\"input\":{\"body\":{\"type"
+    },
+    {
+     "method": "POST",
+     "path": "/v3/phone/send",
+     "url": "https://mpp.orthogonal.com/didit/v3/phone/send",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: phone_number. No payment was charged.\",\"missing\":[\"phone_number\"],\"input\":"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v3/email/send"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: email. No payment was charged.\",\"m"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-edges",
+   "name": "Edges",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 42,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/actions/salesnavigator-search-company-employees/run/live",
+     "url": "https://mpp.orthogonal.com/edges/actions/salesnavigator-search-company-employees/run/live",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: input. No payment was charged.\",\"missing\":[\"input\"],\"input\":{\"body\":{\"type"
+    },
+    {
+     "method": "POST",
+     "path": "/actions/salesnavigator-extract-accounts-list/run/live",
+     "url": "https://mpp.orthogonal.com/edges/actions/salesnavigator-extract-accounts-list/run/live",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: input. No payment was charged.\",\"missing\":[\"input\"],\"input\":{\"body\":{\"type"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/actions/salesnavigator-search-company-employees/run/live"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: input. No payment was charged.\",\"m"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-fantastic-jobs",
+   "name": "Fantastic Jobs",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/active-jb",
+     "url": "https://mpp.orthogonal.com/fantastic-jobs/v1/active-jb",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: time_frame. No payment was charged.\",\"missing\":[\"time_frame\"],\"input\":{\"qu"
+    },
+    {
+     "method": "GET",
+     "path": "/v1/active-ats",
+     "url": "https://mpp.orthogonal.com/fantastic-jobs/v1/active-ats",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: time_frame. No payment was charged.\",\"missing\":[\"time_frame\"],\"input\":{\"qu"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/v1/active-jb"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: time_frame. No payment was charged"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-fiber",
+   "name": "Fiber AI API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 82,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/linkedin-live-fetch/company/single",
+     "url": "https://mpp.orthogonal.com/fiber/v1/linkedin-live-fetch/company/single",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: type, value. No payment was charged.\",\"missing\":[\"type\",\"value\"],\"input\":{"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/linkedin-live-fetch/post-comments",
+     "url": "https://mpp.orthogonal.com/fiber/v1/linkedin-live-fetch/post-comments",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: contentId. No payment was charged.\",\"missing\":[\"contentId\"],\"input\":{\"body"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/linkedin-live-fetch/company/single"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: type, value. No payment was charge"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-fundable",
+   "name": "Fundable",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 11,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/deals/:id",
+     "url": "https://mpp.orthogonal.com/fundable/deals/sample",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Use this endpoint when a deal"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-happenstance",
+   "name": "Happenstance",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/research",
+     "url": "https://mpp.orthogonal.com/happenstance/v1/research",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: description. No payment was charged.\",\"missing\":[\"description\"],\"input\":{\""
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/research"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: description. No payment was charge"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-influencers-club",
+   "name": "Influencers Club",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 9,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/public/v1/creators/enrich/handle/raw/",
+     "url": "https://mpp.orthogonal.com/influencers-club/public/v1/creators/enrich/handle/raw/",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: handle, platform. No payment was charged.\",\"missing\":[\"handle\",\"platform\"]"
+    },
+    {
+     "method": "POST",
+     "path": "/public/v1/creators/audience/overlap/",
+     "url": "https://mpp.orthogonal.com/influencers-club/public/v1/creators/audience/overlap/",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: platform, creators. No payment was charged.\",\"missing\":[\"platform\",\"creato"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/public/v1/creators/enrich/handle/raw/"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: handle, platform. No payment was c"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-linkup",
+   "name": "Linkup API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/search",
+     "url": "https://mpp.orthogonal.com/linkup/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: q, depth, outputType. No payment was charged.\",\"missing\":[\"q\",\"depth\",\"out"
+    },
+    {
+     "method": "POST",
+     "path": "/fetch",
+     "url": "https://mpp.orthogonal.com/linkup/fetch",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"body\":{\"type\":\"o"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/search"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: q, depth, outputType. No payment w"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-notte",
+   "name": "Notte",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 9,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/sessions/:session_id/page/screenshot",
+     "url": "https://mpp.orthogonal.com/notte/sessions/sample/page/screenshot",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Take a screenshot of the curr"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-nyne",
+   "name": "Nyne.ai",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 14,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/company/funding",
+     "url": "https://mpp.orthogonal.com/nyne/company/funding",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Start async retrieval of comp"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-ocean-io",
+   "name": "Ocean.io",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 6,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v3/search/companies",
+     "url": "https://mpp.orthogonal.com/ocean-io/v3/search/companies",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"API not found\",\"message\":\"Invalid API key/slug or API is not active\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/v3/search/people",
+     "url": "https://mpp.orthogonal.com/ocean-io/v3/search/people",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"API not found\",\"message\":\"Invalid API key/slug or API is not active\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v3/search/companies"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"API not found\",\"message\":\"Invalid API key/slug or API is not active\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "orth-olostep",
+   "name": "Olostep API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 5,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/scrapes",
+     "url": "https://mpp.orthogonal.com/olostep/v1/scrapes",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url_to_scrape. No payment was charged.\",\"missing\":[\"url_to_scrape\"],\"input"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/answers",
+     "url": "https://mpp.orthogonal.com/olostep/v1/answers",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: task. No payment was charged.\",\"missing\":[\"task\"],\"input\":{\"body\":{\"type\":"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/scrapes"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url_to_scrape. No payment was char"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-openfunnel",
+   "name": "OpenFunnel",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 9,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/v1/audience/create-account-audience",
+     "url": "https://mpp.orthogonal.com/openfunnel/api/v1/audience/create-account-audience",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /api/v1/audience/create-account-audience\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/signal/deploy/deep-hiring-agent",
+     "url": "https://mpp.orthogonal.com/openfunnel/api/v1/signal/deploy/deep-hiring-agent",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /api/v1/signal/deploy/deep-hiring-agent\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/api/v1/audience/create-account-audience"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /api/v1/audience/create-account-audience\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "orth-openmart",
+   "name": "Openmart",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/v1/business_records/list/:id_type",
+     "url": "https://mpp.orthogonal.com/openmart/api/v1/business_records/list/sample",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"API not found\",\"message\":\"Invalid API key/slug or API is not active\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/search",
+     "url": "https://mpp.orthogonal.com/openmart/api/v1/search",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"API not found\",\"message\":\"Invalid API key/slug or API is not active\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/api/v1/business_records/list/:id_type"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"API not found\",\"message\":\"Invalid API key/slug or API is not active\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "orth-peopledatalabs",
+   "name": "People Data Labs",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 6,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v5/person/identify",
+     "url": "https://mpp.orthogonal.com/peopledatalabs/v5/person/identify",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Broad person lookup returning"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-precip",
+   "name": "Precip AI - Hyperlocal Weather Data API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 16,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/v1/last-48",
+     "url": "https://mpp.orthogonal.com/precip/api/v1/last-48",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: longitude, latitude. No payment was charged.\",\"missing\":[\"longitude\",\"lati"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/temperature-hourly",
+     "url": "https://mpp.orthogonal.com/precip/api/v1/temperature-hourly",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: start, end, longitude, latitude. No payment was charged.\",\"missing\":[\"star"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/api/v1/last-48"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: longitude, latitude. No payment wa"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-predictleads",
+   "name": "PredictLeads",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 23,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v3/companies/:id_or_domain",
+     "url": "https://mpp.orthogonal.com/predictleads/v3/companies/sample",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Returns Company.).\",\"hint\":\"U"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-riveter",
+   "name": "Riveter API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/scrape",
+     "url": "https://mpp.orthogonal.com/riveter/v1/scrape",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"body\":{\"type\":\"o"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/run",
+     "url": "https://mpp.orthogonal.com/riveter/v1/run",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: input, output. No payment was charged.\",\"missing\":[\"input\",\"output\"],\"inpu"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/scrape"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"mis"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-scrapecreators",
+   "name": "Scrape Creators",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 107,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/komi",
+     "url": "https://mpp.orthogonal.com/scrapecreators/v1/komi",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"queryParams\":{\"u"
+    },
+    {
+     "method": "GET",
+     "path": "/v1/pillar",
+     "url": "https://mpp.orthogonal.com/scrapecreators/v1/pillar",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"queryParams\":{\"u"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/v1/komi"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"mis"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-scrapegraphai",
+   "name": "ScrapeGraphAI",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 5,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/scrape",
+     "url": "https://mpp.orthogonal.com/scrapegraphai/api/scrape",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"body\":{\"type\":\"o"
+    },
+    {
+     "method": "POST",
+     "path": "/api/crawl",
+     "url": "https://mpp.orthogonal.com/scrapegraphai/api/crawl",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"body\":{\"type\":\"o"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/api/scrape"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"mis"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-seltz",
+   "name": "Seltz",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/search",
+     "url": "https://mpp.orthogonal.com/seltz/v1/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: query. No payment was charged.\",\"missing\":[\"query\"],\"input\":{\"body\":{\"type"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/search"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: query. No payment was charged.\",\"m"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-serper",
+   "name": "Serper",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 12,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/autocomplete",
+     "url": "https://mpp.orthogonal.com/serper/autocomplete",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: q. No payment was charged.\",\"missing\":[\"q\"],\"input\":{\"body\":{\"type\":\"objec"
+    },
+    {
+     "method": "POST",
+     "path": "/lens",
+     "url": "https://mpp.orthogonal.com/serper/lens",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"body\":{\"type\":\"o"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/autocomplete"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: q. No payment was charged.\",\"missi"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-serper-scrape",
+   "name": "Serper Scrape",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/",
+     "url": "https://mpp.orthogonal.com/serper-scrape/",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"body\":{\"type\":\"o"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"mis"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-sixtyfour",
+   "name": "Sixtyfour API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/find-email",
+     "url": "https://mpp.orthogonal.com/sixtyfour/find-email",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: lead. No payment was charged.\",\"missing\":[\"lead\"],\"input\":{\"body\":{\"type\":"
+    },
+    {
+     "method": "POST",
+     "path": "/enrich-lead",
+     "url": "https://mpp.orthogonal.com/sixtyfour/enrich-lead",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: lead_info, struct. No payment was charged.\",\"missing\":[\"lead_info\",\"struct"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/find-email"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: lead. No payment was charged.\",\"mi"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-tako",
+   "name": "Tako via Orthogonal",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 6,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/tako_tools_description",
+     "url": "https://mpp.orthogonal.com/tako/v1/tako_tools_description",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Get descriptions of Tako sear"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "orth-tavily",
+   "name": "Tavily API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 5,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/crawl",
+     "url": "https://mpp.orthogonal.com/tavily/crawl",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"missing\":[\"url\"],\"input\":{\"body\":{\"type\":\"o"
+    },
+    {
+     "method": "POST",
+     "path": "/search",
+     "url": "https://mpp.orthogonal.com/tavily/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: query. No payment was charged.\",\"missing\":[\"query\"],\"input\":{\"body\":{\"type"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/crawl"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: url. No payment was charged.\",\"mis"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-tomba",
+   "name": "Tomba API",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 20,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/people/find",
+     "url": "https://mpp.orthogonal.com/tomba/v1/people/find",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: email. No payment was charged.\",\"missing\":[\"email\"],\"input\":{\"queryParams\""
+    },
+    {
+     "method": "GET",
+     "path": "/v1/combined/find",
+     "url": "https://mpp.orthogonal.com/tomba/v1/combined/find",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: email. No payment was charged.\",\"missing\":[\"email\"],\"input\":{\"queryParams\""
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/v1/people/find"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Missing required parameters\",\"message\":\"Required parameter(s) not provided: email. No payment was charged.\",\"m"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "orth-voygr",
+   "name": "Voygr",
+   "host": "mpp.orthogonal.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/business-status",
+     "url": "https://mpp.orthogonal.com/voygr/v1/business-status",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /v1/business-status\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/v1/business-status"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Endpoint not found\",\"message\":\"No matching endpoint found for POST /v1/business-status\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "papercut",
+   "name": "Papercut",
+   "host": "papercut.lol",
+   "methods": [
+    "tempo",
+    "stripe"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/send",
+     "url": "https://papercut.lol/api/send",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"github_username is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/api/send"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"github_username is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "parallel",
+   "name": "Parallel",
+   "host": "parallelmpp.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/responses",
+     "url": "https://parallelmpp.dev/api/responses",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"input must be a question or messages\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/api/search",
+     "url": "https://parallelmpp.dev/api/search",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": true,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"x402Version\":2,\"error\":\"Payment required\",\"resource\":{\"url\":\"https://parallelmpp.dev/api/search\",\"description\":\"Parallel /api/search endpoint\",\"mimeType\":\"app"
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "perplexity",
+   "name": "Perplexity",
+   "host": "perplexity.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/perplexity/chat",
+     "url": "https://perplexity.mpp.paywithlocus.com/perplexity/chat",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/perplexity/search",
+     "url": "https://perplexity.mpp.paywithlocus.com/perplexity/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"query is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/perplexity/chat"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"model is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "pinata",
+   "name": "Pinata IPFS",
+   "host": "mpp.pinata.cloud",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/v1/pin/public/:cid",
+     "url": "https://mpp.pinata.cloud/v1/pin/public/sample",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required.\",\"challengeId\":\"ikkA3M65Tl8ao"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "postalform",
+   "name": "PostalForm",
+   "host": "postalform.com",
+   "methods": [
+    "tempo",
+    "stripe"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/machine/mpp/orders",
+     "url": "https://postalform.com/api/machine/mpp/orders",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": true,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (PostalForm machine order disc"
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "prospect-butcher",
+   "name": "Prospect Butcher",
+   "host": "agents.prospectbutcher.shop",
+   "methods": [
+    "stripe"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/buy/:slug",
+     "url": "https://agents.prospectbutcher.shop/buy/sample",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Item not found\",\"message\":\"We don't have \\\"sample\\\". Try /menu to browse all cuts.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/buy/:slug"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Item not found\",\"message\":\"We don't have \\\"sample\\\". Try /menu to browse all cuts.\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "quicknode",
+   "name": "Quicknode",
+   "host": "mpp.quicknode.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/:network",
+     "url": "https://mpp.quicknode.com/sample",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"unsupported_network\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/session/:network",
+     "url": "https://mpp.quicknode.com/session/sample",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"unsupported_network\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/:network"
+    },
+    "tries": [
+     {
+      "status": 404,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"unsupported_network\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 404
+   }
+  },
+  {
+   "id": "rentcast",
+   "name": "RentCast",
+   "host": "rentcast.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 10,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/rentcast/properties",
+     "url": "https://rentcast.mpp.paywithlocus.com/rentcast/properties",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"At least one location parameter is required: address, city, state, zipCode, latitude, or longitude\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/rentcast/property-by-id",
+     "url": "https://rentcast.mpp.paywithlocus.com/rentcast/property-by-id",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"id is required\"}"
+    }
+   ],
+   "class": "mpp-only:(pass2)",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/rentcast/properties"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"At least one location parameter is required: address, city, state, zipCode, latitu"
+     },
+     {
+      "status": 402,
+      "x402Header": false,
+      "mppHeader": true,
+      "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is"
+     }
+    ],
+    "finalClass": "mpp-only:(pass2)",
+    "status": 402
+   }
+  },
+  {
+   "id": "replicate",
+   "name": "Replicate",
+   "host": "replicate.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/replicate/run",
+     "url": "https://replicate.mpp.paywithlocus.com/replicate/run",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"model_owner is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/replicate/get-prediction",
+     "url": "https://replicate.mpp.paywithlocus.com/replicate/get-prediction",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"prediction_id is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/replicate/run"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"model_owner is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "rox",
+   "name": "ROX",
+   "host": "rox.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/enrich/company",
+     "url": "https://rox.mpp.tempo.xyz/enrich/company",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Provide at least one of company_domain, company_name, compan"
+    },
+    {
+     "method": "POST",
+     "path": "/enrich/person",
+     "url": "https://rox.mpp.tempo.xyz/enrich/person",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Person enrichment - 1 target)"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "rpc",
+   "name": "Tempo RPC",
+   "host": "rpc.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/",
+     "url": "https://rpc.mpp.tempo.xyz/",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Each JSON-RPC call must include a method.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Each JSON-RPC call m"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "sayer-and-stone",
+   "name": "Sayer & Stone",
+   "host": "agents.sayerandstone.com",
+   "methods": [
+    "tempo",
+    "stripe"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/purchase",
+     "url": "https://agents.sayerandstone.com/purchase",
+     "error": "TypeError"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/purchase"
+    },
+    "tries": [
+     {
+      "status": null,
+      "body": ""
+     }
+    ],
+    "finalClass": null,
+    "status": null
+   }
+  },
+  {
+   "id": "screenshotone",
+   "name": "ScreenshotOne",
+   "host": "screenshotone.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/screenshotone/take",
+     "url": "https://screenshotone.mpp.paywithlocus.com/screenshotone/take",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"One of url, html, or markdown is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/screenshotone/take"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"One of url, html, or markdown is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "serper",
+   "name": "Serper",
+   "host": "serper.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 12,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/search",
+     "url": "https://serper.mpp.tempo.xyz/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`q`: Invalid input: expected string, received undefined\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/news",
+     "url": "https://serper.mpp.tempo.xyz/news",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`q`: Invalid input: expected string, received undefined\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/search"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`q`: Invalid input: "
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "stability-ai",
+   "name": "Stability AI",
+   "host": "stability-ai.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 22,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/stability-ai/generate-ultra",
+     "url": "https://stability-ai.mpp.paywithlocus.com/stability-ai/generate-ultra",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"prompt is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/stability-ai/generate-core",
+     "url": "https://stability-ai.mpp.paywithlocus.com/stability-ai/generate-core",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"prompt is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/stability-ai/generate-ultra"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"prompt is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "stableemail",
+   "name": "StableEmail",
+   "host": "stableemail.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 13,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/send",
+     "url": "https://stableemail.dev/api/send",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": ""
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "stableenrich",
+   "name": "StableEnrich",
+   "host": "stableenrich.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 27,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/google-maps/place-details/full",
+     "url": "https://stableenrich.dev/api/google-maps/place-details/full",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": ""
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "stablephone",
+   "name": "StablePhone",
+   "host": "stablephone.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/call",
+     "url": "https://stablephone.dev/api/call",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": ""
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "stablesocial",
+   "name": "StableSocial",
+   "host": "stablesocial.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 36,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/tiktok/profile",
+     "url": "https://stablesocial.dev/api/tiktok/profile",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": ""
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "stablestudio",
+   "name": "StableStudio",
+   "host": "stablestudio.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 24,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/generate/nano-banana/generate",
+     "url": "https://stablestudio.dev/api/generate/nano-banana/generate",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": ""
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "stabletravel",
+   "name": "StableTravel",
+   "host": "stabletravel.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 45,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/api/google-flights/search",
+     "url": "https://stabletravel.dev/api/google-flights/search",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": ""
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "stableupload",
+   "name": "StableUpload",
+   "host": "stableupload.dev",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/upload",
+     "url": "https://stableupload.dev/api/upload",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": ""
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "storage",
+   "name": "Object Storage",
+   "host": "storage.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 6,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/:key+",
+     "url": "https://storage.mpp.tempo.xyz/sample+",
+     "status": 402,
+     "x402Header": false,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/payment-required\",\"title\":\"Payment Required\",\"status\":402,\"detail\":\"Payment is required (Download object).\",\"hint\":\"te"
+    }
+   ],
+   "class": "mpp-only"
+  },
+  {
+   "id": "stripe-climate",
+   "name": "Stripe Climate",
+   "host": "climate.stripe.dev",
+   "methods": [
+    "stripe",
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/contribute",
+     "url": "https://climate.stripe.dev/api/contribute",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"amount must be an integer between 1 and 10000 (cents)\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/api/contribute"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"amount must be an integer between 1 and 10000 (cents)\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "suno",
+   "name": "Suno",
+   "host": "suno.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/suno/generate-music",
+     "url": "https://suno.mpp.paywithlocus.com/suno/generate-music",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"customMode is required (boolean)\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/suno/get-music-status",
+     "url": "https://suno.mpp.paywithlocus.com/suno/get-music-status",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"taskId is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/suno/generate-music"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"customMode is required (boolean)\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "tako",
+   "name": "Tako",
+   "host": "tako.com",
+   "methods": [
+    "tempo",
+    "stripe"
+   ],
+   "paidEndpoints": 7,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/api/mpp/v1/search",
+     "url": "https://tako.com/api/mpp/v1/search",
+     "status": 402,
+     "x402Header": true,
+     "mppHeader": true,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\": \"https://paymentauth.org/problems/payment-required\", \"title\": \"Payment Required\", \"status\": 402, \"detail\": \"Payment is required (Search across Tako dat"
+    }
+   ],
+   "class": "both"
+  },
+  {
+   "id": "tavily",
+   "name": "Tavily",
+   "host": "tavily.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/tavily/search",
+     "url": "https://tavily.mpp.paywithlocus.com/tavily/search",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"query is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/tavily/extract",
+     "url": "https://tavily.mpp.paywithlocus.com/tavily/extract",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"urls is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/tavily/search"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"query is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "telnyx-ai-audio",
+   "name": "Telnyx",
+   "host": "x402.telnyx.com",
+   "methods": [
+    "tempo",
+    "evm"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/v1/chat/completions",
+     "url": "https://x402.telnyx.com/v1/chat/completions",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"missing required field: model\",\"supported\":[\"moonshotai/Kimi-K3.1-Pro\",\"moonshotai/Kimi-K3.1-Pro-thinking\",\"moonshotai/Kimi-K3\",\"zai-org/GLM-5.3-Flash"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/chat/completions/_t/:tier",
+     "url": "https://x402.telnyx.com/v1/chat/completions/_t/sample",
+     "status": 404,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot POST /v1/chat/completions/_t/sample</pre>\n</body>"
+    }
+   ],
+   "class": "none-or-unclassified"
+  },
+  {
+   "id": "tempo-api",
+   "name": "Tempo API",
+   "host": "api.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 48,
+   "tries": [
+    {
+     "method": "GET",
+     "path": "/gecko/:chainId/assets/:address",
+     "url": "https://api.tempo.xyz/gecko/sample/assets/sample",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":{\"code\":\"chain_id_invalid\",\"message\":\"Invalid chain id\"},\"requestId\":\"req_2a233355bf5f45229b3154a2629d955b\"}"
+    },
+    {
+     "method": "GET",
+     "path": "/gecko/:chainId/events",
+     "url": "https://api.tempo.xyz/gecko/sample/events",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":{\"code\":\"chain_id_invalid\",\"message\":\"Invalid chain id\"},\"requestId\":\"req_1c32c98d2ac34c62b3e961ef5e6ae619\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "GET",
+     "path": "/gecko/:chainId/assets/:address"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":{\"code\":\"chain_id_invalid\",\"message\":\"Invalid chain id\"},\"requestId\":\"req_f57268f4933d477e8795d2ede5a018ca\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "tempvpn",
+   "name": "TempVPN",
+   "host": "registry.tempvpn.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 2,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/sessions",
+     "url": "https://registry.tempvpn.xyz/sessions",
+     "status": 500,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>500 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1"
+    },
+    {
+     "method": "POST",
+     "path": "/sessions/stream",
+     "url": "https://registry.tempvpn.xyz/sessions/stream",
+     "status": 503,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>503 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/sessions"
+    },
+    "tries": [
+     {
+      "status": 503,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>503 Server Error</title>\n</head>"
+     }
+    ],
+    "finalClass": null,
+    "status": 503
+   }
+  },
+  {
+   "id": "twocaptcha",
+   "name": "2Captcha",
+   "host": "twocaptcha.mpp.tempo.xyz",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 1,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/createTask",
+     "url": "https://twocaptcha.mpp.tempo.xyz/createTask",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`task`: Expected task object.\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/createTask"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"type\":\"https://paymentauth.org/problems/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"`task`: Expected tas"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  },
+  {
+   "id": "wolframalpha",
+   "name": "Wolfram|Alpha",
+   "host": "wolframalpha.mpp.paywithlocus.com",
+   "methods": [
+    "tempo"
+   ],
+   "paidEndpoints": 4,
+   "tries": [
+    {
+     "method": "POST",
+     "path": "/wolframalpha/short-answer",
+     "url": "https://wolframalpha.mpp.paywithlocus.com/wolframalpha/short-answer",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"i is required\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/wolframalpha/spoken",
+     "url": "https://wolframalpha.mpp.paywithlocus.com/wolframalpha/spoken",
+     "status": 400,
+     "x402Header": false,
+     "mppHeader": false,
+     "bodyX402": false,
+     "bodyMpp": false,
+     "error": null,
+     "body": "{\"error\":\"Invalid request\",\"message\":\"i is required\"}"
+    }
+   ],
+   "class": "none-or-unclassified",
+   "pass2": {
+    "endpoint": {
+     "method": "POST",
+     "path": "/wolframalpha/short-answer"
+    },
+    "tries": [
+     {
+      "status": 400,
+      "x402Header": false,
+      "mppHeader": false,
+      "body": "{\"error\":\"Invalid request\",\"message\":\"i is required\"}"
+     }
+    ],
+    "finalClass": null,
+    "status": 400
+   }
+  }
+ ],
+ "countsPass2": {
+  "none-or-unclassified": 73,
+  "mpp-only": 27,
+  "mpp-only:(pass2)": 27,
+  "both": 15,
+  "x402-only": 1
+ },
+ "pass2At": "2026-12-18T06:41:55.995Z"
+}

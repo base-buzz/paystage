@@ -4,114 +4,353 @@
   "title": "PayStage x402 merchant directory",
   "description": "A dated census of x402 resources that answered a correct payment challenge. A listing is an observation, not a claim that anybody paid, and it is not an endorsement. Each row's upstream is the vendor or dataset that the host's own catalogue names for the route, or the literal \"unstated\" when the catalogue names none; it is never inferred from the hostname.",
   "type": "object",
-  "required": ["schema", "verifiedOn", "firstVerifiedOn", "source", "ordering", "taxonomy", "counts", "rows"],
+  "required": [
+    "schema",
+    "verifiedOn",
+    "firstVerifiedOn",
+    "source",
+    "ordering",
+    "taxonomy",
+    "counts",
+    "rows"
+  ],
   "properties": {
-    "schema": { "const": "x402-merchant-directory/v1" },
-    "$schema": { "type": "string" },
-    "generatedAt": { "type": ["string", "null"], "description": "When the source census was generated." },
-    "verifiedOn": { "type": ["string", "null"], "format": "date", "description": "Last verified date in the rows." },
-    "firstVerifiedOn": { "type": ["string", "null"], "format": "date", "description": "Earliest verified date in the rows." },
+    "schema": {
+      "const": "x402-merchant-directory/v1"
+    },
+    "$schema": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When the source census was generated."
+    },
+    "verifiedOn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Last verified date in the rows."
+    },
+    "firstVerifiedOn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Earliest verified date in the rows."
+    },
     "source": {
       "type": "object",
-      "required": ["census", "history", "demand", "upstream"],
+      "required": [
+        "census",
+        "history",
+        "demand",
+        "upstream"
+      ],
       "properties": {
         "census": {
           "type": "object",
-          "required": ["name", "verifiedOn"],
+          "required": [
+            "name",
+            "verifiedOn"
+          ],
           "properties": {
-            "name": { "type": "string" },
-            "verifiedOn": { "type": ["string", "null"], "format": "date" },
-            "generatedAt": { "type": ["string", "null"] },
-            "method": { "type": ["string", "null"] },
-            "predicate": { "type": ["string", "null"] }
+            "name": {
+              "type": "string"
+            },
+            "verifiedOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "generatedAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "method": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "predicate": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         },
         "history": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["name", "verifiedOn"],
-            "properties": { "name": { "type": "string" }, "verifiedOn": { "type": ["string", "null"], "format": "date" } }
+            "required": [
+              "name",
+              "verifiedOn"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "verifiedOn": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              }
+            }
           }
         },
         "demand": {
           "oneOf": [
-            { "type": "null" },
+            {
+              "type": "null"
+            },
             {
               "type": "object",
-              "required": ["source", "url", "capturedOn", "level", "note"],
+              "required": [
+                "source",
+                "url",
+                "capturedOn",
+                "level",
+                "note"
+              ],
               "properties": {
-                "source": { "const": "x402scan" },
-                "url": { "type": "string", "format": "uri" },
-                "capturedOn": { "type": "string", "format": "date" },
-                "level": { "const": "recipient" },
-                "note": { "type": "string" }
+                "source": {
+                  "const": "x402scan"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "capturedOn": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "level": {
+                  "const": "recipient"
+                },
+                "note": {
+                  "type": "string"
+                }
               }
             }
           ]
         },
         "upstream": {
           "type": "object",
-          "required": ["capturedOn", "method", "evidence"],
+          "required": [
+            "capturedOn",
+            "method",
+            "evidence"
+          ],
           "properties": {
-            "capturedOn": { "type": "string", "format": "date" },
-            "method": { "type": "string" },
-            "evidence": { "type": "string" }
+            "capturedOn": {
+              "type": "string",
+              "format": "date"
+            },
+            "method": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "string"
+            }
+          }
+        },
+        "prices": {
+          "type": "object",
+          "description": "Provenance of the quotedAt/dynamic/live fields: when and how they were read.",
+          "properties": {
+            "capturedOn": {
+              "type": "string",
+              "format": "date"
+            },
+            "method": {
+              "type": "string"
+            },
+            "script": {
+              "type": "string"
+            }
           }
         }
       }
     },
     "ordering": {
       "type": "object",
-      "required": ["by", "direction", "tieBreak", "reason"],
+      "required": [
+        "by",
+        "direction",
+        "tieBreak",
+        "reason"
+      ],
       "properties": {
-        "by": { "type": "string" },
-        "direction": { "type": "string" },
-        "tieBreak": { "type": "string" },
-        "reason": { "type": "string" }
+        "by": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string"
+        },
+        "tieBreak": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     },
     "taxonomy": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "label", "definition", "count"],
+        "required": [
+          "id",
+          "label",
+          "definition",
+          "count"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "label": { "type": "string" },
-          "definition": { "type": "string" },
-          "count": { "type": "integer", "minimum": 0 }
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "definition": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },
     "counts": {
       "type": "object",
-      "required": ["resources", "hosts", "censusRows", "notAnswered", "byCategory", "withDemand", "withoutDemand", "withUpstream", "unstated"],
+      "required": [
+        "resources",
+        "hosts",
+        "censusRows",
+        "notAnswered",
+        "byCategory",
+        "withDemand",
+        "withoutDemand",
+        "withUpstream",
+        "unstated"
+      ],
       "properties": {
-        "resources": { "type": "integer", "minimum": 0 },
-        "hosts": { "type": "integer", "minimum": 0 },
-        "censusRows": { "type": "integer", "minimum": 0 },
-        "notAnswered": { "type": "integer", "minimum": 0 },
-        "byCategory": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
-        "withDemand": { "type": "integer", "minimum": 0 },
-        "withoutDemand": { "type": "integer", "minimum": 0 },
-        "withUpstream": { "type": "integer", "minimum": 0, "description": "Rows whose upstream names a vendor or dataset." },
-        "unstated": { "type": "integer", "minimum": 0, "description": "Rows whose upstream is the literal \"unstated\"." }
+        "resources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hosts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "censusRows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notAnswered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byCategory": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "withDemand": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "withoutDemand": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "withUpstream": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Rows whose upstream names a vendor or dataset."
+        },
+        "unstated": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Rows whose upstream is the literal \"unstated\"."
+        }
       }
     },
     "search": {
       "type": "object",
       "description": "Present only on a filtered response (/directory.json?q=, ?host=, ?category=, ?method=, ?minPrice=, ?maxPrice=). The endpoint is free: no payment challenge is ever returned. Filtered responses recompute the row-facing counts and keep this summary of the filter and its totals.",
-      "required": ["q", "host", "category", "method", "minPrice", "maxPrice", "matched", "total"],
+      "required": [
+        "q",
+        "host",
+        "category",
+        "method",
+        "minPrice",
+        "maxPrice",
+        "matched",
+        "total"
+      ],
       "properties": {
-        "q": { "type": ["string", "null"] },
-        "host": { "type": ["string", "null"] },
-        "category": { "type": ["string", "null"] },
-        "method": { "type": ["string", "null"] },
-        "minPrice": { "type": ["number", "null"] },
-        "maxPrice": { "type": ["number", "null"] },
-        "matched": { "type": "integer", "minimum": 0 },
-        "total": { "type": "integer", "minimum": 0 }
+        "q": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "host": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minPrice": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "maxPrice": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "matched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "rows": {
@@ -133,44 +372,231 @@
           "lastVerifiedOn",
           "verifiedSource",
           "payTo",
-          "x402scan"
+          "x402scan",
+          "quotedAt",
+          "dynamic",
+          "live"
         ],
         "properties": {
-          "host": { "type": "string" },
-          "resource": { "type": "string", "format": "uri" },
+          "host": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string",
+            "format": "uri"
+          },
           "upstream": {
             "type": "string",
             "minLength": 1,
             "description": "The vendor or dataset the host's own catalogue names for this route, or the literal \"unstated\" when it names none. Never inferred from the hostname."
           },
-          "category": { "type": "string" },
-          "categoryBasis": { "enum": ["path", "listing-description", "default"] },
-          "priceUsd": { "type": "number", "minimum": 0 },
-          "priceUnit": { "const": "request" },
-          "method": { "type": "string" },
-          "chain": { "type": "string" },
-          "chains": { "type": "array", "items": { "type": "string" } },
-          "challengeBytes": { "type": "integer", "minimum": 1 },
-          "firstVerifiedOn": { "type": "string", "format": "date" },
-          "lastVerifiedOn": { "type": "string", "format": "date" },
-          "verifiedSource": { "type": "string" },
-          "payTo": { "type": "string" },
+          "category": {
+            "type": "string"
+          },
+          "categoryBasis": {
+            "enum": [
+              "path",
+              "listing-description",
+              "default"
+            ]
+          },
+          "priceUsd": {
+            "type": "number",
+            "minimum": 0
+          },
+          "priceUnit": {
+            "const": "request"
+          },
+          "method": {
+            "type": "string"
+          },
+          "chain": {
+            "type": "string"
+          },
+          "chains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "challengeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "firstVerifiedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastVerifiedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "verifiedSource": {
+            "type": "string"
+          },
+          "payTo": {
+            "type": "string"
+          },
           "x402scan": {
             "oneOf": [
-              { "type": "null" },
+              {
+                "type": "null"
+              },
               {
                 "type": "object",
-                "required": ["recipient", "url", "payments", "valueUsd", "source", "capturedOn"],
+                "required": [
+                  "recipient",
+                  "url",
+                  "payments",
+                  "valueUsd",
+                  "source",
+                  "capturedOn"
+                ],
                 "properties": {
-                  "recipient": { "type": "string" },
-                  "url": { "type": "string", "format": "uri" },
-                  "payments": { "type": "integer", "minimum": 1 },
-                  "valueUsd": { "type": "number", "minimum": 0 },
-                  "source": { "const": "x402scan" },
-                  "capturedOn": { "type": "string", "format": "date" }
+                  "recipient": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "payments": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "valueUsd": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "source": {
+                    "const": "x402scan"
+                  },
+                  "capturedOn": {
+                    "type": "string",
+                    "format": "date"
+                  }
                 }
               }
             ]
+          },
+          "quotedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this row's stored price was last read from the seller's 402. A dynamic row's number is only its last quote; the live 402 is the authority."
+          },
+          "dynamic": {
+            "type": "boolean",
+            "description": "True when the quote depends on the request (a placeholder path) or two probes disagreed. A dynamic row renders 'live price varies \u2014 check the 402', never a flat amount."
+          },
+          "live": {
+            "type": "object",
+            "description": "The last live read of this resource's 402: two probes, their decoded 6-decimal amounts, and the verdict comparing them with the stored price.",
+            "required": [
+              "readAt",
+              "verdict",
+              "probes"
+            ],
+            "properties": {
+              "readAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "verdict": {
+                "enum": [
+                  "agrees",
+                  "mismatch",
+                  "refreshed",
+                  "varies",
+                  "unreadable"
+                ]
+              },
+              "amountAtomic": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The advertised amount in the asset's base units, as the challenge wrote it."
+              },
+              "amountUsd": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "network": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cause": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why the read is unreadable; never a price."
+              },
+              "probes": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "readAt",
+                    "status"
+                  ],
+                  "properties": {
+                    "readAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "status": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "amountAtomic": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "amountUsd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "network": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cause": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

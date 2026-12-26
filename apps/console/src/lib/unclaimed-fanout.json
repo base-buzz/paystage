@@ -1,5 +1,5 @@
 {
-  "$comment": "Inputs behind the fan-out cost section on /unclaimed (#714). Every figure on the page is computed from these values by unclaimed-fanout.ts; the price band is read from unclaimed-pricing.json so it is not duplicated here. The 10-second per-state rate is measured on three portals and applied to 47 as an extrapolation; the per-state variance and the blocked-state rate are unverified, and are stored as null rather than 0.",
+  "$comment": "Inputs behind the fan-out section on /unclaimed (#714, #1560). Every figure on the page is computed from these values by unclaimed-fanout.ts and unclaimed-query-class.ts; the price band is read from unclaimed-pricing.json so it is not duplicated here. The 10-second per-state rate is measured on three portals and applied only to the 33 js-app states in the 50-state query-class manifest (#1560), so the fan-out is priced per class, not one flat per-state number. The per-state variance and the blocked/session costs remain unverified (null), never 0.",
   "browserMinute": {
     "definition": "60 seconds of one driven browser session, from navigation to a usable form through submit and read."
   },
@@ -8,38 +8,83 @@
     "source": "R68 - one answered name costs about eight browser-minutes (2026-12-03)",
     "sourcePath": "/work/ops/docs/research/r68-cost-per-name.md",
     "portals": [
-      { "state": "Connecticut", "secondsToUsable": 4.9 },
-      { "state": "Iowa", "secondsToUsable": 6.3 },
-      { "state": "New Mexico", "secondsToUsable": 5.8 }
+      {
+        "state": "Connecticut",
+        "secondsToUsable": 4.9
+      },
+      {
+        "state": "Iowa",
+        "secondsToUsable": 6.3
+      },
+      {
+        "state": "New Mexico",
+        "secondsToUsable": 5.8
+      }
     ],
     "secondsPerStatePerName": 10,
     "basis": "R68: about 5.5 s to load and hydrate, plus about 4 s to fill, submit and read a result, rounded to 10 s. It timed load, not submit.",
-    "appliesTo": "All 47 states. Only three state portals were timed, so every total multiplied by a state count is an extrapolation from those three."
+    "appliesTo": "The 33 js-app states of the 50-state query-class manifest (#1560). Only three state portals were timed, so the 33-state total multiplied by the 10 s rate is an extrapolation from those three, not a measurement on thirty-three."
   },
   "variance": {
     "status": "unverified",
     "extraSecondsPerState": null,
     "blockedStateRate": null,
-    "note": "Per-state variance beyond three portals is not measured. R701 timed Texas at 13.4 s to a fillable form and then hit a browser-verification challenge at submit, so a state can cost more than 10 s or produce no answer at all; a block is not a slower 10 seconds and cannot be priced as one."
+    "note": "Per-state variance beyond three portals is not measured. R701 timed Texas at 13.4 s to a fillable form and then hit a browser-verification challenge at submit, so a state can cost more than 10 s or produce no answer at all; a block is not a slower 10 seconds and cannot be priced as one. The 50-state query-class manifest (#1560) prices the 1 GET and 3 POST states at no browser-minutes, and leaves the 7 site-search-only states unverified and the 9 blocked states not priced."
   },
   "states": {
-    "total": 47,
+    "total": 50,
     "tranche": 12,
     "rule": "population",
     "ruleStatement": "The twelve states with the largest resident population, because population is the only per-state quantity on the record and it sets how many names an integration can reach. The guarded ratio from #702 is a category-level ratio (13 of 52 unclaimed sources), not a per-state one, and per-state search volume is unmeasured, so neither can rank states.",
     "chosen": [
-      { "name": "California", "population": 39431263 },
-      { "name": "Texas", "population": 31290831 },
-      { "name": "Florida", "population": 23372215 },
-      { "name": "New York", "population": 19867248 },
-      { "name": "Pennsylvania", "population": 13078751 },
-      { "name": "Illinois", "population": 12710158 },
-      { "name": "Ohio", "population": 11883304 },
-      { "name": "Georgia", "population": 11180878 },
-      { "name": "North Carolina", "population": 11046024 },
-      { "name": "Michigan", "population": 10140459 },
-      { "name": "New Jersey", "population": 9500851 },
-      { "name": "Virginia", "population": 8811195 }
+      {
+        "name": "California",
+        "population": 39431263
+      },
+      {
+        "name": "Texas",
+        "population": 31290831
+      },
+      {
+        "name": "Florida",
+        "population": 23372215
+      },
+      {
+        "name": "New York",
+        "population": 19867248
+      },
+      {
+        "name": "Pennsylvania",
+        "population": 13078751
+      },
+      {
+        "name": "Illinois",
+        "population": 12710158
+      },
+      {
+        "name": "Ohio",
+        "population": 11883304
+      },
+      {
+        "name": "Georgia",
+        "population": 11180878
+      },
+      {
+        "name": "North Carolina",
+        "population": 11046024
+      },
+      {
+        "name": "Michigan",
+        "population": 10140459
+      },
+      {
+        "name": "New Jersey",
+        "population": 9500851
+      },
+      {
+        "name": "Virginia",
+        "population": 8811195
+      }
     ],
     "populationSource": {
       "publisher": "United States Census Bureau",
@@ -50,7 +95,8 @@
       "quote": "SUMLEV,REGION,DIVISION,STATE,NAME,ESTIMATESBASE2020,POPESTIMATE2020,POPESTIMATE2021,POPESTIMATE2022,POPESTIMATE2023,POPESTIMATE2024",
       "sha256": "b8b50bd345d8a5f33d5c8a28c95aeaa0a50971356f000d9b48276a65fd9022a7",
       "nationalPopulation": 340110988
-    }
+    },
+    "totalNote": "50 states in the query-class manifest (#1560); only the 33 js-app states carry a browser-minute price."
   },
   "hosting": {
     "provider": "DigitalOcean",
@@ -59,7 +105,7 @@
     "url": "https://www.digitalocean.com/pricing/droplets",
     "readOn": "2026-12-05",
     "usdPerHour": 0.01786,
-    "usdPerMonth": 12.0,
+    "usdPerMonth": 12,
     "concurrentBrowserSessions": 1,
     "minimumChargeUsd": 0.01,
     "quote": "Effective January 1, 2026, we're moving to per-second billing (with a minimum charge of 60 seconds or $0.01, whichever is higher) for Droplets.",

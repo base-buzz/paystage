@@ -692,6 +692,84 @@ export function fixtureOldestClaim(): OldestClaimRead {
 export function fixtureTelemetryManager(): TelemetryManagerRead {
   const missing = missingSources();
   if (missing.has("telemetry") || missing.has("tm")) return { state: "not_configured", snapshot: null };
+  const scorecard24 = {
+    at: ANSWERED,
+    windowHours: 24,
+    lanes: [
+      {
+        role: "lane",
+        provider: "opengateway",
+        model: "deepseek/deepseek-v4.1-flash-eco",
+        started: 118,
+        merged: 68,
+        firstPassMerged: 34,
+        ciBounced: 0,
+        parked: 30,
+        avgSteps: 290.7,
+        avgWallMin: 59.15,
+        failuresInfra: 0,
+        failuresCapability: 0,
+        failuresUnknown: 30,
+        stepLatencyMsMedian: null,
+        stallRate: 0.025,
+        tokensUncachedIn: 6002270,
+        tokensCachedIn: 420915200,
+        tokensOut: 2466182,
+        costUsd: 2.9152,
+        costPricedLanes: 118,
+        costUnpricedLanes: 0,
+        costPricedMerged: 68,
+        costPerMergedLaneUsd: 0.042871,
+      },
+      {
+        role: "lane",
+        provider: "open-design-ai",
+        model: "deepseek-v4.1-flash-1214",
+        started: 32,
+        merged: 20,
+        firstPassMerged: 2,
+        ciBounced: 0,
+        parked: 12,
+        avgSteps: null,
+        avgWallMin: 61.57,
+        failuresInfra: 12,
+        failuresCapability: 0,
+        failuresUnknown: 0,
+        stepLatencyMsMedian: null,
+        stallRate: 0.188,
+        tokensUncachedIn: 791857,
+        tokensCachedIn: 59138234,
+        tokensOut: 248952,
+        costUsd: null,
+        costPricedLanes: 0,
+        costUnpricedLanes: 32,
+        costPricedMerged: 0,
+        costPerMergedLaneUsd: null,
+      },
+    ],
+    keys: [
+      { keyEnv: "OPEN_DESIGN_AI_API_KEY", account: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", probes: 1, healthy: 0, healthyPct24h: 0, cooldowns24h: 1, mergedRowsPerKey24h: null },
+      { keyEnv: "OPENGATEWAY_KEY", account: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", probes: 1, healthy: 1, healthyPct24h: 100, cooldowns24h: 0, mergedRowsPerKey24h: 68 },
+    ],
+  };
+  const scorecard7d = {
+    ...scorecard24,
+    windowHours: 168,
+    lanes: [
+      { ...scorecard24.lanes[0], started: 817, merged: 501, firstPassMerged: 244, parked: 290, failuresUnknown: 290, tokensUncachedIn: 485340794, tokensCachedIn: 30840838272, tokensOut: 138013964, costUsd: 40.17, costPricedLanes: 811, costUnpricedLanes: 6, costPricedMerged: 498, costPerMergedLaneUsd: 0.080663 },
+      { ...scorecard24.lanes[1], started: 202, merged: 166, parked: 36, failuresInfra: 36, tokensUncachedIn: 95120000, tokensCachedIn: 7013823488, tokensOut: 29895215, costPricedLanes: 0, costUnpricedLanes: 202 },
+    ],
+    keys: scorecard24.keys.map((key) => key.keyEnv === "OPENGATEWAY_KEY" ? { ...key, mergedRowsPerKey24h: 501 } : key),
+  };
+  const scorecard30d = {
+    ...scorecard7d,
+    windowHours: 720,
+    lanes: [
+      { ...scorecard7d.lanes[0], started: 1204, merged: 731, firstPassMerged: 351, parked: 415, failuresUnknown: 415, costUsd: 58.42, costPricedLanes: 1197, costUnpricedLanes: 7, costPricedMerged: 726, costPerMergedLaneUsd: 0.080468 },
+      { ...scorecard7d.lanes[1], started: 301, merged: 243, parked: 58, failuresInfra: 58, costUnpricedLanes: 301 },
+    ],
+    keys: scorecard24.keys.map((key) => key.keyEnv === "OPENGATEWAY_KEY" ? { ...key, mergedRowsPerKey24h: 731 } : key),
+  };
   return {
     state: "ok",
     source: "supabase",
@@ -720,6 +798,10 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
       alerts: [
         { key: "main-broken", message: "main is failure" },
         { key: "dave-queue", message: "30 rows are waiting on Dave (threshold 15)" },
+        // TM derives one alert per stale and per missing source (`bin/lib/telemetry.mjs` computeAlerts),
+        // so the fixture's alerts agree with the sources block below instead of hiding them.
+        { key: "stale:loop", message: "loop is stale — 27.2h since 2026-12-17T20:00:00.000Z" },
+        { key: "missing:traffic", message: "traffic has no timestamp — source missing or never written" },
       ],
       waitingOnDave: 30,
       sessions_waiting_approval: 0,
@@ -775,7 +857,14 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
         ],
       },
       traffic: { ok: false, at: ANSWERED, error: "one zone fetch was refused" },
-      sources: null,
+      // One of each state the alerts panel must tell apart: fresh, stale (existing but old) and missing
+      // (no timestamp at all, so its age is not recorded rather than 0).
+      sources: [
+        { name: "board", at: ANSWERED, ageHours: 0.4, fresh: true, stale: false, missing: false },
+        { name: "loop", at: "2026-12-17T20:00:00.000Z", ageHours: 27.2, fresh: false, stale: true, missing: false },
+        { name: "traffic", at: null, ageHours: null, fresh: false, stale: false, missing: true },
+        { name: "vitals", at: ANSWERED, ageHours: 0.4, fresh: true, stale: false, missing: false },
+      ],
       loop: {
         at: ANSWERED,
         source: "loop.items",
@@ -822,50 +911,8 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
           { role: "review", models: [{ provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", keyEnv: "OPEN_DESIGN_AI_API_KEY" }] },
         ],
       },
-      modelScorecard: {
-        at: ANSWERED,
-        windowHours: 24,
-        lanes: [
-          {
-            role: "lane",
-            provider: "opengateway",
-            model: "deepseek/deepseek-v4.1-flash-eco",
-            started: 118,
-            merged: 68,
-            firstPassMerged: 34,
-            ciBounced: 0,
-            parked: 30,
-            avgSteps: 290.7,
-            avgWallMin: 59.15,
-            failuresInfra: 0,
-            failuresCapability: 0,
-            failuresUnknown: 30,
-            stepLatencyMsMedian: null,
-            stallRate: 0.025,
-          },
-          {
-            role: "lane",
-            provider: "open-design-ai",
-            model: "deepseek-v4.1-flash-1214",
-            started: 32,
-            merged: 20,
-            firstPassMerged: 2,
-            ciBounced: 0,
-            parked: 12,
-            avgSteps: null,
-            avgWallMin: 61.57,
-            failuresInfra: 12,
-            failuresCapability: 0,
-            failuresUnknown: 0,
-            stepLatencyMsMedian: null,
-            stallRate: 0.188,
-          },
-        ],
-        keys: [
-          { keyEnv: "OPEN_DESIGN_AI_API_KEY", account: "account-1", provider: "open-design-ai", model: "deepseek-v4.1-flash-1214", probes: 1, healthy: 0, healthyPct24h: 0, cooldowns24h: 1, mergedRowsPerKey24h: null },
-          { keyEnv: "OPENGATEWAY_KEY", account: "opengateway", provider: "opengateway", model: "deepseek/deepseek-v4.1-flash-eco", probes: 1, healthy: 1, healthyPct24h: 100, cooldowns24h: 0, mergedRowsPerKey24h: 68 },
-        ],
-      },
+      modelScorecard: scorecard24,
+      modelScorecards: { "24h": scorecard24, "7d": scorecard7d, "30d": scorecard30d },
       modelEndpoints: {
         at: ANSWERED,
         targets: 2,
@@ -921,13 +968,14 @@ export function fixtureMachine(): MachineData {
     },
     canary: { version: "0.4.0-canary.93", publishedAt: "2026-12-14T09:00:00.000Z", state: "ok" },
     scheduler: loopMissing
-      ? { state: "not_configured", lastTick: null, newestHour: null, generatedAt: null, sessionCount: null }
+      ? { state: "not_configured", lastTick: null, newestHour: null, generatedAt: null, sessionCount: null, hours: [] }
       : {
           state: "ok",
           lastTick: "2026-12-14T08:45:00.000Z",
           newestHour: "2026-12-14T08:00:00.000Z",
           generatedAt: "2026-12-14T08:52:00.000Z",
           sessionCount: 3,
+          hours: [],
         },
     mergeHealth: fixtureMergeHealth(),
     oldestClaim: loopMissing

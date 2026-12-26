@@ -50,9 +50,11 @@ describe("#1292 intel402 seller snapshot", () => {
     expect(body.answer.snapshot_date).toBe(SNAPSHOT.verifiedOn);
     expect(body.verified.snapshot_verified_on).toBe(SNAPSHOT.verifiedOn);
     expect(body.snapshot.date).toBe(SNAPSHOT.verifiedOn);
+    expect(body.snapshot.as_of).toBe(SNAPSHOT.verifiedOn);
     expect(body.snapshot.census.hosts).toBe(5705);
     expect(body.snapshot.atlas).toMatchObject({ date: "2026-11-29", origins: 2350, routes: 399638 });
     expect(body.snapshot.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(body.snapshot.as_of).toBe(body.snapshot.date);
 
     // We did not call x402helper: no liveness claim and no probe-gated payability claim.
     expect(body.answer.in_census).toBe(true);
@@ -87,6 +89,7 @@ describe("#1292 intel402 seller snapshot", () => {
     expect(body.detail).toContain("is not in the");
     expect(body.detail).toContain("census snapshot");
     expect(body.snapshot.date).toBe(SNAPSHOT.verifiedOn);
+    expect(body.snapshot.as_of).toBe(SNAPSHOT.verifiedOn);
     expect(body.snapshot.census.hosts).toBe(5705);
   });
 

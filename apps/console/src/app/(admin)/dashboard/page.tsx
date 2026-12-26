@@ -104,7 +104,7 @@ function TabPanels({ tab, window }: { tab: TabId; window: OverviewWindow }) {
     case "queue":
       return <QueueTab window={window} />;
     case "machine":
-      return <MachineTab />;
+      return <MachineTab window={window} />;
     case "research":
       return <ResearchTab window={window} />;
     case "market":

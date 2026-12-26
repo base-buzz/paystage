@@ -1,6 +1,5 @@
-import { OVERLAP, TOP8_PAYEES, AX1_CLASH_OVERLAP, PAYEE_7D, R637_PROGRAM, PAIR_7D } from "@/lib/payer-overlap-top8";
+import { OVERLAP, TOP8_PAYEES, AX1_CLASH_OVERLAP, PAYEE_7D, R637_PROGRAM, PAIR_7D, R241 } from "@/lib/payer-overlap-top8";
 import { OBSERVATORY_CAPTURE_DATE } from "@/lib/board-source";
-import { R241 } from "@/lib/payer-overlap-top8";
 
 /**
  * R241's cross-seller payer overlap panel for the top eight payees.
@@ -49,7 +48,7 @@ export function PayerOverlapTop8() {
         <h2 id="payer-overlap-heading">Cross-seller payer overlap — top eight payees</h2>
         <span className="board-section-sub">
           {count2(OVERLAP.overlapWallets)} of {count2(OVERLAP.totalDistinctPayers)} payers buy from more than one ·{" "}
-          R241 · 7 days to {OVERLAP.totalDistinctPayers > 0 ? "2026-12-16" : ""}
+          R241 · 7 days to {R241_CAPTURED_AT}
         </span>
       </div>
 
@@ -230,7 +229,7 @@ export function PayerOverlapTop8() {
             <dt>Wallets</dt>
             <dd data-source="settlements-index" data-captured-at={R241_CAPTURED_AT}>
               {count2(R637_PROGRAM.walletsWithBoth)} of {count2(AX1_CLASH_OVERLAP.sharedWallets)} have both the pack and the fee;{" "}
-              {count2(R637_PROGRAM.walletsRunning)} run at a {R637_PROGRAM.medianGapMinutes.toFixed(2)}-minute median
+              {count2(R637_PROGRAM.walletsRunning)} run at a {R637_PROGRAM.medianGapMinutes.toFixed(2)}-minute median gap between pack rows
               (every one of the {count2(R637_PROGRAM.walletsWithAtLeast3Packs)} wallets with ≥3 packs is 60.07–60.08 min);{" "}
               {count2(R637_PROGRAM.within5MinFeePairs)} of {count2(R637_PROGRAM.clashPacks)} packs have the AX1 fee within 5 minutes.
             </dd>
@@ -257,10 +256,11 @@ export function PayerOverlapTop8() {
       </div>
 
       <p className="board-note" data-payer-overlap-source>
-        Source: R241 (docs/state/r241-payer-overlap-2026-12-16.json, 2026-12-16) for the eight payees,
-        the 518/9,378 and 449/478 figures, the payee 7-day totals, and the R637 measured program
-        (r637Program embedded in the same R241 JSON). Window: 2026-12-09T03:28:23Z →
-        2026-12-16T03:28:23Z (Base blocks 67,982,638–71,006,638).
+        Source: R241 (docs/state/r241-payer-overlap-{R241_CAPTURED_AT}.json, {R241_CAPTURED_AT}) for the eight payees,
+        the {count2(OVERLAP.overlapWallets)}/{count2(OVERLAP.totalDistinctPayers)} and{" "}
+        {count2(AX1_CLASH_OVERLAP.sharedWallets)}/{count2(AX1_CLASH_OVERLAP.ofClashPayers)} figures, the payee 7-day totals,
+        and the R637 measured program (r637Program embedded in the same R241 JSON). Window: {R241.window.fromAt} →
+        {R241.window.toAt} (Base blocks {R241.window.fromBlock.toLocaleString("en-US")}–{R241.window.toBlock.toLocaleString("en-US")}).
         Payer = <code>from</code> on a Base USDC <code>Transfer</code> to the payee; a wallet can be a person, an agent or a script.
       </p>
     </section>
