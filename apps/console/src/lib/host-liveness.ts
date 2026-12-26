@@ -181,7 +181,7 @@ export const HOST_STATE_LABELS: Record<HostState, string> = {
 
 export const HOST_STATE_DEFINITIONS: Record<HostState, string> = {
   live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
-  "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405, a rate limit, or another non-402 answer), or the file lists no resources. A discovery file alone is not a live seller, and a 429 is a rate limit, not a verdict that the host has no x402.",
+  "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of those resources were in the dated probe sample. Not counted live and not counted dead.",
   dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
   unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
