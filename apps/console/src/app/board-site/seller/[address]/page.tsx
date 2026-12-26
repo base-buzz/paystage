@@ -24,11 +24,13 @@ import { formatPriceWithSettlement } from "@/lib/settlement-cost";
 import { SettlementCostSource } from "@/components/SettlementCostSource";
 import { RefundTermSection } from "@/components/board-site/RefundTerm";
 import { SellerDiscovery } from "@/components/board-site/SellerDiscovery";
+import { SellerEnvelope } from "@/components/board-site/EnvelopeCompatibility";
 import { payeeSources, sellerDiscovery } from "@/lib/seller-discovery";
 import { boardUrl, sellerPath } from "@/lib/board-site";
 import { REFUND_TERMS, refundTermForHost, refundTermForPayee } from "@/lib/refund-terms";
 import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
+import { mppClassLabel, mppRowsForDomain } from "@/lib/mpp-offer";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
 import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import { readHostRouteCount, routesForHostHref } from "@/lib/route-index";
@@ -147,6 +149,8 @@ export default async function SellerPage({ params }: PageProps) {
     seller?.host ??
     (shared && shared.candidate_hosts.length === 1 ? shared.candidate_hosts[0].host : null) ??
     (operatorCluster && operatorCluster.hosts.length === 1 ? operatorCluster.hosts[0] : null);
+  // #1623: the MPP directory's class for this host (exact host) and any MPP host on its domain.
+  const mppNeighbours = seller ? mppRowsForDomain(seller.host) : [];
 
   return (
     <main className="board bs-page">
@@ -312,6 +316,25 @@ export default async function SellerPage({ params }: PageProps) {
                   <dt>Price band</dt>
                   <dd>{priceBand(seller)}</dd>
                 </div>
+                {seller.mpp !== null || mppNeighbours.length > 0 ? (
+                  <div data-seller-mpp={seller.mpp ?? "sibling"}>
+                    <dt>MPP offer</dt>
+                    <dd>
+                      {seller.mpp !== null ? (
+                        <>
+                          <code>{seller.mpp}</code> ({mppClassLabel(seller.mpp)}) at {seller.host}, from the dated MPP
+                          probe. A class is what the service answered to an unauthenticated probe, not a verdict on
+                          the service.
+                        </>
+                      ) : (
+                        <>
+                          This exact host is not in the MPP services directory; it lists{" "}
+                          {mppNeighbours.map((entry) => entry.host).join(", ")} on the same registrable domain.
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>Value per transfer</dt>
                   <dd>
@@ -330,6 +353,13 @@ export default async function SellerPage({ params }: PageProps) {
                     {seller.probeStatus}
                     {seller.verifiedOn ? ` — last answered ${seller.verifiedOn}` : ""}. This is a fact about our probe,
                     not about sales.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Envelope class</dt>
+                  <dd>
+                    {/* #1616: which 402 shape the seller sent, from a dated probe - never a default. */}
+                    <SellerEnvelope host={seller.host} />
                   </dd>
                 </div>
                 <div>

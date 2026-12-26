@@ -1,0 +1,98 @@
+{
+  "schema": "paystage-outage-class-fixture/v1",
+  "note": "One case per rule of #1627: a 5xx paid route with a serving root/discovery is an outage, not dead; a 402 re-probe clears it; a root+discovery 404 is dead and never an outage; and a host whose observatory lastCheck says 402 while its latest probe is 502 has live=false from the probe.",
+  "cases": [
+    {
+      "name": "a paid route 502 with root 200 and all three discovery files 200 is an outage, not dead",
+      "input": {
+        "host": "terminal.themonexus.com",
+        "rootStatus": 200,
+        "discoveryStatus": 200,
+        "discovery": { "/llms.txt": 200, "/openapi.json": 200, "/.well-known/x402": 200 },
+        "paidRoute": { "method": "GET", "path": "/api/v1/agentpay/latest", "status": 502 },
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "origin": "187.77.71.153",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "observatoryLastCheck": { "httpStatus": 402, "at": "2026-12-07T21:17:37.407Z" }
+      },
+      "expect": {
+        "class": "outage",
+        "dead": false,
+        "notDead": true,
+        "live": false,
+        "liveFrom": "latest-probe",
+        "liveProbeStatus": 502,
+        "origin": "187.77.71.153",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2"
+      }
+    },
+    {
+      "name": "a paid route 502 with root 403 and discovery 200 is still an outage",
+      "input": {
+        "host": "agentvet.themonexus.com",
+        "rootStatus": 403,
+        "discoveryStatus": 200,
+        "discovery": { "/llms.txt": 200, "/openapi.json": 200, "/.well-known/x402": 200 },
+        "paidRoute": { "status": 502 },
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "origin": "187.77.71.153",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2"
+      },
+      "expect": { "class": "outage", "dead": false, "live": false }
+    },
+    {
+      "name": "a 402 re-probe clears an outage and is never dead",
+      "input": {
+        "host": "agentvet.themonexus.com",
+        "rootStatus": 403,
+        "discoveryStatus": 200,
+        "discovery": { "/llms.txt": 200, "/openapi.json": 200, "/.well-known/x402": 200 },
+        "paidRoute": { "status": 502 },
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "origin": "187.77.71.153",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "reprobe": { "at": "2026-12-26T00:17:17.859Z", "paidRouteStatus": 402, "rootStatus": 403, "discoveryStatus": 200 }
+      },
+      "expect": { "class": "outage", "reprobeState": "cleared", "dead": false, "notDead": true }
+    },
+    {
+      "name": "a 5xx re-probe keeps the host an outage and never calls it dead",
+      "input": {
+        "host": "rentcheck.themonexus.com",
+        "rootStatus": 200,
+        "discoveryStatus": 200,
+        "discovery": { "/llms.txt": 200, "/openapi.json": 200, "/.well-known/x402": 200 },
+        "paidRoute": { "status": 502 },
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "origin": "187.77.71.153",
+        "payee": "CVWxHvN9MdWRGN6mEfDtUjmoypMtkTJX4mBRrhmhzKk2",
+        "reprobe": { "at": "2026-12-19T04:49:52.974Z", "paidRouteStatus": 502, "rootStatus": 200, "discoveryStatus": 200 }
+      },
+      "expect": { "class": "outage", "reprobeState": "still-outage", "dead": false }
+    },
+    {
+      "name": "root and discovery both 404 is dead, never an outage",
+      "input": { "host": "gone.example", "rootStatus": 404, "discoveryStatus": 404, "discovery": { "/llms.txt": 404, "/openapi.json": 404, "/.well-known/x402": 404 }, "paidRoute": { "status": 404 } },
+      "expect": { "class": "dead", "dead": true, "notDead": false, "live": false }
+    },
+    {
+      "name": "a root 404 with a serving discovery file and a 502 paid route is an outage",
+      "input": {
+        "host": "api.sevenfourone.studio",
+        "rootStatus": 404,
+        "discoveryStatus": 200,
+        "discovery": { "/llms.txt": 404, "/openapi.json": 200, "/.well-known/x402": 200 },
+        "paidRoute": { "status": 530 },
+        "first5xxDate": "2026-12-16",
+        "last402Date": "2026-12-14",
+        "origin": "203.0.113.10",
+        "payee": "0x86e00a8f8248fb47d8e95d42d51dca0191dca4ac"
+      },
+      "expect": { "class": "outage", "dead": false, "discoveryAllUp": false }
+    }
+  ]
+}

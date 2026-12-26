@@ -6,6 +6,8 @@ import {
   HOST_LIVENESS,
   HOST_STATE_DEFINITIONS,
   HOST_STATE_ORDER,
+  NOT_A_CHALLENGE_EVIDENCE,
+  NOT_A_CHALLENGE_RULE,
   SAMPLE_CLASS_DEFINITIONS,
   SAMPLE_CLASS_LABELS,
   SAMPLE_CLASS_ORDER,
@@ -24,6 +26,7 @@ import {
 } from "@/lib/host-liveness";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { LivenessHostRows } from "@/components/board-site/LivenessHostRows";
+import { OutageClassSection } from "@/components/board-site/OutageClassSection";
 import { attachPayeeQuiet, readPayeeActivity, PAYEE_QUIET_NOTE } from "@/lib/payee-quiet";
 
 export const dynamic = "force-dynamic";
@@ -43,8 +46,9 @@ export const metadata: Metadata = {
  * `/liveness` — the root-404 host liveness view (#1379).
  *
  * The page reads the committed, dated probe snapshot rather than probing at request time. A root 404
- * is shown as root behaviour; only a resource that answered 402 makes the host live, and a discovery
- * file with no 402 resource is `discovery-only`. Every row prints the URL that was probed.
+ * is shown as root behaviour; only a resource that answered a 402 challenge makes the host live, and
+ * a discovery file with no 402 challenge is `discovery-only`. A platform 402 with no
+ * PAYMENT-REQUIRED header and no payTo is not a challenge (#1519). Every row prints the URL probed.
  */
 export default async function LivenessPage() {
   const record = HOST_LIVENESS;
@@ -75,8 +79,14 @@ export default async function LivenessPage() {
         <strong>Probed URLs.</strong> {probedUrlSentence(record)}{" "}
         The root URL is <code>https://&lt;host&gt;/</code>, the discovery file is{" "}
         <code>https://&lt;host&gt;/.well-known/x402</code>, and each row below prints the exact URL its state was
-        decided from (for a live host, a resource URL that answered 402). No payment was made; a 402 is a challenge,
-        not a sale.
+        decided from (for a live host, a resource URL that answered a 402 challenge). No payment was made; a 402 is a
+        challenge only when its PAYMENT-REQUIRED header decodes and names a payTo, and a 402 is never a sale.
+      </p>
+
+      <p className="bs-prose" data-not-a-challenge-rule>
+        <strong>A 402 is not a challenge.</strong> {NOT_A_CHALLENGE_RULE} {NOT_A_CHALLENGE_EVIDENCE} The dated
+        probe recorded HTTP status, not header contents, so a live row here is a 402 answer that has not been
+        re-decoded against this rule; the rule is what a future probe must check.
       </p>
 
       <p className="bs-callout" data-payee-quiet-note>
@@ -126,7 +136,7 @@ export default async function LivenessPage() {
           </dd>
         </div>
         <div>
-          <dt>Live (402 resource)</dt>
+          <dt>Live (402 challenge)</dt>
           <dd>
             <a href="#state-live">
               <strong>{formatLivenessCount(summary.counts.live)}</strong> hosts
@@ -216,6 +226,8 @@ export default async function LivenessPage() {
         </dl>
       </section>
 
+      <OutageClassSection />
+
       {record.handlerProbe ? (
         <section className="bs-section" id="handler-probe" aria-labelledby="handler-probe-heading" data-handler-probe>
           <h2 id="handler-probe-heading">
@@ -280,8 +292,8 @@ export default async function LivenessPage() {
 
       <p className="bs-prose">
         This is a dated measurement by 402board / PayStage, not an endorsement or a verdict on any host. A discovery
-        file is not a price list and a 402 is not a fulfilled call; settlements are measured separately on{" "}
-        <Link href="/">the board</Link>.
+        file is not a price list, a platform 402 with no PAYMENT-REQUIRED/payTo is not a challenge, and a 402 is not a
+        fulfilled call; settlements are measured separately on <Link href="/">the board</Link>.
       </p>
     </main>
   );

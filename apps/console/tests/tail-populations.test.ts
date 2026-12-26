@@ -141,7 +141,7 @@ describe("#919 the probe-vs-sweep agreement is stated as evidence", () => {
     const paragraph = /<p[^>]*data-probe-vs-sweep[^>]*>([\s\S]*?)<\/p>/.exec(markup);
     expect(paragraph).not.toBeNull();
     const rendered = textOf(paragraph?.[1] ?? "");
-    expect(rendered).toContain("5,113 providers");
+    expect(rendered).toContain("5,113 hostnames (providers)");
     expect(rendered).toContain("5,073");
     expect(rendered).toContain("350");
     expect(rendered).toContain("not a drift within one series");

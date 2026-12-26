@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BOARD_NAV, BOARD_PAGES, BOARD_SITE } from "@/lib/board-site";
 import { CreateKeyButton } from "@/components/CreateKeyButton";
+import { DASHBOARD_NAV, dashboardHrefFor } from "@/lib/dashboard-nav";
 
 /**
  * The real nav, on every page.
@@ -24,6 +25,8 @@ export function BoardSiteHeader() {
               {page.navLabel}
             </Link>
           ))}
+          {/* #1633: the account dashboard, one page for every property. */}
+          <a href={dashboardHrefFor("402board.com")}>{DASHBOARD_NAV.label}</a>
         </nav>
         <div className="bs-header-actions">
           <Link className="bs-cta" href="/list">

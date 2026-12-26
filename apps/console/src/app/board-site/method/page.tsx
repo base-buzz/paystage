@@ -18,12 +18,15 @@ import {
 } from "@/lib/payout-address-clusters";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
 import { DeadPathSection } from "@/components/board-site/DeadPathSection";
+import { EnvelopeSection } from "@/components/board-site/EnvelopeCompatibility";
 import { DIRECTORY_UNIT_TABLE } from "@/lib/directory-units";
 import { BOARD_ROUTES, ROUTE_PROVENANCE_NOTICE, ROUTE_SNAPSHOT_DATE, ROUTE_SOURCE_FILE } from "@/lib/board-routes";
 import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationPanel";
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
 import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
+import { ENDPOINTS_FIELD_DEFINITION, publishedRoutesMethodSentence } from "@/lib/published-routes";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -188,7 +191,8 @@ export default async function MethodPage() {
             address and the label says <strong>one payee, N hosts</strong>. We never call a host a seller.
           </p>
           <p>
-            <strong>A shared address&rsquo;s income is counted once, and never summed per host.</strong> The
+            <strong>A shared address&rsquo;s income is counted once, and never summed per host.</strong>{" "}
+            {INCOME_REPEAT_WARNING} The
             observatory repeats one payee&rsquo;s 7-day total on every host listing that pays it, so summing those host
             rows repeats the same money. Across the addressable set the host rows total $370,431.44 while the
             addresses total $208,465.66 once — $161,965.78 (43.7%) is the same payee total repeated. The 340 shared
@@ -274,7 +278,7 @@ export default async function MethodPage() {
             <dt>Host listings probed</dt>
             <dd>
               {read.ok
-                ? `${read.board.coverage.probedSellers} hosts with a Base payee answered our payment challenge on ${read.board.coverage.probeDate ?? "an unrecorded date"}.`
+                ? `${read.board.coverage.probedSellers} hostnames with a Base payee answered our payment challenge on ${read.board.coverage.probeDate ?? "an unrecorded date"}.`
                 : "Unavailable this request — an unreadable index is not an empty one."}
             </dd>
           </div>
@@ -347,6 +351,19 @@ export default async function MethodPage() {
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.expansionPaths)} expansion paths gives{" "}
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.concretePaths)} concrete paths.
         </p>
+        <p className="bs-prose" data-method-fleet-model-probe>
+          The {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.routes)} per-model routes were each POSTed once with{" "}
+          <code>{"{}"}</code> at <time dateTime={FLEET_ENDPOINT_EXPANSION.modelProbe.probedAt}>{FLEET_ENDPOINT_EXPANSION.modelProbe.probedAt}</time>:{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.answer402)} answered 402,{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.amountMatchesList)} 402 amounts equal the{" "}
+          <code>/v1/models</code> list price and{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.amountDiffersFromList)} differ;{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.descriptionNamesAnotherModel)} name another model in the 402
+          description. The board shows the 402 amount, never the list price where the two differ, and marks a route that
+          names another model. The model count is the llmmodels list read at{" "}
+          <time dateTime={FLEET_ENDPOINT_EXPANSION.readAt}>{FLEET_ENDPOINT_EXPANSION.readAt}</time> — a dated read, not a
+          stored constant. Source: <code>{FLEET_ENDPOINT_EXPANSION.modelProbe.source}</code>.
+        </p>
       </section>
 
       <section className="bs-section" aria-labelledby="units" data-directory-unit-table>
@@ -396,6 +413,123 @@ export default async function MethodPage() {
           </table>
         </div>
       </section>
+
+      <section className="bs-section" aria-labelledby="endpoints-field">
+        <h2 id="endpoints-field">
+          What <code>endpoints</code> counts
+        </h2>
+        <p className="bs-prose" data-endpoints-definition>
+          {ENDPOINTS_FIELD_DEFINITION}
+        </p>
+        <p className="bs-prose" data-published-routes-definition>
+          {publishedRoutesMethodSentence()}
+        </p>
+      </section>
+
+      <section className="bs-section" aria-labelledby="counting-units">
+        <h2 id="counting-units">The three counting units</h2>
+        <p className="bs-prose">
+          Every count on this site names its unit in the same sentence. They are three different numbers and are never
+          summed into one &ldquo;market size&rdquo;:
+        </p>
+        <dl className="board-vocab">
+          <div>
+            <dt>resource</dt>
+            <dd>One advertised x402 endpoint URL. A hostname can serve many resources.</dd>
+          </div>
+          <div>
+            <dt>host (hostname)</dt>
+            <dd>
+              The URL hostname a resource is served from. The observatory&apos;s <code>providers</code> field is a
+              hostname count &mdash; one provider is one hostname &mdash; and one hostname can carry several payees.
+            </dd>
+          </div>
+          <div>
+            <dt>payee</dt>
+            <dd>
+              The lower-cased <code>payTo</code> address a 402 names. Distinct payees are the seller unit: one payee can
+              appear on many hostnames.
+            </dd>
+          </div>
+        </dl>
+        <p className="bs-prose">
+          A resource count is never called a seller count. The CDP discovery index carries 51,129 resources, 3,995
+          hostnames and 2,929 payees; the coverage panel on the board names all three units for each source it fetches.
+        </p>
+      </section>
+
+      {/* demand-units:start */}
+      <section className="bs-section" aria-labelledby="demand-units" data-demand-units>
+        <h2 id="demand-units">Demand units: account, call, token</h2>
+        <p className="bs-prose">
+          A demand figure is only as good as its unit. These are three different things and they must not be added
+          together or read as one wallet count.
+        </p>
+        <dl className="bs-kv">
+          <div>
+            <dt>Registered account</dt>
+            <dd>
+              A free sign-up on a platform. <strong>It is not a buyer</strong> and not evidence of paid demand.
+              vAPI&apos;s 2026-12-14 post claims <strong>200,000 registered accounts</strong>; that is a registration
+              count, not a count of paying wallets.
+            </dd>
+          </div>
+          <div>
+            <dt>Paid call</dt>
+            <dd>
+              A settled x402 <strong>USDC</strong> payment to a listed API — the response carries{" "}
+              <code>PAYMENT-RESPONSE</code> and the client writes a receipt; search and inspect are free.{" "}
+              <strong>A paid call is not by itself demand</strong>: a count can be produced by quests or by one wallet
+              repeating a cheap API. A paid-call figure carries its concentration —{" "}
+              <strong>unique paying wallets</strong>, <strong>top-payer share</strong>,{" "}
+              <strong>median payer spend</strong> and <strong>top-listing share</strong> — and its paid volume.
+            </dd>
+          </div>
+          <div>
+            <dt>Inference token</dt>
+            <dd>
+              A unit of Router model inference billed to <strong>Compute</strong> (a daily USD limit from active vAPI
+              stake, treasury-funded and free to the user) or to a prepaid Router balance.{" "}
+              <strong>It is not a paid Call.</strong> vAPI&apos;s <strong>1B inference tokens</strong> and 178K
+              inference requests are Router usage, not x402 paid demand.
+            </dd>
+          </div>
+        </dl>
+
+        <div className="bs-callout">
+          <p>
+            <strong>The vAPI campaign as the worked example.</strong> The 2026-12-14 post claims{" "}
+            <strong>200,000 registered accounts</strong>, <strong>1B inference tokens</strong> and{" "}
+            <strong>+188K paid API calls</strong> in two weeks. All three are{" "}
+            <strong>platform/campaign usage</strong>, not buyer demand.
+          </p>
+          <p>
+            The Earn campaign has a <strong>1M vAPI reward pool</strong>, separate from the launch allocation (25%
+            unlock, the rest linearly over six months), and no points-to-token rate, distribution formula or date is
+            published. It pays points for paid-call <strong>count</strong> — monthly quests at 100, 500 or 2,000
+            eligible paid Calls and badges at 10 and 50 — and{" "}
+            <strong>repeated paid Calls to the same API count, also when sent from a script</strong>; calls to an API
+            you listed yourself do not count.
+          </p>
+          <p>
+            The public Call stats (2026-12-16) put the vAPI-routed subset at{" "}
+            <strong>218,556 transactions / $467.77 over 30 days ($0.00214 per call)</strong>; in 7 days that is{" "}
+            <strong>4.7% of Call transactions but 0.18% of volume</strong>. One listing — <strong>LI.FI</strong> at
+            $0.001 — is <strong>29,517 of 69,926 vAPI-routed 7-day calls (42.2%)</strong> and 10.0% of the routed
+            volume. A sample of 5,000 LI.FI settlement rows has <strong>112 payers</strong>,{" "}
+            <strong>top-10 79.8% of the calls</strong>, <strong>top payer 16.2%</strong> and{" "}
+            <strong>median payer spend $0.002</strong>; the public routed unique-payer count is not published (318
+            LI.FI 7-day buyers is a lower bound).{" "}
+            <strong>The public Call data cannot separate the 188K from Earn quest participation.</strong>
+          </p>
+          <p>
+            <strong>A seller-milestone post must name its unit, paid volume and distinct paying buyers.</strong> A
+            registered-account or inference-token count is not a demand figure, and the 1M vAPI pool plus the
+            repeated-script-call rule are campaign mechanics, not a buyer measure.
+          </p>
+        </div>
+      </section>
+      {/* demand-units:end */}
 
       <section className="bs-section" aria-labelledby="vocabulary">
         <h2 id="vocabulary">The three status words</h2>
@@ -464,6 +598,8 @@ export default async function MethodPage() {
 
       <DeadPathSection />
 
+      <EnvelopeSection />
+
       <section className="bs-section" aria-labelledby="not">
         <h2 id="not">What the numbers do not mean</h2>
         <ul className="bs-prose">
@@ -515,10 +651,14 @@ export default async function MethodPage() {
             <div>
               <dt>Provenance</dt>
               <dd>
-                our loadgen {read.board.index.provenance["dev-loadgen"]} · our probe{" "}
-                {read.board.index.provenance["our-probe"]} · operator agent{" "}
-                {read.board.index.provenance["operator-agent"]} · unknown agent{" "}
-                {read.board.index.provenance["unknown-agent"]}
+                our loadgen {read.board.index.provenance["dev-loadgen"]} settlement{" "}
+                {read.board.index.provenance["dev-loadgen"] === 1 ? "" : "s"} · our probe{" "}
+                {read.board.index.provenance["our-probe"]} settlement{" "}
+                {read.board.index.provenance["our-probe"] === 1 ? "" : "s"} · operator agent{" "}
+                {read.board.index.provenance["operator-agent"]} settlement{" "}
+                {read.board.index.provenance["operator-agent"] === 1 ? "" : "s"} · unknown agent{" "}
+                {read.board.index.provenance["unknown-agent"]} settlement{" "}
+                {read.board.index.provenance["unknown-agent"] === 1 ? "" : "s"}
               </dd>
             </div>
           </dl>

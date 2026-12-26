@@ -26,14 +26,18 @@ import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
+import { CoverageLine } from "@/components/board-site/CoverageLine";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
 import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
+import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
+import { MppOfferPanel } from "@/components/board-site/MppOfferPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { REPEAT_SOURCE, formatRepeatShare, payerMixForHost } from "@/lib/market-repeat-payers";
 import {
@@ -43,6 +47,7 @@ import {
   indexPathCoverage,
   sellerCoverage,
 } from "@/lib/network-coverage";
+import { HostCoveragePanel } from "@/components/board-site/HostCoveragePanel";
 
 /**
  * **#1093: the market tab's complete content, legend first.**
@@ -72,7 +77,9 @@ export function MarketTabContent({
       {/* #1273 / rule 48 — the dated trend beside the level, before the ranking tables. */}
       <MarketTrendPanel />
       <DiscoveryIndexPanel />
+      <CoverageLine />
       <MarketRankings />
+      <PayerOverlapTop8 />
       <MarketShapeCurve />
       <LastHourStrip market={market} />
       <RaceStrip market={market} />
@@ -84,6 +91,7 @@ export function MarketTabContent({
     </>
   );
 }
+import { censusEndpointCountFor, publishedRoutesSentence } from "@/lib/published-routes";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -247,7 +255,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             {operatorSummary.top.map((o, i) => (
               <span key={o.operator}>
                 {i > 0 ? " · " : ""}
-                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} host{o.hostnames === 1 ? "" : "s"}
+                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} hostname{o.hostnames === 1 ? "" : "s"}
               </span>
             ))}
           </span>
@@ -528,6 +536,13 @@ function MarketRowView({
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
         </span>
+        <span
+          className="board-route board-routes"
+          data-published-routes={row.host}
+          data-endpoints-probed={censusEndpointCountFor(row.host) ?? "unknown"}
+        >
+          {publishedRoutesSentence(row.host)}
+        </span>
         {/*
           * Only link a host that is in the published-route atlas (#1291). A market listing that is absent from the
           * 2026-11-29 atlas would land on a 404, so it keeps the external hostname link above instead.
@@ -608,12 +623,12 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   return (
     <>
       <p className="board-summary" data-market-scope id="market-scope">
-        This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
+        This tab ranks <strong>market host listings</strong>, not the hostnames we probed:{" "}
         {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
         of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
-        {SNAPSHOT.providers.toLocaleString("en-US")} hosts in the observatory&apos;s own capture on{" "}
+        {SNAPSHOT.providers.toLocaleString("en-US")} hostnames in the observatory&apos;s own capture on{" "}
         <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days. That figure and
         its date are read together from the capture (#746/#747), not carried from our older listings snapshot. A host
         listing is not a seller: the seller count is published above as distinct payees, with its sample and date. The
@@ -638,6 +653,9 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         ) : null}
       </p>
       <HostPayeeCensusPanel />
+      <HostCoveragePanel />
+      <OperatorPayeeViewPanel />
+      <MppOfferPanel />
     </>
   );
 }
@@ -748,7 +766,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </p>
       ) : null}
       <p className="board-note">
-        The probe&apos;s own 27–30 hosts are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
+        The probe&apos;s own 27–30 hostnames are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
         their own method note. The two populations are kept apart rather than blended.
       </p>
     </section>

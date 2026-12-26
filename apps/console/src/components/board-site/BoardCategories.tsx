@@ -18,6 +18,7 @@ import {
   tokenizedEquityRows,
   type BoardCategory,
 } from "@/lib/board-categories";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 /**
  * The category blocks on 402board's `/categories` page (#1271).
@@ -169,7 +170,7 @@ export function BoardCategories() {
           <p className="bs-cat-note">
             Transfers and income are the observatory&apos;s reported 7-day figures (multichain) for each host,
             dated by the capture above. The transfer figure is a relative index — {TRANSFERS_INDEX_LABEL} — not a
-            chain-verifiable transaction count or settled value. A shared payout address reports the same income
+            chain-verifiable transaction count or settled value. {INCOME_REPEAT_WARNING} A shared payout address reports the same income
             on each host that advertises it; the category total is the sum of those per-host rows.
           </p>
         </section>

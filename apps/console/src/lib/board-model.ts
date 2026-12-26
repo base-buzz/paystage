@@ -29,6 +29,7 @@ import { summariseOperatorFacts } from "./market-operators";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
 import { EXCLUDED_ADDRESSES } from "@/lib/market-organic";
+import { MPP_OFFER, mppForHost, type MppOfferClass } from "@/lib/mpp-offer";
 
 /** The one-line summary above the board. Load-bearing: it says settlements, not calls. */
 export const BOARD_METHOD_SUMMARY =
@@ -106,6 +107,12 @@ export interface Seller {
   route: string;
   verifiedOn: string | null;
   probeStatus: typeof STATUS.verified | typeof STATUS.unverified;
+  /**
+   * #1623: the MPP offer class for this host from the dated MPP probe, or null when the MPP
+   * directory does not list it. It is a second rail's answer about the same host, never a x402 fact:
+   * `mpp-only` means the host offered MPP and no x402 challenge at the probed endpoint.
+   */
+  mpp: MppOfferClass | null;
 }
 
 export interface ExcludedSeller {
@@ -410,6 +417,8 @@ export function sellersFromDirectory(snapshot: DirectorySnapshot = DIRECTORY): {
       verifiedOn,
       // Every row in this snapshot answered a payment challenge — the directory only carries rows that did.
       probeStatus: STATUS.verified,
+      // #1623: joined by exact host only. An unlisted host is null, never `unclassified`.
+      mpp: mppForHost(host, MPP_OFFER),
     });
   }
   sellers.sort((a, b) => a.host.localeCompare(b.host));

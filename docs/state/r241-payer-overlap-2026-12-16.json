@@ -1,0 +1,213 @@
+{
+  "schema": "paystage-r241-payer-overlap/v1",
+  "at": "2026-12-16T03:28:23Z",
+  "window": {
+    "fromBlock": 67982638,
+    "toBlock": 71006638,
+    "fromAt": "2026-12-09T03:28:23Z",
+    "toAt": "2026-12-16T03:28:23Z"
+  },
+  "source": "Base USDC Transfer logs, eth_getLogs on https://base-rpc.publicnode.com, topic0 Transfer, topic2 = payee, topic1 = payer. 1,342,215 transfers scanned. Observatories' top-eight hostnames by payers7d (https://logicnodes.io/v1/observatory/providers, fetched 2026-12-16T03:20Z) resolved to 8 distinct Base payees.",
+  "note": "The provider unit is the distinct Base payee. console.ax1.vc and ax1-new.vercel.app are two hostnames on one payee (0x7284D41b…299C). next.moonbeam.network and api.bitrefill.com share one payee (0x480CD46E…). api.vapinetwork.ai has three Base payees; blockrun.ai has two.",
+  "overlap": {
+    "totalDistinctPayers": 9378,
+    "totalTransfers": 1342215,
+    "totalUsd": 175684.53,
+    "overlapWallets": 518,
+    "overlapSharePct": 5.52,
+    "overlapUsd": 5049.93,
+    "overlapUsdSharePct": 2.87,
+    "byCount": [
+      { "payeesPaid": 1, "wallets": 8860 },
+      { "payeesPaid": 2, "wallets": 498 },
+      { "payeesPaid": 3, "wallets": 4 },
+      { "payeesPaid": 4, "wallets": 6 },
+      { "payeesPaid": 5, "wallets": 5 },
+      { "payeesPaid": 6, "wallets": 3 },
+      { "payeesPaid": 7, "wallets": 1 },
+      { "payeesPaid": 8, "wallets": 1 }
+    ]
+  },
+  "ax1ClashOverlap": {
+    "sharedWallets": 449,
+    "ofTotalOverlap": 449,
+    "ofClashPayers": 478,
+    "clashPayersAlsoPayAx1Pct": 93.9,
+    "ax1PayersAlsoPayClash": 451,
+    "ax1PayersTotal": 1215,
+    "ax1PayersAlsoPayClashPct": 37.1,
+    "clashPayersTotal": 478,
+    "multiSellerWalletsAmongClash": 461,
+    "clashOnlyWallets": 17,
+    "sharedUsd": 4922.87,
+    "label": "AX1 Console Supply Run partner quest — Clash of Coins buys the $0.02 ax1-hourly-resource-pack hourly",
+    "ax1Payee": "0x7284D41b5b852f2bd4c99bdf95043d84452d299C",
+    "clashPayee": "0x8b29DABD6fbb5a09dacbc7978eaed66a8540721d",
+    "ax1Operator": "AX1",
+    "clashOperator": "Clash of Coins",
+    "separateOperators": true,
+    "oneAgentBase": true,
+    "notIndependentDemand": true
+  },
+  "payees": [
+    {
+      "rank": 1,
+      "address": "0x17cd53C0F9530E0150D53967586De9B3b52B7950",
+      "addressShort": "0x17cd53C0…7950",
+      "hostnames": ["keyring-agent.blockchhub.link"],
+      "observatoryPayers7d": 6069,
+      "ourPayers7d": 5989,
+      "ourTransfers7d": 5991,
+      "ourUsd7d": 299.55,
+      "singleSeller": true
+    },
+    {
+      "rank": 2,
+      "address": "0x7284D41b5b852f2bd4c99bdf95043d84452d299C",
+      "addressShort": "0x7284D41b…299C",
+      "hostnames": ["console.ax1.vc", "ax1-new.vercel.app"],
+      "observatoryPayers7d": 1262,
+      "ourPayers7d": 1215,
+      "ourTransfers7d": 1002186,
+      "ourUsd7d": 18492.49,
+      "singleSeller": true,
+      "ax1SupplyRunPartner": true
+    },
+    {
+      "rank": 3,
+      "address": "0x480CD46E6fade651a0437deadda53d5c8e7d846a",
+      "addressShort": "0x480CD46E…46a",
+      "hostnames": ["next.moonbeam.network", "api.bitrefill.com"],
+      "observatoryPayers7d": 992,
+      "ourPayers7d": 965,
+      "ourTransfers7d": 1266,
+      "ourUsd7d": 126713.94,
+      "singleSeller": true
+    },
+    {
+      "rank": 4,
+      "address": "0x8b29DABD6fbb5a09dacbc7978eaed66a8540721d",
+      "addressShort": "0x8b29DABD…721d",
+      "hostnames": ["x402.clashofcoins.com"],
+      "observatoryPayers7d": 523,
+      "ourPayers7d": 478,
+      "ourTransfers7d": 57077,
+      "ourUsd7d": 2319.03,
+      "singleSeller": true,
+      "ax1SupplyRunPartner": true
+    },
+    {
+      "rank": 5,
+      "address": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+      "addressShort": "0x589a2314…d8",
+      "hostnames": ["www.api-xpay.com"],
+      "observatoryPayers7d": 442,
+      "ourPayers7d": 442,
+      "ourTransfers7d": 226799,
+      "ourUsd7d": 4050.41,
+      "singleSeller": true
+    },
+    {
+      "rank": 6,
+      "address": "0x29A57013bbf3fdbe2ccd6d3612fd45fd7ef27984",
+      "addressShort": "0x29A57013…84",
+      "hostnames": ["api.vapinetwork.ai"],
+      "observatoryPayers7d": 437,
+      "ourPayers7d": 436,
+      "ourTransfers7d": 35030,
+      "ourUsd7d": 23650.26,
+      "singleSeller": false,
+      "additionalPayees": [
+        "0x1cAa1962C04730B98761F5c8F330840C714C4B52",
+        "0x6B7B3cb634Eb6b4C2eF14C3D236f5c83b5e6E0E0"
+      ]
+    },
+    {
+      "rank": 7,
+      "address": "0x110cdBba0832FB60323C278dD3a3904fE2BEc104",
+      "addressShort": "0x110cdBba…04",
+      "hostnames": ["pro-api.coingecko.com"],
+      "observatoryPayers7d": 230,
+      "ourPayers7d": 228,
+      "ourTransfers7d": 1219,
+      "ourUsd7d": 6.09,
+      "singleSeller": true
+    },
+    {
+      "rank": 8,
+      "address": "0xe9030014f5dae217d0a152f02a043567b16c1abf",
+      "addressShort": "0xe9030014…bf",
+      "hostnames": ["blockrun.ai"],
+      "observatoryPayers7d": 197,
+      "ourPayers7d": 197,
+      "ourTransfers7d": 12647,
+      "ourUsd7d": 152.75,
+      "singleSeller": false,
+      "additionalPayees": [
+        "0x6e007731E45ab6bA3954d18C6C21e18cDd85c99E"
+      ]
+    }
+  ],
+  "payee7d": {
+    "ax1": {
+      "address": "0x7284D41b5b852f2bd4c99bdf95043d84452d299C",
+      "transfers7d": 1002186,
+      "usd7d": 18492.49
+    },
+    "clash": {
+      "address": "0x8b29DABD6fbb5a09dacbc7978eaed66a8540721d",
+      "transfers7d": 57077,
+      "usd7d": 2319.03
+    },
+    "combined": {
+      "transfers7d": 1059263,
+      "usd7d": 20811.52
+    }
+  },
+  "r637Program": {
+    "at": "2026-12-19T06:28:45.091Z",
+    "source": "R637: alchemy_getAssetTransfers per wallet to both AX1 and Clash payees, 898 calls, joined to Supply Run config (R453: pack $0.02, fee $0.01, 60-minute interval, AX1 Console partner quest for Clash of Coins)",
+    "runs": 46106,
+    "clashPacks": 46107,
+    "clashPacksUsd": 922.14,
+    "ax1Fees": 46106,
+    "ax1FeesUsd": 461.06,
+    "programUsd": 1383.20,
+    "programShareOfPairPct": 6.65,
+    "programShareOfClashPct": 39.76,
+    "programShareOfAx1Pct": 2.49,
+    "programTransfers": 92213,
+    "programShareOfPairTransfersPct": 8.71,
+    "walletsWithBoth": 445,
+    "walletsRunning": 429,
+    "medianGapMinutes": 60.07,
+    "walletsWithAtLeast3Packs": 429,
+    "within5MinFeePairs": 46101,
+    "within15MinFeePairs": 46106,
+    "pureProgramWallets": 169,
+    "walletsWithOtherAx1Actions": 280,
+    "otherAx1Transfers": 185217,
+    "otherAx1Usd": 3539.66,
+    "otherAx1ShareOfPairUsd": 17.01,
+    "overlapWalletsTotalUsd": 4922.87,
+    "overlapWalletsTotalUsdNotProgram": true,
+    "overlapWalletsTotalUsdIsProgramDemand": false,
+    "ax1Split": {
+      "fee": { "amount": 0.01, "transfers": 46106, "usd": 461.06 },
+      "other": {
+        "transfers": 185217,
+        "usd": 3539.66,
+        "amounts": [
+          { "amount": 0.0185, "transfers": 70119, "usd": 1297.20 },
+          { "amount": 0.019, "transfers": 49860, "usd": 947.34 },
+          { "amount": 0.02, "transfers": 45956, "usd": 919.12 },
+          { "amount": 0.0195, "transfers": 19282, "usd": 376.00 }
+        ]
+      }
+    },
+    "clashSplit": {
+      "pack": { "amount": 0.02, "transfers": 46107, "usd": 922.14 },
+      "other": { "transfers": 11, "usd": 0.011, "amounts": [{ "amount": 0.001, "transfers": 11 }] }
+    }
+  }
+}

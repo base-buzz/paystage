@@ -36,6 +36,7 @@ function seller(host: string, payee: string, price: number): Seller {
   return {
     host,
     category: "data",
+    mpp: null,
     payees: [payee],
     prices: [price],
     priceMin: price,

@@ -1,0 +1,43 @@
+{
+  "schema": "paystage-non-evm-gap/v1",
+  "row": 1578,
+  "label": "skipped_non_evm",
+  "collected": false,
+  "payees": 107,
+  "chains": {
+    "solana": 106,
+    "stellar": 1
+  },
+  "hosts": 127,
+  "hostsDate": "2026-12-16",
+  "rows402": 127,
+  "source": {
+    "file": "docs/research/r455-fresh-host-sweep-2026-12-16.json",
+    "sha256": "b9f41b9c463d06d397fe4ccf6559a61da36e9bc6e01876bfaf009bf221fea7d7",
+    "date": "2026-12-16"
+  },
+  "sample": {
+    "sampled": 20,
+    "alsoEvm": 19,
+    "onlyNonEvm": 1,
+    "onlyNonEvmHost": "sol.blockrun.ai",
+    "date": "2026-12-17",
+    "source": "R557, recorded in backlog row #1578"
+  },
+  "fullRead": {
+    "date": "2026-12-25",
+    "hosts": 127,
+    "answered": 122,
+    "noAnswer": 5,
+    "alsoEvm": 69,
+    "onlyNonEvm": 53,
+    "sharePct": 56.6,
+    "file": "docs/state/non-evm-host-reprobe-2026-12-25.json",
+    "sha256": "2f61666eb4c358a14b9efe8a6bacd95675fb2b50b41999ffe0be021edddf674f"
+  },
+  "sentence": "107 non-EVM payees on 127 hosts (106 Solana, 1 Stellar) are labelled skipped_non_evm, not collected.",
+  "notThis": [
+    "107 sellers have no payee",
+    "the collector covers Solana"
+  ]
+}
