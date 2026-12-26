@@ -1,6 +1,8 @@
 import {
   BAND_NOTE,
   BENCHMARKS,
+  BUREAU_READ_ON,
+  BUREAU_RESEARCH_ID,
   HEADLINE,
   LICENCE_RESEARCH_ID,
   LICENCE_READ_ON,
@@ -12,7 +14,13 @@ import {
   assertLicenceVerdicts,
   assertMarketBenchmarks,
 } from "@/lib/per-call-market";
-import type { LicenceVerdictRow, MarketBenchmark, ResaleWallTerm } from "@/lib/per-call-market";
+import type {
+  LicenceVerdictRow,
+  MarketBenchmark,
+  PermissiblePurpose,
+  ResaleWallTerm,
+  UnreadVendor,
+} from "@/lib/per-call-market";
 
 /**
  * R371 (#1250) — the measured per-call market on `/pricing`.
@@ -185,6 +193,45 @@ function LicenceVerdictCard({ row }: { row: LicenceVerdictRow }) {
   );
 }
 
+function UnreadVendorView({ entry }: { entry: UnreadVendor }) {
+  return (
+    <li data-unread-vendor={entry.vendor} className="rounded-md border border-ink/10 bg-white/60 p-3">
+      <p className="text-xs font-semibold text-ink">
+        {entry.vendor} — {entry.reason}
+      </p>
+      <p className="mt-1 text-[11px] leading-relaxed text-ink/70">
+        <a className="block break-words underline decoration-ink/20 underline-offset-2" href={entry.url}>
+          {entry.url}
+        </a>
+        <span className="whitespace-nowrap">read {entry.readOn}</span>
+      </p>
+      {entry.note ? <p className="mt-1 text-xs leading-relaxed text-ink/70">{entry.note}</p> : null}
+    </li>
+  );
+}
+
+function PermissiblePurposeView({ entry }: { entry: PermissiblePurpose }) {
+  return (
+    <div
+      data-permissible-purpose={entry.term}
+      className="break-words rounded-md border border-ink/10 bg-white/60 p-3"
+    >
+      <p className="text-xs font-semibold text-ink">{entry.term}</p>
+      <p className="mt-1 text-xs leading-relaxed text-ink/70">{entry.statement}</p>
+      <p className="mt-1 break-words text-xs leading-relaxed text-ink/70">
+        <em>&ldquo;{entry.quote}&rdquo;</em>
+      </p>
+      <p className="mt-1 text-[11px] leading-relaxed text-ink/70">
+        <a className="block break-words underline decoration-ink/20 underline-offset-2" href={entry.url}>
+          {entry.url}
+        </a>
+        <span className="whitespace-nowrap">read {entry.readOn}</span>
+      </p>
+      {entry.note ? <p className="mt-1 text-xs leading-relaxed text-ink/70">{entry.note}</p> : null}
+    </div>
+  );
+}
+
 function withNowrapDates(text: string) {
   return text.split(/(\d{4}-\d{2}-\d{2})/g).map((part, index) =>
     /^\d{4}-\d{2}-\d{2}$/.test(part) ? (
@@ -236,11 +283,26 @@ export function PerCallMarketSection() {
             {HEADLINE}
           </p>
           <p className="text-xs leading-relaxed text-ink/70">{RESALE_WALL.sentence}</p>
+          <p className="text-[11px] leading-relaxed text-ink/60">
+            Credit-bureau clauses are {BUREAU_RESEARCH_ID}, read{" "}
+            <span className="whitespace-nowrap">{BUREAU_READ_ON}</span>.
+          </p>
           <ul className="space-y-2">
             {RESALE_WALL.terms.map((term) => (
               <WallTerm key={term.id} term={term} />
             ))}
           </ul>
+          {RESALE_WALL.unread.length > 0 ? (
+            <div>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-ink/60">Unread vendors</h4>
+              <ul className="mt-2 space-y-2">
+                {RESALE_WALL.unread.map((entry) => (
+                  <UnreadVendorView key={entry.vendor} entry={entry} />
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <PermissiblePurposeView entry={RESALE_WALL.permissiblePurpose} />
         </aside>
       </div>
 
