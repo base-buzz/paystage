@@ -88,6 +88,9 @@ const API_HOST = "https://api.paystage.xyz/v1/intel402";
 const LIVE_LINE = /api\.paystage\.xyz\/v1\/intel402/;
 const CURL_EXAMPLE = /curl[^<]*api\.paystage\.xyz\/v1\/intel402/;
 
+/** Every page states the host split in words: discovery on this site, paid routes on the API host (#1992). */
+const HOST_SPLIT = /discovery is at intel402\.xyz;\s*the (?:paid )?routes are at api\.paystage\.xyz\/v1\/intel402/i;
+
 /**
  * The old honesty rule, inverted. These sentences were true until the routes shipped; leaving one
  * on a page is now a false claim about a live, payable API, which is the failure this check exists
@@ -212,6 +215,9 @@ for (const [url, file] of REQUIRED) {
   const source = html.get(file);
   if (PRICE_PATTERN.test(source)) pricedPages.push(url);
   if (!namesLiveHost(source)) fail(`${url} (${file}): does not name the host that serves the routes (${API_HOST})`);
+  if (!HOST_SPLIT.test(source)) {
+    fail(`${url} (${file}): does not state the host split (discovery at intel402.xyz; routes at api.paystage.xyz)`);
+  }
   if (PRICE_PAGES.has(url) && !CURL_EXAMPLE.test(source)) {
     fail(`${url} (${file}): prices a route but carries no curl example against ${API_HOST}`);
   }

@@ -132,6 +132,10 @@ jobs:
       # required pages, every internal link, the three prices, the not-yet-live sentence on every
       # priced page, and sitemap/robots/llms/security.txt agreement. No network.
       - run: node scripts/check-intel402-site.mjs
+      # #1992: intel402.xyz serves discovery, api.paystage.xyz serves the routes, and no
+      # second Agentic Commerce product or manifest points at intel402.xyz. Offline + fixtures.
+      - run: node scripts/check-intel402-host-split.mjs
+      - run: node --test scripts/check-intel402-host-split.test.mjs
       - run: node scripts/check-provenance-wording.mjs
       # #730: R81 traced ax1's top payers as pre-funded single-purpose wallets, so a payer count is a wallet count.
       # A published market claim may not call it buyers, agents, users or customers; exceptions are exact phrases

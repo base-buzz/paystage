@@ -663,6 +663,9 @@ const runFast = (label, command, commandArgs, cwd) => {
        thing that notices a renamed page, a dead nav link or a priced page that lost the
        "not yet live" sentence. Static files only, no network. */
     "check-intel402-site.mjs",
+    /* #1992: the intel402 host split — discovery on intel402.xyz, routes on api.paystage.xyz,
+       one Agentic Commerce product and no manifest endpoint on intel402.xyz. Static, no network. */
+    "check-intel402-host-split.mjs",
     /* #1292: the intel402 seller snapshot must still derive from the committed census, the tools
        atlas (when mounted) and the probe — and keep x402helper's route count and unprobed hosts unprobed. */
     "gen-intel402-snapshot.mjs --check",
@@ -739,6 +742,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-liveness-check-age", "node", ["--test", "scripts/check-liveness-check-age.test.mjs"], ROOT);
   /* #1268: the api-catalog guard's negative fixture — a dropped rewrite, a missing route or a lost relation must be red. */
   runFast("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], ROOT);
+  /* #1992: the host-split guard's negative cases — a page without the split, a manifest on intel402.xyz, a second product. */
+  runFast("test scripts/check-intel402-host-split", "node", ["--test", "scripts/check-intel402-host-split.test.mjs"], ROOT);
   /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
   runFast("test scripts/probe-payer-types", "node", ["--test", "scripts/probe-payer-types.test.mjs"], ROOT);
   /* #1293: an unreadable source artifact must fail the superset guard rather than read as empty. */
@@ -1123,6 +1128,8 @@ try {
   run("test scripts/check-one-shot-payees", "node", ["--test", "scripts/check-one-shot-payees.test.mjs"], worktree);
   // #1268: the api-catalog and free-directory-search guard's negative fixture, in the clean checkout too.
   run("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], worktree);
+  // #1992: the intel402 host-split guard's negative cases, in the clean checkout too.
+  run("test scripts/check-intel402-host-split", "node", ["--test", "scripts/check-intel402-host-split.test.mjs"], worktree);
   // #1293: the same negative cases for the MCP x402 superset guard in the clean checkout.
   run("test scripts/check-mcp-x402-superset", "node", ["--test", "scripts/check-mcp-x402-superset.test.mjs"], worktree);
   // #1163: the refund-convention checker and snapshot guard, in the clean checkout as in the fast pass.
@@ -1256,6 +1263,8 @@ try {
     // #558: same static-site guard as the fast pass; the site has no build step, so a clean
     // checkout is the only environment it needs.
     "check-intel402-site.mjs",
+    // #1992: same host-split guard as the fast pass; static source assertions only.
+    "check-intel402-host-split.mjs",
     // #1292: same snapshot guard as the fast pass; self-validates when the ops atlas is not mounted.
     "gen-intel402-snapshot.mjs --check",
     // #457: the kit is part of the build, so the cold run checks it too, not just the fast pass. check-brand-assets
