@@ -29,6 +29,9 @@ export function PriceSourceSection() {
         <code>x-*</code> extension is not evidence of a free API, and <code>llms.txt</code> is{" "}
         <strong>prose</strong> — it is recorded beside the ladder and never parsed as a price.
       </p>
+      <p className="bs-prose" data-price-source-units>
+        APIs and hosts are different units: one host can serve many APIs, and a path is not a host.
+      </p>
       <p className="bs-callout" data-price-source-cohort>
         {priceSourceCohortLine()}
       </p>
