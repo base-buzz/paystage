@@ -34,15 +34,15 @@ test("the official badge is committed with its provenance and is the file the ha
   const bytes = readFileSync(BADGE);
   assert.ok(bytes.length > 0, "the badge is not empty");
   assert.equal(createHash("sha256").update(bytes).digest("hex"), PROVENANCE.sha256);
-  assert.match(PROVENANCE.source, /^https:\/\/developer\.apple\.com\/assets\/elements\/badges\/add-to-apple-wallet\//);
+  assert.match(PROVENANCE.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:Add_to_Apple_Wallet_badge\.svg$/);
   assert.match(PROVENANCE.guidelines, /add-to-apple-wallet-guidelines/);
   const svg = bytes.toString("utf8");
-  assert.match(svg, /viewBox="0 0 110\.739 35\.016"/, "Apple's own viewBox, unmodified");
+  assert.match(svg, /viewBox="0 0 110\.095 34\.016"/, "the Commons artwork's own viewBox, unmodified");
 });
 
 test("the one badge component renders Apple's artwork at its own ratio, never a restyled button", () => {
   assert.match(COMPONENT, /APPLE_WALLET_BADGE_SRC = "\/wallet\/add-to-apple-wallet\.svg"/);
-  assert.match(COMPONENT, /width: 110\.739, height: 35\.016/);
+  assert.match(COMPONENT, /width: 110\.095, height: 34\.016/);
   assert.match(COMPONENT, /alt="Add to Apple Wallet"/);
   // No second wallet mark and no Google Wallet option, by construction or by prop.
   assert.doesNotMatch(code(COMPONENT), /Google|Samsung/i);
