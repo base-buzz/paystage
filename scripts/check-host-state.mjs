@@ -108,11 +108,7 @@ export function loadHostStateSite(root = ROOT) {
 export function evaluateHostState(site) {
   const problems = [];
   const fail = (message) => problems.push(message);
-<<<<<<< HEAD
   const { fixture, snapshot, handlerProbe, manifestSample, manifestResources, censusSweep, generated, pageSource, rowsSource, libSource, buyerGuide, inventory, config } = site;
-=======
-  const { fixture, snapshot, handlerProbe, manifestSample, manifestResources, censusSweep, generated, pageSource, rowsSource, libSource, inventory, config } = site;
->>>>>>> ef695c1a1 (feat(402board): state the manifest valid-resource count and resolve each advertised string by shape (#1588))
 
   // 1. The fixture pins the three done-when clauses plus the not-live lookalikes, and every case classifies.
   if (!fixture || fixture.schema !== "paystage-host-state-fixture/v1" || !Array.isArray(fixture.cases)) {
