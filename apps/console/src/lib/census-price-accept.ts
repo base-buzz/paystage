@@ -73,11 +73,19 @@ export const QUOTE_LABEL = "402 accept (what a payer is quoted)";
 const count = new Intl.NumberFormat("en-US");
 export const formatCensusPriceCount = (value: number): string => count.format(value);
 
-/** A dollar figure without inventing precision: sub-cent prices keep their significant digits. */
+/**
+ * A dollar figure without inventing precision or losing a price: a sub-cent amount keeps its
+ * significant digits, and an amount below a micro-dollar stays readable rather than rounding to $0.
+ */
 export function formatCensusUsd(value: number): string {
   if (!Number.isFinite(value) || value < 0) return "not known";
   if (value === 0) return "$0";
-  if (value < 0.01) return `$${value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")}`;
+  /** Below a micro-dollar the decimal form is unreadable, so the exact value is written in scientific notation. */
+  if (value < 1e-6) {
+    const [mantissa, exponent] = value.toExponential(2).split("e");
+    return `$${mantissa.replace(/\.?0+$/, "")}e${Number(exponent)}`;
+  }
+  if (value < 0.01) return `$${value.toFixed(9).replace(/0+$/, "").replace(/\.$/, "")}`;
   return `$${value.toFixed(2)}`;
 }
 
@@ -98,9 +106,9 @@ export function censusPriceSentence(record: CensusPriceRecord = CENSUS_PRICE): s
     `Of the ${formatCensusPriceCount(p.hostsWithBoth)} hosts that answered a 402 and also carry the observatory's advertised figure, ` +
     `${formatCensusPriceCount(p.agrees)} advertise an amount one of their accepts also quotes and ${formatCensusPriceCount(p.differs)} do not: ` +
     `${formatCensusPriceCount(p.pageHigher)} advertise more than every accept, ${formatCensusPriceCount(p.pageLower)} advertise less ` +
-    `(${formatCensusPriceCount(p.pageZero)} advertise $0), and ${formatCensusPriceCount(p.pageBetween)} advertise a figure between accepts ` +
+    `(${formatCensusPriceCount(p.pageZero)} advertise a $0 page figure), and ${formatCensusPriceCount(p.pageBetween)} advertise a figure between accepts ` +
     `that equals none of them. ${formatCensusPriceCount(p.networkVarying)} hosts quote more than one price across their accept networks. ` +
-    `The advertised figure is the observatory's cheapest call, not a quote; the 402 accept is what a payer is quoted.`
+    `The advertised figure is the observatory's listed cheapest call, not a quote; the 402 accept is what a payer is quoted.`
   );
 }
 
@@ -115,6 +123,7 @@ export function widestGapSentence(record: CensusPriceRecord = CENSUS_PRICE): str
   if (!first) return "No host advertises a figure its 402 does not quote.";
   return (
     `The widest gap is ${first.host}: the page advertises ${formatCensusUsd(first.advertisedUsd)}, ` +
-    `the 402 quotes ${formatCensusUsd(first.quoteUsd)} on ${first.quoteNetwork ?? "an unrecorded network"}.`
+    `the 402 quotes ${formatCensusUsd(first.quoteUsd)} on ${first.quoteNetwork ?? "an unrecorded network"}. ` +
+    `The network column is a network id, not a price.`
   );
 }

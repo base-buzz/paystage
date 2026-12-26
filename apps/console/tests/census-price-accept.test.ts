@@ -32,7 +32,7 @@ describe("#1705 the census price field", () => {
     expect(p.pageHigher + p.pageLower + p.pageBetween).toBe(p.differs);
     const sentence = censusPriceSentence();
     expect(sentence).toContain(String(p.hostsWithBoth).replace(/\B(?=(\d{3})+(?!\d))/g, ","));
-    expect(sentence).toContain("advertise $0");
+    expect(sentence).toContain("advertise a $0 page figure");
     expect(sentence).toContain("do not:");
   });
 
@@ -59,10 +59,15 @@ describe("#1705 the census price field", () => {
     }
   });
 
-  it("formats a price without inventing precision or a zero", () => {
+  it("formats a price without inventing precision, and never rounds a real price to $0", () => {
     expect(formatCensusUsd(0.001)).toBe("$0.001");
+    expect(formatCensusUsd(0.000000001)).toBe("$1e-9");
+    expect(formatCensusUsd(0.000000015)).toBe("$1.5e-8");
     expect(formatCensusUsd(0)).toBe("$0");
     expect(formatCensusUsd(500)).toBe("$500.00");
     expect(formatCensusUsd(Number.NaN)).toBe("not known");
+    /** The record's smallest positive price is 1e-9; a formatter that prints it as $0 loses it. */
+    const prices = [...CENSUS_PRICE.hosts.map((row) => row.quoteUsd), ...CENSUS_PRICE.networkVarying.flatMap((row) => row.networks.map((entry) => entry.minUsd))];
+    expect(prices.filter((value) => value > 0).every((value) => formatCensusUsd(value) !== "$0")).toBe(true);
   });
 });

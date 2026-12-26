@@ -2,7 +2,7 @@
   "schema": "paystage-census-price-accept/v1",
   "at": "2026-12-19T01:36:24.818Z",
   "source": "logicnodes pages + host probe",
-  "unit": "accepts[].amount is divided by 1e6 (six decimals, the USDC convention this census uses); the asset and network travel with every figure, and no amount is converted between assets",
+  "unit": "accepts[].amount is divided by 1e6 (six decimals, the USDC convention this census uses), so a figure on an asset with other decimals is the seller's own atomic amount over 1e6, not a dollar price; the asset and network travel with every figure, and no amount is converted between assets",
   "labels": {
     "advertised": "advertised (observatory cheapest, not a quote)",
     "quote": "402 accept (what a payer is quoted)"

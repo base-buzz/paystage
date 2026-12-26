@@ -28,7 +28,7 @@ export const QUOTE_LABEL = "402 accept (what a payer is quoted)";
 
 /** The atomic amounts are read as micro-USD: six decimals, the USDC convention on this census. */
 export const ATOMIC_UNIT_NOTE =
-  "accepts[].amount is divided by 1e6 (six decimals, the USDC convention this census uses); the asset and network travel with every figure, and no amount is converted between assets";
+  "accepts[].amount is divided by 1e6 (six decimals, the USDC convention this census uses), so a figure on an asset with other decimals is the seller's own atomic amount over 1e6, not a dollar price; the asset and network travel with every figure, and no amount is converted between assets";
 
 export const VERDICTS = Object.freeze({
   AGREES: "agrees",

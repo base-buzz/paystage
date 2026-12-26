@@ -33,7 +33,7 @@ export function CensusPriceAcceptPanel({ record = CENSUS_PRICE }: { record?: Cen
       data-census-price-network-varying={p.networkVarying}
     >
       <div className="board-section-head">
-        <h2 id="census-price-heading">The price is the 402 accept, not the advertised figure</h2>
+        <h2 id="census-price-heading">The 402 accept is the price; the advertised figure is not</h2>
         <span className="board-section-sub">
           {formatCensusPriceCount(p.hostsWithBoth)} hosts hold both figures · capture {record.at ?? "undated"}
         </span>
@@ -49,8 +49,8 @@ export function CensusPriceAcceptPanel({ record = CENSUS_PRICE }: { record?: Cen
       <div className="board-table-wrap">
         <table className="board-table" data-census-price-table>
           <caption className="board-caption">
-            {record.labels.quote} beside {record.labels.advertised} — the widest gaps first. A row here is a
-            host whose advertised figure is not one of its 402 amounts.
+            {record.labels.quote} beside {record.labels.advertised} — largest page-above-accept gaps first. A row here is a
+            host whose advertised figure is not one of its 402 amounts (or sits between them and equals none).
           </caption>
           <thead>
             <tr>
@@ -96,7 +96,7 @@ export function CensusPriceAcceptPanel({ record = CENSUS_PRICE }: { record?: Cen
         <table className="board-table" data-census-price-network-table>
           <caption className="board-caption">
             One host, more than one price: each network&apos;s cheapest accept, kept as its own rail rather than
-            averaged into one figure.
+            averaged into one figure. A network id is a name, not a price, and the asset is printed beside each amount.
           </caption>
           <thead>
             <tr>
@@ -121,11 +121,12 @@ export function CensusPriceAcceptPanel({ record = CENSUS_PRICE }: { record?: Cen
                   </td>
                   <td className="board-num" data-label="Cheapest network">
                     {cheapest ? `${formatCensusUsd(cheapest.minUsd)} on ${cheapest.network}` : "not recorded"}
+                    {cheapest?.asset ? <span className="board-dim"> ({cheapest.asset})</span> : null}
                   </td>
                   <td data-label="Per-network prices">
                     {row.networks.map((entry) => (
                       <span className="board-dim" key={entry.network} data-census-price-network={entry.network}>
-                        {entry.network} {formatCensusUsd(entry.minUsd)}
+                        {entry.network} {formatCensusUsd(entry.minUsd)}{entry.asset ? ` (${entry.asset})` : ""}
                       </span>
                     ))}
                   </td>
@@ -138,14 +139,14 @@ export function CensusPriceAcceptPanel({ record = CENSUS_PRICE }: { record?: Cen
 
       <p className="board-note" data-census-price-outliers>
         <strong>Page above every accept:</strong> {formatCensusPriceCount(p.pageHigher)} hosts.{" "}
-        {outliers.map((row) => `${row.host} (page ${formatCensusUsd(row.advertisedUsd)} vs 402 ${formatCensusUsd(row.quoteUsd)})`).join("; ")}
+        {outliers.map((row) => `${row.host} (page ${formatCensusUsd(row.advertisedUsd)} vs 402 quote ${formatCensusUsd(row.quoteUsd)})`).join("; ")}
         {p.pageHigher > outliers.length ? `; and ${formatCensusPriceCount(p.pageHigher - outliers.length)} more.` : "."}
       </p>
       <p className="board-note" data-census-price-zeros>
         <strong>Page says $0:</strong> {formatCensusPriceCount(p.pageZero)} hosts advertised a zero while their 402
         quotes a real amount
-        {zeros[0] ? `, e.g. ${zeros[0].host} (402 ${formatCensusUsd(zeros[0].quoteUsd)})` : ""}. A zero is the page&apos;s
-        number, never the 402&apos;s.
+        {zeros[0] ? `, e.g. ${zeros[0].host} (the 402 quotes ${formatCensusUsd(zeros[0].quoteUsd)} on ${zeros[0].quoteNetwork ?? "an unrecorded network"})` : ""}. A
+        zero is the page&apos;s number, and the quote beside it is the 402&apos;s own.
       </p>
       <p className="board-note" data-census-price-widest-gap>
         {widestGapSentence(record)}
