@@ -107,8 +107,14 @@ jobs:
           node --test scripts/check-wallet-noun.test.mjs
           node scripts/check-ax1-key-attribution.mjs
           node --test scripts/check-ax1-key-attribution.test.mjs
+          # #1589: the Coinbase Wallet placement is not a seller, and its three x402 buyer channels carry their gates.
+          node scripts/check-coinbase-wallet-channels.mjs
+          node --test scripts/check-coinbase-wallet-channels.test.mjs
           node scripts/check-market-count-units.mjs
           node --test scripts/check-market-count-units.test.mjs
+          # #1861/R820: the 30-day sum refusal and the market's dated 7-day copy.
+          node scripts/check-market-thirty-day.mjs
+          node --test scripts/check-market-thirty-day.test.mjs
 
       # #959: the /mcp page renders a manifest generated from packages/mcp. Re-derive it here so a
       # package change that did not re-emit the page fails before the build, not after the deploy.
