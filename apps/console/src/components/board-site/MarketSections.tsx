@@ -28,6 +28,7 @@ import { CoverageLine } from "@/components/board-site/CoverageLine";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
 import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
@@ -73,6 +74,7 @@ export function MarketTabContent({
       <DiscoveryIndexPanel />
       <CoverageLine />
       <MarketRankings />
+      <PayerOverlapTop8 />
       <MarketShapeCurve />
       <LastHourStrip market={market} />
       <RaceStrip market={market} />

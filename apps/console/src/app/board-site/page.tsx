@@ -1,28 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoardRefresh } from "@/components/BoardRefresh";
-import {
-  BoardMethodNote,
-  BoardTable,
-  Coverage,
-  KingCard,
-  ProbeTabContent,
-  SprintCard,
-  Ticker,
-} from "@/components/board-site/BoardSections";
-import {
-  DemandGapsSection,
-  LastHourStrip,
-  MarketCoverage,
-  MarketMethodNote,
-  MarketTable,
-  RaceStrip,
-} from "@/components/board-site/MarketSections";
-import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
-import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
-import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
-import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
-import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
+import { ProbeTabContent } from "@/components/board-site/BoardSections";
+import { MarketTabContent } from "@/components/board-site/MarketSections";
 import { readBoard, unavailableReason } from "@/lib/board";
 import { readVerdicts } from "@/lib/board-verdicts";
 import { deriveMeasurementBoard } from "@/lib/board-measurements";
@@ -195,20 +175,7 @@ export default async function BoardSiteHome({
       )}
 
       {tab === "market" ? (
-        <>
-          <MarketMethodNote market={market} testnetSettled={read.testnetSettled} />
-          <DiscoveryIndexPanel />
-          <MarketRankings />
-          <PayerOverlapTop8 />
-          <MarketShapeCurve />
-          <LastHourStrip market={market} />
-          <RaceStrip market={market} />
-          <MarketTable market={market} order={order} />
-          <DirectoryIncomeTable />
-          <FacilitatorSettlingPanel methodHref="/method" />
-          <DemandGapsSection />
-          <MarketCoverage market={market} />
-        </>
+        <MarketTabContent market={market} testnetSettled={read.testnetSettled} order={order} />
       ) : tab === "arena" ? (
         <BoardArena lastSettlementAt={latestSettlementAt(read.settlements)} replay={selectReplay(read.settlements, board.now)} />
       ) : (
