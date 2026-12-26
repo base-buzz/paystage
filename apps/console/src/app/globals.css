@@ -1337,6 +1337,20 @@ html[data-admin] select:focus-visible {
     display: inline-block;
     min-width: 7rem;
   }
+
+  /* #1650: the queued-subjects table's Subject cell wraps to two lines, and a continuation line fell
+     back under the SUBJECT label instead of the value column (measured 390px: label at x=33, value at
+     x=77). A two-column grid keeps every wrapped line under the value, not just the first. */
+  [data-panel="research-queued"] .admin-table td {
+    display: flex;
+    align-items: baseline;
+    gap: var(--admin-gap-2);
+  }
+
+  [data-panel="research-queued"] .admin-table td::before {
+    flex: 0 0 4.5rem;
+    margin-right: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
