@@ -182,9 +182,7 @@ export default function FoundationMembersPage() {
                 </div>
                 <div>
                   <dt>Spec</dt>
-                  <dd>
-                    <span>{orthogonalSpecLine()}</span>
-                  </dd>
+                  <dd>{orthogonalSpecLine()}</dd>
                 </div>
               </dl>
               <p>

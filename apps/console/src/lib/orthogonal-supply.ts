@@ -94,7 +94,10 @@ export const ORTHOGONAL_COUNTS = {
   answered402: ORTHOGONAL_PROBE.answered402,
   not402: ORTHOGONAL_PROBE.prefixes - ORTHOGONAL_PROBE.answered402,
   distinctPayees: ORTHOGONAL_PROBE.distinctPayees,
-  prefixesSharingAPayee: ORTHOGONAL_PROBE.prefixes - ORTHOGONAL_PROBE.distinctPayees,
+  // A prefix shares a payee only when its address appears on another prefix's row: the extras
+  // inside each shared group. `prefixes - distinctPayees` would also count a prefix that named
+  // no payee at all (one answered 502), which is not sharing.
+  prefixesSharingAPayee: ORTHOGONAL_PROBE.sharedPayeeGroups.reduce((sum, group) => sum + group.length - 1, 0),
   specPayToStrings: ORTHOGONAL_SPEC.payToStrings.payTo + ORTHOGONAL_SPEC.payToStrings.pay_to,
 };
 

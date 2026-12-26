@@ -145,10 +145,12 @@ describe("Orthogonal supply (#1530) — the spec is counted, the 402 header is t
     expect(ORTHOGONAL_COUNTS.distinctPayees).toBe(
       new Set(ORTHOGONAL_PROBE.rows.map((row) => row.payTo).filter(Boolean)).size,
     );
+    // Sharing is counted from the groups, not from prefixes − payees: the one prefix that
+    // answered 502 named no payee, so it shares nothing.
     expect(ORTHOGONAL_COUNTS.prefixesSharingAPayee).toBe(
-      ORTHOGONAL_PROBE.sharedPayeeGroups.reduce((sum, group) => sum + group.length - 1, 0) +
-        (ORTHOGONAL_COUNTS.prefixes - ORTHOGONAL_COUNTS.answered402),
+      ORTHOGONAL_PROBE.sharedPayeeGroups.reduce((sum, group) => sum + group.length - 1, 0),
     );
+    expect(ORTHOGONAL_COUNTS.prefixesSharingAPayee).toBeLessThan(ORTHOGONAL_COUNTS.prefixes);
     expect(orthogonalShapeLine()).toContain(`${ORTHOGONAL_COUNTS.prefixes} provider prefixes`);
     expect(orthogonalShapeLine()).toContain(`${ORTHOGONAL_COUNTS.answered402} answering HTTP 402`);
     expect(orthogonalShapeLine()).toContain(`${ORTHOGONAL_COUNTS.distinctPayees} gateway payees`);
