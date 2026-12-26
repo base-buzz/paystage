@@ -1062,8 +1062,10 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
 
   /**
    * The property underwriting readiness gate. A deployment with no normalised property records
-   * refuses with 503 before the free tier and the payment gate, so nobody is charged for a dataset
-   * that is not loaded. A configured store continues to the normal free-tier/x402 path.
+   * refuses a body that names a lookup key with 503 before the free tier and the payment gate, so
+   * nobody is charged for a dataset that is not loaded. A bare probe still reaches the 402 challenge
+   * (every advertised paid resource must answer one); a configured store continues to the normal
+   * free-tier/x402 path.
    */
   app.use("/v1/property/underwrite", propertyReadinessMiddleware(opts.propertySource));
 

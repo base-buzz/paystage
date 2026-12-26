@@ -194,6 +194,19 @@ describe("POST /v1/property/underwrite", () => {
     expect(client.settle).not.toHaveBeenCalled();
   });
 
+  it("still answers the x402 challenge to a bare probe when no property store is configured", async () => {
+    const client = mockFacilitatorClient(false);
+    const app = createApp(baseEnv, { facilitatorClient: client as never });
+    const res = await app.request(PATH, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(res.status).toBe(402);
+    expect(res.headers.get("payment-required")).toBeTruthy();
+    expect(client.settle).not.toHaveBeenCalled();
+  });
+
   it("challenges an unpaid call at $0.05 (50,000 atomic USDC) with a real x402 envelope", async () => {
     const app = createApp(baseEnv, {
       facilitatorClient: mockFacilitatorClient(false) as never,

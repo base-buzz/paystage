@@ -704,8 +704,9 @@ export function buildRoutesConfig(cfg: X402Config) {
     },
     /**
      * Cross-county property collateral underwriting: $0.05 per call, the middle of the plan's
-     * $0.02–$0.10 hypothesis band. The route answers 503 before payment when a deployment has no
-     * property serving store loaded, so nobody is charged for a missing dataset.
+     * $0.02–$0.10 hypothesis band. For a body that names a lookup key the route answers 503 before
+     * payment when a deployment has no property serving store loaded, so nobody is charged for a
+     * missing dataset; a bare probe still receives this 402 challenge.
      */
     "POST /v1/property/underwrite": {
       accepts: paymentOptions(cfg, "$0.05"),

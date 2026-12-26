@@ -10,9 +10,11 @@
  *
  * **What a refusal means.** A body with no usable key answers 400 before anything is read. A deployment
  * with no property store (no Supabase bindings, or an empty one) answers 503 `property_store_not_configured`
- * / `property_store_empty` **before the payment gate**, so nobody is charged for a dataset that is not
- * there. The route never answers an empty join as if it were a clean "no records": `searched` carries the
- * per-source counts, and a zero in every source with no records loaded is a refusal, not an answer.
+ * / `property_store_empty` **before the payment gate for a body that names a lookup key**, so nobody is
+ * charged for a dataset that is not there; a bare probe still receives the 402 challenge that every
+ * advertised paid resource owes an indexer. The route never answers an empty join as if it were a clean
+ * "no records": `searched` carries the per-source counts, and a zero in every source with no records
+ * loaded is a refusal, not an answer.
  *
  * **What it does not claim.** A name match is not identity; a 311 request is a report; an assessment is
  * the county's opinion, not a sale price. Every caveat travels in the response rather than in a doc the
@@ -78,11 +80,30 @@ export interface PropertyRouteOptions {
  * The pre-payment readiness gate: a deployment with no property records refuses with 503 before the
  * free tier or the payment middleware runs, so nobody is charged for a dataset that is not there.
  * Mounted in `app.ts` before the payment gate; the route repeats the check so it is safe standalone.
+ *
+ * Only a body that names a lookup key is refused here. A bare probe or malformed body still reaches
+ * the x402 challenge, because an advertised paid resource must answer 402 to an indexer probe (#1015);
+ * this mirrors the GLEIF resolver gate, which answers a real name before payment and lets a missing
+ * query reach the challenge.
  */
 export function propertyReadinessMiddleware(source: PropertySource | null | undefined): MiddlewareHandler {
   return async (c, next) => {
     if (c.req.method !== "POST" || c.req.path !== "/v1/property/underwrite") return next();
     if (source === null || source === undefined || source.records.length === 0) {
+      let body: unknown;
+      try {
+        body = await c.req.raw.clone().json();
+      } catch {
+        return next();
+      }
+      const input = body !== null && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+      const hasKey =
+        input !== null &&
+        ["address", "parcel_id", "parcelId", "apn", "pin", "owner"].some((key) => {
+          const value = input[key];
+          return typeof value === "string" && value.trim().length > 0;
+        });
+      if (!hasKey) return next();
       return c.json(PROBLEMS.propertyStoreNotConfigured(c.req.header("x-paystage-request-id")), 503);
     }
     return next();
