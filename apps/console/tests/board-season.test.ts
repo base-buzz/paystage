@@ -130,6 +130,7 @@ describe("the top ten is the board's ranking, not a second one", () => {
       route: "/x",
       verifiedOn: "2026-12-01",
       probeStatus: "verified",
+      mpp: null,
     }));
     const settlements: Settlement[] = [3, 2, 1].map((index) => ({
       tx: `0x${String(index).padStart(64, "0")}`,

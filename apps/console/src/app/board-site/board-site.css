@@ -7271,3 +7271,162 @@ a.bs-member-host:hover {
     padding: 10px;
   }
 }
+
+/* #1623: the MPP services directory classed per host, beside the census payee rows. */
+.board-mpp-offer .board-section-head {
+  justify-content: flex-start;
+  gap: 2px 12px;
+}
+
+.board-mpp-offer .board-section-sub {
+  flex-basis: 100%;
+}
+
+.board-mpp-offer .board-summary,
+.board-mpp-offer .board-note {
+  max-width: 105ch;
+  line-height: 1.65;
+}
+
+.board-mpp-offer .board-summary {
+  text-wrap: pretty;
+}
+
+.board-mpp-offer {
+  scroll-margin-top: 72px;
+}
+
+.board-mpp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 14px 0 10px;
+}
+
+.board-mpp-facts dt {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #aeb5c2;
+}
+
+.board-mpp-facts dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: #d5dae4;
+}
+
+.board-mpp-offer .board-table-wrap {
+  margin-top: 12px;
+}
+
+.board-mpp-offer .board-table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.board-mpp-offer .board-table th {
+  text-align: left;
+  vertical-align: bottom;
+  color: #aeb5c2;
+  font-size: 10.5px;
+}
+
+.board-mpp-offer .board-table td {
+  vertical-align: middle;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.board-mpp-offer .board-table td.board-num {
+  text-align: left;
+}
+
+.board-mpp-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #3a4050;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.board-mpp-chip-mpp-only {
+  border-color: #5b4bb8;
+  color: #cfc6ff;
+}
+
+.board-mpp-chip-both {
+  border-color: #2f7a5b;
+  color: #b7f0d6;
+}
+
+.board-mpp-chip-x402-only {
+  border-color: #3a6f9e;
+  color: #c3e2ff;
+}
+
+.board-mpp-chip-unclassified {
+  border-color: #5b5f6b;
+  color: #c2c7d2;
+}
+
+.board-mpp-breakdown {
+  font-size: 11.5px;
+  color: #c8ceda;
+}
+
+.board-mpp-absent {
+  color: #ffb4a8;
+  font-weight: 600;
+}
+
+.board-mpp-missed-host {
+  display: inline-block;
+  margin: 0 10px 4px 0;
+  font-size: 11.5px;
+  overflow-wrap: break-word;
+  word-break: break-all;
+  color: #c8ceda;
+}
+
+@media (max-width: 640px) {
+  .board-mpp-offer .board-table thead {
+    display: none;
+  }
+
+  .board-mpp-offer .board-table tr {
+    display: block;
+    border-bottom: 1px solid #2a2f3a;
+    padding: 8px 0;
+  }
+
+  .board-mpp-offer .board-table td {
+    display: flex;
+    gap: 10px;
+    padding: 4px 0;
+  }
+
+  .board-mpp-offer .board-table td::before {
+    content: attr(data-label);
+    flex: 0 0 84px;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #aeb5c2;
+  }
+
+  .board-mpp-offer .board-table td {
+    min-width: 0;
+  }
+
+  .board-mpp-chip {
+    white-space: normal;
+  }
+}
+
+.board-mpp-offer .board-census-host {
+  overflow-wrap: anywhere;
+}

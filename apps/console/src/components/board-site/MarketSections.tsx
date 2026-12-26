@@ -35,6 +35,7 @@ import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeVie
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
+import { MppOfferPanel } from "@/components/board-site/MppOfferPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { REPEAT_SOURCE, formatRepeatShare, payerMixForHost } from "@/lib/market-repeat-payers";
 import {
@@ -626,6 +627,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
       <HostPayeeCensusPanel />
       <HostCoveragePanel />
       <OperatorPayeeViewPanel />
+      <MppOfferPanel />
     </>
   );
 }
