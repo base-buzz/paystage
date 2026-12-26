@@ -11,6 +11,7 @@ import {
   payeeSetChains,
 } from "@/lib/market-income-scope";
 import { transfersIndexCount } from "@/lib/transfers-index";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 /**
  * **The income count's scope, beside the number (#1801 / R730).**
@@ -124,6 +125,9 @@ export function IncomeScopePanel() {
         Provider report: {transfersIndexCount(record.providerReport.transfers7d)} /{" "}
         {formatScopeUsd(record.providerReport.income7dUsd)} across the set ({record.providerReport.windowNote}) ·{" "}
         {record.payeeSetSource}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-ink/50" data-income-repeat-sentence>
+        <strong>Income is per payee.</strong> {INCOME_REPEAT_WARNING}
       </p>
     </section>
   );

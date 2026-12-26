@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { buildX402Discovery } from "../src/x402-discovery.js";
+import generatedToolFacts from "../src/generated/x402-tool-facts.generated.json";
 
 const BASE_ENV = { PAYSTAGE_PAYTO: "0x000000000000000000000000000000000000dEaD" };
 
@@ -23,6 +24,13 @@ interface Seller {
 interface DiscoveryDocument {
   version?: number;
   resources?: string[];
+  freeResources?: Array<{
+    resource: string;
+    method: string;
+    free: boolean;
+    x402Challenge: boolean;
+    reason: string;
+  }>;
   links?: Record<string, string>;
   instructions?: string;
   sellersSchema?: string;
@@ -52,11 +60,29 @@ describe("GET /.well-known/x402", () => {
         "https://api.paystage.xyz/v1/intel402/seller",
         "https://api.paystage.xyz/v1/intel402/category",
         "https://api.paystage.xyz/v1/intel402/cost",
+        "https://api.paystage.xyz/v1/intel402/wallet",
       ]),
     );
     // /mcp is free and answers no 402, so it is never advertised as a paid resource.
     expect(body.resources).not.toContain("https://api.paystage.xyz/mcp");
+    // The free listing is additive and states why, so "free" is not just an omission (#1015).
+    expect(body.freeResources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          resource: "https://api.paystage.xyz/mcp",
+          method: "POST",
+          free: true,
+          x402Challenge: false,
+          reason: expect.stringMatching(/R71/),
+        }),
+      ]),
+    );
     expect(body.instructions).toMatch(/Payment-Required/);
+    expect(body.instructions).toContain(`exposes ${generatedToolFacts.toolCount} tools`);
+    for (const writer of generatedToolFacts.writerTools) {
+      expect(body.instructions).toContain(writer);
+    }
+    expect(body.instructions).not.toMatch(/\bnine\b/);
     expect(body.links).toMatchObject({
       llms: "https://api.paystage.xyz/llms.txt",
       sitemap: "https://api.paystage.xyz/sitemap.xml",

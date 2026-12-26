@@ -1,3 +1,4 @@
+import SPONSOR_SCAN_FILE from "../../../../docs/state/sponsor-scan.json";
 /**
  * **The third address in a `payTo ≠ revenue` explanation: the fee sponsor.**
  *
@@ -147,4 +148,236 @@ export function explanationSaysSponsorIsOptional(text: string): boolean {
 export function explanationCallsSponsorAPartyToACut(text: string): boolean {
   const lower = text.toLowerCase();
   return /sponsor[^.]*\b(takes?|taking|gets?|receives?)\b[^.]*\b(cut|share|commission|percentage)\b/.test(lower);
+}
+
+/** The committed sponsor scan written by `bin/sponsor-scan.mjs` (#1056). */
+
+export const SPONSOR_SCAN_PATH = "docs/state/sponsor-scan.json";
+export const SPONSOR_SCAN = SPONSOR_SCAN_FILE as unknown as SponsorScanRecord;
+export const SPONSOR_NOT_OBSERVED = "not observed";
+const SPONSOR_SCAN_SCHEMA = "paystage-sponsor-scan/v1";
+
+export interface SponsorScanPayee {
+  address: string;
+  txCount: number;
+}
+
+export interface SponsorScanSponsor {
+  sponsor: string;
+  label: string | null;
+  advertisedBy?: string[];
+  source: string | null;
+  status: string;
+  observed: boolean;
+  txCount: number | null;
+  txs?: number | null;
+  decodedTxCount?: number | null;
+  feePayerTxs?: number | null;
+  usdcTxs?: number | null;
+  feeLamports?: number | null;
+  feeSol: number | null;
+  distinctPayees: number | null;
+  payees: SponsorScanPayee[];
+  payeeAddresses?: string[];
+  unreadableTxs?: number;
+  window: { from: string | null; to: string | null; signatures?: number; decoded?: number };
+}
+
+export interface SponsorScanRecord {
+  schema: string;
+  scannedAt: string;
+  source: {
+    file?: string;
+    rpc?: string;
+    usdcMint?: string;
+    method?: string;
+    signatureLimit?: number | null;
+    sponsorSet?: string;
+    staticConcentration?: string;
+  };
+  window: { from: string | null; to: string | null; signatures: number; sponsorsObserved?: number };
+  sponsors: SponsorScanSponsor[];
+}
+
+export interface SponsorPanelSponsor {
+  sponsor: string;
+  label: string | null;
+  heading: string;
+  observed: boolean;
+  notObserved: string | null;
+  txCount: number | null;
+  feeSol: number | null;
+  feeText: string | null;
+  payeeCount: number | null;
+  payees: SponsorScanPayee[];
+  window: { from: string | null; to: string | null } | null;
+  windowText: string | null;
+  withheldGas: boolean;
+  source: string | null;
+  advertisedBy: string[];
+}
+
+export interface SponsorPanelModel {
+  staticConcentration: typeof SPONSOR_CONCENTRATION;
+  staticWindowText: string;
+  scan: SponsorScanRecord;
+  scannedAt: string | null;
+  scanWindowText: string | null;
+  scanSourceText: string;
+  sponsors: SponsorPanelSponsor[];
+}
+
+/** SOL to at most 9 decimals, trimmed; `null` stays null and is never printed as 0. */
+export function formatSol(value: number | null | undefined): string | null {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  const fixed = value.toFixed(9).replace(/0+$/, "").replace(/\.$/, "");
+  return `${fixed === "" ? "0" : fixed} SOL`;
+}
+
+export function sponsorScanProblems(scan: unknown): string[] {
+  const problems: string[] = [];
+  const record = scan as Partial<SponsorScanRecord> | null;
+  if (!record || typeof record !== "object") return ["the sponsor scan is not an object"];
+  if (record.schema !== SPONSOR_SCAN_SCHEMA) {
+    problems.push(`schema is ${JSON.stringify(record.schema)}, not ${SPONSOR_SCAN_SCHEMA}`);
+  }
+  if (typeof record.scannedAt !== "string" || Number.isNaN(Date.parse(record.scannedAt))) {
+    problems.push("scannedAt is missing or unreadable");
+  }
+  if (!record.window || typeof record.window !== "object") problems.push("the scan has no window");
+  if (!Array.isArray(record.sponsors) || record.sponsors.length === 0) {
+    problems.push("sponsors[] is missing or empty");
+    return problems;
+  }
+  for (const [index, raw] of record.sponsors.entries()) {
+    const sponsor = raw as Partial<SponsorScanSponsor>;
+    const at = `sponsor[${index}] ${sponsor.label ?? sponsor.sponsor ?? "unnamed"}`;
+    if (!sponsor || typeof sponsor.sponsor !== "string" || sponsor.sponsor === "") {
+      problems.push(`${at} has no address`);
+      continue;
+    }
+    if (typeof sponsor.observed !== "boolean") problems.push(`${at} has no boolean observed`);
+    if (!sponsor.window || typeof sponsor.window !== "object") problems.push(`${at} has no window`);
+    if (sponsor.observed) {
+      if (!Number.isInteger(sponsor.txCount) || (sponsor.txCount ?? 0) <= 0) {
+        problems.push(`${at} is observed without a positive txCount`);
+      }
+      if (!Number.isFinite(sponsor.feeSol) || (sponsor.feeSol ?? -1) < 0) {
+        problems.push(`${at} is observed without a readable feeSol`);
+      }
+      if (!Number.isInteger(sponsor.distinctPayees) || (sponsor.distinctPayees ?? -1) < 0) {
+        problems.push(`${at} is observed without a readable distinctPayees`);
+      }
+      if (!Array.isArray(sponsor.payees) || sponsor.payees.length !== sponsor.distinctPayees) {
+        problems.push(`${at} distinctPayees does not equal payees.length`);
+      }
+      if (!sponsor.window?.from || !sponsor.window?.to) {
+        problems.push(`${at} is observed without a from/to window`);
+      }
+    } else {
+      if (sponsor.status !== SPONSOR_NOT_OBSERVED) {
+        problems.push(`${at} has no txs but status is not "${SPONSOR_NOT_OBSERVED}"`);
+      }
+      for (const field of ["txCount", "feeSol", "distinctPayees"]) {
+        const value = (sponsor as unknown as Record<string, unknown>)[field];
+        if (value !== null) problems.push(`${at} has no txs but ${field} is ${JSON.stringify(value)}, not null`);
+      }
+    }
+  }
+  return problems;
+}
+
+export function buildSponsorPanelModel(scan: SponsorScanRecord = SPONSOR_SCAN): SponsorPanelModel {
+  const scanWindowText =
+    scan.window?.from && scan.window?.to ? `${scan.window.from} to ${scan.window.to}` : null;
+  const sponsors = scan.sponsors.map((sponsor) => {
+    const observed = sponsor.observed === true && Number.isInteger(sponsor.txCount) && (sponsor.txCount ?? 0) > 0;
+    if (!observed) {
+      return {
+        sponsor: sponsor.sponsor,
+        label: sponsor.label,
+        heading: sponsor.label ? `${sponsor.label} (${sponsor.sponsor})` : sponsor.sponsor,
+        observed: false,
+        notObserved: SPONSOR_NOT_OBSERVED,
+        txCount: null,
+        feeSol: null,
+        feeText: null,
+        payeeCount: null,
+        payees: [],
+        window: null,
+        windowText: null,
+        withheldGas: false,
+        source: sponsor.source ?? null,
+        advertisedBy: sponsor.advertisedBy ?? [],
+      };
+    }
+    const from = sponsor.window?.from ?? null;
+    const to = sponsor.window?.to ?? null;
+    const windowText = from && to ? `${from} to ${to}` : null;
+    const feeText = formatSol(sponsor.feeSol);
+    const withheldGas = feeText !== null && windowText === null;
+    return {
+      sponsor: sponsor.sponsor,
+      label: sponsor.label,
+      heading: sponsor.label ? `${sponsor.label} (${sponsor.sponsor})` : sponsor.sponsor,
+      observed: true,
+      notObserved: null,
+      txCount: sponsor.txCount,
+      feeSol: sponsor.feeSol,
+      feeText: withheldGas ? null : feeText,
+      payeeCount: sponsor.distinctPayees,
+      payees: sponsor.payees ?? [],
+      window: { from, to },
+      windowText,
+      withheldGas,
+      source: sponsor.source ?? null,
+      advertisedBy: sponsor.advertisedBy ?? [],
+    };
+  });
+  const rpc = scan.source?.rpc ?? "unknown RPC";
+  return {
+    staticConcentration: SPONSOR_CONCENTRATION,
+    staticWindowText: `sampled Solana challenges ${SPONSOR_CONCENTRATION.dated} (read ${SPONSOR_CONCENTRATION.readOn})`,
+    scan,
+    scannedAt: scan.scannedAt ?? null,
+    scanWindowText,
+    scanSourceText: `${SPONSOR_SCAN_PATH} — ${rpc}; ${scan.source?.method ?? "getSignaturesForAddress + getTransaction"}`,
+    sponsors,
+  };
+}
+
+/**
+ * The panel guard. Returns a problem whenever the scan asks the panel to print a gas figure without
+ * its window, or when rendered markup contains a gas figure outside a row carrying a window.
+ */
+export function sponsorPanelProblems(
+  scan: SponsorScanRecord = SPONSOR_SCAN,
+  markup?: string,
+): string[] {
+  const problems = sponsorScanProblems(scan);
+  const model = buildSponsorPanelModel(scan);
+  for (const sponsor of model.sponsors) {
+    if (!sponsor.observed) continue;
+    if (sponsor.feeSol !== null && !sponsor.windowText) {
+      problems.push(`${sponsor.heading} has a gas figure without its window`);
+    }
+  }
+  if (typeof markup === "string") {
+    const rows = [...markup.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/g)];
+    for (const match of rows) {
+      const attrs = match[1];
+      const body = match[2];
+      if (!/data-sponsor-row=/.test(attrs) && !/data-gas-figure=/.test(attrs)) continue;
+      const printsGas = /data-gas-figure=/.test(attrs) || /\bSOL\b/.test(body);
+      if (!printsGas) continue;
+      const window = /data-gas-window="([^"]*)"/.exec(attrs)?.[1] ?? "";
+      if (!/\d{4}-\d{2}-\d{2}T\S+\s+to\s+\d{4}-\d{2}-\d{2}T\S+/.test(window)) {
+        problems.push("the panel prints a gas figure without its window");
+      }
+    }
+    if (/data-gas-figure=/.test(markup) && !/<tr\b[^>]*data-gas-window="[^"]*"[^>]*>/.test(markup)) {
+      problems.push("a gas figure is not in a row carrying its window");
+    }
+  }
+  return problems;
 }

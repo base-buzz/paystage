@@ -379,8 +379,99 @@ export function evaluateX402SourceParity(read) {
   };
 }
 
+/**
+ * #1247: the discovery probe in the ops tree measures six files, while this page asserts the four our two
+ * hosts declare. The two sets drifted once (R363) with only one file in common and nothing red. This guard
+ * fails when `docs/discovery-files.md` and the probe disagree unless the doc states which files it asserts
+ * and why the probe covers more.
+ */
+export const PROBE_DISCOVERY_FILES = [
+  "/llms.txt",
+  "/sitemap.xml",
+  "/.well-known/x402",
+  "/openapi.json",
+  "/.well-known/mcp.json",
+  "/.well-known/agent-registration.json",
+];
+
+const normalizeDiscoveryPath = (value) => {
+  let s = String(value ?? "").trim().replace(/^`+|`+$/g, "");
+  s = s.replace(/^https?:\/\/[^/]+/i, "");
+  if (!s) return "";
+  if (!s.startsWith("/")) s = `/${s}`;
+  return s.replace(/\/+$/, "");
+};
+
+/** The asserted set is the first Markdown table whose first header cell is `File`; excluded paths in prose stay out. */
+export function parseAssertedDiscoveryFiles(markdown) {
+  const lines = String(markdown ?? "").split(/\r?\n/);
+  const out = [];
+  let inTable = false;
+  for (const line of lines) {
+    if (!inTable) {
+      if (/^\s*\|\s*File\s*\|/i.test(line)) inTable = true;
+      continue;
+    }
+    if (!/^\s*\|/.test(line)) break;
+    if (/^\s*\|\s*:?-{2,}/.test(line)) continue;
+    const first = (line.split("|").slice(1, -1)[0] ?? "").trim();
+    const token = first.match(/`([^`]+)`/)?.[1] ?? first;
+    const copy = token.trim();
+    if (!copy || /^file$/i.test(copy)) continue;
+    const looksPath = /^(?:\/|https?:\/\/)/.test(copy) || /^(?:llms\.txt|sitemap\.xml|openapi\.json)$/i.test(copy);
+    if (!looksPath) continue;
+    const norm = normalizeDiscoveryPath(copy);
+    if (norm) out.push(norm);
+  }
+  return [...new Set(out)];
+}
+
+/** A sentence naming the asserted four and the probe's six/more is the allowed explanation for divergence. */
+export function explainsProbeSuperset(markdown) {
+  const text = String(markdown ?? "").replace(/\s+/g, " ");
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  return sentences.some(
+    (sentence) =>
+      /\basserts?\b/i.test(sentence) &&
+      /\b(four|4)\b/i.test(sentence) &&
+      /\bprobe[ds]?\b/i.test(sentence) &&
+      /\b(six|6|more|additional|extra|all six)\b/i.test(sentence),
+  );
+}
+
+/** #1247: probe set vs asserted set. Equal passes; divergent passes only with the explanatory sentence. */
+export function evaluateDiscoverySetAlignment(read) {
+  const markdown = read("docs/discovery-files.md");
+  if (markdown === null) {
+    return { ok: false, detail: "docs/discovery-files.md is missing", problems: ["docs/discovery-files.md is missing"] };
+  }
+  const asserted = parseAssertedDiscoveryFiles(markdown);
+  if (asserted.length === 0) {
+    const detail = "docs/discovery-files.md has no parseable File table";
+    return { ok: false, detail, problems: [detail] };
+  }
+  const missing = PROBE_DISCOVERY_FILES.filter((file) => !asserted.includes(file));
+  const extra = asserted.filter((file) => !PROBE_DISCOVERY_FILES.includes(file));
+  if (missing.length === 0 && extra.length === 0) {
+    return {
+      ok: true,
+      detail: `docs/discovery-files.md names the same six files the probe covers`,
+      problems: [],
+    };
+  }
+  if (explainsProbeSuperset(markdown)) {
+    return {
+      ok: true,
+      detail: `docs/discovery-files.md asserts ${asserted.length} file(s) and states why the probe covers ${PROBE_DISCOVERY_FILES.length}`,
+      problems: [],
+    };
+  }
+  const detail = `probe set and asserted set diverge without the sentence — probe has ${PROBE_DISCOVERY_FILES.join(", ")}; docs/discovery-files.md asserts ${asserted.join(", ")}`;
+  return { ok: false, detail, problems: [detail] };
+}
+
 /** The fields that make two x402 documents the same document. `ownershipProofs` is host-local. */
-const X402_PARITY_FIELDS = ["version", "resources", "instructions", "sellersSchema", "generatedAt", "count", "cap", "sellers"];
+const X402_PARITY_FIELDS = ["version", "resources", "freeResources", "instructions", "sellersSchema", "generatedAt", "count", "cap", "sellers"];
 
 /** Compare the API host's document with the apex's; returns one sentence per field that differs. */
 export function x402DocumentMismatches(api, apex) {
@@ -565,6 +656,15 @@ async function main() {
     detail: parity.detail,
   });
   problems.push(...parity.problems.map((problem) => `x402 one source: ${problem}`));
+
+  // #1247: the probe and the documented asserted set must agree, or the doc must say why the probe covers more.
+  const alignment = evaluateDiscoverySetAlignment(read);
+  assertions.push({
+    name: "docs/discovery-files.md discovery set",
+    ok: alignment.ok,
+    detail: alignment.detail,
+  });
+  problems.push(...alignment.problems.map((problem) => `discovery set: ${problem}`));
 
   if (LIVE) {
     const live = await evaluateDiscoveryLive();

@@ -9,7 +9,10 @@
  * This verifier is **ES256 only** (ECDSA P-256 + SHA-256): it validates what it knows and refuses
  * the rest rather than following the issuer upward.
  */
-const webcrypto = globalThis.crypto;
+// `globalThis.crypto` is present in every runtime this package targets (browsers, Workers, Node 20+),
+// but a consumer whose tsconfig has no DOM lib (apps/hosted compiles this source for its tests) sees
+// `typeof globalThis` without it. Type the access locally so the source typechecks either way.
+const webcrypto = (globalThis as unknown as { crypto: Crypto }).crypto;
 const RECEIPT_VERSION = 1;
 /** The `alg` the issuer writes into a receipt. */
 export const RECEIPT_ALG = "ECDSA-P256-SHA256";

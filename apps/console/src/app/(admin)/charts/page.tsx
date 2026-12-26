@@ -17,11 +17,13 @@ import {
   nowCharts,
   spendCharts,
   propertiesCharts,
+  competitorsCharts,
   type TabCharts,
 } from "@/lib/admin-charts";
 import {
   adminFixtureMode,
   fixtureAdminDaily,
+  fixtureCompetitors,
   fixtureMachine,
   fixtureMarket,
   fixtureMoney,
@@ -33,6 +35,7 @@ import {
   fixtureTraffic,
 } from "@/lib/admin-fixtures";
 import { readAdminDaily } from "@/lib/admin-daily";
+import { readCompetitors } from "@/lib/competitors-read";
 import { readMachine } from "@/lib/admin-machine";
 import { readMarket } from "@/lib/admin-market";
 import { readMoney } from "@/lib/admin-money";
@@ -46,7 +49,7 @@ import { authorizeSiftRequest } from "@/lib/sift-auth";
 import { TABS, parseTab, type TabId } from "@/lib/tabs";
 
 /**
- * `/charts` — the same nine tabs as the dashboard, with a scorecard strip and a chart grid.
+ * `/charts` — the same ten tabs as the dashboard, with a scorecard strip and a chart grid.
  *
  * **The same readers, not a second measurement.** Each tab calls the reader its dashboard tab calls and
  * passes the result to `lib/admin-charts.ts`; the chart's headline value is the card's own number. Only the
@@ -123,6 +126,8 @@ async function readTabCharts(tab: TabId, window: OverviewWindow): Promise<TabCha
         return spendCharts(fixtureSpend());
       case "properties":
         return propertiesCharts(fixturePropertyPerformance(), fixtureAdminDaily(window));
+      case "competitors":
+        return competitorsCharts(fixtureCompetitors());
     }
   }
   switch (tab) {
@@ -144,6 +149,8 @@ async function readTabCharts(tab: TabId, window: OverviewWindow): Promise<TabCha
       return spendCharts(await readSpend());
     case "properties":
       return propertiesCharts(await readPropertyPerformance(), await readAdminDaily(window));
+    case "competitors":
+      return competitorsCharts(await readCompetitors(new Date()));
   }
 }
 
@@ -161,7 +168,7 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
           Charts <span className="admin-title-note">{activeLabel}</span>
         </h1>
         <p className="admin-lead">
-          The same nine tabs as the dashboard, as scorecards and charts. <Link href="/dashboard">Open the dashboard</Link>.
+          The same ten tabs as the dashboard, as scorecards and charts. <Link href="/dashboard">Open the dashboard</Link>.
         </p>
       </div>
 

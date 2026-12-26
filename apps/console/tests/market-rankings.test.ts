@@ -110,18 +110,18 @@ describe("#907 every ranking caption carries its population and capture date", (
 
   it("captions the transfers ranking with the provider population, the payable split and capture date", () => {
     const value = caption(transfersHtml);
-    expect(value).toContain(`${formatCount(RANKING_POPULATION.providers)} providers`);
+    expect(value).toContain(`${formatCount(RANKING_POPULATION.providers)} hostnames (providers)`);
     expect(value).toContain(`${formatCount(RANKING_POPULATION.withTransfer)} had a USDC transfer`);
     expect(value).toContain(`${formatCount(RANKING_POPULATION.excludedWithTransfer)} of the`);
-    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableWithTransfer)} payable providers with a transfer`);
+    expect(value).toContain(`${formatCount(RANKING_POPULATION.payableWithTransfer)} payable hostnames with a transfer`);
     expect(value).toContain(RANKING_CAPTURE_DATE);
     expect(value).toContain("host listing");
   });
 
   it("captions the income ranking with the de-duplicated payee population, the published total and capture date", () => {
     const value = caption(incomeHtml);
-    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.hostsWithReceivablePayee)} hosts with a receivable payee`);
-    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.volumeRows)} providers`);
+    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.hostsWithReceivablePayee)} hostnames (providers) with a receivable payee`);
+    expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.volumeRows)} providers (hostnames)`);
     expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.payees)} payees`);
     expect(value).toContain(`${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters`);
     // The copy prints the row's rounded figure; the code reads the exact cents from the artefact.

@@ -6,6 +6,7 @@ import { transfersIndexCount } from "@/lib/transfers-index";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { ConcentrationDenominatorPanel } from "@/components/ConcentrationDenominatorPanel";
 import { MARKET_CONCENTRATION, formatCount } from "@/lib/market-concentration";
+import { MARKET_POPULATION } from "@/lib/market-population";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   COMMITTED_X402_COVERAGE,
@@ -177,12 +178,12 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures | 
       <p style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.6, opacity: 0.8 }} data-market-stability>
         <strong>What moves, and over what window.</strong> Over an hour the provider set does not move and the counted total moves about{" "}
         <strong>0.13%</strong> — two fetches an hour apart on 2026-12-03 found no provider added or gone. Across a day the population does
-        move: the 2026-12-01 snapshot held <strong>125 more providers</strong> than its own series line. So every figure here is quoted with
-        the population it was measured over — <strong>{figures.coverage.providersInCapture.toLocaleString("en-US")} providers</strong> in this
+        move: the 2026-12-01 snapshot held <strong>125 more hostnames (providers)</strong> than its own series line. So every figure here is quoted with
+        the population it was measured over — <strong>{figures.coverage.providersInCapture.toLocaleString("en-US")} hostnames (providers)</strong> in this
         capture — and the re-derivation check tolerates a provider movement of up to {PROVIDER_TOLERANCE} on the same day while demanding
         that every derived figure match exactly.{" "}
         <span data-market-refresh-variance>
-          Between two captures of the same day the counted income moved <strong>1.7%</strong> (5,073 providers against the recorded 4,948 on
+          Between two captures of the same day the counted income moved <strong>1.7%</strong> (5,073 hostnames against the recorded 4,948 on
           2026-12-01) — that is the size of our own refresh variance, and it is why a line is only trusted when it re-derives from the
           snapshot stored with it. <strong>The series began 2026-11-30.</strong>
         </span>
@@ -196,7 +197,7 @@ export function ReportedOrganicFigures({ figures }: { figures: OrganicFigures | 
         {figures.coverage.addresses === 1 ? "" : "es"} across {figures.coverage.operators} facilitator
         {figures.coverage.operators === 1 ? "" : "s"}. Of those, {figures.coverage.presentInCapture} appear as a payee in this capture;{" "}
         {figures.coverage.notRemovable} could not be removed from these bytes. {removedNote} The capture carries an address for{" "}
-        {HOSTS_WITH_ADDRESS.toLocaleString("en-US")} host records of {figures.coverage.providersInCapture.toLocaleString("en-US")} providers, so
+        {HOSTS_WITH_ADDRESS.toLocaleString("en-US")} host records of {figures.coverage.providersInCapture.toLocaleString("en-US")} hostnames, so
         this is a partial correction, not the whole one.{" "}
         {figures.removedUsd === 0
           ? "Organic equals reported here only because nothing was removable, not because the market is wholly organic."
@@ -248,7 +249,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
         }}
       >
         <div data-figure="observatory.providers">
-          <div style={LABEL_STYLE}>Providers listed</div>
+          <div style={LABEL_STYLE}>Hostnames listed (providers)</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>{snapshot.providers.toLocaleString("en-US")}</div>
           <CoverageLabel id="observatory.providers" coverage={directoryCoverage()} />
         </div>
@@ -256,7 +257,16 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
           <div style={LABEL_STYLE}>With a transfer · 7 days</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
             {snapshot.withTransfer.toLocaleString("en-US")}{" "}
-            <span style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}>({share(snapshot.withTransferShare)})</span>
+            <span
+              data-market-share
+              data-denominator-kind="probed"
+              data-denominator-value={MARKET_POPULATION.probed}
+              data-window={`${snapshot.window} · captured ${snapshot.at}`}
+              style={{ fontSize: 15, fontWeight: 500, opacity: 0.75 }}
+            >
+              {share(snapshot.withTransferShare)} of {MARKET_POPULATION.probed.toLocaleString("en-US")} probed hosts ·{" "}
+              {snapshot.window} · captured {snapshot.at}
+            </span>
           </div>
           <CoverageLabel id="observatory.withTransfer" coverage={COMMITTED_OBSERVATORY_COVERAGE} />
         </div>
@@ -293,7 +303,7 @@ export function MarketObservatoryPanel({ snapshot = SNAPSHOT }: { snapshot?: Mar
             <thead>
               <tr style={{ textAlign: "left", opacity: 0.6 }}>
                 <th style={{ padding: "4px 6px" }}>capture</th>
-                <th style={{ padding: "4px 6px" }}>providers</th>
+                <th style={{ padding: "4px 6px" }}>hostnames (providers)</th>
                 <th style={{ padding: "4px 6px" }}>income counted</th>
                 <th style={{ padding: "4px 6px" }}>naive</th>
               </tr>

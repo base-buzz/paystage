@@ -1,0 +1,21 @@
+{
+  "sentences": [
+    {
+      "source": "state-of-x402",
+      "url": "https://paystage.xyz/state-of-x402",
+      "text": "The census records no version for any of the 18,706 rows (all null), so version counts are not printed."
+    },
+    {
+      "source": "402board",
+      "url": "https://402board.com/",
+      "text": "Sellers are only providers whose hostname or display name says the word; when sellers is 0 the ratio is null and the page prints 'no named seller', not zero or infinity."
+    }
+  ],
+  "notes": [
+    {
+      "source": "state-of-x402 stat note",
+      "url": "https://paystage.xyz/state-of-x402",
+      "text": "the census records no version for any of the 18,706 rows (all null)"
+    }
+  ]
+}

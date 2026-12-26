@@ -4,6 +4,7 @@ import { PAYEE_MARKET } from "@/lib/market-payees";
 import { PRICED_PROVIDER_CAPTURE_DATE, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { formatDay, formatInteger, formatPercent } from "@/lib/admin-format";
+import { MARKET_POPULATION, MARKET_SHARES, type MarketDenominatorKind } from "@/lib/market-population";
 
 /**
  * The Market tab: what the market page already measures, on one operator screen.
@@ -55,6 +56,27 @@ export interface MarketSeriesPoint {
   top10Share: number | null;
 }
 
+export interface MarketPopulationView {
+  measuredOn: string;
+  window: string;
+  probed: number;
+  answered402: number;
+  realPayee: number;
+  never402: number;
+  null402: number;
+  zeroAddresses: string[];
+  definitions: Record<MarketDenominatorKind, string>;
+  shares: Array<{
+    id: string;
+    label: string;
+    numerator: number;
+    denominatorKind: MarketDenominatorKind;
+    denominator: number;
+    window: string;
+    pct: string;
+  }>;
+}
+
 export interface MarketData {
   readAt: string;
   sellers: MarketFigure;
@@ -65,7 +87,15 @@ export interface MarketData {
     asOf: string | null;
     window: string;
     n: number | null;
+    share: {
+      numerator: number;
+      denominator: number;
+      denominatorKind: MarketDenominatorKind;
+      window: string;
+      pct: string;
+    } | null;
   };
+  population: MarketPopulationView;
   /** The committed observatory series (oldest first) behind the Market tab's capture figures. */
   series: MarketSeriesPoint[];
 }
@@ -90,12 +120,27 @@ export function marketSeriesHistory(snapshot: typeof OBSERVATORY = OBSERVATORY):
  * in the last N days". One function, so the admin copy cannot drift from the public line's arithmetic.
  */
 export function observatoryWindowSpread(snapshot: typeof OBSERVATORY = OBSERVATORY): MarketData["windowSpread"] {
-  const share = snapshot.providers > 0 ? snapshot.withTransfer / snapshot.providers : null;
+  const fraction = snapshot.providers > 0 ? snapshot.withTransfer / snapshot.providers : null;
+  // The observatory capture is the same 2026-12-06 provider population as the probe's 5,113 probed hosts.
+  const denominatorKind: MarketDenominatorKind = "probed";
+  const window = `${snapshot.window} · captured ${snapshot.at}`;
+  const pct = fraction === null ? null : formatPercent(fraction);
   const statement =
     `${formatInteger(snapshot.withTransfer)} of ${formatInteger(snapshot.providers)} hosts in the x402 Observatory's own capture on ` +
     `${snapshot.at} had a settlement in the last ${snapshot.window}` +
-    (share === null ? " (the capture states no provider denominator)" : ` (${formatPercent(share)} of hosts measured)`);
-  return { statement, asOf: snapshot.at, window: snapshot.window, n: snapshot.providers };
+    (pct === null
+      ? " (the capture states no provider denominator)"
+      : ` (${pct} of ${formatInteger(snapshot.providers)} probed hosts · ${window})`);
+  return {
+    statement,
+    asOf: snapshot.at,
+    window: snapshot.window,
+    n: snapshot.providers,
+    share:
+      fraction === null || pct === null
+        ? null
+        : { numerator: snapshot.withTransfer, denominator: snapshot.providers, denominatorKind, window, pct },
+  };
 }
 
 export function buildMarket(now: number = Date.now()): MarketData {
@@ -119,6 +164,26 @@ export function buildMarket(now: number = Date.now()): MarketData {
       n: PROVIDER_RESOURCES.distribution.pricedSellers,
     },
     windowSpread: observatoryWindowSpread(),
+    population: {
+      measuredOn: MARKET_POPULATION.measuredOn,
+      window: MARKET_POPULATION.window,
+      probed: MARKET_POPULATION.probed,
+      answered402: MARKET_POPULATION.answered402,
+      realPayee: MARKET_POPULATION.realPayee,
+      never402: MARKET_POPULATION.never402,
+      null402: MARKET_POPULATION.null402,
+      zeroAddresses: MARKET_POPULATION.zeroAddresses,
+      definitions: MARKET_POPULATION.definitions,
+      shares: MARKET_SHARES.map((share) => ({
+        id: share.id,
+        label: share.label,
+        numerator: share.numerator,
+        denominatorKind: share.denominatorKind,
+        denominator: share.denominator,
+        window: share.window,
+        pct: share.pct,
+      })),
+    },
     series: marketSeriesHistory(),
   };
 }

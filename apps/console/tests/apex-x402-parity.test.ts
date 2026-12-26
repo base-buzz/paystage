@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GET as apexX402 } from "@/app/x402/discovery/route";
 import { buildX402Discovery } from "../../hosted/src/x402-discovery";
 import generated from "../../hosted/src/generated/x402-sellers.generated.json";
+import generatedToolFacts from "../../hosted/src/generated/x402-tool-facts.generated.json";
 
 /**
  * The apex and the API host must serve one derived document, not two copies (#957).
@@ -47,5 +48,21 @@ describe("apex /.well-known/x402 parity", () => {
     expect(body).toEqual(hostedWithoutProof);
     expect(body.resources).toEqual(hosted.resources);
     expect(body.version).toBe(hosted.version);
+  });
+
+  it("serves the free /mcp listing and the derived tool sentence on the apex too (#1015)", async () => {
+    const body = await apexDocument();
+    const free = (body.freeResources as Array<Record<string, unknown>>).find(
+      (entry) => entry.resource === "https://api.paystage.xyz/mcp",
+    );
+
+    expect(free).toMatchObject({ free: true, x402Challenge: false, method: "POST" });
+    expect(String(free?.reason)).toMatch(/R71/);
+    expect(body.resources).not.toContain("https://api.paystage.xyz/mcp");
+    expect(body.instructions).toContain(`exposes ${generatedToolFacts.toolCount} tools`);
+    for (const writer of generatedToolFacts.writerTools) {
+      expect(String(body.instructions)).toContain(writer);
+    }
+    expect(body.instructions).not.toMatch(/\bnine\b/);
   });
 });

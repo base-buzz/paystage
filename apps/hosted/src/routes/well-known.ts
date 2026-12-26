@@ -115,6 +115,7 @@ Each entry answers an x402 v2 challenge in the \`Payment-Required\` header, and 
 - POST ${BASE}/v1/intel402/seller?host=… — $0.02 — one seller's liveness, price and category
 - POST ${BASE}/v1/intel402/category?c=… — $0.03 — one category's price distribution
 - POST ${BASE}/v1/intel402/cost?host=…&calls=… — $0.01 — the cost of N calls versus the category median
+- POST ${BASE}/v1/intel402/wallet?address=… — $0.02 — stored payee-category observations for one EVM address at a pinned Base block height
 
 Free public routes include \`/mcp\` (Streamable HTTP), \`/mcp/chatgpt\`, \`/v1/screen\`, \`/health\`, and the read-only status and record routes listed in \`/openapi.json\`.
 
@@ -279,6 +280,41 @@ const OUTPUT_SCHEMAS: Record<string, unknown> = {
       census: { type: "object" },
       category: { type: "object" },
       notes: { type: "array", items: { type: "string" }, description: "Comparisons and named unknowns — never blanks." },
+    },
+  },
+  "intel402-wallet": {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "intel402 wallet observation answer",
+    type: "object",
+    required: ["address", "question", "blockNumber", "snapshot", "answer", "price_paid"],
+    properties: {
+      schema: { type: "string" },
+      address: { type: "string", description: "Lowercase EVM address the observations belong to." },
+      question: { type: "string", description: "Echoed: `what was observed about this wallet`." },
+      blockNumber: { type: "integer", description: "Base block height the stored observation snapshot is pinned to." },
+      chain: { type: "string" },
+      snapshot: {
+        type: "object",
+        required: ["observed_at", "date", "blockNumber", "source"],
+        properties: {
+          observed_at: { type: "string", description: "Newest observation read time in the pinned snapshot." },
+          date: { type: "string", description: "Calendar date of the snapshot, YYYY-MM-DD." },
+          blockNumber: { type: "integer" },
+          source: { type: "string" },
+        },
+      },
+      answer: {
+        type: "object",
+        required: ["labels", "observations", "disagreements", "unknown", "notes"],
+        properties: {
+          labels: { type: "array", items: { type: "object" }, description: "Categorised labels, each with its source and read date." },
+          observations: { type: "array", items: { type: "object" }, description: "The per-source observations the labels came from." },
+          disagreements: { type: "array", items: { type: "object" }, description: "Fields two sources disagree about; both sides kept." },
+          unknown: { type: "array", items: { type: "object" }, description: "Expected sources with no row at the pinned height. Never a false." },
+          notes: { type: "array", items: { type: "string" }, description: "What the snapshot is and is not." },
+        },
+      },
+      price_paid: { type: "object" },
     },
   },
   "gleif-entity": {

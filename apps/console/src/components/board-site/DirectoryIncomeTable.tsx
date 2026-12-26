@@ -35,7 +35,7 @@ export function DirectoryIncomeTable() {
   const capturedAt = incomeDate(data.asOf);
   const selfSentence =
     selfRows.length > 0
-      ? ` ${formatCount(totals.selfPayments)} self-payment: ${selfRows
+      ? ` ${formatCount(totals.selfPayments)} self-payment row${totals.selfPayments === 1 ? "" : "s"}: ${selfRows
           .map(
             (row) =>
               `${row.host}'s own payTo paid itself ${formatUsd(row.selfPaymentUsd ?? 0)} across ${formatCount(

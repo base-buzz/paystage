@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Sparkline } from "./Sparkline";
+
 import { DeckAvatar, avatarTint, type DeckAvatarShape } from "./DeckAvatar";
 
 /**
@@ -38,6 +40,12 @@ export interface DeckRowProps {
   shape?: DeckAvatarShape;
   /** True for Lane A sample rows; a real settlement row removes the mock marker. */
   mock?: boolean;
+  /** #1098: 24 stored buckets for the row's line. Absent means the row has no series, not a flat one. */
+  sparkline?: number[];
+  /** The accessible label for the sparkline, when it differs from the row label. */
+  sparklineLabel?: string;
+  /** Whether the last 24h moved; a flat line says so instead of implying a change. */
+  moved?: boolean;
 }
 
 export { avatarTint };
@@ -56,6 +64,9 @@ export function DeckRow({
   external = false,
   shape = "circle",
   mock = true,
+  sparkline,
+  sparklineLabel,
+  moved = false,
 }: DeckRowProps) {
   const target = external ? "_blank" : undefined;
   const rel = external ? "noopener noreferrer" : undefined;
@@ -101,6 +112,7 @@ export function DeckRow({
             {figure.value}
           </span>
         ))}
+        {sparkline ? <Sparkline values={sparkline} label={sparklineLabel ?? primary} moved={moved} /> : null}
       </span>
       {badge ? <span className="deck-badge">{badge}</span> : null}
     </li>

@@ -7,7 +7,10 @@ import { buildResearch } from "@/lib/admin-research";
 import type { MachineData, OldestClaimRead } from "@/lib/admin-machine";
 import type { TelemetryManagerRead } from "@/lib/admin-telemetry-manager";
 import { buildMergeHealthRecord, type MergeHealthRecord, type MergeLane } from "@/lib/merge-health";
-import type { QueueData } from "@/lib/admin-queue";
+import type { QueueData, QueueItem } from "@/lib/admin-queue";
+import type { ChangeRow } from "@/lib/competitors";
+import type { CompetitorsData } from "@/lib/competitors-read";
+import { summariseLanes, type LanesRead } from "@/lib/admin-lanes";
 import { emptyAdminDaily, summariseAdminDaily, type AdminDailyData, type AdminDailyRow } from "@/lib/admin-daily";
 import type { ProspectStats } from "@/lib/prospects-query";
 import {
@@ -41,7 +44,7 @@ import {
 } from "@/lib/property-performance";
 
 /**
- * Fixture mode: render the seven tabs against fixed data so they can be screenshotted without a wallet.
+ * Fixture mode: render the ten tabs against fixed data so they can be screenshotted without a wallet.
  *
  * The panels sit behind a wallet sign-in, so the only way to look at them is to render them against a
  * known dataset. This module is that dataset. It is **development-only twice over**:
@@ -91,7 +94,10 @@ export function fixtureOverview(): OverviewPayload {
             "the loop API is not configured on this deployment (LOOP_API_URL / LOOP_API_TOKEN are unset)",
           ],
         }
-      : { status: "ok", reasons: [] },
+      : {
+          status: "attention",
+          reasons: ["1 open incident", "2 loop hours jammed in the hours the loop API reports"],
+        },
     kpis: [
       {
         key: "paid_calls",
@@ -159,7 +165,105 @@ export function fixtureOverview(): OverviewPayload {
             count: 1,
             caption: "1 open incident, filed from the host bridge",
           },
+          {
+            key: "vouchguard_passes",
+            label: "VouchGuard passes",
+            count: 0,
+            caption: "0 — awaiting first issue",
+          },
         ],
+    // The fixture mirrors the BFF's shape, not a mock of the component: same state fields, same
+    // acceptance data (`axes`, `shapes`), so a screenshot exercises the real render path.
+    decisions: eventsMissing
+      ? {
+          state: "unavailable",
+          window: "24h",
+          computed_at: null,
+          buckets: [],
+          series: [],
+          total: 0,
+          n: null,
+          note: "events table not configured",
+        }
+      : {
+          state: "ok",
+          window: "24h",
+          computed_at: ANSWERED,
+          buckets: ["10:00Z", "11:00Z", "12:00Z", "13:00Z", "14:00Z", "15:00Z", "16:00Z", "17:00Z", "18:00Z", "19:00Z", "20:00Z", "21:00Z", "22:00Z", "23:00Z", "00:00Z", "01:00Z", "02:00Z", "03:00Z", "04:00Z", "05:00Z", "06:00Z", "07:00Z", "08:00Z", "09:00Z"],
+          series: [
+            { key: "pay", label: "Pay", values: [14, 16, 15, 18, 17, 16, 19, 18, 17, 16, 20, 18, 17, 19, 16, 18, 17, 20, 18, 16, 19, 17, 18, 13] },
+            { key: "review", label: "Review", values: [2, 3, 2, 3, 2, 2, 3, 2, 3, 2, 3, 3, 2, 3, 3, 2, 3, 3, 2, 3, 2, 3, 3, 8] },
+            { key: "do_not_pay", label: "Refuse", values: [1, 2, 2, 1, 2, 3, 2, 2, 1, 2, 2, 3, 2, 2, 1, 3, 2, 2, 2, 3, 2, 2, 3, 4] },
+          ],
+          total: 530,
+          n: 530,
+        },
+    loop_chart: loopMissing
+      ? {
+          state: "unavailable",
+          window: "24h",
+          computed_at: null,
+          buckets: [],
+          throughput: [],
+          queue_waiting: [],
+          jam: [],
+          jam_buckets: [],
+          axes: ["closures", "queue_waiting"],
+          shapes: ["solid", "dashed"],
+          total_closures: 0,
+          peak_queue: null,
+          jam_hours: 0,
+          reported: 0,
+          note: "loop API not configured",
+        }
+      : {
+          state: "ok",
+          window: "24h",
+          computed_at: "2026-12-14T08:00:00.000Z",
+          buckets: ["10:00Z", "11:00Z", "12:00Z", "13:00Z", "14:00Z", "15:00Z", "16:00Z", "17:00Z", "18:00Z", "19:00Z", "20:00Z", "21:00Z", "22:00Z", "23:00Z", "00:00Z", "01:00Z", "02:00Z", "03:00Z", "04:00Z", "05:00Z", "06:00Z", "07:00Z", "08:00Z", "09:00Z"],
+          throughput: [1, 0, 1, 2, 1, 0, 2, 1, 1, 0, 1, 2, 0, 1, 1, 2, 1, 0, 1, 2, 0, 1, 1, 1],
+          queue_waiting: [8, 9, 11, 10, 9, 12, 15, 14, 13, 16, 18, 17, 22, 20, 24, 26, 31, 28, 22, 19, 17, 14, 11, 10],
+          jam: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+          jam_buckets: [15, 16],
+          axes: ["closures", "queue_waiting"],
+          shapes: ["solid", "dashed"],
+          total_closures: 23,
+          peak_queue: 31,
+          jam_hours: 2,
+          reported: 24,
+        },
+    actions: {
+      state: "ok",
+      window: "24h",
+      computed_at: ANSWERED,
+      n: 84,
+      rows: [
+        {
+          id: 1160,
+          title: "Ship the facilitator-cost block and schedule the generator",
+          gate: "money — the operator must approve the spend",
+          kind: "blocked",
+          rank: 16,
+          href: "/backlog#n1160",
+        },
+        {
+          id: 1002,
+          title: "List the PayStage MCP server in awesome-mcp-servers so agents can find it",
+          gate: "identity — https://lobehub.com/publish-mcp redirects",
+          kind: "blocked",
+          rank: 33,
+          href: "/backlog#n1002",
+        },
+        {
+          id: 1222,
+          title: "Fix the admin dashboard tabs: collapse empty cards, stop the overflow, and make each tab readable at a glance",
+          gate: "none",
+          kind: "claimable",
+          rank: 0,
+          href: "/backlog#n1222",
+        },
+      ],
+    },
   };
 }
 
@@ -236,13 +340,61 @@ export function fixtureReferralMatrix(): ReferralMatrixState {
   };
 }
 
+/**
+ * #1744: the Lanes fixture — three taken rows, one lease already expired, so the live/stale split and the
+ * age column are renderable without a DB. `ADMIN_FIXTURES_MISSING=lanes` renders the view as absent.
+ */
+export function fixtureLanes(now: number = Date.parse("2026-12-14T08:00:00.000Z")): LanesRead {
+  if (missingSources().has("lanes") || missingSources().has("loop")) return { state: "view_missing", rows: [], n: null };
+  return {
+    state: "ok",
+    n: 3,
+    rows: [
+      { id: 1739, title: "Extend /wallets/:address unsupported_chain to the census non-EVM chains", repo: "paystage", taken_by: "session-28aac3ad-ab10-46cc-be8d-d5236fffb0a8", taken_at: "2026-12-14T06:10:00.000Z", lease_expires_at: "2026-12-14T09:20:00.000Z" },
+      { id: 1742, title: "Classify every accept's payability in the sweep", repo: "paystage", taken_by: "session-658cd043-bd50-4890-8c23-38e716028ece", taken_at: "2026-12-14T07:25:00.000Z", lease_expires_at: "2026-12-14T07:35:00.000Z" },
+      { id: 1730, title: "Add a Kiro adapter to the skill PreToolUse hook", repo: "paystage", taken_by: "session-90f8205f-ca4b-40ff-b1da-3aba8b9da762", taken_at: "2026-12-14T07:50:00.000Z", lease_expires_at: null },
+    ],
+  };
+}
+
+const QUEUE_ITEMS: QueueItem[] = [
+  { id: 1160, title: "Ship the facilitator-cost block and schedule the generator", state: "queued", gate: "money", created_at: "2026-12-10T08:00:00.000Z", closed_at: null },
+  { id: 1174, title: "Count the market's repeat payers from chain rather than from the volume capture's own summary", state: "queued", gate: null, created_at: "2026-12-11T09:00:00.000Z", closed_at: null },
+  { id: 1188, title: "List the PayStage MCP server in awesome-mcp-servers so agents can find it", state: "blocked", gate: "identity", created_at: "2026-12-12T10:00:00.000Z", closed_at: null },
+  { id: 1201, title: "Archive the raw 402 challenge body and headers for every probed host — the longitudinal asset we are not keeping", state: "queued", gate: null, created_at: "2026-12-13T12:00:00.000Z", closed_at: null },
+  { id: 1222, title: "Fix the admin dashboard tabs: collapse empty cards, stop the overflow, and make each tab readable at a glance", state: "queued", gate: null, created_at: "2026-12-13T22:00:00.000Z", closed_at: null },
+  { id: 1230, title: "a row closed in one hour", state: "closed", gate: null, created_at: "2026-12-13T10:00:00.000Z", closed_at: "2026-12-13T11:00:00.000Z" },
+  { id: 1231, title: "a row closed in ninety minutes", state: "closed", gate: null, created_at: "2026-12-13T12:00:00.000Z", closed_at: "2026-12-13T13:30:00.000Z" },
+  { id: 1232, title: "a row closed in two hours", state: "closed", gate: null, created_at: "2026-12-13T14:00:00.000Z", closed_at: "2026-12-13T16:00:00.000Z" },
+  { id: 1233, title: "a row closed in three hours", state: "closed", gate: null, created_at: "2026-12-13T17:00:00.000Z", closed_at: "2026-12-13T20:00:00.000Z" },
+  { id: 1234, title: "a row closed in four hours", state: "closed", gate: null, created_at: "2026-12-14T01:00:00.000Z", closed_at: "2026-12-14T05:00:00.000Z" },
+  { id: 1235, title: "a row closed before the 24h window", state: "closed", gate: null, created_at: "2026-12-11T09:00:00.000Z", closed_at: "2026-12-12T09:00:00.000Z" },
+  { id: 1001, title: "a row that moves money", state: "blocked", gate: "money", created_at: "2026-12-12T08:55:00.000Z", closed_at: null },
+  { id: 1002, title: "List the PayStage MCP server in awesome-mcp-servers so agents can find it", state: "blocked", gate: "identity", created_at: "2026-12-11T08:55:00.000Z", closed_at: null },
+  { id: 1003, title: "Post the settlement count to the x402 board's public thread", state: "blocked", gate: "external", created_at: "2026-12-10T08:55:00.000Z", closed_at: null },
+  { id: 1004, title: "Publish the MCP server where agents can discover it", state: "blocked", gate: "identity", created_at: "2026-12-09T08:55:00.000Z", closed_at: null },
+  { id: 1005, title: "Re-run the capture after the announced release date", state: "blocked", gate: "date", created_at: "2026-12-13T08:55:00.000Z", closed_at: null },
+];
+
 export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
   const missing = missingSources();
   const loopMissing = missing.has("loop");
+  const healthMissing = missing.has("health");
   const backlogMissing = missing.has("supabase") || missing.has("backlog");
+  const emptyHealth = (state: "not_configured" | "missing") => ({
+    state,
+    asOf: null,
+    window: null,
+    conflictRate: null,
+    lanes: null,
+    claimAge: null,
+    closures: null,
+  });
+  const lanes = summariseLanes(fixtureLanes(Date.parse(ANSWERED)), Date.parse(ANSWERED));
   return {
     window,
     readAt: ANSWERED,
+    lanes,
     telemetry: loopMissing
       ? {
           state: "not_configured",
@@ -250,8 +402,7 @@ export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
           byState: [],
           closures: [],
           hoursCovered: null,
-          p50Merge: null,
-          p50Sample: null,
+          mergeHealth: emptyHealth("not_configured"),
         }
       : {
           state: "ok",
@@ -272,8 +423,84 @@ export function fixtureQueue(window: OverviewWindow = "24h"): QueueData {
             { key: "2026-12-14", count: 1 },
           ],
           hoursCovered: 24,
-          p50Merge: { minutes: 41, hour: "2026-12-14T08:00:00.000Z" },
-          p50Sample: 24,
+          mergeHealth: healthMissing
+            ? emptyHealth("missing")
+            : {
+                state: "ok",
+                asOf: "2026-12-14T08:00:00.000Z",
+                window: "24h",
+                conflictRate: {
+                  n: 64,
+                  mergeAttempts: 64,
+                  successes: 47,
+                  mergeFailures: 17,
+                  conflictFailures: 8,
+                  conflictPct: 12.5,
+                  failurePct: 26.6,
+                  byReason: [
+                    { key: "needs-rebase", count: 8 },
+                    { key: "ci-failed", count: 6 },
+                    { key: "no-sha", count: 3 },
+                  ],
+                  asOf: "2026-12-14T08:00:00.000Z",
+                  window: "24h",
+                },
+                lanes: {
+                  n: 12,
+                  inFlight: 12,
+                  cap: 15,
+                  limiting: "memory",
+                  capAsOf: "2026-12-14T07:55:00.000Z",
+                  capSource: "docs/state/lane-cap.json",
+                  capNote: null,
+                  overCap: false,
+                  staleClaims: 1,
+                  takenClaims: 13,
+                  oldestClaimMinutes: 117.8,
+                  asOf: "2026-12-14T08:00:00.000Z",
+                  window: "24h",
+                },
+                claimAge: {
+                  n: 13,
+                  ttlMinutes: 120,
+                  ttlSource: "lane-spawn DEFAULT_TTL_MIN (120m)",
+                  bins: [
+                    { key: "b0_15", label: "0–15m", fromMin: 0, toMin: 15, count: 5, pastTtl: false },
+                    { key: "b15_30", label: "15–30m", fromMin: 15, toMin: 30, count: 3, pastTtl: false },
+                    { key: "b30_45", label: "30–45m", fromMin: 30, toMin: 45, count: 1, pastTtl: false },
+                    { key: "b45_60", label: "45–60m", fromMin: 45, toMin: 60, count: 0, pastTtl: false },
+                    { key: "b60_75", label: "60–75m", fromMin: 60, toMin: 75, count: 1, pastTtl: false },
+                    { key: "b75_90", label: "75–90m", fromMin: 75, toMin: 90, count: 0, pastTtl: false },
+                    { key: "b90_105", label: "90–105m", fromMin: 90, toMin: 105, count: 1, pastTtl: false },
+                    { key: "b105_120", label: "105–120m", fromMin: 105, toMin: 120, count: 1, pastTtl: false },
+                    { key: "gt_120", label: ">120m", fromMin: 120, toMin: null, count: 1, pastTtl: true },
+                  ],
+                  pastTtlClaims: 1,
+                  oldestMinutes: 154.2,
+                  asOf: "2026-12-14T08:00:00.000Z",
+                  window: "24h",
+                },
+                closures: {
+                  n: 8,
+                  onAttempt: 6,
+                  neededRebase: 2,
+                  days: [
+                    { key: "2026-12-13", onAttempt: 2, neededRebase: 1, total: 3 },
+                    { key: "2026-12-14", onAttempt: 4, neededRebase: 1, total: 5 },
+                  ],
+                  asOf: "2026-12-14T08:00:00.000Z",
+                  window: "24h",
+                },
+              },
+        },
+    items: loopMissing
+      ? { state: "not_configured", generatedAt: null, rows: [], p50Close: null }
+      : {
+          state: "ok",
+          generatedAt: "2026-12-14T08:00:00.000Z",
+          rows: QUEUE_ITEMS,
+          // Closed in the 24h window ending at ANSWERED: 60, 90, 120, 180, 240 minutes → p50 = 120.
+          p50Close: { minutes: 120, n: 5 },
         },
     backlog: backlogMissing
       ? { state: "no_service_key", n: null, openByGate: [], oldestByGate: [], claimable: [], claimableN: null }
@@ -694,8 +921,14 @@ export function fixtureMachine(): MachineData {
     },
     canary: { version: "0.4.0-canary.93", publishedAt: "2026-12-14T09:00:00.000Z", state: "ok" },
     scheduler: loopMissing
-      ? { state: "not_configured", newestHour: null, generatedAt: null, sessionCount: null }
-      : { state: "ok", newestHour: "2026-12-14T08:00:00.000Z", generatedAt: "2026-12-14T08:52:00.000Z", sessionCount: 3 },
+      ? { state: "not_configured", lastTick: null, newestHour: null, generatedAt: null, sessionCount: null }
+      : {
+          state: "ok",
+          lastTick: "2026-12-14T08:45:00.000Z",
+          newestHour: "2026-12-14T08:00:00.000Z",
+          generatedAt: "2026-12-14T08:52:00.000Z",
+          sessionCount: 3,
+        },
     mergeHealth: fixtureMergeHealth(),
     oldestClaim: loopMissing
       ? { state: "not_configured", asOf: null, claimed: null, live: null, stale: null, cap: null, oldestMinutes: null }
@@ -1171,4 +1404,88 @@ export function fixtureAdminDaily(window: OverviewWindow = "7d"): AdminDailyData
     }
   });
   return summariseAdminDaily(rows, { window, now: NOW, recordingSince: days[0] });
+}
+
+/**
+ * The Competitors tab's fixture (#1182): a week of appended change events across all three grades,
+ * including one third-party (C) membership change that must render as unverified and a long evidence
+ * URL, so the lead panel can be screenshotted signed in without the private competitor tables.
+ */
+export function fixtureCompetitors(): CompetitorsData {
+  const at = (daysAgo: number, hour = 9) =>
+    new Date(Date.parse(ANSWERED) - daysAgo * 86_400_000 - (9 - hour) * 3_600_000).toISOString();
+  const rows: ChangeRow[] = [
+    {
+      id: 1,
+      competitor_id: "coinbase",
+      field: "dependency",
+      before: "@x402/core@2.28.0 | @x402/evm@2.28.0",
+      after: "@x402/core@2.29.0 | @x402/evm@2.29.0",
+      classification: "A",
+      evidence_url: "https://www.coinbase.com/developer-platform/products/x402",
+      snapshot_sha: "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      seen_at: at(1),
+    },
+    {
+      id: 2,
+      competitor_id: "cdp-facilitator",
+      field: "changelog",
+      before: "2026-12-08 · support for Base mainnet batching",
+      after: "2026-12-12 · support for Base mainnet batching; x402 v2 challenge header",
+      classification: "A",
+      evidence_url: "https://docs.cdp.coinbase.com/x402/changelog",
+      snapshot_sha: "b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+      seen_at: at(2),
+    },
+    {
+      id: 3,
+      competitor_id: "coinbase",
+      field: "pricing",
+      before: "$0.01 per call",
+      after: "$0.02 per call",
+      classification: "B",
+      evidence_url: "https://www.coinbase.com/developer-platform/products/x402",
+      snapshot_sha: "c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2",
+      seen_at: at(3),
+    },
+    {
+      id: 4,
+      competitor_id: "ax1-console",
+      field: "endpoints",
+      before: "/api/search | /api/fetch",
+      after: "/api/search | /api/fetch | /api/x402/catalog",
+      classification: "B",
+      evidence_url: "https://ax1-new.vercel.app/",
+      snapshot_sha: "d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3",
+      seen_at: at(4),
+    },
+    {
+      id: 5,
+      competitor_id: "foundation-circle",
+      field: "membership:Circle",
+      before: "not listed",
+      after: "listed",
+      classification: "C",
+      evidence_url:
+        "https://www.linuxfoundation.org/press/linux-foundation-announces-operational-launch-of-x402-foundation-to-standardize-internet-native-payments-for-ai-agents-and-applications",
+      snapshot_sha: "e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+      seen_at: at(5),
+    },
+    {
+      id: 6,
+      competitor_id: "x402-trust",
+      field: "spec",
+      before: "x402 protocol specification draft 1",
+      after: "x402 protocol specification draft 2",
+      classification: "B",
+      evidence_url: "https://x402trust.example/spec",
+      snapshot_sha: "f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5",
+      seen_at: at(6),
+    },
+  ];
+  return {
+    feed: { state: "ok", value: rows },
+    snapshots: { state: "ok", value: { count: 27, asOf: at(0, 6) } },
+    readAt: ANSWERED,
+  };
 }
