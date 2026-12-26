@@ -18,10 +18,17 @@
  * forces it.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, readdirSync, existsSync, readFileSync } from "node:fs";
+import { accessSync, constants, mkdtempSync, rmSync, readdirSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname, resolve } from "node:path";
+import { join, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  EXTERNAL_LEDGER_REL,
+  formatExternalSummary,
+  isExternalServiceCheck,
+  runExternalCheck,
+  summarizeExternalOutcomes,
+} from "./lib/pre-push-gate.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -34,26 +41,68 @@ function git(argv, cwd = ROOT) {
 }
 
 /**
- * Runs a check that depends on a third party and never fails the pass.
+ * External-service checks (#2109) lives in `scripts/lib/pre-push-gate.mjs`: deterministic checks still
+ * fail the gate with no retry; checks that talk to live hosts or third parties are retried a bounded
+ * number of times, then reported as advisory with a visible monitoring record instead of blocking.
  *
- * `scripts/check-facilitator-gas.mjs` needs Base's RPC. A red gate on someone else's endpoint is the
- * failure mode we keep deleting: on 2026-11-27 a shields.io 504 failed a cold run for a change that
- * could not have caused it, and a gate that blocks on an outage gets bypassed with `--no-verify` and
- * then protects nothing. So both "below the floor" (exit 10) and "RPC unreadable" (exit 2) are
- * printed here as facts; the operator decision is a refill, not a red build. The script still
- * separates the two exit codes for anyone who runs it directly.
+ * The operator's 2026-11-27 shields.io 504 and the 2026-12-27 faucet 502 / discovery-surface deploy
+ * are the same failure: a red gate on someone else's endpoint gets bypassed with `--no-verify` and
+ * then protects nothing. Every external outcome is printed and appended to the ledger so an outage
+ * remains visible. The GitHub workflow is untouched and keeps its strict steps.
  */
-function runAdvisory(label, command, commandArgs, cwd) {
-  const started = Date.now();
+/**
+ * The monitoring ledger lives in the checkout that owns this tree, not inside a throwaway clean-checkout
+ * worktree (which is deleted at the end of the run), matching the push-gate ledger convention.
+ */
+function ledgerOwnerRoot() {
   try {
-    const out = execFileSync(command, commandArgs, { cwd, stdio: "pipe", encoding: "utf8", timeout: 120_000 });
-    console.log(`  advisory ${label} — exit 0 (${((Date.now() - started) / 1000).toFixed(0)}s)`);
-    for (const line of out.trim().split("\n")) console.log(`        ${line}`);
-  } catch (error) {
-    const output = `${error.stdout ?? ""}${error.stderr ?? ""}`.trim();
-    console.log(`  advisory ${label} — exit ${error.status ?? "?"}, not a gate`);
-    for (const line of output.split("\n").filter(Boolean).slice(-4)) console.log(`        ${line}`);
+    const common = execFileSync("git", ["-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"], {
+      encoding: "utf8",
+    }).trim();
+    return dirname(common);
+  } catch {
+    return ROOT;
   }
+}
+const LEDGER_OWNER = (() => {
+  const owner = ledgerOwnerRoot();
+  if (owner === ROOT) return ROOT;
+  try {
+    accessSync(owner, constants.W_OK);
+    return owner;
+  } catch {
+    return ROOT;
+  }
+})();
+const EXTERNAL_LEDGER = join(LEDGER_OWNER, EXTERNAL_LEDGER_REL);
+const EXTERNAL_LEDGER_LOCAL = join(ROOT, EXTERNAL_LEDGER_REL);
+const EXTERNAL_LEDGER_DISPLAY = (() => {
+  const rel = relative(LEDGER_OWNER, EXTERNAL_LEDGER);
+  return rel && !rel.startsWith("..") ? rel : EXTERNAL_LEDGER;
+})();
+
+function headSha(cwd = ROOT) {
+  try {
+    return execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd, encoding: "utf8" }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Run one external-service check with bounded retries, printing every outcome and recording it. */
+async function runExternal(label, command, commandArgs, cwd, outcomes) {
+  const outcome = await runExternalCheck({
+    label,
+    command,
+    args: commandArgs,
+    cwd,
+    ledgerPath: EXTERNAL_LEDGER,
+    fallbackLedgerPath: EXTERNAL_LEDGER_LOCAL,
+    sha: headSha(cwd),
+    log: (line) => console.log(line),
+  });
+  if (outcomes) outcomes.push(outcome);
+  return outcome;
 }
 
 /**
@@ -95,6 +144,7 @@ const reason = needsColdRun();
 if (reason === null) {
   console.log("ci-local: no clean-install trigger — running the fast pass (build + tests)");
   let failedFast = false;
+  const externalOutcomes = [];
   /** Set once `npm run build` has run in this process (#571). */
 let built = false;
 
@@ -140,6 +190,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   }
   /* #2016: the env-vars scanner reads code, not text (the seller-pay snippet), and a real read still fails. */
   runFast("test scripts/check-env-vars", "node", ["--test", "scripts/check-env-vars.test.mjs"], ROOT);
+  /* #2109: the fixture proving a transient external failure cannot fail the gate and a deterministic failure blocks. */
+  runFast("test scripts/pre-push-gate", "node", ["--test", "scripts/pre-push-gate.test.mjs"], ROOT);
   for (const cheap of [
     "check-env-vars.mjs",
     "check-version-parity.mjs",
@@ -640,6 +692,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     process.env.EXPECT_BUILT_DIST = existsSync(join(ROOT, "packages", "pass", "dist")) ? "1" : "0";
     if (script === "check-structured-data.mjs") process.env.EXPECT_BUILT_HTML = built === true ? "1" : "0";
     if (!existsSync(join(ROOT, "scripts", script))) continue;
+    if (isExternalServiceCheck(cheap)) {
+      await runExternal(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT, externalOutcomes);
+      continue;
+    }
     runFast(cheap, "node", [join("scripts", script), ...scriptArgs], ROOT);
   }
   runFast("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], ROOT);
@@ -923,21 +979,30 @@ const runFast = (label, command, commandArgs, cwd) => {
      the live 402 probe is the merge gate in the cold pass and in CI. */
   runFast("check seller index (schema + freshness)", "node", ["bin/check-seller-index.mjs", "--no-probe"], ROOT);
   runFast("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], ROOT);
-  // Advisory: the gas wallet's balance needs Base's RPC. See runAdvisory for why it cannot gate.
+  // External-service check: the gas wallet's balance needs Base's RPC; retried then advisory (#2109).
   if (existsSync(join(ROOT, "scripts/check-facilitator-gas.mjs"))) {
-    runAdvisory("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT);
+    await runExternal("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT, externalOutcomes);
+  }
+  if (externalOutcomes.length > 0) {
+    console.log(`\n${formatExternalSummary(externalOutcomes, EXTERNAL_LEDGER_DISPLAY)}`);
   }
   if (failedFast) {
     console.error("\nci-local: CI would fail on this commit. Fix it here, or push with --no-verify and say why.");
     process.exit(1);
   }
-  console.log("\nci-local: build and tests pass.");
+  const fastAdvisories = summarizeExternalOutcomes(externalOutcomes).advisory;
+  if (fastAdvisories > 0) {
+    console.log(`\nci-local: deterministic build and tests pass; ${fastAdvisories} external-service check(s) advisory (not gated) — see ${EXTERNAL_LEDGER_DISPLAY}.`);
+  } else {
+    console.log("\nci-local: build and tests pass.");
+  }
   process.exit(0);
 }
 console.log(`ci-local: cold run (${reason})`);
 
 const worktree = mkdtempSync(join(tmpdir(), "ci-local-"));
 let failed = false;
+const externalOutcomes = [];
 /** Set when the failure was a SIGKILL rather than a red check — the summary must say which. */
 let killed = false;
 
@@ -1039,7 +1104,8 @@ try {
   }
   // #1356: the seller index's merge gate — the live 402 probe over every profile, plus the offline fixtures.
   run("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], worktree);
-  run("check seller index", "node", ["bin/check-seller-index.mjs"], worktree);
+  run("check seller index (schema + freshness)", "node", ["bin/check-seller-index.mjs", "--no-probe"], worktree);
+  await runExternal("check seller index (live 402 probe)", "node", ["bin/check-seller-index.mjs"], worktree, externalOutcomes);
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
   // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
@@ -1120,6 +1186,8 @@ try {
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
   // #2043: the surface check's negative fixture — a dropped file, a broken parity claim or a 200 on a guessed path is red.
   run("test scripts/check-discovery-surface", "node", ["--test", "scripts/check-discovery-surface.test.mjs"], worktree);
+  // #2109: the fixture proving a transient external failure cannot fail the gate and a deterministic failure still blocks.
+  run("test scripts/pre-push-gate", "node", ["--test", "scripts/pre-push-gate.test.mjs"], worktree);
   // #1321: the daily x402helper log's guard — same-day rerun is a no-op, a 429 waits for `until`, first appearance is dated.
   run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
@@ -1515,16 +1583,21 @@ try {
   ]) {
     const [script, ...scriptArgs] = check.split(" ");
     if (!existsSync(join(worktree, "scripts", script))) continue;
+    if (isExternalServiceCheck(check)) {
+      await runExternal(check, "node", [join("scripts", script), ...scriptArgs], worktree, externalOutcomes);
+      continue;
+    }
     run(check, "node", [join("scripts", script), ...scriptArgs], worktree);
   }
 
-  // Advisory: needs Base's RPC, so it reports but never sets `failed`. See runAdvisory.
+  // External-service check: needs Base's RPC; retried then advisory, never sets `failed` (#2109).
   if (existsSync(join(worktree, "scripts/check-facilitator-gas.mjs"))) {
-    runAdvisory(
+    await runExternal(
       "check-facilitator-gas",
       "node",
       [join(worktree, "scripts", "check-facilitator-gas.mjs")],
       worktree,
+      externalOutcomes,
     );
   }
 } catch (error) {
@@ -1538,9 +1611,17 @@ try {
   }
 }
 
+if (externalOutcomes.length > 0) {
+  console.log(`\n${formatExternalSummary(externalOutcomes, EXTERNAL_LEDGER_DISPLAY)}`);
+}
 if (failed) {
   console.error("\nci-local: CI would fail on this commit. Fix it here, or push with --no-verify and say why.");
   process.exit(1);
 }
-console.log("\nci-local: clean install, build, tests and checks all pass — CI should go green.");
+const coldAdvisories = summarizeExternalOutcomes(externalOutcomes).advisory;
+if (coldAdvisories > 0) {
+  console.log(`\nci-local: deterministic clean install, build, tests and checks all pass; ${coldAdvisories} external-service check(s) advisory (not gated) — see ${EXTERNAL_LEDGER_DISPLAY}.`);
+} else {
+  console.log("\nci-local: clean install, build, tests and checks all pass — CI should go green.");
+}
 process.exit(0);
