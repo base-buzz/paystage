@@ -43,6 +43,7 @@ import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerCl
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
+import { StellarReceiptsPanel } from "@/components/board-site/StellarReceiptsPanel";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
 import { MppOfferPanel } from "@/components/board-site/MppOfferPanel";
@@ -84,6 +85,7 @@ export function MarketTabContent({
         capturedAt={OBSERVATORY_CAPTURE_DATE}
       />
       <MarketMethodNote market={market} testnetSettled={testnetSettled} />
+      <StellarReceiptsPanel market={market} />
       {/* #1273 / rule 48 — the dated trend beside the level, before the ranking tables. */}
       <MarketTrendPanel />
       <DiscoveryIndexPanel />
