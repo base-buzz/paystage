@@ -305,7 +305,8 @@ export function liveFlagSentence(rows = []) {
   );
   if (!row) return "";
   return (
-    `${row.host}'s live flag comes from the latest probe (${row.liveProbeStatus}), not the ` +
+    `${row.host}'s live flag comes from its paid-route probe (${row.liveProbeStatus} on ` +
+    `${String(row.liveProbeAt ?? "an unrecorded date").slice(0, 10)}), not the ` +
     `${String(row.observatoryLastCheck.at ?? "undated").slice(0, 10)} lastCheck that still says ` +
     `${row.observatoryLastCheck.httpStatus}: a frozen record date is not a liveness verdict.`
   );

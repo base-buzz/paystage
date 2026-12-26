@@ -9,7 +9,6 @@ import {
   outageRows,
   outageSentence,
   outageSummary,
-  shortAddress,
 } from "@/lib/outage-class";
 
 /**
@@ -20,6 +19,11 @@ import {
  * re-probed and kept apart from dead, and terminal.themonexus.com's live flag is its 502 probe and
  * not the observatory's 2026-12-07 lastCheck that still says 402.
  */
+/** A URL that wraps at its path separators instead of mid-segment: a zero-width space after each "/". */
+function breakableUrl(url: string): string {
+  return url.replace(/\//g, "/\u200b");
+}
+
 export function OutageClassSection() {
   const record = OUTAGE_THEMONEXUS;
   const rows = outageRows(record);
@@ -67,7 +71,7 @@ export function OutageClassSection() {
         <div>
           <dt>Payee</dt>
           <dd>
-            <strong>{summary.payeeCount}</strong> payee{summary.payeeCount === 1 ? "" : "s"} · {summary.payees.map(shortAddress).join(", ") || "none"}
+            <strong>{summary.payeeCount}</strong> payee{summary.payeeCount === 1 ? "" : "s"} · {summary.payees.join(", ") || "none"}
           </dd>
         </div>
         <div>
@@ -111,16 +115,16 @@ export function OutageClassSection() {
                 data-outage-live={row.live ? "true" : "false"}
                 data-outage-reprobe={row.reprobeState}
               >
-                <th scope="row">
+                <th scope="row" data-label="Host">
                   <a className="bs-liveness-host" href={`https://${row.host}`} rel="nofollow noopener">
                     {row.host}
                   </a>
                 </th>
-                <td>
+                <td data-label="Class">
                   <span className={`bs-liveness-state bs-outage-state-${row.class}`}>{OUTAGE_CLASS_LABELS[row.class]}</span>
                 </td>
-                <td>{row.rootStatus ?? "no answer"}</td>
-                <td>
+                <td data-label="Root">{row.rootStatus ?? "no answer"}</td>
+                <td data-label="Discovery files">
                   {row.discovery
                     ? Object.entries(row.discovery)
                         .map(([file, status]) => `${file} ${status}`)
@@ -128,10 +132,10 @@ export function OutageClassSection() {
                     : "not probed"}
                   {row.discovery && discoveryAllUp(row.discovery) ? " · all serve" : ""}
                 </td>
-                <td>
-                  <code>{row.paidRouteUrl ?? "no route named"}</code> · {row.paidRouteStatus ?? "no answer"}
+                <td data-label="Paid route">
+                  <code>{breakableUrl(row.paidRouteUrl ?? "no route named")}</code> · {row.paidRouteStatus ?? "no answer"}
                 </td>
-                <td data-outage-live-from={row.liveFrom}>
+                <td data-label="Live flag" data-outage-live-from={row.liveFrom}>
                   {row.live ? "live" : "not live"} · from the latest probe
                   {row.observatoryLastCheck?.httpStatus ? (
                     <span className="bs-outage-lastcheck">
@@ -141,10 +145,10 @@ export function OutageClassSection() {
                     </span>
                   ) : null}
                 </td>
-                <td>
+                <td data-label="First 5xx · last 402">
                   {row.first5xxDate ?? "unrecorded"} · {row.last402Date ?? "unrecorded"}
                 </td>
-                <td>{OUTAGE_REPROBE_LABELS[row.reprobeState]}</td>
+                <td data-label="Latest re-probe">{OUTAGE_REPROBE_LABELS[row.reprobeState]}</td>
               </tr>
             ))}
           </tbody>

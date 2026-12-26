@@ -32,7 +32,7 @@ const outageHost = (overrides = {}) => ({
   rootStatus: 200,
   discoveryStatus: 200,
   discovery: { "/llms.txt": 200, "/openapi.json": 200, "/.well-known/x402": 200 },
-  paidRoute: { method: "GET", path: "/api/v1/agentpay/latest", status: 502 },
+  paidRoute: { method: "GET", path: "/api/v1/agentpay/latest", status: 502, at: "2026-12-18T21:24:48.975Z" },
   first5xxDate: "2026-12-16",
   last402Date: "2026-12-14",
   origin: "187.77.71.153",
@@ -107,7 +107,7 @@ test("the live flag is the latest probe, and a stale lastCheck 402 is carried bu
   assert.equal(flag.observatoryLastCheck.httpStatus, 402);
   const row = classifyOutageHost(outageHost({ observatoryLastCheck: { httpStatus: 402, at: "2026-12-07T21:17:37.407Z" } }));
   assert.equal(row.live, false);
-  assert.match(liveFlagSentence([row]), /terminal\.themonexus\.com's live flag comes from the latest probe \(502\), not the 2026-12-07 lastCheck/);
+  assert.match(liveFlagSentence([row]), /terminal\.themonexus\.com's live flag comes from its paid-route probe \(502 on 2026-12-18\), not the 2026-12-07 lastCheck/);
 });
 
 test("discoveryAllUp needs every one of the three files at 200", () => {

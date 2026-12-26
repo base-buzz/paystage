@@ -7474,3 +7474,95 @@ a.bs-member-host:hover {
 .board-mpp-offer .board-census-host {
   overflow-wrap: anywhere;
 }
+
+/* ---------- #1627: the outage class ---------- */
+
+.bs-outage-class {
+  scroll-margin-top: 72px;
+}
+
+.bs-outage-class .bs-prose,
+.bs-outage-class .board-caption,
+.bs-outage-class .bs-kv dd {
+  overflow-wrap: anywhere;
+}
+
+.bs-outage-class .board-table td,
+.bs-outage-class .board-table th {
+  padding-right: 22px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.bs-outage-class .board-table code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.bs-outage-state-outage {
+  color: #ffd479;
+  border-color: color-mix(in srgb, var(--lp-amber) 60%, var(--lp-line));
+  font-weight: 700;
+}
+
+.bs-outage-state-dead {
+  color: var(--lp-red);
+  border-color: color-mix(in srgb, var(--lp-red) 45%, var(--lp-line));
+}
+
+.bs-outage-state-unknown {
+  color: var(--lp-faint);
+}
+
+.bs-outage-lastcheck {
+  display: block;
+  margin-top: 3px;
+  color: var(--lp-dim);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .bs-outage-class .board-table,
+  .bs-outage-class .board-table caption,
+  .bs-outage-class .board-table tbody,
+  .bs-outage-class .board-table tr,
+  .bs-outage-class .board-table th,
+  .bs-outage-class .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-outage-class .board-table {
+    min-width: 0;
+  }
+
+  .bs-outage-class .board-table thead {
+    display: none;
+  }
+
+  .bs-outage-class .board-table tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 8px;
+    background: var(--lp-panel);
+  }
+
+  .bs-outage-class .board-table th,
+  .bs-outage-class .board-table td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .bs-outage-class .board-table th::before,
+  .bs-outage-class .board-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: #aeb5c2;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
