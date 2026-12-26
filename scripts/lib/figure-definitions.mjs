@@ -389,6 +389,12 @@ export const SURFACES = [
  */
 export const OUT_OF_SCOPE = [
   {
+    file: "apps/console/src/components/deck/CalloutsColumn.tsx",
+    ids: ["loop-events-24h", "loop-change-24h"],
+    reason:
+      "the deck's per-row callout figures are the loop API's moving 24h counts, re-rendered per row; they are not a committed capture the register can re-derive, and the scope decision is R883",
+  },
+  {
     file: "apps/console/src/app/before-payload/page.tsx",
     ids: ["x402stats", "observatory"],
     reason:

@@ -10,6 +10,7 @@ import {
   type OperatorPayeeRow,
   type OperatorPayeeViewRecord,
 } from "@/lib/operator-payee-view";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 function shortPayee(address: string): string {
   return address.length <= 16 ? address : `${address.slice(0, 8)}…${address.slice(-6)}`;
@@ -86,7 +87,8 @@ export function OperatorPayeeViewPanel({ record = OPERATOR_PAYEE_VIEW }: { recor
       </p>
       <p className="board-note" data-operator-payee-source>
         Sources: the {record.at} census host rows and CDP/Circle payee sets, the {record.at} discovery index and the{" "}
-        {record.at} observatory snapshot; HALOWERK&apos;s own site is quoted, not measured. Method: {record.method.income}.
+        {record.at} observatory snapshot; HALOWERK&apos;s own site is quoted, not measured. Method: {record.method.income}{" "}
+        <span data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</span>
       </p>
     </section>
   );
