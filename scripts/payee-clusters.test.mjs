@@ -120,6 +120,12 @@ test("a host naming a non-receivable address is excluded whole and never becomes
   assert.equal(record.population.excludedNonReceivableHosts, 1);
   assert.equal(record.income7dUsd.totalUsd, 10);
   assert.ok(record.topClusters.every((row) => !row.payees.includes(ZERO)));
+  // #1788 / R725: the sink's amount is excluded from the total and listed beside it.
+  assert.equal(record.income7dUsd.rawHostSumUsd, 1_000_009);
+  assert.equal(record.income7dUsd.excludedUsd, 999_999);
+  assert.deepEqual(record.excluded.map((row) => row.host), ["burn.example"]);
+  assert.ok(record.excluded[0].payees.includes(ZERO));
+  assert.ok(record.income7dUsd.totalUsd < record.income7dUsd.rawHostSumUsd / 1000);
 });
 
 test("a tampered record fails the guard: a wrong share, an unsorted list, and a fleet that out-earns the top seller", () => {
@@ -157,4 +163,16 @@ test("the committed artefact is the schema, carries both rules and passes its ow
   assert.doesNotThrow(() => assertPayeeClusters(record));
   assert.match(record.source.sweep.path, /host-sweep-2026-12-20\.json$/);
   assert.match(record.source.volume.path, /2026-12-20-[0-9a-f]+\.json\.gz$/);
+  // #1788 / R725: the committed record excludes the zero-address host and publishes its amount.
+  assert.equal(record.income7dUsd.totalUsd, 705_049.51);
+  assert.equal(record.income7dUsd.rawHostSumUsd, 563_701_967.48);
+  assert.equal(record.income7dUsd.excludedUsd, 562_703_951.94);
+  assert.equal(record.income7dUsd.excludedShareOfRawSum, 0.9982);
+  const zeroHost = record.excluded.find((row) => row.host === "api.cleave.fi");
+  assert.ok(zeroHost, "the committed excluded list names api.cleave.fi");
+  assert.ok(zeroHost.payees.includes(ZERO));
+  const nonReceivable = new Set([ZERO, DEAD]);
+  for (const row of record.excluded) {
+    assert.ok(row.payees.some((address) => nonReceivable.has(String(address).toLowerCase())));
+  }
 });

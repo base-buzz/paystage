@@ -8,6 +8,8 @@
  * never "$0 spent", because a missing record is not a measured zero.
  */
 
+import { utcDayEndMs, utcDayStartMs } from "./day-window.ts";
+
 export const PASS_LEDGER_TABLE = "vouchguard_pass_ledger";
 export const NO_CHARGES_SENTENCE = "no charges recorded";
 
@@ -99,28 +101,6 @@ export interface LimitRespected {
   totalUsdc?: string;
   remainingTotalAtomic?: string;
   remainingTotalUsdc?: string;
-}
-
-function dayStartMs(nowMs: number): number {
-  return Math.floor(nowMs / 86_400_000) * 86_400_000;
-}
-
-/** Read the optional 402 quote join; a malformed value is dropped rather than trusted (#1904). */
-function readQuote(value: unknown): PassLedgerQuote | undefined {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
-  const raw = value as Record<string, unknown>;
-  if (typeof raw.amountAtomic !== "string" || !/^\d+$/.test(raw.amountAtomic)) return undefined;
-  return {
-    amountAtomic: raw.amountAtomic,
-    ...(typeof raw.payee === "string" ? { payee: raw.payee } : {}),
-    ...(typeof raw.resource === "string" ? { resource: raw.resource } : {}),
-    ...(typeof raw.network === "string" ? { network: raw.network } : {}),
-    ...(typeof raw.asset === "string" ? { asset: raw.asset } : {}),
-    ...(typeof raw.scheme === "string" ? { scheme: raw.scheme } : {}),
-    ...(typeof raw.x402Version === "number" && Number.isFinite(raw.x402Version)
-      ? { x402Version: raw.x402Version }
-      : {}),
-  };
 }
 
 function humanToAtomic(human: string, decimals: number): bigint {
@@ -259,8 +239,8 @@ export function summariseLimitRespected(
   decimals = 6,
 ): LimitRespected {
   const nowMs = now.getTime();
-  const startMs = dayStartMs(nowMs);
-  const endMs = startMs + 86_400_000;
+  const startMs = utcDayStartMs(nowMs);
+  const endMs = utcDayEndMs(nowMs);
   const perDayCap = humanToAtomic(pass.maxPerDayUsdc, decimals);
   const totalCap = pass.maxTotalUsdc ? humanToAtomic(pass.maxTotalUsdc, decimals) : undefined;
 

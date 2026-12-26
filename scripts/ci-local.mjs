@@ -360,6 +360,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        not use uptime72h or live without 2026-11-20 or our own probe. Static, no network. */
     "gen-observatory-movement.mjs --check",
     "check-observatory-freshness.mjs",
+    /* #1912/R819: the observatory live flag is the last check, not a predictor. The market table and
+       category rows must age it with liveFlag(), mark a check older than 7 days "stale check", and
+       never print the flag alone; uptime72h stays unpublished. Static, no network. */
+    "check-liveness-check-age.mjs",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
@@ -672,6 +676,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1912/R819: the liveness check-age guard refuses live/uptime copy with no check age, and its
+     fixture pins the four live:true stale cases and the five 200/403 counter-examples. */
+  runFast("test scripts/check-liveness-check-age", "node", ["--test", "scripts/check-liveness-check-age.test.mjs"], ROOT);
   /* #1268: the api-catalog guard's negative fixture — a dropped rewrite, a missing route or a lost relation must be red. */
   runFast("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], ROOT);
   /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
@@ -1041,6 +1048,7 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  run("test scripts/check-liveness-check-age", "node", ["--test", "scripts/check-liveness-check-age.test.mjs"], worktree);
   // #1305: the census host payee rows and their refusals, in the clean checkout too.
   run("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], worktree);
   // #1752: the one-shot payee guard and its negative cases, in the clean checkout too.
@@ -1338,6 +1346,10 @@ try {
        not use uptime72h or live without 2026-11-20 or our own probe. Static, no network. */
     "gen-observatory-movement.mjs --check",
     "check-observatory-freshness.mjs",
+    /* #1912/R819: the observatory live flag is the last check, not a predictor. The market table and
+       category rows must age it with liveFlag(), mark a check older than 7 days "stale check", and
+       never print the flag alone; uptime72h stays unpublished. Static, no network. */
+    "check-liveness-check-age.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
