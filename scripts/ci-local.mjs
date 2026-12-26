@@ -487,6 +487,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    /* #1531: a no-x-* OpenAPI doc is not price-less — the ladder reads /.well-known/x402 before the 402 challenge,
+       llms.txt is prose never a price, and the R506 capture's 22-of-33 carries its read date. Static, no network. */
+    "check-price-source.mjs",
     "check-payee-quiet.mjs",
     "check-outage-class.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
@@ -682,6 +685,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1912/R819: the liveness check-age guard refuses live/uptime copy with no check age, and its
      fixture pins the four live:true stale cases and the five 200/403 counter-examples. */
   runFast("test scripts/check-liveness-check-age", "node", ["--test", "scripts/check-liveness-check-age.test.mjs"], ROOT);
+  /* #1531: the price-source guard's negative test — a relabelled manifest host, a parsed llms.txt and a lost read date
+     must each turn it red. */
+  runFast("test scripts/check-price-source", "node", ["--test", "scripts/check-price-source.test.mjs"], ROOT);
   /* #1268: the api-catalog guard's negative fixture — a dropped rewrite, a missing route or a lost relation must be red. */
   runFast("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], ROOT);
   /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
@@ -1447,6 +1453,9 @@ try {
     "gen-refund-terms.mjs --check",
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
+    /* #1531: a no-x-* OpenAPI doc is not price-less — the ladder reads /.well-known/x402 before the 402 challenge,
+       llms.txt is prose never a price, and the R506 capture's 22-of-33 carries its read date. Static, no network. */
+    "check-price-source.mjs",
     "check-payee-quiet.mjs",
     "check-outage-class.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are

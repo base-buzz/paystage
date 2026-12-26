@@ -8685,3 +8685,106 @@ a.bs-member-host:hover {
     font-size: 10px;
   }
 }
+
+/* #1531: the price-source ladder for no-x-* OpenAPI docs. One card per host, two columns at desktop and one
+   at 390px, with the long manifest/prose lines wrapping rather than clipping. */
+.bs-price-source-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.bs-price-source-card {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--lp-line, rgba(255, 255, 255, 0.09));
+  border-radius: 10px;
+  background: var(--lp-panel, rgba(255, 255, 255, 0.02));
+}
+
+.bs-price-source-card h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* A hostname is one word and can be longer than the card: break it rather than clip it. */
+.bs-price-source-host {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.bs-price-source-label {
+  margin: 0 0 10px;
+}
+
+.bs-price-source-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 10px;
+  line-height: 1.4;
+  border: 1px solid var(--lp-line, rgba(255, 255, 255, 0.16));
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.bs-price-source-badge-manifest {
+  border-color: var(--lp-mint, #6ee7b7);
+  color: var(--lp-mint, #6ee7b7);
+}
+
+.bs-price-source-badge-challenge {
+  border-color: var(--lp-amber, #f5b544);
+  color: var(--lp-amber, #f5b544);
+}
+
+.bs-price-source-badge-openapi {
+  border-color: var(--lp-text, #eceef4);
+  color: var(--lp-text, #eceef4);
+}
+
+.bs-price-source-badge-none {
+  color: var(--lp-dim, #9aa1ad);
+}
+
+.bs-price-source-card .bs-kv {
+  margin: 0;
+}
+
+.bs-price-source-card .bs-kv > div {
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.bs-price-source-card .bs-kv dd {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .bs-price-source-card .bs-kv > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+.bs-price-source-detail {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--lp-line-soft, rgba(255, 255, 255, 0.06));
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .bs-price-source-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bs-price-source-card {
+    padding: 12px;
+  }
+}

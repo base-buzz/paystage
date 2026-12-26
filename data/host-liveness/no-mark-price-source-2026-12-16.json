@@ -1,0 +1,224 @@
+{
+  "schema": "no-mark-price-source/1",
+  "at": "2026-12-16",
+  "readAt": "2026-12-16",
+  "question": "When an OpenAPI doc has no x-* mark and charges, where is its price published — and how many of its operations return 402?",
+  "source": "R506 (2026-12-16): the four no-x-* OpenAPI docs that answered 402 in R505",
+  "method": {
+    "sample": "R505's no-mark sample: 130 census hosts -> 89 real /openapi.json -> 78 with an x-* -> 11 with none -> 4 answered 402",
+    "manifest": "GET /.well-known/x402 for each of the four hosts; resources counted from the manifest route-bearing shapes",
+    "prose": "GET /llms.txt for each of the four hosts, recorded as prose only and never parsed as a price",
+    "operations": "every documented operation probed with its method for a 402; one method per operation and {…} path parameters replaced with 1",
+    "ladder": [
+      "x-payment-info",
+      "other x-* price key (x-x402.price, x-x402-price, x-x402-price-usd, x-price)",
+      "/.well-known/x402 manifest with resources, labelled with its read date",
+      "402 challenge — price-only-in-challenge with charged/probed operation counts"
+    ]
+  },
+  "definitions": {
+    "noMark": "an OpenAPI doc with no x-* mark is not labelled price-less when /.well-known/x402 has resources or an operation answers 402",
+    "llms": "llms.txt is a prose source, documented beside the ladder and never parsed as a price",
+    "manifest": "a manifest label names /.well-known/x402 and its read date; the 402 challenge remains the authority",
+    "challenge": "price-only-in-challenge records charged of probed documented operations; a missing manifest is not a missing price",
+    "notPrice": "a manifest label or a 402 challenge is a price source, not a settlement",
+    "mustNotBecome": "no x-* means no price — 4 of 11 no-mark docs charged and 3 of those 4 had a manifest"
+  },
+  "summary": {
+    "hosts": 4,
+    "operationsProbed": 33,
+    "operationsCharged": 22,
+    "manifestPublished": 3,
+    "manifestMissing": 1,
+    "llmsProse": 4
+  },
+  "cohortLine": "22 of 33 operations answer 402 across 4 no-x-* OpenAPI docs that charge (read 2026-12-16) · 3 of 4 publish /.well-known/x402 · 4 of 4 publish llms.txt as prose, not a parsed price.",
+  "hosts": [
+    {
+      "host": "toolguard.grindfree.net",
+      "origin": "https://toolguard.grindfree.net",
+      "readAt": "2026-12-16",
+      "openapi": {
+        "status": 200,
+        "hasAnyExtension": false,
+        "extensionKeys": []
+      },
+      "manifest": {
+        "file": "/.well-known/x402",
+        "status": 200,
+        "bytes": 781,
+        "present": true,
+        "hasResources": true,
+        "resources": 1,
+        "shapes": [
+          "resources"
+        ],
+        "date": "2026-12-16"
+      },
+      "proseSources": [
+        {
+          "file": "/llms.txt",
+          "status": 200,
+          "bytes": 6258,
+          "role": "prose",
+          "parsedAsPrice": false,
+          "describesPaidApi": true,
+          "priceMentionedInProse": true
+        }
+      ],
+      "operations": {
+        "probed": 2,
+        "charged402": 2
+      },
+      "priceSource": {
+        "label": "manifest",
+        "step": "manifest",
+        "date": "2026-12-16",
+        "source": "/.well-known/x402",
+        "resources": 1,
+        "display": "manifest · 1 resource · read 2026-12-16",
+        "detail": "No OpenAPI x-* price mark; /.well-known/x402 answered 200 with 1 resource (read 2026-12-16). The manifest is the price source; the 402 challenge stays the authority."
+      }
+    },
+    {
+      "host": "latam.brunopompeo.com.br",
+      "origin": "https://latam.brunopompeo.com.br",
+      "readAt": "2026-12-16",
+      "openapi": {
+        "status": 200,
+        "hasAnyExtension": false,
+        "extensionKeys": []
+      },
+      "manifest": {
+        "file": "/.well-known/x402",
+        "status": 200,
+        "bytes": 2472,
+        "present": true,
+        "hasResources": true,
+        "resources": 2,
+        "shapes": [
+          "resources",
+          "accepts"
+        ],
+        "date": "2026-12-16"
+      },
+      "proseSources": [
+        {
+          "file": "/llms.txt",
+          "status": 200,
+          "bytes": 3837,
+          "role": "prose",
+          "parsedAsPrice": false,
+          "describesPaidApi": true,
+          "priceMentionedInProse": true
+        }
+      ],
+      "operations": {
+        "probed": 6,
+        "charged402": 2
+      },
+      "priceSource": {
+        "label": "manifest",
+        "step": "manifest",
+        "date": "2026-12-16",
+        "source": "/.well-known/x402",
+        "resources": 2,
+        "display": "manifest · 2 resources · read 2026-12-16",
+        "detail": "No OpenAPI x-* price mark; /.well-known/x402 answered 200 with 2 resources (read 2026-12-16). The manifest is the price source; the 402 challenge stays the authority."
+      }
+    },
+    {
+      "host": "importtariffcalculator.com",
+      "origin": "https://importtariffcalculator.com",
+      "readAt": "2026-12-16",
+      "openapi": {
+        "status": 200,
+        "hasAnyExtension": false,
+        "extensionKeys": []
+      },
+      "manifest": {
+        "file": "/.well-known/x402",
+        "status": 404,
+        "bytes": 28,
+        "present": false,
+        "hasResources": false,
+        "resources": 0,
+        "shapes": [],
+        "date": "2026-12-16",
+        "statusText": "Cannot GET /.well-known/x402"
+      },
+      "proseSources": [
+        {
+          "file": "/llms.txt",
+          "status": 200,
+          "bytes": 4295,
+          "role": "prose",
+          "parsedAsPrice": false,
+          "describesPaidApi": true,
+          "priceMentionedInProse": true
+        }
+      ],
+      "operations": {
+        "probed": 7,
+        "charged402": 4
+      },
+      "priceSource": {
+        "label": "price-only-in-challenge",
+        "step": "challenge",
+        "date": "2026-12-16",
+        "counts": {
+          "charged": 4,
+          "probed": 7
+        },
+        "display": "price-only-in-challenge · 4 of 7 operations 402 · read 2026-12-16",
+        "detail": "No OpenAPI x-* price mark and no manifest resources; 4 of 7 documented operations answer 402 (read 2026-12-16). The challenge is the only price surface."
+      }
+    },
+    {
+      "host": "maraventanoindex.com",
+      "origin": "https://maraventanoindex.com",
+      "readAt": "2026-12-16",
+      "openapi": {
+        "status": 200,
+        "hasAnyExtension": false,
+        "extensionKeys": []
+      },
+      "manifest": {
+        "file": "/.well-known/x402",
+        "status": 200,
+        "bytes": 5317,
+        "present": true,
+        "hasResources": true,
+        "resources": 9,
+        "shapes": [
+          "resources"
+        ],
+        "date": "2026-12-16"
+      },
+      "proseSources": [
+        {
+          "file": "/llms.txt",
+          "status": 200,
+          "bytes": 6470,
+          "role": "prose",
+          "parsedAsPrice": false,
+          "describesPaidApi": true,
+          "priceMentionedInProse": true
+        }
+      ],
+      "operations": {
+        "probed": 18,
+        "charged402": 14
+      },
+      "priceSource": {
+        "label": "manifest",
+        "step": "manifest",
+        "date": "2026-12-16",
+        "source": "/.well-known/x402",
+        "resources": 9,
+        "display": "manifest · 9 resources · read 2026-12-16",
+        "detail": "No OpenAPI x-* price mark; /.well-known/x402 answered 200 with 9 resources (read 2026-12-16). The manifest is the price source; the 402 challenge stays the authority."
+      }
+    }
+  ]
+}
