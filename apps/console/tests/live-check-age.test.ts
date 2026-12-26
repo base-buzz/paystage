@@ -11,11 +11,14 @@ import type { MarketSeller } from "@/lib/listings";
 import { findUnsafeSentences } from "@/lib/observatory-copy";
 import {
   STALE_AFTER_DAYS,
+  STALE_COHORT_EVIDENCE,
   liveFlag,
   liveFlagLabel,
   liveFlagSentence,
   livenessLabel,
   livenessVerdict,
+  staleCohortSentence,
+  staleCohortShort,
 } from "@/lib/observatory-freshness";
 
 /**
@@ -66,6 +69,34 @@ interface R878Numbers {
   down: number;
 }
 
+interface R882Cohort {
+  id: string;
+  label: string;
+  checkedFrom: string;
+  checkedTo: string;
+  hosts: number;
+  sample: number;
+  down: number;
+}
+
+interface R882Numbers {
+  readOn: string;
+  readOnNote: string;
+  snapshotAt: string;
+  probeAt: string;
+  source: string;
+  cohorts: R882Cohort[];
+  cohortSamples: {
+    host: string;
+    live: boolean;
+    checkedAt: string;
+    readOn: string;
+    lastCheck: { httpStatus: number };
+    probe?: FixtureProbe;
+    expectLabel: string;
+  }[];
+}
+
 interface Fixture {
   schema: string;
   snapshotAt: string;
@@ -75,6 +106,9 @@ interface Fixture {
   badCopy: { name: string; copy: string }[];
   goodCopy: { name: string; copy: string }[];
   r878: R878Numbers;
+  r882: R882Numbers;
+  ageAsRiskCopy: { name: string; copy: string }[];
+  ageInformationalCopy: { name: string; copy: string }[];
   staleLive30d: {
     host: string;
     live: boolean;
@@ -394,5 +428,109 @@ describe("the category rows use the same stale-confidence rule (#1916)", () => {
     expect(html).not.toContain('data-liveness-state="down"');
     expect(html).not.toContain('data-down-reason="last-check-5xx"');
     expect(html).not.toContain('data-down-reason="probe-failed"');
+  });
+});
+
+/* #1923 / R882 — check age is informational, not a risk score. */
+
+describe("both stale cohorts measured 3 of 100 down, so age is not a ranking (#1923)", () => {
+  it("carries the two cohorts and the 2026-12-23 read date in the fixture", () => {
+    const r882 = FIXTURE.r882;
+    expect(r882.readOn).toBe("2026-12-23");
+    expect(r882.readOnNote).toMatch(/R878/);
+    expect(r882.snapshotAt).toBe("2026-12-19");
+    expect(r882.cohorts).toHaveLength(2);
+    const newer = r882.cohorts.find((cohort) => cohort.label === "12-07/08")!;
+    const older = r882.cohorts.find((cohort) => cohort.label === "11-20")!;
+    expect(newer).toMatchObject({ checkedFrom: "2026-12-07", checkedTo: "2026-12-08", hosts: 1324, sample: 100, down: 3 });
+    expect(older).toMatchObject({ checkedFrom: "2026-11-20", checkedTo: "2026-11-20", hosts: 3029, sample: 100, down: 3 });
+    expect(newer.down / newer.sample).toBe(older.down / older.sample);
+    expect(newer.hosts + older.hosts).toBe(FIXTURE.r878.liveTrueStaleOver7d);
+  });
+
+  it("pins the page's cohort evidence to the fixture, read 2026-12-23", () => {
+    expect(STALE_COHORT_EVIDENCE.readOn).toBe(FIXTURE.r882.readOn);
+    expect(STALE_COHORT_EVIDENCE.snapshotAt).toBe(FIXTURE.r882.snapshotAt);
+    expect(STALE_COHORT_EVIDENCE.probeAt).toBe(FIXTURE.r882.probeAt);
+    expect(
+      STALE_COHORT_EVIDENCE.cohorts.map((cohort) => [
+        cohort.label,
+        cohort.checkedFrom,
+        cohort.checkedTo,
+        cohort.hosts,
+        cohort.sample,
+        cohort.down,
+      ]),
+    ).toEqual(
+      FIXTURE.r882.cohorts.map((cohort) => [
+        cohort.label,
+        cohort.checkedFrom,
+        cohort.checkedTo,
+        cohort.hosts,
+        cohort.sample,
+        cohort.down,
+      ]),
+    );
+  });
+
+  it("says check age is informational, not a risk score, and names both cohorts", () => {
+    const sentence = staleCohortSentence();
+    expect(sentence).toContain("Check age is informational, not a risk score");
+    expect(sentence).toContain("the 12-07/08 cohort (1,324 hosts");
+    expect(sentence).toContain("the 11-20 cohort (3,029 hosts");
+    expect(sentence).toContain("3 of 100 down");
+    expect(sentence.toLowerCase()).not.toMatch(/riskier|likelier|more likely/);
+    expect(findUnsafeSentences(sentence)).toEqual([]);
+    const short = staleCohortShort();
+    expect(short).toContain("informational, not a risk score");
+    expect(short).toContain("12-07/08 and 11-20");
+    expect(short).toContain("each measured 3 of 100 down");
+  });
+
+  it("renders both stale cohorts as live (checked Nd ago), with the same copy and no age ordering", () => {
+    const rows = [
+      marketSeller({ host: "cohort-11-20.example", checkedAt: "2026-11-20T05:32:01.873Z", settlements7d: 10 }),
+      marketSeller({ host: "cohort-12-07.example", checkedAt: "2026-12-07T21:16:40.555Z", settlements7d: 40 }),
+      marketSeller({ host: "fresh.example", checkedAt: "2026-12-20T00:00:00.000Z", settlements7d: 99 }),
+    ];
+    const view = deriveMarket(rows, [], Date.parse("2026-12-23T12:00:00Z"));
+    const html = renderToStaticMarkup(createElement(MarketTable, { market: view, captureDate: "2026-12-23" }));
+    const older = rowMarkup(html, "cohort-11-20.example");
+    const newer = rowMarkup(html, "cohort-12-07.example");
+    expect(newer).toContain("live (checked 16d ago)");
+    expect(older).toContain("live (checked 33d ago)");
+    for (const tr of [newer, older]) {
+      expect(tr).toContain('data-live-flag="true"');
+      expect(tr).toContain('data-check-state="stale"');
+      expect(tr).toContain('data-stale-check="true"');
+      expect(tr).toContain('data-liveness-state="live"');
+      expect(textOf(tr)).not.toMatch(/\b(?:down|dead)\b/i);
+    }
+    expect(html).toContain("data-check-age-not-risk");
+    expect(html).toContain("informational, not a risk score");
+    expect(html).toContain("the 12-07/08 cohort (1,324 hosts");
+    expect(html).toContain("the 11-20 cohort (3,029 hosts");
+    // The table orders by reported transfers, never by the check date: the freshest row
+    // (99 settlements) leads and the oldest check (10 settlements) trails.
+    expect(html.indexOf('data-row-key="fresh.example"')).toBeLessThan(html.indexOf('data-row-key="cohort-12-07.example"'));
+    expect(html.indexOf('data-row-key="cohort-12-07.example"')).toBeLessThan(html.indexOf('data-row-key="cohort-11-20.example"'));
+  });
+
+  it("prints the same informational copy on the category rows", () => {
+    const html = renderToStaticMarkup(createElement(BoardCategories));
+    expect(html).toContain("data-check-age-not-risk");
+    expect(html).toContain("informational, not a risk score");
+    expect(html).toContain("the 12-07/08 cohort (1,324 hosts");
+    expect(html).toContain("the 11-20 cohort (3,029 hosts");
+    expect(html).toMatch(/live \(checked \d+d ago\)/);
+  });
+
+  it("the fixture's age-as-risk copy cases are distinct from the approved sentence", () => {
+    expect(FIXTURE.ageAsRiskCopy.length).toBeGreaterThan(0);
+    for (const bad of FIXTURE.ageAsRiskCopy) {
+      expect(bad.copy.toLowerCase()).toMatch(/riskier|likelier|likely|filter|rank|risk score|down rate/);
+    }
+    expect(FIXTURE.ageInformationalCopy.some((good) => good.copy.includes("informational, not a risk score"))).toBe(true);
+    expect(findUnsafeSentences(staleCohortSentence())).toEqual([]);
   });
 });

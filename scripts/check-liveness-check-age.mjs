@@ -158,6 +158,120 @@ export function findStaleAsDownCopy(fragment) {
 }
 
 /**
+ * #1923 / R882 — check age is information, not a risk score.
+ *
+ * R882 probed the two stale cohorts separately: the 1,324 hosts checked on 2026-12-07/08 and the
+ * 3,029 checked on 2026-11-20 each measured 3 of 100 down in a 100-host sample. Age therefore has
+ * no measured gradient. Refuse copy that turns age into a risk, a ranking key or a filter; the
+ * approved sentence ("informational, not a risk score") and `live (checked Nd ago)` pass.
+ */
+export function findAgeAsRiskCopy(fragment) {
+  const text = String(fragment ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const problems = [];
+  if (!text) return problems;
+  // Strip the approved negations first, so the rest is read for a positive risk claim.
+  const scrubbed = text
+    .replace(/\b(?:is\s+|are\s+)?(?:not|never|no|isn't|aren't)\s+(?:a\s+)?(?:down|dead)\s+(?:state|host)\b/gi, " ")
+    .replace(/\b(?:is\s+|are\s+)?(?:not|never|no|isn't|aren't)\s+(?:a\s+)?risk\s+score\b/gi, " ");
+  const patterns = [
+    [
+      /\bolder\s+(?:checks?|hosts?|check\s+age)\b[^.]{0,70}\b(?:riskier|more\s+risky|more\s+likely|likelier|higher\s+down|more\s+down)\b/i,
+      "older checks are not riskier — R882 measured 3 of 100 down in both stale cohorts",
+    ],
+    [
+      /\bstale\s*(?:=|is|means|→|->)\s*(?:likely\s+|probably\s+)?(?:down|dead|risky|riskier)\b/i,
+      '"stale = likely down" — a stale check is a confidence marker, not a down state',
+    ],
+    [
+      /\bstale\s+(?:hosts?|checks?|listings?|rows?)\s+(?:are|is|become|became|mean|means)\s+(?:likelier|more\s+likely|probably|more\s+often)\b[^.]{0,30}\b(?:down|dead)\b/i,
+      "a stale host is not likelier down — R882 measured 3 of 100 down in both stale cohorts",
+    ],
+    [
+      /\b(?:rank|sort|order)\b[^.]{0,70}\b(?:by\s+(?:check\s+)?age|by\s+checkedat|older\s+(?:first|checks?|hosts?)|stale\s+(?:first|hosts?|checks?|listings?)|checkedat)\b/i,
+      "no surface may rank hosts by check age",
+    ],
+    [
+      /\b(?:filter|drop|exclude|remove|hide)\b[^.]{0,50}\b(?:stale\s+(?:hosts?|checks?|listings?|rows?)|by\s+(?:check\s+)?age|older\s+(?:checks?|hosts?))\b/i,
+      "stale hosts are not filtered out and check age is not a filter",
+    ],
+    [/\b(?:age[-\s]based\s+(?:ranking|rank|filter|sort|risk)|risk\s+score)\b/i, "check age is informational, not a risk score"],
+    [
+      /\b(?:down\s+rate|risk|hazard|probability|likelihood)\b[^.]{0,50}\b(?:by|on|with|rises\s+with)\s+(?:check\s+)?age\b/i,
+      "no down rate may be attached to check age",
+    ],
+  ];
+  for (const [pattern, message] of patterns) {
+    if (pattern.test(scrubbed)) problems.push(`${message}: "${text}"`);
+  }
+  return problems;
+}
+
+/** The tokens that identify a check-age / stale comparator, never a display date. */
+const AGE_ORDER_TOKEN = /\b(?:checkedAt|checkedOn|checkAge|ageDays|ageLabel|stale|staleLive|olderThan)\b/;
+
+/** The full argument span of every `.sort(` / `.filter(` call, with the call index for a line number. */
+function callSpans(source, call) {
+  const spans = [];
+  const re = new RegExp(`\\.${call}\\s*\\(`, "g");
+  let match;
+  while ((match = re.exec(source))) {
+    const open = match.index + match[0].length - 1;
+    let depth = 0;
+    let end = open;
+    for (; end < source.length; end += 1) {
+      const character = source[end];
+      if (character === "(") depth += 1;
+      else if (character === ")") {
+        depth -= 1;
+        if (depth === 0) {
+          end += 1;
+          break;
+        }
+      }
+    }
+    spans.push({ start: match.index, end, text: source.slice(match.index, end) });
+    re.lastIndex = end;
+  }
+  return spans;
+}
+
+/**
+ * #1923 / R882 — a sort by check age or a stale/liveness flag is a ranking by age, which R882's
+ * equal 3-of-100 rates do not support. The only age ordering allowed is a list of distinct dates
+ * for display (`rowDates.sort()`), which names none of these tokens.
+ */
+export function findAgeRanking(text, file = "(source)") {
+  const source = String(text ?? "");
+  const problems = [];
+  for (const span of callSpans(source, "sort")) {
+    if (!AGE_ORDER_TOKEN.test(span.text)) continue;
+    const line = source.slice(0, span.start).split("\n").length;
+    problems.push(
+      `${file}:${line} sorts by check age/liveness — age is informational, not a ranking: ${span.text.replace(/\s+/g, " ").trim().slice(0, 160)}`,
+    );
+  }
+  return problems;
+}
+
+/** A filter on check age / staleness in a surface that renders host rows is a risk filter. */
+export function findAgeFiltering(text, file = "(source)") {
+  const source = String(text ?? "");
+  const problems = [];
+  for (const span of callSpans(source, "filter")) {
+    if (!AGE_ORDER_TOKEN.test(span.text)) continue;
+    const line = source.slice(0, span.start).split("\n").length;
+    problems.push(
+      `${file}:${line} filters hosts by check age/liveness — age is informational, not a filter: ${span.text.replace(/\s+/g, " ").trim().slice(0, 160)}`,
+    );
+  }
+  return problems;
+}
+
+/**
  * Find a `live` verdict or `uptime72h` in rendered copy without its check date/age beside it.
  *
  * Exported so the negative self-test can prove the rule bites: an explicit "no check date" or
@@ -202,6 +316,7 @@ const SOURCES = {
       "data-stale-check",
       "data-checked-at",
       "data-liveness-state",
+      "data-check-age-not-risk",
       "stale check",
       "last checked",
     ],
@@ -218,6 +333,7 @@ const SOURCES = {
       "data-stale-check",
       "data-checked-at",
       "data-liveness-state",
+      "data-check-age-not-risk",
       "stale check",
       "last checked",
     ],
@@ -225,7 +341,16 @@ const SOURCES = {
   freshness: {
     file: "apps/console/src/lib/observatory-freshness.ts",
     label: "the liveness verdict and label",
-    requires: ["livenessVerdict(", "livenessLabel(", "last-check-5xx", "probe-failed", 'state = "down"'],
+    requires: [
+      "livenessVerdict(",
+      "livenessLabel(",
+      "last-check-5xx",
+      "probe-failed",
+      'state = "down"',
+      "informational, not a risk score",
+      "STALE_COHORT_EVIDENCE",
+      "staleCohortSentence(",
+    ],
   },
   outageSection: {
     file: "apps/console/src/components/board-site/OutageClassSection.tsx",
@@ -247,6 +372,24 @@ const SOURCES = {
 const FIXTURE = "scripts/fixtures/liveness-check-age-2026-12-19.json";
 const LISTINGS = "apps/console/src/lib/listings.generated.json";
 const CATEGORIES = "apps/console/src/lib/board-categories.generated.json";
+
+/**
+ * #1923 / R882 — the market and liveness surfaces audited for an age-based rank/sort/filter. The
+ * first five render host rows (so their filters are audited too); the last four produce the order
+ * and the copy. `rowDates.sort()` in observatory-freshness is a list of distinct dates, not hosts.
+ */
+const AGE_AUDIT = [
+  "apps/console/src/components/board-site/MarketSections.tsx",
+  "apps/console/src/components/board-site/BoardCategories.tsx",
+  "apps/console/src/components/board-site/LivenessHostRows.tsx",
+  "apps/console/src/components/board-site/OutageClassSection.tsx",
+  "apps/console/src/app/board-site/liveness/page.tsx",
+  "apps/console/src/lib/observatory-freshness.ts",
+  "apps/console/src/lib/listings.ts",
+  "apps/console/src/lib/board-model.ts",
+  "apps/console/src/lib/market-liveness.ts",
+];
+const AGE_FILTER_SURFACES = new Set(AGE_AUDIT.slice(0, 5));
 const UPTIME_ALLOWED = new Set([
   "apps/console/src/lib/observatory-copy.ts",
   "apps/console/src/lib/observatory-freshness.ts",
@@ -267,6 +410,8 @@ export function loadSite(root = ROOT) {
   };
   const sources = {};
   for (const [key, surface] of Object.entries(SOURCES)) sources[key] = read(surface.file);
+  const ageAudit = {};
+  for (const file of AGE_AUDIT) ageAudit[file] = read(file);
 
   const uptimeFiles = [];
   const walk = (relative) => {
@@ -292,6 +437,7 @@ export function loadSite(root = ROOT) {
   return {
     root,
     sources,
+    ageAudit,
     uptimeFiles,
     listings: json(LISTINGS),
     categories: json(CATEGORIES),
@@ -439,6 +585,93 @@ export function evaluate(site) {
       }
     }
 
+    /* 2c. #1923 / R882 — the two stale cohorts measured 3 of 100 down each; age is not a risk. */
+    const r882 = fixture.r882;
+    if (!r882 || typeof r882 !== "object") {
+      fail("the R882 stale-cohort block is missing from the fixture");
+    } else {
+      if (r882.readOn !== "2026-12-23") {
+        fail(`the R882 read date is ${String(r882.readOn)}, expected 2026-12-23 (R878's read, which R882 carries as its child)`);
+      }
+      if (!/R878/i.test(String(r882.readOnNote ?? ""))) {
+        fail("the R882 fixture does not say whose read date it carries (R878's 2026-12-23)");
+      }
+      if (r882.snapshotAt !== "2026-12-19") fail(`the R882 snapshotAt is ${String(r882.snapshotAt)}, expected 2026-12-19`);
+      if (r882.probeAt !== "2026-12-22") fail(`the R882 probeAt is ${String(r882.probeAt)}, expected 2026-12-22`);
+      const cohorts = Array.isArray(r882.cohorts) ? r882.cohorts : [];
+      if (cohorts.length !== 2) fail(`the R882 fixture holds ${cohorts.length} stale cohorts, expected 2`);
+      const newer = cohorts.find((cohort) => String(cohort?.label ?? "").includes("12-07"));
+      const older = cohorts.find((cohort) => String(cohort?.label ?? "").includes("11-20"));
+      if (!newer) fail("the R882 fixture has no 12-07/08 stale cohort");
+      if (!older) fail("the R882 fixture has no 11-20 stale cohort");
+      const expectedCohort = (cohort, hosts, from, to) => {
+        if (!cohort) return;
+        if (cohort.hosts !== hosts) fail(`the R882 ${String(cohort.label)} cohort has ${String(cohort.hosts)} hosts, expected ${hosts}`);
+        if (cohort.checkedFrom !== from || cohort.checkedTo !== to) {
+          fail(`the R882 ${String(cohort.label)} cohort is checked ${String(cohort.checkedFrom)}/${String(cohort.checkedTo)}, expected ${from}/${to}`);
+        }
+        if (cohort.sample !== 100) fail(`the R882 ${String(cohort.label)} cohort sample is ${String(cohort.sample)}, expected 100`);
+        if (cohort.down !== 3) fail(`the R882 ${String(cohort.label)} cohort is ${String(cohort.down)} of ${String(cohort.sample)} down, expected 3 of 100`);
+      };
+      expectedCohort(newer, 1324, "2026-12-07", "2026-12-08");
+      expectedCohort(older, 3029, "2026-11-20", "2026-11-20");
+      if (newer && older) {
+        if (newer.down / newer.sample !== older.down / older.sample) {
+          fail(
+            "the R882 fixture puts a different down rate on the two stale cohorts — check age has no measured gradient " +
+              `(${String(newer.down)}/${String(newer.sample)} vs ${String(older.down)}/${String(older.sample)})`,
+          );
+        }
+        if (newer.hosts + older.hosts !== r878?.liveTrueStaleOver7d) {
+          fail(
+            `the R882 cohorts (${String(newer.hosts)} + ${String(older.hosts)}) do not sum to R878's ${String(r878?.liveTrueStaleOver7d)} stale live:true rows`,
+          );
+        }
+      }
+      for (const [key, value] of Object.entries(r882)) {
+        if (/(?:down.?rate|risk|hazard|probability|likelihood|gradient)/i.test(key) && typeof value === "object") {
+          fail(`the R882 fixture carries "${key}" — no down rate may be attached to check age`);
+        }
+      }
+      for (const cohort of cohorts) {
+        for (const key of Object.keys(cohort ?? {})) {
+          if (/(?:down.?rate|risk|hazard|probability|likelihood|gradient)/i.test(key)) {
+            fail(`the R882 ${String(cohort?.label)} cohort carries "${key}" — no down rate may be attached to check age`);
+          }
+        }
+      }
+      const samples = Array.isArray(r882.cohortSamples) ? r882.cohortSamples : [];
+      if (samples.length !== 2) fail(`the R882 fixture holds ${samples.length} cohort samples, expected 2 (one per stale cohort)`);
+      for (const sample of samples) {
+        const verdict = livenessState(sample?.live, sample?.checkedAt, sample?.readOn, sample?.lastCheck, sample?.probe);
+        if (verdict.state !== "live") fail(`R882 sample ${String(sample?.host)} is ${verdict.state}, expected live`);
+        if (verdict.checkState !== "stale") fail(`R882 sample ${String(sample?.host)} check is ${verdict.checkState}, expected stale`);
+        const label = livenessLabel(verdict);
+        if (label !== sample?.expectLabel) fail(`R882 sample ${String(sample?.host)} label is "${label}", expected "${String(sample?.expectLabel)}"`);
+      }
+      const labels = new Set(samples.map((sample) => String(sample?.expectLabel ?? "")));
+      for (const expected of ["live (checked 16d ago)", "live (checked 33d ago)"]) {
+        if (!labels.has(expected)) fail(`the R882 fixture has no cohort sample rendering "${expected}"`);
+      }
+    }
+
+    for (const [field, label] of [
+      ["ageAsRiskCopy", "age-as-risk"],
+      ["ageInformationalCopy", "age-informational"],
+    ]) {
+      const cases = Array.isArray(fixture[field]) ? fixture[field] : [];
+      if (cases.length === 0) fail(`the R882 fixture has no ${label} copy cases (${field})`);
+      for (const testCase of cases) {
+        const found = findAgeAsRiskCopy(testCase?.copy);
+        if (field === "ageAsRiskCopy" && found.length === 0) {
+          fail(`ageAsRiskCopy "${String(testCase?.name)}" did not fail the age-as-risk rule`);
+        }
+        if (field === "ageInformationalCopy" && found.length > 0) {
+          fail(`ageInformationalCopy "${String(testCase?.name)}" failed the age-as-risk rule: ${found.join("; ")}`);
+        }
+      }
+    }
+
     const stale30d = fixture.staleLive30d;
     if (!stale30d || typeof stale30d !== "object") {
       fail("the 30-day stale live:true fixture is missing");
@@ -549,6 +782,23 @@ export function evaluate(site) {
     }
   }
 
+  /**
+   * 4b. #1923 / R882 — no market/liveness surface ranks, sorts or filters hosts by check age or
+   * staleness. The audit is static over the files that order the market and liveness rows.
+   */
+  const ageAudit = site.ageAudit ?? {};
+  for (const file of AGE_AUDIT) {
+    const text = ageAudit[file];
+    if (typeof text !== "string" || text.trim() === "") {
+      fail(`the age audit cannot read ${file}`);
+      continue;
+    }
+    for (const problem of findAgeRanking(text, file)) fail(problem);
+    if (AGE_FILTER_SURFACES.has(file)) {
+      for (const problem of findAgeFiltering(text, file)) fail(problem);
+    }
+  }
+
   /** 5. uptime72h is never published outside the guards that name it. */
   const uptimeFiles = Array.isArray(site.uptimeFiles) ? site.uptimeFiles : [];
   for (const entry of uptimeFiles) {
@@ -583,7 +833,9 @@ export function summary(site) {
     `R878's 4,353/4,353 stale live:true (3,029 aged 28-34d, 1,324 aged 7-13d) and its 96% answering sample ` +
     `(down 4 = 1 5xx + 3 errors) are in the fixture, read 2026-12-23; the 30-day stale fixture renders ` +
     `"live (checked 30d ago)" and the market/category surfaces keep a stale check a confidence marker, ` +
-    `down only on a failed probe or a 5xx last check`
+    `down only on a failed probe or a 5xx last check; R882's two stale cohorts (1,324 checked 12-07/08, 3,029 ` +
+    `checked 11-20) each measured 3 of 100 down, read 2026-12-23 — age is informational, not a risk score, and ` +
+    `no market/liveness surface ranks or filters hosts by it`
   );
 }
 
