@@ -130,6 +130,158 @@ html {
   color: var(--lp-text);
 }
 
+/* #1299: the host-coverage line — the union of the sources we fetch, named with counts and dates. */
+.board-host-coverage-heading {
+  margin: 0;
+}
+
+.board-host-coverage .board-section-head {
+  justify-content: flex-start;
+  gap: 2px 12px;
+}
+
+.board-host-coverage .board-section-sub {
+  flex-basis: 100%;
+}
+
+.board-host-coverage-line {
+  margin: 14px 0 8px;
+  font-size: clamp(16px, 2.1vw, 21px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.board-host-coverage-seg {
+  white-space: nowrap;
+}
+
+.board-host-coverage-lead {
+  text-wrap: balance;
+}
+
+.board-host-coverage-census {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.board-host-coverage-census .board-dim {
+  color: var(--lp-faint);
+}
+
+.board-host-coverage-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 8px 12px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.board-host-coverage-sources li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--lp-line);
+  border-radius: 8px;
+  background: var(--lp-panel);
+}
+
+.board-host-coverage-sources a {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.board-host-coverage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lp-dim);
+  overflow-wrap: anywhere;
+}
+
+.board-host-coverage-meta > span {
+  white-space: nowrap;
+}
+
+/* #1304: the three-unit sentence is long by design; let it wrap inside its card instead of clipping. */
+.board-host-coverage-meta > span[data-host-coverage-units] {
+  white-space: normal;
+  min-width: 0;
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+
+.board-host-coverage-note,
+.board-host-coverage-attribution {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lp-dim);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.board-host-coverage-dates {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--lp-faint);
+  text-wrap: pretty;
+}
+
+.board-host-coverage-note,
+.board-host-coverage-attribution {
+  font-size: 11px;
+  color: var(--lp-faint);
+}
+
+.board-host-coverage .nowrap {
+  white-space: nowrap;
+}
+
+.board-host-coverage-caveat {
+  max-width: 105ch;
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--lp-dim);
+}
+
+.board-host-coverage .board-note {
+  max-width: 105ch;
+  line-height: 1.65;
+}
+
+@media (max-width: 560px) {
+  .board-host-coverage-sources {
+    grid-template-columns: 1fr;
+  }
+
+  .board-host-coverage-line {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 16px;
+  }
+
+  .board-host-coverage-sep {
+    display: none;
+  }
+
+  .board-host-coverage-seg {
+    white-space: normal;
+  }
+}
+
 /* ---------- footer ---------- */
 
 .bs-footer {
@@ -4140,7 +4292,7 @@ a.scan-result-title:hover {
 
 .bs-verdict-kind {
   color: var(--lp-mint);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -6573,3 +6725,329 @@ a.bs-member-host:hover {
     padding-left: 0;
   }
 }
+
+/* ---------- cross-seller payer overlap panel (#1371) ---------- */
+
+[data-payer-overlap] .board-payto code {
+  white-space: nowrap;
+}
+
+[data-payer-overlap] .board-host-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+[data-payer-overlap] .board-host-list-note {
+  color: var(--lp-dim);
+  font-size: 11px;
+}
+
+[data-payer-overlap] .board-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border: 1px solid var(--lp-line);
+  border-radius: 3px;
+  color: var(--lp-mint);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+[data-payer-overlap] .board-callout {
+  margin: 24px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--lp-line);
+  border-left: 3px solid var(--lp-amber);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+[data-payer-overlap] .board-callout-axiom {
+  border-left-color: var(--lp-mint);
+}
+
+[data-payer-overlap] .board-callout-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+[data-payer-overlap] .board-callout-head h3 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+[data-payer-overlap] .board-kv {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+[data-payer-overlap] .board-kv > div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--lp-line-soft);
+}
+
+[data-payer-overlap] .board-kv dt {
+  color: var(--lp-dim);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+[data-payer-overlap] .board-kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-payer-overlap] .board-col-num,
+[data-payer-overlap] th.board-col-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-payer-overlap] .board-total-row td {
+  color: var(--lp-dim);
+  border-top: 1px solid var(--lp-line);
+}
+
+[data-payer-overlap] .board-total-row strong {
+  color: var(--lp-text);
+}
+
+[data-payer-overlap] .board-host-list a {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media (max-width: 720px) {
+  [data-payer-overlap] .board-kv > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  [data-payer-overlap] .board-tag {
+    margin-left: 0;
+    white-space: normal;
+  }
+
+  /* the seven-column table becomes one card per payee, like the directory unit table (#1087) */
+  [data-payer-overlap] .board-table-wrap {
+    overflow-x: visible;
+  }
+
+  [data-payer-overlap] .board-table thead {
+    display: none;
+  }
+
+  [data-payer-overlap] .board-table,
+  [data-payer-overlap] .board-table tbody,
+  [data-payer-overlap] .board-table tr,
+  [data-payer-overlap] .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  [data-payer-overlap] .board-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+
+  [data-payer-overlap] .board-table td {
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  [data-payer-overlap] .board-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--lp-dim);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  [data-payer-overlap] .board-table td[data-label="rank"]::before,
+  [data-payer-overlap] .board-table td[data-label="payee"]::before {
+    display: none;
+  }
+
+  [data-payer-overlap] .board-table td[data-label="payee"] {
+    font-size: 15px;
+  }
+}
+
+/* #1318: the operator/payee view. On a narrow screen each row becomes a stacked card, exactly as the
+   host-census table beside it does, so a host, an income and its caveat are readable at full width
+   instead of scrolled sideways. */
+.board-operator-payee-view .board-table th {
+  text-align: left;
+  vertical-align: bottom;
+  color: #aeb5c2;
+  font-size: 10.5px;
+}
+
+/* The numeric columns are right-aligned in the body, so their headers are too: a header that
+   sits left while its figures sit right reads as a misaligned column (a vision review named it). */
+.board-operator-payee-view .board-table th:nth-child(n + 3) {
+  text-align: right;
+}
+
+.board-operator-payee-view .board-table td {
+  vertical-align: top;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* A hostname is one token: break it only when it cannot fit, and prefer its dots and dashes over a
+   cut through the middle of a label. */
+.board-operator-payee-view .board-shared-host {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+
+@media (max-width: 700px) {
+  .board-operator-payee-view .board-table,
+  .board-operator-payee-view .board-table tbody,
+  .board-operator-payee-view .board-table tr,
+  .board-operator-payee-view .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .board-operator-payee-view .board-table {
+    min-width: 0;
+  }
+
+  .board-operator-payee-view .board-table thead {
+    display: none;
+  }
+
+  .board-operator-payee-view .board-table th:nth-child(n + 3) {
+    text-align: left;
+  }
+
+  .board-operator-payee-view .board-table tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 8px;
+    background: var(--lp-panel);
+  }
+
+  .board-operator-payee-view .board-table td {
+    padding: 3px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .board-operator-payee-view .board-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: #aeb5c2;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+/* #1318: the operator/payee view. On a narrow screen each row becomes a stacked card, exactly as the
+   host-census table beside it does, so a host, an income and its caveat are readable at full width
+   instead of scrolled sideways. */
+.board-operator-payee-view .board-table th {
+  text-align: left;
+  vertical-align: bottom;
+  color: #aeb5c2;
+  font-size: 10.5px;
+}
+
+/* The numeric columns are right-aligned in the body, so their headers are too: a header that
+   sits left while its figures sit right reads as a misaligned column (a vision review named it). */
+.board-operator-payee-view .board-table th:nth-child(n + 3) {
+  text-align: right;
+}
+
+.board-operator-payee-view .board-table td {
+  vertical-align: top;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* A hostname is one token: break it only when it cannot fit, and prefer its dots and dashes over a
+   cut through the middle of a label. */
+.board-operator-payee-view .board-shared-host {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+
+@media (max-width: 700px) {
+  .board-operator-payee-view .board-table,
+  .board-operator-payee-view .board-table tbody,
+  .board-operator-payee-view .board-table tr,
+  .board-operator-payee-view .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .board-operator-payee-view .board-table {
+    min-width: 0;
+  }
+
+  .board-operator-payee-view .board-table thead {
+    display: none;
+  }
+
+  .board-operator-payee-view .board-table th:nth-child(n + 3) {
+    text-align: left;
+  }
+
+  .board-operator-payee-view .board-table tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 8px;
+    background: var(--lp-panel);
+  }
+
+  .board-operator-payee-view .board-table td {
+    padding: 3px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .board-operator-payee-view .board-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: #aeb5c2;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
