@@ -159,7 +159,8 @@ transcript checked into the repo: [`docs/demo.md`](docs/demo.md).
 
 A copyable paid seller endpoint — gate first, Bazaar schema, idempotent retries, signed receipt — is one
 file: [`examples/seller/seller.mjs`](examples/seller/seller.mjs). It is a reference to copy, not a
-service we host.
+service we host. Its in-memory idempotency cache is not the production replay guarantee; that is
+[the seller replay rule](docs/seller-replay.md).
 
 ## Inside a loop, not in front of one
 
@@ -328,6 +329,12 @@ allowance, a second key, or a bounded auto-approve. Human approval is the fallba
 
 [Burn five minutes before your agent pays anything](docs/seller-protection.md) — get the seller's challenge,
 write one policy file, ask for a verdict, and keep the receipt. `curl` and `node`, nothing to install.
+
+## Start here if you are selling
+
+[The seller replay rule](docs/seller-replay.md) — EIP-3009 prevents double settlement, not double
+execution. Require settlement before the side effect, bind the resource, and use durable signature
+idempotency. The copyable endpoint's in-memory idempotency cache is not that guarantee.
 
 ## Four ways in
 
