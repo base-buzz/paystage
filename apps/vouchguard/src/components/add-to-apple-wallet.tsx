@@ -57,13 +57,12 @@ export function AddToAppleWallet({
       <img
         src={APPLE_WALLET_BADGE_SRC}
         alt="Add to Apple Wallet"
-        // The attributes carry the ratio exactly (the decimals matter: 139.15/44 is 3.1625 and
-        // Apple's badge is 3.1620, a 0.02% squash a vision reader still calls distorted).
-        width={(height * APPLE_WALLET_BADGE.width) / APPLE_WALLET_BADGE.height}
+        // Height is the only dimension set on every axis that can stretch: the width follows the
+        // artwork's intrinsic ratio. A width/height attribute pair computed from the viewBox was
+        // 3.1625:1 against the artwork's 3.1620:1, and both vision readers called that squash on
+        // the 2026-12-25 screenshots; `width: auto` plus the SVG's own ratio cannot.
         height={height}
-        // Height is the only dimension set: the width follows the artwork's intrinsic ratio, so a
-        // rounded number can never squash the badge by a fraction of a percent.
-        style={{ height, width: "auto" }}
+        style={{ height, width: "auto", aspectRatio: `${APPLE_WALLET_BADGE.width} / ${APPLE_WALLET_BADGE.height}` }}
         className="block"
       />
     </a>
