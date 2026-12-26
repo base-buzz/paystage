@@ -1,0 +1,81 @@
+{
+  "schema": "paystage-published-routes/v1",
+  "capturedOn": "2026-12-15",
+  "source": {
+    "name": "host-published OpenAPI and x402 manifests",
+    "note": "Path entries counted from the host's own spec URL, streaming at most byteBudget bytes. A truncated read is a floor and the full Content-Length is kept beside it. The route count is the host's published claim, not a probe and not a correction to the census endpoints count.",
+    "byteBudget": 62500000,
+    "specs": [
+      "/openapi.json",
+      "/.well-known/x402"
+    ]
+  },
+  "hosts": [
+    {
+      "host": "api.exa.ai",
+      "kind": "openapi",
+      "sourceUrl": "https://api.exa.ai/openapi.json",
+      "readOn": "2026-12-15",
+      "routesPublished": 42,
+      "countIsFloor": false,
+      "bytesRead": 589067,
+      "contentLength": 589067,
+      "truncated": false,
+      "status": 200
+    },
+    {
+      "host": "blockrun-staging-5552d27-035200-vbsbhh7lea-uc.a.run.app",
+      "kind": "none",
+      "readOn": "2026-12-15",
+      "checked": [
+        {
+          "url": "https://blockrun-staging-5552d27-035200-vbsbhh7lea-uc.a.run.app/openapi.json",
+          "status": 404,
+          "reason": "HTTP 404"
+        },
+        {
+          "url": "https://blockrun-staging-5552d27-035200-vbsbhh7lea-uc.a.run.app/.well-known/x402",
+          "status": 404,
+          "reason": "HTTP 404"
+        }
+      ],
+      "reason": "https://blockrun-staging-5552d27-035200-vbsbhh7lea-uc.a.run.app/openapi.json: HTTP 404; https://blockrun-staging-5552d27-035200-vbsbhh7lea-uc.a.run.app/.well-known/x402: HTTP 404"
+    },
+    {
+      "host": "nginx402.com",
+      "kind": "openapi",
+      "sourceUrl": "https://nginx402.com/openapi.json",
+      "readOn": "2026-12-15",
+      "routesPublished": 11500,
+      "countIsFloor": true,
+      "bytesRead": 62500000,
+      "contentLength": 171727034,
+      "truncated": true,
+      "status": 200
+    },
+    {
+      "host": "www.api-xpay.com",
+      "kind": "openapi",
+      "sourceUrl": "https://www.api-xpay.com/openapi.json",
+      "readOn": "2026-12-15",
+      "routesPublished": 21,
+      "countIsFloor": false,
+      "bytesRead": 54642,
+      "contentLength": 54642,
+      "truncated": false,
+      "status": 200
+    },
+    {
+      "host": "x402helper.xyz",
+      "kind": "openapi",
+      "sourceUrl": "https://x402helper.xyz/openapi.json",
+      "readOn": "2026-12-15",
+      "routesPublished": 11500,
+      "countIsFloor": true,
+      "bytesRead": 62500000,
+      "contentLength": 171727034,
+      "truncated": true,
+      "status": 200
+    }
+  ]
+}

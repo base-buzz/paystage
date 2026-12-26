@@ -806,6 +806,152 @@ export const PROBLEMS = {
       fix: "Retry after the indicated delay, or treat this as unscreened. Do not read this response as `no-match`: a failure to screen is not a clean name.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  /**
+   * The one-tap standing approval (#1179): an agent asks once, a person approves, and the spend
+   * route settles against the same rolling cap the mandate evaluator checks. Each refusal names the
+   * field or rule that failed, because a person or agent that cannot tell them apart retries the
+   * wrong one.
+   */
+  mandateApprovalNotConfigured: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "mandate_approval_not_configured",
+      title: "One-tap approval is not configured on this deployment",
+      detail:
+        "Approval needs a mandate store, a request store, a spend store, a tenant and a signing key. At least one of those is missing here, so the route refuses rather than issuing or recording a capability it cannot keep.",
+      retriable: false,
+      fix: "Set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY, MANDATE_TENANT_ID and RECEIPT_SIGNING_KEY_PKCS8, and apply sql/mandate_requests.sql and sql/mandate_spends.sql, then retry.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateRequestInvalid: (detail: string, field: string, fix: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "mandate_request_invalid",
+      title: "The mandate request is not valid",
+      detail,
+      retriable: false,
+      field,
+      fix,
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateRequestNotFound: (id: string, instance?: string) =>
+    problem({
+      status: 404,
+      code: "mandate_request_not_found",
+      title: "No approval request with that id is stored here",
+      detail: `Request ${JSON.stringify(id)} has no record, so there is nothing to approve, read or revoke.`,
+      retriable: false,
+      field: "id",
+      fix: "Use the id from the approval_url the agent's POST /v1/mandate/request returned. A typo must not approve anything.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateRequestExpired: (instance?: string) =>
+    problem({
+      status: 409,
+      code: "mandate_request_expired",
+      title: "This approval request has expired",
+      detail: "The approval link is no longer valid, so no mandate was issued. A pending request fails closed rather than approving late.",
+      retriable: false,
+      fix: "Have the agent call POST /v1/mandate/request again to create a fresh approval link.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateRequestNotPending: (status: string, instance?: string) =>
+    problem({
+      status: 409,
+      code: "mandate_request_not_pending",
+      title: "This approval request is no longer pending",
+      detail: `The request is ${JSON.stringify(status)}, so it cannot be approved again.`,
+      retriable: false,
+      fix: "Read GET /v1/mandate/request/:id for its current status. If the agent still needs a permission, request a new one.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateRequestNotApproved: (instance?: string) =>
+    problem({
+      status: 409,
+      code: "mandate_request_not_approved",
+      title: "There is no approved mandate to revoke",
+      detail: "The request has not been approved, so no mandate serial exists to revoke.",
+      retriable: false,
+      fix: "Approve the request first (POST /v1/mandate/request/:id/approve); only an approved mandate can be revoked.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateCounterpartyDenied: (label: string, detail: string, instance?: string) =>
+    problem({
+      status: 409,
+      code: "mandate_counterparty_denied",
+      title: "This counterparty is on a deny list and cannot be approved",
+      detail: `${label}. ${detail}`,
+      retriable: false,
+      field: "counterparty",
+      fix: "Do not pay this address. Choose a counterparty that is not on the shipped drainer, sink or sanctions lists.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateRequestStoreUnavailable: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "mandate_request_store_unavailable",
+      title: "The approval request store did not answer",
+      detail: "The request could not be read or written. This response cannot say whether anything was stored, so retrying the same id is safe.",
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: "Retry after the indicated delay.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateSpendInvalid: (detail: string, field: string, fix: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "mandate_spend_invalid",
+      title: "The purchase could not be read",
+      detail,
+      retriable: false,
+      field,
+      fix,
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateSpendStoreUnavailable: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "mandate_spend_store_unavailable",
+      title: "The mandate spend ledger did not answer",
+      detail: "The rolling cap could not be read or recorded, so the purchase was not settled. Zero spend is never substituted for an unreadable ledger.",
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: "Retry after the indicated delay.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateSpendNotFound: (serial: string, instance?: string) =>
+    problem({
+      status: 404,
+      code: "mandate_spend_not_found",
+      title: "No mandate with that serial is stored here",
+      detail: `Serial ${JSON.stringify(serial)} has no row, so there is no mandate to charge a purchase against.`,
+      retriable: false,
+      field: "serial",
+      fix: "Use the serial from GET /v1/mandate/request/:id once the request is approved. A revoked or unknown serial cannot settle a purchase.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateSpendRefused: (rule: string, reason: string, instance?: string) =>
+    problem({
+      status: 403,
+      code: "mandate_spend_refused",
+      title: "The mandate refuses this purchase",
+      detail: reason,
+      retriable: false,
+      field: "amount",
+      fix: `The rule that fired is ${rule}. Do not retry this purchase unchanged; request a wider mandate or a new one if the person agrees.`,
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  mandateApprovalSigningFailed: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "mandate_approval_signing_failed",
+      title: "The approval could not be signed",
+      detail: "The signing key is configured but the mandate or revocation could not be signed, so no authority was issued or ended.",
+      retriable: true,
+      retryAfterSeconds: 5,
+      fix: "Retry once. If it fails again, check RECEIPT_SIGNING_KEY_PKCS8 is a valid P-256 PKCS#8 key.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
   faucetAlreadyFunded: (resetsAt: string, hours: number, instance?: string) =>
     problem({
       status: 429,

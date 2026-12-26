@@ -377,6 +377,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        instruments measured, our own traffic excluded by construction; the unit test pins the missing-instrument
        (not measured, never zero), earliest-signal and incident-row rules. Offline; no network. */
     "check-external-signal.mjs --fixture scripts/fixtures/external-signal-today.json",
+    /* #1271: the board's stock/equity/RWA category re-derives its 16 hosts, two volumes and capture date from the committed artefact. */
+    "gen-board-categories.mjs --check",
+    /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
+       spec read is truncated; the method page states what endpoints counts. Offline, committed bytes only. */
+    "check-published-routes.mjs",
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
@@ -627,6 +632,7 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/x402helper-apps", "node", ["--test", "scripts/x402helper-apps.test.mjs"], ROOT);
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
+  runFast("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #1924: the K-level attribution guard bites on a fixture page that omits the owner/agent statement. */
   runFast("test scripts/check-ax1-key-attribution", "node", ["--test", "scripts/check-ax1-key-attribution.test.mjs"], ROOT);
@@ -644,6 +650,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
   /* #1991: the sourcemap budget's own fixtures — over/under the limit, no map, a failing wrangler, and the deploy wiring. */
   runFast("test scripts/check-console-sourcemap-budget", "node", ["--test", "scripts/check-console-sourcemap-budget.test.mjs"], ROOT);
+  /* #1339: the MANIFEST_KEY guard's fixtures — the pre-deploy order, a versions secret put with no deploy,
+     a hex-parsed uuid and an unmatched no-versions error must each fail. Offline; reads workflow bytes. */
+  runFast("test scripts/check-manifest-key-step", "node", ["--test", "scripts/check-manifest-key-step.test.mjs"], ROOT);
   /* #579/#581: the observatory arithmetic and its negative case — a counted total equal to the naive sum must exit 10. */
   runFast("test scripts/gen-market-observatory", "node", ["--test", "scripts/gen-market-observatory.test.mjs"], ROOT);
   /* #810: an example challenge with a non-zero payTo leaves the total, the total is the payable sum, the
@@ -956,6 +965,7 @@ try {
   run("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], worktree);
   // #1351: the fleet seller guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], worktree);
+  run("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
@@ -1259,6 +1269,11 @@ try {
     "check-published-profile.mjs",
     /* #board-traceable: a number in board copy comes from the artefact, or the sentence invents it. */
     "check-board-numbers.mjs",
+    /* #1271: the board's stock/equity/RWA category re-derives its 16 hosts, two volumes and capture date from the committed artefact. */
+    "gen-board-categories.mjs --check",
+    /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
+       spec read is truncated; the method page states what endpoints counts. Offline, committed bytes only. */
+    "check-published-routes.mjs",
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
@@ -1341,6 +1356,9 @@ try {
     /* #1991: deploy-console must check the encoded sourcemap budget after the build and before the
        deploy, or a 60 MiB overflow is a red deploy on main instead of a red check. Static, no build. */
     "check-console-sourcemap-budget.mjs --wiring",
+    /* #1339: deploy-console's MANIFEST_KEY step must survive the latest version not being deployed
+       (versions secret put, then deploy that version), or the next deploy wedges like 2026-12-15. */
+    "check-manifest-key-step.mjs",
   ]) {
     const [script, ...scriptArgs] = check.split(" ");
     if (!existsSync(join(worktree, "scripts", script))) continue;

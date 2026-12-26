@@ -34,6 +34,7 @@ import { population } from "@/lib/population";
 import { PAYEE_SWEEP, type PayeeSweepRow } from "@/lib/payee-sweep";
 import { MARKET_POPULATION } from "@/lib/market-population";
 import { DEAD_PATH_PROBE } from "@/lib/dead-path-probe";
+import { MARKET_LIVENESS } from "@/lib/market-liveness";
 import { PAYEE_MARKET } from "@/lib/market-payees";
 import { PAYEE_CLUSTERS } from "@/lib/payee-clusters";
 import { PAYEE_SPLIT } from "@/lib/market-payee-split";
@@ -49,6 +50,7 @@ import { DISCOVERY_INDEX } from "@/lib/discovery-index";
 import { HOST_CENSUS } from "@/lib/host-census";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
+import { PUBLISHED_ROUTES, censusEndpointCountFor } from "@/lib/published-routes";
 import { PROVIDER_VISITS } from "@/lib/priced-hosts";
 import { ROUTE_LEADERBOARD } from "@/lib/route-leaderboard";
 import { UNVISITED_PROBE } from "@/lib/unvisited-probe";
@@ -67,6 +69,7 @@ import { SHARED_PAYEE_ATTRIBUTION } from "@/lib/shared-payee-attribution";
 import { OPERATOR_LABELS } from "@/lib/operator-labels";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
+import { BOARD_CATEGORIES, STOCK_EQUITY_RWA } from "@/lib/board-categories";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -671,6 +674,31 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => PROVIDER_RESOURCES.population.providersInSource - PROVIDER_RESOURCES.population.withPricedPath,
   },
   {
+    id: "published-routes.x402helper-routes",
+    surface: "market host row — x402helper.xyz routes published",
+    module: "published-routes.ts",
+    value: 11500,
+    population: "path entries counted in the first 62.5 MB of x402helper.xyz's own OpenAPI document",
+    captureDate: "2026-12-15",
+    exclusions:
+      "floor — the read stops at the 62.5 MB byte budget of a 172 MB spec, so only complete entries in that slice are counted; the full Content-Length is shown beside it",
+    artefact: "apps/console/src/lib/published-routes.generated.json",
+    derivation: "routesPublished for x402helper.xyz in the committed published-routes snapshot",
+    derive: () => PUBLISHED_ROUTES.hosts.find((record) => record.host === "x402helper.xyz")?.routesPublished ?? Number.NaN,
+  },
+  {
+    id: "published-routes.x402helper-endpoints",
+    surface: "market host row — x402helper.xyz endpoints probed (census)",
+    module: "published-routes.ts",
+    value: 4,
+    population: "endpoint count the x402 Observatory records for x402helper.xyz in its provider detail",
+    captureDate: "2026-12-04",
+    exclusions: "none — this is the observatory's recorded probe count for the host, not the host's full published list",
+    artefact: "apps/console/src/lib/provider-resources.generated.json",
+    derivation: "censusEndpointCountFor('x402helper.xyz') from the committed provider record",
+    derive: () => censusEndpointCountFor("x402helper.xyz") ?? Number.NaN,
+  },
+  {
     id: "payee-sweep.distinct-payees",
     surface: "price-index seller count (distinct payees, not hosts)",
     module: "payee-sweep.ts",
@@ -741,6 +769,66 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/dead-path-probe.generated.json",
     derivation: "rows where statusClass === 'other'",
     derive: () => DEAD_PATH_PROBE.rows.filter((row) => row.statusClass === "other").length,
+  },
+  {
+    id: "market-liveness.path-live",
+    surface: "market liveness — hosts answering at a listed path",
+    module: "market-liveness.ts",
+    value: 4569,
+    population: "hosts in the 2026-12-13 capture whose listed-path probe answered (live === true)",
+    captureDate: "2026-12-13",
+    exclusions: "none — the 1,066 not-live hosts are counted separately and queued for a dated path re-check",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.pathProbe.live",
+    derive: () => MARKET_LIVENESS.pathProbe.live,
+  },
+  {
+    id: "market-liveness.path-not-live",
+    surface: "market liveness — hosts not live at their listed path",
+    module: "market-liveness.ts",
+    value: 1066,
+    population: "hosts in the 2026-12-13 capture whose listed-path probe did not answer (live !== true)",
+    captureDate: "2026-12-13",
+    exclusions: "480 have no check date yet and are still queued for a dated path re-check; not replaced by a root probe",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.pathProbe.notLive",
+    derive: () => MARKET_LIVENESS.pathProbe.notLive,
+  },
+  {
+    id: "market-liveness.root-dead",
+    surface: "market liveness — root-sweep dead count",
+    module: "market-liveness.ts",
+    value: 945,
+    population: "hosts in the 2026-12-13 capture whose host root failed in the 2026-12-16 root sweep",
+    captureDate: "2026-12-16",
+    exclusions: "a root probe, not the path-probe liveness; never replaces the listed-path state",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.rootSweep.rootDead",
+    derive: () => MARKET_LIVENESS.rootSweep.rootDead,
+  },
+  {
+    id: "market-liveness.live-but-root-dead",
+    surface: "market liveness — live at listed path, dead at root",
+    module: "market-liveness.ts",
+    value: 578,
+    population: "hosts live at their listed path in the 2026-12-13 capture whose root failed on 2026-12-16",
+    captureDate: "2026-12-16",
+    exclusions: "these hosts stay live because liveness is the listed-path probe, not the root probe",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.crossTab.liveButRootDead",
+    derive: () => MARKET_LIVENESS.crossTab.liveButRootDead,
+  },
+  {
+    id: "market-liveness.not-live-but-root-alive",
+    surface: "market liveness — not live at listed path, root answers 200",
+    module: "market-liveness.ts",
+    value: 699,
+    population: "hosts not live at their listed path in the 2026-12-13 capture whose root answered 200 on 2026-12-16",
+    captureDate: "2026-12-16",
+    exclusions: "a root 200 does not make them live; they remain queued for a dated path re-check",
+    artefact: "apps/console/src/lib/market-liveness.generated.json",
+    derivation: "MARKET_LIVENESS.crossTab.notLiveButRootAlive",
+    derive: () => MARKET_LIVENESS.crossTab.notLiveButRootAlive,
   },
   {
     id: "market-payees.totals.payees",
@@ -1657,11 +1745,11 @@ const FIXTURE: readonly CountFixture[] = [
   // generated snapshot (x402-list.generated.json); these are its headline counts and shares.
   {
     id: "x402-list.services",
-    surface: "pricing / x402-list audit — 1,854 listed services",
+    surface: "pricing / x402-list audit — 1,888 listed services",
     module: "x402-list.ts",
-    value: 1854,
-    population: "services in the 2026-12-19 x402-list.com directory capture",
-    captureDate: "2026-12-19",
+    value: 1888,
+    population: "services in the 2026-12-22 x402-list.com directory capture",
+    captureDate: "2026-12-22",
     exclusions: "none — the captured directory is the whole published set; it is x402-list.com's listing, not a PayStage liveness claim",
     artefact: "apps/console/src/lib/x402-list.generated.json",
     derivation: "X402_LIST.counts.services",
@@ -1669,11 +1757,11 @@ const FIXTURE: readonly CountFixture[] = [
   },
   {
     id: "x402-list.payment-ready",
-    surface: "pricing / x402-list audit — 1,763 marked payment_ready",
+    surface: "pricing / x402-list audit — 1,795 marked payment_ready",
     module: "x402-list.ts",
-    value: 1763,
-    population: "the 1,854 listed services, as x402-list.com's own payment_ready field",
-    captureDate: "2026-12-19",
+    value: 1795,
+    population: "the 1,888 listed services, as x402-list.com's own payment_ready field",
+    captureDate: "2026-12-22",
     exclusions: "x402-list.com's field is third-party and includes body-only v1 services; it is not a PayStage verdict",
     artefact: "apps/console/src/lib/x402-list.generated.json",
     derivation: "X402_LIST.counts.paymentReady",
@@ -1684,8 +1772,8 @@ const FIXTURE: readonly CountFixture[] = [
     surface: "pricing / x402-list audit — 18 paid-call verified",
     module: "x402-list.ts",
     value: 18,
-    population: "the 1,854 listed services with x402-list.com's paid-call verified badge",
-    captureDate: "2026-12-19",
+    population: "the 1,888 listed services with x402-list.com's paid-call verified badge",
+    captureDate: "2026-12-22",
     exclusions: "none in the count; the badge is x402-list.com's own field and is named as such on the page",
     artefact: "apps/console/src/lib/x402-list.generated.json",
     derivation: "X402_LIST.counts.verified",
@@ -1693,11 +1781,11 @@ const FIXTURE: readonly CountFixture[] = [
   },
   {
     id: "x402-list.import-share",
-    surface: "pricing / x402-list audit — 20.3% imports",
+    surface: "pricing / x402-list audit — 19.9% imports",
     module: "x402-list.ts",
-    value: 20.3,
-    population: "the 1,854 listed services whose listedSources starts with imported:",
-    captureDate: "2026-12-19",
+    value: 19.9,
+    population: "the 1,888 listed services whose listedSources starts with imported:",
+    captureDate: "2026-12-22",
     exclusions: "submitted listings are not imports; the split is x402-list.com's listedSources field",
     artefact: "apps/console/src/lib/x402-list.generated.json",
     derivation: "X402_LIST.counts.importSharePct",
@@ -1835,6 +1923,54 @@ const FIXTURE: readonly CountFixture[] = [
     derivation: "FOUNDATION_COUNTS.discoveryFiles",
     derive: () => FOUNDATION_COUNTS.discoveryFiles,
   },
+  {
+    id: "board-categories.capture-providers",
+    surface: "402board /categories — provider population behind the category share",
+    module: "board-categories.ts",
+    value: 5635,
+    population: "providers in the 2026-12-13 x402 Observatory provider capture",
+    captureDate: "2026-12-13",
+    exclusions: "none — every provider row in the stored capture is counted; the stock/equity/RWA slice is selected from them",
+    artefact: "apps/console/src/lib/board-categories.generated.json",
+    derivation: "BOARD_CATEGORIES.capture.providers",
+    derive: () => BOARD_CATEGORIES.capture.providers,
+  },
+  {
+    id: "board-categories.stock-equity-rwa-hosts",
+    surface: "402board /categories — stock/equity/RWA host count",
+    module: "board-categories.ts",
+    value: 16,
+    population: "host listings whose host or name matches the stock/equity/RWA word-boundary search in the observatory capture",
+    captureDate: "2026-12-13",
+    exclusions: "none — every selected host is listed, including the zero-transfer rows; a stock-data seller without a matching word in host or name is outside this search",
+    artefact: "apps/console/src/lib/board-categories.generated.json",
+    derivation: "STOCK_EQUITY_RWA.hosts.length",
+    derive: () => STOCK_EQUITY_RWA.hosts.length,
+  },
+  {
+    id: "board-categories.stock-equity-rwa-transfers7d",
+    surface: "402board /categories — stock/equity/RWA transfers in 7 days",
+    module: "board-categories.ts",
+    value: 798,
+    population: "the selected stock/equity/RWA host listings' observatory-reported 7-day USDC transfers",
+    captureDate: "2026-12-13",
+    exclusions: "none — every selected host's reported transfers7d is summed; it is the observatory's reported relative index, not our Base-mainnet index",
+    artefact: "apps/console/src/lib/board-categories.generated.json",
+    derivation: "sum of STOCK_EQUITY_RWA.hosts[].transfers7d",
+    derive: () => STOCK_EQUITY_RWA.hosts.reduce((sum, row) => sum + row.transfers7d, 0),
+  },
+  {
+    id: "board-categories.stock-equity-rwa-payers7d",
+    surface: "402board /categories — stock/equity/RWA wallets in 7 days",
+    module: "board-categories.ts",
+    value: 106,
+    population: "the selected stock/equity/RWA host listings' distinct payer addresses as reported by the observatory over 7 days",
+    captureDate: "2026-12-13",
+    exclusions: "none excluded, but a shared payout address reports the same payers on each host that advertises it, so the category sum repeats those addresses",
+    artefact: "apps/console/src/lib/board-categories.generated.json",
+    derivation: "sum of STOCK_EQUITY_RWA.hosts[].payers7d",
+    derive: () => STOCK_EQUITY_RWA.hosts.reduce((sum, row) => sum + row.payers7d, 0),
+  },
 ];
 
 /**
@@ -1867,6 +2003,8 @@ const EXCLUDED: Record<string, string> = {
   "unclaimed-hit-rate.ts": "sample counts for a municipal-portal experiment, outside the market-count fixture",
   "scan.ts":
     "per-result facts read from payee-sweep.generated.json and market-payees.generated.json, whose aggregates are registered under payee-sweep.ts and market-payees.ts; the scan module adds no new market-wide count, and every result prints its own source and capture date",
+  "coverage-line.ts":
+    "every figure it formats is either re-printed from a module already registered here (CDP/Circle hosts and resources under discovery-index.ts, the census under population-figure.ts, x402-list hosts and services under x402-list.ts) or quoted from the dated R406 finding (2026-12-15: the 7,449-host union, 1,738 outside the census, and the 1,237-origin tool atlas on 2026-11-29) whose source host lists are not all committed in this repo; the module states each number with its source and capture date rather than deriving a union it cannot re-derive from committed bytes",
   "arena-live.ts":
     "formats the committed arena capture's own totals for the degraded live strip (hosts and the sum of the observatory's reported transfers7d); the bytes are arena-capture.generated.json and the capture date is printed beside them, so no new market count is published",
 };

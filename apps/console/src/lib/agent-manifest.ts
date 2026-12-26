@@ -393,6 +393,8 @@ export const PAYSTAGE_MANIFEST = {
       "GET /statement?period=YYYY-MM — settled payments for one month in integer cents, with call count, first/last settlement, per-buyer and per-seller CSV, and the rounding residual posted to rounding:period",
     mandate:
       "GET /v1/mandate/:serial — status, scope, principal and seller verdict for one Vouch mandate serial; unknown serials answer 200 with status unknown",
+    mandate_approval:
+      "POST /v1/mandate/request — ask a person to approve a standing mandate from counterparty, amount and purpose; GET /v1/mandate/request/:id reads the card and seller board row, POST /v1/mandate/request/:id/approve signs it in one tap, POST /v1/mandate/request/:id/revoke ends it immediately; POST /v1/mandate/:serial/spend settles an identical purchase without a prompt until the rolling cap refuses it",
     pass_web_service:
       "POST /v1/passes/register and DELETE /v1/passes/register — Apple Wallet device registration for a pass serial; GET /v1/passes/:passTypeId/:serial serves the signed pass (204 when unchanged) and GET /v1/passes lists changed serials. Authenticated per pass with Authorization: ApplePass <token>.",
   },
