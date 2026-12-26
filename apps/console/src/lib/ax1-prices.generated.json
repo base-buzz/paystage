@@ -196,7 +196,7 @@
       "0x37747fc7a4a53b70b554ef0388f6220f212ee92c"
     ],
     "hourlyCadenceOutside449": false,
-    "statement": "Supply Run outside the 449-wallet overlap: none. The 29 Clash-only payers are $0.001 dust (10,771 of 10,959 transfers; $1,396.88 including dust and a few one-off large payments), with no $0.02 pack, and 1 single-pack wallet (0x37747fc7a4…, one pack on 12-12 03:36, no AX1 transfers) sits outside AX1. Of the 447 Clash $0.02 pack payers, 445 also pay the $0.01 AX1 fee and the 2 without it each paid a single pack; there is no hourly pack+fee cadence outside the 449, so no Supply Run agents there."
+    "statement": "Supply Run outside the 449-wallet overlap: none. The 29 Clash-only payers are $0.001 dust (10,771 of 10,959 transfers; $1,396.88 including dust and a few one-off large payments), with no $0.02 pack, and 1 single-pack wallet (0x37747fc7a4a53b70b554ef0388f6220f212ee92c, one pack on 12-12 03:36, no AX1 transfers) sits outside AX1. Of the 447 Clash $0.02 pack payers, 445 also pay the $0.01 AX1 fee and the 2 without it each paid a single pack; there is no hourly pack+fee cadence outside the 449, so no Supply Run agents there."
   },
   "labels": {
     "list": "$0.02 list price (documented)",
@@ -204,6 +204,6 @@
     "basis": "inferred from the $AX1 Key ladder — not documented",
     "supplyRunAnswer": "none — no Supply Run outside the 449-wallet overlap",
     "statement": "The four AX1 price points — $0.02, $0.0195, $0.019 and $0.0185 — are the documented $0.02 Verdict list price discounted in 2.5% steps (0 / 2.5 / 5 / 7.5%) matching the $AX1 Key levels K0/K1/K2/K3 (thresholds 0 / 750 / 7,500 / 60,000 $AX1). The ladder is inferred from the $AX1 Key ladder via the payers' $AX1 balances at window start (712 of 712 $0.02 payers were K0; 101 of 138 $0.0195 payers were K1; 26 of 86 $0.019 payers were K2; 11 K3 + 9 K2 of 41 $0.0185 payers) and is not documented: AX1's docs list $0.02 alone and describe Keys as weekly scored-run caps (300 / 1,500 / 6,000 / none), not as a price discount.",
-    "supplyRunStatement": "Supply Run outside the 449-wallet overlap: none. The 29 Clash-only payers are $0.001 dust (10,771 of 10,959 transfers; $1,396.88 including dust and a few one-off large payments), with no $0.02 pack, and 1 single-pack wallet (0x37747fc7a4…, one pack on 12-12 03:36, no AX1 transfers) sits outside AX1. Of the 447 Clash $0.02 pack payers, 445 also pay the $0.01 AX1 fee and the 2 without it each paid a single pack; there is no hourly pack+fee cadence outside the 449, so no Supply Run agents there."
+    "supplyRunStatement": "Supply Run outside the 449-wallet overlap: none. The 29 Clash-only payers are $0.001 dust (10,771 of 10,959 transfers; $1,396.88 including dust and a few one-off large payments), with no $0.02 pack, and 1 single-pack wallet (0x37747fc7a4a53b70b554ef0388f6220f212ee92c, one pack on 12-12 03:36, no AX1 transfers) sits outside AX1. Of the 447 Clash $0.02 pack payers, 445 also pay the $0.01 AX1 fee and the 2 without it each paid a single pack; there is no hourly pack+fee cadence outside the 449, so no Supply Run agents there."
   }
 }

@@ -119,6 +119,7 @@ describe("#1724 AX1 Verdict price ladder", () => {
     expect(supply.statement).toMatch(/Supply Run outside the 449/);
     expect(supply.statement).toMatch(/\$0\.001/);
     expect(supply.statement).toMatch(/1 single-pack wallet/);
+    expect(supply.statement).toContain("0x37747fc7a4a53b70b554ef0388f6220f212ee92c");
   });
 
   it("fixture: a K3 wallet pays $0.0185 and a K0 wallet pays $0.02, each labelled with its basis", () => {
