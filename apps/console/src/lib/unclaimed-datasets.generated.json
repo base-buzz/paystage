@@ -1,0 +1,70 @@
+{
+  "id": "#1954",
+  "title": "Unclaimed-property state dataset access registry",
+  "read_date": "2026-12-24",
+  "read_at": "2026-12-24T17:15:57.484121+00:00",
+  "source": "R857 — r857-texas-request-only.md and r857-texas-listing-2026-12-24.json (ops capture, repo=ops)",
+  "class_order": ["download", "api", "request-only", "search-only"],
+  "classes": [
+    {
+      "id": "download",
+      "label": "downloadable file",
+      "definition": "the dataset file itself is fetched from the portal without a request"
+    },
+    {
+      "id": "api",
+      "label": "rows API",
+      "definition": "a public rows API answers row-level records"
+    },
+    {
+      "id": "request-only",
+      "label": "email request only",
+      "definition": "no rows are downloadable; the file is sent only after an email request with the required contact details"
+    },
+    {
+      "id": "search-only",
+      "label": "portal search only",
+      "definition": "only the portal's search answers queries; no data file is published"
+    }
+  ],
+  "datasets": [
+    {
+      "state": "TX",
+      "state_name": "Texas",
+      "dataset": "data.texas.gov 3un9-h9it",
+      "dataset_id": "3un9-h9it",
+      "url": "https://data.texas.gov/d/3un9-h9it",
+      "access_class": "request-only",
+      "access_class_reason": "README-only blob: a blobby view whose only blob is a 1,112-byte README; the rows API answers HTTP 410; access by email request",
+      "view_type": "blobby",
+      "blob_filename": "Unclaimed_Property_ReadMe.txt",
+      "blob_bytes": 1112,
+      "blob_mime_type": "text/plain",
+      "rows_api_url": "https://data.texas.gov/api/views/3un9-h9it/rows.json",
+      "rows_api_status": "HTTP 410 feature_deprecated (Socrata rows API deprecated)",
+      "downloadable": false,
+      "row_count_downloadable": false,
+      "owner_columns_downloadable": false,
+      "free_observation": false,
+      "second_free_observation": false,
+      "readme_only_blob": true,
+      "request_email": "up.dbrequests@cpa.texas.gov",
+      "required_contact_details": [
+        "full contact name",
+        "phone",
+        "business name",
+        "address",
+        "TX PI licence (if applicable)"
+      ],
+      "delivery": "zip of text files by report year",
+      "refresh": "during the first 7 working days of each month",
+      "search_site": "ClaimItTexas.org",
+      "search_url": "https://claimittexas.org/",
+      "read_date": "2026-12-24",
+      "access_note": "email request with contact details; PI licence may be required under Texas law for the locating/notifying business",
+      "licence_citation": "Chapter 1702, Texas Occupations Code",
+      "page_description": "To access the Texas Unclaimed Property dataset, please send a request to up.dbrequests@cpa.texas.gov. With each request, please provide your name, company name, mailing address, phone number and Texas Private Investigators license number (if applicable). PLEASE NOTE: You can search our dataset at ClaimItTexas.org",
+      "readme": "This dataset is a compressed zip file containing text files listing unclaimed properties remitted to the state by report year. These files are refreshed during the first 7 working days of each month. You will need to transfer the data into another software for viewing purposes (a database program is recommended). To receive this list, send an email to up.dbrequests@cpa.texas.gov with the following required information: FULL CONTACT NAME, PHONE NUMBER, BUSINESS NAME, FULL ADDRESS, TX PI LICENSE NUMBER (if applicable). If you are contacting Texas businesses or residents in order to provide or offer to provide the service of locating and notifying about unclaimed property, Texas Law may require you to have a private investigation company license (Chapter 1702, Texas Occupations Code)."
+    }
+  ]
+}

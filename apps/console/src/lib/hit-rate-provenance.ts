@@ -70,13 +70,14 @@ export const OKLAHOMA_UNVERIFIED_ELSEWHERE: string = generated.unverifiedElsewhe
 export const UNVERIFIED_ELSEWHERE_BASIS: string = generated.unverifiedElsewhere.basis;
 
 /**
- * The open-data-portal route is not a second population (#1867, R851): the Socrata federation search for unclaimed
- * property returns five datasets, four of them municipal or demo, and the only state-level listing is Texas's 2021
- * file, which is non-tabular with a row API that answers 403. That file is unmeasured, so Wisconsin's owner share is
- * still the only measured population for this rate.
+ * The open-data-portal route is not a second population (#1867, R851; refreshed from R857, read 2026-12-24): the Socrata
+ * federation search for unclaimed property returns five datasets, four of them municipal or demo, and the only
+ * state-level listing is Texas's 2021 file, which is non-tabular — a README-only blob whose rows API answers 410 and
+ * whose access is request-only by email. That file has no downloadable row count or owner columns, so it is
+ * unmeasured as a data file and Wisconsin's owner share is still the only measured population for this rate.
  */
 export const OPEN_DATA_ROUTE_UNMEASURED =
-  "The open-data-portal route is not a second population: the Socrata federation search for unclaimed property returns five datasets, four of them municipal or demo, and the one state-level listing — Texas's 2021 file — is non-tabular with a row API that answers 403. That Texas 2021 file is unmeasured, so Wisconsin is the only measured population for this owner share.";
+  "The open-data-portal route is not a second population: the Socrata federation search for unclaimed property returns five datasets, four of them municipal or demo, and the one state-level listing — Texas's 2021 file — is a non-tabular, README-only blob whose rows API answers 410 and whose access is request-only by email. That Texas 2021 file has no downloadable row count or owner columns, so it is unmeasured as a data file and Wisconsin is the only measured population for this owner share.";
 
 /**
  * The sentence that keeps the two measurements apart. It is a constant so the page, the test and the guard assert the

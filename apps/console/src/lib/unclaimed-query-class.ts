@@ -243,6 +243,7 @@ export const QUERY_CLASS_CSS = `
 .uqc .uqc-chip.session { border-color: var(--lp-line); color: var(--lp-dim); }
 .uqc .uqc-chip.js-app { border-color: var(--lp-mint-dim); color: var(--lp-mint-dim); }
 .uqc .uqc-chip.blocked { border-color: var(--lp-red); color: var(--lp-red); }
+.uqc .uqc-chip.request-only { border-color: var(--lp-amber); color: var(--lp-amber); }
 .uqc table { width: 100%; border-collapse: collapse; margin: 10px 0 20px; font-size: 14px; }
 .uqc th, .uqc td { text-align: left; vertical-align: top; padding: 9px 10px 9px 0; border-bottom: 1px solid color-mix(in oklab, currentColor 12%, transparent); overflow-wrap: anywhere; }
 .uqc th { font-weight: 600; color: var(--lp-dim); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
@@ -254,6 +255,7 @@ export const QUERY_CLASS_CSS = `
 .uqc .uqc-badge.session { background: color-mix(in oklab, var(--lp-dim) 12%, transparent); color: var(--lp-dim); border-color: var(--lp-line); }
 .uqc .uqc-badge.js-app { background: color-mix(in oklab, var(--lp-mint-dim) 12%, transparent); color: var(--lp-mint-dim); border-color: var(--lp-mint-dim); }
 .uqc .uqc-badge.blocked { background: color-mix(in oklab, var(--lp-red) 12%, transparent); color: var(--lp-red); border-color: var(--lp-red); }
+.uqc .uqc-badge.request-only { background: color-mix(in oklab, var(--lp-amber) 12%, transparent); color: var(--lp-amber); border-color: var(--lp-amber); }
 .uqc .uqc-basis { font-size: 12px; color: var(--lp-dim); white-space: nowrap; }
 .uqc td strong { white-space: nowrap; }
 .uqc .uqc-basis.inferred { color: var(--lp-amber); }

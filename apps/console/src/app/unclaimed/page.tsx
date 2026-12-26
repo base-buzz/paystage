@@ -56,6 +56,12 @@ import {
   STATES,
 } from "@/lib/unclaimed-query-class";
 import {
+  DATASET_CLASS_LABELS,
+  DATASET_READ_DATE,
+  DATASETS,
+  TEXAS_DATASET,
+} from "@/lib/unclaimed-datasets";
+import {
   BATCHES,
   BEST_EV_USD,
   CEILING_FITS_IN_BEST,
@@ -545,6 +551,94 @@ export default function UnclaimedPricingPage() {
       <p data-open-data-route>
         <strong>Why there is no second state here.</strong> {OPEN_DATA_ROUTE_UNMEASURED}
       </p>
+
+      <section
+        className="uqc"
+        id="unclaimed-dataset-registry"
+        data-read-date={DATASET_READ_DATE}
+        data-row="1954"
+      >
+        <style>{QUERY_CLASS_CSS}</style>
+        <h2 id="dataset-access">The dataset access registry: Texas is request-only</h2>
+
+        <p className="uqc-lead">
+          The query class above describes how a state&rsquo;s public search answers. A <strong>dataset access class</strong>{" "}
+          describes whether the bulk records behind that search can be downloaded at all. Each registry row states its
+          access class and the date it was read. <strong>Texas&rsquo;s data is request-only</strong>, not a free file and not
+          a second free observation, and the portal search is at{" "}
+          <a href={TEXAS_DATASET.search_url} rel="noopener">
+            ClaimItTexas.org
+          </a>
+          .
+        </p>
+
+        <table data-dataset-registry>
+          <thead>
+            <tr>
+              <th scope="col">state</th>
+              <th scope="col">dataset</th>
+              <th scope="col">access class</th>
+              <th scope="col">read</th>
+              <th scope="col">what the dataset URL serves</th>
+            </tr>
+          </thead>
+          <tbody>
+            {DATASETS.map((dataset) => (
+              <tr
+                key={dataset.state}
+                data-state={dataset.state}
+                data-dataset={dataset.dataset}
+                data-access-class={dataset.access_class}
+                data-read-date={dataset.read_date}
+                {...(dataset.state === "TX" ? { "data-texas-access-class": dataset.access_class } : {})}
+              >
+                <td className="uqc-state-cell" data-label="State">
+                  <strong>{dataset.state_name}</strong> <code>{dataset.state}</code>
+                </td>
+                <td data-label="Dataset">
+                  <a className="uqc-state-url" href={dataset.url} rel="noopener" title={dataset.url}>
+                    {dataset.dataset}
+                  </a>
+                </td>
+                <td data-label="Access class">
+                  <span className={`uqc-badge ${dataset.access_class}`}>{dataset.access_class}</span>
+                  <br />
+                  <span className="uqc-note">{DATASET_CLASS_LABELS[dataset.access_class]}</span>
+                </td>
+                <td data-label="Read">
+                  <span className="uqc-basis">{dataset.read_date}</span>
+                </td>
+                <td data-label="What the dataset URL serves">{dataset.access_class_reason}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div className="uqc-callout" data-texas-request-only>
+          <h3>Texas — request-only</h3>
+          <p>
+            <code>{TEXAS_DATASET.dataset}</code> is a <strong>README-only blob</strong>: a{" "}
+            <code>{TEXAS_DATASET.view_type}</code> view whose only blob is a {fanCount(TEXAS_DATASET.blob_bytes)}-byte README
+            (<code>{TEXAS_DATASET.blob_filename}</code>); the rows API answers {TEXAS_DATASET.rows_api_status}.{" "}
+            <strong>No row count or owner columns are downloadable.</strong> The dataset page says:{" "}
+            <em>&ldquo;{TEXAS_DATASET.page_description}&rdquo;</em>
+          </p>
+          <p>
+            Access is by email request to <code>{TEXAS_DATASET.request_email}</code> with these required contact details:{" "}
+            {TEXAS_DATASET.required_contact_details.join(", ")}. What is sent is a {TEXAS_DATASET.delivery}, refreshed{" "}
+            {TEXAS_DATASET.refresh}. The README&rsquo;s own wording is: <em>&ldquo;{TEXAS_DATASET.readme}&rdquo;</em>
+          </p>
+          <p className="uqc-note">
+            Read <strong>{TEXAS_DATASET.read_date}</strong>. Texas law may require a private investigation company licence
+            ({TEXAS_DATASET.licence_citation}) to contact Texas businesses or residents about unclaimed property.{" "}
+            <strong>Texas is not a free file and not a second free observation</strong>: the portal search is at{" "}
+            <a href={TEXAS_DATASET.search_url} rel="noopener">
+              {TEXAS_DATASET.search_site}
+            </a>
+            , not a downloadable owner-level file.
+          </p>
+        </div>
+      </section>
 
       <h2>What would settle the 1–5%</h2>
 
