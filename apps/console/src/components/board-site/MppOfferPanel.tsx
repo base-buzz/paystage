@@ -39,7 +39,7 @@ export function MppOfferPanel({ record = MPP_OFFER }: { record?: MppOfferRecord 
         {counts.map(({ name, count }) => (
           <div key={name} data-mpp-class={name}>
             <dt>{mppClassLabel(name)}</dt>
-            <dd>
+            <dd data-source="probe" data-captured-at={record.at}>
               <strong>{formatMppCount(count)}</strong> service{count === 1 ? "" : "s"}
             </dd>
           </div>
@@ -78,18 +78,18 @@ export function MppOfferPanel({ record = MPP_OFFER }: { record?: MppOfferRecord 
                 data-mpp-census={row.census_match}
                 data-mpp-missed={missed.has(row.host) ? "true" : undefined}
               >
-                <td data-label="Host">
+                <td data-label="Host" data-source="probe" data-captured-at={record.at}>
                   <span className="board-seller board-census-host" title={row.host}>
                     {row.host}
                   </span>
                 </td>
-                <td className="board-num" data-label="Services">
+                <td className="board-num" data-label="Services" data-source="probe" data-captured-at={record.at}>
                   <strong>{formatMppCount(row.service_count)}</strong>
                 </td>
-                <td data-label="Class">
+                <td data-label="Class" data-source="probe" data-captured-at={record.at}>
                   <span className={`board-mpp-chip board-mpp-chip-${row.mpp}`}>{mppClassLabel(row.mpp)}</span>
                 </td>
-                <td data-label="Per class">
+                <td data-label="Per class" data-source="probe" data-captured-at={record.at}>
                   <span className="board-mpp-breakdown">
                     {counts
                       .filter(({ name }) => row.classes[name] > 0)
@@ -97,7 +97,7 @@ export function MppOfferPanel({ record = MPP_OFFER }: { record?: MppOfferRecord 
                       .join(" · ")}
                   </span>
                 </td>
-                <td data-label="x402 census">
+                <td data-label="x402 census" data-source="probe" data-captured-at={record.at}>
                   <span className={row.census_match === "absent" ? "board-mpp-absent" : "board-dim"}>
                     {row.census_match === "absent" ? "absent" : row.census_match}
                   </span>
