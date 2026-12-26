@@ -1,5 +1,5 @@
 ROW: #1530
-SHA: 04299eb8a (RESULT commit 4a9019550) (the wrap + sharing fix; the card, snapshot and script are in c8037ca76..50f43eb50 below it)
+SHA: 04299eb8a (the last code commit; the RESULT commits are above it)
 CHANGED: 3 file(s) this commit (10 since main) — apps/console/src/app/board-site/members/page.tsx, apps/console/src/lib/orthogonal-supply.ts, apps/console/tests/foundation-members.test.ts (since main also apps/console/src/lib/orthogonal-supply.json, scripts/orthogonal-supply.mjs, apps/console/src/lib/foundation-members.json, apps/console/src/lib/foundation-members.ts, apps/console/tests/hostile-reader.test.ts, apps/console/src/lib/board-site.json)
 TESTS: 0 fail (repo `npm run typecheck` exit 0 · repo `npm test` exit 0 · apps/console `npx tsc --noEmit` exit 0 · apps/console `npx vitest run` 316 files / 3215 passed, 1 skipped · live `node scripts/orthogonal-supply.mjs --probe` 72 prefixes → 71 × 402 → 59 payees)
 FAILED: none
