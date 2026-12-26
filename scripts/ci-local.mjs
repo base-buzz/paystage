@@ -1084,6 +1084,8 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #2043: the surface check's negative fixture — a dropped file, a broken parity claim or a 200 on a guessed path is red.
+  run("test scripts/check-discovery-surface", "node", ["--test", "scripts/check-discovery-surface.test.mjs"], worktree);
   // #1321: the daily x402helper log's guard — same-day rerun is a no-op, a 429 waits for `until`, first appearance is dated.
   run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
@@ -1324,6 +1326,9 @@ try {
     "check-receipt-live.mjs",
     "check-repo-depth.mjs",
     "check-mcp-live.mjs",
+    /* #2043: the seven discovery files on both hosts, the byte-identical x402/openapi pair, the thin API
+       manifest naming the apex, and the six guessed paths still 404. Network read, like check-mcp-live. */
+    "check-discovery-surface.mjs",
     "check-manifests.mjs",
     "check-changelog.mjs",
     "check-version-parity.mjs",
