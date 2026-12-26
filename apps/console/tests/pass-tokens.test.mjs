@@ -56,6 +56,18 @@ describe("one token file, read by both runtimes", () => {
     }
   });
 
+  it("carries the exact vault face palette (#1521) while the /m palette stays light", () => {
+    expect(pageTokens.vault).toMatchObject({
+      body: "#080A0E",
+      foreground: "#F6EEDE",
+      label: "#C9A96E",
+      mark: "#C8D0D8",
+    });
+    // The verification page stays light; only the pass/mock reads the vault tokens.
+    expect(pageTokens.palette.paper).toBe("#FFFFFF");
+    expect(pageTokens.palette.ink).toBe("#101322");
+  });
+
   it("keeps white text legible on every accent it is used against", () => {
     /** WCAG relative luminance; 4.5:1 is the AA floor for normal text. */
     const luminance = (hex) => {
@@ -97,29 +109,38 @@ describe("one token file, read by both runtimes", () => {
    * The card now matches the lander mock (#pass-mock, approved 2026-12-03), and the certificate face it replaced is retired. What must hold: the
    * agent leads at a subordinate size, the header band is drawn art with both pills, and the geometry and palette still come from the token file.
    */
-  it("draws the header band as art, with both pills", () => {
+  it("draws the vault face from the vault tokens, with both pills", () => {
     const svg = render();
     expect(svg).toContain("VOUCHGUARD");
-    expect(svg).toContain("ACTIVE");
+    expect(svg).toContain("SNAPSHOT");
     expect(svg).toContain("TEST MODE");
-    expect(svg).toContain(`fill="${pageTokens.card.header}"`);
+    expect(svg).toContain(`fill="${pageTokens.vault.body}"`);
+    expect(svg).toContain(`fill="${pageTokens.vault.foreground}"`);
+    expect(svg).toContain(`fill="${pageTokens.vault.label}"`);
+    expect(svg).toContain(`stroke="${pageTokens.vault.mark}"`);
   });
 
-  it("puts the agent on the card and the limit above it", () => {
+  it("puts the agent, daily ceiling, per purchase, status and payees on the mock", () => {
     const svg = render();
     expect(svg).toContain("GROK BOT");
+    expect(svg).toContain("DAILY CEILING (SNAPSHOT)");
     expect(svg).toContain("PER PURCHASE");
-    expect(svg).toContain("DAILY CAP");
-    expect(svg).toContain("ACTING FOR");
+    expect(svg).toContain("STATUS");
+    expect(svg).toContain("EXPIRES");
+    expect(svg).toContain("PRINCIPAL");
+    expect(svg).toContain("PAYEES");
   });
 
-  it("takes the pass height and the card ground from the tokens", () => {
+  it("takes the pass height and the vault ground from the tokens", () => {
     const bare = render({ teammate: undefined });
     const width = 750;
     const height = Math.round(width * pageTokens.geometry.aspect);
 
     expect(bare).toContain(`width="${width}" height="${height}"`);
-    expect(bare).toContain(`fill="${pageTokens.card.body}"`);
+    expect(bare).toContain(`fill="${pageTokens.vault.body}"`);
+    // The retired teal/white face must not come back as the pass ground.
+    expect(bare).not.toContain(`fill="${pageTokens.card.header}"`);
+    expect(bare).not.toContain("rgb(255,255,255)");
   });
 
   it("takes the pad ratio from the spacing token", () => {

@@ -8,6 +8,13 @@
   "muted": "#5B6472",
   "red": "#B42318"
  },
+ "vault": {
+  "_note": "The VouchGuard vault pass face accepted from the operator preview on 2026-12-17 (#1521): obsidian body, cream foreground, gold labels and the cool silver mark. The renderer reads these for the pass face, background, icon and wordmark-free logo. The /m verification page keeps the light palette above; it is not skinned as the vault face.",
+  "body": "#080A0E",
+  "foreground": "#F6EEDE",
+  "label": "#C9A96E",
+  "mark": "#C8D0D8"
+ },
  "posterTints": [
   "#1A5F7A",
   "#0B1020",
