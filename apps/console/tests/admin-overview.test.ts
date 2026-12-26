@@ -5,10 +5,14 @@ vi.mock("server-only", () => ({}));
 
 import {
   bucketCount,
+  buildDecisionChart,
+  buildLoopChart,
   buildOverview,
+  bucketLabels,
   deltaPct,
   deriveFire,
   parseWindow,
+  parseWindowParam,
   summariseEvents,
   windowBounds,
   type EventRow,
@@ -32,6 +36,7 @@ function emptyInput(overrides: Partial<OverviewInput> = {}): OverviewInput {
     incidents: ok(0),
     livePages: ok<LivePageRow[]>([]),
     vouchguard: ok(0),
+    actions: { ok: true, rows: [] },
     ...overrides,
   };
 }
@@ -222,5 +227,164 @@ describe("null is not zero", () => {
   it("returns exactly four KPIs in the contract order", () => {
     const overview = buildOverview(emptyInput());
     expect(overview.kpis.map((kpi) => kpi.key)).toEqual(["paid_calls", "usdc_settled", "loop_closures", "guard_refusals"]);
+  });
+});
+
+describe("the BFF's window contract (#1138)", () => {
+  it("accepts the three windows and refuses anything else, naming all three", () => {
+    for (const window of ["24h", "7d", "30d"] as const) {
+      expect(parseWindowParam(window)).toEqual({ ok: true, window });
+    }
+    const refused = parseWindowParam("90d");
+    expect(refused.ok).toBe(false);
+    if (refused.ok) throw new Error("unreachable");
+    expect(refused.received).toBe("90d");
+    expect(refused.allowed).toEqual(["24h", "7d", "30d"]);
+  });
+
+  it("treats an absent or blank window as 24h, because a control may be omitted", () => {
+    expect(parseWindowParam(null)).toEqual({ ok: true, window: "24h" });
+    expect(parseWindowParam(undefined)).toEqual({ ok: true, window: "24h" });
+    expect(parseWindowParam("  ")).toEqual({ ok: true, window: "24h" });
+  });
+
+  it("labels buckets in UTC and gives 24 buckets for 24h and 7 for a week", () => {
+    const bounds = windowBounds("24h", NOW);
+    const labels = bucketLabels("24h", bounds);
+    expect(labels).toHaveLength(24);
+    expect(labels[0]).toMatch(/^\d{2}:00Z$/);
+    expect(bucketLabels("7d", windowBounds("7d", NOW))).toHaveLength(7);
+  });
+});
+
+describe("the decisions stacked area (#1138)", () => {
+  it("stacks pay, review and do_not_pay into aligned buckets and prints their total", () => {
+    const bounds = windowBounds("24h", NOW);
+    const rows: EventRow[] = [
+      { ts: new Date(bounds.start + 30 * 60_000).toISOString(), decision: "pay", amount_usdc: null },
+      { ts: new Date(bounds.start + 31 * 60_000).toISOString(), decision: "review", amount_usdc: null },
+      { ts: new Date(bounds.start + 32 * 60_000).toISOString(), decision: "do_not_pay", amount_usdc: null },
+      { ts: new Date(bounds.start + 33 * 60_000).toISOString(), decision: "settled", amount_usdc: "0.002" },
+      // Outside the current window: never in the chart.
+      { ts: new Date(bounds.previousStart + HOUR).toISOString(), decision: "pay", amount_usdc: null },
+    ];
+    const chart = buildDecisionChart({ ok: true, value: rows, computedAt: "2026-12-12T04:57:00.000Z" }, "24h", bounds);
+    expect(chart.state).toBe("ok");
+    expect(chart.buckets).toHaveLength(24);
+    expect(chart.series.map((band) => band.key)).toEqual(["pay", "review", "do_not_pay"]);
+    for (const band of chart.series) expect(band.values).toHaveLength(24);
+    expect(chart.series[0].values[0]).toBe(1);
+    expect(chart.series[1].values[0]).toBe(1);
+    expect(chart.series[2].values[0]).toBe(1);
+    // The money decision is not a band: it is the USDC card's numerator, on its own scale.
+    expect(chart.total).toBe(3);
+    expect(chart.n).toBe(4);
+  });
+
+  it("is unavailable, with the reason, when the events read failed — never a stack of zeroes", () => {
+    const chart = buildDecisionChart({ ok: false, reason: "forbidden" }, "24h", windowBounds("24h", NOW));
+    expect(chart.state).toBe("unavailable");
+    expect(chart.series).toEqual([]);
+    expect(chart.note).toBe("events table refused the read");
+  });
+
+  it("keeps an empty measured window as a real zero", () => {
+    const chart = buildDecisionChart({ ok: true, value: [], computedAt: null }, "24h", windowBounds("24h", NOW));
+    expect(chart.state).toBe("ok");
+    expect(chart.total).toBe(0);
+    expect(chart.n).toBe(0);
+  });
+});
+
+describe("the loop throughput/jam chart (#1138)", () => {
+  const bounds = windowBounds("24h", NOW);
+  const hour = (hoursAgo: number, closed: number, queue: number | null, jam: number) => ({
+    hour: new Date(bounds.end - hoursAgo * HOUR).toISOString(),
+    closed_total: closed,
+    queue_waiting: queue,
+    jam,
+  });
+
+  it("carries two axes and two line shapes, and shades the jam buckets", () => {
+    const chart = buildLoopChart(
+      {
+        ok: true,
+        value: {
+          generated_at: "2026-12-12T04:57:00.000Z",
+          hours: [hour(3, 3, 10, 0), hour(2, 4, 14, 1), hour(1, 2, null, 0)],
+        },
+        computedAt: "2026-12-12T04:57:00.000Z",
+      },
+      "24h",
+      bounds,
+    );
+    expect(chart.state).toBe("ok");
+    expect(chart.axes).toEqual(["closures", "queue_waiting"]);
+    expect(chart.shapes).toEqual(["solid", "dashed"]);
+    expect(chart.throughput).toEqual([3, 4, 2]);
+    // A queue depth the API did not report is null, not a zero.
+    expect(chart.queue_waiting).toEqual([10, 14, null]);
+    expect(chart.jam_buckets).toEqual([1]);
+    expect(chart.jam_hours).toBe(1);
+    expect(chart.peak_queue).toBe(14);
+    expect(chart.total_closures).toBe(9);
+  });
+
+  it("draws only the buckets the loop reported, so an unmeasured hour is a gap not a zero", () => {
+    const chart = buildLoopChart(
+      { ok: true, value: { generated_at: null, hours: [hour(3, 2, 5, 0)] }, computedAt: null },
+      "24h",
+      bounds,
+    );
+    expect(chart.state).toBe("ok");
+    expect(chart.buckets).toHaveLength(1);
+    expect(chart.note).toContain("1 of 24 hours reported");
+  });
+
+  it("is unavailable, with the reason, when the loop API is unset", () => {
+    const chart = buildLoopChart({ ok: false, reason: "not_configured" }, "24h", bounds);
+    expect(chart.state).toBe("unavailable");
+    expect(chart.note).toBe("loop API not configured");
+    expect(chart.throughput).toEqual([]);
+  });
+});
+
+describe("the actionable table's ranking (#1138)", () => {
+  const row = (id: number, gate: string | null) => ({
+    id,
+    title: `row ${id}`,
+    gate,
+    claimed_by: null,
+    lease_expires_at: null,
+    filed_at: null,
+  });
+
+  it("ranks a gate by how many open rows it holds, then oldest row number, then claimable rows", async () => {
+    const { buildActions } = await import("@/lib/admin-actions");
+    const table = buildActions(
+      {
+        ok: true,
+        rows: [row(10, "none"), row(4, "money"), row(1, "identity"), row(2, "identity"), row(3, "identity"), row(9, null)],
+      },
+      "24h",
+      NOW,
+    );
+    expect(table.state).toBe("ok");
+    // identity holds three rows, money one; the claimable rows come last, oldest first.
+    expect(table.rows.map((entry) => entry.id)).toEqual([1, 2, 3, 4, 9, 10]);
+    expect(table.rows[0].rank).toBe(3);
+    expect(table.rows[0].kind).toBe("blocked");
+    expect(table.rows[4].kind).toBe("claimable");
+    // Every row is a whole-row link to the underlying record.
+    for (const entry of table.rows) expect(entry.href).toBe(`/backlog#n${entry.id}`);
+    expect(table.n).toBe(6);
+  });
+
+  it("is unavailable, with the reason, when the backlog cannot be read", async () => {
+    const { buildActions } = await import("@/lib/admin-actions");
+    const table = buildActions({ ok: false, reason: "no_service_key" }, "24h", NOW);
+    expect(table.state).toBe("unavailable");
+    expect(table.rows).toEqual([]);
+    expect(table.note).toBe("backlog table needs a service key");
   });
 });

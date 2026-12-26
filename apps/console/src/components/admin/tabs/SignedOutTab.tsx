@@ -15,13 +15,14 @@ import { TABS, type TabId } from "@/lib/tabs";
  */
 const PANELS: Record<Exclude<TabId, "now">, readonly string[]> = {
   traffic: ["External traffic", "Calls by source (all four labels)", "Calls by channel", "npm downloads above the CI floor"],
-  queue: ["Open items by state", "Blocked by gate", "Closures per day", "Time to merge p50", "Five oldest claimable rows"],
+  queue: ["Open items by state", "Blocked by gate", "Closures per day", "Time to close p50", "Five oldest claimable rows"],
   machine: ["Recent CI runs", "Deploy sha", "Canary version", "Loop scheduler"],
   research: ["Subjects by status", "Subjects opened per week", "Subjects closed per week", "Findings with rows vs rows filed", "Oldest open subject"],
   market: ["Sellers measured", "Hosts serving a 402", "Median price", "Settlement coverage", "Capture dates"],
   money: ["Settlements in the window", "Unique payers", "Per-network split", "What the aggregate includes", "Last five settlements"],
   spend: ["Spend today", "Last 7 days, day by day", "By model", "What the total includes"],
   properties: ["Property performance"],
+  competitors: ["Last seven days of changes", "Snapshot store", "Rail pressure and safety coverage"],
 };
 
 export function SignedOutTab({ tab }: { tab: TabId }) {

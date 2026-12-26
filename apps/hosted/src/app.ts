@@ -39,9 +39,14 @@ import {
   type VerificationKey,
 } from "./routes/mandate-mint.js";
 import { createMandateRevokeRoutes, type MandateRevokeOptions } from "./routes/mandate-revoke.js";
+import { createMandateApprovalRoutes, type MandateApprovalOptions } from "./routes/mandate-approval.js";
 import { publishedReceiptJwks } from "./routes/receipt-key.js";
 import { supabaseMandateStore, type MandateStore } from "./mandate-store.js";
 import { supabaseVouchguardPassSource, type VouchguardPassSource } from "./vouchguard-pass-store.js";
+import {
+  supabaseMandateRequestStore,
+  supabaseMandateSpendStore,
+} from "./mandate-approval-store.js";
 import { BUNDLE_STORE_VAR, supabaseBundleStore, type BundleStore } from "./bundle-store.js";
 import {
   supabasePayeeObservationStore,
@@ -155,6 +160,12 @@ export interface AppEnv {
   MANDATE_REVOKE_TOKEN?: string;
   /** #455: the tenant every minted row belongs to. Deployment configuration, never a request field. */
   MANDATE_TENANT_ID?: string;
+  /**
+   * #1179: the public base URL an approval card is linked at (e.g. `https://vouchguard.app`). Unset
+   * defaults to the VouchGuard property; it is never read from a request field, so a caller cannot
+   * point an approval link at another host.
+   */
+  VOUCHGUARD_APPROVAL_BASE?: string;
   /** #719: HMAC key for the per-pass Wallet web-service token. Unset = the pass web service answers 503. */
   PASS_AUTH_SECRET?: string;
   /** #1069: the Pass Type ID certificate and password, base64 and plain text. */
@@ -241,6 +252,13 @@ export interface CreateAppOptions {
    * mint verifies against.
    */
   mandateRevoke?: Partial<Omit<MandateRevokeOptions, "store">>;
+  /**
+   * Test/deployment seam for the one-tap standing approval (#1179). Defaults to the Supabase
+   * request/spend stores, the same mandate store as the mint, `MANDATE_TENANT_ID`, the published
+   * receipt key set derived from `RECEIPT_SIGNING_KEY_PKCS8` / `RECEIPT_SIGNING_KEYS_RETIRED`, and
+   * `VOUCHGUARD_APPROVAL_BASE` (else `https://vouchguard.app`).
+   */
+  mandateApproval?: Partial<MandateApprovalOptions>;
   /**
    * Test/deployment seam for the org-unit roll-up (#471). Defaults to the Supabase store when both
    * bindings are set; with none the route answers 503 rather than an invented zero total.
@@ -893,6 +911,24 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     now: opts.mandateRevoke?.now,
   });
   app.route("/", mandateRevokeRoutes);
+  // The one-tap standing approval (#1179): the agent asks once, the person approves, and the spend
+  // path settles against the rolling cap. Not a paid evaluation and not bearer-gated: the 128-bit
+  // request id is the approval/revoke capability, and a spend names the mandate serial.
+  const mandateApprovalRoutes = createMandateApprovalRoutes({
+    store: opts.mandateApproval?.store ?? mandateStore,
+    requestStore: opts.mandateApproval?.requestStore ?? supabaseMandateRequestStore(env),
+    spendStore: opts.mandateApproval?.spendStore ?? supabaseMandateSpendStore(env),
+    tenantId: opts.mandateApproval?.tenantId ?? env.MANDATE_TENANT_ID,
+    signingKeyPkcs8B64: opts.mandateApproval?.signingKeyPkcs8B64 ?? env.RECEIPT_SIGNING_KEY_PKCS8,
+    privateKey: opts.mandateApproval?.privateKey,
+    kid: opts.mandateApproval?.kid ?? env.RECEIPT_SIGNING_KEY_ID,
+    verificationKeys: opts.mandateApproval?.verificationKeys ?? mandateVerificationKeys,
+    approvalBase:
+      opts.mandateApproval?.approvalBase ??
+      (nonEmpty(env.VOUCHGUARD_APPROVAL_BASE) ? env.VOUCHGUARD_APPROVAL_BASE : "https://vouchguard.app"),
+    now: opts.mandateApproval?.now,
+  });
+  app.route("/", mandateApprovalRoutes);
 
   /**
    * #719: Apple Wallet's pass web service. Public and un-paywalled on purpose — Wallet is not an x402
@@ -1108,7 +1144,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
     );
     /**
      * The intel402 free preview (#intel402-free, 2026-12-03). Registered before the payment middleware: for a well-formed unpaid preview call it labels,
-     * meters and logs the free answer and sets `paystageFree` so the gate is skipped. With the switch on, the three routes still stay in the price table,
+     * meters and logs the free answer and sets `paystageFree` so the gate is skipped. With the switch on, the four routes still stay in the price table,
      * so an empty unpaid probe receives the 402 challenge, and a caller who sends a payment signature is charged normally. With the switch off it is a
      * pass-through and the paid behaviour is byte-identical to before.
      */
@@ -1130,7 +1166,7 @@ export function createApp(env: AppEnv, opts: CreateAppOptions = {}): Hono<{ Vari
   }
 
   app.route("/", createEvaluateRoutes({ mandateSource, ...(vouchguardPassSource === undefined ? {} : { vouchguardPassSource }) }));
-  app.route("/", createIntel402Routes({ network: cfg.network }));
+  app.route("/", createIntel402Routes({ network: cfg.network, payeeObservationStore }));
   // Mounted after the payment middleware so an unpaid (and free-tier-exhausted) request reaches the
   // x402 challenge; its readiness middleware above already proved the record exists. UNPUBLISHED:
   // see docs/nz-entity-unpublished.md.

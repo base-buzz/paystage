@@ -184,7 +184,8 @@ function SprintCard({ board }: { board: BoardView }) {
               <span className="board-sprint-rank">{row.rank}</span>
               <span className="board-sprint-seller">{row.host}</span>
               <span className="board-sprint-num">
-                {row.settlements} · {formatUsd(row.usd)} · {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
+                {row.settlements} {row.settlements === 1 ? "settlement" : "settlements"} · {formatUsd(row.usd)} ·{" "}
+                {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
               </span>
             </li>
           ))}
@@ -304,10 +305,10 @@ function Ticker({ board }: { board: BoardView }) {
 
 function TickerItem({ line, now }: { line: TickerLine; now: number }) {
   return (
-    <li className={line.firstBlood ? "board-ticker-line board-first-blood" : "board-ticker-line"}>
-      {line.firstBlood ? (
+    <li className={line.firstObservedHere ? "board-ticker-line board-first-blood" : "board-ticker-line"}>
+      {line.firstObservedHere && line.firstObservedLabel ? (
         <p className="board-first-blood-banner">
-          <span aria-hidden="true">🏆</span> First Blood — the first attributed settlement for this payee.
+          <span aria-hidden="true">🏆</span> {line.firstObservedLabel}
         </p>
       ) : null}
       <span className="board-bolt" aria-hidden="true">
@@ -351,7 +352,7 @@ function Coverage({ board }: { board: BoardView }) {
         <div>
           <dt>Sellers probed</dt>
           <dd>
-            {coverage.probedSellers} hosts with a Base payee answered our payment challenge on {coverage.probeDate ?? "an unrecorded date"}
+            {coverage.probedSellers} hostnames with a Base payee answered our payment challenge on {coverage.probeDate ?? "an unrecorded date"}
           </dd>
         </div>
         <div>
@@ -400,7 +401,7 @@ function Coverage({ board }: { board: BoardView }) {
         <div>
           <dt>Not on this board</dt>
           <dd>
-            {coverage.excluded.length} of the {coverage.probedSellers} probed hosts list only a non-Base payee (
+            {coverage.excluded.length} of the {coverage.probedSellers} probed hostnames list only a non-Base payee (
             {coverage.excluded.map((entry) => entry.host).join(", ") || "none"}), so this Base mainnet board cannot rank
             them.
           </dd>
@@ -488,7 +489,7 @@ export default async function BoardPage() {
         <Link href="/board/method">{BOARD_METHOD_SUMMARY}</Link>. The 24-hour ranking is one query against our index: the{" "}
         <strong>{board.summary.settlements24h}</strong> settlement
         {board.summary.settlements24h === 1 ? "" : "s"} recorded in the last 24 hours, of which{" "}
-        <strong>{board.summary.attributed24h}</strong> matched a probed seller. The strip below is a separate, read-only
+        <strong>{board.summary.attributed24h}</strong> of those settlements matched a probed seller. The strip below is a separate, read-only
         RPC read of the last hour.
       </p>
 

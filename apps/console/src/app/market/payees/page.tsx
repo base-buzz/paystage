@@ -67,7 +67,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "The x402 market, counted per payee",
   description:
-    "The 7-day market joined onto the payTo address from the unpaid challenge: distinct payees, the top-two concentration, income ranked per payee with the per-host repeat stated, and the zero address reported as no address with its income excluded from every total.",
+    "The market total joined onto the payTo address from the unpaid challenge: distinct payees, the top-two concentration, income ranked per payee with the per-host repeat stated, and the zero address reported as no address with its income excluded from every total.",
   robots: { index: true, follow: true },
 };
 

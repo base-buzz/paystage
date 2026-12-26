@@ -13,10 +13,10 @@ import { Hono } from "hono";
  *
  * ## The document covers both surfaces
  *
- * **The paid surface** is seven operations, each carrying `x-payment-info` plus a declared 402:
+ * **The paid surface** is eight operations, each carrying `x-payment-info` plus a declared 402:
  * `/v1/evaluate_mcp_payment`, `/v1/paid/evaluate_mcp_payment` (the always-challenging alias),
  * `/v1/evaluate_outstanding_auths`, `/v1/gleif/entity` (GET, 5¢), plus intel402's `/v1/intel402/seller`
- * (2¢), `/v1/intel402/category` (3¢) and `/v1/intel402/cost` (1¢). Those are the operations x402scan
+ * (2¢), `/v1/intel402/category` (3¢), `/v1/intel402/cost` (1¢) and `/v1/intel402/wallet` (2¢). Those are the operations x402scan
  * indexes, and their detail is kept deliberately richer than the rest. The paid list is compared to
  * `/.well-known/x402` by `apps/hosted/tests/discovery-parity.test.ts`.
  *
@@ -378,6 +378,15 @@ const MANDATE_SCHEMA = {
         window_amount: { type: "string", description: "Rolling-window ceiling in whole USDC, e.g. `20.00`." },
         window_seconds: { type: "integer", description: "Rolling-window length in seconds." },
         expires_at: { type: "string", format: "date-time" },
+        allowed_networks: {
+          type: "array",
+          items: {
+            type: "string",
+            pattern: "^(eip155:\\d+|solana:\\*|solana:[1-9A-HJ-NP-Za-km-z]{32,44})$",
+          },
+          description:
+            "The CAIP-2 ids the signed scope allows (#1037). Absent when the mandate names no network; the public answer carries no default.",
+        },
       },
     },
     principal: {
@@ -390,6 +399,28 @@ const MANDATE_SCHEMA = {
     },
     verdict_for_seller: { type: "string", enum: ["trust", "do_not_trust", "unknown"] },
     as_of: { type: "string", format: "date-time", description: "When this answer was computed, so a verifier can tell live from stale without headers." },
+    charges: {
+      type: "array",
+      description:
+        "Allowed and refused attempts recorded against the serial in its rolling window, one row per attempt. Present only when rows exist; a serial with none carries `charges_note: \"no charges recorded\"` instead of an empty array. Never carries a payer, an agent or a spend total — this is a capability read (#1031).",
+      items: {
+        type: "object",
+        required: ["at", "amount", "request_id", "tx_hash", "outcome", "rule"],
+        properties: {
+          at: { type: "string", format: "date-time" },
+          amount: { type: ["string", "null"], description: "Whole-USDC decimal string, or null when the event row carried no amount." },
+          request_id: { type: ["string", "null"] },
+          tx_hash: { type: ["string", "null"], description: "Settlement transaction hash for an allowed charge." },
+          outcome: { type: "string", enum: ["allowed", "refused"] },
+          rule: { type: ["string", "null"], description: "The rule that refused the attempt; null when allowed." },
+        },
+      },
+    },
+    charges_note: {
+      type: "string",
+      description:
+        "Why `charges` is absent: `no charges recorded` when there are no rows, or the migration reason when `public.events.mandate_serial` has not been applied yet. Never a spend total.",
+    },
   },
 } as const;
 
@@ -838,6 +869,41 @@ const INTEL402_COST_BODY = {
   },
 } as const;
 
+const INTEL402_WALLET_BODY = {
+  type: "object",
+  required: ["schema", "address", "question", "blockNumber", "chain", "snapshot", "answer", "price_paid", "receipt"],
+  properties: {
+    schema: { type: "string", description: "`paystage.wallet-observation.v1`." },
+    address: { type: "string", description: "Lowercase EVM address the observations belong to." },
+    question: { type: "string", description: "Echoed: `what was observed about this wallet`." },
+    blockNumber: { type: "integer", description: "Base block height the stored observation snapshot is pinned to." },
+    chain: { type: "string" },
+    snapshot: {
+      type: "object",
+      required: ["observed_at", "date", "blockNumber", "source"],
+      properties: {
+        observed_at: { type: "string", description: "Newest observation read time in the pinned snapshot." },
+        date: { type: "string", description: "Snapshot calendar date, YYYY-MM-DD." },
+        blockNumber: { type: "integer" },
+        source: { type: "string" },
+      },
+    },
+    answer: {
+      type: "object",
+      required: ["labels", "observations", "disagreements", "unknown", "notes"],
+      properties: {
+        labels: { type: "array", items: { type: "object" }, description: "Categorised labels, each carrying its source and read date." },
+        observations: { type: "array", items: { type: "object" }, description: "Per-source observations with provenance." },
+        disagreements: { type: "array", items: { type: "object" }, description: "Fields two sources disagree about; both sides kept." },
+        unknown: { type: "array", items: { type: "object" }, description: "Expected sources with no row at the pinned height; never a false." },
+        notes: { type: "array", items: { type: "string" } },
+      },
+    },
+    price_paid: INTEL402_PRICE_PAID,
+    receipt: INTEL402_RECEIPT,
+  },
+} as const;
+
 const INTEL402_ASK_BODY = {
   type: "object",
   required: ["question", "found", "answer", "model", "facts", "citations", "dates", "key", "snapshot"],
@@ -988,13 +1054,13 @@ export const OPENAPI_DOCUMENT = {
       get: {
         operationId: "outputSchema",
         summary: "The shape of a paid answer, before you pay for one",
-        description: "`verdict` (the evaluate routes), `outstanding-auths` (the outstanding-authorisations route), `intel402` (the seller, category and cost routes) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
+        description: "`verdict` (the evaluate routes), `outstanding-auths` (the outstanding-authorisations route), `intel402` (the seller, category and cost routes), `intel402-wallet` (the wallet-observation route) or `gleif-entity` (the GLEIF name resolver). Each paid challenge names its schema by URL.",
         parameters: [
           {
             name: "name",
             in: "path",
             required: true,
-            schema: { type: "string", enum: ["verdict", "outstanding-auths", "intel402", "gleif-entity"] },
+            schema: { type: "string", enum: ["verdict", "outstanding-auths", "intel402", "intel402-wallet", "gleif-entity"] },
           },
         ],
         responses: {
@@ -1169,6 +1235,24 @@ export const OPENAPI_DOCUMENT = {
         },
       ),
     },
+
+    "/v1/intel402/wallet": paidOperation(
+      "What was observed about this wallet",
+      "The stored payee-category observations for one EVM address at a pinned Base block height: labels, " +
+        "observations with per-source provenance, disagreements kept in full, and the expected sources with " +
+        "no row at that height reported as unknown (never as false). Use it before paying an unknown wallet. " +
+        "Do not use it as a trust score or a KYC check: the answer has no score, no risk level and no combined " +
+        "verdict, and every value is absent with a note rather than null. Input is the query string: " +
+        "?address=<0x-prefixed 40-hex EVM address>. An address with no stored observations, or a store without " +
+        "a pinned height, answers 404/503 before settlement; the 200 body carries price_paid and a receipt.",
+      { type: "object", properties: {} },
+      {
+        price: "0.02",
+        bodyRequired: false,
+        parameters: [{ name: "address", in: "query", required: true, schema: { type: "string" }, description: "EVM address, 0x-prefixed 40 hex characters." }],
+        ok: { description: "Categorised observations pinned to a Base block height, with price_paid and the settlement receipt.", schema: INTEL402_WALLET_BODY },
+      },
+    ),
 
     "/v1/intel402/ask": {
       post: {
@@ -1461,7 +1545,7 @@ export const OPENAPI_DOCUMENT = {
         summary: "This document",
         description:
           "Use this to load the API contract into a client or discovery indexer. Do NOT use it to discover x402 pricing " +
-          "only: the seven paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
+          "only: the eight paid operations carry `x-payment-info`, and the rest of this document is free public surface. " +
           "The response is the OpenAPI 3.1 object itself, cached for an hour.",
         operationId: "get_openapi",
         responses: {
@@ -1569,7 +1653,9 @@ export const OPENAPI_DOCUMENT = {
           "the principal signed, the self-asserted principal and the verdict a seller should take. Do NOT use it to mint " +
           "or revoke a mandate; those are the bearer-gated POST operations. An unknown serial answers **200** with " +
           "`status: \"unknown\"` — not 404, because 'unknown' is an answer a scanner can act on. Expiry is recomputed at " +
-          "read time and revocation outranks it. Never cached.",
+          "read time and revocation outranks it. It also carries the pass's per-attempt charge rows for its rolling window " +
+          "(amount, request id, tx hash, allowed/refused and the refusing rule) from the existing event rows; a serial with none " +
+          "says `no charges recorded` rather than an empty array or `$0 spent`, and no payer, agent or total is returned. Never cached.",
         operationId: "get_mandate",
         parameters: [
           {
@@ -1781,6 +1867,226 @@ export const OPENAPI_DOCUMENT = {
           "404": problem("No mandate exists with this serial. A revocation cannot create one."),
           "409": problem("Already revoked. The body repeats the first `revoked_at`; treat it as success and do not retry the write."),
           "503": problem("This deployment cannot revoke (no store, token or verification keys), or the store read/write failed."),
+        },
+      },
+    },
+    "/v1/mandate/request": {
+      post: {
+        summary: "Ask a person to approve a standing mandate with one tap",
+        description:
+          "Use this when an agent wants to buy from one seller repeatedly and needs a standing permission instead of asking " +
+          "for every purchase. Do NOT use it to move money, hold a balance, or mint a mandate yourself: it creates a pending " +
+          "request and an approval_url for a person to approve; no mandate exists until POST /v1/mandate/request/:id/approve " +
+          "is called. Body fields counterparty (host, URL or 0x payee), amount (positive whole-USDC decimal string with at most " +
+          "6 decimals, e.g. \"0.02\") and purpose (one sentence) are required; cap defaults to 100 × amount and period_seconds " +
+          "defaults to 86400. The response carries the seller board row (verified payee and deny-list state) the approval card " +
+          "will show. The id in approval_url is a 128-bit capability; never log or publish it.",
+        operationId: "post_mandate_request",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["counterparty", "amount", "purpose"],
+                properties: {
+                  counterparty: { type: "string", description: "Seller host (e.g. api.vendor.example), its URL, or its 0x payee address.", example: "api.nansen.ai" },
+                  amount: { type: "string", description: "Price of one purchase in whole USDC, decimal string with at most 6 decimals.", example: "0.02" },
+                  purpose: { type: "string", description: "One sentence describing what the agent is buying.", example: "Company registry lookup for the Q4 supplier review" },
+                  cap: { type: "string", description: "Rolling-window ceiling in whole USDC; defaults to 100 × amount.", example: "1.99" },
+                  period_seconds: { type: "integer", description: "Length of the rolling period and mandate lifetime in seconds; default 86400.", example: 86400 },
+                  agent: { type: "string", description: "Self-asserted name of the agent receiving authority; defaults to `agent`." },
+                  principal: { type: "string", description: "Self-asserted name of the person granting authority; defaults to `the person who approved`." },
+                  payee: { type: "string", description: "Optional 0x payee address when the host is not in the verified-payee registry.", example: "0x2222222222222222222222222222222222222222" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": json("Pending request created. The card can read cap, period and the seller board row; approval_url is the one-tap link.", {
+            type: "object",
+            required: ["id", "status", "approval_url", "amount", "cap", "period_seconds", "seller"],
+            properties: {
+              id: { type: "string", pattern: "^mreq_[A-Za-z0-9_-]{22,64}$" },
+              status: { type: "string", enum: ["pending"] },
+              approval_url: { type: "string", format: "uri" },
+              cap: { type: "string" },
+              period_seconds: { type: "integer" },
+              seller: { type: "object", description: "Verified-payee and deny-list row shown on the approval card." },
+            },
+          }),
+          "400": problem("The JSON or one of counterparty, amount, purpose, cap, period_seconds, agent, principal or payee failed validation. The problem's `field` names the one to fix."),
+          "503": problem("This deployment has no request store or approval store configured, or the store did not answer. No request was created."),
+        },
+      },
+    },
+    "/v1/mandate/request/:id": {
+      get: {
+        summary: "Read one standing-approval request and its seller board row",
+        description:
+          "Use this to render the approval card or for an agent to poll until its request is approved and read the mandate " +
+          "serial. Do NOT use it to approve or revoke; those are POST operations. The id is the 128-bit capability from " +
+          "approval_url, so the route is public and never cached. `status` is pending, approved, revoked, expired or denied; " +
+          "the seller row carries verified_payee and deny_list state with the time they were checked.",
+        operationId: "get_mandate_request",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "The request id from approval_url (mreq_ followed by 22-64 URL-safe characters).",
+            schema: { type: "string", pattern: "^mreq_[A-Za-z0-9_-]{22,64}$", example: "mreq_aaaaaaaaaaaaaaaaaaaaaaaa" },
+          },
+        ],
+        responses: {
+          "200": json("The approval card's data, including status, cap, period, seller board row and (once approved) the mandate serial.", {
+            type: "object",
+            required: ["id", "status", "status_message", "amount", "cap", "period_seconds", "seller", "mandate"],
+            properties: {
+              id: { type: "string" },
+              status: { type: "string", enum: ["pending", "approved", "revoked", "expired", "denied"] },
+              status_message: { type: "string" },
+              amount: { type: "string" },
+              cap: { type: "string" },
+              period_seconds: { type: "integer" },
+              approve_available: { type: "boolean" },
+              revoke_available: { type: "boolean" },
+              seller: { type: "object" },
+              mandate: { type: ["object", "null"] },
+            },
+          }),
+          "400": problem("The id is not a request id."),
+          "404": problem("No request is stored with that id."),
+          "503": problem("The approval request store is not configured or did not answer."),
+        },
+      },
+    },
+    "/v1/mandate/request/:id/approve": {
+      post: {
+        summary: "Approve a standing request in one tap and sign its mandate",
+        description:
+          "Use this when the person taps approve on the card. Do NOT use it to change the cap or period after the request " +
+          "was created: the stored request's amount, cap, period_seconds and one allowed payee are what get signed. It is " +
+          "idempotent for an already-approved request (the same serial comes back, no second mandate is minted); a " +
+          "deny-listed counterparty is refused with 409 and no mandate is written. The response is the approval view with " +
+          "`status: approved` and `mandate.serial`.",
+        operationId: "post_mandate_request_approve",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "The request id from approval_url.",
+            schema: { type: "string", pattern: "^mreq_[A-Za-z0-9_-]{22,64}$" },
+          },
+        ],
+        responses: {
+          "200": json("Approved (or already approved). The mandate serial and its visible cap and period.", {
+            type: "object",
+            required: ["id", "status", "cap", "period_seconds", "mandate"],
+            properties: {
+              status: { type: "string", enum: ["approved", "expired"] },
+              cap: { type: "string" },
+              period_seconds: { type: "integer" },
+              mandate: { type: "object", required: ["serial"], properties: { serial: { type: "string" } } },
+            },
+          }),
+          "400": problem("The id is not a request id."),
+          "404": problem("No request is stored with that id."),
+          "409": problem("The request is expired, revoked, denied, or names a deny-listed counterparty; no mandate was issued."),
+          "503": problem("Approval is not configured (store, tenant, signing key or verification keys), or signing/storing failed."),
+        },
+      },
+    },
+    "/v1/mandate/request/:id/revoke": {
+      post: {
+        summary: "Revoke the mandate an approval issued, effective immediately",
+        description:
+          "Use this when the person who approved a request changes their mind. Do NOT use it to revoke before approval or " +
+          "to delete the record: it signs a statement over the stored mandate and flips it to revoked, which outranks " +
+          "expiry on the public read and the next spend. It is idempotent: a second call returns 200 with `already_revoked: " +
+          "true` and the first timestamp. The response's status_message says the mandate can no longer pay.",
+        operationId: "post_mandate_request_revoke",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "The request id from approval_url.",
+            schema: { type: "string", pattern: "^mreq_[A-Za-z0-9_-]{22,64}$" },
+          },
+        ],
+        responses: {
+          "200": json("Revoked (or already revoked). The signed revocation is in force on the mandate record.", {
+            type: "object",
+            required: ["id", "status", "status_message", "mandate"],
+            properties: {
+              status: { type: "string", enum: ["revoked"] },
+              status_message: { type: "string" },
+              already_revoked: { type: "boolean" },
+              mandate: { type: "object", properties: { serial: { type: "string" }, revoked_at: { type: "string" } } },
+            },
+          }),
+          "400": problem("The id is not a request id."),
+          "404": problem("No request or stored mandate exists for that id."),
+          "409": problem("The request has not been approved, so there is no mandate to revoke."),
+          "503": problem("Revocation is not configured, the signing key failed, or the store did not answer."),
+        },
+      },
+    },
+    "/v1/mandate/:serial/spend": {
+      post: {
+        summary: "Settle one identical purchase against a mandate's rolling cap",
+        description:
+          "Use this for the agent's next purchase under an approved mandate: no person is prompted, and the stored spend " +
+          "ledger is checked against the same per-payment, payee, expiry, revocation and rolling-window rules a seller " +
+          "would apply. Do NOT use it to move funds or to create authority: it records one settled purchase row and " +
+          "answers 200 with `settled: true`, or 403 with the `rule` that fired (per-payment, payee, expiry, window or " +
+          "revoked). `amount` is a whole-USDC decimal string; `payee` may be omitted when the mandate allows one payee. " +
+          "The purchase that would exceed window_amount is refused and not recorded.",
+        operationId: "post_mandate_spend",
+        parameters: [
+          {
+            name: "serial",
+            in: "path",
+            required: true,
+            description: "The mandate serial from the approved request.",
+            schema: MANDATE_SERIAL_SCHEMA,
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["amount"],
+                properties: {
+                  amount: { type: "string", description: "Purchase amount in whole USDC, decimal string up to 6 decimals.", example: "0.02" },
+                  payee: { type: "string", description: "Optional seller 0x address; required only when the mandate does not allow exactly one payee.", example: "0x93053f1e7a5efeda532fe69cbbe43cbec3a0f13f" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": json("Settled and recorded under the mandate. Remaining window headroom is stated.", {
+            type: "object",
+            required: ["ok", "settled", "serial", "amount", "window_spent", "window_remaining"],
+            properties: {
+              ok: { type: "boolean", enum: [true] },
+              settled: { type: "boolean", enum: [true] },
+              serial: { type: "string" },
+              amount: { type: "string" },
+              window_spent: { type: "string" },
+              window_remaining: { type: "string" },
+            },
+          }),
+          "400": problem("The serial or body is malformed, or the amount is not a positive USDC decimal string."),
+          "403": problem("The mandate refused the purchase. The body carries `rule` (per-payment, payee, expiry, window or revoked) and `reason`."),
+          "404": problem("No mandate is stored with that serial."),
+          "503": problem("The mandate store or spend ledger is not configured or did not answer. Nothing was settled."),
         },
       },
     },

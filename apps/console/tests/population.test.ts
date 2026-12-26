@@ -1,5 +1,5 @@
 /**
- * #672: the same market, counted three ways. #1347 corrects the operator premise: the shipped rule (13 multi-tenant suffixes,
+ * #672: the same market, counted three ways. #1264 names the opposite biases and the address floor. #1347 corrects the operator premise: the shipped rule (13 multi-tenant suffixes,
  * each host its own operator) gives 4,276 operators on the committed capture = 2,289 platform hosts over 9 roots + 1,987
  * non-platform operators. The 1,996 figure is the two-label collapse and is not this rule's count; six public-suffix labels
  * cover 35 hosts on 29 three-label domains (0.14% of 4,276).
@@ -51,6 +51,19 @@ describe("the three population figures", () => {
     expect(rankingUnitSentence(p)).toContain("not wallets");
   });
 
+  it("names the biases, the capture dates and the address floor, and publishes no sellers estimate (#1264)", () => {
+    const p = population(rows, addresses, "2026-11-30", "2026-12-05");
+    const sentence = populationSentence(p);
+    expect(sentence).toMatch(/overcounts/);
+    expect(sentence).toMatch(/floor/);
+    expect(sentence).toMatch(/undercounts/);
+    expect(sentence).toMatch(/bracket/);
+    expect(sentence).toMatch(/do not publish a sellers estimate/i);
+    expect(sentence).toContain("2026-11-30");
+    expect(sentence).toContain("2026-12-05");
+    expect(sentence).toMatch(/operators under the shipped rule/);
+  });
+
   it("renders the three figures and the ranking unit on the market panel", () => {
     const html = renderToStaticMarkup(createElement(MarketObservatoryPanel, {}));
     expect(html).toContain("Population, counted three ways");
@@ -64,8 +77,8 @@ describe("#727 the two windows and the population beside a total", () => {
     const html = renderToStaticMarkup(createElement(MarketObservatoryPanel, {}));
     expect(html).toContain("What moves, and over what window");
     expect(html).toMatch(/0\.13%/);
-    expect(html).toMatch(/125 more providers/);
-    expect(html).toMatch(/providers<\/strong> in this\s+capture|providers in this/);
+    expect(html).toMatch(/125 more hostnames \(providers\)/);
+    expect(html).toMatch(/hostnames \(providers\)<\/strong> in this\s+capture|hostnames \(providers\) in this/);
     expect(html).toContain("tolerates a provider movement of up to");
   });
 });

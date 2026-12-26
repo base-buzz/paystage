@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node ../../scripts/gen-build-info.mjs && node scripts/emit-settlements-feed.mjs && node scripts/emit-profile-projects.mjs",
+    "prebuild": "node ../../scripts/gen-build-info.mjs && node ../../scripts/gen-demand-supply.mjs --check && node scripts/emit-settlements-feed.mjs && node scripts/emit-profile-projects.mjs",
+    "prebuild": "node ../../scripts/gen-build-info.mjs && node scripts/emit-settlements-feed.mjs && node scripts/emit-profile-projects.mjs && node ../../scripts/gen-host-coverage.mjs --quiet",
     "build": "next build",
     "start": "next start",
     "preview:cf": "npx opennextjs-cloudflare build && npx wrangler deploy -c wrangler.preview.toml",
@@ -18,6 +19,7 @@
     "@paystage/preflight": "file:../../packages/preflight",
     "@paystage/siwe": "file:../../packages/siwe",
     "@paystage/velocity": "file:../../packages/velocity",
+    "@paystage/x402-blind-pack": "file:../../packages/x402-blind-pack",
     "@supabase/supabase-js": "^2.119.0",
     "@tanstack/react-table": "^8.21.3",
     "@x402/core": "^2.29.0",

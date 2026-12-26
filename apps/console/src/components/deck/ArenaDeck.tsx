@@ -1,4 +1,6 @@
 import type { ArenaLedger, Standing } from "@/lib/arena";
+import type { ArenaCardSeries } from "@/lib/arena-card-series";
+import type { LoopBoard } from "@/lib/arena-loop-contract";
 import { topSettlementOf } from "@/lib/arena-ledger";
 import type { AchievementAward, CrownHold, SeasonRecord } from "@/lib/arena-social";
 
@@ -13,6 +15,11 @@ export interface ArenaDeckProps {
   standings?: Standing[];
   now: number;
   unavailable: boolean;
+  /** #1098: derived 24h series for each seller card. */
+  cards?: ArenaCardSeries[];
+  /** #1098: the loop board's query tabs and verdict ticker; null is a named absence, never an empty loop. */
+  board?: LoopBoard | null;
+  boardReason?: string | null;
   /** The social read, already taken once by the page; defaults let the shell tests render without a database. */
   social?: {
     seasons: readonly SeasonRecord[];
@@ -28,16 +35,17 @@ export interface ArenaDeckProps {
  * The four-panel deck body, in the reference's order: Sellers (the `Coins` slot), Callouts, Leaderboard, Stocks.
  *
  * Kept out of `app/arena/page.tsx` so the shell can be rendered without a database: the page reads the settlement
- * tape and passes it in, while `tests/arena-deck-shell.test.ts` renders this component with a fixture. The rail is the
- * only panel reading a real settlement today; the other three are still the Lane A sample until Lane B lands.
+ * tape and passes it in, while `tests/arena-deck-shell.test.ts` renders this component with a fixture. #1098 made
+ * Sellers, Callouts and the rail's verdict ticker read stored data; the Leaderboard remains the one Lane A sample
+ * column, still marked `data-mock="true"` and listed in `app/arena/MOCKS.md`.
  */
-export function ArenaDeck({ ledger, standings, now, unavailable, social }: ArenaDeckProps) {
+export function ArenaDeck({ ledger, standings, now, unavailable, cards = [], board = null, boardReason = null, social }: ArenaDeckProps) {
   const topSettlement = topSettlementOf(ledger);
   const seasons = social?.seasons ?? [];
   return (
     <>
-      <SellersColumn topSettlement={topSettlement} />
-      <CalloutsColumn />
+      <SellersColumn topSettlement={topSettlement} cards={cards} now={now} unavailable={unavailable} />
+      <CalloutsColumn board={board} reason={boardReason} now={now} />
       <LeaderboardColumn
         standings={standings}
         now={now}
@@ -48,7 +56,7 @@ export function ArenaDeck({ ledger, standings, now, unavailable, social }: Arena
         crown={social?.crown ?? null}
         awards={social?.awards ?? []}
       />
-      <StocksColumn ledger={ledger} now={now} unavailable={unavailable} />
+      <StocksColumn ledger={ledger} now={now} unavailable={unavailable} board={board} boardReason={boardReason} />
     </>
   );
 }
