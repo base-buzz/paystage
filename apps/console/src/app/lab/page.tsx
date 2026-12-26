@@ -26,6 +26,7 @@ import { FacilitatorDisclosurePanel } from "@/components/FacilitatorDisclosurePa
 import { DiscoverySharesPanel } from "@/components/DiscoverySharesPanel";
 import { HeaderClientsPanel } from "@/components/HeaderClientsPanel";
 import { MarketObservatoryPanel } from "@/components/MarketObservatoryPanel";
+import { IncomeLargeValueCaveat } from "@/components/IncomeLargeValueCaveat";
 import { EquitySurfacePanel } from "@/components/EquitySurfacePanel";
 import { ChannelAttributionPanel } from "@/components/ChannelAttributionPanel";
 import { AgentFollowthroughPanel } from "@/components/AgentFollowthroughPanel";
@@ -644,6 +645,9 @@ export default async function LabPage() {
           $1 residual the row leaves — and it publishes the median as `unknown`, because the row has no percentile.
         */}
         <MarketObservatoryPanel />
+
+        {/* #1674: the counted total with and without the largeValueAddress provider. */}
+        <IncomeLargeValueCaveat style={{ marginTop: 12, fontSize: 13, lineHeight: 1.65, opacity: 0.9 }} />
 
         {/*
           #691: the weekly per-chain split. Linked from the market section because the observatory's income figure is

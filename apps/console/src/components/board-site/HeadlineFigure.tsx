@@ -4,6 +4,7 @@ import { COMMITTED_OBSERVATORY_COVERAGE } from "@/lib/network-coverage";
 import { PAYEE_CLUSTERS, type PayeeClustersRecord } from "@/lib/payee-clusters";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
+import { IncomeLargeValueCaveat } from "@/components/IncomeLargeValueCaveat";
 
 /**
  * **The one quotable figure, at the top of the board (#1156), de-duplicated per payee (#1791).**
@@ -136,6 +137,7 @@ export function HeadlineFigure({
         observatory&apos;s, not our Base-mainnet index. <a href="#market-scope">Caveats below</a> ·{" "}
         <a href="/method">method note</a>.
       </p>
+      <IncomeLargeValueCaveat className="board-headline-caveat" />
     </section>
   );
 }

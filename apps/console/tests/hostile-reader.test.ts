@@ -52,6 +52,7 @@ import { HOST_CENSUS } from "@/lib/host-census";
 import { CENSUS_FUNNEL } from "@/lib/census-funnel";
 import { OUTAGE_THEMONEXUS, outageSummary } from "@/lib/outage-class";
 import { MPP_OFFER } from "@/lib/mpp-offer";
+import { LARGE_VALUE_INCOME } from "@/lib/income-large-value";
 import { deriveMarketFigures, LATEST } from "@/lib/market-chain-split";
 import { PRICE_TIERS, PROVIDER_PAYEE_GROUPS, PROVIDER_RESOURCES } from "@/lib/provider-resources";
 import { PUBLISHED_ROUTES, censusEndpointCountFor } from "@/lib/published-routes";
@@ -689,6 +690,30 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "data/host-liveness/outage-themonexus-2026-12-18.json",
     derivation: "outageSummary(OUTAGE_THEMONEXUS).outage",
     derive: () => outageSummary().outage,
+  },
+  {
+    id: "income-large-value.excluded",
+    surface: "402board market — the largeValueAddress provider excluded from the counted total",
+    module: "income-large-value.ts",
+    value: 391433,
+    population: "developers.ethos.network 7-day USDC inflows on the 2026-12-20 market-series line (largeValueAddress: true) — the whole +66% day",
+    captureDate: "2026-12-20",
+    exclusions: "excluded from income7dCounted by the largeValueAddress-exclusion rule; the observatory says it is a treasury, exchange or trading address, not API sales",
+    artefact: "apps/console/src/lib/income-large-value.json",
+    derivation: "LARGE_VALUE_INCOME.largeValueExcludedUsd",
+    derive: () => LARGE_VALUE_INCOME.largeValueExcludedUsd,
+  },
+  {
+    id: "income-large-value.counted",
+    surface: "402board market — the counted total without the largeValueAddress provider",
+    module: "income-large-value.ts",
+    value: 606583,
+    population: "providers' 7-day USDC inflows excluding the largeValueAddress provider, 2026-12-20 market-series line",
+    captureDate: "2026-12-20",
+    exclusions: "excludes the largeValueAddress provider developers.ethos.network ($391,433 on 2026-12-20, left out of the counted total); the 998,016 total with it includes that address",
+    artefact: "apps/console/src/lib/income-large-value.json",
+    derivation: "LARGE_VALUE_INCOME.income7dCounted",
+    derive: () => LARGE_VALUE_INCOME.income7dCounted,
   },
   {
     id: "host-census.hosts",
