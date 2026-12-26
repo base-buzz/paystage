@@ -310,6 +310,23 @@ function StoredPassDetail({
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base">What the cap does — and does not do</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm leading-relaxed text-ink/75">
+          <p>
+            A pass cap is a hard filter: the guard refuses an over-cap call before signing and never quotes
+            down or offers a cheaper alternative.
+          </p>
+          <p>
+            Whether a cap changes what an agent buys is unmeasured until the pass path has spend. As of the
+            2026-12-22 read, the pass store held 0 rows, there was no pass spend, and no pass ledger rows
+            existed in docs/state.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">Spent from settlements</CardTitle>
           <CardDescription>
             Computed on the server from {usage.source}. {usage.limitation}

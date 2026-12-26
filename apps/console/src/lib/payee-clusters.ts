@@ -14,6 +14,8 @@
  */
 import generated from "@/lib/payee-clusters.generated.json";
 
+import { formatIncomeExclusion } from "@/lib/non-receivable";
+
 export interface PayeeClusterSource {
   path: string;
   at: string;
@@ -30,6 +32,12 @@ export interface PayeeClusterRow {
   share: number;
 }
 
+export interface PayeeClusterExcludedRow {
+  host: string;
+  payees: string[];
+  incomeUsd: number;
+}
+
 export interface PayeeClustersRecord {
   schema: string;
   rule: string;
@@ -44,7 +52,18 @@ export interface PayeeClustersRecord {
     singleHostClusters: number;
     clustersOverHostThreshold: number;
   };
-  income7dUsd: { totalUsd: number; topTenUsd: number; topTenShare: number };
+  income7dUsd: {
+    totalUsd: number;
+    /** Sum over every joined host row, including the non-receivable and no-payee hosts. */
+    rawHostSumUsd: number;
+    /** Income carried by hosts naming a non-receivable sink, excluded whole from `totalUsd`. */
+    excludedUsd: number;
+    excludedShareOfRawSum: number | null;
+    topTenUsd: number;
+    topTenShare: number;
+  };
+  /** The non-receivable hosts and their income, listed beside the total (#1788 / R725). */
+  excluded: PayeeClusterExcludedRow[];
   topClusters: PayeeClusterRow[];
   hostFleets: PayeeClusterRow[];
   source: { sweep: PayeeClusterSource; volume: PayeeClusterSource };
@@ -111,6 +130,20 @@ export function clusterRepeatSentence(record: PayeeClustersRecord = PAYEE_CLUSTE
     `${formatClusterCount(record.population.singleHostClusters)} clusters are a single host and ` +
     `${formatClusterCount(record.population.clustersOverHostThreshold)} have more than 20.`
   );
+}
+
+/**
+ * The exclusion line beside the total (#1788 / R725): the included figure, the non-receivable
+ * amount and the hosts that carried it, with both the raw host sum and the excluded share.
+ */
+export function incomeExclusionSentence(record: PayeeClustersRecord = PAYEE_CLUSTERS): string {
+  return formatIncomeExclusion({
+    totalUsd: record.income7dUsd.totalUsd,
+    excludedUsd: record.income7dUsd.excludedUsd,
+    rawSumUsd: record.income7dUsd.rawHostSumUsd,
+    excludedShareOfRawSum: record.income7dUsd.excludedShareOfRawSum,
+    excludedHosts: record.excluded,
+  });
 }
 
 /** Where the numbers came from, with both dates and the exclusion. */

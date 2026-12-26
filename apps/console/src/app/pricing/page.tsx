@@ -17,6 +17,8 @@ import {
   x402ListPaymentReadySentence,
   x402ListPriceSentence,
   x402ListReadSentence,
+  x402ListSettlementGuardSentence,
+  x402ListSettlementSentence,
   x402ListTractionDetailSentence,
   x402ListTractionSentence,
   x402ListTractionSplitSentence,
@@ -52,6 +54,8 @@ const auditSlugs = Array.from(
       ? Object.values(X402_LIST.traction.topServices ?? {}).map((row) => row?.slug)
       : []),
     "facilitator-settled",
+    "non-deduplicated",
+    "https://x402-list.com/api/v1/stats",
     "self-payments",
     "Base+Solana",
     "Base-only",
@@ -219,6 +223,13 @@ export default function PricingPage() {
           <p>
             <strong className="text-ink/90">What decides the total.</strong>{" "}
             {withNoWrap(x402ListTractionDetailSentence(), auditSlugs)}
+          </p>
+          <p data-x402-list-settlement>
+            <strong className="text-ink/90">Both settlement denominators.</strong>{" "}
+            {withNoWrap(x402ListSettlementSentence(), auditSlugs)}
+          </p>
+          <p data-x402-list-settlement-guard>
+            {withNoWrap(x402ListSettlementGuardSentence(), auditSlugs)}
           </p>
         </div>
         <p className="mt-4 text-xs leading-relaxed text-ink/60" data-x402-list-attribution>

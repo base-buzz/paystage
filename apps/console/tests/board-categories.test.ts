@@ -125,6 +125,7 @@ describe("#1271 /categories renders the category, its 16 hosts and both dated vo
       host: "example.test",
       name: null,
       live: true,
+      checkedAt: "2026-12-07T00:00:00Z",
       priceUsd: null,
       transfers7d: 0,
       payers7d: 0,

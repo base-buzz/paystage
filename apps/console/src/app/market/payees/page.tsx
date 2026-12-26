@@ -5,6 +5,7 @@ import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
 import { ProviderPayoutPanel } from "@/components/ProviderPayoutPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
+import { SharedSellerOverlapPanel } from "@/components/SharedSellerOverlapPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
 import { IncomeScopePanel } from "@/components/IncomeScopePanel";
@@ -55,6 +56,7 @@ import {
   formatClusterCount,
   formatClusterShare,
   formatClusterUsd,
+  incomeExclusionSentence,
 } from "@/lib/payee-clusters";
 import {
   PAYEE_VIEW,
@@ -365,6 +367,9 @@ export default function PayeeMarketPage() {
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-headline>
           {clusterHeadlineSentence()}
         </p>
+        <p className="mt-2 max-w-4xl border-l-2 border-ink/20 pl-4 text-sm font-semibold leading-relaxed text-ink" data-income-exclusion>
+          {incomeExclusionSentence()}
+        </p>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-names>
           {clusterNamesSentence()}
         </p>
@@ -596,6 +601,14 @@ export default function PayeeMarketPage() {
           </table>
         </div>
       </section>
+
+      {/*
+        #1949 / R807: the shared seller row and its overlap. The 6 senders paying both 0x480cd4 and
+        0x3574 are multi-seller x402scan buyers (unique_sellers 24–352); only 27 of their 15,912
+        transfers go to the shared address. x402scan's seller rows are address-only and the overlap
+        is not the shared payee's demand.
+      */}
+      <SharedSellerOverlapPanel />
 
       <SharedPayeeAttributionSection />
 
