@@ -268,7 +268,7 @@ export const QUERY_CLASS_CSS = `
   .uqc table { display: block; width: 100%; }
   .uqc table thead { display: none; }
   .uqc table tbody, .uqc table tr, .uqc table td { display: block; width: 100%; }
-  .uqc table tr { border: 1px solid var(--lp-line); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; background: var(--lp-panel); }
+  .uqc table tr { border: 1px solid var(--lp-line); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; background: var(--lp-panel); box-sizing: border-box; }
   .uqc table td { border: 0; padding: 3px 0; }
   .uqc table.uqc-states td::before { content: attr(data-label) " "; color: var(--lp-faint); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
   .uqc table.uqc-states td.uqc-state-cell::before { display: none; }
