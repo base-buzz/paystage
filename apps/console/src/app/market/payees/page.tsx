@@ -5,6 +5,7 @@ import { PayeeCohortPanel } from "@/components/PayeeCohortPanel";
 import { PayeeSourceSetPanel } from "@/components/PayeeSourceSetPanel";
 import { SharedPayeeAttributionSection } from "@/components/SharedPayeeAttributionPanel";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
+import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
 import { IncomeScopePanel } from "@/components/IncomeScopePanel";
 import { INFLOW_LABEL, money as inflowMoney, perTransferIncome } from "@/lib/market-inflow";
 
@@ -622,6 +623,13 @@ export default function PayeeMarketPage() {
         gapLabel={`other payees in this market are ${NOT_MEASURABLE_FROM_COMMITTED_CAPTURES}`}
         gapCount={repeatCoverage.unmeasured}
       />
+
+      {/*
+        #1851 / R810: the third buyer class beside the payee fleets and one-off wallets above.
+        The 68 neither-payee senders are multi-seller buyers, not a fleet and not one-off; the
+        50 payees outside the sweep's host map are surfaced beside the class.
+      */}
+      <NonFleetBuyerPanel />
 
       <section className="mt-10 rounded border border-ink/15 bg-ink/[0.03] p-5">
         <h2 className="text-sm font-bold text-ink">What this measurement can and cannot say</h2>
