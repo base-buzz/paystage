@@ -11,11 +11,13 @@
  *   node scripts/check-faucet-live.mjs
  *
  * The Base Sepolia public RPC rate-limits (HTTP 429 -> the faucet answers 502 and records nothing), so a
- * transient 502/503 is retried a few times with a fresh address before the check fails. Retrying is what the
- * 502 body itself tells the caller to do; anything else (400, 404, 429 from the faucet, a bad body) fails at once.
+ * transient 502/503 is retried a few times with a fresh address. If it still answers 502, that is the
+ * third-party RPC being down, not the documented curl: the check prints the 502 and the endpoint URL as
+ * advisory and exits 0 (#2093). A 503 (the faucet has no funded key), a 4xx or a bad body still fails.
  *
- * Exit 0 the documented curl returns 200 with a drip on the live service · 10 it did not · 11 curl could
- * not run or the service was unreachable.
+ * Exit 0 the documented curl returns 200 with a drip on the live service, or the faucet answered 502
+ * after retries (advisory: the 502 and URL are printed) · 10 it did not · 11 curl could not run or the
+ * service was unreachable.
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -35,6 +37,7 @@ if (typeof example.curl !== "string" || typeof example.addressPlaceholder !== "s
   console.error("faucet-live: the documented curl has no usable command or placeholder");
   process.exit(11);
 }
+const endpoint = typeof example.url === "string" && example.url.trim() ? example.url.trim() : example.curl;
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 2_000;
@@ -55,11 +58,11 @@ for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     });
   } catch (error) {
     if (attempt < MAX_ATTEMPTS) {
-      console.error(`faucet-live: attempt ${attempt} could not run the curl; retrying — ${String(error).slice(0, 100)}`);
+      console.error(`faucet-live: attempt ${attempt} could not run the curl for ${endpoint}; retrying — ${String(error).slice(0, 100)}`);
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
       continue;
     }
-    console.error(`faucet-live: the documented curl could not run — ${String(error).slice(0, 160)}`);
+    console.error(`faucet-live: the documented curl for ${endpoint} could not run — ${String(error).slice(0, 160)}`);
     process.exit(11);
   }
 
@@ -75,20 +78,26 @@ for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
   if (status === 200) break;
   const transient = status === 502 || status === 503;
   if (!transient || attempt === MAX_ATTEMPTS) {
-    console.error(`faucet-live: documented curl returned HTTP ${status} — ${body.slice(0, 160)}`);
+    if (status === 502) {
+      console.log(
+        `faucet-live: advisory — ${endpoint} returned HTTP 502 after ${attempt} attempt(s) (upstream RPC unavailable); gate stays green — ${body.slice(0, 160)}`,
+      );
+      process.exit(0);
+    }
+    console.error(`faucet-live: documented curl for ${endpoint} returned HTTP ${status} — ${body.slice(0, 160)}`);
     process.exit(10);
   }
-  console.error(`faucet-live: attempt ${attempt} returned HTTP ${status} (upstream RPC rate limit); retrying`);
+  console.error(`faucet-live: attempt ${attempt} to ${endpoint} returned HTTP ${status} (upstream RPC rate limit); retrying`);
   await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
 }
 
 if (status !== 200) {
-  console.error(`faucet-live: documented curl returned HTTP ${status} — ${body.slice(0, 160)}`);
+  console.error(`faucet-live: documented curl for ${endpoint} returned HTTP ${status} — ${body.slice(0, 160)}`);
   process.exit(10);
 }
 if (!parsed || parsed.amountUsdc !== example.amountUsdc || String(parsed.address).toLowerCase() !== address) {
   console.error(
-    `faucet-live: documented curl answered 200 but not a drip — ${body.slice(0, 160)}`,
+    `faucet-live: documented curl for ${endpoint} answered 200 but not a drip — ${body.slice(0, 160)}`,
   );
   process.exit(10);
 }

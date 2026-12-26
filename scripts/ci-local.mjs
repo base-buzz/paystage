@@ -653,6 +653,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/gen-refund-terms", "node", ["--test", "scripts/gen-refund-terms.test.mjs"], ROOT);
   /* #1159: the sitemap-URL guard's negative tests — a 401 and a 404 must each make it fail. Offline. */
   runFast("test scripts/check-board-sitemap", "node", ["--test", "scripts/check-board-sitemap.test.mjs"], ROOT);
+  /* #2093: a downstream 502 from the faucet is advisory (exit 0, 502 + URL printed); a 4xx, a 503
+     or a bad drip still fails. Offline via a fake curl on PATH. */
+  runFast("test scripts/check-faucet-live", "node", ["--test", "scripts/check-faucet-live.test.mjs"], ROOT);
   /* #1351: the fleet seller guard's negative cases — folded host count, gateway product as host, undated list,
      missing different-units statement. */
   runFast("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], ROOT);
