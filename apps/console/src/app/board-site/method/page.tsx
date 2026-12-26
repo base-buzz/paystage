@@ -446,7 +446,7 @@ export default async function MethodPage() {
         <h2 id="demand-units">Demand units: account, call, token</h2>
         <p className="bs-prose">
           A demand figure is only as good as its unit. These are three different things and they must not be added
-          together or read as one buyer count.
+          together or read as one wallet count.
         </p>
         <dl className="bs-kv">
           <div>
@@ -454,7 +454,7 @@ export default async function MethodPage() {
             <dd>
               A free sign-up on a platform. <strong>It is not a buyer</strong> and not evidence of paid demand.
               vAPI&apos;s 2026-12-14 post claims <strong>200,000 registered accounts</strong>; that is a registration
-              count, not a customer count.
+              count, not a count of paying wallets.
             </dd>
           </div>
           <div>
