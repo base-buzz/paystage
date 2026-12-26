@@ -13,6 +13,7 @@ import {
 } from "@/lib/market-inflow";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { MARKET_OVER_CAP_DATE, MARKET_OVER_CAP_HEADLINE, marketOverCapSentence } from "@/lib/market-over-cap";
 
 /**
  * **The income is USDC inflow, not x402 revenue (#1792).**
@@ -49,6 +50,11 @@ export function InflowBandPanel() {
         treasury move or airdrop lands in the same USDC balance as a paid call, and the observatory publishes no
         field that separates them. The band below is the only per-host test we can make: the average transfer is
         compared with the cheapest call the host advertises.
+      </p>
+
+      {/* #1854 / R822: the price band's over-cap rule. The quote is the price signed; the guard warns and never clamps. */}
+      <p className="board-note" data-over-cap-rule data-over-cap-date={MARKET_OVER_CAP_DATE}>
+        <strong>{MARKET_OVER_CAP_HEADLINE}.</strong> {marketOverCapSentence()}
       </p>
 
       <div className="board-table-wrap">

@@ -1,0 +1,218 @@
+{
+  "schema": "ax1-console-cohort/1",
+  "measuredOn": "2026-12-17",
+  "subject": "Label Clash of Coins as an AX1 Console partner app, not a second seller",
+  "claim": {
+    "partnerAppLabel": "AX1 Console partner app",
+    "console": "AX1 Console",
+    "consoleHosts": [
+      "console.ax1.vc",
+      "ax1-new.vercel.app"
+    ],
+    "partnerAppHost": "x402.clashofcoins.com",
+    "partnerAppName": "Clash of Coins",
+    "sharedPayers": 449,
+    "partnerPayers": 478,
+    "sharedPct": 93.9,
+    "otherProviderMaxPct": 2.0,
+    "otherProviderMaxExactPct": 2.03,
+    "otherProviderMaxKey": "blockrun",
+    "otherProviderMaxShared": 4,
+    "otherProviderMaxPayers": 197,
+    "otherProviderMaxNote": "blockrun.ai is 4/197 = 2.03% (2.0% to one decimal); the row's <=2% is at one decimal.",
+    "payeesDifferent": true,
+    "sharedPayersSentence": "449 of 478 payers also pay AX1 (93.9%) \u2014 against at most 2.03% (2.0% to one decimal) for every other provider; the two payees are different.",
+    "copyLine": "Clash of Coins (x402.clashofcoins.com) is an AX1 Console partner app, not a second independent seller \u2014 449 of 478 of its payers also pay AX1 (93.9%) against at most 2.03% for every other provider; the two payees are different."
+  },
+  "relation": {
+    "quote": "Partner apps in the Console: BlockRun, sport.fun, Upshot, Clash of Coins.",
+    "source": "https://console.ax1.vc/llms.txt",
+    "readAt": "2026-12-17",
+    "console": "AX1 Console",
+    "partnerAppsNamed": [
+      "BlockRun",
+      "sport.fun",
+      "Upshot",
+      "Clash of Coins"
+    ]
+  },
+  "payees": {
+    "ax1": {
+      "hosts": [
+        "console.ax1.vc",
+        "ax1-new.vercel.app"
+      ],
+      "payees": [
+        "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+      ],
+      "payeeSource": "docs/state/r241-payer-overlap-2026-12-16.json"
+    },
+    "clashofcoins": {
+      "hosts": [
+        "x402.clashofcoins.com"
+      ],
+      "payees": [
+        "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+        "0x2588c78ddb0015f033fba8485beeae8e9a05db63"
+      ],
+      "treasuryPayee": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
+      "manifestAgentWallet": "0x2588c78ddb0015f033fba8485beeae8e9a05db63",
+      "payeeSource": "docs/state/r241-payer-overlap-2026-12-16.json + https://x402.clashofcoins.com/.well-known/x402 (read 2026-12-17)"
+    }
+  },
+  "overlap": {
+    "source": "docs/state/r241-payer-overlap-2026-12-16.json",
+    "measuredAt": "2026-12-16T03:55:34.088Z",
+    "window": {
+      "startBlock": 67982638,
+      "endBlock": 71006638,
+      "startAt": "2026-12-09T03:28:23Z",
+      "endAt": "2026-12-16T03:28:23Z",
+      "rpc": "https://base-rpc.publicnode.com"
+    },
+    "unionPayers": 9378,
+    "multiPayerCount": 518,
+    "multiUsd": 5049.93,
+    "ax1Payers": 1215,
+    "pairExact": {
+      "wallets": 445,
+      "usd": 4922.66,
+      "transfers": 277421
+    },
+    "pairAll": {
+      "wallets": 449,
+      "usd": 4941.21,
+      "transfers": 277530
+    },
+    "providers": [
+      {
+        "key": "keyring",
+        "label": "keyring-agent.blockchhub.link",
+        "payers": 5989,
+        "payees": [
+          "0x17cd53C04D707eF0Dd615EF56c633f02915a7905"
+        ],
+        "sharedWithAx1": 2,
+        "sharedPct": 0.03,
+        "roundedPct": 0.0
+      },
+      {
+        "key": "ax1",
+        "label": "console.ax1.vc + ax1-new.vercel.app",
+        "payers": 1215,
+        "payees": [
+          "0x7284D41b5b852F2bd4c99bDf95043D84452d299C"
+        ],
+        "multiPayerCount": 451,
+        "sharedPct": 37.12,
+        "roundedPct": 37.1
+      },
+      {
+        "key": "bitrefill_moonbeam",
+        "label": "api.bitrefill.com + next.moonbeam.network",
+        "payers": 965,
+        "payees": [
+          "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A"
+        ],
+        "sharedWithAx1": 4,
+        "sharedPct": 0.41,
+        "roundedPct": 0.4
+      },
+      {
+        "key": "clashofcoins",
+        "label": "x402.clashofcoins.com",
+        "payers": 478,
+        "payees": [
+          "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d"
+        ],
+        "sharedWithAx1": 449,
+        "sharedPct": 93.93,
+        "roundedPct": 93.9
+      },
+      {
+        "key": "xpay",
+        "label": "www.api-xpay.com",
+        "payers": 442,
+        "payees": [
+          "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8"
+        ],
+        "sharedWithAx1": 4,
+        "sharedPct": 0.9,
+        "roundedPct": 0.9
+      },
+      {
+        "key": "vapinetwork",
+        "label": "api.vapinetwork.ai (3 Base payees)",
+        "payers": 436,
+        "payees": [
+          "0x29A57013BbF3fDBE2cCD6D3612FD45fd7ef27984",
+          "0x1cAa1962428382106Eb3f29B9719bdF797621C90",
+          "0x6B7B3cb62a2D7d232Bf5e0D030676bfb4F9Ba4E5"
+        ],
+        "sharedWithAx1": 3,
+        "sharedPct": 0.69,
+        "roundedPct": 0.7
+      },
+      {
+        "key": "coingecko",
+        "label": "pro-api.coingecko.com",
+        "payers": 228,
+        "payees": [
+          "0x110cdBba7FE6434Ec4CE3464CC523942ad6Fb784"
+        ],
+        "sharedWithAx1": 4,
+        "sharedPct": 1.75,
+        "roundedPct": 1.8
+      },
+      {
+        "key": "blockrun",
+        "label": "blockrun.ai",
+        "payers": 197,
+        "payees": [
+          "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
+          "0x6e007731870ede419cfb31889cd5c4493cecb04c"
+        ],
+        "sharedWithAx1": 4,
+        "sharedPct": 2.03,
+        "roundedPct": 2.0
+      }
+    ]
+  },
+  "cohorts": [
+    {
+      "id": "ax1-console",
+      "label": "AX1 Console cohort",
+      "console": "AX1 Console",
+      "members": [
+        {
+          "host": "console.ax1.vc",
+          "role": "console"
+        },
+        {
+          "host": "ax1-new.vercel.app",
+          "role": "console"
+        },
+        {
+          "host": "x402.clashofcoins.com",
+          "role": "partner-app",
+          "label": "AX1 Console partner app"
+        }
+      ],
+      "independentSellerCount": 1,
+      "note": "Clash of Coins keeps its own payee but shares 449 of 478 payers with AX1 Console; 402board labels it an AX1 Console partner app and counts the AX1 Console cohort once instead of reading it as a second independent seller."
+    }
+  ],
+  "guard": {
+    "requiredLabel": "AX1 Console partner app",
+    "subjectHosts": [
+      "x402.clashofcoins.com"
+    ],
+    "refuseBareSellerTerms": [
+      "second seller",
+      "independent seller",
+      "separate seller"
+    ],
+    "requiresSharedPayerNumber": true,
+    "note": "A surface that names x402.clashofcoins.com or Clash of Coins as a seller must carry the partner-app label and the shared-payer number."
+  }
+}

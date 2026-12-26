@@ -30,6 +30,7 @@ import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
 import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
@@ -86,6 +87,8 @@ export function MarketTabContent({
       <RaceStrip market={market} />
       <MarketTable market={market} order={order} />
       <DirectoryIncomeTable />
+      {/* #1851 / R810: the non-fleet buyers as a market class — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
       <FacilitatorSettlingPanel methodHref="/method" />
       <DemandGapsSection />
       <MarketCoverage market={market} />
@@ -93,6 +96,7 @@ export function MarketTabContent({
   );
 }
 import { censusEndpointCountFor, publishedRoutesSentence } from "@/lib/published-routes";
+import { partnerAppRelationSentence } from "@/lib/partner-apps";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -363,6 +367,13 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         </table>
       </div>
       <p className="board-note">{MARKET_NOTE}</p>
+      {market.summary.sellerCohorts ? (
+        <p className="board-note" data-partner-apps>
+          <strong>Seller cohorts.</strong> {market.summary.sellerCohorts.hostListings.toLocaleString("en-US")} settled host
+          listings = {market.summary.sellerCohorts.cohorts.toLocaleString("en-US")} independent seller cohorts — partner
+          apps count in their Console&apos;s cohort once, not as a second independent seller. {partnerAppRelationSentence()}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -494,6 +505,14 @@ function MarketRowView({
           advertised route prices →
         </Link>
         {row.name ? <span className="board-route">{row.name}</span> : null}
+        {row.partnerApp ? (
+          <>
+            <span className="board-badge board-partner-badge" data-partner-app={row.partnerApp.cohort}>
+              {row.partnerApp.label}
+            </span>
+            <span className="board-route">{row.partnerApp.sharedPayersSentence}</span>
+          </>
+        ) : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
           * settlements — because an absolute threshold only ever badges the biggest sellers. First blood is the earliest settlement we can attribute, which is

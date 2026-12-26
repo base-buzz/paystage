@@ -373,9 +373,10 @@ export default async function X402helperAppsPage({ searchParams }: PageProps) {
 
       <p className="bs-prose bs-x402helper-source-note">
         Source snapshot: <code>{source.url}</code> ({count(source.bytes)} bytes, sha256{" "}
-        <code>{source.sha256}</code>). A published route is a manifest entry, not a live check or a settled transfer;
-        the origin host is unverified because the manifest states none. The census and the listing count the two proxy
-        server hosts only, never these {count(totals.appPrefixes)} app prefixes.
+        <code>{source.sha256}</code>, manifest generatedAt <strong>{source.generatedAt}</strong>). A published route is a
+        manifest entry, not a live check or a settled transfer; the origin host is unverified because the manifest states
+        none. The census and the listing count the two proxy server hosts only, never these {count(totals.appPrefixes)} app
+        prefixes.
       </p>
     </main>
   );
