@@ -30,13 +30,17 @@ import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
 import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
+import { MppOfferPanel } from "@/components/board-site/MppOfferPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { InflowBandPanel } from "@/components/board-site/InflowBandPanel";
 import { REPEAT_SOURCE, formatRepeatShare, payerMixForHost } from "@/lib/market-repeat-payers";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 import {
   COMMITTED_OBSERVATORY_COVERAGE,
   OBSERVATORY_INCOME_SOURCE_SENTENCE,
@@ -76,12 +80,15 @@ export function MarketTabContent({
       <DiscoveryIndexPanel />
       <CoverageLine />
       <MarketRankings />
+      <InflowBandPanel />
       <PayerOverlapTop8 />
       <MarketShapeCurve />
       <LastHourStrip market={market} />
       <RaceStrip market={market} />
       <MarketTable market={market} order={order} />
       <DirectoryIncomeTable />
+      {/* #1851 / R810: the non-fleet buyers as a market class — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
       <FacilitatorSettlingPanel methodHref="/method" />
       <DemandGapsSection />
       <MarketCoverage market={market} />
@@ -289,13 +296,16 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>
       <p className="board-note" data-value-per-transfer>
-        <strong>Value per transfer is not size.</strong> It is income ÷ transfers for the same host listing. Ranking by
+        <strong>USDC inflow per transfer is not size.</strong> It is USDC inflow ÷ transfers for the same host listing. Ranking by
         transfers rewards the cheapest price tier — the three cheapest hosts price at exactly <strong>$0.001 a call</strong>{" "}
         — so the top of this table can be a metered utility rather than a large business. <strong>$0.001</strong> is a
         metered utility, <strong>$0.02</strong> a normal API, <strong>$1.15</strong> a product; the column says which kind
         of business a row looks like, not how big it is. APIs and hosts are different units — a host's price is what one
         caller pays per request, and a host count is how many sellers we probed; they are not the same measure. A row with
-        no transfers has no value per transfer and says <strong>unknown</strong> rather than <strong>$0.00</strong>.
+        no transfers has no inflow per transfer and says <strong>unknown</strong> rather than <strong>$0.00</strong>.
+      </p>
+      <p className="board-note" data-inflow-caveat>
+        <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}.
       </p>
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
@@ -324,14 +334,14 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
                   <span style={{ display: "block" }}>6-hour sample to {REPEAT_SOURCE.captureDate}</span>
                 </span>
               </th>
-              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's income shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
-                Payee&apos;s income 7d
+              <th scope="col" data-figure="board.income7d" title="The payee's own 7-day USDC inflow, repeated on every host that shares the payee — one payee's inflow shown per host, not one figure per host and not a chain-complete market total." data-network-coverage="board.income" data-coverage-kind={COMMITTED_OBSERVATORY_COVERAGE.kind}>
+                Payee&apos;s {INFLOW_LABEL} 7d
               </th>
               <th
                 scope="col"
-                title="Income 7d ÷ transfers 7d for the same host listing. A price-shaped figure, not a size measure: $0.001 is a metered utility, $0.02 a normal API, $1.15 a product. unknown when there were no transfers."
+                title="USDC inflow 7d ÷ transfers 7d for the same host listing. A price-shaped figure, not a size measure: $0.001 is a metered utility, $0.02 a normal API, $1.15 a product. Above the advertised price, the inflow is larger than x402 payments at that price. unknown when there were no transfers."
               >
-                Value / transfer
+                {INFLOW_LABEL} / transfer
               </th>
               <th scope="col" title="The networks the observatory reports for this host listing. Base mainnet is highlighted.">
                 Networks
@@ -626,6 +636,7 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
       <HostPayeeCensusPanel />
       <HostCoveragePanel />
       <OperatorPayeeViewPanel />
+      <MppOfferPanel />
     </>
   );
 }

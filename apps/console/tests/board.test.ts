@@ -48,6 +48,7 @@ function seller(host: string, payee: string, price: number, status: "verified" |
     route: "/x",
     verifiedOn: "2026-11-27",
     probeStatus: status,
+    mpp: null,
   };
 }
 

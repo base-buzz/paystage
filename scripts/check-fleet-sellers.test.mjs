@@ -106,3 +106,59 @@ test("the guard notices when a page says 2,144 endpoints or 1,513 addressable pa
   const problems = evaluate({ siteSources }).join("\n");
   assert.match(problems, /forbidden reading/);
 });
+
+// #1625 — the 617 per-model routes carry the live 402 probe, not the /v1/models list price.
+
+test("the guard notices a per-model route with no 402 probe date or amount", () => {
+  const broken = freshExpansion();
+  delete broken.modelRoutes[0].probeDate;
+  broken.modelRoutes[1].amountUsdc = 0;
+  const problems = evaluate({ expansion: broken }).join("\n");
+  assert.match(problems, /carries no 402 probe date/);
+  assert.match(problems, /carries no live 402 amount/);
+});
+
+test("the guard notices a route that did not answer 402", () => {
+  const broken = freshExpansion();
+  broken.modelRoutes[0].probeStatus = 200;
+  assert.match(evaluate({ expansion: broken }).join("\n"), /was not probed 402 \(status 200\)/);
+});
+
+test("the guard fails when the board renders the list price where the live 402 amount differs", () => {
+  const differing = freshExpansion().modelRoutes.find((route) => route.amountDiffers);
+  assert.ok(differing, "the snapshot has at least one differing route");
+  const broken = componentSource.replace(
+    "<strong>{price.amount}</strong>",
+    "<strong>{route.listedPriceUsdc}</strong>",
+  );
+  assert.notEqual(broken, componentSource);
+  assert.match(evaluate({ componentSource: broken }).join("\n"), /reads listedPriceUsdc directly/);
+});
+
+test("the guard notices a differing route whose amount is not the 402 amount", () => {
+  const broken = freshExpansion();
+  const differing = broken.modelRoutes.find((route) => route.amountDiffers);
+  differing.amountUsdc = differing.listedPriceUsdc;
+  const problems = evaluate({ expansion: broken }).join("\n");
+  assert.match(problems, /says priceMatchesList=false but its amounts 0\.162 vs 0\.162 disagree/);
+});
+
+test("the guard notices a fixture route whose 402 description names another model and is not marked", () => {
+  const broken = freshExpansion();
+  const route = broken.modelRoutes.find((entry) => !entry.descriptionMatchesRequest);
+  route.descriptionMatchesRequest = true;
+  route.misrouted = false;
+  const problems = evaluate({ expansion: broken }).join("\n");
+  assert.match(problems, /descriptionMatchesRequest=true disagrees with its 402 model/);
+});
+
+test("the guard notices a model count printed without its read time", () => {
+  const broken = componentSource.replace(/expansion\.readAt/g, "expansion.measuredOn");
+  assert.match(evaluate({ componentSource: broken }).join("\n"), /expansion\.readAt/);
+});
+
+test("the guard notices a misrouted count that disagrees with the route rows", () => {
+  const broken = freshExpansion();
+  broken.modelProbe.descriptionNamesAnotherModel = 0;
+  assert.match(evaluate({ expansion: broken }).join("\n"), /modelProbe.descriptionNamesAnotherModel is 0, expected 20/);
+});

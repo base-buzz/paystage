@@ -942,6 +942,46 @@ html {
   align-items: flex-end;
 }
 
+/* #1616: the envelope class on a seller row - the class first, its probe date dim. */
+.bs-seller-envelope {
+  display: block;
+  color: var(--lp-dim);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bs-seller-envelope strong {
+  color: var(--lp-text);
+  font-weight: 600;
+}
+
+.bs-seller-envelope-date {
+  color: var(--lp-faint);
+}
+
+/* #1616: the compatibility line beside the 402 count. It is a sentence with its sample, never a badge. */
+.bs-envelope-line {
+  margin: 8px 0 0;
+  color: var(--lp-dim);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.bs-envelope-line strong {
+  color: var(--lp-text);
+}
+
+.bs-envelope-line a {
+  color: var(--lp-mint);
+  white-space: nowrap;
+}
+
+.bs-envelope-line-compact {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
 .bs-seller-none {
   color: var(--lp-faint);
   font-size: 12px;
@@ -1289,6 +1329,31 @@ html {
   background: transparent;
 }
 
+/* #1683: a full payee is 42 characters and a Vercel host is one token. Both wrap anywhere rather than
+ * pushing the cell (and on a phone the card) past its column. */
+.bs-fleet-payee,
+.bs-fleet-payee code {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.bs-fleet-hosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+.bs-fleet-host {
+  overflow-wrap: anywhere;
+}
+
+/* The separator trails its host instead of leading the next one: when the list wraps, a leading dot
+ * started the new line (named by both vision readers on 2026-12-26), a trailing one does not. */
+.bs-fleet-host:not(:last-child)::after {
+  content: " ·";
+  word-break: normal;
+}
+
 .bs-fleet-source {
   margin-top: 14px;
   font-size: 13px;
@@ -1298,6 +1363,50 @@ html {
   color: var(--lp-mint);
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
+}
+
+/* ---------- per-model 402 probe (#1625) ---------- */
+
+.bs-fleet-model-probe {
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--lp-line);
+}
+
+.bs-fleet-model-probe h3 {
+  margin: 0 0 10px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.bs-fleet-model-probe h4 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+
+.bs-fleet-model-probe-lists ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.bs-fleet-model-probe-lists li {
+  margin: 3px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-fleet-badge-warn {
+  margin-left: 6px;
+  border-color: color-mix(in srgb, var(--lp-amber) 45%, transparent);
+  color: var(--lp-amber);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.bs-fleet-table caption {
+  caption-side: top;
+  padding: 0 0 8px;
+  text-align: left;
 }
 
 /* ---------- /list ---------- */
@@ -7048,6 +7157,740 @@ a.bs-member-host:hover {
     font-size: 10.5px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+}
+
+/* ---------- census funnel (#1568) ---------- */
+
+.bs-census-funnel {
+  padding: 18px 20px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-census-funnel h2 {
+  letter-spacing: -0.02em;
+  text-transform: none;
+  font-size: clamp(20px, 3vw, 26px);
+  line-height: 1.2;
+}
+
+.bs-funnel-steps {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-funnel-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(120px, 0.55fr) minmax(130px, 0.75fr) minmax(0, 1.7fr);
+  gap: 10px 16px;
+  align-items: start;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--lp-line-soft);
+  border-radius: 8px;
+  background: var(--lp-panel-2);
+  font-size: 13px;
+}
+
+.bs-funnel-step-final {
+  border-color: color-mix(in srgb, var(--lp-mint) 35%, transparent);
+}
+
+.bs-funnel-main {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.bs-funnel-index {
+  display: inline-flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  color: var(--lp-dim);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bs-funnel-label {
+  color: var(--lp-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bs-funnel-num {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bs-funnel-count {
+  color: var(--lp-text);
+  font-size: 18px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.bs-funnel-share {
+  color: var(--lp-dim);
+  font-size: 10.5px;
+}
+
+.bs-funnel-gap {
+  justify-self: start;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--lp-amber) 35%, transparent);
+  border-radius: 999px;
+  color: var(--lp-amber);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+
+.bs-funnel-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bs-funnel-reason {
+  color: var(--lp-dim);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bs-funnel-source {
+  color: var(--lp-dim);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.bs-funnel-callout {
+  margin: 14px 0 0;
+  color: var(--lp-dim);
+  font-size: 13px;
+}
+
+.bs-funnel-callout strong {
+  color: var(--lp-text);
+}
+
+.bs-funnel-seller {
+  margin: 14px 0 0;
+  padding: 13px 15px;
+  border: 1px solid color-mix(in srgb, var(--lp-mint) 35%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--lp-mint) 6%, transparent);
+  color: var(--lp-dim);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.bs-funnel-seller strong {
+  color: var(--lp-mint);
+}
+
+.bs-funnel-note {
+  margin: 14px 0 0;
+  color: var(--lp-dim);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .bs-funnel-step {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+
+  .bs-funnel-main {
+    grid-column: 1 / -1;
+  }
+
+  .bs-funnel-num {
+    grid-column: 1;
+  }
+
+  .bs-funnel-gap {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .bs-funnel-detail {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .bs-census-funnel {
+    padding: 14px;
+  }
+
+  .bs-funnel-step {
+    padding: 10px;
+  }
+}
+
+/* #1623: the MPP services directory classed per host, beside the census payee rows. */
+.board-mpp-offer .board-section-head {
+  justify-content: flex-start;
+  gap: 2px 12px;
+}
+
+.board-mpp-offer .board-section-sub {
+  flex-basis: 100%;
+}
+
+.board-mpp-offer .board-summary,
+.board-mpp-offer .board-note {
+  max-width: 105ch;
+  line-height: 1.65;
+}
+
+.board-mpp-offer .board-summary {
+  text-wrap: pretty;
+}
+
+.board-mpp-offer {
+  scroll-margin-top: 72px;
+}
+
+.board-mpp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 14px 0 10px;
+}
+
+.board-mpp-facts dt {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #aeb5c2;
+}
+
+.board-mpp-facts dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: #d5dae4;
+}
+
+.board-mpp-offer .board-table-wrap {
+  margin-top: 12px;
+}
+
+.board-mpp-offer .board-table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.board-mpp-offer .board-table th {
+  text-align: left;
+  vertical-align: bottom;
+  color: #aeb5c2;
+  font-size: 10.5px;
+}
+
+.board-mpp-offer .board-table td {
+  vertical-align: middle;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.board-mpp-offer .board-table td.board-num {
+  text-align: left;
+}
+
+.board-mpp-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #3a4050;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.board-mpp-chip-mpp-only {
+  border-color: #5b4bb8;
+  color: #cfc6ff;
+}
+
+.board-mpp-chip-both {
+  border-color: #2f7a5b;
+  color: #b7f0d6;
+}
+
+.board-mpp-chip-x402-only {
+  border-color: #3a6f9e;
+  color: #c3e2ff;
+}
+
+.board-mpp-chip-unclassified {
+  border-color: #5b5f6b;
+  color: #c2c7d2;
+}
+
+.board-mpp-breakdown {
+  font-size: 11.5px;
+  color: #c8ceda;
+}
+
+.board-mpp-absent {
+  color: #ffb4a8;
+  font-weight: 600;
+}
+
+.board-mpp-missed-host {
+  display: inline-block;
+  margin: 0 10px 4px 0;
+  font-size: 11.5px;
+  overflow-wrap: break-word;
+  word-break: break-all;
+  color: #c8ceda;
+}
+
+@media (max-width: 640px) {
+  .board-mpp-offer .board-table thead {
+    display: none;
+  }
+
+  .board-mpp-offer .board-table tr {
+    display: block;
+    border-bottom: 1px solid #2a2f3a;
+    padding: 8px 0;
+  }
+
+  .board-mpp-offer .board-table td {
+    display: flex;
+    gap: 10px;
+    padding: 4px 0;
+  }
+
+  .board-mpp-offer .board-table td::before {
+    content: attr(data-label);
+    flex: 0 0 84px;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #aeb5c2;
+  }
+
+  .board-mpp-offer .board-table td {
+    min-width: 0;
+  }
+
+  .board-mpp-chip {
+    white-space: normal;
+  }
+}
+
+.board-mpp-offer .board-census-host {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- #1627: the outage class ---------- */
+
+.bs-outage-class {
+  scroll-margin-top: 72px;
+}
+
+.bs-outage-class .bs-prose,
+.bs-outage-class .board-caption,
+.bs-outage-class .bs-kv dd {
+  overflow-wrap: anywhere;
+}
+
+.bs-outage-class .board-table td,
+.bs-outage-class .board-table th {
+  padding-right: 22px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.bs-outage-class .board-table code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.bs-outage-state-outage {
+  color: #ffd479;
+  border-color: color-mix(in srgb, var(--lp-amber) 60%, var(--lp-line));
+  font-weight: 700;
+}
+
+.bs-outage-state-dead {
+  color: var(--lp-red);
+  border-color: color-mix(in srgb, var(--lp-red) 45%, var(--lp-line));
+}
+
+.bs-outage-state-unknown {
+  color: var(--lp-faint);
+}
+
+.bs-outage-lastcheck {
+  display: block;
+  margin-top: 3px;
+  color: var(--lp-dim);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .bs-outage-class .board-table,
+  .bs-outage-class .board-table caption,
+  .bs-outage-class .board-table tbody,
+  .bs-outage-class .board-table tr,
+  .bs-outage-class .board-table th,
+  .bs-outage-class .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bs-outage-class .board-table {
+    min-width: 0;
+  }
+
+  .bs-outage-class .board-table thead {
+    display: none;
+  }
+
+  .bs-outage-class .board-table tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 8px;
+    background: var(--lp-panel);
+  }
+
+  .bs-outage-class .board-table th,
+  .bs-outage-class .board-table td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .bs-outage-class .board-table th::before,
+  .bs-outage-class .board-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: #aeb5c2;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+/* ---------- /routes/prices ---------- */
+
+.bs-price-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 0;
+}
+
+.bs-price-summary > div {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-panel);
+}
+
+.bs-price-summary dt {
+  color: var(--lp-faint);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bs-price-summary dd {
+  margin: 8px 0 0;
+  color: var(--lp-text);
+  font-size: 26px;
+  font-weight: 720;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bs-price-summary-sub {
+  display: block;
+  margin-top: 6px;
+  color: var(--lp-dim);
+  font-size: 12px;
+  font-weight: 450;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.bs-price-wrap {
+  margin-top: 12px;
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+}
+
+.bs-price-table th,
+.bs-price-table td {
+  padding: 10px 8px;
+  vertical-align: top;
+}
+
+.bs-price-table th:first-child,
+.bs-price-table td:first-child {
+  padding-left: 12px;
+}
+
+.bs-price-table th:last-child,
+.bs-price-table td:last-child {
+  padding-right: 12px;
+}
+
+.bs-price-host {
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.bs-price-route {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bs-price-method {
+  color: var(--lp-faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.bs-price-path {
+  color: var(--lp-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.bs-price-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bs-price-value {
+  color: var(--lp-text);
+  font-size: 14px;
+  font-weight: 680;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.bs-price-value-missing {
+  color: var(--lp-faint);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.bs-price-note {
+  color: var(--lp-faint);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.bs-price-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--lp-line);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.bs-price-agrees {
+  color: var(--lp-mint);
+  border-color: color-mix(in srgb, var(--lp-mint) 38%, transparent);
+  background: color-mix(in srgb, var(--lp-mint) 9%, transparent);
+}
+
+.bs-price-disagrees {
+  color: var(--lp-red);
+  border-color: color-mix(in srgb, var(--lp-red) 55%, transparent);
+  background: color-mix(in srgb, var(--lp-red) 12%, transparent);
+  font-weight: 750;
+}
+
+.bs-price-nodoc {
+  color: var(--lp-amber);
+  border-color: color-mix(in srgb, var(--lp-amber) 38%, transparent);
+  background: color-mix(in srgb, var(--lp-amber) 8%, transparent);
+}
+
+.bs-price-nochallenge {
+  color: var(--lp-dim);
+}
+
+.bs-price-row-disagrees {
+  background: color-mix(in srgb, var(--lp-red) 7%, transparent);
+}
+
+.bs-price-asset {
+  color: var(--lp-text);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.bs-price-disagreement-list {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--lp-dim);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.bs-price-disagreement-list li {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+.bs-price-disagreement-list code {
+  color: var(--lp-text);
+}
+
+.bs-price-raw-list {
+  margin: 6px 0 12px;
+  padding-left: 22px;
+}
+
+.bs-price-raw-list li {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.bs-price-raw-list code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+    flex-wrap: nowrap;
+  .bs-nav {
+    gap: 6px 10px;
+  }
+
+  .bs-nav a {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+@media (max-width: 860px) {
+  .bs-price-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .bs-price-table {
+    display: block;
+  }
+
+  .bs-price-table thead {
+    display: none;
+  }
+
+  .bs-price-table tbody {
+    display: block;
+  }
+
+  .bs-price-table tr {
+    display: block;
+    padding: 12px;
+    border-bottom: 1px solid var(--lp-line);
+  }
+
+  .bs-price-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .bs-price-table td {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--lp-line-soft);
+  }
+
+  .bs-price-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .bs-price-table td::before {
+    content: attr(data-label);
+    padding-top: 2px;
+    color: var(--lp-faint);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .bs-price-table td.board-rank {
+    display: none;
+  }
+
+  .bs-price-table td[data-label="Route"] {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .bs-footer-links {
+    gap: 8px 14px;
+    line-height: 1.5;
+  }
+
+  .bs-footer-links a {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .bs-price-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .bs-price-table td,
+  .bs-price-table td[data-label="Route"] {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .bs-price-host,
+  .bs-price-path {
+    font-size: 10.5px;
   }
 }
 

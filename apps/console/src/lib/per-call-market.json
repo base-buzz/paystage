@@ -1,42 +1,120 @@
 {
-  "$comment": "R371 (#1250) — the measured per-call market beside the human-services catalogue on /pricing. Every benchmark price and every resale-wall term carries the URL it was read from, the exact quoted words and the date it was read (rule 28). A benchmark row with a third-party price above zero must name a resale basis; `gapsFor()` refuses one that does not. None of these rows is a service we sell: the terms forbid the standalone pass-through, so the catalogue refuses to turn them into a priced row.",
+  "$comment": "R371 (#1250) — the measured per-call market beside the human-services catalogue on /pricing, with the R856 (#1956) per-vendor licence verdicts. Every benchmark price, licence verdict and resale-wall term carries the URL it was read from, the exact quoted words and the date it was read (rule 28). A benchmark row with a third-party price above zero must name a resale basis; `gapsFor()` and `gapsForLicenceVerdict()` refuse one that does not. None of these rows is a service we sell: only an open-upstream vendor can be wrapped, and none of the vendors below is one.",
   "researchId": "R371",
+  "licenceResearchId": "R856",
+  "licenceReadOn": "2026-12-24",
   "readOn": "2026-12-14",
-  "headline": "An SMS costs 0.83¢, a phone lookup 0.8¢, a US address check 0.9–5¢, and your own credit report is free by law — and not one of those vendors will let you resell the call. In per-call services the price is public and the right to sell it is not.",
-  "bandNote": "US prices only, read from each vendor's own pricing page on 2026-12-14. Twilio's page states \"Pricing current as of October 2026\"; Lob's tiers and USPS's terms can change without notice. A business's per-report credit price is not public: the credit constraint is permission under FCRA §1681b(f), not a published price.",
-  "resaleWall": {
-    "sentence": "The resale right is the scarce input, not the price: all three categories price the call and none sells the right to resell it on a standalone basis.",
-    "terms": [
+  "headline": "An SMS costs 0.83¢, a phone lookup 0.8¢, a US address check 0.9–5¢, and your own credit report is free by law — and the licence to resell the call is a per-vendor question: Lob and Google Maps forbid it, Twilio and Telnyx have no blanket ban, and only an open upstream can be wrapped.",
+  "bandNote": "US prices only, read from each vendor's own pricing page on 2026-12-14. Twilio's page states \"Pricing current as of October 2026\"; Lob's tiers can change without notice, and the USPS page read on 2026-12-24 carries no resale clause. A business's per-report credit price is not public: the credit constraint is permission under FCRA §1681b(f), not a published price.",
+  "licenceVerdicts": {
+    "researchId": "R856",
+    "readOn": "2026-12-24",
+    "sentence": "The licence is per vendor: Lob and Google Maps forbid resale word for word, Twilio and Telnyx have no blanket ban but address resellers rather than grant an open licence, the credit bureaus were not re-read (R708), and USPS carries no clause on the page read.",
+    "wrapRule": "Open-upstream vendors alone can be wrapped: a forbidding, no-blanket-ban, not-re-read or no-clause vendor is not a resale licence.",
+    "rows": [
       {
-        "id": "twilio-2-2b",
+        "id": "lob",
+        "vendor": "Lob",
+        "verdict": "forbids",
+        "term": "Terms of Use, General Restrictions",
+        "url": "https://www.lob.com/terms",
+        "quote": "Customer must not (and must not allow any third party to): rent, lease, copy, transfer, resell, sublicense, lease, time-share, or otherwise provide access to the Lob Service to a third party (except Authorized Users or as permitted under the Service Specific Terms)",
+        "readOn": "2026-12-24",
+        "wrappable": false,
+        "note": "Resale and sub-licensing are prohibited in plain words; an authorized user is not a standalone resale right."
+      },
+      {
+        "id": "google-maps",
+        "vendor": "Google Maps",
+        "verdict": "forbids",
+        "term": "Google Maps Platform Terms §3.2.1 General Restrictions",
+        "url": "https://cloud.google.com/maps-platform/terms",
+        "quote": "Customer will not: … (b) sell, resell, sublicense, transfer, or distribute the Services",
+        "secondQuote": "Customer will not, and will not permit a third party to",
+        "readOn": "2026-12-24",
+        "wrappable": false,
+        "note": "The section defines \"Customer will not\" to include \"will not permit a third party to\"."
+      },
+      {
+        "id": "twilio",
         "vendor": "Twilio",
-        "term": "General Terms §2.2(b)",
-        "status": "not-resellable",
+        "verdict": "no blanket ban",
+        "term": "General Terms §3.4 Fulfillment Resale",
         "url": "https://www.twilio.com/en-us/legal/tos",
-        "quote": "not transfer, resell, lease, license, or otherwise make available the Services to third parties (except to make the Services available to your End Users) or offer them on a standalone basis",
-        "readOn": "2026-12-14",
-        "reason": "The clause contemplates a call that is a component of a real product sold to that product's users; a bare per-call pass-through with a markup is the standalone basis it forbids. This is a reading of the clause, not a ruling."
+        "quote": "If you are purchasing the Services through a third-party fulfillment reseller … you will pay all fees due for your use of the Services directly to the Fulfillment Reseller",
+        "readOn": "2026-12-24",
+        "wrappable": false,
+        "note": "No blanket resale prohibition was found in the ToS or AUP, and §3.4 addresses a Fulfillment Reseller. General Terms §2.2(b) still bars offering the Services on a standalone basis, so this is not an open upstream."
       },
       {
-        "id": "usps-terms",
-        "vendor": "USPS",
-        "term": "Addresses 3.0 Terms and Conditions",
-        "status": "not-resellable",
-        "url": "https://developers.usps.com/addressesv3",
-        "quote": "Reselling the Service is strictly prohibited.",
-        "secondQuote": "Your use of the Addressing API is an operational test and may be discontinued at any time for any reason",
-        "readOn": "2026-12-14",
-        "reason": "The terms also forbid to resell or license for a fee the data from the Services or any derivative thereof. The API is an operational test, so its free price is not a stable cost basis either."
+        "id": "telnyx",
+        "vendor": "Telnyx",
+        "verdict": "no blanket ban",
+        "term": "Terms §11.14 / §18.1",
+        "url": "https://telnyx.com/terms",
+        "quote": "Customer shall ensure that every downstream reseller, integrator or end user complies with this section",
+        "secondQuote": "If Customer resells Termination service to a telecom service provider (whether or not such resale is permitted under Section 11.19) …",
+        "readOn": "2026-12-24",
+        "wrappable": false,
+        "note": "The terms contemplate resale and place compliance on downstream resellers; that is not an open licence and other terms still govern."
       },
       {
-        "id": "fcra-1681b-f",
-        "vendor": "US",
-        "term": "FCRA §1681b(f)",
-        "status": "not-resellable",
+        "id": "credit-bureaus",
+        "vendor": "Credit bureaus (Equifax / Experian / TransUnion)",
+        "verdict": "not re-read",
+        "term": "FCRA §1681b(f) — R708",
         "url": "https://www.law.cornell.edu/uscode/text/15/1681b",
         "quote": "A person shall not use or obtain a consumer report for any purpose unless— (1) the consumer report is obtained for a purpose for which the consumer report is authorized to be furnished under this section; and (2) the purpose is certified in accordance with section 1681e of this title by a prospective user of the report through a general or specific certification.",
         "readOn": "2026-12-14",
-        "reason": "A credit check is gated on a certified permissible purpose; the constraint is permission, not a published per-report price."
+        "wrappable": false,
+        "note": "Not re-read in R856 (2026-12-24; Experian's terms URL 404s). R708 (2026-12-21) recorded that the credit bureaus restrict resale and carried this R371 clause forward; the verdict is R708's, not a fresh read."
+      },
+      {
+        "id": "usps",
+        "vendor": "USPS",
+        "verdict": "no clause",
+        "term": "Addresses 3.0 page",
+        "url": "https://developers.usps.com/addressesv3",
+        "quote": "No resale clause found on the page read 2026-12-24.",
+        "readOn": "2026-12-24",
+        "wrappable": false,
+        "note": "R708 found R371's quoted USPS sentence is not on the page read today; no clause is not a licence to resell."
+      }
+    ]
+  },
+  "resaleWall": {
+    "sentence": "The resale right is the scarce input, not the price: Lob and Google Maps forbid resale word for word, while Twilio and Telnyx carry no blanket ban, the credit bureaus were not re-read, and only an open-upstream vendor can be wrapped.",
+    "terms": [
+      {
+        "id": "lob-terms",
+        "vendor": "Lob",
+        "term": "Terms of Use, General Restrictions",
+        "status": "forbids",
+        "url": "https://www.lob.com/terms",
+        "quote": "Customer must not (and must not allow any third party to): rent, lease, copy, transfer, resell, sublicense, lease, time-share, or otherwise provide access to the Lob Service to a third party (except Authorized Users or as permitted under the Service Specific Terms)",
+        "readOn": "2026-12-24",
+        "reason": "Resale, sub-licensing and time-sharing are prohibited in plain words; an Authorized User exception does not create a standalone resale right. This is the quoted clause, not a ruling."
+      },
+      {
+        "id": "google-maps-3-2-1",
+        "vendor": "Google Maps",
+        "term": "Google Maps Platform Terms §3.2.1",
+        "status": "forbids",
+        "url": "https://cloud.google.com/maps-platform/terms",
+        "quote": "Customer will not: … (b) sell, resell, sublicense, transfer, or distribute the Services",
+        "secondQuote": "Customer will not, and will not permit a third party to",
+        "readOn": "2026-12-24",
+        "reason": "The prohibition covers selling and sublicensing the Services and explicitly extends to permitting a third party to do so."
+      },
+      {
+        "id": "fcra-1681b-f",
+        "vendor": "US (credit)",
+        "term": "FCRA §1681b(f)",
+        "status": "not re-read",
+        "url": "https://www.law.cornell.edu/uscode/text/15/1681b",
+        "quote": "A person shall not use or obtain a consumer report for any purpose unless— (1) the consumer report is obtained for a purpose for which the consumer report is authorized to be furnished under this section; and (2) the purpose is certified in accordance with section 1681e of this title by a prospective user of the report through a general or specific certification.",
+        "readOn": "2026-12-14",
+        "reason": "Credit bureaus were not re-read in R856 (R708 recorded they restrict resale); this quote is R371's, carried forward. A credit check is gated on a certified permissible purpose; the constraint is permission, not a published per-report price."
       }
     ]
   },
@@ -54,12 +132,12 @@
       "readOn": "2026-12-14",
       "note": "Twilio's page states \"Pricing current as of October 2026\". Carrier fees are additional and vary by network.",
       "resale": {
-        "status": "not-resellable",
-        "term": "Twilio General Terms §2.2(b)",
-        "reason": "Standalone resale is forbidden; the exception is making the service available to your End Users as part of a product.",
+        "status": "no blanket ban",
+        "term": "General Terms §3.4 Fulfillment Resale",
+        "reason": "No blanket resale prohibition was found in the ToS or AUP and §3.4 addresses a Fulfillment Reseller, but §2.2(b) bars offering the Services on a standalone basis; not an open upstream.",
         "url": "https://www.twilio.com/en-us/legal/tos",
-        "quote": "not transfer, resell, lease, license, or otherwise make available the Services to third parties (except to make the Services available to your End Users) or offer them on a standalone basis",
-        "readOn": "2026-12-14"
+        "quote": "If you are purchasing the Services through a third-party fulfillment reseller … you will pay all fees due for your use of the Services directly to the Fulfillment Reseller",
+        "readOn": "2026-12-24"
       }
     },
     {
@@ -74,12 +152,12 @@
       "readOn": "2026-12-14",
       "note": "The line-type lookup is the cheapest per-request unit; identity match is the expensive end of the same page.",
       "resale": {
-        "status": "not-resellable",
-        "term": "Twilio General Terms §2.2(b)",
-        "reason": "Standalone resale is forbidden; the exception is making the service available to your End Users as part of a product.",
+        "status": "no blanket ban",
+        "term": "General Terms §3.4 Fulfillment Resale",
+        "reason": "No blanket resale prohibition was found in the ToS or AUP and §3.4 addresses a Fulfillment Reseller, but §2.2(b) bars offering the Services on a standalone basis; not an open upstream.",
         "url": "https://www.twilio.com/en-us/legal/tos",
-        "quote": "not transfer, resell, lease, license, or otherwise make available the Services to third parties (except to make the Services available to your End Users) or offer them on a standalone basis",
-        "readOn": "2026-12-14"
+        "quote": "If you are purchasing the Services through a third-party fulfillment reseller … you will pay all fees due for your use of the Services directly to the Fulfillment Reseller",
+        "readOn": "2026-12-24"
       }
     },
     {
@@ -93,14 +171,14 @@
       "url": "https://www.lob.com/pricing",
       "quote": "US Address Verifications: $0.05/additional · $0.025/additional (1,000 included for $25/mo) · $0.009/additional (50,000 included for $450/mo)",
       "readOn": "2026-12-14",
-      "note": "$0.009 is the 50,000-verification tier, not a walk-up price; the retail end of the same page is $0.05. USPS Addresses 3.0 is free of a published fee but its terms call it an operational test and prohibit resale.",
+      "note": "$0.009 is the 50,000-verification tier, not a walk-up price; the retail end of the same page is $0.05. USPS Addresses 3.0 is free of a published fee, and the page read 2026-12-24 carries no resale clause.",
       "resale": {
-        "status": "not-resellable",
-        "term": "USPS Addresses 3.0 Terms and Conditions",
-        "reason": "The USPS address service is an operational test and reselling it is strictly prohibited; Lob's per-verification price is a retail price, not a resale licence.",
-        "url": "https://developers.usps.com/addressesv3",
-        "quote": "Reselling the Service is strictly prohibited.",
-        "readOn": "2026-12-14"
+        "status": "forbids",
+        "term": "Terms of Use, General Restrictions",
+        "reason": "Lob prohibits resale and sub-licensing word for word; its per-verification price is a retail price, not a resale licence. The USPS page read 2026-12-24 carries no resale clause.",
+        "url": "https://www.lob.com/terms",
+        "quote": "Customer must not (and must not allow any third party to): rent, lease, copy, transfer, resell, sublicense, lease, time-share, or otherwise provide access to the Lob Service to a third party (except Authorized Users or as permitted under the Service Specific Terms)",
+        "readOn": "2026-12-24"
       }
     },
     {
@@ -115,9 +193,9 @@
       "readOn": "2026-12-14",
       "note": "This is the consumer's own free report, not a business's per-check price. A business's per-report price is not public; the constraint is FCRA §1681b(f) permission.",
       "resale": {
-        "status": "not-resellable",
-        "term": "FCRA §1681b(f)",
-        "reason": "A consumer report may be obtained only for an authorised purpose certified by a prospective user; there is no standalone resale right.",
+        "status": "not re-read",
+        "term": "FCRA §1681b(f) — R708",
+        "reason": "Credit bureaus were not re-read in R856 (2026-12-24); R708 recorded that they restrict resale. A consumer report may be obtained only for an authorised purpose certified by a prospective user; there is no standalone resale right.",
         "url": "https://www.law.cornell.edu/uscode/text/15/1681b",
         "quote": "A person shall not use or obtain a consumer report for any purpose unless— (1) the consumer report is obtained for a purpose for which the consumer report is authorized to be furnished under this section; and (2) the purpose is certified in accordance with section 1681e of this title by a prospective user of the report through a general or specific certification.",
         "readOn": "2026-12-14"

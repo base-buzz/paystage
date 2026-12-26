@@ -15,6 +15,8 @@ import { RouteIndex, routeIndexHref } from "@/components/board-site/RouteIndex";
 import {
   ROUTE_INDEX_NOTE,
   likeFragment,
+  normalizeOriginHost,
+  originHostPredicate,
   readHostRouteCount,
   readRouteIndex,
   routeIndexFilterQuery,
@@ -39,7 +41,9 @@ const ROW = {
 describe("#1291 the route index query is host AND path AND advertised price, paged", () => {
   it("builds the filters, order and paging", () => {
     const query = routeIndexQuery({ origin: "X402Helper.xyz", path: "/api/", price: "0.005" }, { page: 2 });
-    expect(query).toContain("origin=eq.x402helper.xyz");
+    expect(query).toContain("or=(origin.ilike.x402helper.xyz,");
+    expect(query).toContain("origin.ilike.https%3A%2F%2Fx402helper.xyz");
+    expect(query).toContain("origin.ilike.https%3A%2F%2Fx402helper.xyz%2F*");
     expect(query).toContain("path=ilike.*%2Fapi%2F*");
     expect(query).toContain("price=ilike.*0.005*");
     expect(query).toContain("order=origin.asc,path.asc,method.asc");
@@ -55,7 +59,54 @@ describe("#1291 the route index query is host AND path AND advertised price, pag
     expect(empty).not.toContain("price=");
     expect(empty).toContain("offset=0");
     expect(likeFragment(" a,b(c)* ")).toBe("a b c");
-    expect(routeIndexFilterQuery({ origin: "x402helper.xyz", path: null, price: null })).toBe("origin=eq.x402helper.xyz");
+    expect(routeIndexFilterQuery({ origin: "x402helper.xyz", path: null, price: null })).toBe(
+      originHostPredicate("x402helper.xyz"),
+    );
+  });
+
+  it("#1957 matches a bare host against the full URL public.routes.origin stores", () => {
+    // The row's origin is a full URL; the board's links pass the hostname. The filter covers http/https,
+    // optional path and port, and never becomes a substring match on another host.
+    expect(normalizeOriginHost(" X402Helper.xyz ")).toBe("x402helper.xyz");
+    expect(normalizeOriginHost("https://X402Helper.xyz/some/path")).toBe("x402helper.xyz");
+    expect(normalizeOriginHost("https://x402helper.xyz:8443/api")).toBe("x402helper.xyz:8443");
+    expect(normalizeOriginHost("")).toBe("");
+    const predicate = originHostPredicate("x402helper.xyz");
+    expect(predicate).toBe(
+      "or=(" +
+        [
+          "origin.ilike.x402helper.xyz",
+          "origin.ilike.http%3A%2F%2Fx402helper.xyz",
+          "origin.ilike.https%3A%2F%2Fx402helper.xyz",
+          "origin.ilike.http%3A%2F%2Fx402helper.xyz%2F*",
+          "origin.ilike.https%3A%2F%2Fx402helper.xyz%2F*",
+          "origin.ilike.http%3A%2F%2Fx402helper.xyz%3A*",
+          "origin.ilike.https%3A%2F%2Fx402helper.xyz%3A*",
+        ].join(",") +
+        ")",
+    );
+    expect(predicate).not.toContain("*x402helper");
+    expect(originHostPredicate("https://X402Helper.xyz/api")).toBe(predicate);
+    expect(originHostPredicate("  ")).toBe("");
+  });
+
+  it("#1957 reads a stored full-URL origin via the hostname filter and links the host back to it", async () => {
+    // Both origin forms: the board's link carries the bare host, the table row stores the full URL.
+    const stored = { ...ROW, origin: "https://x402helper.xyz" };
+    expect(routesForHostHref(stored.origin)).toBe(routesForHostHref("x402helper.xyz"));
+    expect(routesForHostHref("https://x402helper.xyz/api")).toBe("/routes?origin=x402helper.xyz");
+    supabase.selectRowsStrict.mockResolvedValueOnce({ ok: true, rows: [stored] });
+    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36109 });
+    const read = await readRouteIndex({ origin: "x402helper.xyz", path: null, price: null });
+    expect(supabase.selectRowsStrict).toHaveBeenLastCalledWith(
+      "routes",
+      expect.stringContaining("origin.ilike.https%3A%2F%2Fx402helper.xyz"),
+    );
+    expect(read).toMatchObject({ state: "ok", n: 1, total: 36109 });
+    expect(read.rows[0].origin).toBe("https://x402helper.xyz");
+    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36109 });
+    expect(await readHostRouteCount(stored.origin)).toEqual({ state: "ok", count: 36109 });
+    expect(supabase.countRows).toHaveBeenLastCalledWith("routes", originHostPredicate("x402helper.xyz"), "origin");
   });
 
   it("maps a database row and builds the host link", () => {
@@ -80,16 +131,16 @@ describe("#1291 the route index query is host AND path AND advertised price, pag
 describe("#1291 readRouteIndex reads public.routes and never turns a failure into a zero", () => {
   it("returns the page of rows and the filtered total", async () => {
     supabase.selectRowsStrict.mockResolvedValueOnce({ ok: true, rows: [ROW] });
-    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36105 });
+    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36109 });
     const read = await readRouteIndex({ origin: "x402helper.xyz", path: null, price: null }, { page: 0 });
     expect(supabase.selectRowsStrict).toHaveBeenCalledWith(
       "routes",
-      expect.stringContaining("origin=eq.x402helper.xyz"),
+      expect.stringContaining("origin.ilike.https%3A%2F%2Fx402helper.xyz"),
     );
-    expect(supabase.countRows).toHaveBeenCalledWith("routes", "origin=eq.x402helper.xyz", "origin");
+    expect(supabase.countRows).toHaveBeenCalledWith("routes", originHostPredicate("x402helper.xyz"), "origin");
     expect(read.state).toBe("ok");
     expect(read.n).toBe(1);
-    expect(read.total).toBe(36105);
+    expect(read.total).toBe(36109);
     expect(read.rows[0].path).toBe("/f553f2/api/paid/stores");
   });
 
@@ -103,9 +154,9 @@ describe("#1291 readRouteIndex reads public.routes and never turns a failure int
   });
 
   it("counts one host's published routes; a missing count is null, not zero", async () => {
-    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36105 });
-    expect(await readHostRouteCount("X402Helper.xyz")).toEqual({ state: "ok", count: 36105 });
-    expect(supabase.countRows).toHaveBeenLastCalledWith("routes", "origin=eq.x402helper.xyz", "origin");
+    supabase.countRows.mockResolvedValueOnce({ ok: true, count: 36109 });
+    expect(await readHostRouteCount("X402Helper.xyz")).toEqual({ state: "ok", count: 36109 });
+    expect(supabase.countRows).toHaveBeenLastCalledWith("routes", originHostPredicate("x402helper.xyz"), "origin");
     supabase.countRows.mockResolvedValueOnce({ ok: false, reason: "unreachable" });
     expect(await readHostRouteCount("x402helper.xyz")).toEqual({ state: "unreachable", count: null });
   });
@@ -116,7 +167,7 @@ describe("#1291 the route index renders published rows, their sources and date, 
     const markup = renderToStaticMarkup(
       createElement(RouteIndex, {
         filters: { origin: "x402helper.xyz", path: null, price: null },
-        read: { state: "ok", rows: [toPublishedRoute(ROW)], n: 1, total: 36105, page: 0, pageSize: 50 },
+        read: { state: "ok", rows: [toPublishedRoute(ROW)], n: 1, total: 36109, page: 0, pageSize: 50 },
       }),
     );
     expect(markup).toContain("A published route is not a live route");
@@ -127,7 +178,7 @@ describe("#1291 the route index renders published rows, their sources and date, 
     expect(markup).toContain("0.001");
     expect(markup).toContain("mcp, openapi");
     expect(markup).toContain("2026-11-29");
-    expect(markup).toContain("36,105 published routes");
+    expect(markup).toContain("36,109 published routes");
     expect(markup).toContain('name="origin"');
     expect(markup).toContain('name="path"');
     expect(markup).toContain('name="price"');
