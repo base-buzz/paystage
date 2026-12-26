@@ -185,7 +185,7 @@ describe("dataset: handler registration and description", () => {
   it("accepts dataset:ofac-watchlist at POST /api/hosted and saves the handler", async () => {
     const result = parseDatasetHandler("dataset:ofac-watchlist");
     expect(result).toEqual({ ok: true, handler: "dataset:ofac-watchlist" });
-    const input = parseHostedEndpointInput({
+    const input = await parseHostedEndpointInput({
       slug: "ofac-watchlist",
       price: "0.01",
       handler: "dataset:ofac-watchlist",
