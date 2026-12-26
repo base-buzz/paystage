@@ -70,6 +70,12 @@ jobs:
     permissions:
       contents: write
       id-token: write
+    env:
+      # Pinned on 2026-12-26: npm 12 changes `npm pack --json` from an array to an object
+      # keyed by package name, which broke packages/ask/tests/runtimes.test.ts and stopped
+      # every nightly canary since 2026-12-18. Keep this pinned until every pack --json
+      # consumer, and the test running under this version, is green on npm 12.
+      NPM_VERSION: "11.21.3"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -86,23 +92,28 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Ensure npm >= 11.5.1
+      - name: Ensure pinned npm
         run: |
           set -euo pipefail
           corepack enable
           # #987: this is a network install from the npm registry. Retry it twice with backoff and fail with a
           # named message on the third — a transient registry 5xx used to take the whole release down at step 4.
           for attempt in 1 2 3; do
-            if npm install -g npm@latest; then
+            if npm install -g "npm@${NPM_VERSION}"; then
               break
             fi
             if [ "$attempt" -eq 3 ]; then
-              echo "::error::registry: npm install -g npm@latest failed after 3 attempts — refusing to continue with an unknown npm"
+              echo "::error::registry: npm install -g npm@${NPM_VERSION} failed after 3 attempts — refusing to continue with an unknown npm"
               exit 1
             fi
-            echo "::warning::registry: npm install -g npm@latest failed (attempt $attempt/3), retrying in $((attempt * 2))s"
+            echo "::warning::registry: npm install -g npm@${NPM_VERSION} failed (attempt $attempt/3), retrying in $((attempt * 2))s"
             sleep $((attempt * 2))
           done
+          installed="$(npm --version)"
+          if [ "$installed" != "$NPM_VERSION" ]; then
+            echo "::error::release requires pinned npm ${NPM_VERSION}, got ${installed}"
+            exit 1
+          fi
           npm --version
           node --version
 

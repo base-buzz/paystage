@@ -16,6 +16,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * Nothing reaches the network.
  */
 const PACKAGES_ASK = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = resolve(PACKAGES_ASK, "..", "..");
+const RELEASE_WORKFLOW = join(REPO_ROOT, ".github/workflows/release.yml");
+const PACKAGE_NAME = (JSON.parse(readFileSync(join(PACKAGES_ASK, "package.json"), "utf8")) as { name: string }).name;
 let workspace = "";
 let tarball = "";
 let packageDir = "";
@@ -24,18 +27,50 @@ function runNode(args: string[], cwd: string): string {
   return execFileSync("node", args, { cwd, encoding: "utf8", timeout: 30_000 });
 }
 
+type PackEntry = { filename: string; name?: string; files: Array<{ path: string }> };
+
+/**
+ * `npm pack --json` changed shape in npm 12: npm 11 writes a one-entry array, npm 12 writes an
+ * object keyed by package name. Read either so the runtime tests pass under both npm majors.
+ */
+function packEntry(packed: string, packageName = PACKAGE_NAME): PackEntry {
+  const parsed = JSON.parse(packed) as unknown;
+  if (Array.isArray(parsed)) {
+    if (parsed.length === 0) throw new Error("npm pack --json returned an empty array");
+    return parsed[0] as PackEntry;
+  }
+  if (parsed && typeof parsed === "object") {
+    const entries = parsed as Record<string, PackEntry>;
+    if (entries[packageName]) return entries[packageName];
+    const values = Object.values(entries);
+    if (values.length > 0) return values[0];
+    throw new Error("npm pack --json returned an empty object");
+  }
+  throw new Error(`npm pack --json returned ${typeof parsed}, expected an array or an object`);
+}
+
+function pinnedNpmVersion(): string {
+  const workflow = readFileSync(RELEASE_WORKFLOW, "utf8");
+  const match = workflow.match(/^\s*NPM_VERSION:\s*["']?(\d+\.\d+\.\d+)["']?\s*$/m);
+  if (!match) throw new Error(`${RELEASE_WORKFLOW} does not pin NPM_VERSION`);
+  return match[1];
+}
+
+function runNpm(args: string[], cwd: string, cacheDir: string): string {
+  return execFileSync("npm", args, {
+    cwd,
+    encoding: "utf8",
+    timeout: 120_000,
+    env: { ...process.env, npm_config_cache: cacheDir },
+  });
+}
+
 beforeAll(() => {
   workspace = mkdtempSync(join(tmpdir(), "ask-runtimes-"));
   const packDir = join(workspace, "pack");
   mkdirSync(packDir, { recursive: true });
-  const packed = execFileSync("npm", ["pack", "--pack-destination", packDir, "--json"], {
-    cwd: PACKAGES_ASK,
-    encoding: "utf8",
-    timeout: 60_000,
-    env: { ...process.env, npm_config_cache: join(workspace, "npm-cache") },
-  });
-  const manifest = JSON.parse(packed) as Array<{ filename: string; files: Array<{ path: string }> }>;
-  tarball = join(packDir, manifest[0].filename);
+  const packed = runNpm(["pack", "--pack-destination", packDir, "--json"], PACKAGES_ASK, join(workspace, "npm-cache"));
+  tarball = join(packDir, packEntry(packed).filename);
   const extractDir = join(workspace, "extract");
   mkdirSync(extractDir, { recursive: true });
   execFileSync("tar", ["xzf", tarball, "-C", extractDir]);
@@ -270,5 +305,55 @@ console.log(JSON.stringify({
       noCardInput: true,
       buttons: true,
     });
+  });
+});
+
+describe("npm pack --json compatibility and release npm pin", () => {
+  const sample: PackEntry = {
+    filename: "paystage-ask-0.1.0.tgz",
+    name: PACKAGE_NAME,
+    files: [{ path: "dist/index.js" }, { path: "dist/browser.js" }],
+  };
+
+  it("reads npm 11's array of pack entries", () => {
+    expect(packEntry(JSON.stringify([sample]), PACKAGE_NAME)).toEqual(sample);
+  });
+
+  it("reads npm 12's object keyed by package name", () => {
+    expect(packEntry(JSON.stringify({ [PACKAGE_NAME]: sample }), PACKAGE_NAME)).toEqual(sample);
+  });
+
+  it("rejects pack output with no entries", () => {
+    expect(() => packEntry("[]", PACKAGE_NAME)).toThrow(/empty array/);
+    expect(() => packEntry("{}", PACKAGE_NAME)).toThrow(/empty object/);
+  });
+
+  it("pins npm in release.yml instead of npm@latest and packs the tarball under that version", { timeout: 120_000 }, () => {
+    const workflow = readFileSync(RELEASE_WORKFLOW, "utf8");
+    const pinned = pinnedNpmVersion();
+    expect(workflow).not.toMatch(/npm@latest\b/);
+    expect(workflow).toContain('npm@${NPM_VERSION}');
+
+    const cacheDir = join(workspace, "npm-cache");
+    const pinnedDir = join(workspace, `pack-npm-${pinned}`);
+    mkdirSync(pinnedDir, { recursive: true });
+
+    // If the active npm is already the pinned version, use it directly (no network); otherwise
+    // resolve the exact pinned npm. Either way the version is asserted before the pack runs.
+    const activeVersion = runNpm(["--version"], PACKAGES_ASK, cacheDir).trim();
+    const version = activeVersion === pinned
+      ? activeVersion
+      : runNpm(["exec", "--yes", `--package=npm@${pinned}`, "--", "npm", "--version"], PACKAGES_ASK, cacheDir).trim();
+    expect(version).toBe(pinned);
+
+    const packArgs = activeVersion === pinned
+      ? ["pack", "--pack-destination", pinnedDir, "--json"]
+      : ["exec", "--yes", `--package=npm@${pinned}`, "--", "npm", "pack", "--pack-destination", pinnedDir, "--json"];
+    const entry = packEntry(runNpm(packArgs, PACKAGES_ASK, cacheDir));
+    expect(entry.filename).toBe("paystage-ask-0.1.0.tgz");
+    expect(existsSync(join(pinnedDir, entry.filename))).toBe(true);
+    expect(entry.files.map((file) => file.path)).toEqual(
+      expect.arrayContaining(["dist/index.js", "dist/index.d.ts", "dist/browser.js", "README.md", "ask.schema.json"]),
+    );
   });
 });
