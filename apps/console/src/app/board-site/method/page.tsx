@@ -348,6 +348,19 @@ export default async function MethodPage() {
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.expansionPaths)} expansion paths gives{" "}
           {formatFleetCount(FLEET_ENDPOINT_EXPANSION.expansion.concretePaths)} concrete paths.
         </p>
+        <p className="bs-prose" data-method-fleet-model-probe>
+          The {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.routes)} per-model routes were each POSTed once with{" "}
+          <code>{"{}"}</code> at <time dateTime={FLEET_ENDPOINT_EXPANSION.modelProbe.probedAt}>{FLEET_ENDPOINT_EXPANSION.modelProbe.probedAt}</time>:{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.answer402)} answered 402,{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.amountMatchesList)} 402 amounts equal the{" "}
+          <code>/v1/models</code> list price and{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.amountDiffersFromList)} differ;{" "}
+          {formatFleetCount(FLEET_ENDPOINT_EXPANSION.modelProbe.descriptionNamesAnotherModel)} name another model in the 402
+          description. The board shows the 402 amount, never the list price where the two differ, and marks a route that
+          names another model. The model count is the llmmodels list read at{" "}
+          <time dateTime={FLEET_ENDPOINT_EXPANSION.readAt}>{FLEET_ENDPOINT_EXPANSION.readAt}</time> — a dated read, not a
+          stored constant. Source: <code>{FLEET_ENDPOINT_EXPANSION.modelProbe.source}</code>.
+        </p>
       </section>
 
       <section className="bs-section" aria-labelledby="units" data-directory-unit-table>

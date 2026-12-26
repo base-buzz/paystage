@@ -1340,6 +1340,50 @@ html {
   border-bottom: 1px solid color-mix(in srgb, var(--lp-mint) 40%, transparent);
 }
 
+/* ---------- per-model 402 probe (#1625) ---------- */
+
+.bs-fleet-model-probe {
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--lp-line);
+}
+
+.bs-fleet-model-probe h3 {
+  margin: 0 0 10px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.bs-fleet-model-probe h4 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+
+.bs-fleet-model-probe-lists ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.bs-fleet-model-probe-lists li {
+  margin: 3px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bs-fleet-badge-warn {
+  margin-left: 6px;
+  border-color: color-mix(in srgb, var(--lp-amber) 45%, transparent);
+  color: var(--lp-amber);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.bs-fleet-table caption {
+  caption-side: top;
+  padding: 0 0 8px;
+  text-align: left;
+}
+
 /* ---------- /list ---------- */
 
 .bs-list-grid {
