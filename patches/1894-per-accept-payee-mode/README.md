@@ -14,7 +14,7 @@ the durable delivery (same convention as `patches/1701-lane-collect-mid-work/` a
 |---|---|
 | Row source | `loop.backlog_rows` #1894 (subjects: R835) |
 | Target repo | `base-buzz/paystage-ops` |
-| Patch base | `origin/main` `1c2099e63` in the scratch clone of the ops repo; re-verified applying cleanly to `160deac9f` on 2026-12-25 and to `6ed96ae09` on 2026-12-26 (`git am` clean; `node --test test/census-payee-verification.test.mjs` → 12 pass, 0 fail; `node bin/check-census-payee-verification.mjs` → exit 0) |
+| Patch base | `origin/main` `1c2099e63` in the scratch clone of the ops repo; re-verified applying cleanly to `160deac9f` on 2026-12-25 and to `6ed96ae09` and `91d743d2f` on 2026-12-26 (`git am` clean; `node --test test/census-payee-verification.test.mjs` → 12 pass, 0 fail; `node bin/check-census-payee-verification.mjs` → exit 0) |
 | Patch | `patches/1894-per-accept-payee-mode/per-accept-payee-mode.patch` (`git format-patch` mbox) |
 | Row state before delivery | `taken`, labelled `repo=paystage` |
 | Findings | `/work/.wt/ops-run/docs/research/r835-no-other-host-rotates-a-non-evm-accept.md` |
