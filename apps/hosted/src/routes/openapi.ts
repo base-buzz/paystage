@@ -623,6 +623,313 @@ const SCREEN_RESPONSE_SCHEMA = {
   ],
 } as const;
 
+/** One supplied identifier on `POST /v1/screen/entity`. */
+const ENTITY_IDENTIFIER_SCHEMA = {
+  type: "object",
+  required: ["type", "value"],
+  properties: {
+    type: {
+      type: "string",
+      minLength: 1,
+      maxLength: 40,
+      description:
+        "Identifier kind, e.g. `ofac-sdn-number`, `passport`, `registration-number`, `imo`, `lei`, `tax-id`. Free text; the committed index has no identifier field to compare it against.",
+      example: "ofac-sdn-number",
+    },
+    value: { type: "string", minLength: 1, maxLength: 200, description: "The identifier value, trimmed.", example: "12345" },
+  },
+} as const;
+
+/** One hit from `POST /v1/screen/entity`; every attribution field is read from the committed manifest. */
+const ENTITY_HIT_SCHEMA = {
+  type: "object",
+  required: [
+    "list",
+    "listLabel",
+    "source",
+    "date",
+    "listVersion",
+    "sourceSha256",
+    "indexBuiltAt",
+    "recordId",
+    "name",
+    "matchedName",
+    "matchedOn",
+    "matchType",
+    "matchBand",
+    "confidence",
+    "confidenceBasis",
+    "matchedIdentifier",
+    "identifiers",
+    "kind",
+  ],
+  properties: {
+    list: { type: "string", description: "Manifest source id (`ofac-sdn`, `eu-consolidated`, `uk-sanctions-list`)." },
+    listLabel: { type: "string", description: "The list's published label, from the manifest." },
+    source: { type: "string", format: "uri", description: "The URL the list was fetched from, from the manifest." },
+    date: { type: "string", description: "The list's own sourceDate, from the manifest and the record." },
+    listVersion: { type: "string", description: "`<source>@<source-date>+<sha256 prefix>`, from the record/manifest." },
+    sourceSha256: { type: "string", pattern: "^[0-9a-f]{64}$", description: "SHA-256 of the list bytes that were read." },
+    indexBuiltAt: { type: "string", format: "date-time", description: "When this index snapshot was built, from `manifest.builtAt`." },
+    recordId: { type: "string", description: "The index record id, e.g. `ofac-sdn:12345` or `eu-consolidated:7479`." },
+    name: { type: "string", description: "The record's primary name, exactly as the list spelled it." },
+    matchedName: {
+      type: ["string", "null"],
+      description: "The `name` or alias string that matched, in the record's own spelling. `null` on an exact identifier match.",
+    },
+    matchedOn: { type: "string", enum: ["name", "alias", "identifier"], description: "Which field the match came from." },
+    matchType: {
+      type: "string",
+      enum: ["exact", "name"],
+      description: "`exact` is an exact identifier match; `name` is a name comparison, with its exactness carried by `matchBand` and `confidence`.",
+    },
+    matchBand: {
+      type: ["string", "null"],
+      enum: ["exact", "fuzzy", null],
+      description: "For a name match: equality after normalisation (`exact`) or the conservative token-containment fallback (`fuzzy`). `null` for an identifier match.",
+    },
+    confidence: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description:
+        "Exact identifier 1.0; exact normalised primary name 1.0; exact normalised alias 0.85; fuzzy token-containment 0.4–0.5 (half the Dice similarity). This is match confidence, never a risk score.",
+    },
+    confidenceBasis: {
+      type: "string",
+      enum: ["exact_identifier", "exact_normalised_name", "exact_normalised_alias", "fuzzy_token_containment"],
+    },
+    matchedIdentifier: {
+      type: ["object", "null"],
+      required: ["type", "value"],
+      properties: {
+        type: { type: "string" },
+        value: { type: "string" },
+      },
+      description: "The record identifier that matched; `null` on a name match.",
+    },
+    identifiers: {
+      type: "array",
+      items: ENTITY_IDENTIFIER_SCHEMA,
+      description: "The record's own identifiers. Empty on the committed index, which carries none.",
+    },
+    kind: { type: "string", description: "Record kind: `individual`, `entity`, `vessel`, `aircraft` or `unknown`." },
+  },
+} as const;
+
+const ENTITY_LIST_CHECKED_SCHEMA = {
+  type: "object",
+  required: ["label", "listVersion", "source", "date", "sha256", "records"],
+  properties: {
+    label: { type: "string" },
+    listVersion: { type: "string" },
+    source: { type: "string", format: "uri" },
+    date: { type: "string" },
+    sha256: { type: "string" },
+    records: { type: "integer" },
+  },
+} as const;
+
+const ENTITY_LIST_NOT_CHECKED_SCHEMA = {
+  type: "object",
+  required: ["id", "label", "status", "source", "dateRead", "reason"],
+  properties: {
+    id: { type: "string" },
+    label: { type: "string" },
+    status: { type: "string", description: "`not-included` for a known, deliberate omission such as UN; `not-in-index` for a missing required list." },
+    source: { type: ["string", "null"], format: "uri", description: "The list URL that would be needed." },
+    dateRead: { type: ["string", "null"] },
+    licence: { type: ["string", "null"] },
+    licenceUrl: { type: ["string", "null"], format: "uri" },
+    reason: { type: "string" },
+    observed: { type: ["object", "null"], description: "Evidence read when the omission was checked, e.g. the UN list's dateGenerated, records and sha256." },
+  },
+} as const;
+
+const ENTITY_RESPONSE_SCHEMA = {
+  type: "object",
+  required: [
+    "query",
+    "sanctions_hit",
+    "identifier_matches",
+    "identifier_matching",
+    "name_matches",
+    "active_dockets",
+    "offshore_links",
+    "offshore_notes",
+    "provenance_urls",
+    "caveats",
+  ],
+  properties: {
+    query: {
+      type: "object",
+      required: ["name", "identifiers", "jurisdiction", "include"],
+      properties: {
+        name: { type: "string" },
+        identifiers: { type: "array", items: ENTITY_IDENTIFIER_SCHEMA },
+        jurisdiction: { type: ["string", "null"] },
+        include: { type: "array", items: { type: "string", enum: ["sanctions", "dockets", "offshore"] } },
+      },
+    },
+    sanctions_hit: {
+      type: "object",
+      required: [
+        "requested",
+        "checked",
+        "hit",
+        "count",
+        "returned",
+        "truncated",
+        "nameMatchBand",
+        "identifier_match_count",
+        "name_match_count",
+        "hits",
+        "listsChecked",
+        "listsNotChecked",
+        "builtAt",
+        "index",
+      ],
+      properties: {
+        requested: { type: "boolean" },
+        checked: { type: "boolean", description: "False when `include` omitted sanctions; a false `hit` is then never a clean result." },
+        hit: { type: ["boolean", "null"], description: "True when at least one hit was found; null when sanctions were not requested." },
+        count: { type: ["integer", "null"], description: "Total matching hit entries before the 10-hit cap; null when sanctions were not requested." },
+        returned: { type: "integer", description: "`hits.length`, at most 10." },
+        truncated: { type: "boolean" },
+        nameMatchBand: { type: ["string", "null"], enum: ["exact", "fuzzy", null] },
+        identifier_match_count: { type: "integer", description: "Total exact identifier matches before the cap." },
+        name_match_count: { type: "integer", description: "Total name matches in the selected band before the cap." },
+        hits: { type: "array", items: ENTITY_HIT_SCHEMA },
+        listsChecked: {
+          type: "object",
+          additionalProperties: ENTITY_LIST_CHECKED_SCHEMA,
+          description: "Source id → the manifest label, listVersion, URL, date, hash and record count that were read.",
+        },
+        listsNotChecked: {
+          type: "array",
+          items: ENTITY_LIST_NOT_CHECKED_SCHEMA,
+          description: "Required lists absent from the index, with the URL/licence that would be needed. UN is listed here today.",
+        },
+        builtAt: { type: ["string", "null"], format: "date-time", description: "`manifest.builtAt`; null when sanctions were not requested." },
+        index: {
+          type: ["object", "null"],
+          required: ["path", "sha256", "records"],
+          properties: {
+            path: { type: "string" },
+            sha256: { type: "string" },
+            records: { type: "integer" },
+          },
+        },
+        note: { type: "string", description: "Present when sanctions were not requested." },
+      },
+    },
+    identifier_matches: {
+      type: "array",
+      items: ENTITY_HIT_SCHEMA,
+      description: "Exact identifier matches, separate from name matches. Empty on the committed index because its records carry no identifiers.",
+    },
+    identifier_matching: {
+      type: "object",
+      required: ["available", "checked", "supplied", "recordsWithIdentifiers", "indexFields", "checkedAgainst", "note"],
+      properties: {
+        available: { type: "boolean", description: "True only when at least one indexed record carries an `identifiers` array." },
+        checked: { type: "boolean" },
+        supplied: { type: "array", items: ENTITY_IDENTIFIER_SCHEMA },
+        recordsWithIdentifiers: { type: "integer" },
+        indexFields: { type: "array", items: { type: "string" }, description: "The record fields the committed index actually carries." },
+        checkedAgainst: { type: ["string", "null"] },
+        note: { type: "string" },
+      },
+    },
+    name_matches: {
+      type: "array",
+      items: ENTITY_HIT_SCHEMA,
+      description: "Name matches with a per-hit confidence, separate from identifier matches. No numeric risk score is emitted anywhere.",
+    },
+    active_dockets: {
+      type: "object",
+      required: ["requested", "count", "status", "source", "sourceName", "sourceUrl", "licence", "licenceUrl", "date", "dateRead", "query", "note"],
+      properties: {
+        requested: { type: "boolean" },
+        count: { type: ["integer", "null"], description: "Null today: no CC0-licensed docket index is loaded. Never read null as zero." },
+        status: { type: "string", enum: ["gap", "not-requested"] },
+        source: { type: "string", format: "uri", description: "The docket source URL; `sourceUrl` is the same value kept for symmetry with the other provenance fields." },
+        sourceName: { type: "string", description: "The docket source's name." },
+        sourceUrl: { type: "string", format: "uri" },
+        licence: { type: "string" },
+        licenceUrl: { type: "string", format: "uri" },
+        date: { type: "string", description: "The source dataset's added/read date." },
+        dateRead: { type: "string" },
+        query: {
+          type: "object",
+          required: ["text", "identifiers", "jurisdiction", "match", "executed"],
+          properties: {
+            text: { type: "string" },
+            identifiers: { type: "array", items: ENTITY_IDENTIFIER_SCHEMA },
+            jurisdiction: { type: ["string", "null"] },
+            match: { type: "string" },
+            executed: { type: "boolean", description: "False: no docket query was run, so no count exists." },
+          },
+        },
+        note: { type: "string" },
+        alternatives: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["source", "sourceUrl", "licence", "dateRead", "note"],
+            properties: {
+              source: { type: "string" },
+              sourceUrl: { type: "string", format: "uri" },
+              licence: { type: ["string", "null"] },
+              dateRead: { type: "string" },
+              note: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+    offshore_links: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["registry", "url", "source", "date"],
+        properties: {
+          registry: { type: "string" },
+          url: { type: "string", format: "uri", description: "A registry search URL, not a result." },
+          source: { type: "string", format: "uri", description: "The registry source page behind the link." },
+          date: { type: "string", description: "Date the registry source page was read." },
+          note: { type: "string" },
+        },
+      },
+    },
+    offshore_notes: { type: "array", items: { type: "string" } },
+    provenance_urls: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["fields", "source", "url", "date", "dateRead"],
+        properties: {
+          fields: { type: "array", items: { type: "string" } },
+          source: { type: "string" },
+          sourceId: { type: "string" },
+          url: { type: "string", format: "uri" },
+          date: { type: "string" },
+          dateRead: { type: "string" },
+          licence: { type: ["string", "null"] },
+          licenceUrl: { type: ["string", "null"] },
+          listVersion: { type: ["string", "null"] },
+          sha256: { type: ["string", "null"] },
+          records: { type: "integer" },
+          status: { type: "string" },
+          note: { type: "string" },
+        },
+      },
+      description: "Every data field's source URLs with the source date and the date it was read. The query and caveats are not sourced fields.",
+    },
+    caveats: { type: "array", items: { type: "string" }, description: "Plain-language limits: a name match is not an identification; a hit is not wrongdoing; no risk score; docket gap; UN gap." },
+  },
+} as const;
+
 interface PaidOperationOptions {
   /** Atomic/USD price for `x-payment-info`; defaults to the evaluation price. */
   price?: string;
@@ -1355,6 +1662,80 @@ export const OPENAPI_DOCUMENT = {
           "503": problem(
             "The committed sanctions index or manifest is missing, unreadable or inconsistent, or a source is a declared " +
               "gap. No verdict was given and this must not be read as `no-match`; retry after `retry_after_seconds`.",
+          ),
+        },
+      },
+    },
+    /**
+     * #2054: the entity screen. Free like `/v1/screen`; no `x-payment-info` is declared, so it is
+     * not a quoted price. It separates exact identifier matches from name matches, never emits a
+     * numeric risk score, and declares its docket and UN gaps instead of fabricating them.
+     */
+    "/v1/screen/entity": {
+      post: {
+        summary: "Screen an entity for sanctions hits, docket status and offshore-registry links",
+        description:
+          "Use this when you need an entity's sanctions hits, docket status and offshore-registry links with provenance, " +
+          "not just a name screen. It separates exact identifier matches (`identifier_matches`) from name matches with a " +
+          "confidence (`name_matches`), and never emits a numeric risk score. Do NOT use it as an identification or a legal " +
+          "conclusion: a name match is not an identification and a sanctions-list hit is not a finding of wrongdoing. Do NOT " +
+          "read `active_dockets.count: null` as zero: no CC0-licensed docket index is loaded, so the count is a declared gap " +
+          "with its source URL and read date. UN is not in the committed index and is listed in `sanctions_hit.listsNotChecked`; " +
+          "a clean result here is not a clean UN result. Free for now, no payment. `provenance_urls` gives the source URL " +
+          "and dates for every data field, and `listsChecked` names the list versions actually read.",
+        operationId: "post_screen_entity",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name"],
+                properties: {
+                  name: {
+                    type: "string",
+                    minLength: 1,
+                    maxLength: 200,
+                    description: "The entity name to screen. Trimmed; must contain at least one letter or digit.",
+                    example: "Acme Holdings Ltd",
+                  },
+                  identifiers: {
+                    type: "array",
+                    maxItems: 25,
+                    items: ENTITY_IDENTIFIER_SCHEMA,
+                    description:
+                      "Exact identifiers the caller already holds (e.g. OFAC SDN number, passport, registration number, IMO, LEI). The committed index carries no identifier field, so these are echoed and reported as not compared rather than guessed.",
+                  },
+                  jurisdiction: {
+                    type: "string",
+                    maxLength: 64,
+                    description: "Optional jurisdiction code or name (e.g. `GB`, `NZ`, `Panama`) used to pick registry search links.",
+                    example: "GB",
+                  },
+                  include: {
+                    type: "array",
+                    items: { type: "string", enum: ["sanctions", "dockets", "offshore"] },
+                    uniqueItems: true,
+                    maxItems: 3,
+                    description: "Which sections to run. Default: all three. Omitting a section makes its fields null/empty with a note, never a clean result.",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": json(
+            "The separated matches, section results and provenance. Free; no payment is taken and no risk score is emitted.",
+            ENTITY_RESPONSE_SCHEMA,
+          ),
+          "400": problem(
+            "The body is not JSON, `name` is missing/empty/invalid, or `identifiers`/`jurisdiction`/`include` has the wrong " +
+              "shape or an unknown include value. The offending field is named and `is_retriable` is false.",
+          ),
+          "503": problem(
+            "The committed sanctions index or manifest is missing, unreadable, inconsistent, or lacks a required OFAC/EU/UK " +
+              "list. No verdict was given; this must not be read as clean. Retry after `retry_after_seconds`.",
           ),
         },
       },

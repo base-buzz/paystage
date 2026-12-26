@@ -24,6 +24,10 @@ export interface PassRecord {
   expiresAt: string;
   revokedAt: string | null;
   payees: string[];
+  /** Atomic USDC spent by this pass in the current UTC day, from the pass ledger. Null when the
+   *  ledger could not be read — the per-day cap is then not enforceable and the call is refused
+   *  rather than allowed without a guard. */
+  todayUsageAtomic: string | null;
 }
 
 export type PassLookup =
@@ -254,6 +258,50 @@ export function evaluatePassCall(input: {
     };
   }
 
+  // --- 24-hour (UTC day) cap ---
+  // The pass ledger records one row per attempt (allowed or refused). The guard window is the
+  // fixed UTC day (midnight → midnight UTC), the same window the pass-ledger summariser uses, so
+  // the settler and the card agree. "per 24h" on the card was ambiguous; see MandateCard.tsx.
+  if (pass.todayUsageAtomic === null) {
+    return {
+      allowed: false,
+      status: 503,
+      error: "pass_day_usage_unavailable",
+      reason:
+        `the pass ledger could not be read for pass ${pass.id}, so the 24-hour cap could not be checked; no call was authorised.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+  const perDayCap = usdcToAtomic(pass.maxPerDayUsdc);
+  // A usage string this service cannot read is not zero: treating it as zero would skip the cap.
+  const todayUsage = /^\d+$/.test(pass.todayUsageAtomic) ? BigInt(pass.todayUsageAtomic) : null;
+  if (perDayCap === null || todayUsage === null) {
+    return {
+      allowed: false,
+      status: 503,
+      error: "pass_malformed",
+      reason: `pass ${pass.id} has a 24-hour cap or usage this service cannot read, so the call could not be authorised.`,
+      passId: pass.id,
+      merchant,
+    };
+  }
+  if (todayUsage + amount > perDayCap) {
+    return {
+      allowed: false,
+      status: 403,
+      error: "pass_day_cap_exceeded",
+      reason:
+        `this pass has spent $${atomicUsdcDecimal(pass.todayUsageAtomic)} in the current UTC day, ` +
+        `and the ${path} route costs ${atomicUsdcLabel(input.amountAtomic)}; ` +
+        `that would exceed this pass's $${pass.maxPerDayUsdc} per-UTC-day cap. No call was authorised.`,
+      passId: pass.id,
+      capUsdc: pass.maxPerDayUsdc,
+      amountUsdc: atomicUsdcDecimal(input.amountAtomic),
+      merchant,
+    };
+  }
+
   return {
     allowed: true,
     authorisation: {
@@ -312,6 +360,7 @@ function rowToPass(row: PassRow): PassRecord | null {
     expiresAt,
     revokedAt: typeof row.revoked_at === "string" ? row.revoked_at : null,
     payees,
+    todayUsageAtomic: null,
   };
 }
 
@@ -343,7 +392,49 @@ export function supabasePassSource(env: SupabaseEnv): PassSource | null {
         const row = (rows as PassRow[]).find((entry) => entry && entry.id === id);
         if (!row) return { ok: true, pass: null };
         const pass = rowToPass(row);
-        return pass === null ? { ok: false, reason: "pass_store_invalid_response" } : { ok: true, pass };
+        if (pass === null) return { ok: false, reason: "pass_store_invalid_response" };
+        // Attach today's UTC-day usage from the pass ledger, or null when the ledger is silent.
+        // The window is the fixed UTC day (midnight → midnight UTC), the same one the guard
+        // enforces (`utcDayStartMs`) and the pass dashboard reduces the ledger by.
+        const dayStartMs = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+        const dayStartISO = new Date(dayStartMs).toISOString();
+        const dayEndISO = new Date(dayStartMs + 86_400_000).toISOString();
+        // Rows, not a PostgREST aggregate: `select=sum(...)` is refused on this project
+        // (`PGRST123: Use of aggregate functions is not allowed`, see admin-overview.ts), and a
+        // refused aggregate would read as "no usage" instead of "ledger unreadable".
+        const ledgerParams = new URLSearchParams({
+          select: "amount_atomic",
+          pass_id: `eq.${id}`,
+          outcome: "eq.allowed",
+          at: `gte.${dayStartISO},lt.${dayEndISO}`,
+        });
+        let todayUsageAtomic: string | null = null;
+        try {
+          const ledgerResponse = await fetch(`${base}/rest/v1/vouchguard_pass_ledger?${ledgerParams.toString()}`, {
+            headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+            cache: "no-store",
+          });
+          if (ledgerResponse.ok) {
+            const ledgerRows = (await ledgerResponse.json()) as unknown;
+            if (Array.isArray(ledgerRows)) {
+              let total = 0n;
+              let readable = true;
+              for (const row of ledgerRows) {
+                const amount = (row as { amount_atomic?: unknown } | null)?.amount_atomic;
+                if (typeof amount !== "string" || !/^\d+$/.test(amount)) {
+                  readable = false;
+                  break;
+                }
+                total += BigInt(amount);
+              }
+              // An empty day is a measured zero; an unreadable row is not, and stays null.
+              if (readable) todayUsageAtomic = total.toString();
+            }
+          }
+        } catch {
+          // Ledger read failed: leave todayUsageAtomic null so evaluatePassCall refuses.
+        }
+        return { ok: true, pass: { ...pass, todayUsageAtomic } };
       } catch {
         return { ok: false, reason: "pass_store_unreachable" };
       }

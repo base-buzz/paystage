@@ -1,7 +1,7 @@
 {
   "artifact": "vouch-demo.pkpass",
-  "lastChanged": "2026-12-03",
-  "changedBy": "9a77c692",
+  "lastChanged": "2026-12-26",
+  "changedBy": "lane/1521-ship-the-vouchguard-vault-pass-face-from-the",
   "source": "git log -1 --format=%cs -- apps/vouchguard/public/demo/vouch-demo.pkpass",
   "why": "The .pkpass carries no issued/last-changed field, so the archive's last commit date is recorded beside it. A drift check compares this date to git history whenever full history is available."
 }

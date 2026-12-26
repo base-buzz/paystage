@@ -167,9 +167,12 @@ These are dashboard settings on the existing Supabase project; they need no new 
 
 `apps/vouchguard` now depends on `@paystage/pass` and builds the card **in the download route's request path**:
 `GET /dashboard/passes/<serial>/pkpass` reuses `getPass` (and therefore `listPasses`) for the owner check, maps the row
-to a `PassRecord`, and asks the package for a `storeCard`. No `pass_bytes` column is needed: the row is the source, and a
-fresh card is built on demand, so a revoked row is emitted with `voided: true` and the row's own `expires_at` is the
-`expirationDate`.
+to a `PassRecord`, and asks the package for the vault face — `posterGeneric` primary with the `storeCard` fallback
+(#1521). No `pass_bytes` column is needed: the row is the source, and a fresh card is built on demand, so a revoked row
+is emitted with `voided: true` and the row's own `expires_at` is the `expirationDate`. The card reads `agent_label`
+from the row when the column exists (falling back to `YOUR AGENT`), carries the row's payees on the back, and bundles
+every vault asset (background, logo@2x, strip@2x) through the generated module; `listPasses` retries without
+`agent_label` on a project whose schema predates that column.
 
 The four secrets are `APPLE_PASS_P12_BASE64`, `APPLE_PASS_P12_PASSWORD`, `APPLE_PASS_TYPE_ID` and `APPLE_TEAM_ID`; the
 exact `wrangler secret put` / `.dev.vars` names are in `apps/vouchguard/README.md`. Apple's WWDR G4 intermediate is
@@ -221,7 +224,8 @@ The dashboard computes, on the server, from `public.events` (`apps/vouchguard/sr
 - **settled calls** — the number of those rows;
 - **remaining headroom** — `min(cap − spent, per-24h − spent today)`, floored at zero, where "today" is
   the fixed UTC day (00:00–24:00 UTC) the guard's `c_cum` rule enforces — the same `utcDayStartMs` boundary,
-  not a rolling 24 hours.
+  not a rolling 24 hours. One module defines it (`apps/vouchguard/src/lib/day-window.ts`), imported by both
+  the settlements read and the pass-ledger summary (#1827).
 
 `public.events` has **no `mandate_serial` column in this base** (#1046 is separate), so the source is the pass's EVM
 payees, and the dashboard labels that limitation. A pass with no EVM payee shows "spend not attributable", not `$0.00`; a

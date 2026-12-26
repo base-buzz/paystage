@@ -56,6 +56,7 @@ import {
   formatClusterCount,
   formatClusterShare,
   formatClusterUsd,
+  incomeExclusionSentence,
 } from "@/lib/payee-clusters";
 import {
   PAYEE_VIEW,
@@ -365,6 +366,9 @@ export default function PayeeMarketPage() {
         <h2 className="text-xl font-bold tracking-tight text-ink">USDC inflow by payee cluster, with the host count beside it</h2>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-headline>
           {clusterHeadlineSentence()}
+        </p>
+        <p className="mt-2 max-w-4xl border-l-2 border-ink/20 pl-4 text-sm font-semibold leading-relaxed text-ink" data-income-exclusion>
+          {incomeExclusionSentence()}
         </p>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-names>
           {clusterNamesSentence()}

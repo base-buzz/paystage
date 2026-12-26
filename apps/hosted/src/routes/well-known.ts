@@ -117,7 +117,7 @@ Each entry answers an x402 v2 challenge in the \`Payment-Required\` header, and 
 - POST ${BASE}/v1/intel402/cost?host=…&calls=… — $0.01 — the cost of N calls versus the category median
 - POST ${BASE}/v1/intel402/wallet?address=… — $0.02 — stored payee-category observations for one EVM address at a pinned Base block height
 
-Free public routes include \`/mcp\` (Streamable HTTP), \`/mcp/chatgpt\`, \`/v1/screen\`, \`/health\`, and the read-only status and record routes listed in \`/openapi.json\`.
+Free public routes include \`/mcp\` (Streamable HTTP), \`/mcp/chatgpt\`, \`/v1/screen\`, \`/v1/screen/entity\`, \`/health\`, and the read-only status and record routes listed in \`/openapi.json\`.
 
 ## Verify a receipt
 

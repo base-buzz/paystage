@@ -11,9 +11,13 @@
  *
  * The rows are filtered to the ones that can carry a ratio (a transfer and a positive income) and
  * the source snapshot's own file name, row count and decompressed sha256 are recorded, so the copy
- * is provably the capture's own.
+ * is provably the capture's own. Each row also joins the same-date host sweep for its payee set
+ * (#1788 / R725): `api.cleave.fi` carries $562.7M on the zero address and must be identifiable as
+ * non-receivable from the committed copy, not only from a host blocklist that can go stale.
  *
- *   node scripts/gen-market-inflow-band.mjs /work/ops/docs/state/market-snapshots/2026-12-20-3133a18b48c1f914.json.gz
+ *   node scripts/gen-market-inflow-band.mjs \
+ *     --sweep /work/ops/docs/state/host-sweep-2026-12-20.json \
+ *     /work/ops/docs/state/market-snapshots/2026-12-20-3133a18b48c1f914.json.gz
  *   node scripts/gen-market-inflow-band.mjs --check
  *
  * Exit 0 written/in step · 1 the snapshot is unreadable or the committed copy drifted · 2 usage.
@@ -40,7 +44,34 @@ function factsFromPath(path) {
   return { at: match[1], sha8: match[2] };
 }
 
-export function build(path) {
+/** The host sweep's filename is `<name>-<date>.json`; the date is the only provenance in the name. */
+function sweepDateFromPath(path) {
+  const match = /(\d{4}-\d{2}-\d{2})\.json(?:\.gz)?$/.exec(path);
+  if (!match) throw new Error(`gen-market-inflow-band: cannot read the date from ${path}`);
+  return match[1];
+}
+
+/** Every address a sweep row advertises, normalised; empty strings dropped. */
+function sweepPayees(row) {
+  const values = [row?.payTo, ...(Array.isArray(row?.accepts) ? row.accepts.map((accept) => accept?.payTo) : [])];
+  return [...new Set(values.filter((value) => typeof value === "string" && value.trim() !== "").map((value) => value.trim().toLowerCase()))].sort();
+}
+
+export function build(path, sweepPath) {
+  if (!sweepPath) throw new Error("gen-market-inflow-band: pass --sweep <host-sweep.json> so every row carries its payee set");
+  const sweepAt = sweepDateFromPath(sweepPath);
+  const sweepBuffer = readFileSync(sweepPath);
+  const sweepText = sweepPath.endsWith(".gz") ? gunzipSync(sweepBuffer).toString("utf8") : sweepBuffer.toString("utf8");
+  const sweep = JSON.parse(sweepText);
+  if (!Array.isArray(sweep?.rows)) throw new Error("gen-market-inflow-band: the sweep is not an array of host rows");
+  if (sweep.at && !String(sweep.at).startsWith(sweepAt)) {
+    throw new Error(`gen-market-inflow-band: the sweep's own date ${sweep.at} is not the date in its filename`);
+  }
+  const sweepByHost = new Map();
+  for (const row of sweep.rows) {
+    const host = typeof row?.host === "string" ? row.host.trim().toLowerCase() : "";
+    if (host !== "") sweepByHost.set(host, row);
+  }
   const { at, sha8 } = factsFromPath(path);
   const buffer = readFileSync(path);
   const text = path.endsWith(".gz") ? gunzipSync(buffer).toString("utf8") : buffer.toString("utf8");
@@ -60,12 +91,18 @@ export function build(path) {
     if (hosts.has(host)) throw new Error(`gen-market-inflow-band: ${host} appears twice`);
     hosts.add(host);
     const cheapest = row?.cheapestUsd === null || row?.cheapestUsd === undefined ? null : num(row.cheapestUsd);
+    const sweepRow = sweepByHost.get(host);
+    if (!sweepRow) throw new Error(`gen-market-inflow-band: ${host} is in the volume capture but has no row in ${sweepPath}`);
+    const payees = sweepPayees(sweepRow);
+    const payee = typeof sweepRow.payTo === "string" && sweepRow.payTo.trim() !== "" ? sweepRow.payTo.trim().toLowerCase() : null;
     rows.push({
       host,
       income7dUsd,
       transfers7d,
       payers7d: Math.round(num(row?.payers7d)),
       cheapestUsd: cheapest !== null && cheapest > 0 ? cheapest : null,
+      payee,
+      payees,
     });
   }
   if (rows.length === 0) throw new Error("gen-market-inflow-band: no row carries a transfer and an income");
@@ -77,6 +114,12 @@ export function build(path) {
     source: "https://logicnodes.io/v1/observatory/providers",
     snapshot: `docs/state/market-snapshots/${path.split("/").pop()}`,
     sha256,
+    sweep: {
+      path: `docs/state/${sweepPath.split("/").pop()}`,
+      at: sweepAt,
+      rows: sweep.rows.length,
+      sha256: createHash("sha256").update(sweepText).digest("hex"),
+    },
     rowsInSource: snapshot.length,
     rows: rows.length,
     providers: rows,
@@ -89,6 +132,11 @@ export function problems(record) {
   if (record?.schema !== SCHEMA) out.push(`schema is ${String(record?.schema)}, expected ${SCHEMA}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(record?.at))) out.push("at is not a date");
   if (typeof record?.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(record.sha256)) out.push("sha256 is not a 64-hex digest");
+  const sweep = record?.sweep;
+  if (!/^docs\/state\/host-sweep-\d{4}-\d{2}-\d{2}\.json$/.test(String(sweep?.path))) out.push("sweep.path is not a dated host-sweep path");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(sweep?.at))) out.push("sweep.at is not a date");
+  if (!Number.isInteger(sweep?.rows) || sweep.rows <= 0) out.push("sweep.rows is not a positive integer");
+  if (!/^[0-9a-f]{64}$/.test(String(sweep?.sha256))) out.push("sweep.sha256 is not a 64-hex digest");
   if (!Array.isArray(record?.providers) || record.providers.length !== record?.rows) out.push("providers do not match rows");
   const hosts = new Set();
   for (const row of record?.providers ?? []) {
@@ -99,6 +147,12 @@ export function problems(record) {
     if (!Number.isInteger(row?.transfers7d) || row.transfers7d <= 0) out.push(`a row has no integer transfers (${String(row?.host)})`);
     if (row?.cheapestUsd !== null && !(Number.isFinite(row?.cheapestUsd) && row.cheapestUsd > 0)) {
       out.push(`a row has a price that is neither null nor positive (${String(row?.host)})`);
+    }
+    if (row?.payee !== null && (typeof row?.payee !== "string" || row.payee === "")) {
+      out.push(`a row has a payee that is neither null nor an address (${String(row?.host)})`);
+    }
+    if (!Array.isArray(row?.payees) || row.payees.some((value) => typeof value !== "string" || value === "")) {
+      out.push(`a row has no clean payee set (${String(row?.host)})`);
     }
   }
   return out;
@@ -120,13 +174,18 @@ if (invokedDirectly) {
     console.log(`gen-market-inflow-band: ok — ${record.rows.toLocaleString("en-US")} rows, ${record.at}, ${record.sha256.slice(0, 8)}`);
     process.exit(0);
   }
-  const input = process.argv.slice(2).find((value) => !value.startsWith("-"));
-  if (!input) {
-    console.error("gen-market-inflow-band: pass the snapshot path, or --check");
+  const flag = (name) => {
+    const index = process.argv.indexOf(name);
+    return index >= 0 ? process.argv[index + 1] : undefined;
+  };
+  const sweepPath = flag("--sweep");
+  const input = process.argv.slice(2).find((value) => !value.startsWith("-") && value !== sweepPath);
+  if (!input || !sweepPath) {
+    console.error("gen-market-inflow-band: pass --sweep <host-sweep.json> and the snapshot path, or --check");
     process.exit(2);
   }
   try {
-    const record = build(resolve(input));
+    const record = build(resolve(input), resolve(sweepPath));
     writeFileSync(OUT, `${JSON.stringify(record)}\n`);
     console.log(`gen-market-inflow-band: wrote ${record.rows.toLocaleString("en-US")} rows from ${record.snapshot} (${record.sha256.slice(0, 8)})`);
   } catch (error) {

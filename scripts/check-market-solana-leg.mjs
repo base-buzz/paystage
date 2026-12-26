@@ -143,7 +143,7 @@ if (failures.length > 0) {
 const c = artefact.comparison;
 const d = artefact.sevenDay;
 console.log(
-  `check-market-solana-leg: ok — ${artefact.wallet.short} $${d.usdc.toLocaleString("en-US")} / ${d.transfers.toLocaleString("en-US")} transfers / ${d.senders.toLocaleString("en-US")} senders, ` +
+  `check-market-solana-leg: ok — ${artefact.wallet.short} $${d.usdc.toLocaleString("en-US")} / ${d.transfers7d.toLocaleString("en-US")} transfers / ${d.senders.toLocaleString("en-US")} senders, ` +
     `${c.solanaShareOfSharedSetPct}% of the shared set, ${c.solanaVsEvmRatio}x EVM 3-chain, bounded read a lower bound (${artefact.boundedRead.overBoundPct}% under), ` +
     `${artefact.sharedSet.hostRecords.map((row) => row.host).join(" + ")}; EVM-only claims fail when they omit the wallet`,
 );
