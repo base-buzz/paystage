@@ -5,6 +5,7 @@ import {
   SUPPLY_RUN_PACK_PRICE_USD,
   SUPPLY_RUN_RUN_PRICE_USD,
   formatAx1Usd,
+  k0InDiscountedGroupCaveat,
   supplyRunPriceSentence,
   type Ax1LadderRow,
 } from "@/lib/ax1-prices";
@@ -70,6 +71,9 @@ export function Ax1PayeeNote() {
           </div>
         ))}
       </dl>
+      <p className="bs-prose" data-ax1-k0-caveat>
+        {k0InDiscountedGroupCaveat()}
+      </p>
       <h3 id="ax1-supply-run">Supply Run outside the 449 overlap: none</h3>
       <p
         className="bs-prose"

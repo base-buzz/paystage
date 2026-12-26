@@ -11,6 +11,8 @@ import {
   effectivePriceForLevel,
   formatAx1Usd,
   isAx1Payee,
+  k0InDiscountedGroupCaveat,
+  k0InDiscountedGroups,
   levelForBalance,
   SUPPLY_RUN_FEE_USD,
   SUPPLY_RUN_PACK_PRICE_USD,
@@ -175,6 +177,23 @@ describe("#1724 AX1 Verdict price ladder", () => {
     expect(html).toContain("$0.001");
     expect(html).toContain("1 single-pack wallet");
     expect(html).toContain("no hourly pack+fee cadence outside the 449");
+  });
+
+  it("caveat: K0 wallets sit inside the discounted groups (36/138, 55/86, 20/41 at window start)", () => {
+    expect(k0InDiscountedGroups()).toEqual([
+      { level: "K1", threshold: 750, k0AtWindowStart: 36, wallets: 138 },
+      { level: "K2", threshold: 7500, k0AtWindowStart: 55, wallets: 86 },
+      { level: "K3", threshold: 60000, k0AtWindowStart: 20, wallets: 41 },
+    ]);
+    const caveat = k0InDiscountedGroupCaveat();
+    expect(caveat).toContain("36 of 138 K1 payers");
+    expect(caveat).toContain("55 of 86 K2 payers");
+    expect(caveat).toContain("20 of 41 K3 payers");
+    expect(caveat).toContain("held 0 $AX1");
+    expect(caveat).toMatch(/not a per-wallet balance rule/);
+    const html = decode(renderToStaticMarkup(createElement(Ax1PayeeNote)));
+    expect(html).toContain("data-ax1-k0-caveat");
+    expect(html).toContain("36 of 138 K1 payers");
   });
 
   it("prices Supply Run at its own list prices ($0.02 pack + $0.01 fee = $0.03 a run), not the discounted Verdict price", () => {

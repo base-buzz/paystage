@@ -164,6 +164,40 @@ export function ax1LadderRow(level: Ax1KeyLevel): Ax1LadderRow | undefined {
   return AX1_PRICES.priceLadder.find((row) => row.level === level);
 }
 
+export interface K0InDiscountedGroup {
+  level: Ax1KeyLevel;
+  threshold: number;
+  k0AtWindowStart: number;
+  wallets: number;
+}
+
+/** The K0 wallets counted inside the K1-K3 cohorts at window start: a wallet can hold 0 $AX1 and still be in a discounted group. */
+export function k0InDiscountedGroups(): K0InDiscountedGroup[] {
+  return AX1_PRICES.priceLadder
+    .filter((row) => row.level !== "K0")
+    .map((row) => ({
+      level: row.level,
+      threshold: row.threshold,
+      k0AtWindowStart: row.observedAtWindowStart.K0 ?? 0,
+      wallets: row.wallets,
+    }))
+    .filter((row) => row.k0AtWindowStart > 0);
+}
+
+/**
+ * The caveat the ladder needs: a group's price is not a claim that every wallet in it holds a Key.
+ * At window start K0 wallets appear inside the K1-K3 cohorts (36 of 138, 55 of 86, 20 of 41), so the
+ * effective price is the group's, not a per-wallet balance rule.
+ */
+export function k0InDiscountedGroupCaveat(): string {
+  const groups = k0InDiscountedGroups();
+  const parts = groups.map((g) => `${formatInt(g.k0AtWindowStart)} of ${formatInt(g.wallets)} ${g.level} payers`);
+  return (
+    `K0 wallets also sit inside the discounted groups: at window start ${parts.join(", ")} held 0 $AX1, ` +
+    "so the group's effective price is not a per-wallet balance rule."
+  );
+}
+
 /**
  * Supply Run's own pricing, from AX1's Console config (R453, read 2026-12-19): the Clash of
  * Coins resource pack is $0.02 and the Console quest fee is $0.01 per hourly run, so a Supply
