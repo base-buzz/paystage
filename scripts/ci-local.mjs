@@ -291,6 +291,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #783/R129: the price is the 402's amount, the page figure is an aid, and every disagreement is
        flagged beside it. An unreadable host is named with its statuses, not priced at zero. Static. */
     "check-challenge-price.mjs",
+    /* #1705: the census price field. The 402 accept is the quote and the observatory pagePrice is
+       advertised only; the artefact re-derives from the 2026-12-19 sweep and every differing host is
+       named with its verdict. Static. */
+    "gen-census-price-accept.mjs --check",
+    "check-census-price-accept.mjs",
     /* #794: the price page lists every priced host. The population re-derives from the listings
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",
@@ -788,6 +793,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #778/R127: the page parser, the 402 comparison and the path-based liveness — stored HTML and status
      pairs only, no network. */
   runFast("test scripts/provider-paths", "node", ["--test", "scripts/provider-paths.test.mjs"], ROOT);
+  /* #1705: the census price comparison — a page figure equal to an accept agrees, a zero page is page-lower,
+     per-network prices stay separate, and a row missing either side is not comparable. Offline. */
+  runFast("test scripts/census-price-accept", "node", ["--test", "scripts/census-price-accept.test.mjs"], ROOT);
   runFast("test scripts/host-visits", "node", ["--test", "scripts/host-visits.test.mjs"], ROOT);
   /* #666: the judicial-auction normaliser is pinned to saved PVP responses; no test may hit the portal. */
   runFast("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], ROOT);
@@ -1248,6 +1256,9 @@ try {
     /* #783/R129: the price is the 402's amount, the page figure is an aid, and every disagreement is
        flagged beside it. An unreadable host is named with its statuses, not priced at zero. */
     "check-challenge-price.mjs",
+    /* #1705: the census price field, in the clean checkout. */
+    "gen-census-price-accept.mjs --check",
+    "check-census-price-accept.mjs",
     /* #794: the price page lists every priced host. The population re-derives from the listings
        capture, live + not live + unchecked closes, and the R136 re-probe keeps 68 of 98. Static. */
     "gen-not-live-probe.mjs --check",

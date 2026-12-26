@@ -7977,3 +7977,118 @@ a.bs-member-host:hover {
 .bs-wallet-channel-limits {
   max-width: 78ch;
 }
+
+/* #1705: the census price field — the 402 accept is the quote, the page figure is advertised. */
+.board-census-price .board-section-head {
+  justify-content: flex-start;
+  gap: 2px 12px;
+}
+
+.board-census-price .board-section-sub {
+  flex-basis: 100%;
+}
+
+.board-census-price .board-summary,
+.board-census-price .board-note {
+  max-width: 105ch;
+  line-height: 1.65;
+  color: #b8bfcc;
+}
+
+.board-census-price .board-summary {
+  text-wrap: pretty;
+}
+
+.board-census-price .board-table-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.board-census-price .board-table {
+  width: 100%;
+  min-width: 640px;
+  table-layout: auto;
+}
+
+.board-census-price .board-table th {
+  text-align: left;
+  vertical-align: bottom;
+  color: #aeb5c2;
+  font-size: 10.5px;
+}
+
+.board-census-price .board-table td {
+  vertical-align: top;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.board-census-price .board-table td.board-num {
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-census-price .board-table th:first-child,
+.board-census-price .board-table td:first-child {
+  padding-left: 0;
+}
+
+.board-census-price [data-census-price-quote] {
+  font-weight: 600;
+  color: #e7ebf2;
+}
+
+.board-census-price [data-census-price-advertised] {
+  color: #b8bfcc;
+}
+
+.board-census-price [data-census-price-network-table] td span[data-census-price-network] {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+@media (max-width: 700px) {
+  .board-census-price .board-table,
+  .board-census-price .board-table tbody,
+  .board-census-price .board-table tr,
+  .board-census-price .board-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .board-census-price .board-table {
+    min-width: 0;
+  }
+
+  .board-census-price .board-table thead {
+    display: none;
+  }
+
+  .board-census-price .board-table tr {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: 8px;
+    background: var(--lp-panel);
+  }
+
+  .board-census-price .board-table td {
+    display: flex;
+    gap: 10px;
+    padding: 3px 0;
+  }
+
+  .board-census-price .board-table td::before {
+    content: attr(data-label);
+    flex: 0 0 40%;
+    color: #aeb5c2;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}

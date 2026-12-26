@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CensusPriceAcceptPanel } from "@/components/board-site/CensusPriceAcceptPanel";
 import { MarketplaceListings } from "@/components/board-site/MarketplaceListings";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { CUSTODY_STATEMENT, LISTING_MEANING } from "@/lib/marketplace";
@@ -59,6 +60,9 @@ export default async function MarketPage() {
       ) : (
         <MarketplaceListings listings={read.listings} />
       )}
+
+      {/* #1705: the 402 accept is the quote; the observatory's page figure is advertised only. */}
+      <CensusPriceAcceptPanel />
 
       <section className="bs-section" aria-labelledby="list-heading">
         <h2 id="list-heading">List a resource</h2>

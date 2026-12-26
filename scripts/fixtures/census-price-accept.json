@@ -1,0 +1,67 @@
+{
+  "schema": "paystage-host-sweep-fixture/v1",
+  "at": "2026-12-19",
+  "source": "fixture for #1705 — four hosts, one per comparison",
+  "rows": [
+    {
+      "host": "agrees.test",
+      "path": "agrees.test/api/v1",
+      "method": "GET",
+      "status": 402,
+      "pagePrice": 0.01,
+      "accepts": [
+        { "scheme": "exact", "network": "eip155:8453", "asset": "USDC", "amount": "10000", "payTo": "0x1111111111111111111111111111111111111111" }
+      ]
+    },
+    {
+      "host": "page-higher.test",
+      "path": "page-higher.test/api/v1",
+      "method": "GET",
+      "status": 402,
+      "pagePrice": 500,
+      "accepts": [
+        { "scheme": "exact", "network": "eip155:8453", "asset": "USDC", "amount": "1000", "payTo": "0x2222222222222222222222222222222222222222" },
+        { "scheme": "exact", "network": "solana:mainnet", "asset": "USDC-SPL", "amount": "1000", "payTo": "So11111111111111111111111111111111111111112" }
+      ]
+    },
+    {
+      "host": "page-lower.test",
+      "path": "page-lower.test/api/v1",
+      "method": "POST",
+      "status": 402,
+      "pagePrice": 0,
+      "accepts": [
+        { "scheme": "exact", "network": "eip155:8453", "asset": "USDC", "amount": "5000", "payTo": "0x3333333333333333333333333333333333333333" }
+      ]
+    },
+    {
+      "host": "network-varying.test",
+      "path": "network-varying.test/api/v1",
+      "method": "GET",
+      "status": 402,
+      "pagePrice": 0.0025,
+      "accepts": [
+        { "scheme": "exact", "network": "eip155:8453", "asset": "USDC", "amount": "1000", "payTo": "0x4444444444444444444444444444444444444444" },
+        { "scheme": "exact", "network": "eip155:137", "asset": "USDC", "amount": "2000", "payTo": "0x4444444444444444444444444444444444444444" },
+        { "scheme": "exact", "network": "solana:mainnet", "asset": "USDC-SPL", "amount": "3000", "payTo": "So11111111111111111111111111111111111111112" }
+      ]
+    },
+    {
+      "host": "no-accepts.test",
+      "path": "no-accepts.test/api/v1",
+      "method": "GET",
+      "status": 200,
+      "pagePrice": 0.02,
+      "accepts": []
+    },
+    {
+      "host": "no-page.test",
+      "path": "no-page.test/api/v1",
+      "method": "GET",
+      "status": 402,
+      "accepts": [
+        { "scheme": "exact", "network": "eip155:8453", "asset": "USDC", "amount": "7000", "payTo": "0x5555555555555555555555555555555555555555" }
+      ]
+    }
+  ]
+}
