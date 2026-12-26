@@ -78,6 +78,10 @@ export interface FacilitatorEntry {
   source: string;
   readOn: string;
   alsoCitedBy?: string;
+  /** Measured on chain: `live` sends settlements, `idle` is kept only so old ones attribute (#1777). */
+  activity?: "live" | "idle";
+  observedOn?: string;
+  activityBasis?: string;
 }
 
 export interface FacilitatorMap {
@@ -99,6 +103,12 @@ export interface FacilitatorSplit {
   operator: string;
   /** How many sourced settler addresses this operator has in the map. */
   addresses: number;
+  /**
+   * Of `addresses`, how many are marked `live` / `idle` by an on-chain activity check (#1777).
+   * Zero on a map with no activity marks, so the copy only names a live subset when one was measured.
+   */
+  liveAddresses: number;
+  idleAddresses: number;
   transfers7d: number;
   usdc: number;
   /** Exact 6-decimal sum, so the total can be re-derived without float rounding. */
@@ -195,7 +205,7 @@ export interface AttributionRpc {
  */
 export const COVERAGE_LIMITS = [
   "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-  "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
+  "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder. An address marked idle is kept on purpose so an older settlement still attributes, so the map is a superset of the addresses currently sending.",
   "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
   "The join is transaction-level, not transfer-log: the 20-address Coinbase sending pool (R801/R802) is a transaction sender, and it is 0 of 20 among the 266 token senders and 0 among the 407 payees of the R756 logs. A USDC Transfer log's `from` (buyer) or `to` (seller payTo) never identifies a facilitator, so the facilitator share is never read from a transfer-log column.",
   "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
@@ -341,11 +351,18 @@ function addAtomic(total: bigint, transfer: DecodedTransfer): bigint {
  */
 export function summariseAttribution(transfers: SubmittedTransfer[], map: FacilitatorMap): AttributionSummary {
   const index = facilitatorIndex(map);
-  const operators = new Map<string, { addresses: Set<string>; transfers7d: number; atomic: bigint }>();
+  const operators = new Map<
+    string,
+    { addresses: Set<string>; live: Set<string>; idle: Set<string>; transfers7d: number; atomic: bigint }
+  >();
   for (const entry of map.entries) {
     const operator = entry.operator;
-    const row = operators.get(operator) ?? { addresses: new Set<string>(), transfers7d: 0, atomic: 0n };
-    row.addresses.add(normalizeAddress(entry.address));
+    const address = normalizeAddress(entry.address);
+    const row = operators.get(operator) ?? { addresses: new Set<string>(), live: new Set<string>(), idle: new Set<string>(), transfers7d: 0, atomic: 0n };
+    row.addresses.add(address);
+    /* The activity mark is measured per address (#1777); an unmarked map leaves both subsets empty. */
+    if (entry.activity === "live") row.live.add(address);
+    else if (entry.activity === "idle") row.idle.add(address);
     operators.set(operator, row);
   }
 
@@ -385,6 +402,8 @@ export function summariseAttribution(transfers: SubmittedTransfer[], map: Facili
     .map(([operator, entry]) => ({
       operator,
       addresses: entry.addresses.size,
+      liveAddresses: entry.live.size,
+      idleAddresses: entry.idle.size,
       transfers7d: entry.transfers7d,
       /* `entry.atomic` is a bigint this module summed itself, not a database row; no decode boundary applies. */
       usdc: Number(entry.atomic) / 10 ** USDC_DECIMALS,
@@ -471,7 +490,12 @@ export function attributionStatement(summary: AttributionSummary, context: {
     `Volume scanned: ${summary.totals.transfers7d.toLocaleString("en-US")} USDC transfers (${usd(summary.totals.usdc)}) to ${context.sellerAddresses} known seller payTo addresses in Base blocks ${window}${context.partial ? " (partial — uncovered ranges and unresolved transaction senders are listed in the JSON)" : ""}.`,
   ];
   for (const row of summary.split) {
-    lines.push(`${row.operator}: ${row.transfers7d.toLocaleString("en-US")} transfers, ${usd(row.usdc)} (${row.addresses} settler address${row.addresses === 1 ? "" : "es"} on the map).`);
+    /* Name the measured live subset when there is one: 40 mapped Coinbase addresses are not 40 senders (#1777). */
+    const activity =
+      row.liveAddresses + row.idleAddresses > 0
+        ? ` ${row.liveAddresses} of them measured sending, ${row.idleAddresses} idle`
+        : "";
+    lines.push(`${row.operator}: ${row.transfers7d.toLocaleString("en-US")} transfers, ${usd(row.usdc)} (${row.addresses} settler address${row.addresses === 1 ? "" : "es"} on the map${activity}).`);
   }
   lines.push(
     `Self-settled — ${summary.selfSettled.label}: ${summary.selfSettled.transfers7d.toLocaleString("en-US")} transfers, ${usd(summary.selfSettled.usdc)} (${pct(summary.selfSettled.shareOfTransfers)} of transfers, ${pct(summary.selfSettled.shareOfUsdc)} of value). The buyer sent the transfer directly, so no facilitator is visible on it.`,
