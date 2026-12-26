@@ -330,7 +330,7 @@ export function mcpCatalogue(row: HostLivenessRow): { toolsCount: number; status
   return { toolsCount: mcp.toolsCount, status: mcp.status };
 }
 
-/** `disabled · MCP 37 tools` when the manifest is disabled, `MCP 37 tools` otherwise; null with no catalogue. */
+/** `disabled · MCP <count> tools` when the manifest is disabled, `MCP <count> tools` otherwise; null with no catalogue. */
 export function mcpCatalogueLabel(row: HostLivenessRow): string | null {
   const catalogue = mcpCatalogue(row);
   if (!catalogue) return null;
