@@ -1,5 +1,5 @@
 ROW: #1653
-SHA: c7bd7a34a
+SHA: 49275f2ec
 CHANGED: 10 file(s) - apps/console/src/lib/resource-quote.ts (new), apps/console/src/components/board-site/ResourceQuotePanel.tsx (new), apps/console/src/app/board-site/market/page.tsx, apps/console/src/app/board-site/sellers/page.tsx, apps/console/src/app/board-site/seller/[address]/page.tsx, apps/console/src/app/board-site/board-site.css, apps/console/tests/resource-quote.test.ts (new), apps/console/tests/resource-quote-panel.test.ts (new), apps/console/tests/fixtures/resource-quote/cases.json (new), data/resource-quotes/r609-2026-12-18.capture.json (new, 559 rows)
 TESTS: 3320 pass, 0 fail, 1 skipped (apps/console on the merged tree: TMPDIR=<worktree>/artefacts/tmp npx vitest run -> 325 files passed; root: npm run typecheck exit 0, npm test exit 0)
 FAILED: none
