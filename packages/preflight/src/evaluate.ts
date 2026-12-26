@@ -668,7 +668,7 @@ function evaluateAccept(
     if (payToValue.length === 0) {
       return deny(
         "accept.payee_missing",
-        "payTo is missing: the Solana challenge named no payee address",
+        "payTo is missing: the challenge named no payee address",
       );
     }
     if (svmPeer) {
@@ -780,29 +780,45 @@ function evaluateAccept(
     `maxTimeoutSeconds ${accept.maxTimeoutSeconds} is within policy max_timeout_seconds ${policy.max_timeout_seconds}`,
   );
 
+  // Rule 1.5a: there has to be a payee at all. An empty or absent payTo is a challenge that never named who to
+  // pay, which is a different fact from a malformed address and gets its own rule code. It also runs before the
+  // shape check so the message can never be a character count of a value that is not there.
+  const payToValue = String(accept.payTo ?? "");
+  if (payToValue.length === 0) {
+    return deny("accept.payee_missing", "payTo is missing: the challenge named no payee address");
+  }
+  pass("accept.payee_missing", `payTo is present (${payToValue.length} characters)`);
+
   if (!solana) {
     // Rule 1.5: the payee must be a 20-byte hex address.
     //
     // An external trading agent found this on our own example: `0x6160…3757e` has 41 hex characters, and the
     // evaluator answered `pay` because the string matched the allow-list as text. A malformed address is either a
     // typo or a swap, and money sent to it is unrecoverable — so it is a refusal with a named reason, not a match.
-    if (!ADDRESS_RE.test(String(accept.payTo ?? ""))) {
+    //
+    // The count is the value's own length. It used to be `length - 2`, which described a `0x` prefix that an empty
+    // value does not have and printed "got -2" for the one input a caller most needs to understand.
+    if (!ADDRESS_RE.test(payToValue)) {
       return deny(
         "accept.payee_shape",
-        `invalid payTo address: expected 0x plus 40 hex characters, got ${String(accept.payTo ?? "").length - 2}`,
+        `invalid payTo address: expected 0x plus 40 hex characters, got ${payToValue.length}`,
       );
     }
     pass("accept.payee_shape", `payTo ${accept.payTo} is a 20-byte hex address`);
 
-    // #1709: the zero address is a placeholder, not a payee. It is in the nonReceivable list as a structural entry,
-    // so a naive membership check "matches" an unparsed payTo (api.cleave.fi, the top reported-income row, and
-    // witan.markets both quote payTo = 0x000…0000). A zero payTo is "unparsed", never "on a list".
+    // Rule 7a1: the zero address is a placeholder, not a payee and not a sink somebody chose (#1709, #1721).
+    // It is in the nonReceivable list as a structural entry and stays there, but `isNonReceivable` and
+    // `isKnownDrainer` never match it, so a zero payTo (api.cleave.fi, the top reported-income row, and
+    // witan.markets all quote it) cannot be reported as "on a list". "Funds are destroyed" describes a burn
+    // sentinel like 0x…dEaD and not a payee field that was never filled in; naming the placeholder is the
+    // message a caller can act on.
     if (isZeroPayee(accept.payTo)) {
       return deny(
-        "accept.payee_unparsed",
-        "payTo is the zero address — an unparsed placeholder, not a payee; it is treated as unparsed and matched against no list",
+        "accept.payee_placeholder",
+        `payTo ${accept.payTo} is the zero-address placeholder (no payable payee was provided)`,
       );
     }
+    pass("accept.payee_placeholder", "payee is not the zero-address placeholder");
 
     // Rule 7a: known drainers — hard deny before unknown_payee review
     if (isKnownDrainer(accept.payTo)) {

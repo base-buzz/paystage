@@ -9,6 +9,7 @@ import {
   sparklinePoints,
 } from "@/lib/market-shape";
 import { INFLOW_CAVEAT } from "@/lib/market-inflow";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 
 /**
  * #1178 — the market's shape curve, on the board.
@@ -51,9 +52,11 @@ export function MarketShapeCurve() {
         These are USDC-inflow thresholds, not x402 revenue: the figure is every USDC receipt to a payout address,
         whatever the source.{" "}
         {series.length} capture{series.length === 1 ? "" : "s"} from {first.at} to {latest.at}. Each row counts
-        host listings in the x402 Observatory&apos;s 7-day capture whose 7-day income field is at or above the
+        host listings in the x402 Observatory&apos;s 7-day capture with <code>income7dUsd</code> at or above the
         threshold, with the named outlier ({outlier}) excluded from both the count and the population. A seller
-        here is a host listing in that capture, one row per provider — not a distinct payout address. The series is
+        here is a host listing in that capture, one row per provider — not a distinct payout address. The income
+        figure is the payee&apos;s income, repeated on each host that shares its payee; a payee with several hosts
+        therefore appears on several rows. <span data-income-repeat-sentence>{INCOME_REPEAT_WARNING}</span> The series is
         append-only at <code>apps/console/src/lib/market-shape.generated.jsonl</code>, so a later reader can see
         whether the tail moved. x402 is early; this reports the dated level and its shape, never a forecast.
       </p>

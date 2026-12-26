@@ -1195,6 +1195,8 @@ export function intel402ReceiptMiddleware(): MiddlewareHandler {
         per_purchase_cap_usdc: pass.capUsdc,
         amount_usdc: pass.amountUsdc,
         merchant: pass.merchant,
+        // #1904: the 402 quote this authorisation faced (amount, payee, resource, network).
+        quote: pass.quote,
         authorised_at: new Date().toISOString(),
       };
       const headers = new Headers(response.headers);

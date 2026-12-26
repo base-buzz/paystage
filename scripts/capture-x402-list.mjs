@@ -200,9 +200,22 @@ function loadTractionInput() {
 }
 const tractionInput = loadTractionInput();
 
+/** Newest dated settlement-share read (#1571): the two denominators side by side. */
+function loadSettlementInput() {
+  if (!existsSync(DATA_DIR)) return null;
+  const files = readdirSync(DATA_DIR)
+    .filter((name) => /^settlement-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+    .map((name) => name.replace(/^settlement-|\.json$/g, ""))
+    .sort();
+  if (files.length === 0) return null;
+  const path = join(DATA_DIR, `settlement-${files[files.length - 1]}.json`);
+  return readJson(path, "x402-list settlement input");
+}
+const settlementInput = loadSettlementInput();
+
 let summary;
 try {
-  summary = deriveSummaryFromSnapshot(snapshot, census, { agreement: agreementInput, traction: tractionInput });
+  summary = deriveSummaryFromSnapshot(snapshot, census, { agreement: agreementInput, traction: tractionInput, settlement: settlementInput });
 } catch (error) {
   fail(1, error instanceof Error ? error.message : String(error));
 }

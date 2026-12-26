@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import {
+  MISSOURI_CAP_SENTENCE,
+  MISSOURI_MATCH_CAP,
+  MISSOURI_PAGES_FOR_SMITH,
+  MISSOURI_PER_PAGE,
+} from "@/lib/unclaimed-missouri";
 import "../landing.css";
 import {
   BREAK_EVEN_SECONDS_PER_STATE,
@@ -163,6 +169,19 @@ export default function UnclaimedPricingPage() {
         <strong>uncashed cheques</strong> list, which names the payees of cheques a county issued but nobody cashed, or a{" "}
         <strong>name lookup</strong> index, which carries no amounts at all. The three names and their one-line definitions
         are on <Link href="/history">the history page</Link>.
+      </p>
+
+      <p className="text-sm leading-relaxed text-ink/70" data-missouri-cap>
+        <strong>The one plain-GET lookup is capped.</strong> Missouri&rsquo;s{" "}
+        <a href={MISSOURI_GET_URL} rel="noopener">
+          GET results
+        </a>{" "}
+        return <strong>{MISSOURI_PER_PAGE} records per page</strong> and <strong>{MISSOURI_PAGES_FOR_SMITH} pages</strong>{" "}
+        for a surname such as Smith: <strong>{MISSOURI_MATCH_CAP} matches</strong>, with the page stating{" "}
+        <em>&ldquo;{MISSOURI_CAP_SENTENCE}&rdquo;</em>. Page 26 is empty.{" "}
+        <strong>One surname search is not a full list</strong> of the state&rsquo;s records: a cap-aware prefix partition
+        narrows most buckets below {MISSOURI_MATCH_CAP}, but a token that prefixes the surname (such as Sm) matches every
+        Smith record, so the cap&rsquo;s tail cannot be reached and a complete list needs a bulk source.
       </p>
 
       <h2>The price</h2>

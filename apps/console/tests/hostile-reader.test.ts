@@ -79,6 +79,7 @@ import { OPERATOR_PAYEE_VIEW, halowerkRow } from "@/lib/operator-payee-view";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
 import { BOARD_CATEGORIES, STOCK_EQUITY_RWA } from "@/lib/board-categories";
+import { SOLANA_LEG } from "@/lib/market-solana-leg";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -1890,6 +1891,32 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/shared-payee-attribution.generated.json",
     derivation: "SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers7d",
     derive: () => SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers7d,
+  },
+  {
+    id: "market-solana-leg.transfers",
+    surface: "/market/chain-split and /market/payees shared-payee notes — Solana shared wallet 7-day transfers",
+    module: "market-solana-leg.ts",
+    value: 3274,
+    population: "USDC transfer legs to the shared Solana wallet 5yASLjtN… in the complete 7-day window 2026-12-15T10:25Z to 2026-12-22T10:25Z (R808)",
+    captureDate: "2026-12-24",
+    exclusions:
+      "moonbeam's own Solana payee GQcEn5p… is separate (1 transfer / $0.0001); EVM chains are a separate comparison, never merged into this count",
+    artefact: "apps/console/src/lib/market-solana-leg.generated.json",
+    derivation: "SOLANA_LEG.sevenDay.transfers",
+    derive: () => SOLANA_LEG.sevenDay.transfers,
+  },
+  {
+    id: "market-solana-leg.senders",
+    surface: "/market/chain-split and /market/payees shared-payee notes — distinct senders to the Solana shared wallet",
+    module: "market-solana-leg.ts",
+    value: 1059,
+    population: "distinct senders in the 3,274 USDC transfer legs to the shared Solana wallet 5yASLjtN… over 7 days (R808)",
+    captureDate: "2026-12-24",
+    exclusions:
+      "transfers are one wallet's inflow legs, not buyers; the bounded 2,000-signature read is a lower bound and not counted as the population",
+    artefact: "apps/console/src/lib/market-solana-leg.generated.json",
+    derivation: "SOLANA_LEG.sevenDay.senders",
+    derive: () => SOLANA_LEG.sevenDay.senders,
   },
   {
     id: "operator-labels.host-listings",

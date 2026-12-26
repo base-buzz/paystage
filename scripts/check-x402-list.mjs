@@ -38,6 +38,8 @@ import {
   deriveHosts,
   deriveSummaryFromSnapshot,
   diffOutsideCensus,
+  MissingDenominatorError,
+  normalizeSettlementShare,
   pageUrl,
   seriesLineFromSummary,
 } from "./lib/x402-list.mjs";
@@ -100,6 +102,18 @@ function loadTractionInput() {
   if (files.length === 0) return null;
   const path = join(DATA_DIR, `traction-${files[files.length - 1]}.json`);
   return readJson(path, "x402-list traction input");
+}
+
+/** Newest dated settlement-share read (#1571): x402-list's share of its own sum beside x402stats' raw total. */
+function loadSettlementInput() {
+  if (!existsSync(DATA_DIR)) return null;
+  const files = readdirSync(DATA_DIR)
+    .filter((name) => /^settlement-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+    .map((name) => name.replace(/^settlement-|\.json$/g, ""))
+    .sort();
+  if (files.length === 0) return null;
+  const path = join(DATA_DIR, `settlement-${files[files.length - 1]}.json`);
+  return readJson(path, "x402-list settlement input");
 }
 
 /** Newest dated agreement audit input at or before the snapshot date, if one is committed. */
@@ -324,10 +338,11 @@ if (canonical(snapshot.diff) !== canonical(expectedDiff)) {
 const generated = readJson(GENERATED, "generated x402-list summary");
 const agreementInput = loadAgreementInput(newestDay);
 const tractionInput = loadTractionInput();
+const settlementInput = loadSettlementInput();
 let derived = null;
 if (census) {
   try {
-    derived = deriveSummaryFromSnapshot(snapshot, census, { agreement: agreementInput, traction: tractionInput });
+    derived = deriveSummaryFromSnapshot(snapshot, census, { agreement: agreementInput, traction: tractionInput, settlement: settlementInput });
   } catch (error) {
     fail(`summary cannot be re-derived: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -550,6 +565,43 @@ if (!tractionInput) {
   if (t.facilitator?.gapPct !== 0.8) fail(`traction facilitator gap ${t.facilitator?.gapPct} != 0.8%`);
   if (t.facilitator?.x402statsRawVolumeUsd30d !== 2114080) fail(`traction x402stats volume ${t.facilitator?.x402statsRawVolumeUsd30d} != 2,114,080`);
   if (t.stats?.coverageOfMeasuredFlowPct !== 16.7) fail(`traction listed coverage ${t.stats?.coverageOfMeasuredFlowPct} != 16.7%`);
+}
+
+// 6a-bis. The settlement share carries its denominator (#1571): a share is refused unless the
+// denominator it belongs to is present and positive, and the two denominators are ~21% apart, so
+// the same numerator is 15.1% of x402-list's own sum and 18.3% of x402stats' raw total.
+if (!settlementInput) {
+  fail("no dated settlement-share input in data/x402-list");
+} else if (!generated?.settlement) {
+  fail("generated summary has no settlement block for the dated settlement input");
+} else {
+  const s = generated.settlement;
+  if (s.schema !== "paystage-x402-list-settlement/v1") fail(`generated settlement schema is ${String(s.schema)}`);
+  if (s.at !== settlementInput.at) fail(`generated settlement at ${s.at} != input at ${settlementInput.at}`);
+  if (!s.list || !s.x402stats) fail("generated settlement does not carry both denominators");
+  else {
+    if (!(s.list.denominatorUsd > 0)) fail("x402-list settlement share has no positive denominator");
+    if (!(s.x402stats.denominatorUsd > 0)) fail("x402stats settlement share has no positive denominator");
+    if (s.list.sharePct !== 15.1) fail(`x402-list settlement share ${s.list.sharePct} != 15.1%`);
+    if (s.x402stats.sharePct !== 18.3) fail(`x402stats settlement share ${s.x402stats.sharePct} != 18.3%`);
+    if (Math.round(s.list.denominatorUsd) !== 2562775) fail(`x402-list settlement denominator ${s.list.denominatorUsd} != ~$2,562,775`);
+    if (s.x402stats.denominatorUsd !== 2114080) fail(`x402stats settlement denominator ${s.x402stats.denominatorUsd} != $2,114,080`);
+    if (s.gapPct !== 21.2) fail(`settlement denominator gap ${s.gapPct} != 21.2%`);
+    if (s.statsJson?.status !== 402 || s.statsJson?.error !== "metering_fee_required") {
+      fail(`settlement stats JSON is not the metered 402 (status ${s.statsJson?.status}, error ${String(s.statsJson?.error)})`);
+    }
+    if (s.statsJson?.priceUsd !== 0.01) fail(`settlement stats JSON price ${s.statsJson?.priceUsd} != $0.01`);
+    if (s.statsJson?.metered !== true) fail("settlement stats JSON is not marked metered");
+  }
+  // The guard itself: a share with no denominator is refused, not printed.
+  try {
+    normalizeSettlementShare({ numeratorUsd: 386979, sharePct: 15.1, denominatorUsd: null });
+    fail("normalizeSettlementShare accepted a share with no denominator");
+  } catch (error) {
+    if (!(error instanceof MissingDenominatorError)) {
+      fail(`a share with no denominator failed with ${error?.name ?? "an unnamed error"}, expected MissingDenominatorError`);
+    }
+  }
 }
 
 // 6b. Copy guards (#1691): the pages must present the directory as a second observation, never as

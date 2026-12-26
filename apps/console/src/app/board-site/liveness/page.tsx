@@ -286,7 +286,10 @@ export default async function LivenessPage() {
             </h2>
             <p className="bs-prose">{HOST_STATE_DEFINITIONS[state as HostState]}</p>
           </div>
-          <LivenessHostRows rows={attachPayeeQuiet(rows, activity.lastTransfer, activity.asOf)} />
+          <LivenessHostRows
+            rows={attachPayeeQuiet(rows, activity.lastTransfer, activity.asOf)}
+            probeDate={record.probeDate}
+          />
         </section>
       ))}
 

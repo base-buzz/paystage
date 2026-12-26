@@ -1,3 +1,4 @@
+import { SolanaSharedLegPanel } from "@/components/SolanaSharedLegPanel";
 import {
   SHARED_PAYEE_ATTRIBUTION,
   SHARED_PAYEE_ATTRIBUTION_RULE,
@@ -219,6 +220,7 @@ export function SharedPayeeAttributionSection({
           </article>
         ))}
       </div>
+      <SolanaSharedLegPanel />
       <p className="mt-4 max-w-4xl text-xs leading-relaxed text-ink/50">
         Derived from the committed R604 Base USDC capture ({record.window.capture_at ?? "unstated date"}) and the
         recorded-path accepts of each candidate host in R588/R455; the 0x6B0F other routes were probed{" "}

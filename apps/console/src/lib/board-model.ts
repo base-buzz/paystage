@@ -878,6 +878,11 @@ export interface MarketRow {
   valuePerTransferUsd: number | null;
   networks: string[];
   base: boolean;
+  /**
+   * The observatory's `live` flag at its last check (#1912), never shown without the age of
+   * `checkedAt` beside it. It says what the check found then, not what the host answers now (R819).
+   */
+  live: boolean | null;
   checkedAt: string | null;
   provenance: string[];
   /** The payees our own probe recorded for this host. Empty means we cannot join our index to it. */
@@ -1040,6 +1045,7 @@ export function deriveMarket(
       valuePerTransferUsd: valuePerTransfer(seller.income7dUsd, seller.settlements7d),
       networks: seller.networks,
       base: seller.base,
+      live: seller.live ?? null,
       checkedAt: seller.checkedAt,
       provenance: seller.provenance,
       payees,

@@ -274,3 +274,98 @@ export function seriesPriceDateSentence(
     `${number.format(price.comparable)}; it therefore cannot date these figures.`
   );
 }
+
+/* ---------- the live flag beside its check age (#1912 / R819) ---------- */
+
+/**
+ * What a `live` flag can say once its check date is read beside it.
+ *
+ * R819 asked whether the observatory's `live` flag and `uptime72h` predict dead hosts. They do not:
+ * on 12-19 four hosts that were down read `live:true` / `uptime72h:100` because their `checkedAt`
+ * was 11-20 or 12-07, and five `live:false` hosts answered 200/403 the same day. The flag is the
+ * answer to the last check, so it is published in exactly one of these states:
+ *
+ *  - `checked`  — the check is at most {@link STALE_AFTER_DAYS} days older than the capture it is read in;
+ *  - `stale`    — a flag whose check is older than that: shown beside its date and age as "stale check";
+ *  - `undated`  — a flag with no readable check date: it cannot be aged, so it cannot be trusted;
+ *  - `unflagged`— no `live` flag at all (the observatory did not check this host).
+ */
+export type LiveFlagState = "checked" | "stale" | "undated" | "unflagged";
+
+export interface LiveFlag {
+  /** The observatory's flag, or null when it did not check this host. */
+  live: boolean | null;
+  /** The `checkedAt` date, `YYYY-MM-DD`, or null when missing or unreadable. */
+  checkedOn: string | null;
+  /** Whole days between the check and the capture date it is read in; null when either is missing. */
+  ageDays: number | null;
+  state: LiveFlagState;
+  /** True only for a `live:true` row whose check is stale, the case the row's title names. */
+  staleLive: boolean;
+  thresholdDays: number;
+}
+
+/**
+ * Age one row's `live` flag against the capture date it is read in.
+ *
+ * The age is measured to the **capture's own date**, never to the clock: a page rendered today from
+ * a dated capture must show the flag as of that capture, not grow older every time it is opened.
+ * That is the same rule that dates every price by its capture (#776), applied to the check.
+ */
+export function liveFlag(
+  live: boolean | null | undefined,
+  checkedAt: string | null | undefined,
+  captureDate: string | null,
+  thresholdDays = STALE_AFTER_DAYS,
+): LiveFlag {
+  const flag = typeof live === "boolean" ? live : null;
+  const checkedOn = dateOnly(checkedAt);
+  const capture = dateOnly(captureDate);
+  const ageDays = daysBetween(checkedOn, capture);
+  let state: LiveFlagState;
+  if (flag === null) state = "unflagged";
+  else if (checkedOn === null || ageDays === null) state = "undated";
+  else if (ageDays > thresholdDays) state = "stale";
+  else state = "checked";
+  return { live: flag, checkedOn, ageDays, state, staleLive: flag === true && state === "stale", thresholdDays };
+}
+
+/** `live:true · 2026-11-20 checked 29d before the capture · stale check (>7d)` — the label a row must print. */
+export function liveFlagLabel(flag: LiveFlag): string {
+  if (flag.live === null) return "no live flag";
+  const value = flag.live ? "live:true" : "live:false";
+  if (flag.checkedOn === null) return `${value} · no check date · the flag cannot be aged`;
+  if (flag.ageDays === null) return `${value} · checked ${flag.checkedOn} · age not measurable`;
+  const age =
+    flag.ageDays === 0
+      ? "checked the same day as the capture"
+      : flag.ageDays > 0
+        ? `checked ${flag.ageDays}d before the capture`
+        : `checked ${-flag.ageDays}d after the capture date`;
+  const verdict = flag.state === "stale" ? ` · stale check (>${flag.thresholdDays}d)` : "";
+  return `${value} · ${flag.checkedOn} ${age}${verdict}`;
+}
+
+/**
+ * The sentence the market tab prints above the table: what the value is, and what it is not.
+ *
+ * Deliberately no `uptime72h`: R134 found 98% of the flagged-live hosts read exactly 100, so it
+ * restates the flag rather than adding a second signal, and #776 forbids publishing it at all.
+ * The wording also keeps the `live` word out of the same sentence as a public host verdict, so the
+ * #776 copy guard keeps passing on rendered copy.
+ */
+export function liveFlagSentence(rows: readonly LiveFlag[], captureDate: string | null = LISTINGS_FRESHNESS.captureDate): string {
+  const flagged = rows.filter((row) => row.live !== null);
+  const stale = flagged.filter((row) => row.state === "stale").length;
+  const staleLive = flagged.filter((row) => row.staleLive).length;
+  const undated = flagged.filter((row) => row.state === "undated").length;
+  const capture = captureDate ?? "an unrecorded capture date";
+  return (
+    `The observatory's flag is the answer to its last check, not a prediction of what a server answers now: ` +
+    `${number.format(flagged.length)} listings carry one, read against the listings capture dated ${capture}. ` +
+    `${number.format(stale)} of them have a check older than ${STALE_AFTER_DAYS} days and are marked stale check ` +
+    `(${number.format(staleLive)} of those read live:true); ${number.format(undated)} carry a value with no check date. ` +
+    `On 12-19 four down servers read live:true while five live:false servers answered 200/403 on 12-22 (R819), so the value ` +
+    `is shown only beside the age of the check that produced it, and never as a statement about now.`
+  );
+}

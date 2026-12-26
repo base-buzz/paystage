@@ -62,6 +62,9 @@ export const HOSTED_PRICE_MAX_MICROS = 10_000 * 1_000_000;
 
 export type HostedHandler = "echo" | "json" | "sha256" | `fetch:${string}` | `snapshot:${string}`;
 
+/** The id shape shared by `snapshot:<id>`, `public.mint_snapshots` and the snapshot store. */
+export const SNAPSHOT_ID_RE = /^[a-z0-9-]{1,64}$/;
+
 /**
  * The private payment rail a seller can select at mint (#1287). One rail is built: `blind-pack`, an x402 prepaid
  * pack of Privacy Pass tokens (RFC 9474/9576/9577/9578). Null means the standard x402 per-call rail. Cashu is not
@@ -105,7 +108,15 @@ export interface HostedEndpointInput {
 
 export type ParseHostedInput =
   | { ok: true; row: HostedEndpointInput }
-  | { ok: false; errors: string[] };
+  | { ok: false; errors: string[]; status?: 400 | 503 };
+
+/** Whether the snapshot store has a row for an id. `unavailable` is a failed read, never "not found". */
+export type SnapshotLookup = "exists" | "missing" | "unavailable";
+
+export interface ParseHostedOptions {
+  /** Check `public.mint_snapshots` for the id in a `snapshot:<id>` handler. Supplied by the route. */
+  lookupSnapshot?: (id: string) => Promise<SnapshotLookup> | SnapshotLookup;
+}
 
 /** 3–40 characters, lowercase letters/digits/hyphens, starting and ending with a letter or digit. */
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
@@ -201,14 +212,23 @@ export function declaredSource(endpoint: Pick<HostedEndpoint, "source_url" | "so
 }
 
 /**
- * Validate a handler. `fetch:<url>` is accepted only when the URL is https and its host is not an obvious private
- * target; the DNS-level check is deliberately not claimed here (the page says so).
+ * Validate a handler. `snapshot:<id>` is accepted only when the id has the table's own shape; existence in
+ * `public.mint_snapshots` is checked asynchronously by `parseHostedEndpointInput`. `fetch:<url>` is accepted only when
+ * the URL is https and its host is not an obvious private target; the DNS-level check is deliberately not claimed
+ * here (the page says so).
  */
 export function parseHandler(raw: string): { ok: true; handler: HostedHandler } | { ok: false; reason: string } {
   const text = raw.trim();
   if (text === "echo" || text === "json" || text === "sha256") return { ok: true, handler: text };
+  if (text.startsWith("snapshot:")) {
+    const id = text.slice("snapshot:".length);
+    if (!SNAPSHOT_ID_RE.test(id)) {
+      return { ok: false, reason: "snapshot: must be followed by an id of 1–64 lowercase letters, digits or hyphens" };
+    }
+    return { ok: true, handler: `snapshot:${id}` };
+  }
   if (!text.startsWith("fetch:")) {
-    return { ok: false, reason: "handler must be echo, json, sha256, or fetch:<https url>" };
+    return { ok: false, reason: "handler must be echo, json, sha256, snapshot:<id>, or fetch:<https url>" };
   }
   const target = text.slice("fetch:".length).trim();
   if (target.length > 2048) return { ok: false, reason: "the fetch URL is longer than 2,048 characters" };
@@ -231,9 +251,13 @@ export function parseHandler(raw: string): { ok: true; handler: HostedHandler } 
  *
  * No ownership field: this lane has no accounts, and pretending `owner` existed would be the dishonest version.
  */
-export function parseHostedEndpointInput(body: unknown): ParseHostedInput {
+export async function parseHostedEndpointInput(
+  body: unknown,
+  options: ParseHostedOptions = {},
+): Promise<ParseHostedInput> {
   const value = (body ?? {}) as Record<string, unknown>;
   const errors: string[] = [];
+  let unavailable = false;
 
   const slug = typeof value.slug === "string" ? value.slug.trim().toLowerCase() : "";
   if (!SLUG_RE.test(slug)) {
@@ -247,12 +271,35 @@ export function parseHostedEndpointInput(body: unknown): ParseHostedInput {
   }
 
   const parsedHandler = parseHandler(typeof value.handler === "string" ? value.handler : "");
-  if (!parsedHandler.ok) errors.push(parsedHandler.reason);
+  if (!parsedHandler.ok) {
+    errors.push(parsedHandler.reason);
+  } else if (parsedHandler.handler.startsWith("snapshot:")) {
+    const id = parsedHandler.handler.slice("snapshot:".length);
+    if (!options.lookupSnapshot) {
+      errors.push(`snapshot:${id} could not be validated because the snapshot store is not available`);
+      unavailable = true;
+    } else {
+      let outcome: SnapshotLookup;
+      try {
+        outcome = await options.lookupSnapshot(id);
+      } catch {
+        outcome = "unavailable";
+      }
+      if (outcome === "missing") {
+        errors.push(`snapshot:${id} does not exist in public.mint_snapshots`);
+      } else if (outcome === "unavailable") {
+        errors.push(`snapshot:${id} could not be validated because public.mint_snapshots could not be read`);
+        unavailable = true;
+      }
+    }
+  }
 
   const payToRaw = typeof value.payTo === "string" ? value.payTo.trim() : "";
   if (!ADDRESS_RE.test(payToRaw)) errors.push("payout address must be a 0x-prefixed 20-byte address");
 
-  if (errors.length > 0 || price === null || !parsedHandler.ok) return { ok: false, errors };
+  if (errors.length > 0 || price === null || !parsedHandler.ok) {
+    return { ok: false, errors, ...(unavailable ? { status: 503 as const } : {}) };
+  }
   return {
     ok: true,
     row: {

@@ -38,6 +38,12 @@ describe("#1801 the income count's scope", () => {
     expect(html).toContain('data-income-scope-chains="5"');
   });
 
+  it("labels the report figure as the payee's income, repeated on each host sharing the payee", () => {
+    expect(html).toContain("data-income-repeat-sentence");
+    expect(html).toContain("the payee's income");
+    expect(html).toContain("Income is the payee's total, repeated on each of its hosts");
+  });
+
   it("prints the report figure, the Base share and the per-chain split where measured", () => {
     const sentence = incomeScopeSentence();
     expect(sentence).toContain("1,644 transfers");

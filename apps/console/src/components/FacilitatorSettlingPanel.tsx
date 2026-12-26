@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { AddressCopy } from "@/components/AddressCopy";
 import {
+  CDP_FEE_PAYER_SENTENCE,
   NO_OBSERVED_SETTLEMENT,
   SETTLING_ADDRESS_KIND,
   SETTLING_LABELS,
   attributionCapture,
   facilitatorSettlingRows,
   observedDefinition,
+  settlerActivity,
+  settlerActivityFor,
   settlingCounts,
   type FacilitatorSettlingRow,
 } from "@/lib/facilitator-settling";
@@ -152,6 +155,29 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
       </p>
       <SponsorConcentrationPanel />
       <p className="board-note">{observedDefinition()}</p>
+      {/* The board-note grey is the page's faint tone; these two lines carry a number and an address count, so they get the dim tone a vision pass could read. */}
+      <p className="board-note" style={{ color: "var(--lp-dim, #9aa0b0)" }} data-fee-payer>
+        <strong>Who pays the facilitator.</strong> {CDP_FEE_PAYER_SENTENCE} Against the average ticket it is small: $0.001
+        is 0.6% of the $0.167 average settlement (x402-trust, 30-day Base+Solana series, read 2026-12-26), so it is a cost the
+        seller absorbs, not a markup a buyer sees.
+      </p>
+      {(() => {
+        const activity = settlerActivity().filter((row) => row.live + row.idle > 0);
+        if (activity.length === 0) return null;
+        return (
+          <p className="board-note" style={{ color: "var(--lp-dim, #9aa0b0)" }} data-settler-activity>
+            <strong>Which settler addresses still send.</strong>{" "}
+            {activity
+              .map(
+                (row) =>
+                  `${row.operator}: ${row.live} of ${row.live + row.idle} measured sending, ${row.idle} idle`,
+              )
+              .join("; ")}
+            {activity[0]?.checkedOn ? ` (checked ${activity[0].checkedOn})` : ""}. An idle address stays on the map so an
+            older settlement still attributes; it is not a sender today.
+          </p>
+        );
+      })()}
 
       <div className="board-table-wrap">
         <table className="board-table facilitator-settling-table">
@@ -176,8 +202,11 @@ export function FacilitatorSettlingPanel({ methodHref = "/board/method" }: { met
                   {row.label === SETTLING_LABELS.observed ? (
                     <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
                       {row.addresses.map((entry) => (
-                        <span key={entry.address} data-settling-address={entry.address} title={`${entry.source} (read ${entry.readOn})`}>
+                        <span key={entry.address} data-settling-address={entry.address} data-settler-activity-state={settlerActivityFor(entry.address) ?? "unmeasured"} title={`${entry.source} (read ${entry.readOn})`}>
                           <AddressCopy address={entry.address} />
+                          {settlerActivityFor(entry.address) === "idle" ? (
+                            <span style={{ fontSize: 11, opacity: 0.7 }}> (idle)</span>
+                          ) : null}
                           <a
                             href={`https://basescan.org/address/${entry.address}`}
                             target="_blank"
