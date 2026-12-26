@@ -21,6 +21,8 @@ import { EnvelopeCompatibility, SellerEnvelope } from "@/components/board-site/E
 import { sellerDiscovery } from "@/lib/seller-discovery";
 import { BOARD_PAGES, boardUrl, sellerPath } from "@/lib/board-site";
 import { CensusFunnel } from "@/components/board-site/CensusFunnel";
+import { QuoteIdentitySample } from "@/components/board-site/QuoteIdentitySample";
+import { quoteIdentityFor, quoteIdentitySampleDate } from "@/lib/quote-identity";
 import { refundProbeSentence, refundTermForHost } from "@/lib/refund-terms";
 import { countSellerCohorts, partnerAppRelationSentence } from "@/lib/partner-apps";
 
@@ -112,6 +114,7 @@ export default async function SellersPage() {
         </p>
         <EnvelopeCompatibility />
       </div>
+      <QuoteIdentitySample />
       <p className="bs-callout" data-refund-probe>
         {refundProbeSentence()}
       </p>
@@ -177,6 +180,39 @@ export default async function SellersPage() {
                       {seller.verifiedOn ? ` ${seller.verifiedOn}` : ""}
                     </span>
                     <SellerEnvelope host={seller.host} />
+                    {(() => {
+                      const identity = quoteIdentityFor(seller.host);
+                      return identity ? (
+                        <span
+                          className="bs-seller-meta-line"
+                          data-seller-quote-identity={identity.class}
+                          data-seller-quote-flagged={identity.flagged ? "true" : "false"}
+                          data-seller-quote-label={identity.label}
+                        >
+                          <span className="bs-seller-meta-line">
+                            {" "}
+                            · quote identity <strong>{identity.class}</strong>
+                            {identity.label !== identity.class ? ` (${identity.label})` : ""}
+                            {identity.flagged ? ", flagged" : ""}
+                          </span>
+                          <span className="bs-seller-meta-line">
+                            {" "}· called <code className="bs-code-inline">{identity.called_url}</code>
+                          </span>
+                          <span className="bs-seller-meta-line">
+                            {" "}· quote <code className="bs-code-inline" data-seller-quote-resource-url>{identity.resource_url ?? "no resource.url"}</code>
+                          </span>
+                          <span className="bs-seller-meta-line">
+                            {" "}· description:{" "}
+                            <span data-seller-quote-description>{identity.description ?? "no description"}</span>
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="bs-seller-meta-line" data-seller-quote-identity="not-sampled">
+                          {" "}
+                          · quote identity not in the {quoteIdentitySampleDate()} sample
+                        </span>
+                      );
+                    })()}
                     <RefundTermInline term={refundTermForHost(seller.host)} host={seller.host} />
                   </span>
                   {row ? (

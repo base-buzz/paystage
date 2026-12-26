@@ -959,6 +959,27 @@ html {
   color: var(--lp-faint);
 }
 
+/* #1653: the quote-identity class badge on /sellers - mint when only a note, amber when flagged. */
+.bs-quote-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--lp-mint) 55%, var(--lp-line));
+  border-radius: 999px;
+  color: var(--lp-mint);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.bs-quote-badge-flagged {
+  border-color: color-mix(in srgb, var(--lp-amber) 55%, var(--lp-line));
+  color: var(--lp-amber);
+}
+
 /* #1616: the compatibility line beside the 402 count. It is a sentence with its sample, never a badge. */
 .bs-envelope-line {
   margin: 8px 0 0;

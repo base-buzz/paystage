@@ -7,8 +7,14 @@
  *
  * Deliberately conservative: redirects are not followed (a redirect chain is where an SSRF check goes to die), the timeout is short, and a body that is not
  * JSON is not parsed.
+ *
+ * #1653: the result also carries the quote identity against the called URL — the quote's
+ * `resource.url` and description, whether the path differs (path-diff / relative), whether the
+ * host is a canonical alias (canonical-host, not a mismatch), a scheme difference, or no
+ * resource.url at all (mostly v1-body).
  */
 import { classifyEnvelopeResponse, type EnvelopeClass } from "@/lib/envelope-class";
+import { classifyQuoteResponse, type QuoteIdentityClass } from "@/lib/quote-identity";
 
 export type ProbeOutcome = "challenged" | "no-challenge" | "unreachable";
 
@@ -27,6 +33,14 @@ export interface ProbeResult {
    * `outcome`, so a row cannot claim one shape and have been probed for another.
    */
   envelope: EnvelopeClass;
+  /** The quote's resource.url, or null when the quote carries none (#1653). */
+  resourceUrl: string | null;
+  /** The quote's resource description, or null (#1653). */
+  quoteDescription: string | null;
+  /** The called URL vs the quote's resource.url path class (#1653), null when not a 402. */
+  quoteIdentity: QuoteIdentityClass | null;
+  /** Whether the quote's path differs from the called path (#1653). */
+  quoteFlagged: boolean;
 }
 
 const TIMEOUT_MS = 10_000;
@@ -89,6 +103,8 @@ export async function probeSeller(url: string): Promise<ProbeResult> {
     });
     const body = await res.text().catch(() => "");
     const challenge = readChallenge(res.status, res.headers, body);
+    const quoteHeader = res.headers.get("payment-required") ?? res.headers.get("x-payment-required");
+    const quote = classifyQuoteResponse({ calledUrl: url, status: res.status, header: quoteHeader, body });
     const isChallenge = res.status === 402 && (challenge.payTo !== null || res.headers.get("payment-required") !== null);
     return {
       outcome: isChallenge ? "challenged" : "no-challenge",
@@ -96,6 +112,10 @@ export async function probeSeller(url: string): Promise<ProbeResult> {
       status: res.status,
       ...challenge,
       envelope: classifyEnvelopeResponse(res.status, res.headers, body).class,
+      resourceUrl: quote.resourceUrl,
+      quoteDescription: quote.description,
+      quoteIdentity: res.status === 402 ? quote.class : null,
+      quoteFlagged: res.status === 402 ? quote.flagged : false,
     };
   } catch {
     return {
@@ -107,6 +127,10 @@ export async function probeSeller(url: string): Promise<ProbeResult> {
       priceUsdc: null,
       detail: "no answer within 10 seconds",
       envelope: "not-402-today",
+      resourceUrl: null,
+      quoteDescription: null,
+      quoteIdentity: null,
+      quoteFlagged: false,
     };
   }
 }
