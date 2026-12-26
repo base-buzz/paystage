@@ -1,8 +1,11 @@
 import type { CSSProperties } from "react";
 import SHARE_JSON from "@/lib/x402-share.generated.json";
+import CALLDATA_JSON from "@/lib/x402-share-calldata.generated.json";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { COMMITTED_X402_COVERAGE } from "@/lib/network-coverage";
+import { readCalldataEvidence, type CalldataEvidence } from "@/lib/x402-share-calldata";
 import {
+  accountsForClause,
   concentrationClause,
   excludingStatement,
   formatCount,
@@ -37,6 +40,8 @@ import {
  * is retyped or recomputed at request time.
  */
 const COMMITTED_SHARE: X402ShareMeasurement = readX402Share(SHARE_JSON);
+/** (#2002) The calldata evidence: read through the typed reader, so a share with no witness cannot render. */
+const COMMITTED_CALLDATA = readCalldataEvidence(CALLDATA_JSON);
 
 const LABEL_STYLE: CSSProperties = {
   fontSize: 11,
@@ -108,10 +113,17 @@ function FractionFigure({
  * `share` is a prop so the published block can be rendered from a fixture in the test — the test
  * drops the floor flag or the read date from a copy of the artefact and expects the render to fail.
  */
-export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402ShareMeasurement }) {
+export function X402ShareFigure({
+  share = COMMITTED_SHARE,
+  calldata = COMMITTED_CALLDATA,
+}: {
+  share?: X402ShareMeasurement;
+  calldata?: CalldataEvidence;
+}) {
   const windowA = windowById(share, "A", 0);
   const windowB = windowById(share, "B", 1);
   const provenance = shareProvenance(share, windowA);
+  const shown = readCalldataEvidence(calldata);
   const { coverage, reproduction } = share;
   const confidence = Math.round(reproduction.intervalConfidence * 100);
   const countFraction = shareFraction(windowA, "count");
@@ -201,6 +213,23 @@ export function X402ShareFigure({ share = COMMITTED_SHARE }: { share?: X402Share
         {reproducedBoth
           ? `Both point estimates fall inside the first window's ${confidence}% intervals, so the share reproduces.`
           : `The value share${reproduction.value.reproduced ? " falls" : " does not fall"} inside the first window's ${confidence}% interval; the count share${reproduction.count.reproduced ? " falls" : " does not"} (${countFractionB.text} against ${countFraction.text}${countRatio ? `, about ${countRatio.toFixed(1)}x lower in the second hour` : ""}). Both windows are published rather than choosing the steadier-looking one.`}
+      </p>
+
+      {/* (#2002) The calldata behind the share: what the settlement transaction called, and what the
+          selector cannot witness (the HTTP PAYMENT-SIGNATURE header is not on chain). The evidence is
+          re-read at render, so a fixture that drops the witness's limit fails instead of printing. */}
+      <p
+        data-x402-share-calldata="true"
+        style={{ margin: "16px 0 0", fontSize: 12, lineHeight: 1.85, color: "#ffffff", paddingTop: 12, borderTop: "1px solid rgba(128,128,128,0.25)" }}
+      >
+        <strong>Calldata behind the share ({shown.researchId}, read {shown.readAt}):</strong> top seller{" "}
+        <TopSellerMention concentration={windowA.concentration} /> accounts for {accountsForClause(windowA, "count")} and{" "}
+        {accountsForClause(windowA, "value")}; in the penny band ({shown.band.label},{" "}
+        {formatCount(shown.band.transfers)} transfers) {shown.claim}. Transfers to AX1&apos;s payTo:{" "}
+        {formatCount(shown.ax1.transferWithAuthorization)} of {formatCount(shown.ax1.transfers)} used EIP-3009 and{" "}
+        {formatCount(shown.ax1.plainTransfer)} used a plain transfer;
+        <br />
+        {shown.note}
       </p>
 
       <p style={{ margin: "16px 0 0", fontSize: 12, lineHeight: 1.85, color: "#f2f3f6" }}>

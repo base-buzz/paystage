@@ -1,0 +1,128 @@
+{
+  "schema": "paystage.x402-share-calldata/v1",
+  "researchId": "R849",
+  "readAt": "2026-12-25",
+  "witness": {
+    "what": "the top-level calldata selector of the settlement transaction",
+    "how": "eth_getTransactionByHash on each distinct transaction hash, first four bytes of input",
+    "whatItShows": "the top-level call the settlement transaction made: an EIP-3009 transferWithAuthorization, the x402 Permit2 proxy, a MultiCall wrapper or a plain ERC-20 transfer (a wrapper can hide the inner USDC call)",
+    "whatItDoesNotShow": "the HTTP PAYMENT-SIGNATURE header. That header is the x402 payment payload the client sends with its request; it is not on chain and no calldata can witness it. The on-chain evidence is the transaction the facilitator settled, not the header that authorised it."
+  },
+  "band": {
+    "id": "penny",
+    "label": "<= $0.05 to known payees",
+    "maxUsd": 0.05,
+    "transfers": 12911,
+    "distinctTransactions": 12911,
+    "usd": 211.54,
+    "distinctTransactionsNote": "12,911 distinct transaction hashes for 12,911 transfers: in this band each transfer was its own transaction, so the selector counts are per transfer."
+  },
+  "classes": [
+    {
+      "id": "transferWithAuthorization",
+      "label": "EIP-3009 transferWithAuthorization",
+      "selector": "0xe3ee160e",
+      "count": 12744,
+      "usd": 210.77,
+      "share": 0.9870652931608705,
+      "sharePercent": "98.71%"
+    },
+    {
+      "id": "x402Permit2Proxy",
+      "label": "the x402 Permit2 proxy",
+      "selector": "0x4020a4f3",
+      "proxy": "0x4020a4f3...40002",
+      "selectors": [
+        {
+          "selector": "0xff11e7b4",
+          "count": 141
+        },
+        {
+          "selector": "0x016c1748",
+          "count": 13
+        }
+      ],
+      "count": 154,
+      "usd": 0.74,
+      "share": 0.011927813492370846,
+      "sharePercent": "1.19%"
+    },
+    {
+      "id": "multicall3",
+      "label": "MultiCall3",
+      "selector": "0x82ad56cb",
+      "count": 6,
+      "usd": null,
+      "share": 0.00046472000619626676,
+      "sharePercent": "0.05%"
+    },
+    {
+      "id": "plainTransfer",
+      "label": "plain ERC-20 transfer",
+      "selector": "0xa9059cbb",
+      "count": 5,
+      "usd": null,
+      "to": "0x57fdfcca...",
+      "share": 0.0003872666718302223,
+      "sharePercent": "0.04%"
+    },
+    {
+      "id": "other",
+      "label": "other selector",
+      "selector": "0x4cc41e6e",
+      "count": 2,
+      "usd": null,
+      "share": 0.00015490666873208892,
+      "sharePercent": "0.02%"
+    }
+  ],
+  "transferWithAuthorization": {
+    "id": "transferWithAuthorization",
+    "label": "EIP-3009 transferWithAuthorization",
+    "selector": "0xe3ee160e",
+    "count": 12744,
+    "usd": 210.77,
+    "share": 0.9870652931608705,
+    "sharePercent": "98.71%"
+  },
+  "settlementPath": {
+    "definition": "a transaction whose calldata is an EIP-3009 transferWithAuthorization or the x402 Permit2 proxy. It overlaps the EIP-3009 class by construction (EIP-3009 is inside it); MultiCall3, a plain ERC-20 transfer and the unknown selector are not counted.",
+    "count": 12898,
+    "share": 0.9989931066532414,
+    "sharePercent": "99.90%"
+  },
+  "plainTransfer": {
+    "id": "plainTransfer",
+    "label": "plain ERC-20 transfer",
+    "selector": "0xa9059cbb",
+    "count": 5,
+    "usd": null,
+    "to": "0x57fdfcca...",
+    "share": 0.0003872666718302223,
+    "sharePercent": "0.04%"
+  },
+  "ax1": {
+    "hosts": [
+      "ax1-new.vercel.app",
+      "console.ax1.vc"
+    ],
+    "payTo": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+    "transfers": 10338,
+    "transferWithAuthorization": 10338,
+    "plainTransfer": 0,
+    "shareTransferWithAuthorization": 1,
+    "percentTransferWithAuthorization": "100%"
+  },
+  "otherPayees": {
+    "transfers": 2573,
+    "transferWithAuthorization": 2406,
+    "shareTransferWithAuthorization": 0.9350952195880295,
+    "percentTransferWithAuthorization": "93.51%"
+  },
+  "claim": "EIP-3009 transferWithAuthorization 12,744 of 12,911 (98.71%), the EIP-3009 plus Permit2 settlement path 12,898 of 12,911 (99.90%), plain transfer 5 of 12,911 (0.04%)",
+  "note": "Witness: the top-level calldata selector of the settlement transaction, read with eth_getTransactionByHash on each distinct transaction hash, first four bytes of input. It shows the top-level call the settlement transaction made: an EIP-3009 transferWithAuthorization, the x402 Permit2 proxy, a MultiCall wrapper or a plain ERC-20 transfer (a wrapper can hide the inner USDC call). It does not show the HTTP PAYMENT-SIGNATURE header. That header is the x402 payment payload the client sends with its request; it is not on chain and no calldata can witness it. The on-chain evidence is the transaction the facilitator settled, not the header that authorised it.",
+  "notes": {
+    "previousMeasurement": "R796 measured 12,912 in the same band; this pass reads 12,911. The one-transfer difference is a chunk boundary, recorded rather than reconciled into a single number.",
+    "percentRounding": "The row states 98.70% for EIP-3009. That is 12,744/12,912, R796's band; against this pass's 12,911 the share is 98.7069%, printed 98.71% at two decimals. The published figure is re-derived from the count, never copied from the row."
+  }
+}

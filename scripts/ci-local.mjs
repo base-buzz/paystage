@@ -495,7 +495,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        windows, or a scaled distinct-payer number is refused; the market tab keeps the dated 7-day figure. */
     "check-market-thirty-day.mjs",
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
-       and the page figure may only read the committed JSON, not a literal. Static, no network. */
+       and the page figure may only read the committed JSON, not a literal. Static, no network.
+       #2002: the calldata evidence behind the share re-derives from R849's transcription, the note
+       names the witness and says the HTTP PAYMENT-SIGNATURE header is not on chain, and a share
+       claim that quotes no calldata evidence is red. */
+    "gen-x402-share-calldata.mjs --check",
     "check-x402-share.mjs",
     /* #1367: the x402 share series is captured weekly at the fixed Wed 02:00–03:00 UTC slot under the
        826-payee map; every point re-derives from its own x402/all-USDC counts and value, the page prints

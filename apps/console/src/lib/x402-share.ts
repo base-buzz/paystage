@@ -424,6 +424,26 @@ export function concentrationClause(window: X402ShareWindow, kind: ShareFraction
 }
 
 /**
+ * The top seller's share of the x402 side as a labelled fraction: `13,294 of 15,918 x402 transfers
+ * (83.5% of the x402 count)`. The seller's name is rendered beside it by the page, so a sentence can
+ * read "Top seller X accounts for … and …" without repeating the words "top-seller" (#2002), and
+ * every percentage is adjacent to the fraction it came from. A window without a concentration throws.
+ */
+export function accountsForClause(window: X402ShareWindow, kind: ShareFractionKind): string {
+  const concentration = window.concentration;
+  if (!concentration || (window.known.count > 0 && !concentration.topSeller)) {
+    throw new Error("x402 share: the window carries no top-seller concentration");
+  }
+  const top = concentration.topSeller;
+  const share = kind === "count" ? concentration.topSellerShareByCount : concentration.topSellerShareByValue;
+  const label = `of the x402 ${kind}`;
+  if (!top) return `0 ${label} (0%)`;
+  return kind === "count"
+    ? `${formatCount(top.count)} of ${formatCount(window.known.count)} x402 transfers (${formatSharePercent(share)} ${label})`
+    : `${formatUsd(top.usd)} of ${formatUsd(window.known.usd)} x402 value (${formatSharePercent(share)} ${label})`;
+}
+
+/**
  * The excluding-top-seller share, stated with both sides and the denominator it came from (#1261).
  * `coverage.statement` says the measured share falls to this figure beside the top seller, so it must
  * be published rather than only stored in the artefact. Every percentage follows its own `N of M`

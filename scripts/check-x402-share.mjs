@@ -20,12 +20,18 @@
  *  7. (#1261) the share names its concentration in the same sentence: the JSON carries the top-seller
  *     share (by count and by value) and the excluding-top-seller share, `shareStatement()` renders
  *     `count X% · top-seller Y% · value Z%`, and the component renders it from the same artefact.
+ *  8. (#2002) the share note states the calldata evidence: the committed evidence re-derives from
+ *     R849's transcription (both the script and the app module derive it and must agree), the note
+ *     names the calldata witness and says the HTTP PAYMENT-SIGNATURE header is not on chain, the
+ *     rendered note carries the claim, and **a share claim that quotes no calldata evidence is red**.
  *
  * Runs in `scripts/ci-local.mjs`'s fast pass.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { deriveEvidence, shareClaimProblem as scriptClaimProblem, sourceProblems } from "./lib/x402-share-calldata.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = {
@@ -34,7 +40,12 @@ const FILES = {
   component: join(ROOT, "apps/console/src/components/X402ShareFigure.tsx"),
   market: join(ROOT, "apps/console/src/components/board-site/MarketSections.tsx"),
   test: join(ROOT, "apps/console/tests/x402-share.test.ts"),
+  calldataTest: join(ROOT, "apps/console/tests/x402-share-calldata.test.ts"),
   generator: join(ROOT, "bin/x402-share.mjs"),
+  calldataSource: join(ROOT, "scripts/fixtures/x402-share-calldata.source.json"),
+  calldataGenerated: join(ROOT, "apps/console/src/lib/x402-share-calldata.generated.json"),
+  calldataLib: join(ROOT, "apps/console/src/lib/x402-share-calldata.ts"),
+  calldataGenerator: join(ROOT, "scripts/gen-x402-share-calldata.mjs"),
   watchlist: join(ROOT, "apps/console/src/lib/payto-watchlist.generated.json"),
   directory: join(ROOT, "apps/console/src/lib/directory.generated.json"),
 };
@@ -256,6 +267,74 @@ if (generator) {
   if (!/firstBlockAtOrAfter/.test(generator) || !/timestamp/.test(generator)) fail("the generator does not locate the window by timestamp");
   if (!/--check/.test(generator)) fail("the generator has no offline --check mode");
   if (/sendTransaction|writeContract|privateKey|mnemonic|signTransaction/.test(generator)) fail("the generator contains a wallet/payment path — this is read-only chain data");
+}
+
+/** 8. (#2002) The calldata evidence behind the share. */
+const calldataSource = readJson(FILES.calldataSource, "the R849 calldata transcription");
+const calldataGenerated = readJson(FILES.calldataGenerated, "the committed calldata evidence");
+const calldataLib = read(FILES.calldataLib, "the calldata evidence reader");
+const calldataTest = read(FILES.calldataTest, "the calldata evidence test");
+const calldataGenerator = read(FILES.calldataGenerator, "the calldata evidence generator");
+if (calldataSource) {
+  for (const problem of sourceProblems(calldataSource)) fail(`calldata transcription: ${problem}`);
+  let derived;
+  try {
+    derived = deriveEvidence(calldataSource);
+  } catch (error) {
+    fail(`calldata transcription does not derive: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (derived && calldataGenerated) {
+    /** The committed evidence must equal a fresh derivation, field for field. */
+    if (JSON.stringify(derived) !== JSON.stringify(calldataGenerated)) {
+      fail("the committed calldata evidence does not equal a fresh derivation — run `node scripts/gen-x402-share-calldata.mjs`");
+    }
+    const total = derived.band.transfers;
+    for (const entry of derived.classes) {
+      if (Math.abs(entry.share - entry.count / total) > 1e-12) fail(`calldata class ${entry.id}: share does not re-derive from its count`);
+    }
+    /** The witness is stated, and it says the header is not on chain. */
+    const witness = derived.witness?.whatItDoesNotShow ?? "";
+    if (!/PAYMENT-SIGNATURE/.test(witness)) fail("the calldata witness does not name the PAYMENT-SIGNATURE header");
+    if (!/not on chain/.test(witness)) fail("the calldata witness does not say the PAYMENT-SIGNATURE header is not on chain");
+    if (!/selector|calldata/i.test(derived.witness?.what ?? "")) fail("the calldata witness does not name the calldata selector");
+    /** The claim quotes the evidence: EIP-3009 share, its fraction, the settlement path and the plain share. */
+    const claim = derived.claim ?? "";
+    if (!claim.includes(derived.transferWithAuthorization.sharePercent) || !claim.includes("EIP-3009 transferWithAuthorization")) {
+      fail("the calldata claim does not quote the EIP-3009 share");
+    }
+    if (!claim.includes(`${derived.transferWithAuthorization.count.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`)) {
+      fail("the calldata claim does not quote the EIP-3009 fraction");
+    }
+    if (!claim.includes(derived.settlementPath.sharePercent) || !claim.includes("settlement path")) fail("the calldata claim does not quote the settlement path");
+    if (!claim.includes(derived.plainTransfer.sharePercent) || !claim.includes("plain transfer")) fail("the calldata claim does not quote the plain-transfer share");
+    if (derived.ax1.plainTransfer !== 0) fail(`the calldata evidence records ${derived.ax1.plainTransfer} plain transfers to AX1, not none`);
+    if (derived.ax1.transferWithAuthorization !== derived.ax1.transfers) fail("AX1 is not wholly EIP-3009 in the calldata evidence");
+    /** The guard's rule: a share claim with no calldata evidence is red. */
+    if (scriptClaimProblem(derived.note) !== null) fail(`the calldata note: ${scriptClaimProblem(derived.note)}`);
+    const bare = `The x402 share is ${derived.transferWithAuthorization.sharePercent} of transfers.`;
+    if (scriptClaimProblem(bare) === null) fail("a share claim with no calldata evidence is not rejected");
+    const unwitnessed = `The x402 share is ${derived.transferWithAuthorization.sharePercent} EIP-3009 of transfers.`;
+    if (scriptClaimProblem(unwitnessed) === null) fail("a share claim with no calldata witness is not rejected");
+  }
+}
+if (calldataLib) {
+  if (!/shareClaimProblem/.test(calldataLib)) fail("the calldata reader has no shareClaimProblem() guard");
+  if (!/PAYMENT-SIGNATURE/.test(calldataLib) || !/not on chain/.test(calldataLib)) {
+    fail("the calldata reader does not state that the PAYMENT-SIGNATURE header is not on chain");
+  }
+  if (!/TRANSFER_WITH_AUTHORIZATION_SELECTOR/.test(calldataLib)) fail("the calldata reader does not name the EIP-3009 selector");
+}
+if (calldataTest) {
+  if (!/shareClaimProblem/.test(calldataTest)) fail("the calldata test does not exercise the no-evidence guard");
+  if (!/PAYMENT-SIGNATURE/.test(calldataTest)) fail("the calldata test does not assert the header is not on chain");
+  if (!/renderToStaticMarkup/.test(calldataTest)) fail("the calldata test does not render the published note");
+}
+if (calldataGenerator && !/--check/.test(calldataGenerator)) fail("the calldata generator has no offline --check mode");
+if (component) {
+  if (!/data-x402-share-calldata/.test(component)) fail("the share component does not mark the calldata note");
+  if (!/readCalldataEvidence/.test(component)) fail("the share component does not read the calldata evidence through its typed reader");
+  if (!/\{shown\.claim\}/.test(component)) fail("the share component does not render the calldata claim");
+  if (!/\{shown\.note\}/.test(component)) fail("the share component does not render the calldata witness note");
 }
 
 if (failures.length > 0) {

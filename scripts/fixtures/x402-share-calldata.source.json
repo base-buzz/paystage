@@ -1,0 +1,108 @@
+{
+  "schema": "paystage.x402-share-calldata.source/1",
+  "researchId": "R849",
+  "title": "R849 \u2014 the calldata behind the x402 share: what the settlement transaction actually calls",
+  "readAt": "2026-12-25",
+  "transcribedAt": "2026-12-26",
+  "source": {
+    "kind": "research measurement recorded on the row",
+    "path": "public.backlog_rows#2002 (source line, R849 measured 2026-12-25)",
+    "transcriptionNote": "R849 was measured 2026-12-25 over hour A (blocks 73,086,121..73,104,121, 2026-12-20 23:00-24:00Z) and recorded in the row's source line. There is no machine-readable R849 file, and CI has no ops mount, so this committed JSON is a verbatim transcription of that line. Every count is kept exactly as stated; the shares are re-derived here from the counts, never typed. Nothing in this file is a new measurement."
+  },
+  "witness": {
+    "what": "the top-level calldata selector of the settlement transaction",
+    "how": "eth_getTransactionByHash on each distinct transaction hash, first four bytes of input",
+    "whatItShows": "the top-level call the settlement transaction made: an EIP-3009 transferWithAuthorization, the x402 Permit2 proxy, a MultiCall wrapper or a plain ERC-20 transfer (a wrapper can hide the inner USDC call)",
+    "whatItDoesNotShow": "the HTTP PAYMENT-SIGNATURE header. That header is the x402 payment payload the client sends with its request; it is not on chain and no calldata can witness it. The on-chain evidence is the transaction the facilitator settled, not the header that authorised it."
+  },
+  "window": {
+    "id": "A",
+    "fromBlock": 73086121,
+    "toBlock": 73104121,
+    "from": "2026-12-20T23:00:00.000Z",
+    "to": "2026-12-21T00:00:00.000Z",
+    "payeeMap": "host-sweep-2026-12-20.json",
+    "payeeMapSize": 3437,
+    "knownPayeeTransfers": 13084
+  },
+  "band": {
+    "id": "penny",
+    "label": "<= $0.05 to known payees",
+    "maxUsd": 0.05,
+    "transfers": 12911,
+    "distinctTransactions": 12911,
+    "usd": 211.54,
+    "distinctTransactionsNote": "12,911 distinct transaction hashes for 12,911 transfers: in this band each transfer was its own transaction, so the selector counts are per transfer."
+  },
+  "classes": [
+    {
+      "id": "transferWithAuthorization",
+      "label": "EIP-3009 transferWithAuthorization",
+      "selector": "0xe3ee160e",
+      "count": 12744,
+      "usd": 210.77
+    },
+    {
+      "id": "x402Permit2Proxy",
+      "label": "the x402 Permit2 proxy",
+      "selector": "0x4020a4f3",
+      "proxy": "0x4020a4f3...40002",
+      "selectors": [
+        {
+          "selector": "0xff11e7b4",
+          "count": 141
+        },
+        {
+          "selector": "0x016c1748",
+          "count": 13
+        }
+      ],
+      "count": 154,
+      "usd": 0.74
+    },
+    {
+      "id": "multicall3",
+      "label": "MultiCall3",
+      "selector": "0x82ad56cb",
+      "count": 6,
+      "usd": null
+    },
+    {
+      "id": "plainTransfer",
+      "label": "plain ERC-20 transfer",
+      "selector": "0xa9059cbb",
+      "count": 5,
+      "usd": null,
+      "to": "0x57fdfcca..."
+    },
+    {
+      "id": "other",
+      "label": "other selector",
+      "selector": "0x4cc41e6e",
+      "count": 2,
+      "usd": null
+    }
+  ],
+  "settlementPath": {
+    "definition": "a transaction whose calldata is an EIP-3009 transferWithAuthorization or the x402 Permit2 proxy. It overlaps the EIP-3009 class by construction (EIP-3009 is inside it); MultiCall3, a plain ERC-20 transfer and the unknown selector are not counted.",
+    "count": 12898
+  },
+  "ax1": {
+    "hosts": [
+      "ax1-new.vercel.app",
+      "console.ax1.vc"
+    ],
+    "payTo": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+    "transfers": 10338,
+    "transferWithAuthorization": 10338,
+    "plainTransfer": 0
+  },
+  "otherPayees": {
+    "transfers": 2573,
+    "transferWithAuthorization": 2406
+  },
+  "notes": {
+    "previousMeasurement": "R796 measured 12,912 in the same band; this pass reads 12,911. The one-transfer difference is a chunk boundary, recorded rather than reconciled into a single number.",
+    "percentRounding": "The row states 98.70% for EIP-3009. That is 12,744/12,912, R796's band; against this pass's 12,911 the share is 98.7069%, printed 98.71% at two decimals. The published figure is re-derived from the count, never copied from the row."
+  }
+}
