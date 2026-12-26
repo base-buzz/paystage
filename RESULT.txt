@@ -1,9 +1,9 @@
 ROW: #2079
 SHA: 514822aee
 CHANGED: 2 file(s) — packages/ask/tests/runtimes.test.ts (parses npm pack --json array and npm 12 object, tests both shapes, runs pack under release.yml's pinned npm), .github/workflows/release.yml (NPM_VERSION 11.21.3 replaces npm@latest and is asserted after install)
-TESTS: 952 pass, 0 fail (root `npm test`, 2 skipped; root `npm run typecheck` exit 0; `npm test -w @paystage/ask` 39 pass; runtimes test under npm 12.2.3 8 pass with pinned-npm fallback)
+TESTS: 976 pass, 0 fail (root `npm test` after merging origin/main, 2 skipped; root `npm run typecheck` exit 0; `npm test -w @paystage/ask` 48 pass; runtimes test under npm 12.2.3 8 pass with pinned-npm fallback)
 FAILED: none
 UNVERIFIED: the next scheduled release (09:00 NZDT) has not run; no push or workflow_dispatch from this lane. Pinned-npm pack test reaches the registry only when the active npm differs from 11.21.3 (it used active 11.21.3 locally, and npm 12.2.3 -> npm@11.21.3 download in the alternate run).
-DONE_WHEN: ask runtimes test reads pack --json as array or object, release.yml pins npm 11.21.3 instead of npm@latest, and a test runs pack under the pinned npm; shown now by `npm test -w @paystage/ask` -> 39 pass and `PATH=`npm12` npx vitest run tests/runtimes.test.ts` -> 8 pass. The scheduled release itself is the unrun final step.
+DONE_WHEN: ask runtimes test reads pack --json as array or object, release.yml pins npm 11.21.3 instead of npm@latest, and a test runs pack under the pinned npm; shown now by `npm test -w @paystage/ask` -> 48 pass and `PATH=`npm12` npx vitest run tests/runtimes.test.ts` -> 8 pass. The scheduled release itself is the unrun final step.
 ANOMALY: RESULT.txt was deleted in the working tree at lane start (recurring defect); restored from HEAD before work. Tracked .npm-cache-1249/_logs/2026-12-15T06_24_09_982Z-debug-0.log was deleted by `npm ci`; restored. Default TMPDIR=/work/tmp is outside this worktree's sandbox, so vitest failed with EACCES mkdir /work/tmp/.../ssr until checks ran with TMPDIR=/work/.wt/paystage-2079/.tmp.
 AREA: .github/workflows/release.yml (hot: 16 commits in last 30 days), packages/ask/tests/runtimes.test.ts
