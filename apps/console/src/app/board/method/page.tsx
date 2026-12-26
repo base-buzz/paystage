@@ -118,6 +118,16 @@ export default async function BoardMethodPage() {
         </p>
       </section>
 
+      <section aria-labelledby="counting-units">
+        <h2 id="counting-units">The three counting units</h2>
+        <p>
+          A count names its unit beside the number: a <strong>resource</strong> is one advertised x402 endpoint URL, a{" "}
+          <strong>host</strong> is one URL hostname (the observatory&apos;s <code>providers</code> field is a hostname
+          count), and a <strong>payee</strong> is one lower-cased <code>payTo</code> address. They are never summed, and
+          a resource count is never called a seller count.
+        </p>
+      </section>
+
       <section aria-labelledby="vocabulary">
         <h2 id="vocabulary">The three status words</h2>
         <dl className="board-vocab">
@@ -229,17 +239,21 @@ export default async function BoardMethodPage() {
             <div>
               <dt>Provenance</dt>
               <dd>
-                our loadgen {read.board.index.provenance["dev-loadgen"]} · our probe{" "}
-                {read.board.index.provenance["our-probe"]} · operator agent{" "}
-                {read.board.index.provenance["operator-agent"]} · unknown agent{" "}
-                {read.board.index.provenance["unknown-agent"]}
+                our loadgen {read.board.index.provenance["dev-loadgen"]} settlement{" "}
+                {read.board.index.provenance["dev-loadgen"] === 1 ? "" : "s"} · our probe{" "}
+                {read.board.index.provenance["our-probe"]} settlement{" "}
+                {read.board.index.provenance["our-probe"] === 1 ? "" : "s"} · operator agent{" "}
+                {read.board.index.provenance["operator-agent"]} settlement{" "}
+                {read.board.index.provenance["operator-agent"] === 1 ? "" : "s"} · unknown agent{" "}
+                {read.board.index.provenance["unknown-agent"]} settlement{" "}
+                {read.board.index.provenance["unknown-agent"] === 1 ? "" : "s"}
               </dd>
             </div>
             <div>
               <dt>Probe snapshot</dt>
               <dd>
                 {probePopulationSentence(read.board.coverage.probedSellers, read.board.coverage.probeDate)};{" "}
-                {read.board.coverage.excluded.length} hosts excluded because their listed payee is not a Base address
+                {read.board.coverage.excluded.length} hostnames excluded because their listed payee is not a Base address
               </dd>
             </div>
           </dl>
