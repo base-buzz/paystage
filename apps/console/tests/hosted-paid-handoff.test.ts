@@ -34,13 +34,17 @@ describe("mint402 paid-data handoff links the receipt artifact schema", () => {
   it("is wired into the paid-data response headers, not only the 402 challenge", () => {
     const route = readFileSync(new URL("../src/app/api/hosted/[slug]/route.ts", import.meta.url), "utf8");
     expect(route).toContain("paidDataHandoffLinks()");
-    // Both paid branches (static json and dynamic handler) carry the link header.
-    expect(route.match(/\.\.\.HANDOFF_HEADERS/g)?.length).toBe(2);
+    // All three paid branches carry the link header: the x402 static JSON, the x402 dynamic handler, and the
+    // private-rail (blind-token) answer added in #1287.
+    expect(route.match(/\.\.\.HANDOFF_HEADERS/g)?.length).toBe(3);
     // The paid-data envelope body keeps its exact shape: the link is a header, not an extra body key.
     expect(route).not.toContain("receipt_schema");
     // The unpaid 402 challenge does not carry the paid-data link.
     const challengeStart = route.indexOf("const paymentSignature = request.headers.get(\"payment-signature\")");
-    const staticStart = route.indexOf("const staticPayload = staticPayloadFor(endpoint.handler)");
+    const staticStart = route.indexOf(
+      "const staticPayload = staticPayloadFor(endpoint.handler)",
+      challengeStart,
+    );
     expect(challengeStart).toBeGreaterThan(-1);
     expect(staticStart).toBeGreaterThan(challengeStart);
     expect(route.slice(challengeStart, staticStart)).not.toContain("HANDOFF_HEADERS");

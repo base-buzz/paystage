@@ -1,0 +1,221 @@
+{
+  "schema": "paystage-provider-reports/v1",
+  "capturedAt": "2026-12-20T22:16:32.425186+00:00",
+  "source": {
+    "operation": "POST https://logicnodes.io/v1/tools/x402_provider_report",
+    "report": "docs/research/r728-bitrefill-moonbeam-chains-2026-12-21.json",
+    "snapshot": "docs/state/market-snapshots/2026-12-20-3133a18b48c1f914.json.gz",
+    "snapshotAt": "2026-12-20",
+    "selection": "R728 measured api.bitrefill.com and next.moonbeam.network on 2026-12-20; payoutAddresses, incomeOnBase.days and provider totals copied verbatim"
+  },
+  "requested": 2,
+  "captured": 2,
+  "errors": [],
+  "windowless": {
+    "rows[].incomeOnBase.days[].transfers": "per-day transfer count in the provider report's incomeOnBase.days; the sibling day field names the day"
+  },
+  "rows": [
+    {
+      "host": "api.bitrefill.com",
+      "readAt": "2026-12-20T22:16:32.425186+00:00",
+      "payoutAddresses": [
+        {
+          "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+          "network": "eip155:137"
+        },
+        {
+          "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+          "network": "eip155:42161"
+        },
+        {
+          "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+          "network": "eip155:8453"
+        },
+        {
+          "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+          "network": "lnbtc:000000000019d6689c085ae165831e93"
+        },
+        {
+          "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+        }
+      ],
+      "incomeOnBase": {
+        "days": [
+          {
+            "day": "2026-12-13",
+            "transfers": 164,
+            "usdc": "19013.84"
+          },
+          {
+            "day": "2026-12-14",
+            "transfers": 162,
+            "usdc": "19034.17"
+          },
+          {
+            "day": "2026-12-15",
+            "transfers": 178,
+            "usdc": "16937.39"
+          },
+          {
+            "day": "2026-12-16",
+            "transfers": 191,
+            "usdc": "17246.52"
+          },
+          {
+            "day": "2026-12-17",
+            "transfers": 348,
+            "usdc": "17640.03"
+          },
+          {
+            "day": "2026-12-18",
+            "transfers": 217,
+            "usdc": "17481.55"
+          },
+          {
+            "day": "2026-12-19",
+            "transfers": 227,
+            "usdc": "19793.51"
+          },
+          {
+            "day": "2026-12-20",
+            "transfers": 157,
+            "usdc": "19283.60"
+          }
+        ],
+        "note": "all USDC received by the payout address on Base, whatever the source"
+      },
+      "provider": {
+        "income7dUsd": "146430.610873",
+        "transfers7d": 1644,
+        "payers7d": 1155,
+        "payoutAddressShared": false,
+        "largeValueAddress": false,
+        "cheapestUsd": "",
+        "name": "Bitrefill",
+        "networks": []
+      }
+    },
+    {
+      "host": "next.moonbeam.network",
+      "readAt": "2026-12-20T22:16:32.425186+00:00",
+      "payoutAddresses": [
+        {
+          "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+          "network": "eip155:137"
+        },
+        {
+          "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+          "network": "eip155:143"
+        },
+        {
+          "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+          "network": "eip155:24101"
+        },
+        {
+          "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+          "network": "eip155:42161"
+        },
+        {
+          "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+          "network": "eip155:42161"
+        },
+        {
+          "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+          "network": "eip155:43114"
+        },
+        {
+          "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+          "network": "eip155:4663"
+        },
+        {
+          "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+          "network": "eip155:5042"
+        },
+        {
+          "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+          "network": "eip155:8453"
+        },
+        {
+          "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+          "network": "eip155:8453"
+        },
+        {
+          "address": "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae",
+          "network": "icp:1"
+        },
+        {
+          "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+          "network": "lnbtc:000000000019d6689c085ae165831e93"
+        },
+        {
+          "address": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+        },
+        {
+          "address": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+          "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+        },
+        {
+          "address": "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
+          "network": "starknet:SN_MAIN"
+        }
+      ],
+      "incomeOnBase": {
+        "days": [
+          {
+            "day": "2026-12-13",
+            "transfers": 270,
+            "usdc": "19013.99"
+          },
+          {
+            "day": "2026-12-14",
+            "transfers": 237,
+            "usdc": "19034.30"
+          },
+          {
+            "day": "2026-12-15",
+            "transfers": 182,
+            "usdc": "16937.39"
+          },
+          {
+            "day": "2026-12-16",
+            "transfers": 202,
+            "usdc": "17246.55"
+          },
+          {
+            "day": "2026-12-17",
+            "transfers": 355,
+            "usdc": "17640.04"
+          },
+          {
+            "day": "2026-12-18",
+            "transfers": 251,
+            "usdc": "17481.59"
+          },
+          {
+            "day": "2026-12-19",
+            "transfers": 235,
+            "usdc": "19793.52"
+          },
+          {
+            "day": "2026-12-20",
+            "transfers": 163,
+            "usdc": "19283.61"
+          }
+        ],
+        "note": "all USDC received by the payout address on Base, whatever the source"
+      },
+      "provider": {
+        "income7dUsd": "146430.980483",
+        "transfers7d": 1895,
+        "payers7d": 1176,
+        "payoutAddressShared": true,
+        "largeValueAddress": false,
+        "cheapestUsd": "",
+        "name": "Moonbeam",
+        "networks": []
+      }
+    }
+  ]
+}

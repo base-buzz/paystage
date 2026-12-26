@@ -14,6 +14,7 @@ journal.jsonl
 last-tick
 probe_runs.json
 apps/console/.lab-cache/
+tmp/
 
 # Private records and credentials — a public repo is not the place for either (#441).
 # `.research-ledger/` held 588 KB of our own evidence objects, one of them a 437 KB snapshot of the internal
@@ -35,3 +36,6 @@ brand/loop/*.png
 # Schema migrations are no longer published (operator override, 2026-11-28). They remain in git history;
 # a rewrite would change every commit SHA cited in public posts, so history is left alone deliberately.
 supabase/migrations/
+
+# #2109: the pre-push gate's external-service monitoring ledger (local evidence, not shared state).
+docs/state/pre-push-external.jsonl

@@ -22,6 +22,12 @@
 export const PAYER_SCHEMA = "paystage-market-payer-concentration/v1";
 export const NOT_MEASURED = "not measured";
 
+/**
+ * A payer key: an EVM address (`0x` + 40 hex) or a Solana base58 public key (32-44 chars, no `0`,
+ * `O`, `I`, `l`). The map is keyed by wallet, and a wallet on Solana is not a hex address.
+ */
+export const PAYER_ADDRESS_RE = /^(0x[0-9a-f]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
+
 /** The window label and bounds written by the scanner; the page reads these, never a typed duration. */
 export function payerWindows(seconds, now = new Date()) {
   const label =
@@ -166,12 +172,21 @@ export function payerProblems(block) {
       for (const key of ["distinctPayers", "topPayerShare", "topTenShare", "transfers6h"]) {
         if (app[key] !== derived[key]) problems.push(`${at}: ${key} ${JSON.stringify(app[key])} does not re-derive (${JSON.stringify(derived[key])})`);
       }
-      if (derived.transfers6h <= 0) problems.push(`${at}: a measured app must have at least one transfer`);
-      if (derived.topPayerShare === null || derived.topPayerShare > 1) problems.push(`${at}: top payer share ${derived.topPayerShare} is not a share`);
-      if (derived.topTenShare === null || derived.topTenShare > 1) problems.push(`${at}: top-ten share ${derived.topTenShare} exceeds 100%`);
-      if (derived.topTenShare < derived.topPayerShare) problems.push(`${at}: top-ten share is below the top payer share`);
+      // A measured zero is a claim the scan ran and found nothing: no payer to divide, so the shares
+      // stay null rather than becoming 0%. Anything else must divide a positive transfer total.
+      if (derived.transfers6h === 0) {
+        if (Object.keys(app.payers6h).length > 0) problems.push(`${at}: zero transfers but payer rows are present`);
+        if (derived.topPayerShare !== null || derived.topTenShare !== null) problems.push(`${at}: zero transfers must not print a top share`);
+      } else {
+        if (derived.transfers6h < 0) problems.push(`${at}: transfers6h is negative`);
+        if (derived.topPayerShare === null || derived.topPayerShare > 1) problems.push(`${at}: top payer share ${derived.topPayerShare} is not a share`);
+        if (derived.topTenShare === null || derived.topTenShare > 1) problems.push(`${at}: top-ten share ${derived.topTenShare} exceeds 100%`);
+        if (derived.topTenShare < derived.topPayerShare) problems.push(`${at}: top-ten share is below the top payer share`);
+      }
       for (const [address, row] of Object.entries(app.payers6h)) {
-        if (!/^0x[0-9a-f]{40}$/.test(address)) problems.push(`${at}: payer is not an address: ${address}`);
+        // A payer is an EVM address or a Solana base58 public key; the chain cell says which chain
+        // the transfer was on, so the key shape is the only per-chain thing the map needs to hold.
+        if (!PAYER_ADDRESS_RE.test(address)) problems.push(`${at}: payer is not an address: ${address}`);
         if (!row || !Number.isInteger(row.transfers6h) || row.transfers6h <= 0) problems.push(`${at}: payer ${address} has no transfer count`);
         if (!row || typeof row.valueAtomic !== "string" || !/^\d+$/.test(row.valueAtomic)) problems.push(`${at}: payer ${address} has no atomic value`);
       }

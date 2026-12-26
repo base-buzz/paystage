@@ -134,6 +134,20 @@ describe("parsePolicy", () => {
     expect(policy.step_up?.answers).toHaveLength(3);
   });
 
+  it("parses regulated: true on an allowed asset and omits it by default", () => {
+    const policy = parsePolicy({
+      ...validPolicy,
+      allowed_assets: [
+        { ...validPolicy.allowed_assets[0], symbol: "NVDAc", regulated: true },
+        { ...validPolicy.allowed_assets[1], symbol: "USDC" },
+      ],
+      max_amount: { value: "1.00", asset: "NVDAc", decimals: 6 },
+      allow_uncapped_assets: true,
+    });
+    expect(policy.allowed_assets[0].regulated).toBe(true);
+    expect(policy.allowed_assets[1].regulated).toBeUndefined();
+  });
+
   it("rejects a step_up block that cannot fire", () => {
     expect(() => parsePolicy({ ...validPolicy, step_up: {} })).toThrow(
       /step_up needs at least one threshold/,

@@ -26,8 +26,14 @@ const url = urlIndex >= 0 ? process.argv[urlIndex + 1] : null;
 
 const readSource = async () => {
   if (!existsSync(SOURCE)) {
-    console.error(`published-profile: ${SOURCE} is missing — cannot say whether anything is current`);
-    process.exit(2);
+    // The default source lives on the ops volume, which a CI runner / lane container does not mount.
+    // An explicitly supplied source is still required; the default mount absence is an environment fact.
+    if (process.env.PROFILE_PROJECTS_SOURCE) {
+      console.error(`published-profile: ${SOURCE} is missing — cannot say whether anything is current`);
+      process.exit(2);
+    }
+    console.log(`published-profile: ${SOURCE} is not mounted — skipping the ops comparison`);
+    process.exit(0);
   }
   let parsed;
   try {

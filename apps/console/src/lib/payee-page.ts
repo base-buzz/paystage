@@ -31,6 +31,14 @@ import {
   payeeCoverageLine,
   payeeCoverageSentence,
 } from "@/lib/payee-coverage";
+import {
+  AX1_PRICE_MEASURED_ON,
+  ax1PriceLadderNote,
+  ax1PriceLadderValue,
+  ax1SupplyRunNote,
+  ax1SupplyRunValue,
+  isAx1Payee,
+} from "@/lib/ax1-price-ladder";
 
 /* ---------- artifact shapes (minimal; the committed files are the source) ---------- */
 
@@ -84,7 +92,8 @@ interface PayerApp {
   status: "measured" | "not measured";
   topPayerShare: number | null;
   distinctPayers: number | null;
-  transfers: number | null;
+  /** The artefact's transfer count for the sample window; named with the window so it cannot be read as 7-day. */
+  transfers6h: number | null;
   income7dUsd: number | null;
 }
 
@@ -135,7 +144,7 @@ function dateOnly(value: unknown, fallback: string): string {
 const HOST_SWEEP_DATE = dateOnly(HOST_SWEEP.at, "2026-12-06");
 const PAYEE_SWEEP_DATE = PAYEE_SWEEP.sweepDate ?? "2026-12-06";
 const OBSERVATORY_DATE = dateOnly(OBSERVATORY.at, "2026-12-06");
-const PAYER_DATE = dateOnly(PAYER.capture?.at, "2026-12-05");
+const PAYER_DATE = dateOnly(PAYER.window?.toIso ?? PAYER.capture?.at, "2026-12-21");
 const PAYER_WINDOW_LABEL = PAYER.window?.label ?? "6 hours";
 const PAYER_WINDOW_END = PAYER.window?.toIso ?? PAYER_DATE;
 const DIRECTORY_DATE = dateOnly(DIRECTORY.verifiedOn, "2026-11-27");
@@ -660,10 +669,13 @@ export function readPayeeProfile(addressRaw: string): PayeeProfile | null {
       ? payerApp.topPayerShare
       : null;
   const topPayerValue = topShare === null ? "not measured" : `${(topShare * 100).toFixed(1)}%`;
+  const payerTransfers = payerApp?.transfers6h ?? null;
   const topPayerNote =
     topShare === null
-      ? "this address is not in the committed per-payer sample; not measured is not 0%"
-      : `top payer's share of ${formatCount(payerApp?.transfers ?? 0)} transfers from ${formatCount(payerApp?.distinctPayers ?? 0)} payer addresses on ${payerApp?.host ?? "its host"}`;
+      ? payerApp?.status === "measured"
+        ? `the scan measured no paying wallet in the window on ${payerApp.host} — not a claim of zero customers`
+        : "this address is not in the committed per-payer sample; not measured is not 0%"
+      : `top payer's share of ${formatCount(payerTransfers as number)} transfers from ${formatCount(payerApp?.distinctPayers ?? 0)} payer addresses on ${payerApp?.host ?? "its host"}`;
 
   const earliest = earliestSeenFor(key);
 
@@ -711,6 +723,32 @@ export function readPayeeProfile(addressRaw: string): PayeeProfile | null {
       source: earliest.source,
     },
   ];
+  /*
+   * The AX1 payee note (#1724): the four observed Verdict price points beside the $0.02 list
+   * price, and the Supply Run answer. Both are inferences from R658's scan, so each figure's
+   * note carries its basis rather than a bare number.
+   */
+  if (isAx1Payee(key)) {
+    figures.push(
+      {
+        id: "ax1-price-ladder",
+        label: "AX1 Verdict prices",
+        value: ax1PriceLadderValue(),
+        asOf: AX1_PRICE_MEASURED_ON,
+        window: "7-day Base USDC transfers to the AX1 payee",
+        note: ax1PriceLadderNote(),
+        source: "R658 payee scan + $AX1 Key ladder (console.ax1.vc/token)",
+      },
+      {
+        id: "ax1-supply-run",
+        label: "Supply Run outside the 449",
+        value: ax1SupplyRunValue(),
+        asOf: AX1_PRICE_MEASURED_ON,
+        note: ax1SupplyRunNote(),
+        source: "R658 Clash/AX1 payer overlap",
+      },
+    );
+  }
   for (const figure of figures) assertPayeeFigure(figure);
 
   const earliestSeen = figures.find((figure) => figure.id === "earliest-seen") as DatedFigure;

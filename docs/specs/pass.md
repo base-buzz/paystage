@@ -1,16 +1,17 @@
 # The Vouch pass — what `@paystage/pass` emits, and what a phone still needs
 
-A Vouch pass is **card-shaped but unmistakably a pass**: no chip, no PAN, no network marks, and the
-words "credit" and "card" never appear in its visible copy. The face carries the principal's name, the
-per-payment cap, the window ceiling, the expiry, the serial and a QR to
-`https://paystage.xyz/m/<serial>`. It cannot tap to pay, and the product page says so.
+A VouchGuard pass is **card-shaped but unmistakably a pass**: no chip, no PAN, no network marks, and the
+words "credit" and "card" never appear in its visible copy. The vault face (#1521) carries the agent, the
+daily-ceiling snapshot and per-payment cap, the status `SNAPSHOT`, the expiry, the principal, the allowed
+payees, the serial and a QR to `https://paystage.xyz/m/<serial>`. It cannot tap to pay, and the product page
+says so.
 
 `@paystage/pass` is the buildable half of **#415**. It turns a **signed
 mandate** into two artefacts:
 
 | Artefact | What it is | Status |
 |---|---|---|
-| `buildApplePass(mandate, options)` | A `.pkpass` ZIP containing `pass.json`, `icon.png`, `logo.png`, `strip.png`, `manifest.json` and `signature` | Built and tested. Needs a real Pass Type ID certificate to be accepted by a phone. |
+| `buildApplePass(mandate, options)` | A `.pkpass` ZIP containing `pass.json`, the icon/logo/strip/background sets, `manifest.json` and `signature` | Built and tested. Needs a real Pass Type ID certificate to be accepted by a phone. |
 | `buildGoogleWalletPass(mandate, options)` | Google Wallet `GenericClass` + `GenericObject` JSON | Built and tested. Needs a Google Wallet issuer account to be inserted. |
 | `generatePass(mandate, options)` | Both | Fails closed on the first missing prerequisite. |
 
@@ -22,37 +23,60 @@ closed with a named error rather than emitting an unsigned pass.
 
 The archive is written in this order, and the order is asserted by a test:
 
-1. `pass.json` — Apple PassKit `storeCard`. `serialNumber` is the **mandate serial**, so every pass
-   carries the mandate id (or the stored-pass id) and a seller can verify it independently. The face is
-   `UP TO` per payment as the primary — Wallet paints the primary over the strip, so the strip is a plain
-   teal band — with `DAILY CAP`, `EXPIRES`, `ACTING FOR` as secondary fields and `ISSUED BY`, `FUNDED BY`
-   as auxiliary. The header is the logo with no `logoText`. Back fields repeat the serial as `PASS ID`,
-   carry the full verification URL, the combined limits and the revocation caveat. The QR's `altText`
-   is the serial (the full id for a stored pass).
-2. `icon.png` (29×29), `logo.png` (160×50), `strip.png` (375×123) — Apple's sizes. `icon` and
-   `strip` are the rendered Vouch assets from
-   [`apps/console/public/pass/`](../../apps/console/public/pass/) and a test compares them byte-for-byte
-   with the originals. `logo` is the **Vouch** wordmark (`passLogoSvg({ ink: "deep" })`), not the
-   PayStage site logo: the pass is a sibling brand, and the deep ink is what makes it readable on the
-   white Wallet header. PayStage is named on the back ("ISSUED BY" and the back fields), not in a
-   `logoText` line.
-3. `manifest.json` — a JSON object mapping every file above to its **SHA-1**, exactly as Apple
-   requires. `manifest.json` itself and `signature` are not in the manifest.
+1. `pass.json` — Apple PassKit with **both** `posterGeneric` (primary on iOS 27) and `storeCard`
+   (fallback on older Wallet), emitted from one `PassFace`. `serialNumber` is the **mandate serial** (or
+   the stored-pass id), so every pass can be verified independently. The exact vault colours are
+   `backgroundColor: rgb(8, 10, 14)`, `foregroundColor: rgb(246, 238, 222)` and
+   `labelColor: rgb(201, 169, 110)`; there is no `logoText` because the logo is the wordmark-free mark.
+   - `posterGeneric`: header `AGENT`; primary `DAILY CEILING (SNAPSHOT)` and `PER PURCHASE`; footer
+     `EXPIRES` and `STATUS` (`SNAPSHOT`); back `PRINCIPAL`, `PAYEES`, `WHAT THIS IS`,
+     `VERIFY & MANAGE` plus the current `LIMITS`, `CAN BUY / CANNOT`, `WHO IS ACCOUNTABLE`,
+     `HOW TO CHECK IT`, liveness and revocation fields.
+   - `storeCard`: header `AGENT`; primary `DAILY CEILING (SNAPSHOT)`; secondary `PER PURCHASE`,
+     `STATUS`, `EXPIRES`, plus `NETWORKS` when the record or mandate names a network (`Base` for
+     `eip155:8453`) and `LIFETIME CAP` when the stored row has one; auxiliary `PRINCIPAL`; back
+     `PAYEES`, `WHAT THIS IS`, `VERIFY & MANAGE` plus the same current limits/liveness/revocation
+     fields. When `scope.allowed_networks` is absent or empty no `NETWORKS` field is emitted — the
+     pass never invents a default chain (`#1037`).
+   - Both styles read one `PassFace` (`status: "SNAPSHOT"`, `payees` compacted as `first +N`); stored
+     passes read `agent_label` with `YOUR AGENT` as the fallback. No live remaining figure is invented.
+   - The QR's `message` is `https://paystage.xyz/m/<serial>` and `altText` is the serial (the full id for
+     a stored pass), matching `scripts/lib/pass-face.mjs`.
+2. Images — Apple's sizes and the accepted vault preview (#1521): `background.png` 375×520 (@2x
+   750×1040, @3x 1125×1560), `logo.png` 160×50 (@2x 320×100, wordmark-free mark in `#C8D0D8` on
+   transparent), `strip.png` 375×123 (@2x 750×246, flat `#080A0E`), and `icon.png` 29/58/87. Every
+   image is rendered by `scripts/render-pass-assets.mjs` from `scripts/lib/pass-face.mjs` and the shared
+   `apps/console/src/lib/pass-tokens.json` vault tokens; a test compares each packaged asset byte-for-byte
+   with [`apps/console/public/pass/`](../../apps/console/public/pass/) and checks its size. The
+   verification page `/m/[serial]` keeps its light palette and does not load the vault assets.
+3. `manifest.json` — a JSON object mapping `pass.json` and every asset above to its **SHA-1**, exactly as
+   Apple requires. `manifest.json` itself and `signature` are not in the manifest.
 4. `signature` — a **detached PKCS#7/CMS SignedData** over the exact `manifest.json` bytes, produced
    with the signing certificate and any chain present in the `.p12`. The content is not attached.
 
-`pass.json` uses the public name `Vouch` and the line `vouched by PayStage`; PayStage is not the face's
-brand. The QR `message` is `https://paystage.xyz/m/<serial>` and `altText` is the short code
-(`vch-<last three>`), matching `scripts/lib/pass-face.mjs`.
+`pass.json` uses the public name `VouchGuard` and the line `vouched by PayStage`; PayStage is not the
+face's brand. The signed demo archive keeps the real Pass Type ID identity and never uses the preview's
+placeholder `pass.app.vouchguard.vault` / `TEAMID0000`. Rendering `posterGeneric` on a real iOS 27 device
+with the operator's certificate is #1522; until that runs, the `storeCard` fallback stays in every pass and
+the device-proof gap is recorded here.
+
+The vault assets are also checked by `node scripts/check-pass-assets.mjs` (sizes, exact vault colours,
+flat strip, wordmark-free logo, archive field map and no placeholder identity). A `pkvd.app` check of the
+signed demo archive is a human/upload check, not a CI step; it must be run against the real-certificate
+archive, not the unsigned preview.
 
 ### The stored VouchGuard pass (#1079)
 
-A pass built from a `vouchguard_passes` row uses the same `storeCard` but a different source object
-(`PassRecord`, not a signed mandate). Its native fields add the envelope's lifetime cap
-(`LIFETIME CAP`, e.g. `$50.00 per 30d`), the 24-hour window (`DAILY CAP`), the network when the row names
-one (`NETWORKS`, e.g. `Base`), and the named payees on the back (`ALLOWED PAYEES`). The card and the
-dashboard both render the row through `apps/vouchguard/src/lib/pass-limits.ts`, so the same numbers cannot
-be formatted two ways.
+A pass built from a `vouchguard_passes` row uses the same `posterGeneric` primary and `storeCard`
+fallback but a different source object (`PassRecord`, not a signed mandate). Its native fields add the
+envelope's lifetime cap (`LIFETIME CAP`, e.g. `$50.00 per 30d`), the 24-hour window (`DAILY CEILING
+(SNAPSHOT)`), the network when the row names one (`NETWORKS` on the `storeCard` secondary row, e.g.
+`Base`), and the named payees on the back (`PAYEES`, compacted as `first +N`). The row's
+`allowed_networks` is the projection of the signed mandate field; when it is absent or empty no
+`NETWORKS` field is emitted, and the dashboard omits the Network row entirely rather than printing a
+dash (`#1037`). The stored row's `agent_label` becomes the `AGENT` header value, falling back to
+`YOUR AGENT` when absent. The card and the dashboard both render the row through
+`apps/vouchguard/src/lib/pass-limits.ts`, so the same numbers cannot be formatted two ways.
 
 ### Why `pkijs`
 
@@ -104,9 +128,10 @@ The package emits the **class and object JSON**, not a JWT save link. Google's R
 by a service-account key. That key is operator-only, so it is not invented here.
 
 - Class id: `<issuerId>.vouch-pass`; object id: `<issuerId>.<serial>`.
-- Object: `state: "ACTIVE"`, `genericType: "GENERIC_TYPE_UNSPECIFIED"`, the same principal, per-payment
-  cap, window, expiry, serial and mandate id in `textModulesData`, a `QR_CODE` barcode with the same
-  verification URL and short code, and the same brand.
+- Object: `state: "ACTIVE"`, `genericType: "GENERIC_TYPE_UNSPECIFIED"`, obsidian background `#080A0E`, the
+  same agent, principal, per-payment cap, daily ceiling (`SNAPSHOT`), status, expiry, payees, serial and
+  pass id in `textModulesData`, a `QR_CODE` barcode with the same verification URL and serial `altText`,
+  and the same brand.
 - `GOOGLE_WALLET_ISSUER_ID` (or `issuerId`) is required. Without it, the object would have no valid
   `classId`, so the generator fails closed with `MissingGoogleIssuerError`.
 
@@ -128,7 +153,9 @@ and the [JWT/save-link guide](https://developers.google.com/wallet/generic/use-c
    and Apple team id. The generator reads them from the certificate; a mismatch is rejected by Wallet.
 3. The archive must be signed by that certificate over `manifest.json`, with the manifest hashing every
    other file. This package does that when the certificate is supplied.
-4. The images at Apple's sizes (above), and a valid `pass.json` (including `formatVersion: 1`).
+4. The images at Apple's sizes (above), and a valid `pass.json` (including `formatVersion: 1` and both
+   style keys). The `posterGeneric` layout is unverified on a device until #1522; the `storeCard`
+   fallback is the compatibility path.
 
 **Google**
 
@@ -210,14 +237,15 @@ that next fetches or lists will see the change even though no push was sent.
 (#432). Until it lands, `GET /v1/passes/:passTypeId/:serial` answers 404 `pass_not_stored`; it never returns
 a synthetic pass.
 
-## Two style keys, on purpose (#447)
+## Two style keys, on purpose (#447, #1521)
 
-`pass.json` carries **both** `generic` and `posterGeneric`. A Wallet pass holds exactly one style key, so shipping two
-is the compatibility mechanism rather than duplication: every iOS in the field draws `generic`, and iOS 27's poster
-style takes `posterGeneric` where it is supported. The back fields are generated by one function, so the two faces
-cannot disagree about what the pass is.
+`pass.json` carries **both** `posterGeneric` and `storeCard`. A Wallet pass holds one style dict per face, so shipping
+both is the compatibility mechanism rather than duplication: iOS 27 draws the poster face where it is supported and
+every older iOS draws the storeCard fallback. The field maps and back fields are generated by one function from one
+`PassFace`, so the two faces cannot disagree about a limit, status, payee or expiry.
 
-**Unverified, and left that way rather than guessed**: the field groups inside `posterGeneric`, and its
-`featuredActions` vocabulary. An invented action type is worse than a missing one, so `featuredActions` is absent until
-a device tells us the valid values — which needs the certificate (`#432`) and takes ten seconds once it exists.
+**Device-proof gap**: the poster face has never rendered on a signed pass on a phone. #1522 captures that proof with
+the operator's Pass Type ID certificate and an iOS 27 device; `pkvd.app` or an older iOS can check the `storeCard`
+fallback but does not prove the poster layout. Until then the storeCard fallback ships in every pass and no claim is
+made that `posterGeneric` renders correctly on a device. `featuredActions` remains absent rather than guessed.
 

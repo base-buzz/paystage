@@ -39,6 +39,10 @@ export interface SettlementReceipt {
   network?: string;
   /** Atomic units the facilitator reports as settled. Present on a v2 settle response. */
   amount?: string | number;
+  /** #1052: batch-settlement fields proposed on SettleResponse (channel + voucher claim). */
+  channelId?: string;
+  authorizationHash?: string;
+  cumulativeAmount?: string;
   /** Scheme-specific settle extras; batch-settlement carries channelState and chargedAmount here. */
   extra?: {
     chargedAmount?: string;
@@ -52,6 +56,10 @@ export interface SettlementReceipt {
     };
     settlement?: string;
     channelId?: string;
+    authorizationHash?: string;
+    cumulativeAmount?: string;
+    batchTransaction?: string;
+    claimTransaction?: string;
     settlement_statement?: string;
     [key: string]: unknown;
   };
@@ -108,6 +116,8 @@ export interface DecodedPaymentHeader {
   channelId: string | null;
   /** Cumulative voucher ceiling from the signed voucher, when present. */
   voucherCumulativeAmount: string | null;
+  /** #1052: EIP-712 voucher digest (`authorizationHash`) from the signed voucher, when present. */
+  voucherAuthorizationHash: string | null;
   /** `deposit`, `voucher`, `refund` for batch-settlement payloads. */
   batchPayloadType: string | null;
 }
@@ -119,6 +129,7 @@ export function decodePaymentSignature(header: string | null | undefined): Decod
     scheme: null,
     channelId: null,
     voucherCumulativeAmount: null,
+    voucherAuthorizationHash: null,
     batchPayloadType: null,
   };
   if (!header) return empty;
@@ -128,15 +139,42 @@ export function decodePaymentSignature(header: string | null | undefined): Decod
       : Buffer.from(header, "base64").toString("utf8");
     const parsed = JSON.parse(json) as {
       accepted?: { payTo?: unknown; amount?: unknown; scheme?: unknown };
+      authorizationHash?: unknown;
+      cumulativeAmount?: unknown;
       payload?: {
         type?: unknown;
-        voucher?: { channelId?: unknown; maxClaimableAmount?: unknown };
+        authorizationHash?: unknown;
+        cumulativeAmount?: unknown;
+        voucher?: {
+          channelId?: unknown;
+          maxClaimableAmount?: unknown;
+          cumulativeAmount?: unknown;
+          authorizationHash?: unknown;
+        };
         channelConfig?: { receiver?: unknown };
       };
     };
     const accepted = parsed?.accepted ?? {};
     const payload = parsed?.payload ?? {};
     const voucher = payload?.voucher ?? {};
+    const authorizationHashCandidate =
+      typeof voucher.authorizationHash === "string"
+        ? voucher.authorizationHash
+        : typeof payload?.authorizationHash === "string"
+          ? payload.authorizationHash
+          : typeof parsed?.authorizationHash === "string"
+            ? parsed.authorizationHash
+            : null;
+    const cumulativeCandidate =
+      typeof voucher.maxClaimableAmount === "string"
+        ? voucher.maxClaimableAmount
+        : typeof voucher.cumulativeAmount === "string"
+          ? voucher.cumulativeAmount
+          : typeof payload?.cumulativeAmount === "string"
+            ? payload.cumulativeAmount
+            : typeof parsed?.cumulativeAmount === "string"
+              ? parsed.cumulativeAmount
+              : null;
     return {
       payTo: normalisePayer(accepted.payTo),
       atomicAmount: typeof accepted.amount === "string" ? accepted.amount : null,
@@ -145,8 +183,11 @@ export function decodePaymentSignature(header: string | null | undefined): Decod
         typeof voucher.channelId === "string" && /^0x[0-9a-fA-F]{64}$/.test(voucher.channelId)
           ? voucher.channelId.toLowerCase()
           : null,
-      voucherCumulativeAmount:
-        typeof voucher.maxClaimableAmount === "string" ? voucher.maxClaimableAmount : null,
+      voucherCumulativeAmount: cumulativeCandidate,
+      voucherAuthorizationHash:
+        authorizationHashCandidate !== null && /^0x[0-9a-fA-F]{64}$/.test(authorizationHashCandidate)
+          ? authorizationHashCandidate.toLowerCase()
+          : null,
       batchPayloadType: typeof payload.type === "string" ? payload.type : null,
     };
   } catch {
@@ -305,24 +346,127 @@ export interface CapturedStatementInput {
   now?: Date;
   /** Test seam, as `issueLifecycle` accepts. */
   privateKey?: CryptoKey;
+  /** The signed payment header, so a batch capture can read the voucher channel/hash/ceiling. */
+  paymentHeader?: string | null;
+}
+
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+function bytes32OrNull(value: unknown): string | null {
+  const text = nonEmptyString(value);
+  return text !== null && /^0x[0-9a-fA-F]{64}$/.test(text) ? text.toLowerCase() : null;
+}
+
+function atomicOrNull(value: unknown): string | null {
+  const text = nonEmptyString(value);
+  return text !== null && /^[0-9]+$/.test(text) ? text : null;
 }
 
 /**
- * Sign the `captured` lifecycle statement for a settled payment (#1026).
+ * The batch-settlement anchor from the settle response and the signed voucher (#1052).
+ *
+ * Returns null rather than inventing any member: no channel, no voucher digest/claim, no batch
+ * transaction or no network means the capture cannot carry a batch block honestly.
+ */
+function batchCaptureFrom(
+  settlement: SettlementReceipt,
+  receipt: ReceiptLike,
+  signed: DecodedPaymentHeader,
+): { channelId: string; voucher: { authorizationHash: string; cumulativeAmount: string }; transaction: string; network: string } | null {
+  const extra = settlement.extra ?? {};
+  const payment = receipt.payment;
+  const channelId =
+    bytes32OrNull(extra.channelState?.channelId) ??
+    bytes32OrNull(extra.channelId) ??
+    bytes32OrNull(settlement.channelId) ??
+    bytes32OrNull(signed.channelId);
+  const authorizationHash =
+    bytes32OrNull(signed.voucherAuthorizationHash) ??
+    bytes32OrNull(settlement.authorizationHash) ??
+    bytes32OrNull(extra.authorizationHash);
+  const cumulativeAmount =
+    atomicOrNull(signed.voucherCumulativeAmount) ??
+    atomicOrNull(settlement.cumulativeAmount) ??
+    atomicOrNull(extra.cumulativeAmount) ??
+    atomicOrNull(extra.channelState?.chargedCumulativeAmount);
+  const transaction =
+    bytes32OrNull(settlement.transaction) ??
+    bytes32OrNull(settlement.txHash) ??
+    bytes32OrNull(extra.batchTransaction) ??
+    bytes32OrNull(extra.claimTransaction);
+  const network =
+    nonEmptyString(settlement.network) ??
+    nonEmptyString(payment?.network) ??
+    nonEmptyString(extra.network);
+  if (
+    channelId === null ||
+    authorizationHash === null ||
+    cumulativeAmount === null ||
+    transaction === null ||
+    network === null
+  ) {
+    return null;
+  }
+  return {
+    channelId,
+    voucher: { authorizationHash, cumulativeAmount },
+    transaction,
+    network,
+  };
+}
+
+/**
+ * Sign the `captured` lifecycle statement for a settled payment (#1026, batch fields #1052).
  *
  * The statement names the receipt digest (inside `issueLifecycle`), the **settled** atomic amount
- * and the transaction hash. It returns null rather than inventing any of those: a statement that
- * guessed a tx or fell back to the receipt's ceiling would be worse than no statement.
+ * and the transaction hash. For `batch-settlement` the channel id, the signed voucher's
+ * `authorizationHash`/`cumulativeAmount`, the batch transaction and network go in a separate
+ * `batch` block, and the exact-scheme `tx` is left absent. It returns null rather than inventing
+ * any of those: a statement that guessed a tx or fell back to the receipt's ceiling would be worse
+ * than no statement.
  */
 export async function buildCapturedStatement(
   input: CapturedStatementInput,
 ): Promise<LifecycleEvent | null> {
   if (input.signingKeyPkcs8B64 === undefined && input.privateKey === undefined) return null;
   if (input.settlement.success === false) return null;
-  const amount = settledAtomic(input.settlement);
-  const tx = settlementTxHash(input.settlement);
-  if (amount === null || tx === null) return null;
+  const signed = decodePaymentSignature(input.paymentHeader);
+  const scheme = signed.scheme ?? input.receipt.payment?.scheme ?? null;
+  const isBatch =
+    scheme === "batch-settlement" ||
+    input.receipt.payment?.scheme === "batch-settlement" ||
+    typeof input.settlement.extra?.channelState?.channelId === "string" ||
+    typeof input.settlement.extra?.channelId === "string";
   try {
+    if (isBatch) {
+      const batch = batchCaptureFrom(input.settlement, input.receipt, signed);
+      if (batch === null) return null;
+      const amount =
+        atomicOrNull(input.settlement.extra?.chargedAmount) ??
+        settledAtomic(input.settlement) ??
+        atomicOrNull(input.receipt.payment?.amount);
+      if (amount === null || BigInt(amount) <= 0n) return null;
+      return await issueLifecycle(
+        input.receipt,
+        {
+          state: "captured",
+          amount,
+          batch,
+          ...(input.at === undefined ? {} : { at: input.at }),
+        },
+        {
+          ...(input.signingKeyPkcs8B64 === undefined ? {} : { signingKeyPkcs8B64: input.signingKeyPkcs8B64 }),
+          ...(input.privateKey === undefined ? {} : { privateKey: input.privateKey }),
+          ...(input.kid === undefined ? {} : { kid: input.kid }),
+          ...(input.now === undefined ? {} : { now: input.now }),
+        },
+      );
+    }
+    const amount = settledAtomic(input.settlement);
+    const tx = settlementTxHash(input.settlement);
+    if (amount === null || tx === null) return null;
     return await issueLifecycle(
       input.receipt,
       {
@@ -425,6 +569,7 @@ export function settlementCaptureMiddleware(): MiddlewareHandler {
         settlement: receipt,
         signingKeyPkcs8B64: env.RECEIPT_SIGNING_KEY_PKCS8,
         kid: env.RECEIPT_SIGNING_KEY_ID ?? RECEIPT_KEY_ID,
+        paymentHeader,
       });
       if (captured === null) return;
       const bundleId = typeof body.bundle_id === "string" ? body.bundle_id : null;

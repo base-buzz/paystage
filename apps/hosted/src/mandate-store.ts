@@ -10,9 +10,11 @@
  *
  *  2. **The public read is a projection, not a row.** A serial is a capability — anyone holding it can
  *     read the record — so this adapter never selects `agent`, never returns `scope.allowed_payees`,
- *     and has no spend-history column to leak. The endpoint's contract is the reason for the strip:
- *     no payee list, no spend history, no agent address on the public answer. Stripping happens here,
- *     not in the route, so a future route change cannot widen the answer by accident.
+ *     and has no spend-history column to leak. `scope.allowed_networks` is a scope policy field, not a
+ *     payer identity, so #1037 adds it to the projection; it is the signed field and carries no
+ *     default. The endpoint's contract is the reason for the strip: no payee list, no spend history,
+ *     no agent address on the public answer. Stripping happens here, not in the route, so a future
+ *     route change cannot widen the answer by accident.
  *
  *  3. **The envelope is the record.** The writer verifies the signature with `@paystage/mandate.verify`
  *     before inserting, and stores the verified object verbatim. Revocation is a second signed
@@ -30,7 +32,13 @@ import {
   type Revocation,
   type VerifyOptions,
 } from "@paystage/mandate";
-import type { MandateRecord, MandateSource } from "./routes/mandate.js";
+import { CHARGES_UNAVAILABLE_NO_MANDATE_SERIAL } from "./routes/mandate.js";
+import type {
+  MandateCharge,
+  MandateChargesRead,
+  MandateRecord,
+  MandateSource,
+} from "./routes/mandate.js";
 
 export interface MandateStorageEnv {
   SUPABASE_URL?: string;
@@ -131,21 +139,60 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * The scope the public endpoint may see: the two caps and the window, nothing else.
+ * PostgREST's "column does not exist" (42703). The body is read only to classify, never logged.
+ * Duplicated from `rollup-store.ts` on purpose: the charge read (#1031) must degrade the same way a
+ * pre-migration event row does, and that behaviour is the store's, not the route's.
+ */
+async function isUndefinedColumn(res: Response): Promise<boolean> {
+  if (res.status !== 400) return false;
+  try {
+    const body: unknown = await res.json();
+    return isRecord(body) && body.code === "42703";
+  } catch {
+    return false;
+  }
+}
+
+/** Paged, for the same reason the roll-up pages: max-rows must not turn a page into a history. */
+const CHARGE_PAGE_SIZE = 1000;
+
+/**
+ * The scope the public endpoint may see: the two caps, the window and the signed network list (#1037).
  *
  * The signed scope can carry `allowed_payees`. That list stays inside `envelope`/`scope` in storage and
- * is removed here because the endpoint contract says the public answer has no payee list. A malformed
- * scope is an unreadable record (the caller answers 503), never a fabricated zero-limit one.
+ * is removed here because the endpoint contract says the public answer has no payee list.
+ * `allowed_networks` is a scope policy field, not a payer identity, so it is returned exactly as the
+ * signed scope carries it: absent stays absent, and no default is supplied. A malformed scope is an
+ * unreadable record (the caller answers 503), never a fabricated zero-limit one.
  */
-function publicScope(value: unknown): { per_payment: string; window_amount: string; window_seconds: number } {
+function publicScope(value: unknown): {
+  per_payment: string;
+  window_amount: string;
+  window_seconds: number;
+  allowed_networks?: string[];
+} {
   if (!isRecord(value)) throw new Error("mandate scope is not an object");
-  const { per_payment, window_amount, window_seconds } = value;
+  const { per_payment, window_amount, window_seconds, allowed_networks } = value;
   if (typeof per_payment !== "string" || per_payment === "") throw new Error("mandate scope has no per_payment");
   if (typeof window_amount !== "string" || window_amount === "") throw new Error("mandate scope has no window_amount");
   if (typeof window_seconds !== "number" || !Number.isInteger(window_seconds) || window_seconds <= 0) {
     throw new Error("mandate scope has no positive window_seconds");
   }
-  return { per_payment, window_amount, window_seconds };
+  if (allowed_networks !== undefined) {
+    if (
+      !Array.isArray(allowed_networks) ||
+      allowed_networks.length === 0 ||
+      allowed_networks.some((entry) => typeof entry !== "string" || entry.trim() === "")
+    ) {
+      throw new Error("mandate scope has an unreadable allowed_networks");
+    }
+  }
+  return {
+    per_payment,
+    window_amount,
+    window_seconds,
+    ...(allowed_networks === undefined ? {} : { allowed_networks: allowed_networks as string[] }),
+  };
 }
 
 function isState(value: unknown): value is MandateState {
@@ -173,6 +220,7 @@ function toPublicRecord(row: unknown): MandateRecord {
     per_payment: scope.per_payment,
     window_amount: scope.window_amount,
     window_seconds: scope.window_seconds,
+    ...(scope.allowed_networks === undefined ? {} : { allowed_networks: scope.allowed_networks }),
     expires_at: row.expires_at,
     principal: { display: row.principal, assertion: "self" },
   };
@@ -203,6 +251,78 @@ export function supabaseMandateStore(env: MandateStorageEnv): MandateStore | und
       if (!Array.isArray(rows)) throw new Error("mandate read returned a non-array body");
       if (rows.length === 0) return null;
       return toPublicRecord(rows[0]);
+    },
+
+    /**
+     * The pass's allowed and refused attempts in its rolling window (#1031), read from the same
+     * `public.events` rows the settlement capture and the request logger already write (no new table,
+     * no new write path).
+     *
+     * `payer` and `agent` are never selected: this endpoint is a capability read, and the charge rows
+     * deliberately carry no payer identity and no total. `amount_usdc::text` keeps every amount exact;
+     * no float and no sum is computed here.
+     */
+    async charges(serial: string, windowSeconds: number): Promise<MandateChargesRead> {
+      const eventsEndpoint = `${rawUrl.replace(/\/+$/, "")}/rest/v1/events`;
+      const since = new Date(Date.now() - Math.max(0, windowSeconds) * 1000).toISOString();
+      const charges: MandateCharge[] = [];
+
+      for (let offset = 0; ; offset += CHARGE_PAGE_SIZE) {
+        const query =
+          "?select=id,ts,request_id,tx_hash,amount_usdc::text,decision,reason_codes" +
+          `&mandate_serial=eq.${encodeURIComponent(serial)}` +
+          "&decision=in.(settled,do_not_pay)" +
+          `&ts=gte.${encodeURIComponent(since)}` +
+          // `ts` is the window axis; `id` breaks ties so offset paging cannot repeat or skip a row.
+          "&order=ts.asc,id.asc" +
+          `&limit=${CHARGE_PAGE_SIZE}&offset=${offset}`;
+        const res = await fetch(`${eventsEndpoint}${query}`, { headers: headers(key) });
+
+        if (!res.ok) {
+          if (await isUndefinedColumn(res)) {
+            // The manual migration (#1046) has not landed: history is not computable, not empty.
+            return { available: false, reason: CHARGES_UNAVAILABLE_NO_MANDATE_SERIAL };
+          }
+          // Status only: a PostgREST error body can echo row values, and this route is public.
+          throw new Error(`mandate charges read failed (HTTP ${res.status})`);
+        }
+
+        const page = (await res.json()) as unknown;
+        if (!Array.isArray(page)) throw new Error("mandate charges read returned a non-array body");
+        for (const raw of page) {
+          if (!isRecord(raw)) throw new Error("mandate charge row is not an object");
+          if (typeof raw.id !== "string" || raw.id === "") throw new Error("mandate charge row has no id");
+          if (typeof raw.ts !== "string" || raw.ts === "") throw new Error("mandate charge row has no ts");
+          // Only these two decisions are charge attempts: a settlement is a charge, a do_not_pay is a
+          // refusal. A "pay"/"review" evaluation row is not a charge and is not returned.
+          if (raw.decision !== "settled" && raw.decision !== "do_not_pay") continue;
+          const amount = raw.amount_usdc;
+          if (
+            amount !== null &&
+            amount !== undefined &&
+            typeof amount !== "string" &&
+            typeof amount !== "number"
+          ) {
+            throw new Error("mandate charge row has a non-text amount_usdc");
+          }
+          const reasonCodes = Array.isArray(raw.reason_codes)
+            ? raw.reason_codes.filter((code): code is string => typeof code === "string" && code !== "")
+            : [];
+          const refused = raw.decision === "do_not_pay";
+          charges.push({
+            at: raw.ts,
+            amount: amount === null || amount === undefined ? null : String(amount),
+            request_id:
+              typeof raw.request_id === "string" && raw.request_id !== "" ? raw.request_id : null,
+            tx_hash: typeof raw.tx_hash === "string" && raw.tx_hash !== "" ? raw.tx_hash : null,
+            outcome: refused ? "refused" : "allowed",
+            // The rule that refused it is the first failing rule the evaluator recorded; a row that
+            // recorded no code is "unspecified" rather than an invented rule. Allowed rows have none.
+            rule: refused ? (reasonCodes[0] ?? "unspecified") : null,
+          });
+        }
+        if (page.length < CHARGE_PAGE_SIZE) return { available: true, charges };
+      }
     },
 
     async getEnvelope(serial: string): Promise<StoredMandateEnvelope | null> {
@@ -389,6 +509,15 @@ export function createMemoryMandateStore(seed: NewMandateRow[] = []): MandateSto
       if (row === undefined) return null;
       return toPublicRecord(row);
     },
+    /**
+     * The in-memory store keeps no charge history, like a test seam written before #1031: the public
+     * read answers `no charges recorded` rather than a fabricated row. A test that needs rows injects
+     * its own `MandateSource` with a `charges` method.
+     */
+    charges(_serial: string, _windowSeconds: number): MandateChargesRead {
+      return { available: true, charges: [] };
+    },
+
     async getEnvelope(serial: string): Promise<StoredMandateEnvelope | null> {
       const row = rows.get(serial);
       if (row === undefined) return null;

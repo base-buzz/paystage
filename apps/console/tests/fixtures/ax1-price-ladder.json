@@ -1,0 +1,20 @@
+{
+  "source": "R658, measured 2026-12-19 23:41-00:35Z over the AX1 payee's 7-day Base USDC window",
+  "listPriceUsd": 0.02,
+  "wallets": [
+    {
+      "address": "0x37747fc7a4a53b70b554ef0388f6220f212ee92c",
+      "ax1Balance": 0,
+      "expectedLevel": "K0",
+      "expectedPriceLabel": "$0.02",
+      "expectedBasis": "K0 (>= 0 $AX1): the $0.02 list price, no Key discount"
+    },
+    {
+      "address": "0x00000000000000000000000000000000000000a3",
+      "ax1Balance": 60000,
+      "expectedLevel": "K3",
+      "expectedPriceLabel": "$0.0185",
+      "expectedBasis": "K3 (>= 60,000 $AX1): 7.5% below the $0.02 list price -- inferred from the $AX1 Key ladder, not documented"
+    }
+  ]
+}

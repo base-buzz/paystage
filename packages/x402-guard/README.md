@@ -59,6 +59,36 @@ res.headers.get("x-paystage-verdict"); // "pay" | "review" | "do_not_pay"
 A refusal returns the server's real challenge, not a manufactured error, so the caller can
 log what was actually asked for.
 
+## Over-cap warning (#1854)
+
+A documented request cap is a seller's documentation, not enforcement in the price: R822 measured
+`x402.orthogonal.com` quoting past documented caps on 2026-12-21 — scrapegraphai `numResults=200`
+→ **$2.00** against a cap of **20**, tavily `limit=200` → **$0.20** against **100**. Crustdata's
+documented cap is `limit` **1000**; R822's `limit=200` → $1.875 is below it, and a live re-read
+on 2026-12-26 (limit 1000/1001/2000) all quote **$9.375**, so the cap is where that seller's
+price stops while the body field can still exceed it.
+
+`guardFetch` reads the request body it was given and, before signing, calls
+`onOverCap(warnings)` if a capped field is above its cap. The same warnings ride on the verdict
+record (`overCapWarnings`) and, on a paid response, on the `x-paystage-over-cap` header. They
+**never change the verdict and never block** an allowed payment. `overCapWarnings` from
+`@paystage/preflight` is the pure helper (and `DOCUMENTED_CAPS` the dated table with source and
+date) for callers that evaluate the 402 themselves.
+
+**The cap does not clamp the 402.** The 402 amount is the price signed: under the x402 `exact`
+scheme the transfer settles at `maxAmountRequired`, so **settlement equals the quote, with no
+refund in the exact scheme** (a refund would be a separate transfer the scheme does not make).
+Read the warning as a buyer caution — "you are about to sign $2.00 for a request documented as
+1-20 results" — not as a corrected price.
+
+```ts
+const guarded = guardFetch(fetch, {
+  walletClient: account,
+  policy,
+  onOverCap: (warnings) => console.warn(warnings[0]?.message),
+});
+```
+
 ## Seller-declared categories (#1325)
 
 The 402 challenge carries no category, and no third-party attester exists. A policy can still
@@ -377,6 +407,22 @@ A valid instrument **proceeds** and the verdict records `stepUpAnswer: { answer,
 an expired one, or one scoped to a different payee, amount or asset is a **refusal** with a named reason (`stepup_not_authorised`, `stepup_instrument_expired`,
 `stepup_instrument_payee_mismatch`, `stepup_instrument_amount_mismatch`, …). The refusal text prints the packet and the exact `stepUpInstruments` shape that
 would authorise the payment — an unknown instrument is never an allow. The same fields flow through `paystageClientHook` and `@paystage/x402-guarded-client`.
+
+### A `pre_signed_allowance` carried as a signed mandate (#1041)
+
+A plain instrument is data the caller asserts. For `pre_signed_allowance` the guard also accepts a **signed mandate** (`@paystage/mandate`) and verifies it itself: the ES256 signature against the published key(s) for its `kid`, the revocation statements you supply, and `expires_at`. Only a verified mandate is scoped, and the payee allow-list and `per_payment` cap are read from the signed object, never from a field beside it.
+
+```ts
+stepUpInstruments: [{
+  id: "mandate-1",
+  answer: "pre_signed_allowance",
+  mandate,                       // the signed envelope
+  keys: [publishedJwk],           // or jwk: one pinned key
+  revocations: [revocation],     // optional; omit and the verdict says revocation: "unverified"
+}]
+```
+
+The verdict's `stepUpAnswer` records `mandateSerial`, `unchecked: ["scope.window_amount"]` (the window is defined over settled history the client guard does not hold) and `revocation: "checked" | "unverified"`. An expired, revoked, unsigned, tampered or out-of-scope mandate refuses with the failing field named (`stepup_mandate_expired`, `stepup_mandate_revoked`, `stepup_mandate_unsigned`, `stepup_mandate_invalid`, `stepup_mandate_payee_mismatch`, `stepup_mandate_per_payment_exceeded`, …). Revocation statements come from the issuer (or any channel it published them on); v1 does not fetch a list.
 
 `tests/onreview-default.test.ts` still pins the legacy option value so it changes deliberately rather than by drift; the behaviour that matters is now pinned by
 `tests/step-up.test.ts`.

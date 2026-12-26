@@ -31,7 +31,7 @@ because both arrive at the same moment and the person should see one card.
   "trust": { "verifiedPayee": true, "denyList": "clear", "boardRow": "https://402board.com/seller/0x..." },
   "issuer": { "kind": "stablecoin", "mandateEndpoint": "https://issuer.example/api/mandates" },
   "sellerRowUrl": "https://402board.com/api/board/seller/0x...",
-  "presentedAt": "2026-12-14T08:52:11Z"
+  "as_of": "2026-12-14T08:52:11Z"
 }
 ```
 
@@ -42,7 +42,12 @@ $5 a day" are different promises, and a card that shows only one of them is the 
 exists to prevent.
 
 - `price` is per purchase; `grant.cap` is per period. Both are decimal strings in whole units.
-- `grant.expiresAt` is always bounded. If omitted, it is derived from `presentedAt` + `period`.
+- **`as_of` is the one date**: ISO-8601, the date the facts in the ask are true for. It is the
+  anchor for a grant's expiry and the date the card shows. `fetchedAt`/`generatedAt` are optional
+  metadata and **never substitute** for it: a payload carrying only a fetch or generation time has
+  no date we can publish as the date the data is true for (R850). `presentedAt` is still accepted as
+  a legacy alias and normalised into `as_of`.
+- `grant.expiresAt` is always bounded. If omitted, it is derived from `as_of` + `period`.
 - `trust` / `sellerRowUrl` / a fetched seller row show the board's facts — whether the host is a
   **verified payee** and whether the payee is on the **shipped deny list**. A missing or unreadable
   row is `unknown`, never `clear`, and a row for a different host/payee is rejected.

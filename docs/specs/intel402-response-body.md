@@ -56,8 +56,10 @@ the census but not called by the probe is **in the census, not probed** — it h
 6. **No field is null.** If a value is unknown, the key is absent and a note says `"unknown: no settlement observed"` — an absent
    field is honest, a `null` reads as zero in most clients.
 7. **`last_verified` and `uptime_pct_72h` are dates and numbers with a window**, never "live" alone.
-8. **The snapshot date and its three source dates travel in the response.** `snapshot.date` is the census capture date; the atlas
-   date (`2026-11-29`) travels with `route_count` and `price_band`; the probe date (`2026-11-27`) travels with `live`.
+8. **The snapshot date and its three source dates travel in the response.** `snapshot.as_of` is the one date (the date the data
+   is true for) and `snapshot.date` carries the same census capture date; the atlas date (`2026-11-29`) travels with
+   `route_count` and `price_band`; the probe date (`2026-11-27`) travels with `live`. `generated_at` / `fetched_at` are
+   metadata beside `as_of` and never substitute for it (#1863, R850).
 9. **`live` is present only for a host the checked-sellers probe called.** A census host we did not call says
    `liveness: "in the census, not probed"` and carries no `live` or `payable` key. `not_in_snapshot` is reserved for a host
    absent from the current census.
@@ -77,6 +79,65 @@ the census but not called by the probe is **in the census, not probed** — it h
 Inside the certificate block, directly under the specimen: **left column the curl, right column the body** — the same JSON an
 agent receives, syntax-quoted, no truncation. Caption: *"The answer, for $0.02 — the body an agent receives, real fields from the
 live dataset, dated."*
+
+## The wallet-observation route (#1277) — $0.02
+
+The same x402 shape, over the stored payee categories for one EVM address at one pinned Base block height:
+
+```json
+{
+  "schema": "paystage.wallet-observation.v1",
+  "address": "0x209693bc6afc0c5328b36faf03c514ef312287c",
+  "question": "what was observed about this wallet",
+  "blockNumber": 31000000,
+  "chain": "eip155:8453",
+  "snapshot": {
+    "observed_at": "2026-12-15T00:00:00.000Z",
+    "date": "2026-12-15",
+    "blockNumber": 31000000,
+    "source": "payee_observations"
+  },
+  "answer": {
+    "labels": [
+      {
+        "field": "kind",
+        "value": "eoa",
+        "provenance": [{ "source": "base-rpc eth_getCode", "observed_at": "2026-12-15T00:00:00.000Z" }]
+      }
+    ],
+    "observations": [
+      { "source": "base-rpc eth_getCode", "observed_at": "2026-12-15T00:00:00.000Z", "field": "code", "value": false }
+    ],
+    "disagreements": [],
+    "unknown": [
+      {
+        "source": "GoPlus address_security",
+        "fields": ["goplus"],
+        "status": "unknown",
+        "reason": "no observation row exists for this source at Base height 31000000"
+      }
+    ],
+    "notes": ["observations are stored per-source rows pinned to Base height 31000000; this is not a request-time chain read"]
+  },
+  "price_paid": { "amount_atomic": "20000", "network": "eip155:8453", "asset": "USDC" },
+  "receipt": { "tx": "0x…", "settled_at": "2026-12-15T00:00:01Z" }
+}
+```
+
+The rules that separate this route from a risk feed:
+
+1. **No score, no risk level and no combined verdict.** The answer is the classifier's `labels`,
+   `observations` and `disagreements`; provenance is beside every label, and no field adds them up.
+2. **Pinned to one block height.** `blockNumber` and `snapshot` identify the newest pinned height in the
+   stored snapshot; rows from earlier or unpinned heights are excluded and the exclusion is named in `notes`.
+   There is no request-time chain read.
+3. **Absence is `unknown`, never `false`.** Every expected collector source with no row at the pinned height
+   appears in `answer.unknown` with `status: "unknown"`. The answer never synthesises a negative observation.
+4. **The snapshot date is stated.** `snapshot.date` is the newest observation read date in the pinned snapshot.
+5. **No empty sale.** An address with no stored observations answers `404 not_observed`, and a snapshot whose
+   rows carry no pinned height answers `503 observation_not_pinned`; neither settles a payment.
+6. **`@paystage/preflight` stays local and keyless.** The chain and store reads belong to the hosted route;
+   the evaluator is untouched and makes no network call.
 
 ## Acceptance
 

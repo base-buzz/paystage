@@ -4,6 +4,23 @@ compatibility_date = "2024-12-30"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+# #1991: the OpenNext bundle's sourcemaps encode past Cloudflare's 60 MiB upload limit (61,453 KiB,
+# error 10021, deploy-console on main 2026-12-25), so they are not published for this Worker. A
+# sourcemap only helps a stack trace read one line better; it is not what serves a request, and the
+# deploy failing is the whole console down instead of one ugly trace. `scripts/check-console-sourcemap-budget.mjs`
+# measures the encoded maps on every deploy and fails before Cloudflare would, so re-enabling this
+# is a budget question answered by that check, not by flipping the line back.
+upload_source_maps = false
+
+
+# The facilitator the hosted paid route delegates verify/settle to (#2048). Without it the route can
+# serve a 402 challenge but refuses every paid call with `payment_verification_not_configured`.
+# api.paystage.xyz is our own Worker (`apps/hosted`), whose /supported /verify /settle are live and
+# settle Base mainnet USDC with the gas wallet. It is a plain var, not a secret: it is a public URL.
+# `apps/console/tests/hosted-facilitator-config.test.ts` fails if this deployment loses it.
+[vars]
+FACILITATOR_URL = "https://api.paystage.xyz"
+
 # Production console at apex. Old static lander tagged site-static-pre-console-20261101.
 
 [assets]

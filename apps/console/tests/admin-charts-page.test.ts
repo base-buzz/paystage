@@ -13,6 +13,7 @@ const readers = vi.hoisted(() => ({
   readMoney: vi.fn(),
   readTraffic: vi.fn(),
   readSpend: vi.fn(),
+  readCompetitors: vi.fn(),
   readOverview: vi.fn(),
   readPropertyPerformance: vi.fn(),
   authorize: vi.fn(async () => ({ ok: false })),
@@ -53,6 +54,7 @@ vi.mock("@/lib/admin-spend", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/admin-spend")>();
   return { ...actual, readSpend: readers.readSpend };
 });
+vi.mock("@/lib/competitors-read", () => ({ readCompetitors: readers.readCompetitors }));
 vi.mock("@/lib/admin-overview", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/admin-overview")>();
   return { ...actual, readOverview: readers.readOverview };
@@ -75,7 +77,7 @@ afterEach(() => {
 });
 
 describe("signed out, no chart or tab reader runs", () => {
-  it("does not call any reader for any of the nine tabs and renders no figure", async () => {
+  it("does not call any reader for any of the ten tabs and renders no figure", async () => {
     vi.stubEnv("ADMIN_FIXTURES", "");
     for (const tab of TABS.map((entry) => entry.id)) {
       resetReaders();
@@ -95,7 +97,7 @@ describe("signed out, no chart or tab reader runs", () => {
 });
 
 describe("signed in fixture mode, every tab renders from fixtures", () => {
-  it("renders all nine tabs from fixtures, and ?tab=money&window=7d shows Money's scorecards and per-day series", async () => {
+  it("renders all ten tabs from fixtures, and ?tab=money&window=7d shows Money's scorecards and per-day series", async () => {
     vi.stubEnv("ADMIN_FIXTURES", "1");
     for (const tab of TABS.map((entry) => entry.id)) {
       const markup = renderToStaticMarkup(
@@ -155,6 +157,7 @@ describe("the page uses the existing tab shell and window contract", () => {
       "readMoney",
       "readSpend",
       "readPropertyPerformance",
+      "readCompetitors",
     ]) {
       expect(page, `${name} is not wired into /charts`).toContain(name);
     }

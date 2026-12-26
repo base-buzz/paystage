@@ -9,7 +9,14 @@
  * separate module because they depend on settlements.
  */
 
-import { formatExpiry, formatUsd, formatWindow } from "@paystage/pass";
+import { formatExpiry, formatUsd, formatWindow, networkLine } from "@paystage/pass";
+
+/**
+ * The CAIP-2 label map is shared with the pass face (#1037): `@paystage/mandate/src/networks.ts`,
+ * re-exported through `@paystage/pass`. These re-exports keep this module's callers working without
+ * a second spelling of "Base".
+ */
+export { NETWORK_LABELS, networkLabel, networkLine } from "@paystage/pass";
 
 /** The structural input: whatever rows a caller has, these are the fields the display needs. */
 export interface PassLimitsInput {
@@ -42,26 +49,6 @@ export interface PassLimits {
   allowedNetworks: string[];
   /** `Base` when the row names eip155:8453, otherwise a readable CAIP-2 id; `null` when no network is named. */
   networkLine: string | null;
-}
-
-const NETWORK_LABELS: Record<string, string> = {
-  "eip155:8453": "Base",
-  "eip155:84532": "Base Sepolia",
-  "eip155:1": "Ethereum",
-  "eip155:42161": "Arbitrum One",
-  "eip155:137": "Polygon PoS",
-  "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "Solana",
-};
-
-/** A CAIP-2 id without a known label is printed as itself, never guessed into a chain name. */
-export function networkLabel(network: string): string {
-  return NETWORK_LABELS[network] ?? network;
-}
-
-/** `Base · Base Sepolia`, or `null` when the row names no network. */
-export function networkLine(networks: readonly string[] | null | undefined): string | null {
-  if (!networks || networks.length === 0) return null;
-  return networks.map(networkLabel).join(" · ");
 }
 
 /** `per 30d`; the pass face and the dashboard use the same phrase. */

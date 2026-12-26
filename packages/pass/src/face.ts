@@ -6,15 +6,29 @@
  * verdict; a pass is a reminder, and its QR is the product.
  */
 
-import type { Mandate, Revocation } from "@paystage/mandate";
+import { networkLine, type Mandate, type Revocation } from "@paystage/mandate";
 import { InvalidMandateError } from "./errors.js";
+
+/**
+ * One label map for every pass surface (#1037). The names moved to `@paystage/mandate`; this package
+ * re-exports them under the names its own callers already use.
+ */
+export {
+  NETWORK_LABELS,
+  networkLabel,
+  networkLine,
+  networkLine as formatNetworkLine,
+} from "@paystage/mandate";
 
 /** The public page a pass QR points at. #423/#436 own the answer behind it. */
 export const VERIFICATION_BASE = "https://paystage.xyz/m/";
 
 /** The sibling brand. PayStage appears only in the "vouched by" line. */
-export const PASS_BRAND = "Vouch";
+export const PASS_BRAND = "VouchGuard";
 export const VOUCHED_BY = "vouched by PayStage";
+
+/** Every pass is a snapshot; the face says so instead of inventing a live remaining figure. */
+export const PASS_STATUS = "SNAPSHOT";
 
 export type MandateState = "active" | "revoked" | "expired" | "not-yet-active";
 
@@ -160,6 +174,23 @@ export interface PassFace {
   expiresAt: string;
   expiryLabel: string;
   verificationUrl: string;
+  /** `SNAPSHOT` — a pass is a record at issue, not a live ledger. */
+  status: string;
+}
+
+/**
+ * Format a payee list for the pass face: the first payee plus a count when there are more (preview:
+ * `openai.com +2`). An absent list is stated as "not listed", never as an unlimited allowance.
+ */
+export function formatPayees(payees: readonly string[] | string | null | undefined): string {
+  if (typeof payees === "string") {
+    const text = payees.trim();
+    return text !== "" ? text : "not listed";
+  }
+  if (!Array.isArray(payees)) return "not listed";
+  const clean = payees.map((entry) => String(entry ?? "").trim()).filter(Boolean);
+  if (clean.length === 0) return "not listed";
+  return clean.length > 1 ? `${clean[0]} +${clean.length - 1}` : clean[0];
 }
 
 /**
@@ -173,7 +204,12 @@ export interface PassFace {
 export interface PassRecord {
   serial: string;
   principal: string;
-  agent: string;
+  /** Legacy display name; stored passes prefer `agentLabel` / `agent_label`. */
+  agent?: string;
+  /** The label a stored pass row carries (`agent_label`); absent falls back to `YOUR AGENT`. */
+  agentLabel?: string | null;
+  /** Snake-case alias for a raw stored row passed straight to the face. */
+  agent_label?: string | null;
   perPayment: string;
   windowAmount: string;
   windowSeconds: number;
@@ -195,6 +231,8 @@ export function passFaceFromRecord(record: PassRecord): PassFace {
   const rawTotalCap = record.totalCap;
   const totalCap = typeof rawTotalCap === "string" && rawTotalCap.trim() !== "" ? formatUsd(rawTotalCap) : null;
   const totalWindowDays = record.totalWindowDays ?? 30;
+  const storedLabel = record.agentLabel ?? record.agent_label;
+  const rawAgent = storedLabel != null && String(storedLabel).trim() !== "" ? String(storedLabel) : record.agent;
   return {
     brand: PASS_BRAND,
     vouchedBy: VOUCHED_BY,
@@ -204,18 +242,19 @@ export function passFaceFromRecord(record: PassRecord): PassFace {
     perPayment: formatUsd(record.perPayment),
     windowAmount: formatUsd(record.windowAmount),
     remainingToday: null,
-    agent: String(record.agent ?? "").toUpperCase() || "AGENT",
-    agentVia: `via ${record.agent || "an agent"}`,
+    agent: String(rawAgent ?? "").trim().toUpperCase() || "YOUR AGENT",
+    agentVia: `via ${String(rawAgent ?? "your agent").trim() || "your agent"}`,
     fundedFrom: record.fundedFrom ?? "account credits",
     totalCap,
     totalCapLabel: totalCap === null ? null : `${totalCap} per ${totalWindowDays}d`,
     payees: Array.isArray(record.payees) ? record.payees.filter((payee): payee is string => typeof payee === "string" && payee.trim() !== "") : [],
-    networkLine: formatNetworkLine(record.allowedNetworks),
+    networkLine: networkLine(record.allowedNetworks),
     windowSeconds: record.windowSeconds,
     windowLabel: `per ${formatWindow(record.windowSeconds).replace(/^per /, "")}`,
     expiresAt: record.expiresAt,
     expiryLabel: formatExpiry(record.expiresAt),
     verificationUrl: verificationUrl(record.serial),
+    status: PASS_STATUS,
   };
 }
 
@@ -247,27 +286,4 @@ function mandateExtras(mandate: Mandate): Pick<PassRecord, "allowedNetworks" | "
     if (payees.length > 0) out.payees = payees;
   }
   return out;
-}
-
-/**
- * CAIP-2 ids the pass can name. An id without a label prints as itself: guessing a chain name from an
- * id is the same class of mistake as guessing a payee.
- */
-const NETWORK_LABELS: Record<string, string> = {
-  "eip155:8453": "Base",
-  "eip155:84532": "Base Sepolia",
-  "eip155:1": "Ethereum",
-  "eip155:42161": "Arbitrum One",
-  "eip155:137": "Polygon PoS",
-  "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "Solana",
-};
-
-export function networkLabel(network: string): string {
-  return NETWORK_LABELS[network] ?? network;
-}
-
-/** `Base · Base Sepolia`, or `null` when the record names no network. */
-export function formatNetworkLine(networks: readonly string[] | null | undefined): string | null {
-  if (!networks || networks.length === 0) return null;
-  return networks.map(networkLabel).join(" · ");
 }

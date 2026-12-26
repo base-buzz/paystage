@@ -15,7 +15,7 @@ const ask = {
   grant: { cap: "5.00", period: "day", expiresAt: "2026-12-21T08:52:11.000Z" },
   trust: { verifiedPayee: true, denyList: "clear", boardRow: "https://402board.com/seller/0x1b2272a2ca1792e8497a8d45fd3eb8665ae88fae" },
   issuer: { kind: "stablecoin" },
-  presentedAt: now.toISOString(),
+  as_of: now.toISOString(),
 };
 
 const parsed = parseAsk(ask, { now });

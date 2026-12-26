@@ -60,6 +60,10 @@ const proof = {
 };
 
 if (CHECK) {
+  if (!existsSync(OPS)) {
+    console.log(`payer-alert: ${OPS} is not mounted — skipping the ops comparison`);
+    process.exit(0);
+  }
   if (!existsSync(OUT)) { console.error("payer-alert: the generated file is missing — run without --check"); process.exit(10); }
   const prev = JSON.parse(readFileSync(OUT, "utf8"));
   /**

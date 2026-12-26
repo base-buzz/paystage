@@ -35,6 +35,7 @@ ${pages}
 
 ## Machine-readable
 
+- ${boardUrl("/board.json")} — the ranking as JSON, schema \`x402-board/v1\`; every row carries host, payee, value, unit, source and capturedAt. Its JSON Schema is ${boardUrl("/board.schema.json")}.
 - ${boardUrl("/.well-known/api-catalog")} — RFC 9727 API catalog linking this site's spec, docs and health.
 - ${boardUrl("/directory.json")} — the free x402 merchant directory; search over HTTP with \`?q=<text>\` (also \`?host=\`, \`?category=\`, \`?method=\`, \`?minPrice=\`, \`?maxPrice=\`). No payment challenge.
 - ${boardUrl("/lists")} — the deny lists the evaluator enforces (OFAC SDN, known drainers, non-receivable sinks, Circle's on-chain Base blacklist): every address with its source and retrieval date. Send \`Accept: application/json\` (or \`?format=json\`) for the same rows as JSON.

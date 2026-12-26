@@ -213,8 +213,8 @@ describe("#813 income is published per payee", () => {
     const html = renderToStaticMarkup(createElement(PayeeMarketPage));
     // React escapes apostrophes in static markup; the copy is what matters, not the entity.
     const text = html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-    expect(text).toContain("The top ten payees by income");
-    expect(text).toContain("Income is per payee, and the host count is not a multiplier");
+    expect(text).toContain("The top ten payees by USDC inflow");
+    expect(text).toContain("USDC inflow is per payee, and the host count is not a multiplier");
     expect(text).toContain(INCOME_REPEAT_WARNING);
     expect(text).toContain(incomeRepeatSentence(top[0].hosts));
     expect(text).toContain(incomeRepeatSentence(2));

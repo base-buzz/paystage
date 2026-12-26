@@ -7,6 +7,7 @@ import {
   type StepUpAnswer,
 } from "@paystage/policy";
 import { isKnownDrainer, isNonReceivable, isZeroPayee } from "./known-drainers.js";
+import { regulatedInstrumentFor } from "./regulated-instruments.js";
 import { solanaNonPayeeFor } from "./solana-non-payee.js";
 import type { PayerAgeInput } from "./payer-first-seen.js";
 import { SANCTIONED_ADDRESSES } from "./sanctioned-addresses.js";
@@ -147,6 +148,24 @@ export interface PaymentHistory {
   payees: readonly string[];
   /** How many settled payments this payer has made. `0` is the cold start. */
   paymentCount: number;
+}
+
+/**
+ * What the caller presents when paying a regulated instrument (#1272).
+ *
+ * The evaluator checks that a claim is present; it does not verify a credential, verify identity,
+ * or call a KYC provider. An opaque credential (a reference string or a small claim object) is
+ * enough, and so is an explicit `geography` together with an explicit `kyc` statement. Absent or
+ * empty fields are missing claims, never implicit truth — a missing claim produces `review`, never
+ * an automatic refusal.
+ */
+export interface SecuritiesSettlementClaim {
+  /** A verifiable credential presented with the payment. Evaluated as a claim, not verified. */
+  credential?: string | Record<string, unknown>;
+  /** An explicit geography statement (jurisdiction code, residency claim, or geo-policy statement). */
+  geography?: string;
+  /** An explicit KYC statement (attestation reference, accreditation claim, or seller KYC policy). */
+  kyc?: string;
 }
 
 export interface AcceptResult {
@@ -547,6 +566,33 @@ function batchDepositAtomic(accept: AcceptOption): bigint | null {
   return value;
 }
 
+/** A claim is present only when it carries something; empty strings/objects are missing, not a pass. */
+function claimPresent(value: unknown): boolean {
+  if (value === undefined || value === null || value === false) return false;
+  if (typeof value === "string") return value.trim().length > 0;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.keys(value as Record<string, unknown>).length > 0;
+  return true;
+}
+
+/**
+ * Which of the three settlement claims a regulated instrument still needs (#1272).
+ *
+ * A verifiable credential satisfies the rule on its own; otherwise both an explicit geography and
+ * an explicit KYC statement are required. Every missing claim is named, so the review reason says
+ * what the caller has to supply rather than a generic "not allowed".
+ */
+function missingSettlementClaims(claim: SecuritiesSettlementClaim | undefined): string[] {
+  if (claimPresent(claim?.credential)) return [];
+  const geography = claimPresent(claim?.geography);
+  const kyc = claimPresent(claim?.kyc);
+  if (geography && kyc) return [];
+  const missing = ["credential"];
+  if (!geography) missing.push("geography");
+  if (!kyc) missing.push("KYC");
+  return missing;
+}
+
 function evaluateAccept(
   accept: AcceptOption,
   policy: Policy,
@@ -558,6 +604,7 @@ function evaluateAccept(
   history: PaymentHistory | undefined,
   payerAge: PayerAgeInput | undefined,
   mandate: MandateEvaluationInput | undefined,
+  securitiesSettlement: SecuritiesSettlementClaim | undefined,
   now: Date | undefined,
 ): AcceptResult {
   const reasons: string[] = [];
@@ -621,7 +668,7 @@ function evaluateAccept(
     if (payToValue.length === 0) {
       return deny(
         "accept.payee_missing",
-        "payTo is missing: the Solana challenge named no payee address",
+        "payTo is missing: the challenge named no payee address",
       );
     }
     if (svmPeer) {
@@ -733,29 +780,45 @@ function evaluateAccept(
     `maxTimeoutSeconds ${accept.maxTimeoutSeconds} is within policy max_timeout_seconds ${policy.max_timeout_seconds}`,
   );
 
+  // Rule 1.5a: there has to be a payee at all. An empty or absent payTo is a challenge that never named who to
+  // pay, which is a different fact from a malformed address and gets its own rule code. It also runs before the
+  // shape check so the message can never be a character count of a value that is not there.
+  const payToValue = String(accept.payTo ?? "");
+  if (payToValue.length === 0) {
+    return deny("accept.payee_missing", "payTo is missing: the challenge named no payee address");
+  }
+  pass("accept.payee_missing", `payTo is present (${payToValue.length} characters)`);
+
   if (!solana) {
     // Rule 1.5: the payee must be a 20-byte hex address.
     //
     // An external trading agent found this on our own example: `0x6160…3757e` has 41 hex characters, and the
     // evaluator answered `pay` because the string matched the allow-list as text. A malformed address is either a
     // typo or a swap, and money sent to it is unrecoverable — so it is a refusal with a named reason, not a match.
-    if (!ADDRESS_RE.test(String(accept.payTo ?? ""))) {
+    //
+    // The count is the value's own length. It used to be `length - 2`, which described a `0x` prefix that an empty
+    // value does not have and printed "got -2" for the one input a caller most needs to understand.
+    if (!ADDRESS_RE.test(payToValue)) {
       return deny(
         "accept.payee_shape",
-        `invalid payTo address: expected 0x plus 40 hex characters, got ${String(accept.payTo ?? "").length - 2}`,
+        `invalid payTo address: expected 0x plus 40 hex characters, got ${payToValue.length}`,
       );
     }
     pass("accept.payee_shape", `payTo ${accept.payTo} is a 20-byte hex address`);
 
-    // #1709: the zero address is a placeholder, not a payee. It is in the nonReceivable list as a structural entry,
-    // so a naive membership check "matches" an unparsed payTo (api.cleave.fi, the top reported-income row, and
-    // witan.markets both quote payTo = 0x000…0000). A zero payTo is "unparsed", never "on a list".
+    // Rule 7a1: the zero address is a placeholder, not a payee and not a sink somebody chose (#1709, #1721).
+    // It is in the nonReceivable list as a structural entry and stays there, but `isNonReceivable` and
+    // `isKnownDrainer` never match it, so a zero payTo (api.cleave.fi, the top reported-income row, and
+    // witan.markets all quote it) cannot be reported as "on a list". "Funds are destroyed" describes a burn
+    // sentinel like 0x…dEaD and not a payee field that was never filled in; naming the placeholder is the
+    // message a caller can act on.
     if (isZeroPayee(accept.payTo)) {
       return deny(
-        "accept.payee_unparsed",
-        "payTo is the zero address — an unparsed placeholder, not a payee; it is treated as unparsed and matched against no list",
+        "accept.payee_placeholder",
+        `payTo ${accept.payTo} is the zero-address placeholder (no payable payee was provided)`,
       );
     }
+    pass("accept.payee_placeholder", "payee is not the zero-address placeholder");
 
     // Rule 7a: known drainers — hard deny before unknown_payee review
     if (isKnownDrainer(accept.payTo)) {
@@ -894,6 +957,42 @@ function evaluateAccept(
     );
   } else {
     pass("accept.payee_allowlist", `payTo ${accept.payTo} is in allowed_pay_to`);
+  }
+
+  /**
+   * Rule 7b3: securities settlement (#1272).
+   *
+   * A challenge whose asset is a regulated instrument returns `review` unless the caller presents
+   * a verifiable credential or explicit geography and KYC statements. It refuses nothing
+   * automatically: the evaluator evaluates the claim, it does not verify identity. A non-regulated
+   * asset produces neither a step nor a reason, so every existing verdict and transcript is
+   * unchanged. Detection is the policy's `regulated: true` flag or the curated Base tokenized-stock
+   * registry; either way the decision stays one of pay / review / do_not_pay, never a fourth verdict.
+   *
+   * Runs after the hard payee deny and before the allowlist `review` / step-up paths so a
+   * securities-shaped challenge names the missing claim rather than the generic unknown-payee
+   * review.
+   */
+  const assetIsRegulated = asset.regulated === true;
+  const instrument = assetIsRegulated
+    ? undefined
+    : regulatedInstrumentFor(accept.network, accept.asset);
+  if (assetIsRegulated || instrument !== undefined) {
+    const label = instrument
+      ? `${instrument.symbol} (${instrument.name})`
+      : `${asset.symbol} at ${accept.asset}`;
+    const missing = missingSettlementClaims(securitiesSettlement);
+    if (missing.length > 0) {
+      const missingList = missing.join(", ");
+      return hold(
+        "accept.securities_settlement",
+        `securities settlement: ${label} is a regulated instrument and the claim is missing ${missingList} — present a verifiable credential or an explicit geography and KYC statement`,
+      );
+    }
+    pass(
+      "accept.securities_settlement",
+      `securities settlement: ${label} is a regulated instrument and the settlement claim is present`,
+    );
   }
 
   /**
@@ -1331,6 +1430,13 @@ export function buildReviewPacket(
     }
   }
 
+  if (reason.startsWith("securities settlement:")) {
+    checked.push("securities settlement: asset is a regulated instrument and the claim did not satisfy it");
+    notChecked.push(
+      "securities credential, geography and KYC: evaluated as claims only — the evaluator does not verify identity or credentials",
+    );
+  }
+
   if (options.expectedCompared) {
     notChecked.push(
       "catalogue trustworthiness: a matching catalogue is not an honest payee — it says the address is the one the catalogue meant, nothing about whether that address is trustworthy",
@@ -1710,6 +1816,12 @@ export interface EvaluateOptions {
    */
   payerAge?: PayerAgeInput;
   /**
+   * The settlement claim for a regulated instrument (#1272). Required for a `pay` when the asset is
+   * a regulated instrument; absent/partial claims produce `review` naming which of credential,
+   * geography or KYC is missing. The evaluator evaluates the claim, not the buyer's identity.
+   */
+  securitiesSettlement?: SecuritiesSettlementClaim;
+  /**
    * The client-supplied payment identifier from the x402 payment-identifier extension.
    *
    * When present, a `pay` verdict for an identifier we have already approved inside the window becomes `review` instead. The evaluator is stateless by design, and that statelessness
@@ -2032,6 +2144,7 @@ export function evaluatePayment(
       options.paymentHistory,
       options.payerAge,
       options.mandate,
+      options.securitiesSettlement,
       options.now,
     ),
   );

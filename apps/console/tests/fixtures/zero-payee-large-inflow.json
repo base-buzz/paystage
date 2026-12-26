@@ -1,0 +1,24 @@
+{
+  "note": "#1788 / R725: a host paying the non-receivable zero address carries the largest inflow in the capture. The zero payee is not a seller, so its amount is excluded from the total and listed beside it.",
+  "source": "R725 (2026-12-21) — the 2026-12-20 sweep/volume join: api.cleave.fi income7dUsd 562,703,951.94 on 0x0000000000000000000000000000000000000000.",
+  "rows": [
+    {
+      "host": "api.cleave.fi",
+      "payee": "0x0000000000000000000000000000000000000000",
+      "payees": ["0x0000000000000000000000000000000000000000"],
+      "incomeUsd": 562703951.94
+    },
+    {
+      "host": "developers.ethos.network",
+      "payee": "0x7a20d99307172d8f6b80bf1e904bbf069c31c131",
+      "payees": ["0x7a20d99307172d8f6b80bf1e904bbf069c31c131"],
+      "incomeUsd": 391432.94
+    },
+    {
+      "host": "small.example",
+      "payee": "0x00000000000000000000000000000000000000aa",
+      "payees": ["0x00000000000000000000000000000000000000aa"],
+      "incomeUsd": 100
+    }
+  ]
+}

@@ -41,14 +41,18 @@ export {
 } from "./assets.js";
 export {
   PASS_BRAND,
+  PASS_STATUS,
   VERIFICATION_BASE,
   assertSignedMandate,
   VOUCHED_BY,
   formatExpiry,
   formatNetworkLine,
+  formatPayees,
   formatUsd,
   formatWindow,
+  NETWORK_LABELS,
   networkLabel,
+  networkLine,
   mandateState,
   passFace,
   passFaceFromRecord,

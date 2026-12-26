@@ -19,6 +19,8 @@ import {
   x402ListPaymentReadySentence,
   x402ListPriceSentence,
   x402ListReadSentence,
+  x402ListSettlementGuardSentence,
+  x402ListSettlementSentence,
   x402ListStatusSentence,
   x402ListTractionDetailSentence,
   x402ListTractionSentence,
@@ -104,8 +106,8 @@ describe("the x402-list agreement audit (#1691)", () => {
     const agreement = X402_LIST.agreement;
     expect(agreement).toBeTruthy();
     if (!agreement) return;
-    expect(X402_LIST.counts.importSharePct).toBe(20.3);
-    expect(X402_LIST.counts.imported).toBe(377);
+    expect(X402_LIST.counts.importSharePct).toBe(19.9);
+    expect(X402_LIST.counts.imported).toBe(376);
     expect(agreement.buckets.our402Ready).toBe(1157);
     expect(agreement.overlap).toBe(1169);
     expect(agreement.agreeSharePct).toBe(99);
@@ -124,7 +126,7 @@ describe("the x402-list agreement audit (#1691)", () => {
     expect(agreement.bodyOnlyV1.x402Version).toBe(1);
 
     expect(x402ListReadSentence()).toContain(X402_LIST.at);
-    expect(x402ListReadSentence()).toContain("1,854");
+    expect(x402ListReadSentence()).toContain("1,888");
     expect(x402ListAgreementSentence()).toContain("1,157");
     expect(x402ListAgreementSentence()).toContain("1,169");
     expect(x402ListAgreementSentence()).toContain("99.0%");
@@ -139,7 +141,7 @@ describe("the x402-list agreement audit (#1691)", () => {
     expect(x402ListPaymentReadySentence()).toContain("body-only v1");
     expect(x402ListPaymentReadySentence()).toContain("hibra-ai-swap");
     expect(x402ListPaymentReadySentence()).toContain("PAYMENT-REQUIRED");
-    expect(x402ListImportSentence()).toContain("20.3%");
+    expect(x402ListImportSentence()).toContain("19.9%");
   });
 
   it("is derived, not typed: changing the snapshot numbers changes the rendered sentences", () => {
@@ -210,6 +212,39 @@ describe("the x402-list agreement audit (#1691)", () => {
     expect(x402ListTractionSentence(mutated)).not.toBe(sentence);
   });
 
+  it("prints both settlement denominators side by side, with the gap and the metered JSON", () => {
+    const settlement = X402_LIST.settlement;
+    expect(settlement).toBeTruthy();
+    if (!settlement) return;
+    expect(settlement.list.sharePct).toBe(15.1);
+    expect(settlement.x402stats.sharePct).toBe(18.3);
+    expect(settlement.gapPct).toBe(21.2);
+    expect(settlement.statsJson.status).toBe(402);
+    expect(settlement.statsJson.error).toBe("metering_fee_required");
+    expect(settlement.statsJson.priceUsd).toBe(0.01);
+    const sentence = x402ListSettlementSentence();
+    for (const needle of [
+      "$386,979",
+      "15.1%",
+      "$2,562,775",
+      "$2,114,080",
+      "18.3%",
+      "21.2% apart",
+      "2026-12-17",
+      "not a share of the x402stats total",
+      "402 metering_fee_required",
+      "$0.01 per call",
+      "1,458 measured services",
+    ]) {
+      expect(sentence).toContain(needle);
+    }
+    const guard = x402ListSettlementGuardSentence();
+    expect(guard).toContain("A settlement share is only printed with the denominator it belongs to");
+    expect(guard).toContain("check-x402-list refuses a share without one");
+    // A snapshot with no settlement read claims no share at all.
+    expect(x402ListSettlementSentence({ ...X402_LIST, settlement: null })).not.toContain("%");
+  });
+
   it("renders the block on /pricing with the read date, attribution, import share and second-observation wording", () => {
     const html = renderToStaticMarkup(createElement(PricingPage));
     const match = html.match(/<section[^>]*id="x402-list-audit"[\s\S]*?<\/section>/);
@@ -225,7 +260,7 @@ describe("the x402-list agreement audit (#1691)", () => {
     for (const needle of [
       X402_LIST.at,
       "Data: x402-list.com (CC BY 4.0)",
-      "20.3%",
+      "19.9%",
       "second observation, not independent verification",
       "99.0%",
       "1,169",

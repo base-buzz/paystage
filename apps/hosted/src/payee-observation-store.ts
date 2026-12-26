@@ -22,6 +22,12 @@ export interface PayeeObservationRow {
   field: string;
   /** The observed value, in the shape that field defines. */
   value: unknown;
+  /**
+   * Base block height the observation snapshot was pinned to (#1277). Optional because rows written
+   * before the pinned-block collector carry no height; the paid wallet route refuses to sell an
+   * unpinned snapshot rather than inventing one.
+   */
+  block_number?: number;
 }
 
 export interface PayeeObservationStore {
@@ -86,9 +92,16 @@ export function supabasePayeeObservationStore(
     async list(address: string): Promise<PayeeObservationRow[]> {
       const normalised = payeeChainOf(address) === "evm" ? address.toLowerCase() : address.trim();
       if (payeeChainOf(normalised) === null) return [];
+      /**
+       * `select=*` rather than a column list: `block_number` is added by a hand-applied migration
+       * (#1277, apps/hosted/sql/payee_observations_block_number.sql), and an older deployment's
+       * `/wallets` read must keep working while a newer one carries the pinned height. The route
+       * still reads only the fields the classifier recognises; an absent column is an absent height,
+       * not a read failure.
+       */
       const query =
         `?address=eq.${encodeURIComponent(normalised)}` +
-        "&select=source,observed_at,field,value" +
+        "&select=*" +
         "&order=observed_at.asc,source.asc,field.asc" +
         "&limit=1000";
       const res = await fetch(`${endpoint}${query}`, {
@@ -102,7 +115,22 @@ export function supabasePayeeObservationStore(
       if (!Array.isArray(rows)) {
         throw new Error("payee observation read returned a non-array body");
       }
-      return rows as PayeeObservationRow[];
+      return rows.map((raw) => {
+        const row = raw as Record<string, unknown>;
+        const out: PayeeObservationRow = {
+          source: row.source as string,
+          observed_at: row.observed_at as string,
+          field: row.field as string,
+          value: row.value,
+        };
+        const block = typeof row.block_number === "number"
+          ? row.block_number
+          : typeof row.block_number === "string" && /^\d+$/.test(row.block_number)
+            ? Number(row.block_number)
+            : undefined;
+        if (block !== undefined && Number.isSafeInteger(block) && block > 0) out.block_number = block;
+        return out;
+      });
     },
     async lastCollectedAt(): Promise<string | null> {
       const query = "?select=observed_at&order=observed_at.desc&limit=1";

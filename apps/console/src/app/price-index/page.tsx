@@ -42,6 +42,7 @@ import { PROVIDER_PATHS, challengePriceRows, challengePriceSentence, disagreemen
 import {
   ASSUMPTION_STATUS,
   OKLAHOMA_UNVERIFIED_ELSEWHERE,
+  OPEN_DATA_ROUTE_UNMEASURED,
   PILOT,
   PROVENANCE_ROWS,
   TWO_MEASUREMENTS,
@@ -50,7 +51,9 @@ import {
 } from "@/lib/hit-rate-provenance";
 import { productClass } from "@/lib/product-names";
 import { MarketCountsPanel } from "@/components/MarketCountsPanel";
+import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 import { coverageSentence as pricedCoverageSentence, pricedHosts, visitStateSentence } from "@/lib/priced-hosts";
 import {
   LISTINGS_FRESHNESS,
@@ -87,7 +90,7 @@ export const dynamic = "force-dynamic";
  *
  * What this page can say today, and what it cannot, stated in the page rather than discovered by a reader:
  *
- *  - **it can** publish the market's aggregate series — providers, settlements, attributed income, concentration — from the daily capture, with its capture count;
+ *  - **it can** publish the market's aggregate series — hostnames (providers), settlements, attributed income, concentration — from the daily capture, with its capture count;
  *  - **it cannot yet** publish a *time series* of per-category percentiles, because the daily capture records totals and a concentration share, not percentiles
  *    (the observatory snapshot says so in its own `median.reason`). Per-category median and p90 exist only for the current snapshot.
  *
@@ -97,7 +100,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "The x402 price index — what a call costs, and how that is moving",
   description:
-    "Median and p90 call price by category over priced host listings, and the market's daily series: providers, attributed settlements and concentration. Every figure states its window and its population.",
+    "Median and p90 call price by category over priced host listings, and the market's daily series: hostnames (providers), attributed settlements and concentration. Every figure states its window and its population.",
   alternates: { canonical: "https://paystage.xyz/index" },
 };
 
@@ -182,12 +185,12 @@ export default function PriceIndexPage() {
                 <th className="py-2 pr-4 font-normal align-top">capture</th>
                 <th
                   className="py-2 pr-4 font-normal align-top"
-                  title="The observatory's provider population in this capture — host listings, not distinct payees. The capture date is the row's own date."
+                  title="The observatory's provider population in this capture — one row per hostname (provider), not distinct payees. The capture date is the row's own date."
                 >
-                  providers (host listings)
+                  hostnames (providers)
                 </th>
                 <th className="py-2 pr-4 font-normal align-top">with a settlement</th>
-                <th className="py-2 pr-4 font-normal align-top">attributed income</th>
+                <th className="py-2 pr-4 font-normal align-top">attributed USDC inflow</th>
                 <th
                   className="py-2 pr-4 font-normal align-top"
                   data-population="priced host listings in each dated capture"
@@ -202,7 +205,7 @@ export default function PriceIndexPage() {
                 >
                   p90 call (priced host listings)
                 </th>
-                <th className="py-2 font-normal align-top">naive total</th>
+                <th className="py-2 font-normal align-top">naive USDC inflow total</th>
               </tr>
             </thead>
             <tbody className="text-ink/75">
@@ -245,9 +248,14 @@ export default function PriceIndexPage() {
           </table>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-ink/50" data-series-count-population>
-          <strong>Each row is one dated observatory capture.</strong> Its provider count is a count of host listings —
-          each provider is one host in the observatory&apos;s capture — not a count of distinct payees, and the date in the
+          <strong>Each row is one dated observatory capture.</strong> Its provider count is a count of hostnames —
+          each provider is one hostname (host) in the observatory&apos;s capture — not a count of distinct payees, and the date in the
           row is the date that capture was taken.
+        </p>
+        <p className="mt-3 text-xs leading-relaxed text-ink/50" data-income-per-transfer>
+          <strong>Per-transfer average: not measured.</strong> The series capture publishes no 7-day transfer count for
+          the market total, so this page does not divide one by it. The per-host band on the market tab shows the
+          measured per-transfer figure beside the host&apos;s own advertised price.
         </p>
         <p
           className="mt-3 text-xs leading-relaxed text-ink/70"
@@ -263,10 +271,13 @@ export default function PriceIndexPage() {
           and no average is published here. A capture that predates the field reads{" "}
           <em>not captured</em> rather than showing a number it did not measure.
         </p>
-        <p className="mt-2 text-xs leading-relaxed text-ink/50">
-          <strong>Population:</strong> the observatory&apos;s providers (host listings), not our probe&apos;s distinct payees. <strong>Income is 7-day</strong> USDC transfers to payout addresses, counted
+        <p className="mt-2 text-xs leading-relaxed text-ink/50" data-inflow-caveat>
+          <strong>Population:</strong> the observatory&apos;s hostnames (its providers, one hostname per provider), not our probe&apos;s distinct payees. <strong>{INFLOW_LABEL} is 7-day</strong> USDC transfers to payout addresses, counted
           where a single operator does not distort the total — the excluded host is shown as excluded, never silently dropped. It is not a count of calls and not a
-          count of people.
+          count of people. {INFLOW_CAVEAT}.
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink/50" data-income-repeat-sentence>
+          <strong>Income is per payee.</strong> {INCOME_REPEAT_WARNING}
         </p>
         <p className="mt-2 text-xs leading-relaxed text-ink/50" data-transfers-index-note>
           {TRANSFERS_INDEX_NOTE}
@@ -278,7 +289,7 @@ export default function PriceIndexPage() {
         */}
         {incomeProvenance ? (
           <p className="mt-2 text-xs leading-relaxed text-ink/60" data-income-provenance>
-            <strong>Income provenance.</strong> {incomeProvenance}
+            <strong>USDC inflow provenance.</strong> {incomeProvenance}
           </p>
         ) : null}
       </section>
@@ -288,7 +299,7 @@ export default function PriceIndexPage() {
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           A price with no resource is a number a reader cannot check. The observatory publishes each provider&apos;s{" "}
           <em>endpoint count</em> and its <em>cheapest call</em>, but not the path — so the price cannot be re-derived or
-          clicked through to the thing it prices. This record adds it: <strong>{number(PROVIDER_RESOURCES.population.withPricedPath)} host listings</strong>{" "}
+          clicked through to the thing it prices. This record adds it: <strong>{number(PROVIDER_RESOURCES.population.withPricedPath)} hostnames (providers)</strong>{" "}
           whose own per-provider detail carried a priced endpoint, each with the exact resource URL,
           method and quoted amount. Each quoted price was read from that provider&apos;s own detail on{" "}
           {PROVIDER_RESOURCES.source.detailReadOn ?? "an unrecorded date"} — the price&apos;s field date — while the provider
@@ -886,11 +897,12 @@ export default function PriceIndexPage() {
             <tbody className="text-ink/75">
               {PROVENANCE_ROWS.map((row) => (
                 <tr key={row.id} className="border-t border-ink/10" data-population={row.basis}>
-                  <td className="py-2 pr-4">{row.figure}</td>
-                  <td className="py-2 pr-4">
-                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} · read {row.dateRead}
+                  <td className="py-2 pr-4 align-top">{row.figure}</td>
+                  <td className="py-2 pr-4 align-top">
+                    <strong className="tabular-nums">{row.valueDisplay}</strong> · {row.file} ·{" "}
+                    <span className="whitespace-nowrap">read {row.dateRead}</span>
                   </td>
-                  <td className="py-2">{row.state}</td>
+                  <td className="py-2 align-top">{row.state}</td>
                 </tr>
               ))}
             </tbody>
@@ -899,6 +911,9 @@ export default function PriceIndexPage() {
         <p className="mt-3 text-sm leading-relaxed text-ink/70">
           <strong>{UNVERIFIED_ELSEWHERE}.</strong> {UNVERIFIED_ELSEWHERE_BASIS} The Oklahoma figures carry the same
           discipline: <strong>{OKLAHOMA_UNVERIFIED_ELSEWHERE}.</strong>
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/70" data-open-data-route>
+          <strong>Why there is no second state here.</strong> {OPEN_DATA_ROUTE_UNMEASURED}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">{TWO_MEASUREMENTS}</p>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">

@@ -99,6 +99,35 @@ CAIP-2 identifiers.
 | `review`      | Needs stronger attestation before paying: a `step_up` threshold, an unknown payee under `review`, or `require_human_above`. The reason names the rule; a step-up lists the principal's non-browser answers, with a person as the fallback. |
 | `do_not_pay`  | Violates policy (network, asset, payTo, amount, timeout, or malformed). |
 
+## Over-cap warning (#1854)
+
+A seller's documented request cap is not always enforced in the 402. R822 measured three
+`x402.orthogonal.com` routes quoting **past** their documented caps on 2026-12-21:
+
+| host | path | body field | documented cap | measured over-cap quote |
+|---|---|---|---:|---|
+| `x402.orthogonal.com` | `/scrapegraphai/api/search` | `numResults` | 20 | `numResults=200` → **$2.00** |
+| `x402.orthogonal.com` | `/tavily/map` | `limit` | 100 | `limit=200` → **$0.20** |
+| `x402.orthogonal.com` | `/crustdata/person/search` | `limit` | 1000 | `limit=2000` → **$9.375** (re-read 2026-12-26) |
+
+Call `overCapWarnings({ url, body, amountAtomic })` before signing. It returns a warning naming
+the field, its value, the cap and the quoted amount; `overCapWarning` is the first-match
+convenience and `DOCUMENTED_CAPS` is the dated table (host/path/field with source and date).
+
+**The cap is a caution, not a price change.** The 402 quotes the over-cap amount and the x402
+`exact` scheme settles at the signed `maxAmountRequired`, so **settlement equals the quote, with
+no refund in the exact scheme** (a refund would be a separate transfer, which the scheme does
+not do). The guard warns and never clamps the price; an over-cap warning never blocks an
+otherwise-allowed payment. `@paystage/x402-guard` exposes the same warnings through
+`onOverCap` (before signing), the verdict record's `overCapWarnings` and the
+`x-paystage-over-cap` response header.
+
+Crustdata is the exception in the measurement: R822's `limit=200` → $1.875 is **below** its cap
+of 1000, and a live re-read on 2026-12-26 saw `limit=1000`, `1001` and `2000` all quote $9.375
+(the price stops at the 1000-result cap while the body field can still exceed it). The warning
+still fires above the documented cap because the request field is over it; the quote it names is
+the amount the wire returns.
+
 ## Step-up (`step_up`)
 
 Risk-based friction: a payment that is small and to a payee the payer has paid before goes through; a large or
@@ -119,6 +148,33 @@ trigger, the threshold, the non-interactive `answers` and `fallback: "human"`. P
 `paymentHistory: { payees, paymentCount }` to `evaluatePayment`; the evaluator is stateless, and absent history is
 treated as no evidence, so novelty thresholds fire rather than silently passing. `step_up` does not add a fourth
 verdict: it is a reason for `review`.
+
+## Securities settlement (#1272)
+
+A challenge whose asset is a regulated instrument returns `review` unless the caller supplies a
+verifiable credential or an explicit geography and KYC statement. The rule refuses nothing
+automatically and is evaluated as a claim: the evaluator does not verify identity or credentials.
+
+Mark an asset in the policy with `regulated: true`:
+
+```json
+"allowed_assets": [
+  { "symbol": "NVDAc", "decimals": 18, "address": "0xb20000000000000000000078ee7ce2fE4908108C", "network": "eip155:8453", "regulated": true }
+]
+```
+
+The curated Base tokenized-stock list (`REGULATED_INSTRUMENTS`) is recognised without the flag. Pass the
+claim on `evaluatePayment`:
+
+```ts
+evaluatePayment(challenge, policy, {
+  securitiesSettlement: { geography: "SG", kyc: "accredited investor attestation" },
+});
+```
+
+A non-empty `credential` satisfies the rule on its own; otherwise both `geography` and `kyc` are required.
+The `review` reason names whichever of `credential`, `geography` or `KYC` is missing. A non-security asset
+adds no step and no reason, so existing verdicts and transcripts are unchanged.
 
 ## Solana
 
@@ -152,7 +208,7 @@ entry in [KNOWN_DRAINERS.md](./KNOWN_DRAINERS.md).
 ## Links
 
 - Website: <https://paystage.xyz?channel=npm>
-- X: <https://x.com/paystage_xyz>
+- X: [@paystage_xyz](https://x.com/paystage_xyz) — bio "paystage | agent payments"; last post 2026-11-18: mcp.so listing `https://mcp.so/servers/paystage-6d8a8f`; ownership asserted by Dave, not API-verified; no posts since.
 - Source: <https://github.com/base-buzz/paystage?channel=github>
 - License: MIT
 

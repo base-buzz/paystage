@@ -29,7 +29,8 @@ export const PILLARS: readonly Pillar[] = [
     name: "1 · The index",
     whatItIs:
       "402board.com ranks x402 sellers by attributed, de-duplicated on-chain settlements. The number press quotes.",
-    oneNumber: "4,066 operators · 2,917 settling · 114 businesses · $498k/week",
+    oneNumber:
+      "4,066 operators · 2,917 settling · 100 operators (260 hostnames, 12-01 buyer list) · $498k/week",
     planFile: "THE-PLAN.md",
   },
   {

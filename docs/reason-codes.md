@@ -19,15 +19,15 @@ max_amount {value} USDC` arrives as `amount 1.00 USDC exceeds max_amount 0.05 US
 | `accept.non_receivable` | `non-receivable payee {value} (funds are destroyed, not received)` | packages/preflight/src/evaluate.ts |
 | `accept.payee_allowlist` | `payTo {value} not in allowed_pay_to (deny)` | packages/preflight/src/evaluate.ts |
 | `accept.payee_blacklisted_onchain` | `Circle blacklisted this address on Base (eip155:8453 USDC Blacklisted event) — a contract-level freeze by the issuer, not an OFAC listing` | packages/preflight/src/evaluate.ts |
-| `accept.payee_missing` | `payTo is missing: the Solana challenge named no payee address` | packages/preflight/src/evaluate.ts |
-| `accept.payee_placeholder` | `payTo {value} is the {value} — a Solana {value} address, not a payable wallet` | packages/preflight/src/evaluate.ts |
-| `accept.payee_shape` | `<dynamic — assembled from values, see the source>` | packages/preflight/src/evaluate.ts |
-| `accept.payee_unparsed` | `payTo is the zero address — an unparsed placeholder, not a payee; it is treated as unparsed and matched against no list` | packages/preflight/src/evaluate.ts |
+| `accept.payee_missing` | `payTo is missing: the challenge named no payee address` | packages/preflight/src/evaluate.ts |
+| `accept.payee_placeholder` | `payTo {value} is the zero-address placeholder (no payable payee was provided)` | packages/preflight/src/evaluate.ts |
+| `accept.payee_shape` | `invalid payTo address: expected 0x plus 40 hex characters, got {value}` | packages/preflight/src/evaluate.ts |
 | `accept.payer_age` | `payer_age not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
 | `accept.require_human_above` | `require_human_above not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
 | `accept.result` | `all accept rules allowed this option` | packages/preflight/src/evaluate.ts |
 | `accept.sanctions` | `sanctioned address (OFAC SDN)` | packages/preflight/src/evaluate.ts |
 | `accept.scheme.batch_settlement` | `<dynamic — assembled from values, see the source>` | packages/preflight/src/evaluate.ts |
+| `accept.securities_settlement` | `securities settlement: {value} is a regulated instrument and the claim is missing {value} — present a verifiable credential or an explicit geography and KYC statement` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.amount` | `step_up.amount_above not applied: the threshold is denominated in {value}, the challenge asset is {value}` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.first_payment` | `the payer has {value} recorded settled payments, so this is not its first` | packages/preflight/src/evaluate.ts |
 | `accept.step_up.unknown_payee` | `payTo {value} is in the payer's recorded payment history` | packages/preflight/src/evaluate.ts |

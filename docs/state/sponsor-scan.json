@@ -1,0 +1,157 @@
+{
+  "schema": "paystage-sponsor-scan/v1",
+  "scannedAt": "2026-12-25T06:10:20.531Z",
+  "source": {
+    "file": "docs/state/sponsor-scan.json",
+    "rpc": "https://api.mainnet-beta.solana.com",
+    "usdcMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "method": "getSignaturesForAddress then getTransaction (jsonParsed) per advertised sponsor; fee from meta.fee, payees from positive USDC token-balance deltas",
+    "signatureLimit": 40,
+    "sponsorSet": "the two fee sponsors advertised by the sampled Solana hosts in R266",
+    "staticConcentration": "R106, 2026-12-07 (4 sponsors / 54 sellers / one covers 45, 83%)"
+  },
+  "window": {
+    "from": "2026-12-25T05:20:40.000Z",
+    "to": "2026-12-25T06:07:18.000Z",
+    "signatures": 80,
+    "sponsorsObserved": 2
+  },
+  "sponsors": [
+    {
+      "sponsor": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP",
+      "label": "BENrLo",
+      "advertisedBy": [
+        "mcp.blocksize.info",
+        "x402.ochinimus.app",
+        "api.cookin.fun"
+      ],
+      "source": "R266, 2026-12-12 — advertised by sampled Solana hosts",
+      "status": "observed",
+      "observed": true,
+      "txCount": 40,
+      "txs": 40,
+      "decodedTxCount": 40,
+      "feePayerTxs": 40,
+      "usdcTxs": 39,
+      "feeLamports": 406039,
+      "feeSol": 0.000406039,
+      "distinctPayees": 8,
+      "payees": [
+        {
+          "address": "E4Ff37VnaY4s3WLZm1Ysyhoq3HhL4bFvTHcP5JkspFLK",
+          "txCount": 19
+        },
+        {
+          "address": "5hqrYCkTNe5z9Uc8o29KDNd2Gn9YreE6ZthZ7QY5hrKY",
+          "txCount": 12
+        },
+        {
+          "address": "4an2sqamWWhny9mjLsMtGXCDXakeNtg6vSLq4QvhdmQu",
+          "txCount": 3
+        },
+        {
+          "address": "12Ec2cJmfR1C9uwejzxcuMhUgEC7wDrLgm1wBvvR5w9E",
+          "txCount": 1
+        },
+        {
+          "address": "82wfSCZhCmZA7zwqqt6Q3FG8nqYBwUvbThP6M97fa9Q6",
+          "txCount": 1
+        },
+        {
+          "address": "Bd2xS189uhhnxUeBeVF3JFXrg8zQgrvqZtpqh8hgkCEQ",
+          "txCount": 1
+        },
+        {
+          "address": "J8vnmBx4pS1X7UUBTfz1yWBKiw69Dj2yRGRHDaXBRdhR",
+          "txCount": 1
+        },
+        {
+          "address": "u5zcwMcmrn7qAN4zUJzLhpLDQv81qtFDfZR1ohCrMs9",
+          "txCount": 1
+        }
+      ],
+      "payeeAddresses": [
+        "E4Ff37VnaY4s3WLZm1Ysyhoq3HhL4bFvTHcP5JkspFLK",
+        "5hqrYCkTNe5z9Uc8o29KDNd2Gn9YreE6ZthZ7QY5hrKY",
+        "4an2sqamWWhny9mjLsMtGXCDXakeNtg6vSLq4QvhdmQu",
+        "12Ec2cJmfR1C9uwejzxcuMhUgEC7wDrLgm1wBvvR5w9E",
+        "82wfSCZhCmZA7zwqqt6Q3FG8nqYBwUvbThP6M97fa9Q6",
+        "Bd2xS189uhhnxUeBeVF3JFXrg8zQgrvqZtpqh8hgkCEQ",
+        "J8vnmBx4pS1X7UUBTfz1yWBKiw69Dj2yRGRHDaXBRdhR",
+        "u5zcwMcmrn7qAN4zUJzLhpLDQv81qtFDfZR1ohCrMs9"
+      ],
+      "unreadableTxs": 0,
+      "window": {
+        "from": "2026-12-25T05:54:29.000Z",
+        "to": "2026-12-25T06:07:18.000Z",
+        "signatures": 40,
+        "decoded": 40
+      }
+    },
+    {
+      "sponsor": "CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww",
+      "label": "CjNFTj",
+      "advertisedBy": [
+        "api.wurk.fun",
+        "www.wattcoin.org"
+      ],
+      "source": "R266, 2026-12-12 — advertised by sampled Solana hosts",
+      "status": "observed",
+      "observed": true,
+      "txCount": 40,
+      "txs": 40,
+      "decodedTxCount": 40,
+      "feePayerTxs": 40,
+      "usdcTxs": 40,
+      "feeLamports": 400040,
+      "feeSol": 0.00040004,
+      "distinctPayees": 7,
+      "payees": [
+        {
+          "address": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+          "txCount": 20
+        },
+        {
+          "address": "7r4e5dwNS68MDaxbw7N8jbzHq7RCMBp9z6smHFH4NXWw",
+          "txCount": 14
+        },
+        {
+          "address": "ALLdmmAsbUnhHS7x2556449syP5Wz73Gng4gzzLHqsC7",
+          "txCount": 2
+        },
+        {
+          "address": "5ukK2Z4qF2MwNSCQpnBDCXuuiFatAC9wn9cWz41famqg",
+          "txCount": 1
+        },
+        {
+          "address": "Dh8LkoTfsFDvZBHhknzSDEWmPNddzXrnFmLmvpJeidKz",
+          "txCount": 1
+        },
+        {
+          "address": "EgGarDjFAEMYWe67X7mzMv4WnC7iQQZzwZKVS8k81J8T",
+          "txCount": 1
+        },
+        {
+          "address": "J2h49Qf8P4kttEUbhkUPdv2zHAXE6pA7QQ2gN65dhEYv",
+          "txCount": 1
+        }
+      ],
+      "payeeAddresses": [
+        "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+        "7r4e5dwNS68MDaxbw7N8jbzHq7RCMBp9z6smHFH4NXWw",
+        "ALLdmmAsbUnhHS7x2556449syP5Wz73Gng4gzzLHqsC7",
+        "5ukK2Z4qF2MwNSCQpnBDCXuuiFatAC9wn9cWz41famqg",
+        "Dh8LkoTfsFDvZBHhknzSDEWmPNddzXrnFmLmvpJeidKz",
+        "EgGarDjFAEMYWe67X7mzMv4WnC7iQQZzwZKVS8k81J8T",
+        "J2h49Qf8P4kttEUbhkUPdv2zHAXE6pA7QQ2gN65dhEYv"
+      ],
+      "unreadableTxs": 0,
+      "window": {
+        "from": "2026-12-25T05:20:40.000Z",
+        "to": "2026-12-25T06:05:48.000Z",
+        "signatures": 40,
+        "decoded": 40
+      }
+    }
+  ]
+}

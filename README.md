@@ -23,6 +23,10 @@ agent is the caller and the payer; the person is the operator who sets the polic
 x402), not by partnership: nothing here implies we are embedded in those products, and the surfaces we are actually in are
 graded row by row in [the integration table](docs/integrations/README.md).
 
+<!-- seller-index:start -->
+**Sellers:** 13 sellers · 15 endpoints — add yours — [one file per seller](sellers/README.md). Self-declared profiles; [402board.com](https://402board.com/?channel=readme) is the measured board.
+<!-- seller-index:end -->
+
 The canary date is the day the **scheduled** `release` run last published `@paystage/mcp@canary` — the workflow rewrites `badges/canary.json` after a successful canary publish,
 so a missed or failed run leaves the old date standing rather than a fresh-looking one. It links the [scheduled runs](https://github.com/base-buzz/paystage/actions/workflows/release.yml?query=event%3Aschedule)
 where that publish happened. Sources for every non-static badge: [Badge sources](#badge-sources).
@@ -155,7 +159,8 @@ transcript checked into the repo: [`docs/demo.md`](docs/demo.md).
 
 A copyable paid seller endpoint — gate first, Bazaar schema, idempotent retries, signed receipt — is one
 file: [`examples/seller/seller.mjs`](examples/seller/seller.mjs). It is a reference to copy, not a
-service we host.
+service we host. Its in-memory idempotency cache is not the production replay guarantee; that is
+[the seller replay rule](docs/seller-replay.md).
 
 ## Inside a loop, not in front of one
 
@@ -324,6 +329,12 @@ allowance, a second key, or a bounded auto-approve. Human approval is the fallba
 
 [Burn five minutes before your agent pays anything](docs/seller-protection.md) — get the seller's challenge,
 write one policy file, ask for a verdict, and keep the receipt. `curl` and `node`, nothing to install.
+
+## Start here if you are selling
+
+[The seller replay rule](docs/seller-replay.md) — EIP-3009 prevents double settlement, not double
+execution. Require settlement before the side effect, bind the resource, and use durable signature
+idempotency. The copyable endpoint's in-memory idempotency cache is not that guarantee.
 
 ## Four ways in
 
@@ -540,7 +551,7 @@ tools it bundles.
 ## Links
 
 - Website: https://paystage.xyz?channel=readme
-- X: https://x.com/paystage_xyz
+- X: https://x.com/paystage_xyz — @paystage_xyz — bio "paystage | agent payments"; last post 2026-11-18: mcp.so listing `https://mcp.so/servers/paystage-6d8a8f`; ownership asserted by Dave, not API-verified; no posts since.
 - GitHub: https://github.com/base-buzz/paystage?channel=github
 - npm: https://www.npmjs.com/org/paystage?channel=npm
 - Machine-readable: https://paystage.xyz/llms.txt?channel=readme

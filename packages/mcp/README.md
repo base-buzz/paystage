@@ -254,7 +254,7 @@ Full table: [SECURITY.md](../../SECURITY.md).
 - Website: [paystage.xyz](https://paystage.xyz?channel=npm)
 - HIP-3 context: [docs.trade.xyz](https://docs.trade.xyz)
 - Source: [github.com/base-buzz/paystage](https://github.com/base-buzz/paystage?channel=github)
-- X: [x.com/paystage_xyz](https://x.com/paystage_xyz)
+- X: [@paystage_xyz](https://x.com/paystage_xyz) — bio "paystage | agent payments"; last post 2026-11-18: mcp.so listing `https://mcp.so/servers/paystage-6d8a8f`; ownership asserted by Dave, not API-verified; no posts since.
 
 ## License
 

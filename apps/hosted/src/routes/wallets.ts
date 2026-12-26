@@ -26,10 +26,11 @@ import {
   type PayeeObservation,
 } from "@paystage/policy";
 import { PROBLEMS } from "../problem.js";
+import { type PayeeObservationStore } from "../payee-observation-store.js";
 import {
-  payeeChainOf,
-  type PayeeObservationStore,
-} from "../payee-observation-store.js";
+  chainOfPayee,
+  isUnsupportedPayeeChain,
+} from "../../../../scripts/lib/payee-chains.mjs";
 
 export const PAYEE_CATEGORIES_SCHEMA = "paystage.payee-categories.v1";
 
@@ -39,9 +40,36 @@ export function createWalletsRoutes(store: PayeeObservationStore | undefined): H
   routes.get("/wallets/:address", async (c) => {
     const requested = c.req.param("address").trim();
     // #1734: a Solana base58 or Stellar G… payee is served from the same store as an EVM one, by the
-    // non-EVM collector. A shape that is not an address stays a 400.
-    const chain = payeeChainOf(requested);
-    if (chain === null) {
+    // non-EVM collector. #1739: the census also carries payees on chains no PayStage collector observes
+    // (XRPL, Algorand, Hedera, NEAR, Cardano, Concordium, Lightning, ICP, Stacks, MultiversX, Nano,
+    // BSV, Zcash, Kadena, urn:x402:…) — those answer a chain-named observed:false document, never
+    // invalid_address. A shape that is not an address stays a 400.
+    const chain = chainOfPayee(requested);
+    if (isUnsupportedPayeeChain(chain)) {
+      return c.json(
+        {
+          schema: PAYEE_CATEGORIES_SCHEMA,
+          address: requested,
+          chain,
+          observed: false,
+          reason: "unsupported_chain",
+          labels: [],
+          observations: [],
+          disagreements: [],
+          note:
+            `PayStage's collectors observe Base-EVM payees (eip155:8453), Solana and Stellar. This address is a ${chain} ` +
+            "payee, which the collector does not observe, so this document is not an observation that it has no activity.",
+        },
+        200,
+        {
+          "cache-control": "no-store",
+          "access-control-allow-origin": "*",
+          "x-paystage-observed": "false",
+          "x-paystage-reason": "unsupported_chain",
+        },
+      );
+    }
+    if (chain !== "evm" && chain !== "solana" && chain !== "stellar") {
       return c.json(PROBLEMS.invalidAddress(), 400);
     }
 

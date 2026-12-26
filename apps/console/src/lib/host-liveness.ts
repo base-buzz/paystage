@@ -13,8 +13,25 @@
  * Each row also carries the host-level payee record (#1404): one `payee` with its `sampleCount`,
  * `multiPayee` only on a second distinct payTo across routes, and `payToLabels` marking a route whose
  * 402 named the zero address as `payTo: zero`.
+ *
+ * A 402 is not automatically a challenge (#1519): the label and definition require the x402 terms
+ * (a decodable PAYMENT-REQUIRED header or body naming a payTo). A platform 402 with no header and no
+ * payTo is an outage, not a live seller.
  */
 import generated from "@/lib/host-liveness.generated.json";
+
+/**
+ * The 402-is-not-a-challenge rule (#1519). A platform 402 with no PAYMENT-REQUIRED header and no
+ * payTo is an outage, not an x402 challenge; only a 402 that carries the terms counts as a challenge.
+ */
+export const NOT_A_CHALLENGE_RULE =
+  "A 402 is a challenge only when its PAYMENT-REQUIRED header decodes and names a payTo. " +
+  "A platform 402 with no PAYMENT-REQUIRED header and no payTo is not a challenge — it is an outage or " +
+  "gateway error, not a live seller.";
+
+/** The measurement behind the rule: on 2026-12-16, 10 of 20 selected outage sellers returned a bare platform 402. */
+export const NOT_A_CHALLENGE_EVIDENCE =
+  "On 2026-12-16, a re-probe of 20 sellers selected from an outage list (10 previously returning 402/no payTo, 10 previously 5xx) found 10 returned a platform 402 with no PAYMENT-REQUIRED header and no payTo.";
 
 export type HostState = "live" | "discovery-only" | "discovery-unprobed" | "dead" | "unknown";
 export type HandlerState = "handler-broken" | "challenge-only";
@@ -180,8 +197,8 @@ export const HOST_STATE_LABELS: Record<HostState, string> = {
 };
 
 export const HOST_STATE_DEFINITIONS: Record<HostState, string> = {
-  live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410.",
-  "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer), or the file lists no resources. A discovery file alone is not a live seller.",
+  live: "The 402 challenge answered — a listed resource (or the root, when the root is not 404) answered 402 — not the handler. The row carries the count of its 402 resources and a handler sub-state: challenge-only, or handler-broken when a free/sample path answered 5xx/410. A platform 402 with no PAYMENT-REQUIRED header and no payTo is not a challenge and is not counted live.",
+  "discovery-only": "Root 404 and the discovery file answered 200, but no probed resource answered 402 (404/405 or another non-402 answer; a platform 402 with no PAYMENT-REQUIRED/payTo is not a challenge), or the file lists no resources. A discovery file alone is not a live seller.",
   "discovery-unprobed": "Root 404 and the discovery file answered 200 with resources listed, but none of those resources were in the dated probe sample. Not counted live and not counted dead.",
   dead: "Root 404 and no discovery file: https://<host>/.well-known/x402 answered 404.",
   unknown: "Root 404 and the discovery file answered something other than 200 or 404, or did not answer. Not counted live or dead.",
@@ -290,6 +307,7 @@ export function liveResourceSentence(record: HostLivenessRecord = HOST_LIVENESS)
     `${formatLivenessCount(s.sampleHosts)} hosts answered 402, leaving ` +
     `${formatLivenessCount(s.liveHosts)} hosts live on the dated sample. ` +
     `A discovery file alone is not counted live; a resource in it has to answer 402. ` +
+    `${NOT_A_CHALLENGE_RULE} ${NOT_A_CHALLENGE_EVIDENCE} ` +
     `x402 is early, and this is one dated probe rather than a market verdict.`
   );
 }

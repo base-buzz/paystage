@@ -33,7 +33,7 @@ import {
   resolveStepUp,
   stepUpRefusalText,
   type StepUpAuthorisation,
-  type StepUpInstrument,
+  type StepUpCredential,
 } from "./step-up.js";
 import {
   createTrustGuardCheck,
@@ -143,7 +143,7 @@ export interface ClientHookOptions {
    */
   onReview?: "pay" | "refuse";
   /** Pre-authorised answers for a step-up review; the only way a `review` proceeds (#1032). */
-  stepUpInstruments?: readonly StepUpInstrument[];
+  stepUpInstruments?: readonly StepUpCredential[];
   /** Called with every decision, mirroring guardFetch's `onVerdict`. */
   onVerdict?: (v: ClientHookVerdict) => void;
   /**
@@ -508,7 +508,13 @@ export async function evaluateBeforeCreation(
       }
 
       if (policyVerdict === "review") {
-        const resolution = resolveStepUp(stepUp, packet, options.stepUpInstruments);
+        const stepUpNow =
+          options.now === undefined
+            ? Date.now()
+            : typeof options.now === "function"
+              ? options.now().getTime()
+              : options.now.getTime();
+        const resolution = await resolveStepUp(stepUp, packet, options.stepUpInstruments, stepUpNow);
         if (!resolution.ok) {
           const refusal = stepUpRefusalText(resolution.code, resolution.detail, packet, stepUp);
           const refusalCodes = [resolution.code, ...policyReasonCodes];
@@ -532,6 +538,9 @@ export async function evaluateBeforeCreation(
         : typeof options.now === "function"
           ? options.now()
           : options.now;
+    // #1904: the 402 the attempt faced, recorded with the decision so it joins to that quote.
+    const passResource = context.paymentRequired?.resource;
+    const passResourceUrl = typeof passResource === "string" ? passResource : passResource?.url;
     // #1826: when the client has not chosen an option yet, the pass must be judged against every
     // accept the challenge named. Judging accepts[0] alone refused payments a sibling would allow.
     const passRequirements =
@@ -550,12 +559,17 @@ export async function evaluateBeforeCreation(
           ...(option.payTo === undefined ? {} : { payTo: option.payTo, payee: option.payTo }),
           ...(option.network === undefined ? {} : { network: option.network }),
           ...(option.asset === undefined ? {} : { asset: option.asset }),
+          ...(option.scheme === undefined ? {} : { scheme: option.scheme }),
           ...(option.maxTimeoutSeconds === undefined ? {} : { maxTimeoutSeconds: option.maxTimeoutSeconds }),
         })),
         ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
         ...(now === undefined ? {} : { now }),
         ...(options.decimals === undefined ? {} : { decimals: options.decimals }),
         ...(options.requestId === undefined ? {} : { requestId: options.requestId }),
+        ...(passResourceUrl === undefined ? {} : { resource: passResourceUrl }),
+        ...(context.paymentRequired?.x402Version === undefined
+          ? {}
+          : { x402Version: context.paymentRequired.x402Version }),
       });
     } catch (error) {
       passResult = {
