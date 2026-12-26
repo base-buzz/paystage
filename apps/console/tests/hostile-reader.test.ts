@@ -2207,6 +2207,8 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/facilitator-split.record.json",
     derivation: "FACILITATOR_SPLIT.payees.withMoreThanOneSettler",
     derive: () => FACILITATOR_SPLIT.payees.withMoreThanOneSettler,
+  },
+  {
     id: "foundation-members.reachable",
     surface: "402board /members — reachable hostnames",
     module: "foundation-members.ts",
