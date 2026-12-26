@@ -120,6 +120,14 @@ export interface TelemetryManagerScorecardLane {
   failuresUnknown: number | null;
   stepLatencyMsMedian: number | null;
   stallRate: number | null;
+  tokensUncachedIn: number | null;
+  tokensCachedIn: number | null;
+  tokensOut: number | null;
+  costUsd: number | null;
+  costPricedLanes: number | null;
+  costUnpricedLanes: number | null;
+  costPricedMerged: number | null;
+  costPerMergedLaneUsd: number | null;
 }
 
 export interface TelemetryManagerScorecardKey {
@@ -134,7 +142,7 @@ export interface TelemetryManagerScorecardKey {
   mergedRowsPerKey24h: number | null;
 }
 
-/** The TM v2 model scorecard (Section B, 2026-12-19): per-route and per-key lane performance, absent = null. */
+/** The TM v2 model scorecard (Section B, 2026-12-19; per-window #1718): per-route performance, absent = null. */
 export interface TelemetryManagerModelScorecard {
   at: string | null;
   windowHours: number | null;
@@ -274,6 +282,8 @@ export interface TelemetryManagerSnapshot {
   routerModel: TelemetryManagerRouterModel | null;
   modelRouting: TelemetryManagerModelRouting | null;
   modelScorecard: TelemetryManagerModelScorecard | null;
+  /** One scorecard per window key (`24h`/`7d`/`30d`); null when the snapshot predates #1718. */
+  modelScorecards: Record<string, TelemetryManagerModelScorecard | null> | null;
   modelEndpoints: TelemetryManagerModelEndpoints | null;
 }
 
@@ -557,6 +567,14 @@ function parseModelScorecard(value: unknown): TelemetryManagerModelScorecard | n
         failuresUnknown: numberOrNull(failures?.unknown),
         stepLatencyMsMedian: numberOrNull(row.step_latency_ms_median ?? row.stepLatencyMsMedian),
         stallRate: numberOrNull(row.stall_rate ?? row.stallRate),
+        tokensUncachedIn: numberOrNull(row.tokens_uncached_in ?? row.tokensUncachedIn),
+        tokensCachedIn: numberOrNull(row.tokens_cached_in ?? row.tokensCachedIn),
+        tokensOut: numberOrNull(row.tokens_out ?? row.tokensOut),
+        costUsd: numberOrNull(row.cost_usd ?? row.costUsd),
+        costPricedLanes: numberOrNull(row.cost_priced_lanes ?? row.costPricedLanes),
+        costUnpricedLanes: numberOrNull(row.cost_unpriced_lanes ?? row.costUnpricedLanes),
+        costPricedMerged: numberOrNull(row.cost_priced_merged ?? row.costPricedMerged),
+        costPerMergedLaneUsd: numberOrNull(row.cost_per_merged_lane_usd ?? row.costPerMergedLaneUsd),
       });
     }
   }
@@ -582,6 +600,14 @@ function parseModelScorecard(value: unknown): TelemetryManagerModelScorecard | n
     }
   }
   return { at: isoOrNull(src.at), windowHours: numberOrNull(src.window_hours ?? src.windowHours), lanes, keys };
+}
+
+function parseModelScorecards(value: unknown): Record<string, TelemetryManagerModelScorecard | null> | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  const out: Record<string, TelemetryManagerModelScorecard | null> = {};
+  for (const key of ["24h", "7d", "30d"]) out[key] = parseModelScorecard(src[key]);
+  return out;
 }
 
 function parseModelEndpoints(value: unknown): TelemetryManagerModelEndpoints | null {
@@ -659,6 +685,11 @@ export function parseTelemetryManagerSnapshot(
   const rawTraffic = asRecord(metrics?.traffic);
   const rawHuman = asRecord(metrics?.humanQueue);
   const traffic = rawTraffic ?? asRecord(record.traffic);
+  const modelScorecards = parseModelScorecards(record.modelScorecards ?? metrics?.modelScorecards);
+  const modelScorecard =
+    parseModelScorecard(record.modelScorecard ?? metrics?.modelScorecard)
+    ?? modelScorecards?.["24h"]
+    ?? null;
   return {
     generated_at: isoOrNull(record.generated_at) ?? fallbackGeneratedAt,
     at: isoOrNull(record.at),
@@ -673,7 +704,8 @@ export function parseTelemetryManagerSnapshot(
     loop: parseLoopMirror(record.loop ?? metrics?.loop),
     routerModel: parseRouterModel(record.routerModel ?? metrics?.routerModel),
     modelRouting: parseModelRouting(record.modelRouting ?? metrics?.modelRouting),
-    modelScorecard: parseModelScorecard(record.modelScorecard ?? metrics?.modelScorecard),
+    modelScorecard,
+    modelScorecards,
     modelEndpoints: parseModelEndpoints(record.modelEndpoints ?? metrics?.modelEndpoints),
   };
 }

@@ -10,6 +10,7 @@ vi.mock("@/lib/supabase", () => ({ selectRowsStrict }));
 
 import { MachineView } from "@/components/admin/tabs/MachineTab";
 import { fixtureMachine, fixtureTelemetryManager } from "@/lib/admin-fixtures";
+import type { OverviewWindow } from "@/lib/admin-overview";
 import {
   TELEMETRY_MANAGER_TABLE,
   parseTelemetryManagerSnapshot,
@@ -139,18 +140,26 @@ describe("the TM snapshot parser keeps absence null and measured zero as zero", 
       modelScorecard: {
         at: ANSWERED,
         window_hours: 24,
-        lanes: [{ role: "lane", provider: "opengateway", model: "m", started: 10, merged: 6, first_pass_merged: 3, parked: 4, failures: { infra: 1, capability: 2, unknown: 1 }, avg_wall_min: 10.5, stall_rate: 0.1 }],
+        lanes: [{ role: "lane", provider: "opengateway", model: "m", started: 10, merged: 6, first_pass_merged: 3, parked: 4, failures: { infra: 1, capability: 2, unknown: 1 }, avg_wall_min: 10.5, stall_rate: 0.1, tokens_uncached_in: 1200, tokens_cached_in: 3400, tokens_out: 560, cost_usd: 0.0012, cost_priced_lanes: 10, cost_unpriced_lanes: 0, cost_priced_merged: 6, cost_per_merged_lane_usd: 0.0002 }],
         keys: [{ key_env: "OPENGATEWAY_KEY", healthy_pct_24h: 100, cooldowns_24h: 0, merged_rows_per_key_24h: 6 }],
+      },
+      modelScorecards: {
+        "24h": { at: ANSWERED, window_hours: 24, lanes: [] },
+        "7d": { at: ANSWERED, window_hours: 168, lanes: [{ role: "lane", provider: "opengateway", model: "m", started: 77, merged: 44, cost_usd: 2.2, cost_per_merged_lane_usd: 0.05 }] },
       },
       modelEndpoints: { at: ANSWERED, targets: 1, results: [{ at: ANSWERED, account: "opengateway", model: "m", status: 200, ms: 900 }] },
     });
     expect(snap!.modelRouting!.roles).toEqual([{ role: "lane", models: [{ provider: "opengateway", model: "m", keyEnv: "OPENGATEWAY_KEY" }] }]);
-    expect(snap!.modelScorecard!.lanes![0]).toMatchObject({ started: 10, merged: 6, firstPassMerged: 3, parked: 4, failuresInfra: 1, failuresCapability: 2, failuresUnknown: 1, avgWallMin: 10.5, stallRate: 0.1, stepLatencyMsMedian: null });
+    expect(snap!.modelScorecard!.lanes![0]).toMatchObject({ started: 10, merged: 6, firstPassMerged: 3, parked: 4, failuresInfra: 1, failuresCapability: 2, failuresUnknown: 1, avgWallMin: 10.5, stallRate: 0.1, stepLatencyMsMedian: null, tokensUncachedIn: 1200, tokensCachedIn: 3400, tokensOut: 560, costUsd: 0.0012, costPricedLanes: 10, costUnpricedLanes: 0, costPricedMerged: 6, costPerMergedLaneUsd: 0.0002 });
+    expect(snap!.modelScorecards!["7d"]!.windowHours).toBe(168);
+    expect(snap!.modelScorecards!["7d"]!.lanes![0]).toMatchObject({ started: 77, merged: 44, costPerMergedLaneUsd: 0.05 });
+    expect(snap!.modelScorecards!["30d"]).toBeNull();
     expect(snap!.modelScorecard!.keys![0]).toMatchObject({ keyEnv: "OPENGATEWAY_KEY", healthyPct24h: 100, cooldowns24h: 0, mergedRowsPerKey24h: 6 });
     expect(snap!.modelEndpoints!.results![0]).toMatchObject({ account: "opengateway", status: 200, ms: 900, billingReason: null });
     const empty = parseTelemetryManagerSnapshot({ generated_at: ANSWERED });
     expect(empty!.modelRouting).toBeNull();
     expect(empty!.modelScorecard).toBeNull();
+    expect(empty!.modelScorecards).toBeNull();
     expect(empty!.modelEndpoints).toBeNull();
   });
 
@@ -312,8 +321,8 @@ describe("the live read path says which source answered and never invents an emp
   });
 });
 
-function renderTelemetry(telemetry: TelemetryManagerRead): string {
-  return renderToStaticMarkup(createElement(MachineView, { data: { ...fixtureMachine(), telemetryManager: telemetry } }));
+function renderTelemetry(telemetry: TelemetryManagerRead, window?: OverviewWindow): string {
+  return renderToStaticMarkup(createElement(MachineView, { data: { ...fixtureMachine(), telemetryManager: telemetry }, window }));
 }
 
 describe("the Machine tab renders the TM snapshot", () => {
@@ -403,6 +412,24 @@ describe("the Machine tab renders the TM snapshot", () => {
     // a null median is shown as not recorded, never 0
     const route = markup.split('data-tm-scorecard-route="opengateway/deepseek/deepseek-v4.1-flash-eco"')[1]?.split("</tr>")[0] ?? "";
     expect(route).toContain("not recorded");
+    expect(route).toContain("$0.0429");
+    expect(route).toContain("6M / 420.9M / 2.5M");
+  });
+
+  it("renders the scorecard for the chosen page window (7d/30d) and shows an unpriced route as not recorded", () => {
+    const seven = renderTelemetry(fixtureTelemetryManager(), "7d");
+    expect(seven).toContain("Model scorecard (7d)");
+    expect(seven).toContain("model-scorecard-7d.json");
+    expect(seven).toContain('data-window="168h"');
+    const eco7 = seven.split('data-tm-scorecard-route="opengateway/deepseek/deepseek-v4.1-flash-eco"')[1]?.split("</tr>")[0] ?? "";
+    expect(eco7).toContain("817");
+    expect(eco7).toContain("$0.0807");
+    const open7 = seven.split('data-tm-scorecard-route="open-design-ai/deepseek-v4.1-flash-1214"')[1]?.split("</tr>")[0] ?? "";
+    expect(open7).toContain("not recorded");
+    const thirty = renderTelemetry(fixtureTelemetryManager(), "30d");
+    expect(thirty).toContain("Model scorecard (30d)");
+    expect(thirty).toContain('data-window="720h"');
+    expect(thirty).toContain("1,204");
   });
 
   it("every TM figure sits in a panel carrying as-of, window and n", () => {
