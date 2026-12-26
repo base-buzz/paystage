@@ -4,7 +4,7 @@
  * Apple's badge guidelines are explicit: use the badge artwork Apple provides, do not create your
  * own version, do not stretch, dim or animate it, and keep clear space of at least .1X (X = the
  * badge height) around it. So this renders the official SVG as an image at its own aspect ratio
- * (110.739 × 35.016), inside a link, with the surrounding padding as the clear space. There is no
+ * (110.095 × 34.016), inside a link, with the surrounding padding as the clear space. There is no
  * colour, size or icon override: a prop that could restyle it would be the hand-rolled button
  * again with a badge picture inside.
  *
@@ -18,7 +18,7 @@
  */
 
 /** Apple's badge viewBox, kept so the rendered image is never stretched to a different ratio. */
-export const APPLE_WALLET_BADGE = { width: 110.739, height: 35.016 } as const;
+export const APPLE_WALLET_BADGE = { width: 110.095, height: 34.016 } as const;
 
 /** Where the official artwork is served from (copied from `apps/console/public/wallet/` at build time). */
 export const APPLE_WALLET_BADGE_SRC = "/wallet/add-to-apple-wallet.svg";
@@ -57,12 +57,12 @@ export function AddToAppleWallet({
       <img
         src={APPLE_WALLET_BADGE_SRC}
         alt="Add to Apple Wallet"
-        // Height is the only dimension set on every axis that can stretch: the width follows the
-        // artwork's intrinsic ratio. A width/height attribute pair computed from the viewBox was
-        // 3.1625:1 against the artwork's 3.1620:1, and both vision readers called that squash on
-        // the 2026-12-25 screenshots; `width: auto` plus the SVG's own ratio cannot.
+        // Height is the only dimension set: the width follows the artwork's intrinsic ratio, so a
+        // rounded number can never squash the badge by a fraction of a percent. Do not add an
+        // aspect-ratio override here; it was tried on 2026-12-26 and changed nothing because the
+        // SVG already carries one.
         height={height}
-        style={{ height, width: "auto", aspectRatio: `${APPLE_WALLET_BADGE.width} / ${APPLE_WALLET_BADGE.height}` }}
+        style={{ height, width: "auto" }}
         className="block"
       />
     </a>
