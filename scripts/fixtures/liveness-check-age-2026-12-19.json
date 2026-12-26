@@ -116,6 +116,70 @@
     "status": { "2xx/3xx": 88, "4xx": 8, "5xx": 1, "error": 3 },
     "down": 4
   },
+  "r882": {
+    "readOn": "2026-12-23",
+    "readOnNote": "R878's read date (2026-12-23), carried by R882 as its child on the same 12-19 snapshot and 12-22 probe",
+    "snapshotAt": "2026-12-19",
+    "probeAt": "2026-12-22",
+    "source": "R882 — the two stale cohorts probed separately: 1,324 hosts checked 2026-12-07/08 and 3,029 checked 2026-11-20; each 100-host sample measured 3 of 100 down. Check age has no measured gradient.",
+    "cohorts": [
+      {
+        "id": "checked-12-07-08",
+        "label": "12-07/08",
+        "checkedFrom": "2026-12-07",
+        "checkedTo": "2026-12-08",
+        "hosts": 1324,
+        "sample": 100,
+        "down": 3
+      },
+      {
+        "id": "checked-11-20",
+        "label": "11-20",
+        "checkedFrom": "2026-11-20",
+        "checkedTo": "2026-11-20",
+        "hosts": 3029,
+        "sample": 100,
+        "down": 3
+      }
+    ],
+    "cohortSamples": [
+      {
+        "host": "k2so.grok.me",
+        "live": true,
+        "checkedAt": "2026-12-07T21:16:40.555Z",
+        "readOn": "2026-12-23",
+        "lastCheck": { "httpStatus": 402 },
+        "probe": { "status": 200 },
+        "expectLabel": "live (checked 16d ago)"
+      },
+      {
+        "host": "mizan-bazar.higgsfield.app",
+        "live": true,
+        "checkedAt": "2026-11-20T05:32:01.873Z",
+        "readOn": "2026-12-23",
+        "lastCheck": { "httpStatus": 402 },
+        "probe": { "status": 200 },
+        "expectLabel": "live (checked 33d ago)"
+      }
+    ]
+  },
+  "ageAsRiskCopy": [
+    { "name": "older checks are riskier", "copy": "<p>Older checks are riskier; rank the stale hosts first.</p>" },
+    { "name": "stale = likely down", "copy": "<p>stale = likely down</p>" },
+    { "name": "stale hosts are likelier down", "copy": "<p>Stale hosts are likelier down than freshly checked ones.</p>" },
+    { "name": "filter out stale hosts", "copy": "<p>Filter out stale hosts before ranking.</p>" },
+    { "name": "age as a risk score", "copy": "<p>Check age is a risk score.</p>" },
+    { "name": "rank by check age", "copy": "<p>Rank hosts by check age.</p>" },
+    { "name": "down rate rises with age", "copy": "<p>The down rate rises with age: older checks are more likely to be down.</p>" }
+  ],
+  "ageInformationalCopy": [
+    {
+      "name": "the page sentence",
+      "copy": "<p>Check age is informational, not a risk score — the 12-07/08 cohort (1,324 hosts) and the 11-20 cohort (3,029 hosts) each measured 3 of 100 down, read 2026-12-23. Both stale cohorts are treated the same; no host is ranked or filtered by check age.</p>"
+    },
+    { "name": "live with age", "copy": "<span data-stale-check=\"true\">live (checked 30d ago)</span>" },
+    { "name": "age shown, not ranked", "copy": "<p>Hosts are ranked by reported transfers; check age is shown, not ranked.</p>" }
+  ],
   "staleLive30d": {
     "host": "stale-30d.example",
     "live": true,

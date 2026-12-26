@@ -20,6 +20,7 @@ import {
   liveFlagSentence,
   livenessLabel,
   livenessVerdict,
+  staleCohortShort,
   type LivenessVerdict,
 } from "@/lib/observatory-freshness";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
@@ -314,7 +315,7 @@ export function MarketTable({
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>
-      <p className="board-note" data-live-check-age>
+      <p className="board-note" data-live-check-age data-check-age-not-risk>
         <strong>Read the flag with the age of its check.</strong> {liveFlagSentence(liveFlags, captureDate)}
       </p>
       <p className="board-note" data-value-per-transfer>
@@ -380,7 +381,7 @@ export function MarketTable({
               </th>
               <th
                 scope="col"
-                title="The observatory's live flag at its last check, with the age of that check. It is not a prediction of what the host answers now; a check older than 7 days is a stale confidence marker, never a down state. Down is only a failed probe or a 5xx last check."
+                title={`The observatory's live flag at its last check, with the age of that check. ${staleCohortShort()} It is not a prediction of what the host answers now; a check older than 7 days is a stale confidence marker, never a down state. Down is only a failed probe or a 5xx last check.`}
               >
                 Live · checked
               </th>

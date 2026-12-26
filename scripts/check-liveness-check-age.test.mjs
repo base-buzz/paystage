@@ -13,6 +13,9 @@ import test from "node:test";
 
 import {
   evaluate,
+  findAgeAsRiskCopy,
+  findAgeFiltering,
+  findAgeRanking,
   findStaleAsDownCopy,
   findUnagedLiveCopy,
   liveFlagState,
@@ -198,4 +201,96 @@ test("the guard fails when a rendered cell drops the stale-confidence label", ()
   const found = problems(broken);
   assert.match(found, /market live-flag cell/);
   assert.match(found, /livenessLabel|data-liveness-state/);
+});
+
+/* #1923 / R882 — check age is informational, not a risk score. */
+
+test("the R882 fixture carries both stale cohorts at 3 of 100 down, read 2026-12-23", () => {
+  const r882 = site.fixture.r882;
+  assert.equal(r882.readOn, "2026-12-23");
+  assert.match(r882.readOnNote, /R878/);
+  assert.equal(r882.snapshotAt, "2026-12-19");
+  assert.equal(r882.cohorts.length, 2);
+  const newer = r882.cohorts.find((cohort) => cohort.label === "12-07/08");
+  const older = r882.cohorts.find((cohort) => cohort.label === "11-20");
+  assert.equal(newer.hosts, 1324);
+  assert.equal(newer.checkedFrom, "2026-12-07");
+  assert.equal(newer.checkedTo, "2026-12-08");
+  assert.equal(older.hosts, 3029);
+  assert.equal(older.checkedFrom, "2026-11-20");
+  for (const cohort of [newer, older]) {
+    assert.equal(cohort.sample, 100);
+    assert.equal(cohort.down, 3);
+    assert.equal(cohort.down / cohort.sample, older.down / older.sample);
+  }
+  assert.equal(newer.hosts + older.hosts, 4353);
+});
+
+test("copy that turns check age into a risk is refused, and the informational sentence passes", () => {
+  for (const testCase of site.fixture.ageAsRiskCopy) {
+    assert.ok(findAgeAsRiskCopy(testCase.copy).length > 0, `${testCase.name} should fail`);
+  }
+  for (const testCase of site.fixture.ageInformationalCopy) {
+    assert.deepEqual(findAgeAsRiskCopy(testCase.copy), [], `${testCase.name} should pass`);
+  }
+  for (const copy of [
+    "Older checks are riskier.",
+    "Stale hosts are likelier down.",
+    "stale = likely down",
+    "Filter out stale hosts before the ranking.",
+    "Rank hosts by check age.",
+    "Check age is a risk score.",
+    "The down rate rises with age.",
+  ]) {
+    assert.ok(findAgeAsRiskCopy(copy).length > 0, copy);
+  }
+  assert.deepEqual(
+    findAgeAsRiskCopy("Check age is informational, not a risk score — both stale cohorts measured 3 of 100 down; a stale check is not a down state."),
+    [],
+  );
+});
+
+test("two stale cohorts with different down rates fail the fixture rule", () => {
+  const broken = fresh();
+  broken.fixture.r882.cohorts.find((cohort) => cohort.label === "11-20").down = 5;
+  assert.match(problems(broken), /puts a different down rate on the two stale cohorts/);
+  assert.match(problems(broken), /has no measured gradient/);
+});
+
+test("a fixture field that attaches a down rate or risk to age fails the rule", () => {
+  const broken = fresh();
+  broken.fixture.r882.downRateByAge = { "28-34": 0.05, "7-13": 0.03 };
+  assert.match(problems(broken), /no down rate may be attached to check age/);
+});
+
+test("the R882 read date and its R878 provenance are pinned", () => {
+  const brokenRead = fresh();
+  brokenRead.fixture.r882.readOn = "2026-12-26";
+  assert.match(problems(brokenRead), /R882 read date is 2026-12-26, expected 2026-12-23/);
+
+  const brokenNote = fresh();
+  brokenNote.fixture.r882.readOnNote = "a later read";
+  assert.match(problems(brokenNote), /does not say whose read date it carries/);
+});
+
+test("a market surface that sorts hosts by checkedAt fails the audit", () => {
+  const broken = fresh();
+  broken.ageAudit["apps/console/src/components/board-site/MarketSections.tsx"] +=
+    "\nconst ranked = [...market.rows].sort((a, b) => Date.parse(a.checkedAt) - Date.parse(b.checkedAt));\n";
+  assert.match(problems(broken), /MarketSections\.tsx:\d+ sorts by check age\/liveness/);
+});
+
+test("a rendering surface that filters out stale rows fails the audit", () => {
+  const broken = fresh();
+  broken.ageAudit["apps/console/src/components/board-site/LivenessHostRows.tsx"] +=
+    "\nconst freshOnly = rows.filter((row) => !String(row.checkedAt).startsWith(\"2026-11-20\"));\n";
+  assert.match(problems(broken), /LivenessHostRows\.tsx:\d+ filters hosts by check age\/liveness/);
+  assert.ok(findAgeRanking("dates.sort()", "display.ts").length === 0);
+  assert.ok(findAgeFiltering("rows.filter((row) => row.state === \"stale\").length", "count.ts").length > 0);
+});
+
+test("a surface that drops the age-is-informational sentence fails", () => {
+  const broken = fresh();
+  broken.sources.marketSections = broken.sources.marketSections.replaceAll("data-check-age-not-risk", "data-check-age");
+  assert.match(problems(broken), /market live-flag cell.*data-check-age-not-risk|no longer prints "data-check-age-not-risk"/);
 });

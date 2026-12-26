@@ -346,6 +346,80 @@ export function liveFlagLabel(flag: LiveFlag): string {
   return `${value} · ${flag.checkedOn} ${age}${verdict}`;
 }
 
+/* ---------- check age is informational, not a risk score (#1923 / R882) ---------- */
+
+/**
+ * The two stale cohorts in the 12-19 snapshot, each probed in its own 100-host sample (R882, child
+ * of R878).
+ *
+ * R878 measured the stale-live set as a whole (96% answering, 4 of 100 down). R882 split it by
+ * check date: the 1,324 hosts checked on 2026-12-07/08 and the 3,029 checked on 2026-11-20 each
+ * measured 3 of 100 down in the 100-host probe. Check age therefore has no measured gradient: it
+ * is shown beside the flag as information and is never a risk score, a ranking key or a filter.
+ * The read date is R878's (2026-12-23), which R882 carries as its child on the same 2026-12-19
+ * snapshot and 2026-12-22 probe.
+ */
+export interface StaleCohort {
+  label: string;
+  /** First and last `checkedAt` date in the cohort. */
+  checkedFrom: string;
+  checkedTo: string;
+  hosts: number;
+  /** Hosts in the cohort's own probe sample. */
+  sample: number;
+  /** Down hosts in that sample (a 5xx answer or a failed connection). */
+  down: number;
+}
+
+export interface StaleCohortEvidence {
+  readOn: string;
+  readOnNote: string;
+  snapshotAt: string;
+  probeAt: string;
+  cohorts: readonly StaleCohort[];
+}
+
+export const STALE_COHORT_EVIDENCE: StaleCohortEvidence = {
+  readOn: "2026-12-23",
+  readOnNote: "R878's read date, carried by R882 as its child on the same 2026-12-19 snapshot and 2026-12-22 probe",
+  snapshotAt: "2026-12-19",
+  probeAt: "2026-12-22",
+  cohorts: [
+    { label: "12-07/08", checkedFrom: "2026-12-07", checkedTo: "2026-12-08", hosts: 1324, sample: 100, down: 3 },
+    { label: "11-20", checkedFrom: "2026-11-20", checkedTo: "2026-11-20", hosts: 3029, sample: 100, down: 3 },
+  ],
+};
+
+/** `3 of 100 down` — the measured rate of one cohort, printed with its sample. */
+export function staleCohortRate(cohort: StaleCohort): string {
+  return `${cohort.down} of ${cohort.sample} down`;
+}
+
+/**
+ * The sentence both liveness surfaces print: check age is information, not a risk score, and the
+ * two stale cohorts measured the same down rate. Never a claim that older checks are riskier.
+ */
+export function staleCohortSentence(evidence: StaleCohortEvidence = STALE_COHORT_EVIDENCE): string {
+  const cohorts = evidence.cohorts
+    .map((cohort) => `the ${cohort.label} cohort (${number.format(cohort.hosts)} hosts, checked ${cohort.checkedFrom === cohort.checkedTo ? cohort.checkedFrom : `${cohort.checkedFrom}/${cohort.checkedTo.slice(8)}`}) measured ${staleCohortRate(cohort)}`)
+    .join(" and ");
+  return (
+    `Check age is informational, not a risk score — ${cohorts} (read ${evidence.readOn}), so both stale cohorts are ` +
+    `treated the same; no host is ranked or filtered by check age. A row is down only on a failed probe or a 5xx last check.`
+  );
+}
+
+/** The short form for the column tooltip: the same evidence, no typed rates. */
+export function staleCohortShort(evidence: StaleCohortEvidence = STALE_COHORT_EVIDENCE): string {
+  const labels = evidence.cohorts.map((cohort) => cohort.label).join(" and ");
+  const first = evidence.cohorts[0];
+  const sameRate = evidence.cohorts.every((cohort) => cohort.down === first.down && cohort.sample === first.sample);
+  const rates = sameRate
+    ? `each measured ${staleCohortRate(first)}`
+    : `measured ${evidence.cohorts.map((cohort) => staleCohortRate(cohort)).join(" and ")}`;
+  return `Check age is informational, not a risk score: the ${labels} stale cohorts ${rates}.`;
+}
+
 /**
  * The sentence the market tab prints above the table: what the value is, and what it is not.
  *
@@ -367,7 +441,8 @@ export function liveFlagSentence(rows: readonly LiveFlag[], captureDate: string 
     `(${number.format(staleLive)} of those read live:true); ${number.format(undated)} carry a value with no check date. ` +
     `On 12-19 four down servers read live:true while five live:false servers answered 200/403 on 12-22 (R819), so the value ` +
     `is shown only beside the age of the check that produced it, and never as a statement about now. ` +
-    `A stale check is a confidence marker, not a down state: the row dims the check and prints its age, while only a failed probe or a 5xx last check is down.`
+    `A stale check is a confidence marker, not a down state: the row dims the check and prints its age, while only a failed probe or a 5xx last check is down. ` +
+    staleCohortSentence()
   );
 }
 

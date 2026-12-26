@@ -175,7 +175,7 @@ export function BoardCategories() {
         figures for the selected hosts — not our Base settlement index and not HTTP calls.{" "}
         <Link href="/method">How attribution works →</Link>
       </p>
-      <p className="bs-prose" data-live-check-age>
+      <p className="bs-prose" data-live-check-age data-check-age-not-risk>
         <strong>Read the flag with the age of its check.</strong> {liveFlagSentence(livenessFlags, CATEGORY_CAPTURE.at)}
       </p>
 

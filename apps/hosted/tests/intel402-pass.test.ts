@@ -47,6 +47,7 @@ function pass(overrides: Partial<PassRecord> = {}): PassRecord {
     expiresAt: "2027-01-01T00:00:00.000Z",
     revokedAt: null,
     payees: ["api.paystage.xyz"],
+    todayUsageAtomic: "0",
     ...overrides,
   };
 }
@@ -234,6 +235,70 @@ describe("intel402 pass-authorised call", () => {
     expect(res.status).toBe(402);
     expect(store.lookup).not.toHaveBeenCalled();
     expect(facilitator.settle).not.toHaveBeenCalled();
+  });
+});
+
+describe("intel402 pass 24-hour (UTC day) cap", () => {
+  it("allows a call when today's usage plus the call is under the per-UTC-day cap", async () => {
+    const store = sourceFor([
+      pass({ todayUsageAtomic: "10000", maxPerDayUsdc: "1.00" }),
+    ]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { receipt: { pass_id: string } };
+    expect(body.receipt.pass_id).toBe(pass().id);
+  });
+
+  it("refuses a call that would exceed the per-UTC-day cap with a readable reason", async () => {
+    const store = sourceFor([
+      pass({ todayUsageAtomic: "990000", maxPerDayUsdc: "1.00" }),
+    ]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: string; reason: string; cap_usdc: string };
+    expect(body.error).toBe("pass_day_cap_exceeded");
+    expect(body.reason).toContain("per-UTC-day cap");
+    expect(body.cap_usdc).toBe("1.00");
+  });
+
+  it("refuses when the ledger is silent (todayUsageAtomic is null) rather than allowing without a guard", async () => {
+    const store = sourceFor([pass({ todayUsageAtomic: null as unknown as string })]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string; reason: string };
+    expect(body.error).toBe("pass_day_usage_unavailable");
+  });
+
+  it("refuses an unreadable usage string instead of reading it as zero", async () => {
+    const store = sourceFor([pass({ todayUsageAtomic: "not-a-number", maxPerDayUsdc: "1.00" })]);
+    const { app } = appWith(store);
+
+    const res = await app.request("/v1/intel402/seller?host=api.arkm.com", {
+      method: "POST",
+      headers: { [PASS_HEADER]: pass().id },
+    });
+
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe("pass_malformed");
   });
 });
 
