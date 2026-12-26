@@ -207,6 +207,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        are unchecked (not dead); "seller" is only the price + 402 + payee count, and a seller count over
        the census hosts is refused. Static: the artifact is the ops copy, so arithmetic and wording only. */
     "check-census-funnel.mjs",
+    /* #1752: the four hosts that quote a fresh EVM payee per 402 request are printed as `one-shot payee
+       (per request)` with their sample date, never as one address a reader would take for a seller wallet;
+       the list matches R624's committed classification and no wallet family is inferred. Static, no network. */
+    "check-one-shot-payees.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
@@ -724,6 +728,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1305: the census host payee rows — lower-cased sets, unknown != zero, shared payees and the
      payoutAddressShared boundary. Fixtures only, no network. */
   runFast("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], ROOT);
+  /* #1752: the one-shot payee guard's negative cases — a drifted sample, a missing host, an asserted wallet family, a linked payee field, a dropped label. */
+  runFast("test scripts/check-one-shot-payees", "node", ["--test", "scripts/check-one-shot-payees.test.mjs"], ROOT);
   /* #733: one verified pager — an exact walk passes, a short walk fails naming both counts, and a walk past
      the cap fails. Fixtures only, no network; the static case keeps every observatory walker on the module. */
   runFast("test scripts/verified-pager", "node", ["--test", "scripts/verified-pager.test.mjs"], ROOT);
@@ -1024,6 +1030,8 @@ try {
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
   // #1305: the census host payee rows and their refusals, in the clean checkout too.
   run("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], worktree);
+  // #1752: the one-shot payee guard and its negative cases, in the clean checkout too.
+  run("test scripts/check-one-shot-payees", "node", ["--test", "scripts/check-one-shot-payees.test.mjs"], worktree);
   // #1268: the api-catalog and free-directory-search guard's negative fixture, in the clean checkout too.
   run("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], worktree);
   // #1293: the same negative cases for the MCP x402 superset guard in the clean checkout.
@@ -1172,6 +1180,10 @@ try {
        payee set. Static, re-derived from the committed snapshot. */
     "gen-host-census.mjs --check",
     "check-host-census.mjs",
+    /* #1752: the four hosts that quote a fresh EVM payee per 402 request are printed as `one-shot payee
+       (per request)` with their sample date, never as one address a reader would take for a seller wallet;
+       the list matches R624's committed classification and no wallet family is inferred. Static, no network. */
+    "check-one-shot-payees.mjs",
     /* #810/R147: the published income excludes a resource that declares itself an example/template/unpayable or
        publishes the zero payTo, names every excluded host, and flags hosts above the data-derived p99
        income-per-transfer ceiling. Re-derived from the committed per-host capture; no network. */
