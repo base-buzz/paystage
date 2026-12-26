@@ -14,9 +14,37 @@
  },
  "income7dUsd": {
   "totalUsd": 705049.51,
+  "rawHostSumUsd": 563701967.48,
+  "excludedUsd": 562703951.94,
+  "excludedShareOfRawSum": 0.9982,
   "topTenUsd": 694859.72,
   "topTenShare": 0.9855
  },
+ "excluded": [
+  {
+   "host": "api.cleave.fi",
+   "payees": [
+    "0x0000000000000000000000000000000000000000"
+   ],
+   "incomeUsd": 562703951.9404
+  },
+  {
+   "host": "wafermap.xyz",
+   "payees": [
+    "0x000000000000000000000000000000000000dead",
+    "0xefa0fdf4ca8fd79227fb9a19e5cfd24a2a864b81",
+    "5qeqqwnpyfett6zyi5yqjutzoy6aqgtrqdzncwus7jvp"
+   ],
+   "incomeUsd": 0.002
+  },
+  {
+   "host": "witan.markets",
+   "payees": [
+    "0x0000000000000000000000000000000000000000"
+   ],
+   "incomeUsd": 0
+  }
+ ],
  "topClusters": [
   {
    "rank": 1,

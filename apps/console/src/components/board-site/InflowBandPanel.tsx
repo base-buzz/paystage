@@ -5,8 +5,10 @@ import {
   bandFor,
   bandSentence,
   count,
+  inflowExclusionSentence,
   inflowTotals,
   money,
+  nonReceivableInflowList,
   perTransferLabel,
   topInflowRows,
   topInflowSentence,
@@ -43,6 +45,11 @@ export function InflowBandPanel() {
 
       <p className="board-summary" data-inflow-statement>
         {topInflowSentence()}
+      </p>
+
+      <p className="board-note" data-income-exclusion>
+        <strong>Non-receivable payees are not income.</strong> {inflowExclusionSentence()}. The excluded rows:{" "}
+        <span data-income-excluded-list>{nonReceivableInflowList()}</span>.
       </p>
 
       <p className="board-note" data-inflow-definition data-inflow-caveat>

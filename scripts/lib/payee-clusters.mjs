@@ -41,6 +41,8 @@ export const NON_RECEIVABLE_ADDRESSES = Object.freeze([
 
 const NON_RECEIVABLE_SET = new Set(NON_RECEIVABLE_ADDRESSES);
 
+/** The same two addresses are refused by `@paystage/preflight` and counted by `LISTS.nonReceivable`. */
+
 /** True for any address in the non-receivable set, in any case. */
 export function isNonReceivableAddress(value) {
   return typeof value === "string" && NON_RECEIVABLE_SET.has(value.trim().toLowerCase());
@@ -153,17 +155,27 @@ export function derivePayeeClusters(sweepRows, volumeRows) {
   let volumeRows_ = 0;
   let excludedNonReceivable = 0;
   let noPayee = 0;
+  let rawHostSum = 0;
+  let excludedIncome = 0;
+  const excludedHosts = [];
 
   for (const row of sweepRows) {
     if (!row || typeof row.host !== "string") continue;
     const host = row.host.trim().toLowerCase();
     if (!volumeByHost.has(host)) continue;
     volumeRows_ += 1;
-    const namesNonReceivable = [row.payTo, ...(Array.isArray(row.accepts) ? row.accepts.map((accept) => accept?.payTo) : [])].some(
-      isNonReceivableAddress,
-    );
+    const income = finite(volumeByHost.get(host)?.income7dUsd);
+    rawHostSum += income;
+    const advertised = [row.payTo, ...(Array.isArray(row.accepts) ? row.accepts.map((accept) => accept?.payTo) : [])];
+    const namesNonReceivable = advertised.some(isNonReceivableAddress);
     if (namesNonReceivable) {
       excludedNonReceivable += 1;
+      excludedIncome += income;
+      excludedHosts.push({
+        host: String(row.host).trim(),
+        payees: [...new Set(advertised.filter((value) => typeof value === "string" && value.trim() !== "").map((value) => value.trim().toLowerCase()))].sort(),
+        incomeUsd: round4(income),
+      });
       continue;
     }
     const payees = rowPayees(row);
@@ -282,9 +294,13 @@ export function derivePayeeClusters(sweepRows, volumeRows) {
     },
     income7dUsd: {
       totalUsd: totalIncome,
+      rawHostSumUsd: round2(rawHostSum),
+      excludedUsd: round2(excludedIncome),
+      excludedShareOfRawSum: rawHostSum > 0 ? round4(excludedIncome / rawHostSum) : null,
       topTenUsd,
       topTenShare: round4(topTenUsd / totalIncome),
     },
+    excluded: excludedHosts.sort((a, b) => b.incomeUsd - a.incomeUsd || a.host.localeCompare(b.host)),
     topClusters,
     hostFleets,
   };
@@ -308,6 +324,25 @@ export function assertPayeeClusters(record) {
   if (!(population.payees <= population.clusters * 4)) fail("more payees than clusters can account for");
   if (!(income.totalUsd > 0)) fail("the income total is not positive");
   if (!(income.topTenShare > 0 && income.topTenShare <= 1)) fail("the top-ten share is outside (0, 1]");
+  if (!Number.isFinite(income.rawHostSumUsd) || !Number.isFinite(income.excludedUsd)) {
+    fail("the raw host sum or the excluded income is not a finite number");
+  }
+  if (income.rawHostSumUsd < income.totalUsd - 0.01) fail("the raw host sum is smaller than the de-duplicated total");
+  if (income.excludedUsd < 0) fail("the excluded income is negative");
+  if (!Array.isArray(record.excluded)) fail("the excluded non-receivable rows are missing");
+  const excludedSum = round2(record.excluded.reduce((sum, row) => sum + Number(row?.incomeUsd ?? 0), 0));
+  if (Math.abs(excludedSum - income.excludedUsd) > 0.01) fail("the excluded rows do not sum to the excluded income");
+  if (income.rawHostSumUsd > 0) {
+    const expectedShare = round4(income.excludedUsd / income.rawHostSumUsd);
+    if (Math.abs(income.excludedShareOfRawSum - expectedShare) > 1e-9) fail("the excluded share does not re-derive");
+  }
+  for (const row of record.excluded) {
+    if (typeof row?.host !== "string" || row.host === "") fail("an excluded row has no host");
+    if (!Array.isArray(row?.payees) || row.payees.length === 0) fail(`excluded row ${String(row?.host)} names no payee`);
+    if (!row.payees.some((address) => NON_RECEIVABLE_SET.has(String(address).toLowerCase()))) {
+      fail(`excluded row ${row.host} names no non-receivable address`);
+    }
+  }
 
   const top = record.topClusters;
   if (!Array.isArray(top) || top.length < 1 || top.length > CLUSTER_LIST_SIZE) {

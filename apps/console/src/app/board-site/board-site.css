@@ -397,6 +397,29 @@ html {
   border-bottom: 1px solid var(--lp-line);
 }
 
+/* #1788: the excl-sink line sits immediately under the figure, with the excluded rows named. */
+.board-headline-excluded {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--lp-line);
+  color: #d5dae4;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.board-headline-excluded p {
+  margin: 0;
+}
+
+.board-headline-excluded-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--lp-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 @media (max-width: 860px) {
   .board-headline-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
