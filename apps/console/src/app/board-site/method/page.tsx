@@ -23,6 +23,7 @@ import { MarketPopulationPanel } from "@/components/board-site/MarketPopulationP
 import { FLEET_ENDPOINT_EXPANSION } from "@/lib/fleet-endpoint-expansion";
 import { formatFleetCount } from "@/lib/fleet-sellers";
 import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
+import { ENDPOINTS_FIELD_DEFINITION, publishedRoutesMethodSentence } from "@/lib/published-routes";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -273,7 +274,7 @@ export default async function MethodPage() {
             <dt>Host listings probed</dt>
             <dd>
               {read.ok
-                ? `${read.board.coverage.probedSellers} hosts with a Base payee answered our payment challenge on ${read.board.coverage.probeDate ?? "an unrecorded date"}.`
+                ? `${read.board.coverage.probedSellers} hostnames with a Base payee answered our payment challenge on ${read.board.coverage.probeDate ?? "an unrecorded date"}.`
                 : "Unavailable this request — an unreadable index is not an empty one."}
             </dd>
           </div>
@@ -394,6 +395,50 @@ export default async function MethodPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="bs-section" aria-labelledby="endpoints-field">
+        <h2 id="endpoints-field">
+          What <code>endpoints</code> counts
+        </h2>
+        <p className="bs-prose" data-endpoints-definition>
+          {ENDPOINTS_FIELD_DEFINITION}
+        </p>
+        <p className="bs-prose" data-published-routes-definition>
+          {publishedRoutesMethodSentence()}
+        </p>
+      </section>
+
+      <section className="bs-section" aria-labelledby="counting-units">
+        <h2 id="counting-units">The three counting units</h2>
+        <p className="bs-prose">
+          Every count on this site names its unit in the same sentence. They are three different numbers and are never
+          summed into one &ldquo;market size&rdquo;:
+        </p>
+        <dl className="board-vocab">
+          <div>
+            <dt>resource</dt>
+            <dd>One advertised x402 endpoint URL. A hostname can serve many resources.</dd>
+          </div>
+          <div>
+            <dt>host (hostname)</dt>
+            <dd>
+              The URL hostname a resource is served from. The observatory&apos;s <code>providers</code> field is a
+              hostname count &mdash; one provider is one hostname &mdash; and one hostname can carry several payees.
+            </dd>
+          </div>
+          <div>
+            <dt>payee</dt>
+            <dd>
+              The lower-cased <code>payTo</code> address a 402 names. Distinct payees are the seller unit: one payee can
+              appear on many hostnames.
+            </dd>
+          </div>
+        </dl>
+        <p className="bs-prose">
+          A resource count is never called a seller count. The CDP discovery index carries 51,129 resources, 3,995
+          hostnames and 2,929 payees; the coverage panel on the board names all three units for each source it fetches.
+        </p>
       </section>
 
       {/* demand-units:start */}
@@ -571,10 +616,14 @@ export default async function MethodPage() {
             <div>
               <dt>Provenance</dt>
               <dd>
-                our loadgen {read.board.index.provenance["dev-loadgen"]} · our probe{" "}
-                {read.board.index.provenance["our-probe"]} · operator agent{" "}
-                {read.board.index.provenance["operator-agent"]} · unknown agent{" "}
-                {read.board.index.provenance["unknown-agent"]}
+                our loadgen {read.board.index.provenance["dev-loadgen"]} settlement{" "}
+                {read.board.index.provenance["dev-loadgen"] === 1 ? "" : "s"} · our probe{" "}
+                {read.board.index.provenance["our-probe"]} settlement{" "}
+                {read.board.index.provenance["our-probe"] === 1 ? "" : "s"} · operator agent{" "}
+                {read.board.index.provenance["operator-agent"]} settlement{" "}
+                {read.board.index.provenance["operator-agent"] === 1 ? "" : "s"} · unknown agent{" "}
+                {read.board.index.provenance["unknown-agent"]} settlement{" "}
+                {read.board.index.provenance["unknown-agent"] === 1 ? "" : "s"}
               </dd>
             </div>
           </dl>
