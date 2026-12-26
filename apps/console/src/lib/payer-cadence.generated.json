@@ -1,0 +1,112 @@
+{
+  "schema": "payer-cadence/1",
+  "row": 1823,
+  "subject": "R756",
+  "measured_on": "2026-12-21",
+  "at": "2026-12-21T02:16:26.621Z",
+  "source": {
+    "file": "artefacts/r756/logs.json",
+    "rpc": "base-rpc.publicnode.com",
+    "senders": 266,
+    "transfers": 53767
+  },
+  "window": {
+    "fromBlock": 70103067,
+    "toBlock": 73127067,
+    "hours": 168,
+    "definition": "the R756 window, 7.000 days: blocks 70,103,067–73,127,067 on Base USDC"
+  },
+  "method_file": "docs/research/r756-the-uniform-multi-seller-wallets-are-an-hourly-fleet-197-of-264-on-an-exact-18000-block-grid-192-pay-ax1-0-01-and-clashofcoins-0-02-once-each-hour.md",
+  "method_url": "https://402board.com/method",
+  "definitions": {
+    "hour": "18,000 Base blocks is one hour (3,600 s at the chain's 0.2 s block time), checked on 170 block-timestamp pairs 18,000 blocks apart in R756",
+    "scheduled": "a (sender, payee) pair is scheduled when more than 80% of the gaps between its distinct transfer blocks are within 60 blocks of a multiple of 18,000 (one hour) — a fixed interval, so its count is a call count on a timer",
+    "bursty": "the pair has 3 or more distinct transfer blocks and is not on the grid: its intervals are irregular, the shape of demand",
+    "unmeasured": "the pair has fewer than 3 distinct transfer blocks, so there is no interval to judge; no class is claimed and it is never printed as 0",
+    "call": "one transaction hash; a transfer is one Transfer log and one transaction can carry several transfers, so calls <= transfers",
+    "count": "a payer count is a count of addresses (wallets), not buyers and not independent customers; a scheduled wallet's count is a call count on a timer and must be published as calls"
+  },
+  "fleet": {
+    "wallets_paying_both_on_the_grid": 192,
+    "equal_per_payee_counts": 192,
+    "calls_to_each": 26352,
+    "one_price_per_payee": true,
+    "definition": "senders that pay both fleet payees, are on the hourly grid at the sender level (R756's predicate: >80% of the gaps between the sender's distinct transfer blocks), and pay them equal counts; calls_to_each is that count. Reproduces R756's 192 / 26,352 rather than redefining it."
+  },
+  "classes": {
+    "scheduled": {
+      "label": "machine cadence",
+      "definition": "a (sender, payee) pair is scheduled when more than 80% of the gaps between its distinct transfer blocks are within 60 blocks of a multiple of 18,000 (one hour) — a fixed interval, so its count is a call count on a timer",
+      "pairs": 396,
+      "wallets": 199,
+      "calls": 52870,
+      "transfers": 52870
+    },
+    "bursty": {
+      "label": "bursty",
+      "definition": "the pair has 3 or more distinct transfer blocks and is not on the grid: its intervals are irregular, the shape of demand",
+      "pairs": 11,
+      "wallets": 7,
+      "calls": 132,
+      "transfers": 132
+    },
+    "unmeasured": {
+      "label": "unmeasured",
+      "definition": "the pair has fewer than 3 distinct transfer blocks, so there is no interval to judge; no class is claimed and it is never printed as 0",
+      "pairs": 740,
+      "wallets": 126,
+      "calls": 765,
+      "transfers": 765
+    }
+  },
+  "payees": {
+    "0x8b29dabd6fbb5a09dacbc7978eaed66a8540721d": {
+      "name": "clashofcoins.com (x402.clashofcoins.com)",
+      "wallets": 198,
+      "calls": 26363,
+      "transfers": 26363,
+      "classes": {
+        "scheduled": {
+          "wallets": 194,
+          "calls": 26359,
+          "transfers": 26359
+        },
+        "bursty": {
+          "wallets": 0,
+          "calls": 0,
+          "transfers": 0
+        },
+        "unmeasured": {
+          "wallets": 4,
+          "calls": 4,
+          "transfers": 4
+        }
+      }
+    },
+    "0x7284d41b5b852f2bd4c99bdf95043d84452d299c": {
+      "name": "ax1.vc (ax1-new.vercel.app)",
+      "wallets": 195,
+      "calls": 26360,
+      "transfers": 26360,
+      "classes": {
+        "scheduled": {
+          "wallets": 194,
+          "calls": 26359,
+          "transfers": 26359
+        },
+        "bursty": {
+          "wallets": 0,
+          "calls": 0,
+          "transfers": 0
+        },
+        "unmeasured": {
+          "wallets": 1,
+          "calls": 1,
+          "transfers": 1
+        }
+      }
+    }
+  },
+  "omitted_payees": 405,
+  "omitted_note": "the unnamed payees are in the ops artifact docs/state/payer-cadence-2026-12-21.json; this mirror carries the classes, the fleet and the named payees the market page prints"
+}

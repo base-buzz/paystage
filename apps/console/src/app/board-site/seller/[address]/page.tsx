@@ -32,6 +32,7 @@ import { fleetForPayee, formatFleetCount } from "@/lib/fleet-sellers";
 import { FleetSellerCard } from "@/components/board-site/FleetSellerCard";
 import { mppClassLabel, mppRowsForDomain } from "@/lib/mpp-offer";
 import { SharedPayeeAttributionCard } from "@/components/SharedPayeeAttributionPanel";
+import { HostPayeeSplitPanel } from "@/components/board-site/HostPayeeSplitPanel";
 import { CertifySellerAction } from "@/components/board-site/CertifySellerAction";
 import { readHostRouteCount, routesForHostHref } from "@/lib/route-index";
 import {
@@ -304,6 +305,13 @@ export default async function SellerPage({ params }: PageProps) {
           ))}{" "}
           — they count in the {consolePartnerApps[0].cohortLabel} once, not as second independent sellers.
         </p>
+      ) : null}
+
+      {/* #1835: the own vs shared payee split for this host's page, when the host is in the split read. */}
+      {seller ? (
+        <div data-host-payee-split>
+          <HostPayeeSplitPanel host={seller.host} />
+        </div>
       ) : null}
 
       {fleet ? <FleetSellerCard fleet={fleet} /> : null}

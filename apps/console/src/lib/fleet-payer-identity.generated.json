@@ -1,0 +1,44 @@
+{
+  "schema": "fleet-payer-identity/1",
+  "row": 1839,
+  "subject": "R790",
+  "measured_on": "2026-12-21",
+  "at": "2026-12-22T09:42:36.839Z",
+  "source": "R790 measure of the R756 hourly fleet (192 wallets paying ax1.vc $0.01 and clashofcoins.com $0.02 on the hourly grid)",
+  "method_file": "docs/research/r790-the-hourly-fleets-funding-is-many-not-one-109-first-hop-funders-for-192-senders-largest-23-4-shared-relayers-21-wallets-all-funded-from-one-address.md",
+  "method_url": "https://402board.com/method",
+  "sets": {
+    "authorising_wallets": 192,
+    "all_senders": 266,
+    "grid": 197,
+    "equal_pair": 195
+  },
+  "figures": {
+    "authorising_wallets": {
+      "value": 192,
+      "definition": "distinct sending wallets that authorise the payments (hourly-grid wallets paying both payees equally)"
+    },
+    "funding_clusters": {
+      "clusters": 109,
+      "largest": 45,
+      "largest_share": 0.234,
+      "entropy_bits": 5.67,
+      "effective_clusters": 52,
+      "chain_roots": 75,
+      "definition": "distinct first-hop funders of the authorising wallets; a cluster is one funder and the wallets it funded"
+    },
+    "relay_submitters": {
+      "count": 21,
+      "funded_from_one_address": 20,
+      "funder": "0x022e88961effbfd1e5ecde0fbd89e7006d9b05ef",
+      "largest_served": 14,
+      "definition": "distinct wallets that submitted (broadcast, paid gas for) the authorising wallets' first transfers",
+      "not_a_buyer": "the relay submitters are a funded group that broadcasts the calls, not the buyers: they pay gas, the 192 wallets authorise the payments"
+    }
+  },
+  "checks": {
+    "ordering_checked": 192,
+    "inbound_first": 192,
+    "funded_usdc": 1255.007042
+  }
+}

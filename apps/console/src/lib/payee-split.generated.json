@@ -1,0 +1,561 @@
+{
+ "schema": "payee-split/1",
+ "row": 1835,
+ "at": "2026-12-22",
+ "sources": {
+  "sweep": "docs/state/host-sweep-2026-12-20.json",
+  "clusters": "docs/state/payout-address-clusters-2026-12-16.json",
+  "r788": "docs/research/r788-payto-vs-revenue-2026-12-21.json",
+  "r792": "docs/research/r792-per-route-payees-2026-12-21.json",
+  "r793": "docs/research/r793-shared-vs-own-payee-2026-12-21.json",
+  "buyers": "docs/state/x402scan-buyers-2026-12-20.json"
+ },
+ "rule": "A host’s own payees are the addresses its own 402 challenge names, per network. A shared payee is an address on its report that another host also names; the other hosts are listed beside it. Every shared address’s income is the address’s figure once, never multiplied by the hosts that quote it, and a transfer to a shared address is never one host’s volume.",
+ "summary": {
+  "sampledHosts": 10,
+  "addresses": 15,
+  "sharedAddresses": 7,
+  "hostsNamingASharedAddress": 34
+ },
+ "addresses": {
+  "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80": {
+   "display": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+   "hosts": [
+    "api.bitrefill.com"
+   ],
+   "networks": [
+    "lnbtc:000000000019d6689c085ae165831e93"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x480cd46e6fade651a0437deadda53d5c8e7d846a": {
+   "display": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+   "hosts": [
+    "api.bitrefill.com",
+    "next.moonbeam.network"
+   ],
+   "networks": [
+    "eip155:137",
+    "eip155:42161",
+    "eip155:8453"
+   ],
+   "income7dUsd": 129311.509992,
+   "incomeHostSumUsd": 258622.323261,
+   "incomeHosts": 2
+  },
+  "5yasljtnssgxdv6br9e71wxkxrymdiuzbgkgpqkqngrn": {
+   "display": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+   "hosts": [
+    "api.bitrefill.com"
+   ],
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d": {
+   "display": "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
+   "hosts": [
+    "agents.taifoon.dev",
+    "data.taifoon.dev",
+    "inference.taifoon.dev",
+    "next.moonbeam.network",
+    "proof.taifoon.dev",
+    "search.taifoon.dev",
+    "utility.taifoon.dev"
+   ],
+   "networks": [
+    "starknet:SN_MAIN"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b": {
+   "display": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b",
+   "hosts": [
+    "agents.taifoon.dev",
+    "coord.taifoon.dev",
+    "data.taifoon.dev",
+    "inference.taifoon.dev",
+    "next.moonbeam.network",
+    "proof.taifoon.dev",
+    "search.taifoon.dev",
+    "utility.taifoon.dev",
+    "www.taifoon.io"
+   ],
+   "networks": [
+    "eip155:143",
+    "eip155:24101",
+    "eip155:42161",
+    "eip155:43114",
+    "eip155:4663",
+    "eip155:5042",
+    "eip155:8453"
+   ],
+   "income7dUsd": 0.696723,
+   "incomeHostSumUsd": 2.090169,
+   "incomeHosts": 3
+  },
+  "gqcen5plcweo7qaiy3rddsiupiygygmfbaixntnqhqvd": {
+   "display": "GQcEn5pLcweo7qaiy3rDdsiUPiygygmFBaixNtNqhQVD",
+   "hosts": [
+    "agents.taifoon.dev",
+    "data.taifoon.dev",
+    "inference.taifoon.dev",
+    "next.moonbeam.network",
+    "proof.taifoon.dev",
+    "search.taifoon.dev",
+    "utility.taifoon.dev"
+   ],
+   "networks": [
+    "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae": {
+   "display": "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae",
+   "hosts": [
+    "agents.taifoon.dev",
+    "data.taifoon.dev",
+    "proof.taifoon.dev",
+    "search.taifoon.dev",
+    "utility.taifoon.dev"
+   ],
+   "networks": [
+    "icp:1"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x7284d41b5b852f2bd4c99bdf95043d84452d299c": {
+   "display": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
+   "hosts": [
+    "ax1-new.vercel.app",
+    "console.ax1.vc"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "income7dUsd": 18351.156476,
+   "incomeHostSumUsd": 36702.312952,
+   "incomeHosts": 2
+  },
+  "0x0f99fc0cbd7a114b2da171fda5a0167858f7afc2": {
+   "display": "0x0f99fc0cbd7a114b2da171fda5a0167858f7afc2",
+   "hosts": [],
+   "networks": [
+    "eip155:8453"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x1caa1962428382106eb3f29b9719bdf797621c90": {
+   "display": "0x1caa1962428382106eb3f29b9719bdf797621c90",
+   "hosts": [],
+   "networks": [
+    "eip155:8453"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x6b7b3cb62a2d7d232bf5e0d030676bfb4f9ba4e5": {
+   "display": "0x6b7b3cb62a2d7d232bf5e0d030676bfb4f9ba4e5",
+   "hosts": [
+    "api-staging.vapinetwork.ai"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0xd85096faec1ac03075667b4c1a1661f5623bf111": {
+   "display": "0xd85096fAeC1aC03075667B4C1a1661F5623Bf111",
+   "hosts": [
+    "api.slamai.dev",
+    "slamlink-ai-main-50fbb45.d2.zuplo.dev"
+   ],
+   "networks": [
+    "base"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4": {
+   "display": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4",
+   "hosts": [
+    "mcp.barker.money"
+   ],
+   "networks": [
+    "eip155:1",
+    "eip155:137",
+    "eip155:196",
+    "eip155:42161",
+    "eip155:8453"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x8180a3cb090815d50de7d786fa98f4a908e70cd0": {
+   "display": "0x8180A3CB090815D50dE7D786fA98f4a908E70cD0",
+   "hosts": [
+    "api.gondola-ai.com"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  },
+  "0x589a2314a2e05f45e40c4823da3ba58d421db3d8": {
+   "display": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
+   "hosts": [
+    "www.api-xpay.com"
+   ],
+   "networks": [
+    "eip155:8453"
+   ],
+   "income7dUsd": null,
+   "incomeHostSumUsd": null,
+   "incomeHosts": null
+  }
+ },
+ "hosts": [
+  {
+   "host": "api.bitrefill.com",
+   "sweepAbsent": false,
+   "challengeAccepts": 7,
+   "challengePayees": 3,
+   "reportPayoutAddresses": 5,
+   "own": [
+    {
+     "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+     "networks": [
+      "lnbtc:000000000019d6689c085ae165831e93"
+     ],
+     "chainCount": 1
+    },
+    {
+     "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+     "networks": [
+      "eip155:137",
+      "eip155:42161",
+      "eip155:8453"
+     ],
+     "chainCount": 3
+    },
+    {
+     "address": "5yasljtnssgxdv6br9e71wxkxrymdiuzbgkgpqkqngrn",
+     "networks": [
+      "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+     ],
+     "chainCount": 1
+    }
+   ],
+   "shared": [],
+   "otherRoute": [],
+   "unconfirmed": []
+  },
+  {
+   "host": "api.gondola-ai.com",
+   "sweepAbsent": false,
+   "challengeAccepts": 1,
+   "challengePayees": 1,
+   "reportPayoutAddresses": 1,
+   "own": [
+    {
+     "address": "0x8180a3cb090815d50de7d786fa98f4a908e70cd0",
+     "networks": [
+      "eip155:8453"
+     ],
+     "chainCount": 1
+    }
+   ],
+   "shared": [],
+   "otherRoute": [],
+   "unconfirmed": []
+  },
+  {
+   "host": "api.slamai.dev",
+   "sweepAbsent": false,
+   "challengeAccepts": 1,
+   "challengePayees": 1,
+   "reportPayoutAddresses": 1,
+   "own": [
+    {
+     "address": "0xd85096faec1ac03075667b4c1a1661f5623bf111",
+     "networks": [
+      "base"
+     ],
+     "chainCount": 1
+    }
+   ],
+   "shared": [],
+   "otherRoute": [],
+   "unconfirmed": []
+  },
+  {
+   "host": "api.surplusintelligence.ai",
+   "sweepAbsent": true,
+   "challengeAccepts": 0,
+   "challengePayees": 0,
+   "reportPayoutAddresses": 1,
+   "own": [],
+   "shared": [],
+   "otherRoute": [],
+   "unconfirmed": [
+    {
+     "address": "0x0f99fc0cbd7a114b2da171fda5a0167858f7afc2",
+     "display": "0x0f99fc0cbd7a114b2da171fda5a0167858f7afc2",
+     "networks": [
+      "eip155:8453"
+     ],
+     "chainCount": 1,
+     "otherHosts": []
+    }
+   ]
+  },
+  {
+   "host": "api.vapinetwork.ai",
+   "sweepAbsent": true,
+   "challengeAccepts": 0,
+   "challengePayees": 0,
+   "reportPayoutAddresses": 3,
+   "own": [],
+   "shared": [
+    {
+     "address": "0x6b7b3cb62a2d7d232bf5e0d030676bfb4f9ba4e5",
+     "display": "0x6b7b3cb62a2d7d232bf5e0d030676bfb4f9ba4e5",
+     "networks": [
+      "eip155:8453"
+     ],
+     "chainCount": 1,
+     "otherHosts": [
+      "api-staging.vapinetwork.ai"
+     ]
+    }
+   ],
+   "otherRoute": [],
+   "unconfirmed": [
+    {
+     "address": "0x1caa1962428382106eb3f29b9719bdf797621c90",
+     "display": "0x1caa1962428382106eb3f29b9719bdf797621c90",
+     "networks": [
+      "eip155:8453"
+     ],
+     "chainCount": 1,
+     "otherHosts": []
+    }
+   ]
+  },
+  {
+   "host": "ax1-new.vercel.app",
+   "sweepAbsent": false,
+   "challengeAccepts": 1,
+   "challengePayees": 1,
+   "reportPayoutAddresses": 1,
+   "own": [
+    {
+     "address": "0x7284d41b5b852f2bd4c99bdf95043d84452d299c",
+     "networks": [
+      "eip155:8453"
+     ],
+     "chainCount": 1
+    }
+   ],
+   "shared": [],
+   "otherRoute": [],
+   "unconfirmed": []
+  },
+  {
+   "host": "developers.ethos.network",
+   "sweepAbsent": true,
+   "challengeAccepts": 0,
+   "challengePayees": 0,
+   "reportPayoutAddresses": 4,
+   "own": [],
+   "shared": [],
+   "otherRoute": [],
+   "unconfirmed": []
+  },
+  {
+   "host": "mcp.barker.money",
+   "sweepAbsent": false,
+   "challengeAccepts": 6,
+   "challengePayees": 1,
+   "reportPayoutAddresses": 5,
+   "own": [
+    {
+     "address": "0x1a53ab9f9182d4054fadf385ebfcc53b2902dcc4",
+     "networks": [
+      "eip155:1",
+      "eip155:137",
+      "eip155:196",
+      "eip155:42161",
+      "eip155:8453"
+     ],
+     "chainCount": 5
+    }
+   ],
+   "shared": [],
+   "otherRoute": [],
+   "unconfirmed": []
+  },
+  {
+   "host": "next.moonbeam.network",
+   "sweepAbsent": false,
+   "challengeAccepts": 10,
+   "challengePayees": 3,
+   "reportPayoutAddresses": 15,
+   "own": [
+    {
+     "address": "0x06c179fef0e4e4f779613d8b6372361cc71b5bba7a8bd931b9069d4d2dcfa35d",
+     "networks": [
+      "starknet:SN_MAIN"
+     ],
+     "chainCount": 1
+    },
+    {
+     "address": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+     "networks": [
+      "eip155:143",
+      "eip155:24101",
+      "eip155:42161",
+      "eip155:43114",
+      "eip155:4663",
+      "eip155:5042",
+      "eip155:8453"
+     ],
+     "chainCount": 7
+    },
+    {
+     "address": "gqcen5plcweo7qaiy3rddsiupiygygmfbaixntnqhqvd",
+     "networks": [
+      "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+     ],
+     "chainCount": 1
+    }
+   ],
+   "shared": [
+    {
+     "address": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+     "display": "03c913d061dfe0adbfd87c0e98e66033be0dbbb2413de26bd363c63970480a9a80",
+     "networks": [
+      "lnbtc:000000000019d6689c085ae165831e93"
+     ],
+     "chainCount": 1,
+     "otherHosts": [
+      "api.bitrefill.com"
+     ]
+    },
+    {
+     "address": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+     "display": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
+     "networks": [
+      "eip155:137",
+      "eip155:42161",
+      "eip155:8453"
+     ],
+     "chainCount": 3,
+     "otherHosts": [
+      "api.bitrefill.com"
+     ]
+    },
+    {
+     "address": "5yasljtnssgxdv6br9e71wxkxrymdiuzbgkgpqkqngrn",
+     "display": "5yASLjtNssGXDv6bR9e71WXKxRymDiUzbgkGPqkQNgRn",
+     "networks": [
+      "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+     ],
+     "chainCount": 1,
+     "otherHosts": [
+      "api.bitrefill.com"
+     ]
+    },
+    {
+     "address": "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae",
+     "display": "c5r7d-3yu7p-te3eh-zbs7b-degry-ah6n6-s7fb2-zdz6b-sulml-nmpwq-6ae",
+     "networks": [
+      "icp:1"
+     ],
+     "chainCount": 1,
+     "otherHosts": [
+      "agents.taifoon.dev",
+      "data.taifoon.dev",
+      "proof.taifoon.dev",
+      "search.taifoon.dev",
+      "utility.taifoon.dev"
+     ]
+    }
+   ],
+   "otherRoute": [],
+   "unconfirmed": []
+  },
+  {
+   "host": "www.api-xpay.com",
+   "sweepAbsent": false,
+   "challengeAccepts": 1,
+   "challengePayees": 1,
+   "reportPayoutAddresses": 1,
+   "own": [
+    {
+     "address": "0x589a2314a2e05f45e40c4823da3ba58d421db3d8",
+     "networks": [
+      "eip155:8453"
+     ],
+     "chainCount": 1
+    }
+   ],
+   "shared": [],
+   "otherRoute": [],
+   "unconfirmed": []
+  }
+ ],
+ "measured": {
+  "host": "next.moonbeam.network",
+  "window": "blocks 70,162,727–73,186,731 = 2026-12-14T04:35:21Z–2026-12-21T04:35:21Z (7.000 days, verified from block timestamps)",
+  "sharedPayee": "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+  "ownPayee": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+  "shared": {
+   "transfers": 1482,
+   "usdc": 126750.886773,
+   "senders": 1031,
+   "listed": 46
+  },
+  "own": {
+   "transfers": 124,
+   "usdc": 0.173773,
+   "senders": 27,
+   "listed": 20
+  },
+  "overlap": {
+   "senders": 6,
+   "transfersFromOverlappingSendersToShared": 27,
+   "sharedTransfers": 1482,
+   "sharedOnlySenders": 1025,
+   "ownOnlySenders": 21
+  },
+  "buyerList": {
+   "source": "docs/state/x402scan-buyers-2026-12-20.json",
+   "capturedAt": "2026-12-20T08:05:36.000Z",
+   "buyers": 4544,
+   "ownSendersListed": "20 of 27 (74.1%)",
+   "sharedSendersListed": "46 of 1,031 (4.5%)"
+  },
+  "source": "docs/research/r793-shared-vs-own-payee-2026-12-21.json"
+ }
+}

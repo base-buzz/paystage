@@ -77,6 +77,9 @@ import { OPERATOR_FLEETS, OPERATOR_LABELS } from "@/lib/operator-labels";
 import { OPERATOR_PAYEE_VIEW, halowerkRow } from "@/lib/operator-payee-view";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
+import { PAYER_CADENCE } from "@/lib/payer-cadence";
+import { FLEET_PAYER_IDENTITY } from "@/lib/fleet-payer-identity";
+import { PAYEE_SPLIT as HOST_PAYEE_SPLIT } from "@/lib/payee-split";
 import { BOARD_CATEGORIES, STOCK_EQUITY_RWA } from "@/lib/board-categories";
 import { SOLANA_LEG } from "@/lib/market-solana-leg";
 
@@ -2590,6 +2593,88 @@ const FIXTURE: readonly CountFixture[] = [
     artefact: "apps/console/src/lib/operator-labels-fleets.generated.json",
     derivation: "OPERATOR_FLEETS.totals.shapes['402']",
     derive: () => OPERATOR_FLEETS.totals.shapes["402"] ?? 0,
+    id: "payer-cadence.scheduled-wallets",
+    surface: "402board market table — payer cadence panel, wallets on a machine cadence",
+    module: "payer-cadence.ts",
+    value: 199,
+    population: "distinct sending wallets in the R756 7-day Base USDC window that pay a (sender, payee) pair on the hourly grid",
+    captureDate: "2026-12-21",
+    exclusions: "pairs with fewer than 3 distinct transfer blocks are unmeasured and never counted as scheduled or as 0; a wallet is an address, not an independent customer",
+    artefact: "apps/console/src/lib/payer-cadence.generated.json",
+    derivation: "PAYER_CADENCE.classes.scheduled.wallets",
+    derive: () => PAYER_CADENCE.classes.scheduled.wallets,
+  },
+  {
+    id: "payer-cadence.fleet-calls-to-each",
+    surface: "402board market table — payer cadence panel, calls to each fleet payee",
+    module: "payer-cadence.ts",
+    value: 26352,
+    population: "calls from the 192 wallets paying both fleet payees equally, one price per payee",
+    captureDate: "2026-12-21",
+    exclusions: "calls, not independent customers: the fleet's count is a call count on a timer; wallets outside the equal-pay pair set are not in it",
+    artefact: "apps/console/src/lib/payer-cadence.generated.json",
+    derivation: "PAYER_CADENCE.fleet.calls_to_each",
+    derive: () => PAYER_CADENCE.fleet.calls_to_each,
+  },
+  {
+    id: "fleet-payer-identity.authorising-wallets",
+    surface: "402board market table — fleet payer identity, authorising wallets",
+    module: "fleet-payer-identity.ts",
+    value: 192,
+    population: "hourly-grid wallets paying both fleet payees equally in the R790 measure",
+    captureDate: "2026-12-21",
+    exclusions: "relay submitters and funding clusters are printed as separate figures and never merged into this one; the relay group is infrastructure, not buyers",
+    artefact: "apps/console/src/lib/fleet-payer-identity.generated.json",
+    derivation: "FLEET_PAYER_IDENTITY.figures.authorising_wallets.value",
+    derive: () => FLEET_PAYER_IDENTITY.figures.authorising_wallets.value ?? NaN,
+  },
+  {
+    id: "fleet-payer-identity.funding-clusters",
+    surface: "402board market table — fleet payer identity, funding clusters",
+    module: "fleet-payer-identity.ts",
+    value: 109,
+    population: "distinct first-hop funders of the 192 authorising wallets",
+    captureDate: "2026-12-21",
+    exclusions: "a cluster is one funder and the wallets it funded, not a company; wallets with no observed funder are their own cluster, never dropped",
+    artefact: "apps/console/src/lib/fleet-payer-identity.generated.json",
+    derivation: "FLEET_PAYER_IDENTITY.figures.funding_clusters.clusters",
+    derive: () => FLEET_PAYER_IDENTITY.figures.funding_clusters.clusters ?? NaN,
+  },
+  {
+    id: "fleet-payer-identity.relay-submitters",
+    surface: "402board market table — fleet payer identity, relay submitters",
+    module: "fleet-payer-identity.ts",
+    value: 21,
+    population: "distinct wallets that broadcast the authorising wallets' first transfers and pay the gas",
+    captureDate: "2026-12-21",
+    exclusions: "not buyers: they pay gas while the 192 wallets authorise the payments; 20 of the 21 are funded from one address, which is one funded group, not 21 owners",
+    artefact: "apps/console/src/lib/fleet-payer-identity.generated.json",
+    derivation: "FLEET_PAYER_IDENTITY.figures.relay_submitters.count",
+    derive: () => FLEET_PAYER_IDENTITY.figures.relay_submitters.count ?? NaN,
+  },
+  {
+    id: "payee-split.shared-senders",
+    surface: "402board seller page — own vs shared payee panel, senders on the shared payee",
+    module: "payee-split.ts",
+    value: 1031,
+    population: "distinct senders to the shared payee 0x480cd4 in one verified 7-day Base USDC window (2026-12-14T04:35:21Z-2026-12-21T04:35:21Z)",
+    captureDate: "2026-12-22",
+    exclusions: "a sender is a wallet, not a buyer or a person; the shared address's income is stated once, never multiplied by the hosts that quote it",
+    artefact: "apps/console/src/lib/payee-split.generated.json",
+    derivation: "PAYEE_SPLIT.measured.shared.senders",
+    derive: () => HOST_PAYEE_SPLIT.measured.shared!.senders,
+  },
+  {
+    id: "payee-split.own-senders",
+    surface: "402board seller page — own vs shared payee panel, senders on the host's own payee",
+    module: "payee-split.ts",
+    value: 27,
+    population: "distinct senders to moonbeam's own payee 0x3574 in the same verified 7-day Base window",
+    captureDate: "2026-12-22",
+    exclusions: "six senders pay both payees and are not separated out of either side's figure; the own payee's income is sub-cent per transfer, and a sender is a wallet, not a buyer",
+    artefact: "apps/console/src/lib/payee-split.generated.json",
+    derivation: "PAYEE_SPLIT.measured.own.senders",
+    derive: () => HOST_PAYEE_SPLIT.measured.own!.senders,
   },
 ];
 

@@ -48,6 +48,9 @@ import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source
 import { MppOfferPanel } from "@/components/board-site/MppOfferPanel";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { InflowBandPanel } from "@/components/board-site/InflowBandPanel";
+import { MACHINE_CADENCE_SENTENCE } from "@/lib/payer-cadence";
+import { PayerCadenceFigures } from "@/components/board-site/PayerCadenceFigures";
+import { FleetPayerIdentityFigures } from "@/components/board-site/FleetPayerIdentityFigures";
 import { REPEAT_SOURCE, formatRepeatShare, payerMixForHost } from "@/lib/market-repeat-payers";
 import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 import {
@@ -310,7 +313,9 @@ export function MarketTable({
         top four had received any USDC in the 24 hours before that read — pre-funded single-purpose addresses, which
         is why the column counts addresses. <strong>Address concentration</strong> is a different window and a
         different denominator: it is the top-1 and top-10 address share of transfers in the committed 6-hour
-        on-chain sample, and a host outside that sample reads <strong>not measured</strong>, never 0.
+        on-chain sample, and a host outside that sample reads <strong>not measured</strong>, never 0. And an address
+        is not always an independent customer either: {MACHINE_CADENCE_SENTENCE} (#1823, R756) — the cadence class
+        is printed below with the calls it implies.
       </p>
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
@@ -318,6 +323,14 @@ export function MarketTable({
       <p className="board-note" data-live-check-age data-check-age-not-risk>
         <strong>Read the flag with the age of its check.</strong> {liveFlagSentence(liveFlags, captureDate)}
       </p>
+      {/* #1823 / R756: a payer count is not a customer count. The cadence class goes beside it. */}
+      <PayerCadenceFigures />
+      {/*
+        #1839 / R790: a payer count is three questions. Print the fleet's authorising wallets, funding
+        clusters and relay submitters together, with the relay group named as infrastructure, so the
+        `Addresses 7d` column below can never be read as one buyer identity.
+      */}
+      <FleetPayerIdentityFigures />
       <p className="board-note" data-value-per-transfer>
         <strong>USDC inflow per transfer is not size.</strong> It is USDC inflow ÷ transfers for the same host listing. Ranking by
         transfers rewards the cheapest price tier — the three cheapest hosts price at exactly <strong>$0.001 a call</strong>{" "}
