@@ -421,6 +421,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
        without one of the four units, or a percentile without its population, is red. Static, no network. */
     "check-market-count-units.mjs",
+    /* #1861/R820: a 30-day sum from fewer than 30 consecutive daily counts, from overlapping 7-day
+       windows, or a scaled distinct-payer number is refused; the market tab keeps the dated 7-day figure. */
+    "check-market-thirty-day.mjs",
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
@@ -698,6 +701,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-profile-probes", "node", ["--test", "scripts/check-profile-probes.test.mjs"], ROOT);
   /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
   runFast("test scripts/check-market-count-units", "node", ["--test", "scripts/check-market-count-units.test.mjs"], ROOT);
+  /* #1861/R820: 14 rows / 11 pairs and overlapping 7-day windows are refused; 30 daily counts are allowed. */
+  runFast("test scripts/check-market-thirty-day", "node", ["--test", "scripts/check-market-thirty-day.test.mjs"], ROOT);
   /* #1321: once a day, one query + manifest grep, first appearance recorded, and a 429
      waits for `until` rather than retrying immediately. Offline fixtures, no socket. */
   runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
