@@ -253,6 +253,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
        hosted provenance-extension test below. Static, no network. */
     "check-provenance-extension.mjs",
+    /* #1863/R850: `as_of` is the one date we ask for and publish; `fetched`/`generated` stay optional
+       metadata and never substitute. The new check holds the ask copy, the provenance schema and the
+       intel402 ask response in step and runs the fixture where `fetched_at` alone is undated. Static. */
+    "check-as-of-convention.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -307,6 +311,11 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
+    /* #1798/R728: payoutAddressShared is derived from the provider report's actual payout address set, a
+       shared payee set is counted once in income (keyed by the set, not a single payTo), and the report's
+       incomeOnBase.days ride beside the income. Static, no network. */
+    "gen-provider-payouts.mjs --check",
+    "check-provider-payouts.mjs",
     /* #942: the catalogue payee view re-derives from the committed 2026-12-05 supply capture: the
        distinct-payee count, the row-based concentration cuts and the multi-host cohort, with the
        atomic-unit limit stated rather than divided by 1e6 into an invented dollar total. */
@@ -412,6 +421,9 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
        without one of the four units, or a percentile without its population, is red. Static, no network. */
     "check-market-count-units.mjs",
+    /* #1861/R820: a 30-day sum from fewer than 30 consecutive daily counts, from overlapping 7-day
+       windows, or a scaled distinct-payer number is refused; the market tab keeps the dated 7-day figure. */
+    "check-market-thirty-day.mjs",
     /* #683: the x402 share must keep its window, its floor coverage and its second measurement —
        and the page figure may only read the committed JSON, not a literal. Static, no network. */
     "check-x402-share.mjs",
@@ -636,6 +648,10 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1263: wave-one corpus — field-only licence admission, CSV/JSON/XLSX/ZIP parsing without a dependency,
      PII verdicts that keep no values, and the mutations proving a page-inferred licence is refused. */
   runFast("test scripts/mint402-corpus", "node", ["--test", "scripts/mint402-corpus.test.mjs"], ROOT);
+  /* #1910 / R833: a directory price is a dated quote and the live 402 is the authority. The fixture pins a
+     dynamic row (varies label, never a flat amount), a stale fixed price (refused), an agreeing row and an
+     unreadable one that keeps its cause instead of a price. Offline. */
+  runFast("test scripts/directory-prices", "node", ["--test", "scripts/directory-prices.test.mjs"], ROOT);
   /**
    * #552: the decision log stopped taking rows for hours and nothing was red. The live check reads the events table,
    * so it cannot gate here — but the rule that makes it fail (a 20-minute off-peak ceiling, stale exits 10, unreadable
@@ -685,6 +701,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-profile-probes", "node", ["--test", "scripts/check-profile-probes.test.mjs"], ROOT);
   /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
   runFast("test scripts/check-market-count-units", "node", ["--test", "scripts/check-market-count-units.test.mjs"], ROOT);
+  /* #1861/R820: 14 rows / 11 pairs and overlapping 7-day windows are refused; 30 daily counts are allowed. */
+  runFast("test scripts/check-market-thirty-day", "node", ["--test", "scripts/check-market-thirty-day.test.mjs"], ROOT);
   /* #1321: once a day, one query + manifest grep, first appearance recorded, and a 429
      waits for `until` rather than retrying immediately. Offline fixtures, no socket. */
   runFast("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], ROOT);
@@ -733,6 +751,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1789/R725/R726: a 1-host seller ranks above a 124-host fleet, the repeated income counts once, and
      a tampered share or fleet fails the guard. Fixtures plus the committed artefact, offline. */
   runFast("test scripts/payee-clusters", "node", ["--test", "scripts/payee-clusters.test.mjs"], ROOT);
+  /* #1798/R728: the fixture with two hosts sharing one payout set passes the dedupe and fails the
+     double-count; overlapping sets set payoutAddressShared true for both. Offline. */
+  runFast("test scripts/provider-payouts", "node", ["--test", "scripts/provider-payouts.test.mjs"], ROOT);
   /* #1557/R452: the split guard's negative cases — a missing date, chain scope or unread chain fails,
      and a surface printing the split without them fails. Offline. */
   runFast("test scripts/check-market-payee-split", "node", ["--test", "scripts/check-market-payee-split.test.mjs"], ROOT);
@@ -1063,6 +1084,8 @@ try {
   run("test scripts/it-auctions-pvp", "node", ["--test", "scripts/it-auctions-pvp.test.mjs"], worktree);
   // #951: the discovery check's negative fixture — deleting a route or a mount must be red, not skipped.
   run("test scripts/check-agent-discovery", "node", ["--test", "scripts/check-agent-discovery.test.mjs"], worktree);
+  // #2043: the surface check's negative fixture — a dropped file, a broken parity claim or a 200 on a guessed path is red.
+  run("test scripts/check-discovery-surface", "node", ["--test", "scripts/check-discovery-surface.test.mjs"], worktree);
   // #1321: the daily x402helper log's guard — same-day rerun is a no-op, a 429 waits for `until`, first appearance is dated.
   run("test scripts/check-x402helper-discovery", "node", ["--test", "scripts/check-x402helper-discovery.test.mjs"], worktree);
   // #1275: each way the AGENTS.md block can stop being a routing instruction is red, not skipped.
@@ -1195,6 +1218,10 @@ try {
        `description`; the JSON Schema copies agree with the spec block. The fetch half is the named
        hosted provenance-extension test below. Static, no network. */
     "check-provenance-extension.mjs",
+    /* #1863/R850: `as_of` is the one date we ask for and publish; `fetched`/`generated` stay optional
+       metadata and never substitute. The new check holds the ask copy, the provenance schema and the
+       intel402 ask response in step and runs the fixture where `fetched_at` alone is undated. Static. */
+    "check-as-of-convention.mjs",
     /* #1118: every count key names its window (transfers7d, payers30d, income7dUsd, …) or the artefact
        records a `windowless` reason for it. A bare `transfers` beside a `transfers7d` is the mixed-window
        sum this project has already published once. Static, no network. */
@@ -1243,6 +1270,11 @@ try {
     /* #809/R146: the payee-level market re-derives from the #803 sweep and the dated volume capture;
        the zero address is no address, its income is in no total, and the top-two share re-derives. */
     "gen-market-payees.mjs --check",
+    /* #1798/R728: payoutAddressShared is derived from the provider report's actual payout address set, a
+       shared payee set is counted once in income (keyed by the set, not a single payTo), and the report's
+       incomeOnBase.days ride beside the income. Static, no network. */
+    "gen-provider-payouts.mjs --check",
+    "check-provider-payouts.mjs",
     /* #942: the catalogue payee view re-derives from the committed 2026-12-05 supply capture: the
        distinct-payee count, the row-based concentration cuts and the multi-host cohort, with the
        atomic-unit limit stated rather than divided by 1e6 into an invented dollar total. */
@@ -1294,6 +1326,9 @@ try {
     "check-receipt-live.mjs",
     "check-repo-depth.mjs",
     "check-mcp-live.mjs",
+    /* #2043: the seven discovery files on both hosts, the byte-identical x402/openapi pair, the thin API
+       manifest naming the apex, and the six guessed paths still 404. Network read, like check-mcp-live. */
+    "check-discovery-surface.mjs",
     "check-manifests.mjs",
     "check-changelog.mjs",
     "check-version-parity.mjs",

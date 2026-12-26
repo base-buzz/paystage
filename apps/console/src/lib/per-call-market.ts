@@ -58,9 +58,29 @@ export interface ResaleWallTerm {
   reason?: string;
 }
 
+export interface UnreadVendor {
+  vendor: string;
+  status?: string;
+  url: string;
+  reason: string;
+  readOn: string;
+  note?: string;
+}
+
+export interface PermissiblePurpose {
+  term: string;
+  statement: string;
+  url: string;
+  quote: string;
+  readOn: string;
+  note?: string;
+}
+
 export interface ResaleWall {
   sentence: string;
   terms: ResaleWallTerm[];
+  unread: UnreadVendor[];
+  permissiblePurpose: PermissiblePurpose;
 }
 
 export type LicenceVerdictKind = "forbids" | "no blanket ban" | "not re-read" | "no clause" | "open upstream";
@@ -90,6 +110,8 @@ export interface LicenceVerdicts {
 export const RESEARCH_ID = inputs.researchId;
 export const LICENCE_RESEARCH_ID = inputs.licenceResearchId;
 export const LICENCE_READ_ON = inputs.licenceReadOn;
+export const BUREAU_RESEARCH_ID = inputs.bureauResearchId;
+export const BUREAU_READ_ON = inputs.bureauReadOn;
 export const READ_ON = inputs.readOn;
 export const HEADLINE = inputs.headline;
 export const BAND_NOTE = inputs.bandNote;
@@ -117,12 +139,88 @@ export function gapsForTerm(term: ResaleWallTerm | MarketResale): string[] {
   if (!term?.url?.trim() || !HTTP.test(term.url)) gaps.push(`${label}: no source URL`);
   if (!term?.quote?.trim()) gaps.push(`${label}: no quoted sentence`);
   if (!term?.readOn?.trim() || !ISO_DATE.test(term.readOn)) gaps.push(`${label}: no read date`);
+  if (term?.status && term.status !== "resellable" && term.status !== "open upstream") {
+    const isWallTerm = "vendor" in term;
+    const hasVendorClause = isWallTerm
+      ? Boolean((term as ResaleWallTerm).vendor?.trim() && term.term?.trim())
+      : Boolean(term.term?.trim());
+    if (!hasVendorClause) gaps.push(`${label}: not-resellable verdict without a vendor clause`);
+  }
   if (term?.status === "resellable" && !("basis" in term && term.basis?.trim())) {
     gaps.push(`${label}: no resale basis`);
   }
   if (term?.status !== "resellable" && !("reason" in term && term.reason?.trim())) {
     gaps.push(`${label}: no reason`);
   }
+  return gaps;
+}
+
+/** The rule-28 gaps in an unread vendor. Empty means the vendor is named with a reason and source. */
+export function gapsForUnreadVendor(entry: UnreadVendor): string[] {
+  const gaps: string[] = [];
+  const label = entry?.vendor?.trim() || "unread vendor";
+  if (!entry?.vendor?.trim()) gaps.push(`${label}: no vendor named`);
+  if (!entry?.reason?.trim()) gaps.push(`${label}: no reason`);
+  if (!entry?.url?.trim() || !HTTP.test(entry.url)) gaps.push(`${label}: no source URL`);
+  if (!entry?.readOn?.trim() || !ISO_DATE.test(entry.readOn)) gaps.push(`${label}: no read date`);
+  return gaps;
+}
+
+/** The rule-28 gaps in the permissible-purpose note. Empty means it is sourced and names §1681b(a). */
+export function gapsForPermissiblePurpose(entry: PermissiblePurpose): string[] {
+  const gaps: string[] = [];
+  const label = entry?.term?.trim() || "permissible purpose";
+  if (!entry?.term?.trim()) gaps.push("permissible purpose: no term");
+  else if (!/1681b\(a\)/.test(entry.term)) gaps.push(`${label}: does not name FCRA §1681b(a)`);
+  if (!entry?.statement?.trim()) gaps.push(`${label}: no statement`);
+  if (!entry?.url?.trim() || !HTTP.test(entry.url)) gaps.push(`${label}: no source URL`);
+  if (!entry?.quote?.trim()) gaps.push(`${label}: no quoted sentence`);
+  if (!entry?.readOn?.trim() || !ISO_DATE.test(entry.readOn)) gaps.push(`${label}: no read date`);
+  return gaps;
+}
+
+/** The bureau vendors named in the credit-report benchmark; the wall must quote or name each one. */
+export function wallBureauVendors(rows: MarketBenchmark[] = BENCHMARKS): string[] {
+  const row = rows.find((entry) => entry.id === "consumer-credit-report");
+  if (!row) return [];
+  return row.vendor
+    .replace(/\bvia\b[\s\S]*$/i, "")
+    .split("/")
+    .map((vendor) => vendor.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The resale wall's own gate: every negative verdict carries its vendor clause, URL and read date;
+ * every unread vendor is named with its reason; every bureau in the credit-report benchmark is
+ * either quoted in the wall or named unread; and the permissible-purpose note names FCRA §1681b(a).
+ */
+export function gapsForWall(
+  wall: ResaleWall = RESALE_WALL,
+  rows: MarketBenchmark[] = BENCHMARKS,
+): string[] {
+  const gaps: string[] = [];
+  if (!wall?.sentence?.trim()) gaps.push("wall: no resale-wall sentence");
+  if (!Array.isArray(wall?.terms) || wall.terms.length === 0) gaps.push("wall: no quoted terms");
+  for (const term of wall?.terms ?? []) {
+    gaps.push(...gapsForTerm(term).map((gap) => (gap.startsWith(term.id ?? "") ? gap : `wall ${term.id}: ${gap}`)));
+  }
+  if (!Array.isArray(wall?.unread)) {
+    gaps.push("wall: no unread vendors named");
+  } else {
+    for (const entry of wall.unread) {
+      gaps.push(...gapsForUnreadVendor(entry).map((gap) => `wall unread ${entry?.vendor?.trim() || "vendor"}: ${gap}`));
+    }
+  }
+  const unreadNames = (wall?.unread ?? []).map((entry) => entry.vendor?.trim().toLowerCase()).filter(Boolean);
+  const termNames = (wall?.terms ?? []).map((term) => `${term.vendor ?? ""} ${term.term ?? ""}`.toLowerCase());
+  for (const bureau of wallBureauVendors(rows)) {
+    const key = bureau.toLowerCase();
+    const quoted = termNames.some((name) => name.includes(key));
+    const namedUnread = unreadNames.some((name) => name.includes(key));
+    if (!quoted && !namedUnread) gaps.push(`wall: unread vendor ${bureau} is not named`);
+  }
+  gaps.push(...gapsForPermissiblePurpose(wall?.permissiblePurpose));
   return gaps;
 }
 
@@ -223,11 +321,7 @@ export function assertMarketBenchmarks(
 ): void {
   const problems: string[] = [];
   for (const row of rows) problems.push(...gapsFor(row).map((gap) => (gap.startsWith(row.id) ? gap : `${row.id}: ${gap}`)));
-  for (const term of wall.terms) {
-    problems.push(...gapsForTerm(term).map((gap) => `wall ${term.id}: ${gap}`));
-  }
-  if (!wall.sentence?.trim()) problems.push("wall: no resale-wall sentence");
-  if (wall.terms.length === 0) problems.push("wall: no quoted terms");
+  problems.push(...gapsForWall(wall, rows));
   if (problems.length > 0) {
     throw new Error(`per-call-market: incomplete benchmark — ${problems.join("; ")}`);
   }
