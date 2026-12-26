@@ -3,9 +3,9 @@
   "source": {
     "url": "https://x402helper.xyz/.well-known/x402",
     "manifestUrl": "/.well-known/x402.json",
-    "generatedAt": "2026-11-25T16:59:52.095Z",
-    "bytes": 101422584,
-    "sha256": "7a361f879b3901e8f05d531a4c8e2ebbb511e17cc727ae054fd5483ee75c74d7",
+    "generatedAt": "2026-12-20T19:45:33.277Z",
+    "bytes": 101430830,
+    "sha256": "d82ceb3dca6a7c0f55536c4efe79038cc35ddfcc668339ffbaeeef262f76e75e",
     "servers": [
       "https://nginx402.com",
       "https://x402helper.xyz"
@@ -16,10 +16,10 @@
   "originStatus": "origin unverified",
   "definition": "x402helper's /.well-known/x402 read as app-scoped prefixes (/<prefix>/<path>), never as hosts. A published route is a manifest entry, not a live or settled call. Duplicate route sets compare path suffixes only.",
   "totals": {
-    "resources": 36091,
+    "resources": 36094,
     "prefixedRoutes": 36082,
     "appPrefixes": 1949,
-    "plainRoutes": 9,
+    "plainRoutes": 12,
     "singleRoutePrefixes": 485,
     "distinctRouteSets": 1602,
     "sharedRouteSets": 257,
@@ -81,6 +81,27 @@
     },
     {
       "path": "/svg",
+      "method": "POST",
+      "priceUsd": "0.01",
+      "source": "x402helper plain route",
+      "originStatus": "origin unverified"
+    },
+    {
+      "path": "/notes",
+      "method": "POST",
+      "priceUsd": "0.01",
+      "source": "x402helper plain route",
+      "originStatus": "origin unverified"
+    },
+    {
+      "path": "/buy-ngin-tokens",
+      "method": "POST",
+      "priceUsd": null,
+      "source": "x402helper plain route",
+      "originStatus": "origin unverified"
+    },
+    {
+      "path": "/marketplace",
       "method": "POST",
       "priceUsd": "0.01",
       "source": "x402helper plain route",
