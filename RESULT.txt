@@ -1,5 +1,5 @@
 ROW: #1560
-SHA: ea1fe9177 (this report commit; origin/main merged in at 2e4983528; the row content is 0beef5b69)
+SHA: 4198e3c7b (lane tip at report time; report-only commits move it, row content is 0beef5b69, origin/main merged at 2e4983528)
 CHANGED: 7 file(s) — apps/console/src/app/unclaimed/page.tsx, apps/console/src/lib/unclaimed-fanout.json, apps/console/src/lib/unclaimed-fanout.ts, apps/console/src/lib/unclaimed-query-class.ts, apps/console/src/lib/unclaimed-query-class.generated.json, apps/console/tests/unclaimed-fanout.test.ts, scripts/check-unclaimed-fanout.mjs
 TESTS: 3251 pass, 1 skipped, 0 fail (apps/console npx vitest run with TMPDIR inside artefacts/tmp; scripts/check-unclaimed-fanout.mjs and --fetch exit 0)
 FAILED: npm run typecheck (root) exits 2 on workspaces this lane does not touch (packages/pass src/face.ts missing @paystage/mandate networkLine exports; packages/preflight src/evaluate.ts Policy.substitutes; packages/x402-guarded-client) — the same skew before and after the origin/main merge
