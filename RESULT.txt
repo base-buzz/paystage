@@ -1,5 +1,5 @@
 ROW: #2010
-SHA: b857d1484
+SHA: cea0e0699
 CHANGED: 10 file(s) across the row's commits — apps/console/public/wallet/add-to-apple-wallet.svg + .provenance.json (Commons SVG, fetched 2026-12-26, sha256 197d8e89…), apps/vouchguard/src/components/add-to-apple-wallet.tsx (the one badge control; height-only sizing), apps/vouchguard/src/app/page.tsx (demo CTA is the badge; Apple credit line in the footer), apps/vouchguard/src/app/dashboard/passes/[serial]/page.tsx (stored-pass card uses the badge), apps/vouchguard/scripts/copy-pass-assets.mjs + .gitignore (badge copied at prebuild and checked), apps/vouchguard/tests/apple-wallet-badge.test.mjs
 TESTS: 198 pass, 0 fail (cd apps/vouchguard && npm test); apple-wallet-badge.test.mjs 5 pass; tsc --noEmit exit 0; root npm run typecheck exit 0; root npm test exit 0 with TMPDIR=$PWD/artefacts/tmp
 FAILED: none in row scope; root npm test without TMPDIR hits EACCES on /work/tmp (sandbox temp dir, not a test), so TMPDIR points at the worktree
