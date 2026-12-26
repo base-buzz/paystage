@@ -1,15 +1,22 @@
 /**
- * #2109: the pre-push gate separates deterministic checks from external-service checks.
+ * #2109 + #2113: the pre-push gate separates GitHub-required checks from live-only probes.
  *
- * The failure this pins: on 2026-12-27 the paystage pre-push gate failed on `check-faucet-live.mjs`
- * (upstream RPC 502) and `check-discovery-surface.mjs` (a host deploy) for a commit that could not
- * have caused either; a manual rerun of the discovery check passed. The fixture proves both sides:
+ * The failure this pins:
+ *   - #2109 made an RPC 502 (`check-faucet-live.mjs`) or a host deploy (`check-discovery-surface.mjs`)
+ *     advisory so someone else's outage could not fail an unrelated commit;
+ *   - its first cut also made checks that `ci.yml` requires advisory (`check-copy.mjs --network`,
+ *     `check-published-links.mjs`, `check-private-published.mjs`, `bin/check-seller-index.mjs`), so
+ *     the local gate could pass a commit GitHub push CI would reject.
  *
- *   1. a transient external-service failure is retried, is recorded in the monitoring ledger, and
- *      CANNOT fail the gate — even when the external check stays down for every bounded attempt;
- *   2. a deterministic failure STILL BLOCKS the gate and is never retried;
- *   3. every check GitHub runs stays in the GitHub workflow (the gate split weakens none of them);
- *   4. `ci-local` is wired to the split, keeps the named live checks, and records the visible ledger.
+ * #2113 restores those checks to blocking and derives the required set from push-triggered
+ * workflows. The fixtures prove:
+ *
+ *   1. a transient live-only failure is retried, recorded in the ledger, and cannot fail the gate;
+ *   2. a persistent live-only outage is advisory after bounded retries;
+ *   3. a GitHub-required check that fails STILL BLOCKS while a live-only probe in the same run does not;
+ *   4. a deterministic failure blocks and is never retried;
+ *   5. every check GitHub pushes require stays in the workflow and classifies as blocking locally;
+ *   6. the rule is in the module the gate reads and no advisory candidate is GitHub-required.
  *
  *   node --test scripts/pre-push-gate.test.mjs
  */
@@ -22,10 +29,13 @@ import test from "node:test";
 import {
   EXTERNAL_LEDGER_REL,
   EXTERNAL_SERVICE_CHECK_NAMES,
+  PRE_PUSH_GATE_RULE,
   externalServiceReason,
   formatExternalSummary,
   gateDecision,
+  githubRequiredChecks,
   isExternalServiceCheck,
+  isGithubRequiredCheck,
   partitionChecks,
   readExternalLedger,
   runExternalCheck,
@@ -47,7 +57,17 @@ function scratch(prefix) {
 
 const counterIn = (path) => ({ ...process.env, PREPUSH_FIXTURE_COUNTER: path });
 
-test("external-service checks are classified apart from deterministic checks", () => {
+test("GitHub-required checks are deterministic; live-only probes stay advisory", () => {
+  for (const check of [
+    "check-copy.mjs --network",
+    "check-published-links.mjs",
+    "check-private-published.mjs",
+    "bin/check-seller-index.mjs",
+    "check-tarballs.mjs",
+  ]) {
+    assert.equal(isGithubRequiredCheck(check, { root: ROOT }), true, `${check} is required by a push-triggered workflow`);
+    assert.equal(isExternalServiceCheck(check, { root: ROOT }), false, `${check} is GitHub-required and must block`);
+  }
   for (const check of [
     "check-faucet-live.mjs",
     "check-discovery-surface.mjs",
@@ -55,15 +75,12 @@ test("external-service checks are classified apart from deterministic checks", (
     "check-receipt-live.mjs",
     "check-mcp-live.mjs",
     "check-badges.mjs",
-    "check-published-links.mjs",
-    "check-private-published.mjs",
-    "check-tarballs.mjs",
     "check-release-list.mjs",
     "check-agent-tool-parity.mjs --live",
-    "bin/check-seller-index.mjs",
   ]) {
-    assert.equal(isExternalServiceCheck(check), true, `${check} should be external`);
-    assert.equal(typeof externalServiceReason(check), "string");
+    assert.equal(isGithubRequiredCheck(check, { root: ROOT }), false, `${check} is not required by push CI`);
+    assert.equal(isExternalServiceCheck(check, { root: ROOT }), true, `${check} should be live-only advisory`);
+    assert.equal(typeof externalServiceReason(check, { root: ROOT }), "string");
   }
   for (const check of [
     "check-claims.mjs",
@@ -74,18 +91,20 @@ test("external-service checks are classified apart from deterministic checks", (
     "bin/check-seller-index.mjs --no-probe",
     "bin/check-seller-index.mjs --probe fixture.json",
   ]) {
-    assert.equal(isExternalServiceCheck(check), false, `${check} should be deterministic`);
+    assert.equal(isExternalServiceCheck(check, { root: ROOT }), false, `${check} should be deterministic`);
   }
   assert.ok(EXTERNAL_SERVICE_CHECK_NAMES.includes("check-faucet-live.mjs"));
   assert.ok(EXTERNAL_SERVICE_CHECK_NAMES.includes("check-discovery-surface.mjs"));
+  assert.ok(!EXTERNAL_SERVICE_CHECK_NAMES.includes("check-published-links.mjs"));
+  assert.ok(!EXTERNAL_SERVICE_CHECK_NAMES.includes("bin/check-seller-index.mjs"));
   const split = partitionChecks([
     "check-claims.mjs",
     "check-faucet-live.mjs",
-    "check-discovery-surface.mjs",
+    "check-published-links.mjs",
     "check-version-parity.mjs",
-  ]);
-  assert.deepEqual(split.deterministic, ["check-claims.mjs", "check-version-parity.mjs"]);
-  assert.deepEqual(split.external, ["check-faucet-live.mjs", "check-discovery-surface.mjs"]);
+  ], { root: ROOT });
+  assert.deepEqual(split.deterministic, ["check-claims.mjs", "check-published-links.mjs", "check-version-parity.mjs"]);
+  assert.deepEqual(split.external, ["check-faucet-live.mjs"]);
 });
 
 test("fixture: a transient external failure is retried, monitored, and cannot fail the gate", async () => {
@@ -300,10 +319,10 @@ test("gateDecision blocks only deterministic failures and summarises external ad
   assert.deepEqual(blocked.deterministicFailures, ["det-b"]);
 });
 
-test("ci-local is wired to the split and still runs the external checks", () => {
+test("ci-local is wired to the split and still runs the live-only probes", () => {
   const source = readFileSync(join(ROOT, "scripts", "ci-local.mjs"), "utf8");
   assert.match(source, /from "\.\/lib\/pre-push-gate\.mjs"/);
-  assert.match(source, /isExternalServiceCheck\(/);
+  assert.match(source, /partitionChecks\(/);
   assert.match(source, /runExternalCheck\(/);
   assert.match(source, /formatExternalSummary\(/);
   assert.ok(source.includes("EXTERNAL_LEDGER_REL"), "ci-local must use the shared external-ledger path");
@@ -320,10 +339,14 @@ test("ci-local is wired to the split and still runs the external checks", () => 
   ]) {
     assert.ok(source.includes(`"${check}"`), `ci-local must still run ${check}`);
   }
-  assert.ok(source.includes("bin/check-seller-index.mjs"), "ci-local must still run the seller-index check");
+  assert.ok(
+    source.includes('run("check seller index", "node", ["bin/check-seller-index.mjs"], worktree)'),
+    "the seller-index live probe must run through the blocking gate",
+  );
+  assert.ok(!source.includes('runExternal("check seller index'), "seller-index must not be an advisory probe");
 });
 
-test("no check GitHub runs was weakened: the workflow keeps its strict external-check steps", () => {
+test("no check GitHub runs was weakened: workflow keeps its strict steps and local blocks them", () => {
   const workflow = readFileSync(join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
   // #2098: the workflow runs these through the shared machine-readable list instead of listing
   // them inline. Resolve each entry through ci/checks.json and prove a ci.yml set that the workflow
@@ -349,7 +372,98 @@ test("no check GitHub runs was weakened: the workflow keeps its strict external-
     );
     assert.ok(assigned, `GitHub workflow no longer invokes a set containing its strict step: ${entry}`);
   }
+  for (const check of [
+    "check-copy.mjs --network",
+    "check-published-links.mjs",
+    "check-private-published.mjs",
+    "bin/check-seller-index.mjs",
+  ]) {
+    assert.equal(isExternalServiceCheck(check, { root: ROOT }), false, `${check} is required by ci.yml and may not be advisory`);
+  }
   // The pre-push ledger is local monitoring, not a tracked file that dirties a clean tree.
   const gitignore = readFileSync(join(ROOT, ".gitignore"), "utf8");
   assert.ok(gitignore.includes(EXTERNAL_LEDGER_REL), ".gitignore must exclude the external check ledger");
+});
+
+test("fixture: a GitHub-required check still blocks while a live-only probe does not", async () => {
+  const dir = scratch("pre-push-required-vs-live-");
+  try {
+    const requiredCounter = join(dir, "required-counter.txt");
+    const liveCounter = join(dir, "live-counter.txt");
+    const ledger = join(dir, "external.jsonl");
+    const logs = [];
+    const requiredName = "check-published-links.mjs";
+    const liveName = "check-faucet-live.mjs";
+    assert.equal(isGithubRequiredCheck(requiredName, { root: ROOT }), true);
+    assert.equal(isExternalServiceCheck(requiredName, { root: ROOT }), false);
+    assert.equal(isGithubRequiredCheck(liveName, { root: ROOT }), false);
+    assert.equal(isExternalServiceCheck(liveName, { root: ROOT }), true);
+
+    const result = await runPrePushGate({
+      checks: [
+        {
+          label: `GitHub-required ${requiredName}`,
+          script: requiredName,
+          command: process.execPath,
+          args: [fixture("deterministic-fail.mjs")],
+          env: counterIn(requiredCounter),
+        },
+        {
+          label: `live-only ${liveName}`,
+          script: liveName,
+          command: process.execPath,
+          args: [fixture("always-external.mjs")],
+          env: counterIn(liveCounter),
+        },
+      ],
+      cwd: ROOT,
+      workflowRoot: ROOT,
+      ledgerPath: ledger,
+      sha: "e".repeat(40),
+      log: (line) => logs.push(line),
+      errorLog: (line) => logs.push(line),
+      externalAttempts: 3,
+      externalDelayMs: 0,
+      sleep: async () => {},
+    });
+
+    assert.equal(result.ok, false, "a failing GitHub-required check must block the gate");
+    assert.deepEqual(result.deterministicFailures, [`GitHub-required ${requiredName}`]);
+    assert.deepEqual(result.externalAdvisories, [`live-only ${liveName}`]);
+    const deterministic = result.outcomes.find((outcome) => outcome.kind === "deterministic");
+    const live = result.outcomes.find((outcome) => outcome.kind === "external-service");
+    assert.equal(deterministic.attempts, 1, "the GitHub-required check runs once and blocks");
+    assert.equal(live.attempts, 3, "the live-only probe still uses its bounded retries");
+    assert.equal(live.advisory, true);
+    assert.equal(readFileSync(requiredCounter, "utf8").trim(), "1");
+    assert.equal(readFileSync(liveCounter, "utf8").trim(), "3");
+    const records = readExternalLedger(ledger);
+    assert.equal(records.length, 1);
+    assert.equal(records[0].check, `live-only ${liveName}`);
+    assert.ok(logs.some((line) => line.includes("BLOCKED by 1 deterministic check")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the rule is written where the gate reads it and derived from push-triggered workflows", () => {
+  const lib = readFileSync(join(ROOT, "scripts", "lib", "pre-push-gate.mjs"), "utf8");
+  assert.ok(lib.includes("PRE_PUSH_GATE_RULE"));
+  assert.match(PRE_PUSH_GATE_RULE, /GitHub push-triggered workflow requires MUST block/i);
+  const required = githubRequiredChecks(ROOT);
+  assert.ok(required.workflows.includes("ci.yml"));
+  assert.ok(!required.workflows.includes("cadence.yml"), "schedule-only workflows are not push triggers");
+  for (const script of [
+    "check-copy.mjs",
+    "check-published-links.mjs",
+    "check-private-published.mjs",
+    "check-seller-index.mjs",
+  ]) {
+    assert.ok(required.checks.has(script), `${script} must be derived as GitHub-required from the workflows`);
+  }
+  for (const name of EXTERNAL_SERVICE_CHECK_NAMES) {
+    assert.equal(isGithubRequiredCheck(name, { root: ROOT }), false, `${name} is advisory but required by push CI`);
+  }
+  const requiredSplit = partitionChecks([...required.checks.keys()], { root: ROOT });
+  assert.deepEqual(requiredSplit.external, [], "no script run by a push-triggered workflow may classify as advisory");
 });

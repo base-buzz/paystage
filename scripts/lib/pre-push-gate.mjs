@@ -1,33 +1,48 @@
 /**
- * Pre-push check policy: deterministic checks gate, external-service checks advise (#2109).
+ * Pre-push check policy: GitHub-required checks block; live-only probes advise (#2109, #2113).
  *
- * **Why this split.** The paystage pre-push gate runs a clean-checkout `ci-local` pass that includes
- * live checks (`check-faucet-live`, `check-discovery-surface`, the deployed-API probes, the npm
- * registry checks). On 2026-12-27 a gate run on #2098 failed `check-faucet-live.mjs` (upstream RPC
- * 502) and `check-discovery-surface.mjs` (a host deploy), while a manual rerun of the discovery
- * check answered 200: no commit caused either red. A gate that fails on someone else's outage gets
- * bypassed with `--no-verify`, and then it protects nothing.
+ * **The rule (written here because this is the file the gate reads).**
  *
- * The split is deliberately narrow:
+ *   Every check that a GitHub push-triggered workflow requires MUST block the local pre-push gate
+ *   when it fails, even when it reads a live host. Only a live-only probe that no push-triggered
+ *   workflow runs may be advisory monitoring.
  *
- *   - **deterministic** checks are local, byte-derived or fixture-backed. A failure is the commit's
- *     and still blocks the gate, with no retry. This is every check whose result cannot change
- *     without a code change, and every check GitHub runs strictly stays strict on GitHub.
- *   - **external-service** checks depend on live hosts or a third party (a deployed PayStage host,
- *     Base's RPC / faucet, npm, shields.io, a listed seller host). They are retried a bounded
- *     number of times and, if they still fail, reported as **advisory** rather than a gate failure.
- *     Every outcome is printed and appended to a monitoring ledger (`docs/state/pre-push-external.jsonl`
- *     by default) so repeated outages or a genuinely dead surface stay visible.
+ * #2109 split deterministic checks from external-service checks so an RPC 502 or a host deploy
+ * would not fail a commit that could not have caused it. The first cut put whole checks in the
+ * advisory set even when `ci.yml` required them (`check-copy.mjs --network`,
+ * `check-published-links.mjs`, `check-private-published.mjs`, `bin/check-seller-index.mjs`), so the
+ * local gate could pass a commit GitHub push CI would reject. #2113 restores those checks to
+ * blocking and makes the boundary mechanical: `githubRequiredChecks()` reads every
+ * `.github/workflows/*.yml` with a `push` trigger and marks every script it runs as required, and
+ * `externalServiceReason()` refuses to classify a required script as advisory.
  *
- * `check-registry-namespace.mjs` is not listed: its network comparison already degrades to a printed
- * SKIPPED and exits 0 on an unreadable registry, so a third-party outage already cannot fail the
- * gate, while a real namespace drift is still deterministic and blocks.
+ * The split is now:
+ *
+ *   - **deterministic / GitHub-required** checks sit in the gate and never retry. That includes all
+ *     offline checks and any check a push-triggered GitHub workflow runs strictly — including the
+ *     npm/seller-index checks above. A failure is the commit's and blocks.
+ *   - **live-only probes** (a deployed PayStage host, Base's RPC / faucet, shields.io, a listed
+ *     seller host) that no push-triggered workflow runs are retried a bounded number of times and,
+ *     if they still fail, reported as **advisory** from a separate monitoring phase. Every outcome
+ *     is printed and appended to `docs/state/pre-push-external.jsonl` so outages stay visible.
+ *
+ * `check-copy.mjs --network` is deterministic: its network half only warns, and its exit code is
+ * copy drift (stale version / dead local link), which `ci.yml` requires to fail the build.
+ * `check-registry-namespace.mjs` is not listed: an unreadable registry already degrades to a printed
+ * SKIPPED and exits 0, while real namespace drift still blocks.
  *
  *   node --test scripts/pre-push-gate.test.mjs
  */
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const MODULE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+/** The one rule the gate reads, stated once and asserted by the fixture test. */
+export const PRE_PUSH_GATE_RULE =
+  "Every check that a GitHub push-triggered workflow requires MUST block the local pre-push gate when it fails, even when it reads a live host; only a live-only probe that no push-triggered workflow runs may be advisory monitoring.";
 
 /** Total attempts for an external-service check (initial try + bounded retries). */
 export const EXTERNAL_SERVICE_ATTEMPTS = 3;
@@ -40,8 +55,10 @@ export const EXTERNAL_SERVICE_MAX_ATTEMPTS = 5;
 export const EXTERNAL_LEDGER_REL = "docs/state/pre-push-external.jsonl";
 
 /**
- * Checks whose whole purpose is to talk to a live host or a third party. These are advisory in the
- * pre-push gate; the GitHub workflow that runs them is unchanged and still strict.
+ * Checks whose whole purpose is to talk to a live host or a third party. They are advisory in the
+ * local monitoring phase ONLY when no GitHub push-triggered workflow requires them; the rule above
+ * promotes any required script to blocking. Kept as a live-dependency catalogue so removing a
+ * script from a GitHub workflow (and moving it to monitoring) makes it advisory again automatically.
  */
 export const EXTERNAL_SERVICE_CHECK_REASONS = Object.freeze({
   "check-faucet-live.mjs": "runs the documented faucet curl against a live faucet/Base Sepolia RPC",
@@ -68,12 +85,6 @@ export const EXTERNAL_SERVICE_FLAG_CHECKS = Object.freeze([
   { script: "check-unclaimed-fanout.mjs", flag: "--fetch", reason: "re-fetches the two cited pricing/population sources" },
 ]);
 
-export const EXTERNAL_SERVICE_CHECK_NAMES = Object.freeze([
-  ...Object.keys(EXTERNAL_SERVICE_CHECK_REASONS),
-  ...EXTERNAL_SERVICE_FLAG_CHECKS.map((rule) => `${rule.script} ${rule.flag}`),
-  "bin/check-seller-index.mjs",
-]);
-
 /** Split a ci-local list entry (`"script.mjs --flag value"`) into its script and arguments. */
 function commandParts(check) {
   if (typeof check === "string") return check.trim().split(/\s+/).filter(Boolean);
@@ -89,11 +100,171 @@ function scriptBasename(script) {
   return String(script ?? "").replace(/^\.\//, "").split("/").pop() ?? "";
 }
 
+/** Strip YAML full-line comments before looking at a workflow's triggers or run commands. */
+function stripCommentLines(text) {
+  return text.split(/\r?\n/).map((line) => (/^\s*#/.test(line) ? "" : line));
+}
+
+/** True when a workflow file declares a `push` trigger (branch or tag). */
+export function workflowTriggersOnPush(text) {
+  const lines = stripCommentLines(text);
+  const onIndex = lines.findIndex((line) => /^on\s*:/.test(line));
+  if (onIndex === -1) return false;
+  const inline = lines[onIndex].replace(/^on\s*:\s*/, "").trim();
+  if (inline) return /(?:^|[\s,\[{"'])push(?:$|[\s,\]}"'])/.test(inline);
+  for (let i = onIndex + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+    if (/^\S/.test(line)) break; // next top-level YAML key
+    if (/^\s+(?:-\s+)?push\s*(?::|$)/.test(line)) return true;
+  }
+  return false;
+}
+
+/** Extract the shell commands of every `run:` step (inline and block scalars). */
+function workflowRunCommands(text) {
+  const lines = text.split(/\r?\n/);
+  const commands = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const match = lines[i].match(/^(\s*)(?:-\s+)?run:\s*(.*)$/);
+    if (!match) continue;
+    const indent = match[1].length;
+    const value = match[2].replace(/\s+#.*$/, "").trim();
+    if (value && !/^[|>][+-]?\d*$/.test(value)) {
+      commands.push(value);
+      continue;
+    }
+    const body = [];
+    let j = i + 1;
+    for (; j < lines.length; j += 1) {
+      const line = lines[j];
+      if (!line.trim()) {
+        body.push("");
+        continue;
+      }
+      if (line.match(/^\s*/)[0].length <= indent) break;
+      body.push(line);
+    }
+    commands.push(body.join("\n"));
+    i = j - 1;
+  }
+  return commands;
+}
+
+/** Script paths (`scripts/`, `bin/`, `apps/<app>/scripts/`) referenced by a shell command block. */
+function scriptsInRunCommands(text) {
+  const uncommented = stripCommentLines(text).join("\n");
+  const out = [];
+  const re = /(?:^|[\s"'(:=])((?:scripts|bin|apps\/[A-Za-z0-9_.-]+\/scripts)\/[A-Za-z0-9_.\/-]+\.mjs)\b/g;
+  let match;
+  while ((match = re.exec(uncommented))) out.push(match[1]);
+  return out;
+}
+
+const GITHUB_REQUIRED_CACHE = new Map();
+
+/**
+ * #2098: a push-triggered workflow may delegate its checks to `scripts/run-ci-checks.mjs` and the
+ * shared `ci/checks.json`. Expand those invocations so the #2113 rule sees the same required
+ * scripts that GitHub actually runs, not just the runner filename. Non-gating entries
+ * (`allowFailure` / `allowExit2`) are not required to block and stay deterministic anyway.
+ */
+function sharedManifestRequiredScripts(root, workflowFile, commands) {
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(join(root, "ci", "checks.json"), "utf8"));
+  } catch {
+    return [];
+  }
+  const byId = new Map((manifest?.checks ?? []).map((check) => [check.id, check]));
+  const out = [];
+  for (const command of commands) {
+    for (const match of String(command).matchAll(/(?:^|\s)node\s+(?:\.\/)?scripts\/run-ci-checks\.mjs(?:\s+([^\n;]*))?/g)) {
+      const args = match[1] ?? "";
+      const invokedWorkflow = /--workflow\s+(\S+)/.exec(args)?.[1] ?? workflowFile;
+      const meta = manifest?.workflows?.[invokedWorkflow];
+      if (!meta) continue;
+      const ids = new Set([...args.matchAll(/--check\s+(\S+)/g)].map((idMatch) => idMatch[1]));
+      const setNames = [...args.matchAll(/--set\s+([^\s]+)/g)].flatMap((setMatch) =>
+        setMatch[1].split(",").map((name) => name.trim()).filter(Boolean),
+      );
+      const selectedSets = /(?:^|\s)--all(?:\s|$)/.test(args) ? Object.keys(meta.sets ?? {}) : setNames;
+      for (const setName of selectedSets) {
+        for (const id of meta.sets?.[setName] ?? []) ids.add(id);
+      }
+      for (const id of ids) {
+        const check = byId.get(id);
+        if (!check || check.allowFailure === true || check.allowExit2 === true) continue;
+        if (typeof check.run !== "string") continue;
+        out.push(...scriptsInRunCommands(check.run));
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Read every push-triggered workflow under `root/.github/workflows` and return the scripts it
+ * requires by basename (with the workflow names, for the reason string). Literal run commands and
+ * #2098 shared-list (`run-ci-checks.mjs` + `ci/checks.json`) invocations are both expanded.
+ */
+export function githubRequiredChecks(root = MODULE_ROOT) {
+  const key = resolve(root);
+  if (GITHUB_REQUIRED_CACHE.has(key)) return GITHUB_REQUIRED_CACHE.get(key);
+  const result = { workflows: [], checks: new Map() };
+  const dir = join(key, ".github", "workflows");
+  let entries = [];
+  try {
+    entries = readdirSync(dir).filter((name) => /\.ya?ml$/.test(name)).sort();
+  } catch {
+    entries = [];
+  }
+  const add = (script, file) => {
+    const base = scriptBasename(script);
+    if (!result.checks.has(base)) result.checks.set(base, new Set());
+    result.checks.get(base).add(file);
+  };
+  for (const file of entries) {
+    const text = readFileSync(join(dir, file), "utf8");
+    if (!workflowTriggersOnPush(text)) continue;
+    result.workflows.push(file);
+    const commands = workflowRunCommands(text);
+    for (const command of commands) {
+      for (const script of scriptsInRunCommands(command)) add(script, file);
+    }
+    for (const script of sharedManifestRequiredScripts(key, file, commands)) add(script, file);
+  }
+  GITHUB_REQUIRED_CACHE.set(key, result);
+  return result;
+}
+
+/** Why GitHub push CI requires this check, or `null` when no push-triggered workflow runs it. */
+export function githubRequiredCheckReason(check, { root = MODULE_ROOT } = {}) {
+  const parts = commandParts(check);
+  if (parts.length === 0) return null;
+  let script = scriptBasename(parts[0]);
+  if (script === "node") {
+    const target = parts.slice(1).find((part) => /\.mjs$/.test(part));
+    if (target) script = scriptBasename(target);
+  }
+  const workflows = githubRequiredChecks(root).checks.get(script);
+  if (!workflows || workflows.size === 0) return null;
+  return `required by GitHub push-triggered workflow(s): ${[...workflows].sort().join(", ")}`;
+}
+
+export function isGithubRequiredCheck(check, options = {}) {
+  return githubRequiredCheckReason(check, options) !== null;
+}
+
 /**
  * Why a check is an external-service check, or `null` when it is deterministic.
  * Accepts a ci-local entry string, an argv array, or a descriptor object.
+ *
+ * A check a GitHub push-triggered workflow requires is never advisory, even if it talks to the
+ * network: that is the rule at the top of this file.
  */
-export function externalServiceReason(check) {
+export function externalServiceReason(check, { root = MODULE_ROOT } = {}) {
+  if (githubRequiredCheckReason(check, { root })) return null;
   if (check && typeof check === "object" && !Array.isArray(check)) {
     if (check.kind === "external-service") return check.reason ?? "declared external-service check";
     if (check.kind === "deterministic") return null;
@@ -104,6 +275,8 @@ export function externalServiceReason(check) {
   const args = parts.slice(1);
   if (basename === "check-seller-index.mjs") {
     // `--no-probe` is the offline schema/freshness guard; `--probe <file>` uses a committed fixture.
+    // The full live probe is GitHub-required (ci.yml runs it) so it blocks via the rule above; if
+    // it ever leaves push CI, it falls back to advisory monitoring here.
     if (args.includes("--no-probe") || args.includes("--probe")) return null;
     return "live 402 probe over listed seller hosts";
   }
@@ -113,16 +286,23 @@ export function externalServiceReason(check) {
   return rule ? rule.reason : null;
 }
 
-export function isExternalServiceCheck(check) {
-  return externalServiceReason(check) !== null;
+export function isExternalServiceCheck(check, options = {}) {
+  return externalServiceReason(check, options) !== null;
 }
 
+/** The live-dependent checks that are actually advisory now (GitHub-required ones are filtered out). */
+export const EXTERNAL_SERVICE_CHECK_NAMES = Object.freeze([
+  ...Object.keys(EXTERNAL_SERVICE_CHECK_REASONS),
+  ...EXTERNAL_SERVICE_FLAG_CHECKS.map((rule) => `${rule.script} ${rule.flag}`),
+  "bin/check-seller-index.mjs",
+].filter((name) => externalServiceReason(name) !== null));
+
 /** Partition ci-local's check list into the strict set and the advisory/retried set. */
-export function partitionChecks(checks = []) {
+export function partitionChecks(checks = [], options = {}) {
   const deterministic = [];
   const external = [];
   for (const check of checks) {
-    if (isExternalServiceCheck(check)) external.push(check);
+    if (isExternalServiceCheck(check, options)) external.push(check);
     else deterministic.push(check);
   }
   return { deterministic, external };
@@ -343,6 +523,7 @@ export function gateDecision(outcomes = [], { log = () => {} } = {}) {
 export async function runPrePushGate({
   checks = [],
   cwd = process.cwd(),
+  workflowRoot = MODULE_ROOT,
   ledgerPath = null,
   fallbackLedgerPath = null,
   sha = null,
@@ -372,7 +553,7 @@ export async function runPrePushGate({
     }
     const checkCwd = (check && typeof check === "object" && !Array.isArray(check) && check.cwd) || cwd;
     const checkEnv = (check && typeof check === "object" && !Array.isArray(check) && check.env) || env;
-    if (isExternalServiceCheck(check)) {
+    if (isExternalServiceCheck(check, { root: workflowRoot })) {
       outcomes.push(await runExternalCheck({
         label,
         command,
