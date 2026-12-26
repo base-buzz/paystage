@@ -14,7 +14,9 @@
   margin: 0 auto;
   padding: 28px 20px 72px;
   color: var(--offer-text);
-  overflow-wrap: anywhere;
+  /* Prose wraps at spaces; a long token (a wallet address, a path) breaks only when it
+     cannot fit a line. `anywhere` split ordinary words mid-way ("allow-ance", "track-ing"). */
+  overflow-wrap: break-word;
 }
 
 .offers-eyebrow {
@@ -159,6 +161,10 @@
 .offer-badge {
   display: inline-flex;
   align-items: center;
+  /* Hug the label: as a grid item the pill stretched to the full column width. */
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
   padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--offer-amber) 45%, transparent);
@@ -240,7 +246,9 @@
    height across cards in a row, so CTAs and counts align vertically. */
 .offer-card-foot {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* Two buttons side by side only when each keeps its label on one line; a narrow card
+     (320px column) stacks them full width instead of wrapping "Upgrade allowance". */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
   gap: 8px;
   align-items: stretch;
   margin-top: auto;
