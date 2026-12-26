@@ -26,6 +26,7 @@ import { formatFleetCount } from "@/lib/fleet-sellers";
 import { SponsorConcentrationPanel } from "@/components/SponsorConcentrationPanel";
 import { ENDPOINTS_FIELD_DEFINITION, publishedRoutesMethodSentence } from "@/lib/published-routes";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
+import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -189,8 +190,12 @@ export default async function MethodPage() {
             proxy, a fleet payee or a template/zero address, so the unit of an address-level figure is the payout
             address and the label says <strong>one payee, N hosts</strong>. We never call a host a seller.
           </p>
+          <p data-inflow-caveat>
+            <strong>{INFLOW_LABEL}, not x402 revenue.</strong> {INFLOW_CAVEAT}. The observatory publishes no per-transfer
+            transfer count for this address join, so a per-transfer average is not measured here.
+          </p>
           <p>
-            <strong>A shared address&rsquo;s income is counted once, and never summed per host.</strong>{" "}
+            <strong>A shared address&rsquo;s 7-day USDC inflow is counted once, and never summed per host.</strong>{" "}
             {INCOME_REPEAT_WARNING} The
             observatory repeats one payee&rsquo;s 7-day total on every host listing that pays it, so summing those host
             rows repeats the same money. Across the addressable set the host rows total $370,431.44 while the
@@ -217,14 +222,14 @@ export default async function MethodPage() {
         <div className="board-table-wrap">
           <table className="board-table bs-payout-table">
             <caption>
-              The 15 largest shared payout addresses by address-level 7-day income in the {PAYOUT_ADDRESS_DATE} sweep
+              The 15 largest shared payout addresses by address-level 7-day USDC inflow in the {PAYOUT_ADDRESS_DATE} sweep
               join. Every row is one payee counted once, with the hosts that quote it.
             </caption>
             <thead>
               <tr>
                 <th scope="col">Payout address</th>
                 <th scope="col">One payee, N hosts</th>
-                <th scope="col">Income 7d, counted once</th>
+                <th scope="col">{INFLOW_LABEL} 7d, counted once</th>
                 <th scope="col">
                   <code>payoutAddressShared</code>
                 </th>
@@ -239,7 +244,7 @@ export default async function MethodPage() {
                   <td data-label="One payee, N hosts">
                     <strong>{cluster.hostCount} hosts</strong>
                   </td>
-                  <td data-label="Income 7d, counted once">{formatPayoutUsd(cluster.income7dUsd)}</td>
+                  <td data-label="USDC inflow 7d, counted once">{formatPayoutUsd(cluster.income7dUsd)}</td>
                   <td data-label="payoutAddressShared">{flagLabel(cluster)}</td>
                 </tr>
               ))}

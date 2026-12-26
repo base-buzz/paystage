@@ -344,7 +344,7 @@ export default function BeforePayloadPage() {
                 </>
               ) : null}
             </p>
-            <p>
+            <p data-inflow-caveat>
               <strong>Method:</strong> logicnodes&apos; observatory reports USDC received by provider payout addresses on
               Base over 7 days; this is the source&apos;s own <code>income7dCounted</code> definition, with{" "}
               {excluded ? (
@@ -356,8 +356,9 @@ export default function BeforePayloadPage() {
                 "its named outlier excluded from the counted total"
               )}
               . The naive total is {usdWhole(observatory.naiveUsd)}; the counted figure is {usdWhole(row.income7dCounted)},
-              which includes the large-value provider caveated above. Income is per payout address with shared addresses
-              excluded, and the row&apos;s own definitions label its
+              which includes the large-value provider caveated above. It is USDC inflow, not x402 revenue: every USDC
+              receipt to the payout address counts, whatever the source. Income is per payout address with shared
+              addresses excluded, and the row&apos;s own definitions label its
               transfer count <code>{observatory.transferReproductionLabel ?? "source-reported"}</code> and{" "}
               <em>not an x402 call count</em>. Our population counts provider hostnames, not the seller wallets x402stats
               counts.

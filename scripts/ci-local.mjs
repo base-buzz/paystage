@@ -320,6 +320,11 @@ const runFast = (label, command, commandArgs, cwd) => {
        host fleets re-derive from the rows, and the 1-host top seller must out-earn the biggest fleet.
        Offline: the committed artefact and its own guard. */
     "gen-payee-clusters.mjs --check",
+    /* #1792: income is USDC inflow, not x402 revenue. Every earnings surface carries the caveat, the
+       definition says the field includes non-x402 receipts, and every band row carries a per-transfer
+       average with its advertised price. Static, no network. */
+    "gen-market-inflow-band.mjs --check",
+    "check-inflow-caveat.mjs",
     /* #1557/R452: the payee-market paid/tail split re-derives from R452's research artefact and
        renders with both capture dates (sweep 2026-12-14, volume 2026-12-16), its chain scope and the
        unread chains; the zero-field label is "no Base-USDC receipt in the observatory's 7-day field".
@@ -737,6 +742,8 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #813/R148: a payee with several hosts contributes its income once, and a surface that prints a
      per-host figure without the repeat warning is caught. The wording, not the field name, is checked. */
   runFast("test scripts/check-income-per-payee", "node", ["--test", "scripts/check-income-per-payee.test.mjs"], ROOT);
+  /* #1792: a surface without the USDC-inflow caveat is caught, and the committed capture passes. Offline. */
+  runFast("test scripts/check-inflow-caveat", "node", ["--test", "scripts/check-inflow-caveat.test.mjs"], ROOT);
   /* #948: the provenance guard compares id sets and values, not bytes. A reformatted artefact passes; a dropped id
      fails and names the id; a changed figure under the same id is still red. Offline. */
   runFast("test scripts/check-hit-rate-provenance", "node", ["--test", "scripts/check-hit-rate-provenance.test.mjs"], ROOT);
@@ -1244,6 +1251,11 @@ try {
        the inputs, a multi-host payee contributes once, no earnings surface prints a per-host figure
        without the repeat warning, and no income-per-call figure is published. Static, no network. */
     "check-income-per-payee.mjs",
+    /* #1792: income is USDC inflow, not x402 revenue. Every earnings surface carries the caveat, the
+       definition says the field includes non-x402 receipts, and every band row carries a per-transfer
+       average with its advertised price. Static, no network. */
+    "gen-market-inflow-band.mjs --check",
+    "check-inflow-caveat.mjs",
     /* #1557/R452: the payee-market paid/tail split re-derives from R452's research artefact and
        renders with both capture dates (sweep 2026-12-14, volume 2026-12-16), its chain scope and the
        unread chains; the zero-field label is "no Base-USDC receipt in the observatory's 7-day field".
