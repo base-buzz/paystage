@@ -21,6 +21,13 @@ export interface PayeeClusterSource {
   sha256: string;
 }
 
+/** #1696: a large-value host's receipts split by a dated on-chain measurement, when one exists. */
+export interface MeasuredReceiptSplit {
+  treasuryUsd: number;
+  apiSalesUsd: number;
+  research: string;
+}
+
 export interface PayeeClusterRow {
   rank: number;
   label: string;
@@ -28,6 +35,9 @@ export interface PayeeClusterRow {
   hosts: number;
   incomeUsd: number;
   share: number;
+  /** #1696: the observatory flagged a payee in this cluster as a large-value (treasury) address. */
+  largeValueAddress: boolean;
+  measuredSplit: MeasuredReceiptSplit | null;
 }
 
 export interface PayeeClustersRecord {
@@ -45,6 +55,13 @@ export interface PayeeClustersRecord {
     clustersOverHostThreshold: number;
   };
   income7dUsd: { totalUsd: number; topTenUsd: number; topTenShare: number };
+  /** #1696: the treasury-receipt class inside the total, with its rule. */
+  receipts: {
+    rule: string;
+    largeValueClusters: number;
+    largeValueUsd: number;
+    measuredSplitUsd: number;
+  };
   topClusters: PayeeClusterRow[];
   hostFleets: PayeeClusterRow[];
   source: { sweep: PayeeClusterSource; volume: PayeeClusterSource };
@@ -113,9 +130,31 @@ export function clusterRepeatSentence(record: PayeeClustersRecord = PAYEE_CLUSTE
   );
 }
 
-/** Where the numbers came from, with both dates and the exclusion. */
-export function clusterSourceSentence(record: PayeeClustersRecord = PAYEE_CLUSTERS): string {
+/**
+ * #1696: the receipts sentence. The income total is payee receipts, not API sales, and the one
+ * large-value host in it is named with its measured split.
+ */
+export function clusterReceiptsSentence(record: PayeeClustersRecord = PAYEE_CLUSTERS): string {
+  const measured = record.topClusters.filter((row) => row.largeValueAddress && row.measuredSplit);
+  const named = measured
+    .map(
+      (row) =>
+        `${row.label} (${formatClusterUsd(row.incomeUsd)}: ${formatClusterUsd(row.measuredSplit!.treasuryUsd)} treasury receipt + ` +
+        `${formatClusterUsd(row.measuredSplit!.apiSalesUsd)} x402 sales, ${row.measuredSplit!.research})`,
+    )
+    .join("; ");
   return (
+    `The income above is payee receipts, not API sales: any USDC inflow at a payee address, whatever its source. ` +
+    `${formatClusterCount(record.receipts.largeValueClusters)} cluster holds a large-value (treasury) address and ` +
+    `${formatClusterUsd(record.receipts.largeValueUsd)} of the total` +
+    (named ? `: ${named}.` : ".") +
+    ` The observatory's largeValueAddress flag means a payee averaging over $20,000 per payer — its own rule calls that ` +
+    `a treasury, exchange or trading address, not API sales. The total is unchanged; this is what part of it is.`
+  );
+}
+
+/** Where the numbers came from, with both dates and the exclusion. */
+export function clusterSourceSentence(record: PayeeClustersRecord = PAYEE_CLUSTERS): string {  return (
     `Derived by ${record.generatedBy} from the ${record.source.sweep.at} host sweep (${record.source.sweep.path}, ` +
     `${record.source.sweep.sha256.slice(0, 12)}) joined to the ${record.source.volume.at} observatory capture ` +
     `(${record.source.volume.path}, ${record.source.volume.sha256.slice(0, 12)}). ` +

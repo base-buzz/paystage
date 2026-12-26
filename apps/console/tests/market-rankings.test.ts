@@ -131,6 +131,20 @@ describe("#907 every ranking caption carries its population and capture date", (
     expect(value).toContain("income7dUsd is the payee's own inflow repeated on every host");
   });
 
+  it("#1696 labels the income ranking as payee receipts and flags the treasury row", () => {
+    const value = caption(incomeHtml);
+    expect(value).toContain("payee receipts, not API sales");
+    expect(value).toContain("treasury address's receipts");
+    const rows = incomeRanking();
+    const treasury = rows.find((row) => row.largeValueAddress);
+    expect(treasury?.label).toBe("developers.ethos.network");
+    expect(treasury?.measuredSplit?.research).toBe("R638");
+    expect(incomeHtml).toContain(`data-treasury-receipt="${treasury!.rank}"`);
+    expect(incomeHtml).toContain("treasury receipt");
+    // Only the measured large-value row is labelled: a seller is not a treasury.
+    expect((incomeHtml.match(/data-treasury-receipt=/g) ?? []).length).toBe(1);
+  });
+
   it("derives its rows from the committed capture rather than a retyped top ten", () => {
     expect(topPayeeCatalogue().length).toBeGreaterThanOrEqual(5);
     expect(transferRanking()).toHaveLength(10);

@@ -56,6 +56,39 @@ export const SELLER_CLUSTER_RULE =
   "on one host count as one seller, and one payee appearing on many hosts is still one seller. " +
   "Payees whose hosts never share an address stay separate sellers.";
 
+/**
+ * #1696 / R638 / R663: the observatory's `largeValueAddress` flag is a treasury marker, not a bigger
+ * seller. Its own rule is "averages over $20,000 per payer: a treasury, exchange or trading address,
+ * not API sales", and the one measured case is `developers.ethos.network` on 2026-12-19: 48 Base USDC
+ * transfers at its 2-of-3 payee Safe, of which one Safe-to-Safe transfer from a 3-of-5 treasury Safe
+ * was $391,432.90 and the other 47 x402-scale transfers totalled $0.042195 (R638).
+ *
+ * So a host whose capture row carries `largeValueAddress: true` has its **receipts** split from its
+ * **API sales** where a dated measurement exists, and is labelled a treasury receipt (not a number
+ * that can be read as sales) where it does not. This is a label on a receipt total, never a verdict
+ * on the host and never a subtraction from the observatory's own published total.
+ */
+export const RECEIPTS_CLASSIFICATION_RULE =
+  "A payer receipt is any USDC inflow at a payee address, whatever its source. API sales are the x402-scale " +
+  "settlements at a seller's listed prices. The observatory's largeValueAddress flag marks a payee averaging over " +
+  "$20,000 per payer, which its own rule calls a treasury, exchange or trading address, not API sales: such a " +
+  "host's income is labelled a treasury receipt unless a dated on-chain measurement splits it. The label never " +
+  "changes the observatory's total and is never a claim about the host's intent.";
+
+/** The dated split for the one large-value host measured on chain (R638, 2026-12-19). */
+export const LARGE_VALUE_SPLITS = Object.freeze({
+  "developers.ethos.network": Object.freeze({
+    research: "R638",
+    measuredOn: "2026-12-19",
+    treasuryUsd: 391432.9,
+    apiSalesUsd: 0.042195,
+    smallTransfers: 47,
+    note:
+      "One Safe-to-Safe transfer of $391,432.90 from a 3-of-5 treasury Safe through the SafeRelayExecutor into the " +
+      "2-of-3 payee Safe (2026-12-15 00:01:27Z), plus 47 x402-scale transfers totalling $0.042195 at the five $0.001 routes.",
+  }),
+});
+
 /** R726's income rule, printed beside every cluster figure. */
 export const CLUSTER_INCOME_RULE =
   "income7dUsd is the payee's own 7-day USDC inflow, repeated on every host that shares the payee. " +
@@ -139,6 +172,24 @@ export function hostFamily(hosts) {
  * `income7dUsd`. A host whose challenge names a non-receivable address is excluded whole, exactly as
  * the market's income block excludes it.
  */
+/**
+ * #1696: the receipts/sales label a host's volume row earns.
+ *
+ * `largeValueAddress` is the observatory's treasury marker. A large-value host measured on chain gets
+ * the measured split; one with no measurement is a treasury receipt with its sales unmeasured; every
+ * other host is a payee receipt. The label is not a claim about intent: a treasury can also sell, and
+ * a seller can receive a grant. It is the name of what the number is.
+ */
+export function receiptsLabel(row) {
+  if (row?.largeValueAddress === true) {
+    const split = LARGE_VALUE_SPLITS[String(row.host ?? "").trim().toLowerCase()];
+    return split
+      ? { kind: "treasury-receipt", measured: true, treasuryUsd: split.treasuryUsd, apiSalesUsd: split.apiSalesUsd, research: split.research }
+      : { kind: "treasury-receipt", measured: false, treasuryUsd: null, apiSalesUsd: null, research: null };
+  }
+  return { kind: "payee-receipt", measured: false, treasuryUsd: null, apiSalesUsd: null, research: null };
+}
+
 export function derivePayeeClusters(sweepRows, volumeRows) {
   if (!Array.isArray(sweepRows)) throw new Error("payee-clusters: the sweep rows are not an array");
   if (!Array.isArray(volumeRows)) throw new Error("payee-clusters: the volume rows are not an array");
@@ -232,6 +283,21 @@ export function derivePayeeClusters(sweepRows, volumeRows) {
     const hosts = [...(clusterHosts.get(root) ?? [])].sort();
     const income = [...(clusterValues.get(root) ?? [])].reduce((sum, value) => sum + value, 0);
     exact.set(root, income);
+    /**
+     * #1696: a cluster takes the observatory's treasury marker when any of its hosts carries it, and
+     * the measured split only when every large-value host in it is the measured one. Otherwise the
+     * split would be attributed to hosts it was not measured on.
+     */
+    const largeValueHosts = hosts.filter((host) => volumeByHost.get(host)?.largeValueAddress === true);
+    const splits = largeValueHosts.map((host) => receiptsLabel(volumeByHost.get(host)));
+    const measuredSplit =
+      splits.length > 0 && splits.every((split) => split.measured)
+        ? {
+            treasuryUsd: round2(splits.reduce((sum, split) => sum + split.treasuryUsd, 0)),
+            apiSalesUsd: Math.round(splits.reduce((sum, split) => sum + split.apiSalesUsd, 0) * 1e6) / 1e6,
+            research: [...new Set(splits.map((split) => split.research))].join(","),
+          }
+        : null;
     return {
       root,
       hosts,
@@ -239,6 +305,9 @@ export function derivePayeeClusters(sweepRows, volumeRows) {
       payees: members.sort(),
       incomeUsd: round2(income),
       label: hostFamily(hosts),
+      largeValueAddress: largeValueHosts.length > 0,
+      largeValueHosts,
+      measuredSplit,
     };
   });
 
@@ -253,6 +322,8 @@ export function derivePayeeClusters(sweepRows, volumeRows) {
     hosts: cluster.hostCount,
     incomeUsd: cluster.incomeUsd,
     share: round4(cluster.incomeUsd / totalIncome),
+    largeValueAddress: cluster.largeValueAddress,
+    measuredSplit: cluster.measuredSplit,
   }));
   const topTenUsd = round2(topClusters.reduce((sum, row) => sum + row.incomeUsd, 0));
 
@@ -264,6 +335,8 @@ export function derivePayeeClusters(sweepRows, volumeRows) {
     hosts: cluster.hostCount,
     incomeUsd: cluster.incomeUsd,
     share: round4(cluster.incomeUsd / totalIncome),
+    largeValueAddress: cluster.largeValueAddress,
+    measuredSplit: cluster.measuredSplit,
   }));
 
   return {
@@ -284,6 +357,22 @@ export function derivePayeeClusters(sweepRows, volumeRows) {
       totalUsd: totalIncome,
       topTenUsd,
       topTenShare: round4(topTenUsd / totalIncome),
+    },
+    /**
+     * #1696: the treasury-receipt class inside the income total, named so the total is never read as
+     * API sales. The observatory's total is unchanged; this is what part of it is.
+     */
+    receipts: {
+      rule: RECEIPTS_CLASSIFICATION_RULE,
+      largeValueClusters: clusters.filter((cluster) => cluster.largeValueAddress).length,
+      largeValueUsd: round2(clusters.filter((cluster) => cluster.largeValueAddress).reduce((sum, cluster) => sum + cluster.incomeUsd, 0)),
+      measuredSplitUsd: round2(
+        clusters.reduce(
+          (sum, cluster) =>
+            sum + (cluster.measuredSplit ? cluster.measuredSplit.treasuryUsd + cluster.measuredSplit.apiSalesUsd : 0),
+          0,
+        ),
+      ),
     },
     topClusters,
     hostFleets,
@@ -340,6 +429,30 @@ export function assertPayeeClusters(record) {
   const topSeller = top[0];
   if (!(topSeller.incomeUsd > biggestFleet.incomeUsd)) {
     fail("the largest income cluster does not out-earn the biggest host fleet, so the anti-correlation is not shown");
+  }
+
+  /**
+   * #1696: a treasury receipt is named, never silently summed into "sales". A large-value cluster
+   * either carries a measured split that re-adds to its income (within the capture's cents rounding)
+   * or says it is unmeasured; a measured split is never attached to a cluster with no large-value host.
+   */
+  const receipts = record.receipts ?? {};
+  if (receipts.rule !== RECEIPTS_CLASSIFICATION_RULE) fail("the receipts classification rule is missing or changed");
+  for (const row of [...top, ...fleets]) {
+    if (row.measuredSplit !== null && row.measuredSplit !== undefined) {
+      if (row.largeValueAddress !== true) fail(`cluster ${row.rank} carries a measured split but no large-value host`);
+      const parts = Number(row.measuredSplit.treasuryUsd) + Number(row.measuredSplit.apiSalesUsd);
+      if (!(parts > 0) || Math.abs(parts - row.incomeUsd) > 0.01) {
+        fail(`cluster ${row.rank} measured split ${parts} does not re-add to its income ${row.incomeUsd}`);
+      }
+    }
+  }
+  // A cluster can appear in both lists; count it once by its label.
+  const largeValueClusters = new Set(
+    [...top, ...fleets].filter((row) => row.largeValueAddress === true).map((row) => row.label),
+  ).size;
+  if (receipts.largeValueClusters !== undefined && receipts.largeValueClusters < largeValueClusters) {
+    fail("receipts.largeValueClusters is fewer than the large-value clusters it lists");
   }
   return record;
 }

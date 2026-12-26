@@ -197,6 +197,56 @@ describe("the counted income carries its developers.ethos.network caveat", () =>
   });
 });
 
+/**
+ * #1696 / R638: the counted income is payee receipts. The sales side is x402-list's measured
+ * floor, printed beside the receipt total, and the one large-value host is named as the case.
+ */
+describe("#1696 the counted income is labelled payee receipts vs API sales", () => {
+  const caveat = BEFORE_PAYLOAD.observatory.incomeCaveat!;
+  const receipts = caveat.receiptsVsSales!;
+
+  it("carries the two kinds, the definition and x402-list's measured sales floor", () => {
+    expect(receipts.incomeKind).toBe("payee receipts");
+    expect(receipts.apiSalesKind).toBe("API sales");
+    expect(receipts.definition).toContain("treasury");
+    expect(receipts.x402List.serviceSlug).toBe("ethos");
+    expect(receipts.x402List.windowDays).toBe(30);
+    expect(receipts.x402List.volumeUsd30d).toBeLessThan(1);
+    expect(receipts.x402List.txCount30d).toBeGreaterThan(0);
+    expect(receipts.x402List.maxSettlementUsd30d).toBeLessThanOrEqual(caveat.listPriceUsd);
+    // The sales floor is a rounding error against the receipt: that is the row's point.
+    expect(receipts.x402List.volumeUsd30d * 1000).toBeLessThan(caveat.income7dUsd);
+  });
+
+  it("prints the label and the x402-list figure beside the caveat", () => {
+    expect(html).toContain("payee receipts, not API sales");
+    expect(html).toContain("$0.162");
+    expect(html).toContain("162 transfers");
+    expect(html).toContain("7 buyers");
+    expect(html).toContain("$0.001");
+    expect(html).toContain("data/x402-list/2026-12-19.json.gz");
+    expect(html).toContain("measured floor");
+  });
+
+  it("refuses an unlabelled receipt total or a sales figure that is not a fraction of it", () => {
+    const unlabelled = structuredClone(BEFORE_PAYLOAD);
+    delete (unlabelled.observatory.incomeCaveat as { receiptsVsSales?: unknown }).receiptsVsSales;
+    expect(beforePayloadProblems(unlabelled)).toContain(
+      "observatory income caveat does not label payee receipts vs API sales",
+    );
+
+    const tooBig = structuredClone(BEFORE_PAYLOAD);
+    tooBig.observatory.incomeCaveat!.receiptsVsSales!.x402List.volumeUsd30d = caveat.income7dUsd;
+    expect(beforePayloadProblems(tooBig)).toContain("x402-list sales volume is not a small fraction of the receipt total");
+
+    const abovePrice = structuredClone(BEFORE_PAYLOAD);
+    abovePrice.observatory.incomeCaveat!.receiptsVsSales!.x402List.maxSettlementUsd30d = caveat.listPriceUsd * 10;
+    expect(beforePayloadProblems(abovePrice)).toContain(
+      "x402-list max settlement is not a positive value at or below the listed price",
+    );
+  });
+});
+
 describe("the four 2026-12-16/17 findings are added with their caveats", () => {
   const operators = BEFORE_PAYLOAD.operators;
   const mapCoverage = BEFORE_PAYLOAD.mapCoverage;

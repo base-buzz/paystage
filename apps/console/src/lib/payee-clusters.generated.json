@@ -17,6 +17,12 @@
   "topTenUsd": 694859.72,
   "topTenShare": 0.9855
  },
+ "receipts": {
+  "rule": "A payer receipt is any USDC inflow at a payee address, whatever its source. API sales are the x402-scale settlements at a seller's listed prices. The observatory's largeValueAddress flag marks a payee averaging over $20,000 per payer, which its own rule calls a treasury, exchange or trading address, not API sales: such a host's income is labelled a treasury receipt unless a dated on-chain measurement splits it. The label never changes the observatory's total and is never a claim about the host's intent.",
+  "largeValueClusters": 1,
+  "largeValueUsd": 391432.94,
+  "measuredSplitUsd": 391432.94
+ },
  "topClusters": [
   {
    "rank": 1,
@@ -26,7 +32,13 @@
    ],
    "hosts": 1,
    "incomeUsd": 391432.94,
-   "share": 0.5552
+   "share": 0.5552,
+   "largeValueAddress": true,
+   "measuredSplit": {
+    "treasuryUsd": 391432.9,
+    "apiSalesUsd": 0.042195,
+    "research": "R638"
+   }
   },
   {
    "rank": 2,
@@ -39,7 +51,9 @@
    ],
    "hosts": 7,
    "incomeUsd": 127147.73,
-   "share": 0.1803
+   "share": 0.1803,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 3,
@@ -51,7 +65,9 @@
    ],
    "hosts": 1,
    "incomeUsd": 127147.01,
-   "share": 0.1803
+   "share": 0.1803,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 4,
@@ -61,7 +77,9 @@
    ],
    "hosts": 2,
    "incomeUsd": 14625.85,
-   "share": 0.0207
+   "share": 0.0207,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 5,
@@ -71,7 +89,9 @@
    ],
    "hosts": 1,
    "incomeUsd": 10838.19,
-   "share": 0.0154
+   "share": 0.0154,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 6,
@@ -81,7 +101,9 @@
    ],
    "hosts": 2,
    "incomeUsd": 9050.8,
-   "share": 0.0128
+   "share": 0.0128,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 7,
@@ -91,7 +113,9 @@
    ],
    "hosts": 1,
    "incomeUsd": 8133.25,
-   "share": 0.0115
+   "share": 0.0115,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 8,
@@ -101,7 +125,9 @@
    ],
    "hosts": 1,
    "incomeUsd": 3168.94,
-   "share": 0.0045
+   "share": 0.0045,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 9,
@@ -111,7 +137,9 @@
    ],
    "hosts": 1,
    "incomeUsd": 2240.64,
-   "share": 0.0032
+   "share": 0.0032,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 10,
@@ -121,7 +149,9 @@
    ],
    "hosts": 1,
    "incomeUsd": 1074.37,
-   "share": 0.0015
+   "share": 0.0015,
+   "largeValueAddress": false,
+   "measuredSplit": null
   }
  ],
  "hostFleets": [
@@ -134,7 +164,9 @@
    ],
    "hosts": 132,
    "incomeUsd": 2.7,
-   "share": 0
+   "share": 0,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 2,
@@ -145,7 +177,9 @@
    ],
    "hosts": 126,
    "incomeUsd": 4.84,
-   "share": 0
+   "share": 0,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 3,
@@ -155,7 +189,9 @@
    ],
    "hosts": 124,
    "incomeUsd": 1.65,
-   "share": 0
+   "share": 0,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 4,
@@ -167,7 +203,9 @@
    ],
    "hosts": 73,
    "incomeUsd": 5.57,
-   "share": 0
+   "share": 0,
+   "largeValueAddress": false,
+   "measuredSplit": null
   },
   {
    "rank": 5,
@@ -177,7 +215,9 @@
    ],
    "hosts": 70,
    "incomeUsd": 2.03,
-   "share": 0
+   "share": 0,
+   "largeValueAddress": false,
+   "measuredSplit": null
   }
  ],
  "source": {

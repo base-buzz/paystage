@@ -420,6 +420,15 @@
   overflow-wrap: anywhere;
 }
 
+/* #1696: a treasury receipt is named beside the row it labels, never in place of the figure. */
+.board-receipt-label {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--lp-dim, #9aa0b0);
+}
+
 .board-cat {
   display: block;
   font-size: 11px;

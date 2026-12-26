@@ -21,13 +21,16 @@ import { fileURLToPath } from "node:url";
 
 import {
   CLUSTER_INCOME_RULE,
+  LARGE_VALUE_SPLITS,
   NON_RECEIVABLE_ADDRESSES,
   PAYEE_CLUSTERS_SCHEMA,
+  RECEIPTS_CLASSIFICATION_RULE,
   SELLER_CLUSTER_RULE,
   assertPayeeClusters,
   derivePayeeClusters,
   hostFamily,
   normalisePayee,
+  receiptsLabel,
 } from "./lib/payee-clusters.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,7 +47,13 @@ const sweepRow = (host, payees, primary = payees[0]) => ({
   payTo: primary,
   accepts: payees.map((payTo) => ({ payTo })),
 });
-const volumeRow = (host, income7dUsd, transfers7d = 10) => ({ host, income7dUsd: String(income7dUsd), transfers7d, payers7d: 1 });
+const volumeRow = (host, income7dUsd, transfers7d = 10, extra = {}) => ({
+  host,
+  income7dUsd: String(income7dUsd),
+  transfers7d,
+  payers7d: 1,
+  ...extra,
+});
 
 /** A 1-host seller at $500 and a 124-host fleet whose payee reports $2 on every host. */
 function fixture() {
@@ -157,4 +166,79 @@ test("the committed artefact is the schema, carries both rules and passes its ow
   assert.doesNotThrow(() => assertPayeeClusters(record));
   assert.match(record.source.sweep.path, /host-sweep-2026-12-20\.json$/);
   assert.match(record.source.volume.path, /2026-12-20-[0-9a-f]+\.json\.gz$/);
+});
+
+/**
+ * #1696 / R638: a treasury-Safe host and a seller host in one fixture. The treasury's receipts are
+ * labelled and split; the seller's are not. The observatory's income total is unchanged by the label.
+ */
+test("a treasury-Safe host is a labelled receipt with its measured split, and a seller host is not", () => {
+  const TREASURY = "0xtre000000000000000000000000000000000001";
+  const SELLER = "0x5e11000000000000000000000000000000000002";
+  // The seller is a three-host fleet so the anti-correlation guard has a fleet to compare against.
+  const sellerHosts = ["a.seller.example", "b.seller.example", "c.seller.example"];
+  const sweep = [sweepRow("developers.ethos.network", [TREASURY]), ...sellerHosts.map((host) => sweepRow(host, [SELLER]))];
+  const volume = [
+    // The observatory's own row: the flag, and the treasury's inflow.
+    volumeRow("developers.ethos.network", 391432.94, 48, { largeValueAddress: true }),
+    ...sellerHosts.map((host) => volumeRow(host, 12.5, 25)),
+  ];
+  const record = derivePayeeClusters(sweep, volume);
+  assert.equal(record.receipts.rule, RECEIPTS_CLASSIFICATION_RULE);
+  const treasuryRow = record.topClusters.find((row) => row.label === "developers.ethos.network");
+  const sellerRow = record.topClusters.find((row) => row.label === "seller.example");
+  assert.equal(treasuryRow.largeValueAddress, true);
+  assert.equal(sellerRow.largeValueAddress, false);
+  assert.equal(sellerRow.measuredSplit, null);
+  assert.ok(treasuryRow.measuredSplit, "the measured treasury host carries its split");
+  assert.equal(treasuryRow.measuredSplit.research, "R638");
+  assert.ok(Math.abs(treasuryRow.measuredSplit.treasuryUsd + treasuryRow.measuredSplit.apiSalesUsd - treasuryRow.incomeUsd) <= 0.01);
+  // The sales are a fraction of a dollar against a six-figure receipt: the split is not cosmetic.
+  assert.ok(treasuryRow.measuredSplit.apiSalesUsd < 1);
+  assert.ok(treasuryRow.measuredSplit.treasuryUsd > 391000);
+  // The label does not change the total the observatory published.
+  assert.equal(record.income7dUsd.totalUsd, 391445.44);
+  assert.equal(record.receipts.largeValueClusters, 1);
+  assert.equal(record.receipts.largeValueUsd, 391432.94);
+  assert.doesNotThrow(() => assertPayeeClusters(record));
+
+  // An unmeasured large-value host is still a treasury receipt, never a silent "sales".
+  const unmeasured = derivePayeeClusters(
+    [sweepRow("mystery-treasury.example", [TREASURY]), sweepRow("seller.example", [SELLER])],
+    [volumeRow("mystery-treasury.example", 50_000, 3, { largeValueAddress: true }), volumeRow("seller.example", 12.5, 25)],
+  );
+  const mystery = unmeasured.topClusters.find((row) => row.label === "mystery-treasury.example");
+  assert.equal(mystery.largeValueAddress, true);
+  assert.equal(mystery.measuredSplit, null);
+  assert.equal(receiptsLabel({ host: "mystery-treasury.example", largeValueAddress: true }).kind, "treasury-receipt");
+  assert.equal(receiptsLabel({ host: "seller.example" }).kind, "payee-receipt");
+  // The one measured split belongs to the host it was measured on, not to every large-value host.
+  assert.ok(LARGE_VALUE_SPLITS["developers.ethos.network"]);
+  assert.equal(LARGE_VALUE_SPLITS["mystery-treasury.example"], undefined);
+});
+
+test("the guard refuses a measured split on a cluster with no large-value host, or one that does not re-add", () => {
+  const sellerHosts = ["a.seller.example", "b.seller.example", "c.seller.example"];
+  const record = derivePayeeClusters(
+    [sweepRow("developers.ethos.network", [EVM]), ...sellerHosts.map((host) => sweepRow(host, [FLEET]))],
+    [
+      volumeRow("developers.ethos.network", 391432.94, 48, { largeValueAddress: true }),
+      ...sellerHosts.map((host) => volumeRow(host, 12.5, 25)),
+    ],
+  );
+  assert.doesNotThrow(() => assertPayeeClusters(record));
+
+  const misattributed = structuredClone(record);
+  const seller = misattributed.topClusters.find((row) => row.label === "seller.example");
+  seller.measuredSplit = { treasuryUsd: 10, apiSalesUsd: 2.5, research: "R638" };
+  assert.throws(() => assertPayeeClusters(misattributed), /measured split but no large-value host/);
+
+  const wrongSum = structuredClone(record);
+  const treasury = wrongSum.topClusters.find((row) => row.label === "developers.ethos.network");
+  treasury.measuredSplit.apiSalesUsd = 1000;
+  assert.throws(() => assertPayeeClusters(wrongSum), /does not re-add/);
+
+  const noRule = structuredClone(record);
+  noRule.receipts.rule = "";
+  assert.throws(() => assertPayeeClusters(noRule), /receipts classification rule/);
 });

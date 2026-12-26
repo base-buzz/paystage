@@ -145,6 +145,11 @@ export function IncomeRanking() {
                   <span className="board-seller" title={row.label}>
                     {row.label}
                   </span>
+                  {row.largeValueAddress ? (
+                    <span className="board-receipt-label" data-treasury-receipt={row.rank}>
+                      treasury receipt{row.measuredSplit ? ` · $${row.measuredSplit.apiSalesUsd.toFixed(6)} sales` : ""}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="board-num" data-source="observatory" data-captured-at={PAYEE_CLUSTERS.source.volume.at}>
                   {count(row.hosts)}
@@ -160,6 +165,9 @@ export function IncomeRanking() {
           </tbody>
         </table>
       </div>
+      <p className="board-note" data-receipts-sentence>
+        <strong>Payee receipts, not API sales.</strong> {PAYEE_CLUSTERS.receipts.rule}
+      </p>
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>

@@ -94,6 +94,10 @@ export interface IncomeRankingRow {
   hosts: number;
   payees: number;
   value: number;
+  /** #1696: the row is a treasury receipt (observatory largeValueAddress), not API sales. */
+  largeValueAddress: boolean;
+  /** #1696: the dated on-chain split of that receipt, when one was measured. */
+  measuredSplit: { treasuryUsd: number; apiSalesUsd: number; research: string } | null;
 }
 
 /** The top host listings by USDC transfers in the observatory's 7-day window, payable population only. */
@@ -119,6 +123,8 @@ export function incomeRanking(limit = 10): IncomeRankingRow[] {
     hosts: row.hosts,
     payees: row.payees.length,
     value: row.incomeUsd,
+    largeValueAddress: row.largeValueAddress,
+    measuredSplit: row.measuredSplit,
   }));
 }
 
@@ -148,6 +154,9 @@ export function incomeRankingCaption(): string {
     `${formatCount(PAYEE_CLUSTERS.population.clusters)} clusters hold $${formatCount(Math.round(PAYEE_CLUSTERS.income7dUsd.totalUsd))} ` +
     `of 7-day income, and the top ${formatCount(PAYEE_CLUSTERS.topClusters.length)} hold ` +
     `${(PAYEE_CLUSTERS.income7dUsd.topTenShare * 100).toFixed(1)}%. The row is a payee cluster, not a host listing; ` +
-    `income7dUsd is the payee's own inflow repeated on every host that shares the payee (R726).`
+    `income7dUsd is the payee's own inflow repeated on every host that shares the payee (R726) — ` +
+    `payee receipts, not API sales: ${formatCount(PAYEE_CLUSTERS.receipts.largeValueClusters)} cluster ` +
+    `(${formatCount(Math.round(PAYEE_CLUSTERS.receipts.largeValueUsd))}) is a treasury address's receipts, ` +
+    `not sales.`
   );
 }

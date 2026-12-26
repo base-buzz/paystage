@@ -139,6 +139,28 @@ export interface BeforePayloadSource {
         shareOfCountedPct: number;
         withoutHostUsd: number;
       };
+      /**
+       * #1696: the counted income is payee receipts, not API sales. x402-list's 30-day traction
+       * for the same host is the sales-side floor, with its window and its caveat.
+       */
+      receiptsVsSales?: {
+        incomeKind: string;
+        apiSalesKind: string;
+        definition: string;
+        x402List: {
+          source: string;
+          sourceFile: string;
+          serviceSlug: string;
+          readAt: string;
+          windowDays: number;
+          volumeUsd30d: number;
+          txCount30d: number;
+          uniqueBuyers30d: number;
+          maxSettlementUsd30d: number;
+          lastSettlementAt: string;
+          caveat: string;
+        };
+      };
       note: string;
     };
     fields: Record<string, string>;
@@ -602,6 +624,30 @@ export function beforePayloadProblems(source: BeforePayloadSource = BEFORE_PAYLO
     }
     if (caveat.largeValueAddress !== true) {
       problems.push("observatory income caveat does not carry the source's largeValueAddress flag");
+    }
+    // #1696: a large-value receipt is never published without its receipts-vs-sales label and the
+    // sales-side measurement beside it.
+    const receipts = caveat.receiptsVsSales;
+    if (!receipts) {
+      problems.push("observatory income caveat does not label payee receipts vs API sales");
+    } else {
+      if (!/receipt/i.test(receipts.incomeKind) || !/sales/i.test(receipts.apiSalesKind)) {
+        problems.push("receipts-vs-sales block does not name both kinds");
+      }
+      const list = receipts.x402List;
+      if (!list || !isIsoDateTime(list.readAt)) problems.push("receipts-vs-sales block has no x402-list read timestamp");
+      else {
+        if (list.windowDays !== 30) problems.push("x402-list traction is not a 30-day window");
+        if (!(list.volumeUsd30d >= 0) || !(list.txCount30d > 0)) problems.push("x402-list traction volume or transfer count is not positive");
+        if (!(list.maxSettlementUsd30d > 0) || list.maxSettlementUsd30d > caveat.listPriceUsd) {
+          problems.push("x402-list max settlement is not a positive value at or below the listed price");
+        }
+        // The sales-side floor must be a fraction of the receipt total, or the "not sales" label is empty.
+        if (!(list.volumeUsd30d < caveat.income7dUsd / 1000)) {
+          problems.push("x402-list sales volume is not a small fraction of the receipt total");
+        }
+        if (!/floor|undercount/i.test(list.caveat)) problems.push("x402-list traction carries no undercount caveat");
+      }
     }
     if (caveat.previous && observatory.previousRow) {
       const previousCaveat = caveat.previous;

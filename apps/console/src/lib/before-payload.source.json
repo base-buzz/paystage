@@ -189,7 +189,25 @@
         "shareOfCountedPct": 39.6,
         "withoutHostUsd": 596815
       },
-      "note": "The observatory's counted income is every USDC receipt at a provider payout address over 7 days, whatever its source; one large-value address is 39.9% of the 2026-12-19 total and 39.6% of the 2026-12-16 total. Without it the counts are $589,273 and $596,815."
+      "note": "The observatory's counted income is every USDC receipt at a provider payout address over 7 days, whatever its source; one large-value address is 39.9% of the 2026-12-19 total and 39.6% of the 2026-12-16 total. Without it the counts are $589,273 and $596,815.",
+      "receiptsVsSales": {
+        "incomeKind": "payee receipts",
+        "apiSalesKind": "API sales",
+        "definition": "Counted income is every USDC receipt at a provider payout address, whatever its source (a treasury transfer, a grant, a settlement). API sales are the x402 settlements at a seller's listed prices. The observatory's largeValueAddress rule (averages over $20,000 per payer) calls a flagged address a treasury, exchange or trading address, not API sales.",
+        "x402List": {
+          "source": "x402-list.com",
+          "sourceFile": "data/x402-list/2026-12-19.json.gz",
+          "serviceSlug": "ethos",
+          "readAt": "2026-12-19T10:59:25.416Z",
+          "windowDays": 30,
+          "volumeUsd30d": 0.162,
+          "txCount30d": 162,
+          "uniqueBuyers30d": 7,
+          "maxSettlementUsd30d": 0.001,
+          "lastSettlementAt": "2026-12-19T09:00:26Z",
+          "caveat": "x402-list counts facilitator-settled USDC only: a measured floor under 30 days, not an ecosystem total. Its read is one day after R638's, so it is 1 cent and 1 transfer above the 0.161 / 161 in the row."
+        }
+      }
     }
   },
   "operators": {

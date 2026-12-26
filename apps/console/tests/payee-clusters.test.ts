@@ -15,8 +15,10 @@ import {
   CLUSTER_LIMITS,
   PAYEE_CLUSTERS,
   clusterHeadlineSentence,
+  clusterReceiptsSentence,
   clusterRepeatSentence,
   formatClusterShare,
+  formatClusterUsd,
 } from "@/lib/payee-clusters";
 
 const html = renderToStaticMarkup(createElement(PayeeMarketPage));
@@ -67,5 +69,35 @@ describe("#1789 income by payee cluster", () => {
   it("the top income cluster is a single-host seller and out-earns the biggest fleet", () => {
     expect(PAYEE_CLUSTERS.topClusters[0].hosts).toBe(1);
     expect(PAYEE_CLUSTERS.topClusters[0].incomeUsd).toBeGreaterThan(PAYEE_CLUSTERS.hostFleets[0].incomeUsd);
+  });
+});
+
+/**
+ * #1696 / R638 / R663: the biggest income row is a treasury receipt, not API sales. The page names
+ * it with the measured split, and the rows carry the label.
+ */
+describe("#1696 a large-value row is labelled a treasury receipt, not sales", () => {
+  const treasury = PAYEE_CLUSTERS.topClusters.find((row) => row.largeValueAddress);
+
+  it("labels the large-value cluster and names the measured split", () => {
+    expect(treasury?.label).toBe("developers.ethos.network");
+    expect(treasury?.measuredSplit?.research).toBe("R638");
+    expect(treasury?.measuredSplit?.treasuryUsd).toBeCloseTo(391432.9, 2);
+    expect(treasury?.measuredSplit?.apiSalesUsd).toBeCloseTo(0.042195, 6);
+    expect(PAYEE_CLUSTERS.receipts.largeValueClusters).toBe(1);
+    expect(PAYEE_CLUSTERS.receipts.largeValueUsd).toBeCloseTo(treasury!.incomeUsd, 2);
+  });
+
+  it("prints the receipts sentence and the treasury label beside the row", () => {
+    const sentence = clusterReceiptsSentence();
+    expect(sentence).toContain("payee receipts, not API sales");
+    expect(sentence).toContain("developers.ethos.network");
+    expect(sentence).toContain(formatClusterUsd(treasury!.measuredSplit!.treasuryUsd));
+    expect(html).toContain("data-cluster-receipts");
+    expect(html).toContain(text(sentence));
+    expect(html).toContain(`data-cluster-treasury="${treasury!.rank}"`);
+    expect(html).toContain("treasury receipt");
+    // The observatory total is unchanged by the label: the split is inside it, not instead of it.
+    expect(sentence).toContain(formatClusterUsd(PAYEE_CLUSTERS.receipts.largeValueUsd));
   });
 });

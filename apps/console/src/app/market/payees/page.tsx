@@ -47,6 +47,7 @@ import {
   PAYEE_CLUSTERS,
   clusterHeadlineSentence,
   clusterNamesSentence,
+  clusterReceiptsSentence,
   clusterRepeatSentence,
   clusterSourceSentence,
   formatClusterCount,
@@ -361,6 +362,13 @@ export default function PayeeMarketPage() {
           <strong>The cluster rule (the same one as the seller count):</strong> {PAYEE_CLUSTERS.rule}{" "}
           <strong>The income rule:</strong> {PAYEE_CLUSTERS.incomeRule}
         </p>
+        {/*
+          #1696 / R638: the income is a receipt total, not sales. A large-value (treasury) host is
+          named with its measured split so the biggest row cannot be read as API demand.
+        */}
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-ink/70" data-cluster-receipts>
+          {clusterReceiptsSentence()}
+        </p>
 
         <p className="mt-4 pb-3 text-xs text-ink/50">
           The {PAYEE_CLUSTERS.topClusters.length} clusters with the most de-duplicated 7-day income. Hosts is the
@@ -388,6 +396,11 @@ export default function PayeeMarketPage() {
                   <td className="hidden py-2 pr-2 text-ink/40 sm:table-cell sm:pr-4">{row.rank}.</td>
                   <td className="py-2 pr-2 sm:pr-4">
                     {row.label}
+                    {row.largeValueAddress ? (
+                      <span className="ml-2 rounded border border-amber-600/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-700/80 dark:text-amber-400/80" data-cluster-treasury={row.rank}>
+                        treasury receipt{row.measuredSplit ? ` · ${formatClusterUsd(row.measuredSplit.apiSalesUsd)} sales` : ""}
+                      </span>
+                    ) : null}
                     <span className="mt-0.5 block text-[11px] text-ink/45 sm:hidden">
                       {formatClusterCount(row.hosts)} host{row.hosts === 1 ? "" : "s"} · {formatClusterCount(row.payees.length)} payee{row.payees.length === 1 ? "" : "s"}
                     </span>
@@ -429,6 +442,11 @@ export default function PayeeMarketPage() {
                   <td className="hidden py-2 pr-2 text-ink/40 sm:table-cell sm:pr-4">{row.rank}.</td>
                   <td className="py-2 pr-2 sm:pr-4">
                     {row.label}
+                    {row.largeValueAddress ? (
+                      <span className="ml-2 rounded border border-amber-600/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-700/80 dark:text-amber-400/80" data-cluster-treasury={row.rank}>
+                        treasury receipt{row.measuredSplit ? ` · ${formatClusterUsd(row.measuredSplit.apiSalesUsd)} sales` : ""}
+                      </span>
+                    ) : null}
                     <span className="mt-0.5 block text-[11px] text-ink/45 sm:hidden">
                       {formatClusterCount(row.hosts)} host{row.hosts === 1 ? "" : "s"} · {formatClusterCount(row.payees.length)} payee{row.payees.length === 1 ? "" : "s"}
                     </span>

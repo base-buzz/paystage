@@ -308,6 +308,17 @@ export default function BeforePayloadPage() {
                 ) : (
                   "."
                 )}
+                {caveat.receiptsVsSales ? (
+                  <>
+                    {" "}
+                    <strong>The number is {caveat.receiptsVsSales.incomeKind}, not {caveat.receiptsVsSales.apiSalesKind}:</strong>{" "}
+                    {caveat.receiptsVsSales.definition} x402-list.com measures the sales side for <code>{caveat.receiptsVsSales.x402List.serviceSlug}</code>:{" "}
+                    {usdExact(caveat.receiptsVsSales.x402List.volumeUsd30d, 3)} over {caveat.receiptsVsSales.x402List.windowDays} days in{" "}
+                    {count(caveat.receiptsVsSales.x402List.txCount30d)} transfers from {count(caveat.receiptsVsSales.x402List.uniqueBuyers30d)} buyers, largest settlement{" "}
+                    {usdExact(caveat.receiptsVsSales.x402List.maxSettlementUsd30d, 3)} (read {caveat.receiptsVsSales.x402List.readAt}, from{" "}
+                    <code>{caveat.receiptsVsSales.x402List.sourceFile}</code>). {caveat.receiptsVsSales.x402List.caveat}
+                  </>
+                ) : null}
                 {caveat.previous ? (
                   <>
                     {" "}On the 2026-12-16 row the same address was {usdExact(caveat.previous.income7dUsd)} (
