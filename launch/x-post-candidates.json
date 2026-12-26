@@ -1,11 +1,11 @@
 {
   "schema": "paystage-x-post-candidates/1",
-  "generatedAt": "2026-12-26T12:50:28.954Z",
+  "generatedAt": "2026-12-26T17:04:21.445Z",
   "query": {
     "command": "node scripts/shipped-changes.mjs --days 14 --json",
     "row": 1952,
     "window": "2026-12-16..2026-12-25",
-    "rows": 435,
+    "rows": 449,
     "matched": 15
   },
   "note": "sha, date, row and surface come from the shipped-changes query; page, feature and number are editorial and each number names its source. Newest first. `node scripts/x-post-candidates.mjs --next` prints the newest candidate that is not posted.",
