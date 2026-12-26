@@ -8,7 +8,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { PassLedger, PassLedgerEntry } from "./pass.js";
+import type { PassLedger, PassLedgerEntry, PassQuoteDetails } from "./pass.js";
 
 export interface MemoryPassLedger extends PassLedger {
   /** Every recorded entry, in order; exposed for assertions and the dashboard half. */
@@ -26,6 +26,24 @@ export function createMemoryPassLedger(initial: readonly PassLedgerEntry[] = [])
     append(entry: PassLedgerEntry): void {
       entries.push({ ...entry });
     },
+  };
+}
+
+/** Read the optional 402 quote join; a malformed value is dropped rather than trusted (#1904). */
+function parseQuote(value: unknown): PassQuoteDetails | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.amountAtomic !== "string" || !/^\d+$/.test(raw.amountAtomic)) return undefined;
+  return {
+    amountAtomic: raw.amountAtomic,
+    ...(typeof raw.payee === "string" ? { payee: raw.payee } : {}),
+    ...(typeof raw.resource === "string" ? { resource: raw.resource } : {}),
+    ...(typeof raw.network === "string" ? { network: raw.network } : {}),
+    ...(typeof raw.asset === "string" ? { asset: raw.asset } : {}),
+    ...(typeof raw.scheme === "string" ? { scheme: raw.scheme } : {}),
+    ...(typeof raw.x402Version === "number" && Number.isFinite(raw.x402Version)
+      ? { x402Version: raw.x402Version }
+      : {}),
   };
 }
 
@@ -104,7 +122,10 @@ interface LedgerRow {
   rule?: unknown;
   request_id?: unknown;
   tx?: unknown;
+  quote?: unknown;
 }
+
+const LEDGER_SELECT = "pass_id,at,amount_atomic,outcome,payee,network,asset,rule,request_id,tx";
 
 /**
  * A Supabase/PostgREST-backed ledger over `vouchguard_pass_ledger`. Unlike a process-local map it
@@ -122,13 +143,19 @@ export function createSupabasePassLedger(options: SupabasePassLedgerOptions): Pa
 
   return {
     async list(passId: string): Promise<readonly PassLedgerEntry[]> {
-      const params = new URLSearchParams({
-        select: "pass_id,at,amount_atomic,outcome,payee,network,asset,rule,request_id,tx",
-        pass_id: `eq.${passId}`,
-        order: "at.asc",
-        limit: String(options.limit ?? 1000),
-      });
-      const res = await fetchImpl(`${base}?${params.toString()}`, { headers, cache: "no-store" });
+      const read = async (select: string): Promise<Response> => {
+        const params = new URLSearchParams({
+          select,
+          pass_id: `eq.${passId}`,
+          order: "at.asc",
+          limit: String(options.limit ?? 1000),
+        });
+        return fetchImpl(`${base}?${params.toString()}`, { headers, cache: "no-store" });
+      };
+      // #1904: `quote` is additive. A table that has not had apps/vouchguard/sql/pass_ledger_quote.sql
+      // applied still reads, just without the join; any other failure stays a failure.
+      let res = await read(`${LEDGER_SELECT},quote`);
+      if (!res.ok && res.status === 400) res = await read(LEDGER_SELECT);
       if (!res.ok) throw new Error(`pass ledger read failed (HTTP ${res.status})`);
       const rows = (await res.json()) as unknown;
       if (!Array.isArray(rows)) throw new Error("pass ledger read returned a non-array body");
@@ -142,6 +169,7 @@ export function createSupabasePassLedger(options: SupabasePassLedgerOptions): Pa
         ) {
           throw new Error("pass ledger row is missing required fields");
         }
+        const quote = parseQuote(row.quote);
         return {
           passId: row.pass_id,
           at: row.at,
@@ -153,11 +181,12 @@ export function createSupabasePassLedger(options: SupabasePassLedgerOptions): Pa
           ...(typeof row.rule === "string" ? { rule: row.rule } : {}),
           ...(typeof row.request_id === "string" ? { requestId: row.request_id } : {}),
           ...(typeof row.tx === "string" ? { tx: row.tx } : {}),
+          ...(quote === undefined ? {} : { quote }),
         };
       });
     },
     async append(entry: PassLedgerEntry): Promise<void> {
-      const body = {
+      const baseBody = {
         pass_id: entry.passId,
         at: entry.at,
         amount_atomic: entry.amountAtomic,
@@ -169,12 +198,17 @@ export function createSupabasePassLedger(options: SupabasePassLedgerOptions): Pa
         request_id: entry.requestId ?? null,
         tx: entry.tx ?? null,
       };
-      const res = await fetchImpl(base, {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify(body),
-        cache: "no-store",
-      });
+      const write = async (body: Record<string, unknown>): Promise<Response> =>
+        fetchImpl(base, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify(body),
+          cache: "no-store",
+        });
+      let res = await write(entry.quote === undefined ? baseBody : { ...baseBody, quote: entry.quote });
+      // Same additive-column tolerance as the read: an older table accepts the spend row without
+      // the join rather than refusing a payment the ledger could otherwise account for.
+      if (!res.ok && res.status === 400 && entry.quote !== undefined) res = await write(baseBody);
       if (!res.ok) throw new Error(`pass ledger write failed (HTTP ${res.status})`);
     },
   };

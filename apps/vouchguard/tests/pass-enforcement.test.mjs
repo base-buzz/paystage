@@ -183,12 +183,12 @@ test("limit respected: four allowed charges at remaining $0.00, fifth refused by
   const pass = { id: "pass-1", maxPerCallUsdc: "0.25", maxPerDayUsdc: "1.00" };
   const at = (minute) => new Date(Date.UTC(2026, 11, 1, 12, minute, 0)).toISOString();
   const entries = [
-    { passId: "pass-1", at: at(1), amountAtomic: "250000", outcome: "allowed", payee: "api.vendor-a.example", requestId: "req-1" },
+    { passId: "pass-1", at: at(1), amountAtomic: "250000", outcome: "allowed", payee: "api.vendor-a.example", requestId: "req-1", quote: { amountAtomic: "250000", payee: "api.vendor-a.example", resource: "https://api.vendor-a.example/data", network: "eip155:8453" } },
     { passId: "pass-1", at: at(2), amountAtomic: "250000", outcome: "allowed", payee: "api.vendor-a.example", requestId: "req-2" },
     { passId: "pass-1", at: at(3), amountAtomic: "250000", outcome: "allowed", payee: "api.vendor-a.example", requestId: "req-3" },
     { passId: "pass-1", at: at(4), amountAtomic: "250000", outcome: "allowed", payee: "api.vendor-a.example", requestId: "req-4" },
     { passId: "pass-1", at: at(5), amountAtomic: "250000", outcome: "refused", payee: "api.vendor-a.example", rule: "pass.per_day_cap", requestId: "req-5" },
-    { passId: "pass-1", at: at(6), amountAtomic: "500000", outcome: "refused", payee: "api.vendor-a.example", rule: "pass.per_call_cap", requestId: "req-6" },
+    { passId: "pass-1", at: at(6), amountAtomic: "500000", outcome: "refused", payee: "api.vendor-a.example", rule: "pass.per_call_cap", requestId: "req-6", quote: { amountAtomic: "500000", payee: "api.vendor-a.example", resource: "https://api.vendor-a.example/data", network: "eip155:8453" } },
   ];
   const summary = summariseLimitRespected(pass, entries, new Date(at(10)), 6);
   assert.equal(summary.charges.length, 4);
@@ -199,6 +199,10 @@ test("limit respected: four allowed charges at remaining $0.00, fifth refused by
   assert.equal(summary.noChargesRecorded, false);
   assert.deepEqual(summary.refusals.map((row) => row.rule), ["pass.per_day_cap", "pass.per_call_cap"]);
   assert.equal(summary.charges[0].requestId, "req-1");
+  // #1904: the 402 quote stays on the charge and on the refusal.
+  assert.equal(summary.charges[0].quote?.amountAtomic, "250000");
+  assert.equal(summary.charges[0].quote?.resource, "https://api.vendor-a.example/data");
+  assert.equal(summary.refusals[1].quote?.amountAtomic, "500000");
 });
 
 test("a serial with no charges says no charges recorded, never $0 spent", () => {
@@ -220,13 +224,25 @@ test("readPassLedger reads the ledger rows from the store", async () => {
     const url = String(input);
     calls.push(url);
     return Response.json([
-      { pass_id: "pass-1", at: NOW.toISOString(), amount_atomic: "250000", outcome: "allowed", payee: "a.example", request_id: "req-1" },
+      {
+        pass_id: "pass-1",
+        at: NOW.toISOString(),
+        amount_atomic: "250000",
+        outcome: "allowed",
+        payee: "a.example",
+        request_id: "req-1",
+        quote: { amountAtomic: "250000", payee: "a.example", resource: "https://a.example/data", network: "eip155:8453" },
+      },
     ]);
   };
   const result = await readPassLedger("pass-1", { env: ENV, fetchImpl });
   assert.equal(result.ok, true);
   assert.equal(result.entries.length, 1);
   assert.equal(result.entries[0].amountAtomic, "250000");
+  // #1904: the read keeps the 402 join instead of dropping it at the store boundary.
+  assert.equal(result.entries[0].quote?.resource, "https://a.example/data");
+  assert.equal(result.entries[0].quote?.network, "eip155:8453");
   assert.match(calls[0], /vouchguard_pass_ledger/);
   assert.match(calls[0], /pass_id=eq\.pass-1/);
+  assert.match(calls[0], /quote/);
 });

@@ -78,6 +78,7 @@ import { OPERATOR_PAYEE_VIEW, halowerkRow } from "@/lib/operator-payee-view";
 import { X402_LIST } from "@/lib/x402-list";
 import { FOUNDATION_COUNTS } from "@/lib/foundation-members";
 import { BOARD_CATEGORIES, STOCK_EQUITY_RWA } from "@/lib/board-categories";
+import { SOLANA_LEG } from "@/lib/market-solana-leg";
 
 /**
  * The census arithmetic is plain JS because `scripts/derive-census.mjs` shares it with the CI derivation.
@@ -1891,6 +1892,32 @@ const FIXTURE: readonly CountFixture[] = [
     derive: () => SHARED_PAYEE_ATTRIBUTION.summary.agentfuel_fizzl_correction.all_routes.unmatched.transfers7d,
   },
   {
+    id: "market-solana-leg.transfers",
+    surface: "/market/chain-split and /market/payees shared-payee notes — Solana shared wallet 7-day transfers",
+    module: "market-solana-leg.ts",
+    value: 3274,
+    population: "USDC transfer legs to the shared Solana wallet 5yASLjtN… in the complete 7-day window 2026-12-15T10:25Z to 2026-12-22T10:25Z (R808)",
+    captureDate: "2026-12-24",
+    exclusions:
+      "moonbeam's own Solana payee GQcEn5p… is separate (1 transfer / $0.0001); EVM chains are a separate comparison, never merged into this count",
+    artefact: "apps/console/src/lib/market-solana-leg.generated.json",
+    derivation: "SOLANA_LEG.sevenDay.transfers",
+    derive: () => SOLANA_LEG.sevenDay.transfers,
+  },
+  {
+    id: "market-solana-leg.senders",
+    surface: "/market/chain-split and /market/payees shared-payee notes — distinct senders to the Solana shared wallet",
+    module: "market-solana-leg.ts",
+    value: 1059,
+    population: "distinct senders in the 3,274 USDC transfer legs to the shared Solana wallet 5yASLjtN… over 7 days (R808)",
+    captureDate: "2026-12-24",
+    exclusions:
+      "transfers are one wallet's inflow legs, not buyers; the bounded 2,000-signature read is a lower bound and not counted as the population",
+    artefact: "apps/console/src/lib/market-solana-leg.generated.json",
+    derivation: "SOLANA_LEG.sevenDay.senders",
+    derive: () => SOLANA_LEG.sevenDay.senders,
+  },
+  {
     id: "operator-labels.host-listings",
     surface: "402board seller card and payee view — Grokzilla operator label, host listings",
     module: "operator-labels.ts",
@@ -2600,6 +2627,8 @@ const EXCLUDED: Record<string, string> = {
     "every figure it formats is either re-printed from a module already registered here (CDP/Circle hosts and resources under discovery-index.ts, the census under population-figure.ts, x402-list hosts and services under x402-list.ts) or quoted from the dated R406 finding (2026-12-15: the 7,449-host union, 1,738 outside the census, and the 1,237-origin tool atlas on 2026-11-29) whose source host lists are not all committed in this repo; the module states each number with its source and capture date rather than deriving a union it cannot re-derive from committed bytes",
   "market-inflow.ts":
     "formats the row counts of its own committed capture (market-inflow-band.generated.json) and the per-transfer ratio derived from those rows; the inflow aggregate is the capture's, printed with its capture date beside it, and no new market-wide count is published",
+  "non-receivable.ts":
+    "formats USD amounts (whole and compact) for the income exclusion line (#1788 / R725); it publishes no population count, and the household counts it sits beside are registered under payee-clusters.ts and market-inflow.ts",
   "arena-live.ts":
     "formats the committed arena capture's own totals for the degraded live strip (hosts and the sum of the observatory's reported transfers7d); the bytes are arena-capture.generated.json and the capture date is printed beside them, so no new market count is published",
 };

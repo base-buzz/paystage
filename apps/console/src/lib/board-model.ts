@@ -878,7 +878,18 @@ export interface MarketRow {
   valuePerTransferUsd: number | null;
   networks: string[];
   base: boolean;
+  /**
+   * The observatory's `live` flag at its last check (#1912), never shown without the age of
+   * `checkedAt` beside it. It says what the check found then, not what the host answers now (R819).
+   */
+  live: boolean | null;
   checkedAt: string | null;
+  /**
+   * The last check's HTTP status and any independent probe (#1916). A 5xx or a failed probe makes
+   * the row down; staleness alone never does, so the page can show `live (checked Nd ago)`.
+   */
+  lastCheck?: { httpStatus: number | null; note: string | null } | null;
+  probe?: { status: number | null; failed?: boolean | null } | null;
   provenance: string[];
   /** The payees our own probe recorded for this host. Empty means we cannot join our index to it. */
   payees: string[];
@@ -1040,7 +1051,10 @@ export function deriveMarket(
       valuePerTransferUsd: valuePerTransfer(seller.income7dUsd, seller.settlements7d),
       networks: seller.networks,
       base: seller.base,
+      live: seller.live ?? null,
       checkedAt: seller.checkedAt,
+      lastCheck: seller.lastCheck ?? null,
+      probe: seller.probe ?? null,
       provenance: seller.provenance,
       payees,
       heat: null,

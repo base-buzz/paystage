@@ -1,5 +1,6 @@
 import { OVERLAP, TOP8_PAYEES, AX1_CLASH_OVERLAP, PAYEE_7D, R637_PROGRAM, PAIR_7D, R241 } from "@/lib/payer-overlap-top8";
 import { OBSERVATORY_CAPTURE_DATE } from "@/lib/board-source";
+import { SharedSellerOverlapCallout } from "@/components/board-site/SharedSellerOverlapCallout";
 
 /**
  * R241's cross-seller payer overlap panel for the top eight payees.
@@ -150,6 +151,9 @@ export function PayerOverlapTop8() {
         Multi-seller wallets carry {money2(OVERLAP.overlapUsd)} of {money2(OVERLAP.totalUsd)} (
         {pct1.format(OVERLAP.overlapUsdSharePct / 100)}).
       </p>
+
+      {/* #1949 / R807: the shared 0x480cd4 row and the 6 senders paying both payees. */}
+      <SharedSellerOverlapCallout />
 
       {/* The ax1+clashofcoins pair */}
       <div className="board-callout board-callout-axiom" data-payer-overlap-pair={AX1_CLASH_OVERLAP.ax1Payee}>

@@ -186,8 +186,8 @@ describe("summariseAttribution", () => {
 
     expect(summary.totals).toMatchObject({ transfers7d: 5, usdc: 10.5, atomic: "10500000" });
     expect(summary.split).toEqual([
-      { operator: "Meridian", addresses: 2, transfers7d: 2, usdc: 5, atomic: "5000000" },
-      { operator: "FluxA", addresses: 1, transfers7d: 1, usdc: 0.5, atomic: "500000" },
+      { operator: "Meridian", addresses: 2, liveAddresses: 0, idleAddresses: 0, transfers7d: 2, usdc: 5, atomic: "5000000" },
+      { operator: "FluxA", addresses: 1, liveAddresses: 0, idleAddresses: 0, transfers7d: 1, usdc: 0.5, atomic: "500000" },
     ]);
     expect(summary.selfSettled).toMatchObject({
       label: SELF_SETTLED_LABEL,
@@ -215,6 +215,24 @@ describe("summariseAttribution", () => {
       selfSettledShareOfTransfers: 0.2,
       floorNotCensus: true,
     });
+  });
+
+  it("counts the measured live and idle settler addresses per operator without dropping the idle ones (#1777)", () => {
+    const marked: FacilitatorMap = {
+      ...MAP,
+      entries: MAP.entries.map((entry) => ({ ...entry, activity: entry.address === MERIDIAN_1 ? "live" : "idle" })),
+    };
+    const summary = summariseAttribution([transfer({ txFrom: MERIDIAN_1 })], marked);
+    const meridian = summary.split.find((row) => row.operator === "Meridian")!;
+    /* Both addresses stay on the map; only one is measured sending. */
+    expect(meridian.addresses).toBe(2);
+    expect(meridian.liveAddresses).toBe(1);
+    expect(meridian.idleAddresses).toBe(1);
+    expect(facilitatorFor(MERIDIAN_2, marked)).toBe("Meridian");
+    const line = attributionStatement(summary, {
+      fromBlock: 1, toBlock: 2, from: null, to: null, sellerAddresses: 1, mapReadOn: "2026-12-03",
+    }).join("\n");
+    expect(line).toContain("2 settler addresses on the map 1 of them measured sending, 1 idle");
   });
 
   it("does not attribute the buyer's address when it is not on the map, and keeps a missing sender unresolved", () => {

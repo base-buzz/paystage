@@ -219,6 +219,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #1951/R808: the Solana shared leg is labelled with its 7-day figure, bounded read as a lower
+       bound and two host records; an EVM-only claim that omits the Solana shared wallet is red. */
+    "gen-market-solana-leg.mjs --check",
+    "check-market-solana-leg.mjs",
     /* #1178: the weekly shape curve is append-only, re-derives its five threshold counts from the
        stored capture, names the capture date and the excluded outlier, and the board renders five
        sparklines with `of N sellers, M clear $X per week`. Static, no network. */
@@ -356,6 +360,10 @@ const runFast = (label, command, commandArgs, cwd) => {
        not use uptime72h or live without 2026-11-20 or our own probe. Static, no network. */
     "gen-observatory-movement.mjs --check",
     "check-observatory-freshness.mjs",
+    /* #1912/R819: the observatory live flag is the last check, not a predictor. The market table and
+       category rows must age it with liveFlag(), mark a check older than 7 days "stale check", and
+       never print the flag alone; uptime72h stays unpublished. Static, no network. */
+    "check-liveness-check-age.mjs",
     "check-mocks-index.mjs",
     /* #482: `/lab/mesh` renders a committed snapshot. A missing latest.json, a row without a tx, a
        filename/window mismatch, or aggregates that stop summing to the rows is red here. */
@@ -418,6 +426,10 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-wallet-noun.mjs",
     /* #1924: a page listing a paying wallet beside a K level says the K level is the owner's, not the wallet's; the mapping doc carries the K0 case. Static, no network. */
     "check-ax1-key-attribution.mjs",
+    /* #1949/R807: the shared seller row 0x480cd4 and its overlap with 0x3574. The 6 senders are multi-seller
+       x402scan buyers, x402scan's seller rows are address-only, and the overlap is not the shared payee's demand.
+       Static, committed record. */
+    "check-shared-payee-overlap.mjs",
     /* #1304: every published count names its unit (resource, hostname or payee) in the same sentence; the
        directory says hostnames, the market series says hostname beside providers, and sellers is never a
        resource count. Static AST copy scan, no network. */
@@ -664,6 +676,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   runFast("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], ROOT);
   /* #562: the site guard's negative test — a dead link, a lost template and a missing favicon must each turn it red. */
   runFast("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], ROOT);
+  /* #1912/R819: the liveness check-age guard refuses live/uptime copy with no check age, and its
+     fixture pins the four live:true stale cases and the five 200/403 counter-examples. */
+  runFast("test scripts/check-liveness-check-age", "node", ["--test", "scripts/check-liveness-check-age.test.mjs"], ROOT);
   /* #1268: the api-catalog guard's negative fixture — a dropped rewrite, a missing route or a lost relation must be red. */
   runFast("test scripts/check-api-catalog", "node", ["--test", "scripts/check-api-catalog.test.mjs"], ROOT);
   /* #1375: the payer probe's fixtures pin keyCount/keyAt/getKeySettings decoding without a network call. */
@@ -690,6 +705,8 @@ const runFast = (label, command, commandArgs, cwd) => {
      stale lastCheck 402 does not make a host live. Offline fixtures and the committed record. */
   runFast("test scripts/outage-class", "node", ["--test", "scripts/outage-class.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
+  /* #1949: the shared-seller-row guard bites on an x402scan-names-host or overlap-is-demand fixture. */
+  runFast("test scripts/check-shared-payee-overlap", "node", ["--test", "scripts/check-shared-payee-overlap.test.mjs"], ROOT);
   /* #1924: the K-level attribution guard bites on a fixture page that omits the owner/agent statement. */
   runFast("test scripts/check-ax1-key-attribution", "node", ["--test", "scripts/check-ax1-key-attribution.test.mjs"], ROOT);
   /* #1304: every published count names its unit (resource, hostname or payee) in the same sentence; the
@@ -821,6 +838,9 @@ const runFast = (label, command, commandArgs, cwd) => {
      a shared address may not be counted, and a zero in an unmeasured cell must turn the row red. Offline. */
   runFast("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], ROOT);
   runFast("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], ROOT);
+  /* #1951/R808: the Solana-leg guard's negative cases — a lost lower-bound label, a lost host record,
+     a changed figure and an EVM-only claim that omits the Solana shared wallet each fail. Offline. */
+  runFast("test scripts/check-market-solana-leg", "node", ["--test", "scripts/check-market-solana-leg.test.mjs"], ROOT);
   /* #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures. */
   runFast("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], ROOT);
   runFast("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], ROOT);
@@ -1028,6 +1048,7 @@ try {
   run("test scripts/check-events-freshness", "node", ["--test", "scripts/check-events-freshness.test.mjs"], worktree);
   // #562: the full-site guard's negative test, in the clean checkout as in the fast pass.
   run("test scripts/check-board-site", "node", ["--test", "scripts/check-board-site.test.mjs"], worktree);
+  run("test scripts/check-liveness-check-age", "node", ["--test", "scripts/check-liveness-check-age.test.mjs"], worktree);
   // #1305: the census host payee rows and their refusals, in the clean checkout too.
   run("test scripts/host-census", "node", ["--test", "scripts/host-census.test.mjs"], worktree);
   // #1752: the one-shot payee guard and its negative cases, in the clean checkout too.
@@ -1051,12 +1072,15 @@ try {
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
+  // #1949: the shared-seller-row guard's negative fixtures, in the clean checkout too.
+  run("test scripts/check-shared-payee-overlap", "node", ["--test", "scripts/check-shared-payee-overlap.test.mjs"], worktree);
   // #1139: the admin-table guard's four rules and its dated allowlist, in the clean checkout too.
   run("test scripts/check-admin-tables", "node", ["--test", "scripts/check-admin-tables.test.mjs"], worktree);
   // #1211: the merge-health panel guard's negative fixtures, in the clean checkout too.
   run("test scripts/check-admin-merge-health", "node", ["--test", "scripts/check-admin-merge-health.test.mjs"], worktree);
   run("test scripts/market-chain-split", "node", ["--test", "scripts/market-chain-split.test.mjs"], worktree);
   run("test scripts/market-chain-split-measured", "node", ["--test", "scripts/market-chain-split-measured.test.mjs"], worktree);
+  run("test scripts/check-market-solana-leg", "node", ["--test", "scripts/check-market-solana-leg.test.mjs"], worktree);
   // #1178: shape curve boundaries, outlier exclusion, append-only refusal and hash checks — offline fixtures.
   run("test scripts/market-shape", "node", ["--test", "scripts/market-shape.test.mjs"], worktree);
   run("test scripts/loop-series", "node", ["--test", "scripts/check-loop-series.test.mjs"], worktree);
@@ -1192,6 +1216,10 @@ try {
        a chain the capture cannot split stays `not measured`, and a zero there is red. Static, no network. */
     "gen-market-chain-split.mjs --check",
     "check-market-chain-split.mjs",
+    /* #1951/R808: the Solana shared leg is labelled with its 7-day figure, bounded read as a lower
+       bound and two host records; an EVM-only claim that omits the Solana shared wallet is red. */
+    "gen-market-solana-leg.mjs --check",
+    "check-market-solana-leg.mjs",
     /* #1178: the weekly shape curve is append-only, re-derives its five threshold counts from the
        stored capture, names the capture date and the excluded outlier, and the board renders five
        sparklines with `of N sellers, M clear $X per week`. Static, no network. */
@@ -1318,6 +1346,10 @@ try {
        not use uptime72h or live without 2026-11-20 or our own probe. Static, no network. */
     "gen-observatory-movement.mjs --check",
     "check-observatory-freshness.mjs",
+    /* #1912/R819: the observatory live flag is the last check, not a predictor. The market table and
+       category rows must age it with liveFlag(), mark a check older than 7 days "stale check", and
+       never print the flag alone; uptime72h stays unpublished. Static, no network. */
+    "check-liveness-check-age.mjs",
     "check-mocks-index.mjs",
     "check-soak-mesh.mjs",
     /* #498: every census figure on /state-of-x402 and /lab is re-derived from the raw rows, including the even-length
@@ -1374,6 +1406,8 @@ try {
     "check-published-profile.mjs",
     /* #board-traceable: a number in board copy comes from the artefact, or the sentence invents it. */
     "check-board-numbers.mjs",
+    /* #1949/R807: the shared seller row and its overlap label, sourced from the dated R807 record. Static. */
+    "check-shared-payee-overlap.mjs",
     /* #1271: the board's stock/equity/RWA category re-derives its 16 hosts, two volumes and capture date from the committed artefact. */
     "gen-board-categories.mjs --check",
     /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
