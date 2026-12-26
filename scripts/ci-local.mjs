@@ -455,6 +455,7 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
     "check-payee-quiet.mjs",
+    "check-outage-class.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",
@@ -653,6 +654,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1299: the host-coverage union derivation — a source gaining a host changes its count, the outside
      count and the union; an inconsistent snapshot is refused. Fixtures only, no network. */
   runFast("test scripts/host-coverage", "node", ["--test", "scripts/host-coverage.test.mjs"], ROOT);
+  /* #1627: the outage class — a 5xx paid route with a serving root/discovery is an outage, never dead, and a
+     stale lastCheck 402 does not make a host live. Offline fixtures and the committed record. */
+  runFast("test scripts/outage-class", "node", ["--test", "scripts/outage-class.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #1924: the K-level attribution guard bites on a fixture page that omits the owner/agent statement. */
   runFast("test scripts/check-ax1-key-attribution", "node", ["--test", "scripts/check-ax1-key-attribution.test.mjs"], ROOT);
@@ -1337,6 +1341,7 @@ try {
     /* #1379: a root-404 host is live only when a discovery resource answered 402; the fixture, snapshot and page re-derive. */
     "check-host-state.mjs",
     "check-payee-quiet.mjs",
+    "check-outage-class.mjs",
     /* #1351: a seller's product count and host count are two units and two dated lists — gateway paths are
        paths, products with no dedicated host are not hosts, and an "N APIs" vs "M hosts" comparison names its units. */
     "check-fleet-sellers.mjs",

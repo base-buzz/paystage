@@ -26,6 +26,7 @@ import {
 } from "@/lib/host-liveness";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
 import { LivenessHostRows } from "@/components/board-site/LivenessHostRows";
+import { OutageClassSection } from "@/components/board-site/OutageClassSection";
 import { attachPayeeQuiet, readPayeeActivity, PAYEE_QUIET_NOTE } from "@/lib/payee-quiet";
 
 export const dynamic = "force-dynamic";
@@ -224,6 +225,8 @@ export default async function LivenessPage() {
           ))}
         </dl>
       </section>
+
+      <OutageClassSection />
 
       {record.handlerProbe ? (
         <section className="bs-section" id="handler-probe" aria-labelledby="handler-probe-heading" data-handler-probe>

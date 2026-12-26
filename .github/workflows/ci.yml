@@ -350,6 +350,10 @@ jobs:
       - run: node scripts/check-host-state.mjs
       - run: node scripts/check-payee-quiet.mjs
       - run: node --test scripts/host-state.test.mjs
+      # #1627: the outage class — a 5xx paid route with a serving root/discovery is an outage, not dead, and
+      # terminal.themonexus.com's live flag is its 502 probe, never the 12-07 lastCheck that still says 402.
+      - run: node scripts/check-outage-class.mjs
+      - run: node --test scripts/outage-class.test.mjs
       # #1404: a zero payTo is refused and labelled, a host's payee is recorded once with its sample count,
       # multiPayee flips only on a second distinct payTo across routes, and one route never calls a host multi-payee.
       - run: node --test scripts/atlas-402-record.test.mjs
