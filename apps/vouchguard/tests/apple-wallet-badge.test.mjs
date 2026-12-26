@@ -36,6 +36,7 @@ test("the official badge is committed with its provenance and is the file the ha
   assert.equal(createHash("sha256").update(bytes).digest("hex"), PROVENANCE.sha256);
   assert.match(PROVENANCE.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:Add_to_Apple_Wallet_badge\.svg$/);
   assert.match(PROVENANCE.guidelines, /add-to-apple-wallet-guidelines/);
+  assert.match(PROVENANCE.fetched, /^\d{4}-\d{2}-\d{2}$/, "the asset records the date it was fetched");
   const svg = bytes.toString("utf8");
   assert.match(svg, /viewBox="0 0 110\.095 34\.016"/, "the Commons artwork's own viewBox, unmodified");
 });
@@ -44,6 +45,10 @@ test("the one badge component renders Apple's artwork at its own ratio, never a 
   assert.match(COMPONENT, /APPLE_WALLET_BADGE_SRC = "\/wallet\/add-to-apple-wallet\.svg"/);
   assert.match(COMPONENT, /width: 110\.095, height: 34\.016/);
   assert.match(COMPONENT, /alt="Add to Apple Wallet"/);
+  // Height is the only dimension set: width follows the artwork's own ratio, so it cannot squash.
+  assert.match(COMPONENT, /style=\{\{ height, width: "auto" \}\}/);
+  // Clear space is at least .1X on every side (X = badge height); 44px gets 9px (.2X).
+  assert.match(COMPONENT, /padding: Math\.ceil\(height \/ 5\)/);
   // No second wallet mark and no Google Wallet option, by construction or by prop.
   assert.doesNotMatch(code(COMPONENT), /Google|Samsung/i);
   assert.doesNotMatch(COMPONENT, /lucide-react/, "the badge is Apple's artwork, not an icon set");
@@ -51,6 +56,13 @@ test("the one badge component renders Apple's artwork at its own ratio, never a 
 
 test("the pass detail page uses the badge and not a hand-rolled Add to Apple Wallet button", () => {
   assert.match(DETAIL, /<AddToAppleWallet href=\{download\} download=\{`\$\{pass\.id\}\.pkpass`\}/);
+  // The badge is inside the ready branch and absent from the unavailable branch, so a card that
+  // cannot be built never shows a dead Add to Apple Wallet control.
+  const readyAt = DETAIL.indexOf("{readiness.ready ? (");
+  const elseAt = DETAIL.indexOf("\n            ) : (", readyAt);
+  assert.ok(readyAt !== -1 && elseAt > readyAt, "the readiness branches are readable");
+  assert.match(DETAIL.slice(readyAt, elseAt), /<AddToAppleWallet /);
+  assert.doesNotMatch(DETAIL.slice(elseAt, DETAIL.indexOf("\n            )}", elseAt)), /<AddToAppleWallet /);
   // A heading may name the action; a control may not hand-roll it. The badge is the only control.
   assert.doesNotMatch(
     code(DETAIL),
