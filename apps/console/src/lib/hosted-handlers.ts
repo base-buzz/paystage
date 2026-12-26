@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import blsSnapshot from "./bls-snapshot.json";
 import { MAX_UPSTREAM } from "./mint/limits";
 import { executeReviewQueryFromBytes, MAX_REVIEW_BYTES, REVIEW_OPS } from "./mint/review";
 import { sliceSnapshot, type SnapshotGetResult } from "./mint/snapshot";
@@ -16,6 +17,63 @@ export { MAX_UPSTREAM };
 
 const MAX_BODY = 65_536;
 const FETCH_TIMEOUT_MS = 5_000;
+
+/**
+ * #2087: BLS v1's unregistered quota is 25 queries/day per egress IP; our hosted BLS series and the preview
+ * endpoints share one IP. The registration key is injected here for `api.bls.gov` only, never stored in the
+ * public `fetch:` handler URL (challenge/listings print that URL) and never echoed in an error or answer body.
+ * If the key is absent or the daily quota is still exhausted, a committed snapshot of the series answers instead.
+ */
+const BLS_API_HOST = "api.bls.gov";
+const BLS_REGISTRATION_KEY_ENV = "BLS_API_REGISTRATION_KEY";
+
+type BlsSnapshotSeries = { fred_series: string; response: Record<string, unknown> };
+const BLS_SNAPSHOT = blsSnapshot as {
+  retrieved_at: string;
+  source: string;
+  series: Record<string, BlsSnapshotSeries>;
+};
+
+/** True for the exact BLS v1 quota answer, which arrives as HTTP 200 JSON rather than an error status. */
+export function isBlsQuotaResponse(bodyText: string): boolean {
+  try {
+    const parsed = JSON.parse(bodyText) as { status?: unknown; message?: unknown };
+    if (parsed.status !== "REQUEST_NOT_PROCESSED") return false;
+    const messages = Array.isArray(parsed.message) ? parsed.message : [parsed.message];
+    return messages.some(
+      (message) =>
+        typeof message === "string" &&
+        /daily threshold/i.test(message) &&
+        /registration key/i.test(message),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function blsSeriesId(target: URL): string | null {
+  if (target.hostname.trim().toLowerCase() !== BLS_API_HOST) return null;
+  const segments = target.pathname.split("/").filter(Boolean);
+  const raw = segments[segments.length - 1];
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw).toUpperCase();
+  } catch {
+    return raw.toUpperCase();
+  }
+}
+
+function blsUpstreamTarget(target: URL): URL {
+  if (target.hostname.trim().toLowerCase() !== BLS_API_HOST) return target;
+  const key = process.env[BLS_REGISTRATION_KEY_ENV]?.trim();
+  const out = new URL(target.toString());
+  // Never trust or forward a key that was baked into a registered URL; only the server-side secret is used.
+  for (const name of [...out.searchParams.keys()]) {
+    if (name.toLowerCase() === "registrationkey") out.searchParams.delete(name);
+  }
+  if (key) out.searchParams.set("registrationkey", key);
+  return out;
+}
 
 export interface HostedHandlerResult {
   status: number;
@@ -168,9 +226,11 @@ export async function runHostedHandler(
     if (target.protocol !== "https:" || forbiddenHost(target.hostname)) {
       return { status: 502, body: { handler: "fetch", error: "the registered fetch URL is not an allowed target" } };
     }
+    const isBls = target.hostname.trim().toLowerCase() === BLS_API_HOST;
+    const upstreamTarget = blsUpstreamTarget(target);
     const reviewOp = url.searchParams.get("review");
     try {
-      const upstream = await fetchImpl(target, {
+      const upstream = await fetchImpl(upstreamTarget, {
         method: "GET",
         redirect: "manual",
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -221,6 +281,38 @@ export async function runHostedHandler(
       }
 
       const text = (await upstream.text()).slice(0, MAX_UPSTREAM);
+      if (isBls && isBlsQuotaResponse(text)) {
+        const seriesId = blsSeriesId(target);
+        const snapshot = seriesId ? BLS_SNAPSHOT.series[seriesId] : undefined;
+        if (snapshot) {
+          return {
+            status: 200,
+            body: {
+              handler: "fetch",
+              upstream_status: upstream.status,
+              upstream_content_type: "application/json",
+              followed_redirects: false,
+              body: JSON.stringify(snapshot.response),
+              snapshot: {
+                source: BLS_SNAPSHOT.source,
+                retrieved_at: BLS_SNAPSHOT.retrieved_at,
+                reason: "BLS daily quota exceeded (REQUEST_NOT_PROCESSED)",
+                upstream_status: "REQUEST_NOT_PROCESSED",
+                fred_series: snapshot.fred_series,
+              },
+            },
+          };
+        }
+        return {
+          status: 502,
+          body: {
+            handler: "fetch",
+            ok: false,
+            error:
+              "BLS daily quota exceeded (REQUEST_NOT_PROCESSED) and no stored snapshot exists for this series; configure BLS_API_REGISTRATION_KEY server-side",
+          },
+        };
+      }
       return {
         status: 200,
         body: {

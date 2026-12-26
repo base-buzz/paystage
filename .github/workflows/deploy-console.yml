@@ -191,6 +191,19 @@ jobs:
           # anyway because stdin is not a tty in CI.
           npx wrangler versions deploy "$VERSION_ID@100%" --yes --message "Manifest key set at deploy time (#1339)"
 
+      # #2087: BLS v1's unregistered quota is 25 queries/day per IP and our hosted BLS series share one egress IP.
+      # The registration key is injected server-side by hosted-handlers.ts for api.bls.gov only, never placed in a
+      # public handler URL or echoed to a caller. Piped from a repository secret into wrangler's stdin, never echoed;
+      # a secret-less environment keeps the committed-snapshot fallback.
+      - name: Set BLS API registration key (hosted BLS endpoints)
+        if: env.KEY != ''
+        working-directory: apps/console
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KEY: ${{ secrets.BLS_API_REGISTRATION_KEY }}
+        run: printf '%s' "$KEY" | npx wrangler secret put BLS_API_REGISTRATION_KEY
+
       # #1099: the scheduled conversion-producer workflow authenticates to `/api/property-sync` with this bearer
       # token. Same pattern as MANIFEST_KEY: piped from a repository secret into wrangler's stdin, never echoed, and
       # a secret-less environment leaves the route answering 503 instead of opening it.

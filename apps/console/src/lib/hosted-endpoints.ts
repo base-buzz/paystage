@@ -222,6 +222,16 @@ export function parseHandler(raw: string): { ok: true; handler: HostedHandler } 
   if (isForbiddenHost(url.hostname)) {
     return { ok: false, reason: "fetch: refuses localhost and private or link-local addresses" };
   }
+  // #2087: a BLS registration key is a server-side secret, never part of the public handler URL (listed in challenges).
+  if (
+    url.hostname.trim().toLowerCase() === "api.bls.gov" &&
+    [...url.searchParams.keys()].some((name) => name.toLowerCase() === "registrationkey")
+  ) {
+    return {
+      ok: false,
+      reason: "fetch: refuses a registrationkey in a BLS handler URL; the key is injected server-side from BLS_API_REGISTRATION_KEY",
+    };
+  }
   return { ok: true, handler: `fetch:${url.toString()}` };
 }
 

@@ -93,6 +93,8 @@ export interface Mint402Envelope {
     http_status: number;
     content_type: string | null;
     fetched_at: string;
+    /** Present only when the handler served a stored snapshot instead of a live upstream read (#2087). */
+    snapshot?: Record<string, unknown>;
   };
   data: NormalisedData;
   hosted_by: string;
@@ -327,6 +329,7 @@ export function buildHostedEnvelope(input: {
     const upstreamStatus = raw && typeof raw.upstream_status === "number" ? raw.upstream_status : input.result.status;
     const upstreamType = raw && typeof raw.upstream_content_type === "string" ? raw.upstream_content_type : null;
     const bodyText = raw && typeof raw.body === "string" ? raw.body : "";
+    const snapshot = raw && isPlainObject(raw.snapshot) ? safeObject(raw.snapshot) : null;
     const { sourceKind, data } = normaliseSourceResponse(bodyText, upstreamType);
     return {
       ...base,
@@ -337,6 +340,7 @@ export function buildHostedEnvelope(input: {
         http_status: upstreamStatus,
         content_type: upstreamType,
         fetched_at: observedAt,
+        ...(snapshot ? { snapshot } : {}),
       },
       data,
       hosted_by: HOSTED_BY_LABEL,

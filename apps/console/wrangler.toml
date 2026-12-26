@@ -13,6 +13,11 @@ workers_dev = true
 upload_source_maps = false
 
 
+# #2087: the hosted BLS endpoints read BLS_API_REGISTRATION_KEY as a Worker secret (never a plain var and
+# never a `fetch:` handler URL); apps/console/src/lib/hosted-handlers.ts injects it server-side for
+# api.bls.gov, and deploy-console.yml binds it from the repository secret when present. Unset, the six
+# BLS series answer from the committed FRED-backed snapshot instead of returning REQUEST_NOT_PROCESSED.
+
 # The facilitator the hosted paid route delegates verify/settle to (#2048). Without it the route can
 # serve a 402 challenge but refuses every paid call with `payment_verification_not_configured`.
 # api.paystage.xyz is our own Worker (`apps/hosted`), whose /supported /verify /settle are live and
