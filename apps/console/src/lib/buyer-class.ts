@@ -196,6 +196,54 @@ export function stellarCaveat(record: BuyerClassRecord = BUYER_CLASS): string {
   return record.chain_spend.stellar.caveat;
 }
 
+/**
+ * The six largest Stellar senders, each with its class, from the committed capture: every
+ * Stellar wallet in the monitor/test class (monitor, test, integration-test), in capture order.
+ */
+export function stellarMonitorWallets(record: BuyerClassRecord = BUYER_CLASS): BuyerClassWallet[] {
+  return record.wallets.filter((wallet) => wallet.chain === "stellar");
+}
+
+/** `1,197 of 1,278 transfers (93.7%) · 6.6106 of 19.1732 USDC (34.5%)` */
+export function stellarTopSixFigure(record: BuyerClassRecord = BUYER_CLASS): string {
+  const s = record.chain_spend.stellar;
+  return (
+    `${s.monitor_test.transfersAllTime.toLocaleString("en-US")} of ${s.total.transfersAllTime.toLocaleString("en-US")} transfers ` +
+    `(${s.monitor_test.share_transfers_pct}%) · ${s.monitor_test.usdc_display} of ${s.total.usdc_display} USDC ` +
+    `(${s.monitor_test.share_usdc_pct}%)`
+  );
+}
+
+/** The residual, always labelled "other senders" and never printed as demand. */
+export function stellarOtherSenders(record: BuyerClassRecord = BUYER_CLASS): {
+  transfers: number;
+  usdc_display: string;
+  share_transfers_pct: number;
+  share_usdc_pct: number;
+  wallets: number;
+} {
+  const s = record.chain_spend.stellar;
+  return {
+    transfers: s.demand.transfersAllTime,
+    usdc_display: s.demand.usdc_display,
+    share_transfers_pct: s.demand.share_transfers_pct,
+    share_usdc_pct: s.demand.share_usdc_pct,
+    wallets: s.classes.unlabelled.wallets.length,
+  };
+}
+
+/** Why the 1,278 / 19.17 total is not demand: the monitor class is most of the transfers. */
+export function stellarDemandCaveat(record: BuyerClassRecord = BUYER_CLASS): string {
+  const s = record.chain_spend.stellar;
+  return (
+    `The ${s.total.transfersAllTime.toLocaleString("en-US")} transfers / ${s.total.usdc_display} USDC total is not demand ` +
+    `without the monitor class: ${s.monitor_test.transfersAllTime.toLocaleString("en-US")} of ` +
+    `${s.total.transfersAllTime.toLocaleString("en-US")} transfers (${s.monitor_test.share_transfers_pct}%) and ` +
+    `${s.monitor_test.usdc_display} of ${s.total.usdc_display} USDC (${s.monitor_test.share_usdc_pct}%) come from the ` +
+    `six largest senders, which are monitors, self-tests or integration tests. Only the residual is "other senders".`
+  );
+}
+
 export function baseClassificationSentence(record: BuyerClassRecord = BUYER_CLASS): string {
   const base = record.chain_spend.base;
   return (

@@ -10,7 +10,10 @@ import {
   buyerClassDefinitionsSentence,
   formatBuyerUsd,
   stellarCaveat,
+  stellarDemandCaveat,
   stellarMonitorTestSentence,
+  stellarMonitorWallets,
+  stellarOtherSenders,
   summariseBuyerClasses,
   transferCount,
   type BuyerClassRecord,
@@ -269,6 +272,8 @@ export function PayeeLivePanel({
  */
 export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerClassRecord }) {
   const stellar = record.chain_spend.stellar;
+  const monitorWallets = stellarMonitorWallets(record);
+  const otherSenders = stellarOtherSenders(record);
   return (
     <section className="scan-panel" data-buyer-class-panel data-buyer-class-date={record.measured_at}>
       <div className="scan-panel-head">
@@ -284,10 +289,22 @@ export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerC
 
       <div className="scan-split">
         <div className="scan-panel" data-buyer-class-spend="monitor-test">
-          <h3>Stellar · monitor/test spend</h3>
+          <h3>Stellar receipts · monitor/test class</h3>
           <p>
             <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.monitor_test.transfersAllTime)} transfers</strong>{" "}
             · <strong style={{ whiteSpace: "nowrap" }}>{stellar.monitor_test.usdc_display} USDC</strong>
+          </p>
+          <p className="scan-window" data-stellar-top-six style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
+            Top six of {stellar.total.transfersAllTime.toLocaleString("en-US")}:{" "}
+            <span style={{ whiteSpace: "nowrap" }}>
+              {stellar.monitor_test.transfersAllTime.toLocaleString("en-US")} of{" "}
+              {stellar.total.transfersAllTime.toLocaleString("en-US")} transfers ({stellar.monitor_test.share_transfers_pct}%)
+            </span>{" "}
+            ·{" "}
+            <span style={{ whiteSpace: "nowrap" }}>
+              {stellar.monitor_test.usdc_display} of {stellar.total.usdc_display} USDC ({stellar.monitor_test.share_usdc_pct}%)
+            </span>
+            .
           </p>
           <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
             <span style={{ whiteSpace: "nowrap" }}>{stellar.monitor_test.share_transfers_pct}% of transfers</span>
@@ -297,14 +314,14 @@ export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerC
           </p>
           <p className="scan-window">Shown beside demand and never summed into it.</p>
         </div>
-        <div className="scan-panel" data-buyer-class-spend="demand">
-          <h3>Stellar · demand (unlabelled senders)</h3>
+        <div className="scan-panel" data-buyer-class-spend="other-senders">
+          <h3>Stellar receipts · other senders</h3>
           <p>
             <strong style={{ whiteSpace: "nowrap" }}>{count.format(stellar.demand.transfersAllTime)} transfers</strong> ·{" "}
             <strong style={{ whiteSpace: "nowrap" }}>{stellar.demand.usdc_display} USDC</strong>
           </p>
           <p className="scan-window" style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
-            from unlabelled senders, beside the total{" "}
+            the residual from {count.format(otherSenders.wallets)} unlabelled senders, beside the total{" "}
             <span style={{ whiteSpace: "nowrap" }}>
               {stellar.total.transfersAllTime.toLocaleString("en-US")} transfers / {stellar.total.usdc_display} USDC
             </span>
@@ -314,12 +331,50 @@ export function PayeeBuyerClassPanel({ record = BUYER_CLASS }: { record?: BuyerC
         </div>
       </div>
 
+      <p
+        className="scan-window"
+        data-buyer-class-demand-caveat
+        style={{
+          marginTop: 12,
+          padding: "10px 12px",
+          borderLeft: "3px solid #f5b544",
+          borderRadius: 6,
+          background: "#f5b54412",
+          overflowWrap: "break-word",
+          wordBreak: "normal",
+        }}
+      >
+        {stellarDemandCaveat(record)}
+      </p>
+
       <p className="scan-window" data-buyer-class-stellar-sentence style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
         {stellarMonitorTestSentence(record)}
       </p>
       <p className="scan-window" data-buyer-class-caveat style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
         {stellarCaveat(record)}
       </p>
+
+      <h3>Six largest Stellar senders</h3>
+      <ul className="scan-host-list" data-stellar-monitor-wallets>
+        {monitorWallets.map((wallet) => (
+          <li
+            key={wallet.address}
+            data-stellar-sender={wallet.address}
+            data-stellar-sender-class={wallet.buyer_class}
+            style={{ display: "block", minWidth: 0 }}
+          >
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "3px 8px", minWidth: 0 }}>
+              <strong>{wallet.label}</strong> <code>{wallet.buyer_class}</code>{" "}
+              <span className="scan-window">
+                {wallet.operator} · {wallet.chain}
+              </span>
+            </div>
+            <div className="scan-window" style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>
+              {wallet.evidence ?? `source: ${wallet.source} · date ${wallet.date}`}
+            </div>
+          </li>
+        ))}
+      </ul>
       <p className="scan-window" data-buyer-class-base style={{ overflowWrap: "break-word", wordBreak: "normal" }}>
         {baseClassificationSentence(record)}
       </p>

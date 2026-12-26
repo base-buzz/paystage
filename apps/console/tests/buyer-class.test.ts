@@ -7,7 +7,11 @@ import {
   BUYER_CLASS,
   buyerClassDefinitionsSentence,
   buyerClassOf,
+  stellarDemandCaveat,
   stellarMonitorTestSentence,
+  stellarMonitorWallets,
+  stellarOtherSenders,
+  stellarTopSixFigure,
   summariseBuyerClasses,
 } from "@/lib/buyer-class";
 import type { PayeeLiveLookup } from "@/lib/payee-live";
@@ -132,6 +136,17 @@ describe("#1629 the payee page prints the buyer-class panel", () => {
     expect(html).toContain("1,197");
     expect(html).toContain("81");
     expect(html).toContain("source:");
+    expect(html).toContain('data-buyer-class-spend="other-senders"');
+    expect(html).toContain('data-buyer-class-spend="monitor-test"');
+    expect(html).toContain("data-buyer-class-demand-caveat");
+    expect(html).toContain("data-stellar-monitor-wallets");
+    expect(html).toContain("data-stellar-sender-class");
+    expect(html).toContain("Top six of 1,278");
+    expect(html).toContain("1,197 of 1,278 transfers (93.7%)");
+    expect(html).toContain("6.6106 of 19.1732 USDC (34.5%)");
+    expect(html).toContain("not demand without the monitor class");
+    expect(html).toContain("other senders");
+    expect(html).not.toContain("Stellar · demand");
   });
 
   it("states the definitions and the Stellar split without summing them", () => {
@@ -142,5 +157,35 @@ describe("#1629 the payee page prints the buyer-class panel", () => {
     expect(stellarMonitorTestSentence()).toContain("93.7%");
     expect(stellarMonitorTestSentence()).toContain("never summed into it");
     expect(stellarMonitorTestSentence()).not.toMatch(/demand\s*\+\s*monitor/i);
+  });
+
+  it("labels the six largest Stellar senders as monitors/tests and states the top-six figure", () => {
+    const wallets = stellarMonitorWallets();
+    expect(wallets).toHaveLength(6);
+    expect(new Set(wallets.map((wallet) => wallet.chain))).toEqual(new Set(["stellar"]));
+    expect(new Set(wallets.map((wallet) => wallet.buyer_class))).toEqual(
+      new Set(["monitor", "test", "integration-test"]),
+    );
+    const vet402 = wallets.find((wallet) => wallet.address === VET402_STELLAR);
+    const lumi = wallets.find((wallet) => wallet.address === LUMI_STELLAR);
+    expect(vet402?.buyer_class).toBe("monitor");
+    expect(lumi?.buyer_class).toBe("monitor");
+    expect(vet402?.evidence).toContain("494 transfers / 4.9980 USDC");
+    expect(lumi?.evidence).toContain("184 transfers / 0.7970 USDC");
+    expect(stellarTopSixFigure()).toBe("1,197 of 1,278 transfers (93.7%) · 6.6106 of 19.1732 USDC (34.5%)");
+  });
+
+  it("shows only the residual as other senders and says the total is not demand", () => {
+    const other = stellarOtherSenders();
+    expect(other.transfers).toBe(81);
+    expect(other.usdc_display).toBe("12.5626");
+    expect(other.wallets).toBe(24);
+    expect(other.transfers).not.toBe(BUYER_CLASS.chain_spend.stellar.total.transfersAllTime);
+    const caveat = stellarDemandCaveat();
+    expect(caveat).toContain("1,278 transfers / 19.1732 USDC total is not demand without the monitor class");
+    expect(caveat).toContain("1,197 of 1,278 transfers (93.7%)");
+    expect(caveat).toContain("6.6106 of 19.1732 USDC (34.5%)");
+    expect(caveat).toContain('Only the residual is "other senders"');
+    expect(caveat).not.toMatch(/\b1,278\s+transfers?\s+(?:is|are|=)\s+(?:market\s+)?demand\b/i);
   });
 });
