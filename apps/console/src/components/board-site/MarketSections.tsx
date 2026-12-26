@@ -30,6 +30,7 @@ import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
 import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
 import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
+import { NonFleetBuyerClassPanel } from "@/components/board-site/NonFleetBuyerClassPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
 import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
@@ -86,6 +87,8 @@ export function MarketTabContent({
       <RaceStrip market={market} />
       <MarketTable market={market} order={order} />
       <DirectoryIncomeTable />
+      {/* #1851 / R810: the non-fleet buyers as a market class — multi-seller buyers, not a fleet or one-off. */}
+      <NonFleetBuyerClassPanel />
       <FacilitatorSettlingPanel methodHref="/method" />
       <DemandGapsSection />
       <MarketCoverage market={market} />
