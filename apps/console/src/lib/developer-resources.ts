@@ -180,6 +180,20 @@ export const DEVELOPER_RESOURCES: DeveloperResource[] = [
     curl: `curl -s '${API}/v1/gleif/entity?name=Microsoft%20Corporation'`,
   }),
   api({
+    id: "property-underwrite",
+    method: "POST",
+    path: "/v1/property/underwrite",
+    title: "Cross-county property underwriting",
+    description:
+      "One cross-county collateral answer for an address, parcel/APN/PIN or owner: OH parcels, NY assessment rolls, Cook assessor values, EBRP tax roll and NYC 311 normalised onto one schema, with the assessment trajectory, 311 distress index and owner litigation flags, each with source, record id and snapshot provenance. A deployment with no property store loaded answers 503 property_store_not_configured before payment and charges nothing.",
+    price: "$0.05 USDC per call",
+    freeAllowance: "25 calls/day per key account per Worker instance (or per caller IP with no key), then x402",
+    category: "data",
+    curl: `curl -s -X POST ${API}/v1/property/underwrite \\
+  -H 'content-type: application/json' \\
+  -d '{"address":"123 Main St, Albany NY"}'`,
+  }),
+  api({
     id: "mcp",
     method: "ALL",
     path: "/mcp",

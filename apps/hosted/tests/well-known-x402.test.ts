@@ -57,6 +57,7 @@ describe("GET /.well-known/x402", () => {
         "https://api.paystage.xyz/v1/paid/evaluate_mcp_payment",
         "https://api.paystage.xyz/v1/evaluate_outstanding_auths",
         "https://api.paystage.xyz/v1/gleif/entity",
+        "https://api.paystage.xyz/v1/property/underwrite",
         "https://api.paystage.xyz/v1/intel402/seller",
         "https://api.paystage.xyz/v1/intel402/category",
         "https://api.paystage.xyz/v1/intel402/cost",

@@ -1316,6 +1316,30 @@ const GLEIF_ENTITY_BODY = {
   },
 } as const;
 
+const PROPERTY_UNDERWRITE_BODY = {
+  type: "object",
+  required: ["ok", "properties", "trajectory", "asOf"],
+  properties: {
+    ok: { type: "boolean" },
+    query: { type: "object", description: "Normalised address, parcel and owner keys the query resolved to." },
+    properties: {
+      type: "array",
+      items: { type: "object" },
+      description: "Joined normalised records across OH/NY/Cook/EBRP, strongest match band first, each with provenance.",
+    },
+    searched: { type: "object", description: "Per-source counts of records searched." },
+    truncated: { type: "boolean" },
+    trajectory: { type: "object", description: "Assessment points by year with deltas, gaps, CAGR and provenance." },
+    distress: { type: ["object", "null"], description: "NYC 311 distress index with counts, categories, window and provenance." },
+    litigation: { type: ["object", "null"], description: "Owner litigation flags with case name, number, court, role and provenance." },
+    refusals: { type: "array", items: { type: "object" } },
+    caveats: { type: "array", items: { type: "string" } },
+    asOf: { type: "string" },
+    snapshot: { type: "string" },
+    access: { type: "object", description: "Price paid, network, free-tier state." },
+  },
+} as const;
+
 export const OPENAPI_DOCUMENT = {
   openapi: "3.1.0",
   info: {
@@ -1468,6 +1492,39 @@ export const OPENAPI_DOCUMENT = {
           },
         ],
         ok: { description: "The resolved entity with its ultimate parent and CC0 source attribution.", schema: GLEIF_ENTITY_BODY },
+      },
+    ),
+
+    /* ------------------------------------------------------------------------------------------------------------
+     * Property underwriting (#2056): cross-county collateral underwriting across Ohio parcels, NY assessment
+     * rolls, Cook assessor values, EBRP tax roll and NYC 311. $0.05 per call. A deployment with no property
+     * serving store loaded answers 503 before payment; a configured deployment serves the answer below.
+     * --------------------------------------------------------------------------------------------------------- */
+    "/v1/property/underwrite": paidOperation(
+      "Cross-county property collateral underwriting",
+      "One property query (address, parcel/APN/PIN, owner name, or a combination) against the normalised OH/NY/Cook/EBRP " +
+        "records this deployment serves, answered with the joined records and the band each matched on (parcel, address, " +
+        "owner), the assessment trajectory across every year any county reports, the NYC 311 distress index for the " +
+        "queried address, and owner litigation flags from the federal docket set — each with source, record id and " +
+        "snapshot provenance. Do NOT use it as an appraisal, a credit decision, or proof that a name match is the " +
+        "same person: a 311 request is a report, a docket party is not a finding and a name match is not identity; " +
+        "every caveat travels in the response. Dollar figures (assessed, market, deltas) are whole-dollar JSON " +
+        "numbers, not atomic units or strings; snapshot and asOf are ISO-8601 date/time strings; the x402 price is " +
+        "50000 atomic USDC ($0.05). A deployment with no property store loaded answers 503 " +
+        "property_store_not_configured before payment and charges nothing. Free tier: 25 calls/day per caller.",
+      {
+        type: "object",
+        properties: {
+          address: { type: "string", example: "123 Main St, Albany NY" },
+          parcel_id: { type: "string", description: "Parcel id / APN / PIN (parcelId, apn and pin are accepted aliases)." },
+          owner: { type: "string", description: "Owner name as written." },
+        },
+      },
+      {
+        price: "0.05",
+        badRequest: "The body is not JSON or names none of address, parcel_id or owner; `field` names it and nothing was charged.",
+        unavailable: "No property serving store is loaded on this deployment (503 property_store_not_configured) or the payment facilitator timed out. Nothing was charged.",
+        ok: { description: "The cross-county property answer with provenance, caveats and access terms.", schema: PROPERTY_UNDERWRITE_BODY },
       },
     ),
 

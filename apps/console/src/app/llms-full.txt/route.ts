@@ -302,6 +302,10 @@ metadata, payee, probe/liveness dates, networks (including Stellar) and MPP-labe
 \`dates\` naming the snapshot/row behind every figure, refuses an unknown host with \`404 seller_not_in_snapshot\`, and never invents a seller
 or price. It is free — no x402 charge and no runtime model call — and usage is recorded per key account. The key is the gateway.
 
+## Cross-county property underwriting
+
+\`POST /v1/property/underwrite\` takes a JSON body with at least one of \`address\`, \`parcel_id\` (or \`parcelId\`/\`apn\`/\`pin\`) or \`owner\`, and returns one normalised schema across Ohio parcels, NY assessment rolls, Cook assessor values, East Baton Rouge Parish tax roll and NYC 311: the joined records with the band each matched on (parcel, address, owner), the assessment trajectory, the 311 distress index for the queried address, and owner litigation flags from the federal docket set — every value carrying source, record id and snapshot provenance. It is $0.05 per call with 25 free calls/day per caller. A deployment with no property serving store loaded answers \`503 property_store_not_configured\` before payment. A 311 request is a report, a docket party is not a finding and an owner-name match is not identity; the caveats travel in the response.
+
 ## The shape of a paid answer
 
 Every paid 200 carries \`price_paid\` (amount in atomic units, asset, network) and a \`receipt\`, so an answer states what it cost and proves the payment. The

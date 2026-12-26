@@ -989,4 +989,41 @@ export const PROBLEMS = {
       fix: "Wait until resetsAt, or drip to a different address — one you control, not one you generate per call.",
       ...(instance !== undefined ? { instance } : {}),
     }),
+  /**
+   * The property underwriting route. A missing store is answered before payment (a dataset that is not
+   * there must never be sold); a bad body is answered after it, so an unpaid probe still gets a 402.
+   */
+  propertyStoreNotConfigured: (instance?: string) =>
+    problem({
+      status: 503,
+      code: "property_store_not_configured",
+      title: "The property dataset is not available on this deployment",
+      detail:
+        "No normalised property records are loaded here, so there is nothing to underwrite. This is not an answer that the property has no records.",
+      retriable: false,
+      fix: "Retry on a deployment with the property store loaded, or check /v1/capabilities for which data routes are live. Nothing was charged.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  propertyInvalidBody: (instance?: string) =>
+    problem({
+      status: 400,
+      code: "property_invalid_body",
+      title: "The body is not JSON",
+      detail: "This route reads a JSON object with at least one of address, parcel_id or owner.",
+      retriable: false,
+      field: "body",
+      fix: 'Send `{"address":"123 Main St, Albany NY"}` (or parcel_id / owner) with content-type: application/json.',
+      ...(instance !== undefined ? { instance } : {}),
+    }),
+  propertyInvalidQuery: (detail: string, instance?: string) =>
+    problem({
+      status: 400,
+      code: "property_invalid_query",
+      title: "That query cannot be looked up",
+      detail,
+      retriable: false,
+      field: "address",
+      fix: "Send at least one non-empty string: address, parcel_id or owner. An address with a street name works; a bare unit number does not.",
+      ...(instance !== undefined ? { instance } : {}),
+    }),
 } as const;
