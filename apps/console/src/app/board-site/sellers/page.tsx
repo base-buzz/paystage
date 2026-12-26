@@ -70,7 +70,7 @@ export default async function SellersPage() {
           {PROBE_SNAPSHOT_DATE}.{" "}
           {read.ok ? (
             <>
-              {ranked} have an attributed settlement in the last 24 hours and appear on the board; the rest are listed
+              {ranked} hostnames have an attributed settlement in the last 24 hours and appear on the board; the rest are listed
               here with <strong>{STATUS.noSettlement}</strong>. That label is a fact about our index, not a verdict on
               the seller.
             </>
@@ -184,7 +184,7 @@ export default async function SellersPage() {
         <section className="bs-section" aria-labelledby="excluded-heading">
           <h2 id="excluded-heading">Not rankable on a Base board</h2>
           <p className="bs-prose">
-            {excluded.length} host{excluded.length === 1 ? "" : "s"} list only a non-Base payee. The board is Base
+            {excluded.length} hostname{excluded.length === 1 ? "" : "s"} list only a non-Base payee. The board is Base
             mainnet (eip155:8453) USDC only, so it cannot rank them — a coverage limit, stated rather than hidden.
           </p>
           <ul className="bs-sellers">

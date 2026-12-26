@@ -6,13 +6,40 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { evaluateFreshness, readPayeeSet, sampleAddresses } from "./check-payee-freshness.mjs";
+import {
+  evaluateCoverage,
+  evaluateFreshness,
+  readCoverageSummary,
+  readPayeeSet,
+  readStoreCoverageFromRest,
+  sampleAddresses,
+  summariseStoreRows,
+} from "./check-payee-freshness.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./check-payee-freshness.mjs", import.meta.url));
 const A = "0x209693bc6afc0c5328ba36faf03c514ef312287c";
 const B = "0x000000000000000000000000000000000000dead";
 const NOW = "2026-12-16T12:00:00.000Z";
+
+// The committed set is the universe the CLI compares against, so the fixture's default is read from it
+// rather than typed: it was 2,463 EVM payees on the measured day and grew with the census payTo additions.
+const COMMITTED_EVM_PAYEES = readPayeeSet(
+  readFileSync(fileURLToPath(new URL("../docs/state/payee-collection.json", import.meta.url)), "utf8"),
+).evm.length;
+
+function coverageFixture(addresses = COMMITTED_EVM_PAYEES) {
+  const dir = mkdtempSync(join(tmpdir(), "payee-freshness-"));
+  const file = join(dir, "coverage.json");
+  writeFileSync(
+    file,
+    JSON.stringify({ rows: addresses * 6, addresses, sources: 7, last_collected_at: "2026-12-16T10:00:00.000Z" }),
+  );
+  return file;
+}
 
 function runCli(args) {
   return new Promise((resolve, reject) => {
@@ -169,7 +196,9 @@ test("CLI passes a fresh store through a local HTTP server", async () => {
       disagreements: [],
     });
   }, async (base) => {
-    const r = await runCli(["--base-url", base, "--address", A, "--address", B, "--now", NOW]);
+    const r = await runCli([
+      "--base-url", base, "--address", A, "--address", B, "--now", NOW, "--coverage-json", coverageFixture(),
+    ]);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /check-payee-freshness: ok/);
   });
@@ -185,7 +214,7 @@ test("CLI exits 1 when the route is stale", async () => {
       observations: [{ observed_at: "2026-12-14T00:00:00.000Z", field: "code" }],
     });
   }, async (base) => {
-    const r = await runCli(["--base-url", base, "--address", A, "--now", NOW]);
+    const r = await runCli(["--base-url", base, "--address", A, "--now", NOW, "--coverage-json", coverageFixture()]);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /older than the 48h limit/);
   });
@@ -206,7 +235,9 @@ test("CLI exits 1 when a sampled payee has zero rows", async () => {
           ],
     });
   }, async (base) => {
-    const r = await runCli(["--base-url", base, "--address", A, "--address", B, "--now", NOW]);
+    const r = await runCli([
+      "--base-url", base, "--address", A, "--address", B, "--now", NOW, "--coverage-json", coverageFixture(),
+    ]);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /zero observations after a run/);
   });
@@ -236,7 +267,7 @@ test("CLI exits 1 on the old response shape that has no last_collected_at", asyn
     const address = req.url?.split("/").pop();
     json(res, 200, { schema: "paystage.payee-categories.v1", address, labels: [], observations: [], disagreements: [] });
   }, async (base) => {
-    const r = await runCli(["--base-url", base, "--address", A, "--now", NOW]);
+    const r = await runCli(["--base-url", base, "--address", A, "--now", NOW, "--coverage-json", coverageFixture()]);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /last_collected_at is missing/);
   });
@@ -261,7 +292,7 @@ test("a non-EVM payee is probed, not skipped: the sample covers all three addres
       ],
     });
   }, async (base) => {
-    const r = await runCli(["--base-url", base, "--address", A, "--address", SOL, "--now", NOW]);
+    const r = await runCli(["--base-url", base, "--address", A, "--address", SOL, "--now", NOW, "--coverage-json", coverageFixture()]);
     assert.equal(r.status, 0, r.stderr);
   });
   assert.deepEqual(seen.sort(), [A, SOL].sort());
@@ -273,4 +304,88 @@ test("readPayeeSet samples the EVM subset and labels non-EVM payees instead of r
   assert.deepEqual(set.evm, [A]);
   assert.deepEqual(set.nonEvm, [SOL]);
   assert.throws(() => readPayeeSet(JSON.stringify({ payees: [`0x${"0".repeat(40)}`] })), /zero address is not a payee/);
+});
+
+test("evaluateCoverage fails when store coverage is below all EVM payees", () => {
+  const r = evaluateCoverage({
+    coverage: { rows: 15000, addresses: 2462, sources: ["a"] },
+    universe: { total: 2570, evm: 2463, non_evm_skipped: 107 },
+  });
+  assert.equal(r.ok, false);
+  assert.ok(r.problems.some((p) => /below all 2463 EVM payees/.test(p)));
+  const ok = evaluateCoverage({
+    coverage: { rows: 16020, addresses: 2463, sources: ["a"] },
+    universe: { total: 2570, evm: 2463, non_evm_skipped: 107 },
+  });
+  assert.equal(ok.ok, true);
+});
+
+test("CLI exits 1 when store coverage is below all EVM payees", async () => {
+  await withServer((req, res) => {
+    const address = req.url?.split("/").pop();
+    json(res, 200, {
+      address,
+      last_collected_at: "2026-12-16T10:00:00.000Z",
+      observation_count: 2,
+      observations: [{ field: "code" }, { field: "nonce" }],
+    });
+  }, async (base) => {
+    const r = await runCli([
+      "--base-url", base, "--address", A, "--now", NOW, "--coverage-json", coverageFixture(2462),
+    ]);
+    assert.equal(r.status, 1);
+    // The committed set grew after the measured day (census payTo additions), so the expected EVM count is read from it.
+    assert.match(r.stderr, /below all \d+ EVM payees/);
+  });
+});
+
+test("readStoreCoverageFromRest paginates rows and counts distinct addresses", async () => {
+  const rows = [
+    { address: A, source: "base-rpc eth_getCode", field: "code", observed_at: "2026-12-17T09:02:29.000Z" },
+    { address: B, source: "base-rpc eth_getCode", field: "code", observed_at: "2026-12-17T09:02:30.000Z" },
+    { address: A, source: "base-rpc eth_getCode", field: "code", observed_at: "2026-12-17T09:33:00.000Z" },
+  ];
+  await withServer((req, res) => {
+    const offset = Number(/offset=(\d+)/.exec(req.url ?? "")?.[1] ?? 0);
+    json(res, 200, rows.slice(offset, offset + 2));
+  }, async (base) => {
+    const coverage = await readStoreCoverageFromRest({
+      supabaseUrl: base,
+      serviceKey: "test-key",
+      pageSize: 2,
+    });
+    assert.equal(coverage.rows, 3);
+    assert.equal(coverage.addresses, 2);
+    assert.equal(coverage.source_count, 1);
+    assert.equal(coverage.duplicate_groups, 1);
+    assert.equal(coverage.duplicate_extra_rows, 1);
+    assert.equal(coverage.first_observed_at, "2026-12-17T09:02:29.000Z");
+    assert.equal(coverage.last_observed_at, "2026-12-17T09:33:00.000Z");
+  });
+});
+
+test("readCoverageSummary reads a state store_coverage block and summariseStoreRows keeps duplicates counted", () => {
+  const summary = readCoverageSummary(
+    JSON.stringify({
+      store_coverage: {
+        rows: 16020,
+        distinct_addresses: 2463,
+        sources: 7,
+        observed_at: { from: "2026-12-17T09:02:29.161Z", to: "2026-12-17T09:49:57.319Z" },
+        duplicates: { duplicate_groups: 33, extra_rows: 33 },
+      },
+    }),
+  );
+  assert.equal(summary.addresses, 2463);
+  assert.equal(summary.rows, 16020);
+  assert.equal(summary.source_count, 7);
+  assert.equal(summary.last_observed_at, "2026-12-17T09:49:57.319Z");
+  assert.equal(summary.duplicate_extra_rows, 33);
+  const rows = summariseStoreRows([
+    { address: A, source: "s", field: "code", observed_at: NOW },
+    { address: A, source: "s", field: "code", observed_at: NOW },
+  ]);
+  assert.equal(rows.rows, 2);
+  assert.equal(rows.addresses, 1);
+  assert.equal(rows.duplicate_extra_rows, 1);
 });

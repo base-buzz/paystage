@@ -28,8 +28,10 @@ import { CoverageLine } from "@/components/board-site/CoverageLine";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
+import { PayerOverlapTop8 } from "@/components/board-site/PayerOverlapTop8";
 import { MarketTrendPanel } from "@/components/board-site/MarketTrendPanel";
 import { DemandGapsSection } from "@/components/board-site/DemandGapsSection";
+import { OperatorPayeeViewPanel } from "@/components/board-site/OperatorPayeeViewPanel";
 import { FacilitatorSettlingPanel } from "@/components/FacilitatorSettlingPanel";
 import { SourceLegend } from "@/components/board-site/SourceLegend";
 import { OBSERVATORY_CAPTURE_DATE, marketSourceLegend } from "@/lib/board-source";
@@ -42,6 +44,7 @@ import {
   indexPathCoverage,
   sellerCoverage,
 } from "@/lib/network-coverage";
+import { HostCoveragePanel } from "@/components/board-site/HostCoveragePanel";
 
 /**
  * **#1093: the market tab's complete content, legend first.**
@@ -73,6 +76,7 @@ export function MarketTabContent({
       <DiscoveryIndexPanel />
       <CoverageLine />
       <MarketRankings />
+      <PayerOverlapTop8 />
       <MarketShapeCurve />
       <LastHourStrip market={market} />
       <RaceStrip market={market} />
@@ -235,7 +239,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
             {operatorSummary.top.map((o, i) => (
               <span key={o.operator}>
                 {i > 0 ? " · " : ""}
-                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} host{o.hostnames === 1 ? "" : "s"}
+                <code style={{ fontSize: 12 }}>{o.operator}</code> {o.hostnames} hostname{o.hostnames === 1 ? "" : "s"}
               </span>
             ))}
           </span>
@@ -524,9 +528,6 @@ function MarketRowView({
         </span>
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
-        {count(row.settlements7d)}
-      </td>
-      <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
         {count(row.payers7d)}
       </td>
       <td className="board-num" data-source="probe" data-captured-at={REPEAT_SOURCE.captureDate}>
@@ -593,12 +594,12 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
   return (
     <>
       <p className="board-summary" data-market-scope id="market-scope">
-        This tab ranks <strong>market host listings</strong>, not the hosts we probed:{" "}
+        This tab ranks <strong>market host listings</strong>, not the hostnames we probed:{" "}
         {counts.total.toLocaleString("en-US")} merged host listings in our {market.source.capturedOn} listings snapshot,
         of which <strong>{marketSources().observatory.toLocaleString("en-US")}</strong> came from the{" "}
         {market.source.source} — the rest are merged from other listings — and{" "}
         <strong>{SNAPSHOT.withTransfer.toLocaleString("en-US")}</strong> of the{" "}
-        {SNAPSHOT.providers.toLocaleString("en-US")} hosts in the observatory&apos;s own capture on{" "}
+        {SNAPSHOT.providers.toLocaleString("en-US")} hostnames in the observatory&apos;s own capture on{" "}
         <strong>{SNAPSHOT.at}</strong> had a settlement in the last {market.source.windowDays} days. That figure and
         its date are read together from the capture (#746/#747), not carried from our older listings snapshot. A host
         listing is not a seller: the seller count is published above as distinct payees, with its sample and date. The
@@ -623,6 +624,8 @@ export function MarketMethodNote({ market, testnetSettled }: { market: MarketVie
         ) : null}
       </p>
       <HostPayeeCensusPanel />
+      <HostCoveragePanel />
+      <OperatorPayeeViewPanel />
     </>
   );
 }
@@ -733,7 +736,7 @@ export function MarketCoverage({ market }: { market: MarketView }) {
         </p>
       ) : null}
       <p className="board-note">
-        The probe&apos;s own 27–30 hosts are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
+        The probe&apos;s own 27–30 hostnames are on <Link href="/?tab=probe">the probed-sample tab</Link>, with
         their own method note. The two populations are kept apart rather than blended.
       </p>
     </section>

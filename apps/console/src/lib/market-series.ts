@@ -711,10 +711,10 @@ export function buildPayeeEntryExit(
 export function payeeEntryExitMetrics(entryExit: PayeeEntryExit): string[] {
   if (entryExit.reason !== null) return [NO_COMPARABLE_DAY];
   return [
-    `${entryExit.firstObserved.length.toLocaleString("en-US")} first observed`,
-    `${entryExit.returned.length.toLocaleString("en-US")} observed again after a gap`,
-    `${entryExit.absentFromWindow.length.toLocaleString("en-US")} absent from window`,
-    `${entryExit.noObservation.length.toLocaleString("en-US")} no observation in ${entryExit.exitDays} days`,
+    `${entryExit.firstObserved.length.toLocaleString("en-US")} payee${entryExit.firstObserved.length === 1 ? "" : "s"} first observed`,
+    `${entryExit.returned.length.toLocaleString("en-US")} payee${entryExit.returned.length === 1 ? "" : "s"} observed again after a gap`,
+    `${entryExit.absentFromWindow.length.toLocaleString("en-US")} payee${entryExit.absentFromWindow.length === 1 ? "" : "s"} absent from window`,
+    `${entryExit.noObservation.length.toLocaleString("en-US")} payee${entryExit.noObservation.length === 1 ? "" : "s"} with no observation in ${entryExit.exitDays} days`,
   ];
 }
 
