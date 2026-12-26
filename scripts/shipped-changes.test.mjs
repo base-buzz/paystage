@@ -119,6 +119,8 @@ test("query returns last week's user-visible rows with tags and changelog joined
   assert.equal(consoleRow.date, "2026-12-23");
   assert.equal(consoleRow.surface, "apps/console");
   assert.equal(consoleRow.row, 1234);
+  assert.equal(consoleRow.row_id, 1234);
+  assert.equal(consoleRow.title, consoleRow.subject);
   assert.equal(consoleRow.tag, "v2026.12.23-console-0.1.0");
   assert.deepEqual(consoleRow.tags, ["v2026.12.23-console-0.1.0"]);
   assert.equal(consoleRow.changelog.date, "2026-12-23");
@@ -129,6 +131,7 @@ test("query returns last week's user-visible rows with tags and changelog joined
   const vapiRow = rows.find((row) => row.sha === fixture.shas.vapi);
   assert.equal(vapiRow.surface, "integrations/vapi");
   assert.equal(vapiRow.row, null);
+  assert.equal(vapiRow.row_id, null);
   assert.equal(vapiRow.tag, null);
   assert.equal(vapiRow.changelog, null);
 
@@ -145,6 +148,21 @@ test("library windows exactly the last 7 days and joins tags/changelog", () => {
   assert.ok(rows.every((row) => row.date >= "2026-12-18" && row.date <= "2026-12-24"));
   const narrow = collectShippedChanges({ repo: fixture.repo, asOf: AS_OF, days: 3 });
   assert.deepEqual(narrow.map((row) => row.sha), [fixture.shas.console, fixture.shas.mcp]);
+});
+
+test("the feature-arm test can read the query output: row_id/title lines, newest first", () => {
+  // The feature-post arm (test/feature-changes.test.mjs in ops) takes --rows with this output and
+  // generates one line per row that carries a row id: `#<row_id> <title>`, newest first.
+  const out = execFileSync(process.execPath, [CLI, "--repo", fixture.repo, "--as-of", AS_OF], { encoding: "utf8" });
+  const rows = JSON.parse(out);
+  const lines = rows
+    .filter((row) => row.row_id != null && row.title)
+    .map((row) => `#${row.row_id} ${String(row.title).replace(/\s+/g, " ").trim()}`);
+  assert.deepEqual(lines, [
+    "#1234 feat(console): add the shipped-changes panel (#1234)",
+    "#99 fix(mcp): reject an over-cap challenge (#99)",
+  ]);
+  assert.ok(rows.every((row) => "row_id" in row && "title" in row));
 });
 
 test("check passes when every user-surface feat/fix in the last 7 days is recorded", () => {

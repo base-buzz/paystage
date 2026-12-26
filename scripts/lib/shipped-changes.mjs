@@ -189,6 +189,7 @@ export function collectShippedChanges({
     if (!surface) continue;
 
     const tags = tagMap.get(sha) ?? [];
+    const rowId = rowIdFromSubject(subject);
     const row = {
       date: new Date(ms).toISOString().slice(0, 10),
       sha,
@@ -197,7 +198,11 @@ export function collectShippedChanges({
       scope: conventional.scope,
       surface,
       surfaces,
-      row: rowIdFromSubject(subject),
+      row: rowId,
+      // The feature-post arm (ops standings-post --feature --rows) reads row_id/title from a rows
+      // fixture; aliasing them here lets its test consume this query's JSON without a translation.
+      row_id: rowId,
+      title: subject,
       tag: tags[0] ?? null,
       tags,
       changelog: null,
