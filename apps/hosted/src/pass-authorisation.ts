@@ -48,11 +48,28 @@ const INTEL402_PASS_ROUTES: Record<string, "seller" | "category" | "cost"> = {
 
 export type Intel402PassPrices = Record<"seller" | "category" | "cost", string>;
 
+/**
+ * The 402 quote this pass attempt faced (#1904): amount, payee, resource and network.
+ *
+ * The pass layer runs above x402, so it never answers a 402 itself. Copying the quote it would
+ * have seen is what lets the authorisation receipt or the refusal join to that offer. The cap
+ * refuses an over-cap call; it never lowers the amount or offers a cheaper alternative.
+ */
+export interface PassCallQuote {
+  amountAtomic: string;
+  amountUsdc: string;
+  payee: string;
+  resource: string;
+  network: string | null;
+}
+
 export interface PassAuthorisation {
   passId: string;
   capUsdc: string;
   amountUsdc: string;
   merchant: string;
+  /** The 402 quote this call faced (#1904). */
+  quote: PassCallQuote;
 }
 
 export interface PassRefusal {
@@ -64,6 +81,8 @@ export interface PassRefusal {
   capUsdc?: string;
   amountUsdc?: string;
   merchant?: string;
+  /** The 402 quote this attempt faced (#1904); absent only when the amount was unreadable. */
+  quote?: PassCallQuote;
 }
 
 export type PassCallDecision = { allowed: true; authorisation: PassAuthorisation } | PassRefusal;
@@ -113,8 +132,20 @@ export function evaluatePassCall(input: {
   path: string;
   amountAtomic: string;
   now: Date;
+  network?: string;
 }): PassCallDecision {
   const { lookup, passId, merchant, path, now } = input;
+  // #1904: the quote the attempt faced. It is copied from the route's price and the request,
+  // never synthesised as a cheaper offer; the refusal returns the same route price.
+  const quote: PassCallQuote | undefined = /^\d+$/.test(input.amountAtomic)
+    ? {
+        amountAtomic: input.amountAtomic,
+        amountUsdc: atomicUsdcDecimal(input.amountAtomic),
+        payee: merchant,
+        resource: path,
+        network: input.network ?? null,
+      }
+    : undefined;
 
   if (!lookup.ok) {
     return {
@@ -127,6 +158,7 @@ export function evaluatePassCall(input: {
           : "the VouchGuard pass store answered with a shape this service does not understand, so the pass could not be checked; no call was authorised.",
       passId,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -139,6 +171,7 @@ export function evaluatePassCall(input: {
       reason: `no VouchGuard pass matches this token; no call was authorised.`,
       passId,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -150,6 +183,7 @@ export function evaluatePassCall(input: {
       reason: `pass ${pass.id} was revoked at ${pass.revokedAt}; a revoked pass cannot authorise a call.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -162,6 +196,7 @@ export function evaluatePassCall(input: {
       reason: `pass ${pass.id} has an expiry this service cannot read, so the call could not be authorised.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
   if (expiresAt <= now.getTime()) {
@@ -172,6 +207,7 @@ export function evaluatePassCall(input: {
       reason: `pass ${pass.id} expired at ${pass.expiresAt}; an expired pass cannot authorise a call.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -185,6 +221,7 @@ export function evaluatePassCall(input: {
       reason: `${merchant} is not in pass ${pass.id}'s approved payees (${listed}); no call was authorised.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -199,6 +236,7 @@ export function evaluatePassCall(input: {
       reason: `pass ${pass.id} has a price or cap this service cannot read, so the call could not be authorised.`,
       passId: pass.id,
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -212,6 +250,7 @@ export function evaluatePassCall(input: {
       capUsdc: pass.maxPerCallUsdc,
       amountUsdc: atomicUsdcDecimal(input.amountAtomic),
       merchant,
+      ...(quote === undefined ? {} : { quote }),
     };
   }
 
@@ -222,6 +261,13 @@ export function evaluatePassCall(input: {
       capUsdc: pass.maxPerCallUsdc,
       amountUsdc: atomicUsdcDecimal(input.amountAtomic),
       merchant,
+      quote: quote ?? {
+        amountAtomic: input.amountAtomic,
+        amountUsdc: atomicUsdcDecimal(input.amountAtomic),
+        payee: merchant,
+        resource: path,
+        network: input.network ?? null,
+      },
     },
   };
 }
@@ -328,6 +374,7 @@ function refusalBody(refusal: PassRefusal) {
     ...(refusal.capUsdc ? { cap_usdc: refusal.capUsdc } : {}),
     ...(refusal.amountUsdc ? { amount_usdc: refusal.amountUsdc } : {}),
     ...(refusal.merchant ? { merchant: refusal.merchant } : {}),
+    ...(refusal.quote === undefined ? {} : { quote: refusal.quote }),
     is_retriable: false,
   };
 }
@@ -337,6 +384,8 @@ export interface Intel402PassOptions {
   prices: Intel402PassPrices;
   merchant?: string;
   now?: () => Date;
+  /** The 402 network these routes settle on, copied into every quote (#1904). */
+  network?: string;
 }
 
 export function intel402PassMiddleware(options: Intel402PassOptions): MiddlewareHandler {
@@ -396,6 +445,7 @@ export function intel402PassMiddleware(options: Intel402PassOptions): Middleware
       path: c.req.path,
       amountAtomic: options.prices[route],
       now: now(),
+      ...(options.network === undefined ? {} : { network: options.network }),
     });
 
     if (!decision.allowed) {
