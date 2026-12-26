@@ -1,14 +1,20 @@
 name: List a project on 402board
-description: Ask for an x402 seller to be measured and ranked on 402board.com
+description: Ask for an x402 seller to be measured on 402board.com, or add a seller profile by pull request
 title: "[board] list: <origin>"
 labels: ["board-listing"]
 body:
   - type: markdown
     attributes:
       value: |
-        **402board ranks sellers by settlements we can attribute on Base mainnet** — it is not a directory, and a place cannot be bought.
-        Give us the origin and we add it to the sweep. The board will say `no settlement attributed` until a payment we can attribute arrives,
-        which is a fact about our instrumentation, not a judgement about you.
+        **Two ways in: an issue gets you listed; a pull request makes you a contributor.**
+
+        - **Issue → listed on 402board.com.** Give us the origin and we add it to the measured sweep. Listing is
+          free and not a ranking: 402board ranks sellers by settlements we can attribute on Base mainnet. The board
+          will say `no settlement attributed` until a payment we can attribute arrives, which is a fact about our
+          instrumentation, not a judgement about you.
+        - **PR → contributor to this repository.** Add `sellers/<host>.md` yourself in a pull request. Profiles are
+          self-declared; the merge gate is that the host answers a 402. See
+          [sellers/README.md](https://github.com/base-buzz/paystage/blob/main/sellers/README.md).
 
   - type: input
     id: origin
@@ -43,3 +49,5 @@ body:
     attributes:
       value: |
         We add the origin to the next sweep and reply here when it appears. Nothing is paid for, and nothing is ranked by request.
+        For the repo index, **open a pull request adding one file, `sellers/<host>.md`** — issue → listed, PR → contributor.
+        The gate is that the host answers a 402.

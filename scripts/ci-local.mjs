@@ -382,11 +382,19 @@ const runFast = (label, command, commandArgs, cwd) => {
     /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
        spec read is truncated; the method page states what endpoints counts. Offline, committed bytes only. */
     "check-published-routes.mjs",
+    /* #1299: the board's coverage line names each source with its count and date, links it, keeps the
+       census/union arithmetic consistent, attributes x402-list.com CC BY 4.0 and calls the union of
+       the sources we fetch — never the market. Static, no network. */
+    "check-host-coverage.mjs",
     /* #730: every published payer count says wallet, never buyers or agents. Exact-phrase allowlist with a reason;
        a count of addresses is not a count of people. Static, no network. */
     "check-wallet-noun.mjs",
     /* #1924: a page listing a paying wallet beside a K level says the K level is the owner's, not the wallet's; the mapping doc carries the K0 case. Static, no network. */
     "check-ax1-key-attribution.mjs",
+    /* #1304: every published count names its unit (resource, hostname or payee) in the same sentence; the
+       directory says hostnames, the market series says hostname beside providers, and sellers is never a
+       resource count. Static AST copy scan, no network. */
+    "check-count-unit.mjs",
     /* #1117/R325: the four market counts are printed with their units and windows; a count-shaped "sellers"
        without one of the four units, or a percentile without its population, is red. Static, no network. */
     "check-market-count-units.mjs",
@@ -633,9 +641,16 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1226: a citation to an existing findings file passes, a missing one fails, and only one hop is followed. */
   runFast("test scripts/check-finding-predicates", "node", ["--test", "scripts/check-finding-predicates.test.mjs"], ROOT);
   runFast("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], ROOT);
+  /* #1299: the host-coverage union derivation — a source gaining a host changes its count, the outside
+     count and the union; an inconsistent snapshot is refused. Fixtures only, no network. */
+  runFast("test scripts/host-coverage", "node", ["--test", "scripts/host-coverage.test.mjs"], ROOT);
   runFast("test scripts/check-wallet-noun", "node", ["--test", "scripts/check-wallet-noun.test.mjs"], ROOT);
   /* #1924: the K-level attribution guard bites on a fixture page that omits the owner/agent statement. */
   runFast("test scripts/check-ax1-key-attribution", "node", ["--test", "scripts/check-ax1-key-attribution.test.mjs"], ROOT);
+  /* #1304: every published count names its unit (resource, hostname or payee) in the same sentence; the
+     directory says hostnames, the market series says hostname beside providers, and sellers is never a
+     resource count. Static AST copy scan, no network. */
+  runFast("test scripts/check-count-unit", "node", ["--test", "scripts/check-count-unit.test.mjs"], ROOT);
   /* #1201: own provenance excluded, a missing instrument is `not measured` not zero, earliest hit wins, and a hit opens one incident row naming the next lane. Offline. */
   runFast("test scripts/check-external-signal", "node", ["--test", "scripts/check-external-signal.test.mjs"], ROOT);
   /* #1183: the private-manifest guard's negative case — a private name on npm exits 1, a 404 passes,
@@ -828,6 +843,10 @@ const runFast = (label, command, commandArgs, cwd) => {
   if (existsSync(join(ROOT, "examples/seller/seller.test.mjs"))) {
     runFast("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], ROOT);
   }
+  /* #1356: the seller index's schema, one-file-per-host and index freshness. Offline in the fast pass;
+     the live 402 probe is the merge gate in the cold pass and in CI. */
+  runFast("check seller index (schema + freshness)", "node", ["bin/check-seller-index.mjs", "--no-probe"], ROOT);
+  runFast("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], ROOT);
   // Advisory: the gas wallet's balance needs Base's RPC. See runAdvisory for why it cannot gate.
   if (existsSync(join(ROOT, "scripts/check-facilitator-gas.mjs"))) {
     runAdvisory("check-facilitator-gas", "node", [join("scripts", "check-facilitator-gas.mjs")], ROOT);
@@ -942,6 +961,9 @@ try {
   if (existsSync(join(worktree, "examples/seller/seller.test.mjs"))) {
     run("test examples/seller", "node", ["--test", "examples/seller/seller.test.mjs"], worktree);
   }
+  // #1356: the seller index's merge gate — the live 402 probe over every profile, plus the offline fixtures.
+  run("test bin/check-seller-index", "node", ["--test", "bin/check-seller-index.test.mjs"], worktree);
+  run("check seller index", "node", ["bin/check-seller-index.mjs"], worktree);
 
   run("test scripts/derive-census", "node", ["--test", "scripts/derive-census.test.mjs"], worktree);
   // #1298: the x402-list pager, licence guard and census diff, in the clean checkout too.
@@ -966,6 +988,8 @@ try {
   // #1351: the fleet seller guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-fleet-sellers", "node", ["--test", "scripts/check-fleet-sellers.test.mjs"], worktree);
   run("test scripts/published-routes", "node", ["--test", "scripts/published-routes.test.mjs"], worktree);
+  // #1299: the host-coverage union derivation and its refusals, in the clean checkout too.
+  run("test scripts/host-coverage", "node", ["--test", "scripts/host-coverage.test.mjs"], worktree);
   // #690: the network-coverage guard's negative cases, in the clean checkout as in the fast pass.
   run("test scripts/check-network-coverage", "node", ["--test", "scripts/check-network-coverage.test.mjs"], worktree);
   run("test scripts/check-window-fields", "node", ["--test", "scripts/check-window-fields.test.mjs"], worktree);
@@ -1274,6 +1298,10 @@ try {
     /* #1289: the host's own published route count sits beside the census endpoint count, as a floor when the
        spec read is truncated; the method page states what endpoints counts. Offline, committed bytes only. */
     "check-published-routes.mjs",
+    /* #1299: the board's coverage line names each source with its count and date, links it, keeps the
+       census/union arithmetic consistent, attributes x402-list.com CC BY 4.0 and calls the union of
+       the sources we fetch — never the market. Static, no network. */
+    "check-host-coverage.mjs",
     /* #690: every published market figure names the networks it covers, the aggregate is never
        called the Base market, and the split says when it is not derivable. Static, no network. */
     "check-network-coverage.mjs",
