@@ -6,6 +6,7 @@ import {
   TM_VITALS_FIELDS,
   type TelemetryManagerRead,
   type TelemetryManagerScheduleSource,
+  type TelemetryManagerSourceFreshness,
 } from "@/lib/admin-telemetry-manager";
 
 /**
@@ -40,6 +41,24 @@ function formatLoad(value: number): string {
 function healthLabel(source: TelemetryManagerScheduleSource): "healthy" | "unhealthy" | null {
   if (source.healthy === null) return null;
   return source.healthy ? "healthy" : "unhealthy";
+}
+
+/**
+ * One source's state, from what the snapshot recorded: a missing source is `missing` even when its
+ * freshness flags were not written; an existing source is `stale` or `fresh` only when the flag says so.
+ * Null when the source's entry recorded neither a timestamp nor a flag.
+ */
+function sourceState(source: TelemetryManagerSourceFreshness): "fresh" | "stale" | "missing" | null {
+  if (source.missing === true) return "missing";
+  if (source.stale === true) return "stale";
+  if (source.fresh === true) return "fresh";
+  if (source.at === null) return "missing";
+  return null;
+}
+
+function ageLabel(source: TelemetryManagerSourceFreshness): string {
+  if (source.ageHours === null) return "not recorded";
+  return `${source.ageHours.toFixed(1)}h`;
 }
 
 function countLabel(value: number | null): string {
@@ -79,6 +98,7 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
   const trafficAsOf = snap.traffic?.at ?? snap.at;
 
   const alerts = snap.alerts;
+  const sources = snap.sources;
   const daveValue = numericValue(snap.waitingOnDave, formatInteger);
   const approvalsValue = numericValue(snap.sessions_waiting_approval, formatInteger);
 
@@ -118,14 +138,14 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
         id="machine-tm-alerts"
         title="Current alerts"
         meaning="The alert set Telemetry Manager computed for main broken, the Dave queue, and stale or missing sources."
-        source={`Telemetry Manager · docs/state/telemetry/latest.json · alerts · ${pathLabel}`}
+        source={`Telemetry Manager · docs/state/telemetry/latest.json · alerts + sources · ${pathLabel}`}
         meta={{
           asOf: snap.at,
           window: "current alert set",
           n: alerts === null ? null : alerts.length,
           nLabel: "alerts",
         }}
-        note="An unrecorded alert set is not recorded; a recorded empty set is no current alerts (a measured zero)."
+        note="An unrecorded alert set is not recorded; a recorded empty set is no current alerts (a measured zero). Each source below says whether it answered fresh, is stale or is missing; a missing source's age is not recorded."
       >
         {alerts === null ? (
           <p className="admin-meta" style={{ margin: 0 }}>
@@ -148,6 +168,31 @@ export function TelemetryManagerPanels({ telemetry }: { telemetry: TelemetryMana
               </Fragment>
             ))}
           </dl>
+        )}
+        {sources === null ? (
+          <p className="admin-meta" style={{ margin: 0 }}>
+            Source freshness was not recorded in this snapshot.
+          </p>
+        ) : sources.length === 0 ? (
+          <p className="admin-meta" data-count-state="zero" style={{ margin: 0 }}>
+            No sources were recorded (measured zero).
+          </p>
+        ) : (
+          <>
+            <h3 className="admin-meta" style={{ margin: "12px 0 0", fontWeight: 600 }}>
+              Sources
+            </h3>
+            <AdminTable head={["Source", "State", "As of", "Age"]} numeric={["Age"]}>
+              {sources.map((source) => (
+                <tr key={source.name} data-tm-source={source.name} data-source-state={sourceState(source) ?? "unknown"}>
+                  <TextCell label="Source" value={source.name} mono />
+                  <TextCell label="State" value={sourceState(source) ?? "not recorded"} />
+                  <TextCell label="As of" value={source.at ?? "not recorded"} />
+                  <TextCell label="Age" value={ageLabel(source)} num />
+                </tr>
+              ))}
+            </AdminTable>
+          </>
         )}
       </Panel>
 

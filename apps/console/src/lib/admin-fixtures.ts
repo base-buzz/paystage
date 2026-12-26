@@ -775,7 +775,14 @@ export function fixtureTelemetryManager(): TelemetryManagerRead {
         ],
       },
       traffic: { ok: false, at: ANSWERED, error: "one zone fetch was refused" },
-      sources: null,
+      // One of each state the alerts panel must tell apart: fresh, stale (existing but old) and missing
+      // (no timestamp at all, so its age is not recorded rather than 0).
+      sources: [
+        { name: "board", at: ANSWERED, ageHours: 0.4, fresh: true, stale: false, missing: false },
+        { name: "loop", at: "2026-12-17T20:00:00.000Z", ageHours: 27.2, fresh: false, stale: true, missing: false },
+        { name: "traffic", at: null, ageHours: null, fresh: false, stale: false, missing: true },
+        { name: "vitals", at: ANSWERED, ageHours: 0.4, fresh: true, stale: false, missing: false },
+      ],
       loop: {
         at: ANSWERED,
         source: "loop.items",

@@ -238,6 +238,21 @@ export interface TelemetryManagerLoopMirror {
   states: Record<string, number> | null;
 }
 
+/**
+ * One Telemetry Manager source's freshness (`latest.json.sources.<name>` from `bin/lib/telemetry.mjs`
+ * freshness()): its last timestamp and whether it answered fresh, is stale or was missing entirely.
+ * Every field is `null` when the source entry did not record it — a missing source has `at: null`, and an
+ * unparseable age is null, never 0.
+ */
+export interface TelemetryManagerSourceFreshness {
+  name: string;
+  at: string | null;
+  ageHours: number | null;
+  fresh: boolean | null;
+  stale: boolean | null;
+  missing: boolean | null;
+}
+
 export interface TelemetryManagerSnapshot {
   generated_at: string | null;
   /** TM's own measurement time (`latest.json.at`), distinct from the Worker's read time. */
@@ -251,7 +266,8 @@ export interface TelemetryManagerSnapshot {
   sessions_waiting_approval: number | null;
   scheduleHealth: TelemetryManagerScheduleHealth | null;
   traffic: TelemetryManagerTrafficSummary | null;
-  sources: Record<string, unknown> | null;
+  /** Per-source freshness; null when the sources block was not recorded, `[]` when it was recorded empty. */
+  sources: TelemetryManagerSourceFreshness[] | null;
   /** The loop mirror (loop.items grouped by state) the host TM reads when the Worker cannot reach the loop API. */
   loop: TelemetryManagerLoopMirror | null;
   /** Model Router v2 / TM v2 scorecard / endpoint probe (Section B, 2026-12-19); null when not recorded. */
@@ -610,6 +626,29 @@ function parseLoopMirror(value: unknown): TelemetryManagerLoopMirror | null {
   return { at: isoOrNull(src.at), source: textOrNull(src.source), rows: numberOrNull(src.rows), states };
 }
 
+/**
+ * Per-source freshness. A source the block does not name is not invented; a named source keeps every
+ * absent field null (a missing source's `at` stays null, its `missing` flag is what says why).
+ */
+function parseSources(value: unknown): TelemetryManagerSourceFreshness[] | null {
+  const src = asRecord(value);
+  if (!src) return null;
+  const rows: TelemetryManagerSourceFreshness[] = [];
+  for (const [name, entry] of Object.entries(src)) {
+    const row = asRecord(entry);
+    rows.push({
+      name,
+      at: isoOrNull(row?.at),
+      ageHours: numberOrNull(row?.ageHours),
+      fresh: booleanOrNull(row?.fresh),
+      stale: booleanOrNull(row?.stale),
+      missing: booleanOrNull(row?.missing),
+    });
+  }
+  rows.sort((a, b) => a.name.localeCompare(b.name));
+  return rows;
+}
+
 export function parseTelemetryManagerSnapshot(
   raw: unknown,
   fallbackGeneratedAt: string | null = null,
@@ -630,7 +669,7 @@ export function parseTelemetryManagerSnapshot(
     sessions_waiting_approval: numberOrNull(record.sessions_waiting_approval ?? metrics?.sessions_waiting_approval),
     scheduleHealth: parseScheduleHealth(record.scheduleHealth ?? record.schedule_health),
     traffic: traffic ? { ok: booleanOrNull(traffic.ok), at: isoOrNull(traffic.at), error: textOrNull(traffic.error) } : null,
-    sources: asRecord(record.sources),
+    sources: parseSources(record.sources),
     loop: parseLoopMirror(record.loop ?? metrics?.loop),
     routerModel: parseRouterModel(record.routerModel ?? metrics?.routerModel),
     modelRouting: parseModelRouting(record.modelRouting ?? metrics?.modelRouting),

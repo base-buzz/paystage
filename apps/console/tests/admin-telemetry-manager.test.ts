@@ -218,6 +218,25 @@ describe("the TM snapshot parser keeps absence null and measured zero as zero", 
     expect(snap!.scheduleHealth).toBeNull();
     expect(snap!.traffic).toEqual({ ok: false, at: ANSWERED, error: "CF_TELEMETRY is not set" });
   });
+
+  it("parses source freshness: a missing source keeps at/age null, a stale one keeps its age, and the block absent is null", () => {
+    const snap = parseTelemetryManagerSnapshot({
+      at: ANSWERED,
+      sources: {
+        board: { at: ANSWERED, ageHours: 0.4, fresh: true, stale: false, missing: false },
+        loop: { at: "2026-12-17T20:00:00.000Z", ageHours: 27.2, fresh: false, stale: true, missing: false },
+        traffic: { at: null, ageHours: null, fresh: false, stale: false, missing: true },
+      },
+    });
+    expect(snap!.sources!.map((row) => row.name)).toEqual(["board", "loop", "traffic"]);
+    expect(snap!.sources![0]).toMatchObject({ name: "board", fresh: true, stale: false, missing: false, ageHours: 0.4 });
+    expect(snap!.sources![1]).toMatchObject({ name: "loop", stale: true, ageHours: 27.2 });
+    expect(snap!.sources![2]).toMatchObject({ name: "traffic", at: null, ageHours: null, missing: true });
+    // a measured zero age stays 0; absence of the whole block is null, and an empty block is []
+    expect(parseTelemetryManagerSnapshot({ sources: { board: { at: ANSWERED, ageHours: 0 } } })!.sources![0].ageHours).toBe(0);
+    expect(parseTelemetryManagerSnapshot({ generated_at: ANSWERED })!.sources).toBeNull();
+    expect(parseTelemetryManagerSnapshot({ sources: {} })!.sources).toEqual([]);
+  });
 });
 
 describe("the live read path says which source answered and never invents an empty snapshot", () => {
@@ -328,6 +347,18 @@ describe("the Machine tab renders the TM snapshot", () => {
     expect(markup).toContain("30 rows are waiting on Dave");
   });
 
+  it("shows each source as fresh, stale or missing, and a missing source's age as not recorded", () => {
+    expect(markup).toContain('data-panel="machine-tm-alerts"');
+    expect(markup).toContain('data-tm-source="board" data-source-state="fresh"');
+    expect(markup).toContain('data-tm-source="loop" data-source-state="stale"');
+    expect(markup).toContain('data-tm-source="traffic" data-source-state="missing"');
+    const missing = markup.split('data-tm-source="traffic"')[1]?.split("</tr>")[0] ?? "";
+    expect(missing).toContain("not recorded");
+    expect(missing).not.toContain(">0<");
+    const stale = markup.split('data-tm-source="loop"')[1]?.split("</tr>")[0] ?? "";
+    expect(stale).toContain("27.2h");
+  });
+
   it("shows waiting-on-Dave, stalled approvals and schedule health", () => {
     expect(markup).toContain('data-panel="machine-tm-dave"');
     expect(markup).toContain('data-value="30"');
@@ -390,6 +421,7 @@ describe("missing TM fields render not recorded, never zero", () => {
     expect(markup).toContain('data-panel="machine-tm-vitals"');
     expect(markup).toContain("not recorded");
     expect(markup).toContain("The current alert set was not recorded");
+    expect(markup).toContain("Source freshness was not recorded");
     expect(markup).toContain("Per-zone traffic was not recorded");
     expect(markup).toContain("Schedule health was not recorded");
     expect(markup).toContain("Model pool status was not recorded");
