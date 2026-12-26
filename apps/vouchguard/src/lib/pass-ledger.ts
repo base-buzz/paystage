@@ -21,6 +21,18 @@ export interface PassLedgerRow {
   rule?: string | null;
   request_id?: string | null;
   tx?: string | null;
+  quote?: unknown;
+}
+
+/** The 402 quote a guard attempt faced (#1904), read back from the ledger row. */
+export interface PassLedgerQuote {
+  amountAtomic: string;
+  payee?: string;
+  resource?: string;
+  network?: string;
+  asset?: string;
+  scheme?: string;
+  x402Version?: number;
 }
 
 export interface PassLedgerEntry {
@@ -32,6 +44,8 @@ export interface PassLedgerEntry {
   rule?: string;
   requestId?: string;
   tx?: string;
+  /** The 402 quote this attempt faced (#1904); absent on rows written before it existed. */
+  quote?: PassLedgerQuote;
 }
 
 export interface LimitRespectedPass {
@@ -48,6 +62,8 @@ export interface LimitRespectedCharge {
   payee: string | null;
   requestId: string | null;
   tx: string | null;
+  /** The 402 quote this allowed attempt faced (#1904). */
+  quote?: PassLedgerQuote;
 }
 
 export interface LimitRespectedRefusal {
@@ -57,6 +73,8 @@ export interface LimitRespectedRefusal {
   payee: string | null;
   rule: string;
   requestId: string | null;
+  /** The 402 quote this refused attempt faced (#1904). */
+  quote?: PassLedgerQuote;
 }
 
 export interface LimitRespected {
@@ -85,6 +103,24 @@ export interface LimitRespected {
 
 function dayStartMs(nowMs: number): number {
   return Math.floor(nowMs / 86_400_000) * 86_400_000;
+}
+
+/** Read the optional 402 quote join; a malformed value is dropped rather than trusted (#1904). */
+function readQuote(value: unknown): PassLedgerQuote | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.amountAtomic !== "string" || !/^\d+$/.test(raw.amountAtomic)) return undefined;
+  return {
+    amountAtomic: raw.amountAtomic,
+    ...(typeof raw.payee === "string" ? { payee: raw.payee } : {}),
+    ...(typeof raw.resource === "string" ? { resource: raw.resource } : {}),
+    ...(typeof raw.network === "string" ? { network: raw.network } : {}),
+    ...(typeof raw.asset === "string" ? { asset: raw.asset } : {}),
+    ...(typeof raw.scheme === "string" ? { scheme: raw.scheme } : {}),
+    ...(typeof raw.x402Version === "number" && Number.isFinite(raw.x402Version)
+      ? { x402Version: raw.x402Version }
+      : {}),
+  };
 }
 
 function humanToAtomic(human: string, decimals: number): bigint {
@@ -145,14 +181,14 @@ export async function readPassLedger(
   }
   const token = serviceKey || key;
   const fetchImpl = options.fetchImpl ?? fetch;
-  const params = new URLSearchParams({
-    select: "pass_id,at,amount_atomic,outcome,payee,network,rule,request_id,tx",
-    pass_id: `eq.${passId}`,
-    order: "at.asc",
-    limit: String(options.limit ?? 500),
-  });
-  try {
-    const response = await fetchImpl(`${url}/rest/v1/${PASS_LEDGER_TABLE}?${params.toString()}`, {
+  const read = async (select: string): Promise<Response> => {
+    const params = new URLSearchParams({
+      select,
+      pass_id: `eq.${passId}`,
+      order: "at.asc",
+      limit: String(options.limit ?? 500),
+    });
+    return fetchImpl(`${url}/rest/v1/${PASS_LEDGER_TABLE}?${params.toString()}`, {
       headers: {
         apikey: key || token,
         Authorization: `Bearer ${token}`,
@@ -160,6 +196,12 @@ export async function readPassLedger(
       },
       cache: "no-store",
     });
+  };
+  try {
+    // #1904: `quote` is additive; an older table still reads, without the join.
+    const ledgerSelect = "pass_id,at,amount_atomic,outcome,payee,network,rule,request_id,tx";
+    let response = await read(`${ledgerSelect},quote`);
+    if (!response.ok && response.status === 400) response = await read(ledgerSelect);
     if (!response.ok) {
       return {
         ok: false,
@@ -185,6 +227,7 @@ export async function readPassLedger(
       ) {
         return { ok: false, reason: "invalid-response", message: "A pass ledger row is missing required fields." };
       }
+      const quote = readQuote(row.quote);
       entries.push({
         passId: row.pass_id,
         at: row.at,
@@ -194,6 +237,7 @@ export async function readPassLedger(
         ...(typeof row.rule === "string" ? { rule: row.rule } : {}),
         ...(typeof row.request_id === "string" ? { requestId: row.request_id } : {}),
         ...(typeof row.tx === "string" ? { tx: row.tx } : {}),
+        ...(quote === undefined ? {} : { quote }),
       });
     }
     return { ok: true, entries };
@@ -249,6 +293,7 @@ export function summariseLimitRespected(
           payee: entry.payee ?? null,
           requestId: entry.requestId ?? null,
           tx: entry.tx ?? null,
+          ...(entry.quote === undefined ? {} : { quote: entry.quote }),
         });
       }
     } else {
@@ -259,6 +304,7 @@ export function summariseLimitRespected(
         payee: entry.payee ?? null,
         rule: entry.rule ?? "unspecified",
         requestId: entry.requestId ?? null,
+        ...(entry.quote === undefined ? {} : { quote: entry.quote }),
       });
     }
   }

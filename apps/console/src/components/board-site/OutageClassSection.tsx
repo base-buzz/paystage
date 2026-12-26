@@ -137,6 +137,12 @@ export function OutageClassSection() {
                 </td>
                 <td data-label="Live flag" data-outage-live-from={row.liveFrom}>
                   {row.live ? "live" : "not live"} · from the latest probe
+                  {row.liveProbeAt ? (
+                    <span data-live-probed-at={String(row.liveProbeAt).slice(0, 10)}>
+                      {" "}
+                      on {String(row.liveProbeAt).slice(0, 10)}
+                    </span>
+                  ) : null}
                   {row.observatoryLastCheck?.httpStatus ? (
                     <span className="bs-outage-lastcheck">
                       {" "}

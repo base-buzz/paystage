@@ -17,9 +17,11 @@ import {
   formatCategoryWallets,
   tokenizedEquityRows,
   type BoardCategory,
+  type CategoryHostRow,
 } from "@/lib/board-categories";
 import { INCOME_REPEAT_WARNING } from "@/lib/market-payees";
 import { INFLOW_CAVEAT, INFLOW_LABEL } from "@/lib/market-inflow";
+import { liveFlag, liveFlagLabel, liveFlagSentence, type LiveFlag } from "@/lib/observatory-freshness";
 
 /**
  * The category blocks on 402board's `/categories` page (#1271).
@@ -47,6 +49,35 @@ function CategoryVolumes({ category, capture }: { category: BoardCategory; captu
         </span>
       </a>
     </div>
+  );
+}
+
+/** The observatory's live flag with the age of its check (#1912 / R819); never a bare verdict. */
+function CategoryLiveness({ row }: { row: CategoryHostRow }) {
+  const flag = liveFlag(row.live, row.checkedAt, CATEGORY_CAPTURE.at);
+  const age =
+    flag.ageDays === null ? null : flag.ageDays === 0 ? "same day" : flag.ageDays > 0 ? `${flag.ageDays}d old` : `${-flag.ageDays}d newer`;
+  return (
+    <span
+      className={`bs-cat-liveness${flag.state === "stale" ? " bs-cat-liveness-stale" : ""}`}
+      data-live-flag={flag.live === null ? "none" : flag.live ? "true" : "false"}
+      data-check-state={flag.state}
+      data-checked-at={flag.checkedOn ?? ""}
+      data-check-age-days={flag.ageDays ?? ""}
+      data-stale-check={flag.state === "stale" ? "true" : "false"}
+      title={liveFlagLabel(flag)}
+    >
+      <span className="bs-cat-liveness-flag">{flag.live === null ? "no flag" : flag.live ? "live:true" : "live:false"}</span>{" "}
+      <span className="bs-cat-liveness-age">
+        {flag.checkedOn ? `last checked ${flag.checkedOn}` : "no check date"}
+        {age ? ` · ${age}` : ""}
+      </span>
+      {flag.state === "stale" ? (
+        <span className="bs-cat-liveness-stale-badge" data-stale-check-badge="true">
+          stale check
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -90,7 +121,7 @@ function CategoryHostList({ category }: { category: BoardCategory }) {
                 <span>networks not stated</span>
               )}
             </span>
-            {row.live ? null : <span className="bs-cat-not-live">not live</span>}
+            <CategoryLiveness row={row} />
           </span>
           <span className="bs-seller-num bs-cat-nums">
             <span>{formatCategoryPrice(row.priceUsd)}</span>
@@ -107,6 +138,15 @@ function CategoryHostList({ category }: { category: BoardCategory }) {
 
 export function BoardCategories() {
   const tokenized = tokenizedEquityRows(STOCK_EQUITY_RWA);
+  const livenessByHost = new Map<string, LiveFlag>();
+  for (const category of BOARD_CATEGORY_LIST) {
+    for (const row of category.hosts) {
+      if (!livenessByHost.has(row.host)) {
+        livenessByHost.set(row.host, liveFlag(row.live, row.checkedAt, CATEGORY_CAPTURE.at));
+      }
+    }
+  }
+  const livenessFlags = [...livenessByHost.values()];
   return (
     <>
       <p className="bs-prose bs-cat-intro">
@@ -114,6 +154,9 @@ export function BoardCategories() {
         name matches the category rule. The two volumes below are the observatory&apos;s reported multichain
         figures for the selected hosts — not our Base settlement index and not HTTP calls.{" "}
         <Link href="/method">How attribution works →</Link>
+      </p>
+      <p className="bs-prose" data-live-check-age>
+        <strong>Read the flag with the age of its check.</strong> {liveFlagSentence(livenessFlags, CATEGORY_CAPTURE.at)}
       </p>
 
       {BOARD_CATEGORY_LIST.map((category) => (

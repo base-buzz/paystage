@@ -26,6 +26,7 @@ import {
 import { withSettlementCost } from "@/lib/settlement-cost";
 import { asAmount } from "@/lib/numeric";
 import { summariseOperatorFacts } from "./market-operators";
+import { countSellerCohorts, partnerAppForHost, type PartnerApp } from "./partner-apps";
 import { normalizeSource, type ProvenanceLabel } from "@/lib/provenance";
 import { MARKET_SOURCE, type MarketSeller } from "@/lib/listings";
 import { EXCLUDED_ADDRESSES } from "@/lib/market-organic";
@@ -113,6 +114,8 @@ export interface Seller {
    * `mpp-only` means the host offered MPP and no x402 challenge at the probed endpoint.
    */
   mpp: MppOfferClass | null;
+  /** Set when this host is a named partner app of an operator Console (R453 / #1545). */
+  partnerApp?: PartnerApp | null;
 }
 
 export interface ExcludedSeller {
@@ -142,6 +145,8 @@ export interface BoardRow {
    */
   listings: number;
   payees: string[];
+  /** Partner-app relationship when this host is a partner app; labelled, never counted as a second independent seller. */
+  partnerApp?: PartnerApp | null;
 }
 
 export interface KingView {
@@ -419,6 +424,7 @@ export function sellersFromDirectory(snapshot: DirectorySnapshot = DIRECTORY): {
       probeStatus: STATUS.verified,
       // #1623: joined by exact host only. An unlisted host is null, never `unclassified`.
       mpp: mppForHost(host, MPP_OFFER),
+      partnerApp: partnerAppForHost(host),
     });
   }
   sellers.sort((a, b) => a.host.localeCompare(b.host));
@@ -662,6 +668,7 @@ export function deriveBoard(
     heat: heatFor(group.hourly),
     payees: group.seller.payees,
     listings: group.seller.routes,
+    partnerApp: partnerAppForHost(group.seller.host),
   }));
 
   // The king is the leader of the hour ending now; the reign is measured from the last settlement at which that
@@ -871,6 +878,11 @@ export interface MarketRow {
   valuePerTransferUsd: number | null;
   networks: string[];
   base: boolean;
+  /**
+   * The observatory's `live` flag at its last check (#1912), never shown without the age of
+   * `checkedAt` beside it. It says what the check found then, not what the host answers now (R819).
+   */
+  live: boolean | null;
   checkedAt: string | null;
   provenance: string[];
   /** The payees our own probe recorded for this host. Empty means we cannot join our index to it. */
@@ -890,6 +902,8 @@ export interface MarketRow {
    * `null` means the race has no leader or the row cannot be attributed — never a fabricated distance.
    */
   behind?: number | null;
+  /** Partner-app relationship when this host is a partner app (R453 / #1545). */
+  partnerApp?: PartnerApp | null;
 }
 
 export interface MarketView {
@@ -928,6 +942,8 @@ export interface MarketView {
       duplicatesCollapsed?: number;
       top: { operator: string; hostnames: number }[];
     };
+    /** Host listings collapsed to independent seller cohorts: partner apps count in their Console cohort once (#1545). */
+    sellerCohorts?: { hostListings: number; cohorts: number; collapsed: number };
     /**
      * The race (#631): the leader in the last hour, the gap to the next seller, and when the current run began.
      */
@@ -1012,6 +1028,7 @@ export function deriveMarket(
       payees: payeesByHost.get(seller.host.toLowerCase()) ?? [],
     })),
   );
+  const sellerCohorts = countSellerCohorts(rankedSellers.map((seller) => seller.host));
 
   /** A seller's own hourly baseline over the window — the only fair comparison for "is this hot right now". */
   const hourlyBaseline = (settlements7d: number | null) => (settlements7d && settlements7d > 0 ? settlements7d / (7 * 24) : 0);
@@ -1028,12 +1045,14 @@ export function deriveMarket(
       valuePerTransferUsd: valuePerTransfer(seller.income7dUsd, seller.settlements7d),
       networks: seller.networks,
       base: seller.base,
+      live: seller.live ?? null,
       checkedAt: seller.checkedAt,
       provenance: seller.provenance,
       payees,
       heat: null,
       firstAt: null,
       indexed: payees.length === 0 ? null : (joined.get(seller.host.toLowerCase()) ?? { settlements: 0, lastAt: 0, lastTx: "" }),
+      partnerApp: partnerAppForHost(seller.host),
     };
   });
   rows.sort(
@@ -1073,6 +1092,7 @@ export function deriveMarket(
     summary: {
       marketSellers: sellers.length,
       operatorSummary,
+      sellerCohorts,
       ranked: rows.length,
       excludedFromRanking: sellers.length - rankedSellers.length,
       withKnownPayee: rows.filter((row) => row.indexed !== null).length,

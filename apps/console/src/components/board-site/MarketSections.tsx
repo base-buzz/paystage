@@ -9,18 +9,19 @@ import {
 } from "@/lib/board-model";
 import { marketHostOperatorHeader, OPERATOR_RULE_DISCLOSURE } from "@/lib/market-operators";
 import { TRANSFERS_INDEX_LABEL } from "@/lib/transfers-index";
-import { MARKET_NOTE, marketCounts } from "@/lib/listings";
+import { MARKET, MARKET_NOTE, marketCounts, marketSources } from "@/lib/listings";
 import MARKET_HEADER from "@/lib/market-header.generated.json";
 import CENSUS from "@/lib/census.generated.json";
 import SNAPSHOT from "@/lib/market-observatory.generated.json";
 import { MARKET_LIVENESS, marketLivenessSentences } from "@/lib/market-liveness";
+import { liveFlag, liveFlagLabel, liveFlagSentence, type LiveFlag } from "@/lib/observatory-freshness";
 import R152_COVERAGE from "@/lib/r152-coverage.json";
 import { organicForCommittedCapture, type OrganicFigures } from "@/lib/market-organic";
 import { ReportedOrganicFigures } from "@/components/MarketObservatoryPanel";
-import { marketSources } from "@/lib/listings";
 import { discoveryIndexScaleSentence } from "@/lib/discovery-index";
 import { X402ShareFigure } from "@/components/X402ShareFigure";
 import { X402ShareSeries } from "@/components/X402ShareSeries";
+import { X402StatsParityPanel } from "@/components/X402StatsParityPanel";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
@@ -96,6 +97,7 @@ export function MarketTabContent({
   );
 }
 import { censusEndpointCountFor, publishedRoutesSentence } from "@/lib/published-routes";
+import { partnerAppRelationSentence } from "@/lib/partner-apps";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -215,13 +217,23 @@ const COMMITTED_ORGANIC: OrganicFigures | null =
     ? organicForCommittedCapture((SNAPSHOT as { income7dUsd: { countedUsd: number } }).income7dUsd.countedUsd, SNAPSHOT_WINDOW_SECONDS)
     : null;
 
-export function MarketTable({ market, order = "settlements" }: { market: MarketView; order?: "settlements" | "networks" }) {
+export function MarketTable({
+  market,
+  order = "settlements",
+  captureDate = MARKET.generatedAt.slice(0, 10),
+}: {
+  market: MarketView;
+  order?: "settlements" | "networks";
+  /** The listings capture the live flags are read against. */
+  captureDate?: string;
+}) {
   const rows =
     order === "networks"
       ? [...market.rows].sort((a, b) => b.networks.length - a.networks.length || (b.settlements7d ?? 0) - (a.settlements7d ?? 0)).slice(0, 25)
       : market.rows.slice(0, 25);
   /** The request-time read date for our settlements join — not an observatory capture. */
   const readOn = formatUtc(market.now).slice(0, 10);
+  const liveFlags = market.rows.map((row) => liveFlag(row.live, row.checkedAt, captureDate));
   /**
    * **The pair is printed together, or not at all (#1083).** `marketHostOperatorHeader` returns `null` when the operator count is missing, so the header can
    * never fall back to a host count alone — a number that reads as a seller count on its own, which is the defect #625 fixed one level up.
@@ -295,6 +307,9 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <p className="board-note" data-income-repeat-sentence>
         <strong>Income is per payee, not per host.</strong> {INCOME_REPEAT_WARNING}
       </p>
+      <p className="board-note" data-live-check-age>
+        <strong>Read the flag with the age of its check.</strong> {liveFlagSentence(liveFlags, captureDate)}
+      </p>
       <p className="board-note" data-value-per-transfer>
         <strong>USDC inflow per transfer is not size.</strong> It is USDC inflow ÷ transfers for the same host listing. Ranking by
         transfers rewards the cheapest price tier — the three cheapest hosts price at exactly <strong>$0.001 a call</strong>{" "}
@@ -310,6 +325,7 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
       <ReportedOrganicFigures figures={COMMITTED_ORGANIC} />
       <X402ShareFigure />
       <X402ShareSeries />
+      <X402StatsParityPanel />
       <div className="board-table-wrap">
         <table className="board-table">
           <thead>
@@ -355,17 +371,36 @@ export function MarketTable({ market, order = "settlements" }: { market: MarketV
               >
                 Our index 7d · Base only
               </th>
-              <th scope="col">Checked</th>
+              <th
+                scope="col"
+                title="The observatory's live flag at its last check, with the age of that check. It is not a prediction of what the host answers now, and a check older than 7 days is marked stale."
+              >
+                Live · checked
+              </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <MarketRowView key={row.host} row={row} now={market.now} capturedOn={market.source.capturedOn} readOn={readOn} />
+              <MarketRowView
+                key={row.host}
+                row={row}
+                now={market.now}
+                capturedOn={market.source.capturedOn}
+                readOn={readOn}
+                liveCaptureDate={captureDate}
+              />
             ))}
           </tbody>
         </table>
       </div>
       <p className="board-note">{MARKET_NOTE}</p>
+      {market.summary.sellerCohorts ? (
+        <p className="board-note" data-partner-apps>
+          <strong>Seller cohorts.</strong> {market.summary.sellerCohorts.hostListings.toLocaleString("en-US")} settled host
+          listings = {market.summary.sellerCohorts.cohorts.toLocaleString("en-US")} independent seller cohorts — partner
+          apps count in their Console&apos;s cohort once, not as a second independent seller. {partnerAppRelationSentence()}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -473,16 +508,71 @@ function AddressMixCell({ host }: { host: string }) {
   );
 }
 
+/**
+ * The live flag with the age of its check, stacked so the column stays narrow (#1912 / R819).
+ *
+ * The flag is never printed alone. Three short lines share one cell: the flag, the check date with
+ * its age in days, and a `stale check` badge when the check is older than seven days. The badge is
+ * words, not colour, so the warning survives a text browser and a greyscale screenshot; the whole
+ * label is also in the `title` for a reader who only hovers.
+ */
+function LiveCheckCell({ flag }: { flag: LiveFlag }) {
+  const age =
+    flag.ageDays === null ? null : flag.ageDays === 0 ? "same day" : flag.ageDays > 0 ? `${flag.ageDays}d old` : `${-flag.ageDays}d newer`;
+  return (
+    <span
+      className="board-dim"
+      data-live-flag={flag.live === null ? "none" : flag.live ? "true" : "false"}
+      data-check-state={flag.state}
+      data-checked-at={flag.checkedOn ?? ""}
+      data-check-age-days={flag.ageDays ?? ""}
+      data-stale-check={flag.state === "stale" ? "true" : "false"}
+      title={liveFlagLabel(flag)}
+      style={{ display: "block", maxWidth: "20ch" }}
+    >
+      <span style={{ display: "block", whiteSpace: "nowrap" }}>
+        {flag.live === null ? "no flag" : flag.live ? "live:true" : "live:false"}
+      </span>
+      <span style={{ display: "block", fontSize: 10.5, opacity: 0.8 }}>
+        {flag.checkedOn ? `last checked ${flag.checkedOn}` : "no check date"}
+        {age ? ` · ${age}` : ""}
+      </span>
+      {flag.state === "stale" ? (
+        <span
+          data-stale-check-badge="true"
+          style={{
+            display: "inline-block",
+            marginTop: 2,
+            padding: "0 4px",
+            border: "1px solid currentColor",
+            borderRadius: 3,
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+            color: "#ffd08a",
+          }}
+        >
+          stale check
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function MarketRowView({
   row,
   now,
   capturedOn,
   readOn,
+  liveCaptureDate,
 }: {
   row: MarketRow;
   now: number;
   capturedOn: string;
   readOn: string;
+  liveCaptureDate: string;
 }) {
   return (
     <tr data-row-key={row.host}>
@@ -497,6 +587,14 @@ function MarketRowView({
           advertised route prices →
         </Link>
         {row.name ? <span className="board-route">{row.name}</span> : null}
+        {row.partnerApp ? (
+          <>
+            <span className="board-badge board-partner-badge" data-partner-app={row.partnerApp.cohort}>
+              {row.partnerApp.label}
+            </span>
+            <span className="board-route">{row.partnerApp.sharedPayersSentence}</span>
+          </>
+        ) : null}
         {/*
           * Heat and first blood (#605 follow-up). Heat is **relative to this seller's own average hour** — three times its baseline and at least two
           * settlements — because an absolute threshold only ever badges the biggest sellers. First blood is the earliest settlement we can attribute, which is
@@ -588,7 +686,7 @@ function MarketRowView({
         )}
       </td>
       <td data-source="observatory" data-captured-at={row.checkedAt ? row.checkedAt.slice(0, 10) : capturedOn}>
-        {row.checkedAt ? <span className="board-dim">{formatUtc(Date.parse(row.checkedAt))}</span> : <span className="board-dim">unknown</span>}
+        <LiveCheckCell flag={liveFlag(row.live, row.checkedAt, liveCaptureDate)} />
       </td>
     </tr>
   );

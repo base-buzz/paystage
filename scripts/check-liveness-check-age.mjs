@@ -1,0 +1,360 @@
+#!/usr/bin/env node
+/**
+ * #1912 / R819 — a live flag is never published without the age of the check behind it.
+ *
+ * On 12-19 four hosts that were down read `live:true` / `uptime72h:100` because their `checkedAt`
+ * was 11-20 or 12-07, and five `live:false` hosts answered 200/403 on 12-22. R819's answer is that
+ * the flag is the answer to its last check, not a prediction of the host now.
+ *
+ * The rule this check enforces:
+ *
+ *   1. the committed listings capture carries a live flag and at least one `live:true` check older
+ *      than 7 days, so the stale rule is exercised by real data rather than only by a fixture;
+ *   2. the R819 fixture keeps the four `live:true`/`uptime72h:100` hosts with 11-20/12-07 checks
+ *      (each stale) and the five `live:false` counter-examples that answered 200/403;
+ *   3. a copy fixture fails when it shows `live` or `uptime72h` without a check date/age, and the
+ *      matching dated copy passes;
+ *   4. every surface that renders a liveness flag prints the check date/age beside it, and the
+ *      market / category cells carry `data-stale-check` and the words "stale check";
+ *   5. `uptime72h` is not published anywhere in the console source outside the guards that name it.
+ *
+ * Static, offline, committed bytes only.
+ *
+ *   node scripts/check-liveness-check-age.mjs   # exit 0 clean · 1 a claim is unsupported · 2 unreadable
+ */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+export const THRESHOLD_DAYS = 7;
+
+export const DATE_ONLY = /^\d{4}-\d{2}-\d{2}/;
+
+export function dateOnly(value) {
+  return typeof value === "string" && DATE_ONLY.test(value) ? value.slice(0, 10) : null;
+}
+
+export function daysBetween(older, newer) {
+  const from = dateOnly(older);
+  const to = dateOnly(newer);
+  if (from === null || to === null) return null;
+  const fromTime = Date.parse(`${from}T00:00:00Z`);
+  const toTime = Date.parse(`${to}T00:00:00Z`);
+  return Number.isFinite(fromTime) && Number.isFinite(toTime) ? Math.floor((toTime - fromTime) / 86_400_000) : null;
+}
+
+/**
+ * The same rule as `liveFlag()` in apps/console/src/lib/observatory-freshness.ts. The module is
+ * TypeScript and this guard is plain Node, so the definition is kept here and the console test
+ * pins both against the same fixture.
+ */
+export function liveFlagState(live, checkedAt, captureDate, thresholdDays = THRESHOLD_DAYS) {
+  const flag = typeof live === "boolean" ? live : null;
+  const checkedOn = dateOnly(checkedAt);
+  const ageDays = daysBetween(checkedOn, captureDate);
+  let state;
+  if (flag === null) state = "unflagged";
+  else if (checkedOn === null || ageDays === null) state = "undated";
+  else if (ageDays > thresholdDays) state = "stale";
+  else state = "checked";
+  return {
+    live: flag,
+    checkedOn,
+    ageDays,
+    state,
+    staleLive: flag === true && state === "stale",
+    thresholdDays,
+  };
+}
+
+/**
+ * Find a `live` verdict or `uptime72h` in rendered copy without its check date/age beside it.
+ *
+ * Exported so the negative self-test can prove the rule bites: an explicit "no check date" or
+ * "cannot be aged" is an age statement too, because an undated flag is not silently fresh.
+ */
+export function findUnagedLiveCopy(fragment) {
+  const text = String(fragment ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const problems = [];
+  if (!text) return problems;
+  if (/\buptime_?72h\b/i.test(text)) {
+    problems.push("names uptime72h — it restates the flag (R134) and is never published");
+  }
+  for (const raw of text.split(/[.\n]+| · /)) {
+    const part = raw.trim();
+    if (!part) continue;
+    const live =
+      /\blive\s*:\s*(?:true|false)\b/i.test(part) || /\bnot\s+live\b/i.test(part) || /^live\b/i.test(part);
+    if (!live) continue;
+    const hasDate = /\b\d{4}-\d{2}-\d{2}\b/.test(part);
+    const hasAge = /\b(?:last checked|checked|probed|days? old|d old|same day|no check date|cannot be aged|age not measurable)\b/i.test(
+      part,
+    );
+    if (!hasDate && !hasAge) problems.push(`a live flag with no check age: "${part}"`);
+  }
+  return problems;
+}
+
+const SOURCES = {
+  marketSections: {
+    file: "apps/console/src/components/board-site/MarketSections.tsx",
+    label: "the market live-flag cell",
+    requires: ["liveFlag(", "liveFlagLabel(", "liveFlagSentence(", "data-stale-check", "data-checked-at", "stale check", "last checked"],
+  },
+  boardCategories: {
+    file: "apps/console/src/components/board-site/BoardCategories.tsx",
+    label: "the category live-flag row",
+    requires: ["liveFlag(", "liveFlagLabel(", "liveFlagSentence(", "data-stale-check", "data-checked-at", "stale check", "last checked"],
+  },
+  outageSection: {
+    file: "apps/console/src/components/board-site/OutageClassSection.tsx",
+    label: "the outage live-flag cell",
+    requires: ["liveProbeAt", "data-live-probed-at"],
+  },
+  livenessRows: {
+    file: "apps/console/src/components/board-site/LivenessHostRows.tsx",
+    label: "the liveness state badge",
+    requires: ["probeDate", "data-liveness-probe-date"],
+  },
+  livenessPage: {
+    file: "apps/console/src/app/board-site/liveness/page.tsx",
+    label: "the liveness page's probe date",
+    requires: ["record.probeDate", "LivenessHostRows"],
+  },
+};
+
+const FIXTURE = "scripts/fixtures/liveness-check-age-2026-12-19.json";
+const LISTINGS = "apps/console/src/lib/listings.generated.json";
+const CATEGORIES = "apps/console/src/lib/board-categories.generated.json";
+const UPTIME_ALLOWED = new Set([
+  "apps/console/src/lib/observatory-copy.ts",
+  "apps/console/src/lib/observatory-freshness.ts",
+  "apps/console/src/lib/listings.ts",
+]);
+
+/** Load every input the guard reads; exported so the negative test can mutate one copy. */
+export function loadSite(root = ROOT) {
+  const read = (relative) => (existsSync(join(root, relative)) ? readFileSync(join(root, relative), "utf8") : null);
+  const json = (relative) => {
+    const text = read(relative);
+    if (text === null) return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { unreadable: true };
+    }
+  };
+  const sources = {};
+  for (const [key, surface] of Object.entries(SOURCES)) sources[key] = read(surface.file);
+
+  const uptimeFiles = [];
+  const walk = (relative) => {
+    let entries;
+    try {
+      entries = readdirSync(join(root, relative), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const next = join(relative, entry.name);
+      if (entry.isDirectory()) {
+        if (["node_modules", ".next", "dist", "coverage"].includes(entry.name)) continue;
+        walk(next);
+      } else if (entry.isFile() && /\.(ts|tsx|mjs|js)$/.test(entry.name)) {
+        const text = read(next);
+        if (text !== null && /uptime_?72h/i.test(text)) uptimeFiles.push({ path: next, text });
+      }
+    }
+  };
+  walk("apps/console/src");
+
+  return {
+    root,
+    sources,
+    uptimeFiles,
+    listings: json(LISTINGS),
+    categories: json(CATEGORIES),
+    fixture: json(FIXTURE),
+  };
+}
+
+/** Failures, as sentences a reader can act on. Pure over one loaded site. */
+export function evaluate(site) {
+  const problems = [];
+  const fail = (message) => problems.push(message);
+
+  /** 1. The committed capture must exercise the stale rule. */
+  const listings = site.listings;
+  if (!listings || listings.unreadable) {
+    fail(`the listings capture ${LISTINGS} is missing or unreadable`);
+  } else {
+    const captureDate = dateOnly(listings.generatedAt);
+    const rows = Array.isArray(listings.listings) ? listings.listings : [];
+    if (captureDate === null) fail("the listings capture has no readable generatedAt date");
+    if (rows.length === 0) fail("the listings capture has no rows");
+    let flagged = 0;
+    let stale = 0;
+    let staleLive = 0;
+    let undated = 0;
+    for (const row of rows) {
+      if (typeof row?.live !== "boolean") continue;
+      flagged += 1;
+      const flag = liveFlagState(row.live, row.checkedAt, captureDate);
+      if (flag.state === "stale") stale += 1;
+      if (flag.staleLive) staleLive += 1;
+      if (flag.state === "undated") undated += 1;
+    }
+    if (flagged === 0) fail("no row carries a live flag — the capture changed shape and this check would pass vacuously");
+    if (staleLive === 0) {
+      fail(
+        `no live:true row is stale against the ${captureDate} capture, so the stale rule is untested by the data ` +
+          `(${flagged} flagged rows)`,
+      );
+    }
+    if (stale === 0) fail(`no flagged row has a check older than ${THRESHOLD_DAYS} days against ${captureDate}`);
+    if (undated === 0) fail("no flagged row is undated — the explicit no-check-date state is untested");
+  }
+
+  /** 2. The 12-19 fixture covers the four stale live rows and the five answering counter-examples. */
+  const fixture = site.fixture;
+  if (!fixture || fixture.unreadable) {
+    fail(`the R819 fixture ${FIXTURE} is missing or unreadable`);
+  } else if (fixture.schema !== "paystage-liveness-check-age-fixture/v1") {
+    fail(`the R819 fixture has schema ${String(fixture.schema)}, expected paystage-liveness-check-age-fixture/v1`);
+  } else {
+    const snapshotAt = dateOnly(fixture.snapshotAt);
+    if (snapshotAt === null) fail("the R819 fixture has no readable snapshotAt date");
+    const liveTrue = Array.isArray(fixture.liveTrueStale) ? fixture.liveTrueStale : [];
+    if (liveTrue.length !== 4) fail(`the R819 fixture holds ${liveTrue.length} live:true stale rows, expected 4`);
+    const checkedDates = new Set();
+    for (const row of liveTrue) {
+      const flag = liveFlagState(row?.live, row?.checkedAt, snapshotAt);
+      const host = String(row?.host ?? "(no host)");
+      if (row?.live !== true) fail(`fixture ${host}: expected live:true`);
+      if (row?.uptime72h !== 100) fail(`fixture ${host}: expected uptime72h 100 (the frozen field R819 cites)`);
+      if (row?.downOnSnapshot !== true) fail(`fixture ${host}: expected downOnSnapshot true`);
+      if (!flag.staleLive || flag.state !== "stale") {
+        fail(`fixture ${host}: a live:true check dated ${String(row?.checkedAt ?? "none")} must be stale against ${snapshotAt}`);
+      }
+      if (flag.ageDays === null || flag.ageDays <= THRESHOLD_DAYS) {
+        fail(`fixture ${host}: check age ${String(flag.ageDays)} is not older than ${THRESHOLD_DAYS} days`);
+      }
+      if (flag.checkedOn !== null) checkedDates.add(flag.checkedOn);
+    }
+    for (const required of ["2026-11-20", "2026-12-07"]) {
+      if (!checkedDates.has(required)) fail(`the R819 fixture has no live:true stale row checked on ${required}`);
+    }
+
+    const liveFalse = Array.isArray(fixture.liveFalseCounterExamples) ? fixture.liveFalseCounterExamples : [];
+    if (liveFalse.length !== 5) fail(`the R819 fixture holds ${liveFalse.length} live:false counter-examples, expected 5`);
+    for (const row of liveFalse) {
+      const flag = liveFlagState(row?.live, row?.checkedAt, snapshotAt);
+      const host = String(row?.host ?? "(no host)");
+      if (row?.live !== false) fail(`fixture ${host}: expected live:false`);
+      if (flag.staleLive) fail(`fixture ${host}: a stale check must not become a stale live:true flag`);
+      if (row?.probeStatus !== 200 && row?.probeStatus !== 403) {
+        fail(`fixture ${host}: the counter-example must answer 200/403, got ${String(row?.probeStatus)}`);
+      }
+      if (row?.downOnSnapshot !== true) fail(`fixture ${host}: expected downOnSnapshot true`);
+    }
+
+    const badCopy = Array.isArray(fixture.badCopy) ? fixture.badCopy : [];
+    if (badCopy.length === 0) fail("the R819 fixture has no badCopy cases");
+    for (const testCase of badCopy) {
+      const found = findUnagedLiveCopy(testCase?.copy);
+      if (found.length === 0) fail(`badCopy "${String(testCase?.name)}" did not fail the unaged-live copy rule`);
+    }
+    const goodCopy = Array.isArray(fixture.goodCopy) ? fixture.goodCopy : [];
+    if (goodCopy.length === 0) fail("the R819 fixture has no goodCopy cases");
+    for (const testCase of goodCopy) {
+      const found = findUnagedLiveCopy(testCase?.copy);
+      if (found.length > 0) fail(`goodCopy "${String(testCase?.name)}" failed the unaged-live copy rule: ${found.join("; ")}`);
+    }
+  }
+
+  /** 3. Every surface that prints a flag also prints its check date/age. */
+  for (const [key, surface] of Object.entries(SOURCES)) {
+    const text = site.sources?.[key];
+    if (typeof text !== "string" || text.trim() === "") {
+      fail(`${surface.label} is missing at ${surface.file}`);
+      continue;
+    }
+    for (const needle of surface.requires) {
+      if (!text.includes(needle)) {
+        fail(`${surface.label} (${surface.file}) no longer prints "${needle}" beside its check`);
+      }
+    }
+  }
+
+  /** 4. The category artefact must carry checkedAt beside its live flag. */
+  const categories = site.categories;
+  if (!categories || categories.unreadable) {
+    fail(`the category capture ${CATEGORIES} is missing or unreadable`);
+  } else {
+    const rows = (Array.isArray(categories.categories) ? categories.categories : []).flatMap((category) => category.hosts ?? []);
+    if (rows.length === 0) fail("the category capture has no host rows");
+    for (const row of rows) {
+      if (typeof row?.live !== "boolean") fail(`category row ${String(row?.host)} has no live flag`);
+      if (!Object.prototype.hasOwnProperty.call(row, "checkedAt")) {
+        fail(`category row ${String(row?.host)} has no checkedAt beside its live flag`);
+      }
+    }
+  }
+
+  /** 5. uptime72h is never published outside the guards that name it. */
+  const uptimeFiles = Array.isArray(site.uptimeFiles) ? site.uptimeFiles : [];
+  for (const entry of uptimeFiles) {
+    if (!UPTIME_ALLOWED.has(entry.path)) {
+      fail(`${entry.path} mentions uptime72h outside the guard that forbids it`);
+    }
+  }
+
+  return problems;
+}
+
+export function summary(site) {
+  const listings = site.listings ?? {};
+  const captureDate = dateOnly(listings.generatedAt) ?? "undated";
+  const rows = Array.isArray(listings.listings) ? listings.listings : [];
+  let flagged = 0;
+  let stale = 0;
+  let staleLive = 0;
+  let undated = 0;
+  for (const row of rows) {
+    if (typeof row?.live !== "boolean") continue;
+    flagged += 1;
+    const flag = liveFlagState(row.live, row.checkedAt, captureDate);
+    if (flag.state === "stale") stale += 1;
+    if (flag.staleLive) staleLive += 1;
+    if (flag.state === "undated") undated += 1;
+  }
+  return (
+    `live-check-age: ok — ${flagged} flagged listings against the ${captureDate} capture; ${stale} older than ` +
+    `${THRESHOLD_DAYS}d (${staleLive} of them live:true) marked "stale check", ${undated} undated; ` +
+    `the R819 fixture's four live:true / five live:false cases and the unaged-copy fixture both pass; ` +
+    `the market, category, outage and liveness surfaces print the check date beside the flag`
+  );
+}
+
+export function main() {
+  const site = loadSite();
+  if (!site.listings || site.listings.unreadable || !site.categories || site.categories.unreadable || !site.fixture || site.fixture.unreadable) {
+    console.error("live-check-age: the listings, category or fixture input is unreadable");
+    process.exit(2);
+  }
+  const problems = evaluate(site);
+  if (problems.length > 0) {
+    console.error("live-check-age: FAIL");
+    for (const problem of problems.slice(0, 30)) console.error(`  - ${problem}`);
+    process.exit(1);
+  }
+  console.log(summary(site));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

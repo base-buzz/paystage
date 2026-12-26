@@ -53,6 +53,9 @@ create table if not exists public.vouchguard_pass_ledger (
   rule          text,
   request_id    text,
   tx            text,
+  -- #1904: the 402 quote this attempt faced (amount, payee, resource, network); added by
+  -- apps/vouchguard/sql/pass_ledger_quote.sql for tables created before it existed.
+  quote         jsonb,
   created_at    timestamptz not null default now()
 );
 
@@ -294,6 +297,19 @@ process over the same file still sees `45c + 45c` already spent and refuses the 
 a `$1.00` lifetime cap (`c_cum-03`). `createMemoryPassLedger()` is for tests and one-shot processes
 only. A ledger that cannot be read or written fails closed (`pass.ledger_unavailable`) — the guard
 never treats a missing spend record as zero.
+
+**The cap is a hard filter, not a price signal (#1904).** An over-cap call is refused before
+signing and the guard never quotes down or offers a cheaper alternative: the 402 the attempt saw
+is the quote it keeps. Whether a cap changes what an agent buys — a $0.25 record versus a $0.02
+record of the same product, or a retry after a refusal — is **unmeasured until the pass path has
+spend**. At the 2026-12-22 read (R817/R750) the pass store held **0 rows**, no calls went through
+the pass path, there was **no pass spend**, and `docs/state` held **no pass ledger rows**; the
+closest buyer-side data is not pass behaviour. The guard cannot make an agent choose the $0.02
+record over the $0.25 one, and "an agent retries a refused call at a lower price" is not
+observed. Each attempt now carries the 402 it faced in `quote` (amount, payee, resource URL,
+network) on the pass ledger entry and in the guard verdict; the hosted pass layer's authorisation
+receipt and refusal body carry the same join. The retry remains the agent's choice, recorded per
+attempt.
 
 **The mandate link (#1111).** A pass row carries the signed mandate serial it was issued against,
 or `null` when the dashboard form named none (`mandateSerialOf` treats the legacy `no-mandate`
