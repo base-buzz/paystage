@@ -3211,6 +3211,15 @@ html {
 }
 
 /* #1386: the MCP catalogue and the manifest's enabled flag sit beside the x402 state, never inside it. */
+/* #1386: the catalogue and the manifest flag are one wrapping unit, so the flag never orphans from its catalogue. */
+.bs-liveness-mcp-pair {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .bs-liveness-mcp,
 .bs-liveness-enabled {
   display: inline-block;

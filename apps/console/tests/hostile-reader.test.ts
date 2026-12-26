@@ -1501,7 +1501,7 @@ const FIXTURE: readonly CountFixture[] = [
       "a tools array is a catalogue, not a paid call and not an x402 surface; hosts outside the probe are not counted",
     artefact: "apps/console/src/lib/host-liveness.generated.json",
     derivation: "summary.mcpCatalogueHosts",
-    derive: () => HOST_LIVENESS.rows.filter((row) => row.mcp && row.mcp.toolsCount > 0 && row.mcp.status !== null && row.mcp.status !== 404).length,
+    derive: () => HOST_LIVENESS.rows.filter((row) => row.mcp && (row.mcp.toolsCount ?? 0) > 0 && row.mcp.status !== null && row.mcp.status !== 404).length,
   },
   {
     id: "host-liveness.disabled-manifests",

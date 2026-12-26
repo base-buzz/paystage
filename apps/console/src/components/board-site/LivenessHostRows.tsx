@@ -72,7 +72,9 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
                 </span>
               ) : null}
               {mcpCatalogueLabel(row) ? (
-                <>
+                // The catalogue and the manifest flag stay one unit: when the badges wrap, the flag wraps WITH
+                // its catalogue rather than being orphaned on the next line (vision review, 390px).
+                <span className="bs-liveness-mcp-pair">
                   <span
                     className="bs-liveness-mcp"
                     data-mcp="true"
@@ -86,7 +88,7 @@ export function LivenessHostRows({ rows }: { rows: LivenessHostRow[] }) {
                       {enabledLabel(row)}
                     </span>
                   ) : null}
-                </>
+                </span>
               ) : null}
               {row.payeeQuiet?.quiet ? (
                 <span
