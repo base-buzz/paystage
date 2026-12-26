@@ -141,6 +141,16 @@ when nothing is newer than \`passesUpdatedSince\`. Every call carries \`Authoriz
 token minted for one serial is refused on another. With no pass registration store configured, the routes answer
 503 rather than keeping device tokens in process memory.
 
+\`POST /v1/screen/entity\` is the entity screen (free for now). It takes \`name\`, optional
+\`identifiers\` (\`{type, value}\`), optional \`jurisdiction\` and optional \`include\` (\`sanctions\`,
+\`dockets\`, \`offshore\`). It keeps exact identifier matches in \`identifier_matches\` separate from
+name matches in \`name_matches\` (each with a confidence and its basis), never emits a numeric risk
+score, and returns \`provenance_urls\` plus caveats. \`active_dockets.count\` is \`null\` today with its
+source and date: no CC0-licensed docket index is loaded, so the count is a declared gap and never
+zero. The UN list is not in the committed index (its terms restrict redistribution) and appears in
+\`sanctions_hit.listsNotChecked\`; a clean result is not a clean UN result. \`POST /v1/screen\` remains
+the simpler name-only screen.
+
 The hosted API runs the same evaluation code. Use it when you cannot run a local
 process; run locally when you can, because it removes the network hop before a
 payment.

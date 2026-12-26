@@ -44,6 +44,27 @@ Sanctions List is the only source for UK designations from that date. The old
 `assets.publishing.service.gov.uk/media/ConsolidatedListOfTargets.csv` URL returns 404. The manifest records that
 retirement under `supersessions`, so the replacement is visible rather than silent.
 
+## Not included: the UN consolidated list
+
+`not-included.json` declares the UN Security Council Consolidated List as **not in this index**. The list is
+reachable at <https://scsanctions.un.org/resources/xml/en/consolidated.xml> (read 2026-12-26: 1,008 records,
+`dateGenerated` 2026-12-26T00:00:05.166Z, sha256 `468c5fb245cc…`), but the UN Terms of Use
+(<https://www.un.org/en/about-us/terms-of-use>, read 2026-12-26) allow download and copy "for the User's personal,
+non-commercial use, without any right to resell or redistribute them or to compile or create derivative works
+therefrom". This public index and its API are a redistribution, so UN records are not committed without a separate
+licence. `POST /v1/screen/entity` reports this under `sanctions_hit.listsNotChecked`; `POST /v1/screen` keeps its
+existing three-list answer.
+
+## Entity screen: docket licence gap
+
+`POST /v1/screen/entity` returns `active_dockets.count: null` with its sources and the date they were read, because
+**no CC0-licensed court-docket index is available**. The two expected candidates are Public Domain Mark 1.0, not CC0:
+the archive.org `federal-court-dockets` item (<https://archive.org/details/federal-court-dockets>, metadata
+`licenseurl` is PDM, read 2026-12-26) and CourtListener's bulk dockets
+(<https://wiki.free.law/c/courtlistener/help/api/bulk-data/bulk-legal-data>, "free of known copyright restrictions",
+read 2026-12-26). CourtListener's search API answered HTTP 401 without an account token on the same date. The
+`/products` dataset label that called this "CC0-1.0" was corrected to the PDM 1.0 label the source actually states.
+
 ## Rebuild
 
 ```sh

@@ -118,7 +118,7 @@ const FEDERAL_DOCKETS: ProductDataset = {
   id: "federal-court-dockets",
   name: "federal-court-dockets (yearly zips)",
   volume: "25.7 GB; >350M entries",
-  licence: "CC0-1.0 (item metadata)",
+  licence: "Public Domain Mark 1.0 (archive.org item metadata, checked 2026-12-26; not CC0)",
   status: "on-disk",
   note: "dockets only, no document text",
 };
@@ -314,7 +314,7 @@ export const DATASETS: readonly ManifestDataset[] = [
     name: "U.S. Federal Court Dockets",
     kind: "court",
     volume: "25.7 GB zip; 2013–2026",
-    licence: "CC0-1.0 (Public Domain Mark 1.0, item metadata)",
+    licence: "Public Domain Mark 1.0 (archive.org item metadata; not CC0)",
     note: "dockets only, no document text",
   },
   {
