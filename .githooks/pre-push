@@ -274,10 +274,19 @@ if [ -n "$base" ]; then
 fi
 
 # 4. A push that changes source must typecheck. Skipped for docs-only pushes.
+#
+#    #1994: not a bare `npm run typecheck`. In a lane worktree whose node_modules was symlinked from
+#    the main checkout, every @paystage/* link resolved to THAT checkout's sources, so the typecheck
+#    was about another tree's code: stale packages failed lanes that had merged current main, and a
+#    lane's own error could hide behind a main checkout that had none. Every lane then pushed
+#    --no-verify, which teaches the bypass and protects nothing. scripts/prepush-typecheck.mjs checks
+#    that the dependency links resolve inside this checkout and that the workspace has been built
+#    here (typecheck reads dist/*.d.ts), prepares it locally when they do not, and only then runs the
+#    same `npm run typecheck`. It refuses rather than pretending when it cannot prepare.
 if [ -n "$base" ] && git diff --name-only "$base" HEAD | grep -qE '^(packages|apps)/.*\.(ts|tsx)$'; then
-  if ! npm run typecheck >/tmp/prepush-tc.txt 2>&1; then
+  if ! node scripts/prepush-typecheck.mjs >/tmp/prepush-tc.txt 2>&1; then
     note "typecheck failed — see /tmp/prepush-tc.txt"
-    tail -5 /tmp/prepush-tc.txt | sed 's/^/    /'
+    tail -8 /tmp/prepush-tc.txt | sed 's/^/    /'
     fail=1
   fi
 fi
