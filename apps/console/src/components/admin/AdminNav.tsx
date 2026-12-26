@@ -29,8 +29,8 @@ const GROUPS: readonly NavGroup[] = [
     id: "overview",
     label: "Overview",
     items: [
-      { href: "/dashboard", label: "Dashboard", hint: "the nine tabs, at a glance" },
-      { href: "/charts", label: "Charts", hint: "the same nine tabs as charts" },
+      { href: "/dashboard", label: "Dashboard", hint: "the ten tabs, at a glance" },
+      { href: "/charts", label: "Charts", hint: "the same ten tabs as charts" },
       { href: "/distribution", label: "Distribution", hint: "sitemaps, directory submissions" },
       { href: "/ops", label: "Ops", hint: "flight deck, volume, load wallets" },
     ],
@@ -55,6 +55,7 @@ const GROUPS: readonly NavGroup[] = [
       { href: "/dashboard?tab=money", label: "Money", hint: "payments, volume, provenance" },
       { href: "/dashboard?tab=spend", label: "Spend", hint: "model spend against the cap" },
       { href: "/dashboard?tab=traffic", label: "Traffic", hint: "sources by property" },
+      { href: "/dashboard?tab=competitors", label: "Competitors", hint: "the watchtower, change feed" },
     ],
   },
   {

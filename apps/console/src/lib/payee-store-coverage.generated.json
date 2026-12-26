@@ -1,0 +1,139 @@
+{
+  "schema": "paystage-payee-store-coverage/v1",
+  "row": 1553,
+  "source_row": 503,
+  "measured_at": "2026-12-17T11:39:14.498Z",
+  "source": "public.payee_observations via bin/with-secret SUPABASE_DB (re-probe 2026-12-17; matches R503)",
+  "observed_at": {
+    "from": "2026-12-17T09:02:29.161Z",
+    "to": "2026-12-17T09:49:57.319Z",
+    "day": "2026-12-17",
+    "minutes": 47.5
+  },
+  "rows": 16020,
+  "distinct_observations": 15987,
+  "distinct_addresses": 2463,
+  "universe": {
+    "payees": 2570,
+    "evm_payees": 2463,
+    "non_evm_payees": 107,
+    "evm_payees_covered": 2463,
+    "non_evm_skipped": 107
+  },
+  "coverage_of_evm": "2463 of 2463 EVM payees (100%)",
+  "sources": 7,
+  "per_source": [
+    {
+      "source": "base-rpc eth_call balanceOf",
+      "fields": [
+        "holds_asset"
+      ],
+      "rows": 2468,
+      "addresses": 2463
+    },
+    {
+      "source": "base-rpc eth_getCode",
+      "fields": [
+        "code"
+      ],
+      "rows": 2468,
+      "addresses": 2463
+    },
+    {
+      "source": "base-rpc eth_getTransactionCount",
+      "fields": [
+        "nonce"
+      ],
+      "rows": 2468,
+      "addresses": 2463
+    },
+    {
+      "source": "base-rpc eth_getTransactionCount (first outbound tx)",
+      "fields": [
+        "first_seen"
+      ],
+      "rows": 1212,
+      "addresses": 1209
+    },
+    {
+      "source": "OFAC SDN list (@paystage/preflight)",
+      "fields": [
+        "sanctions"
+      ],
+      "rows": 2468,
+      "addresses": 2463
+    },
+    {
+      "source": "PayStage known-drainers list",
+      "fields": [
+        "drainer"
+      ],
+      "rows": 2468,
+      "addresses": 2463
+    },
+    {
+      "source": "PayStage non-receivable list",
+      "fields": [
+        "non_receivable"
+      ],
+      "rows": 2468,
+      "addresses": 2463
+    }
+  ],
+  "rows_per_address": {
+    "6": 1252,
+    "7": 1206,
+    "12": 2,
+    "14": 3
+  },
+  "distinct_sources_per_address": {
+    "6": 1254,
+    "7": 1209
+  },
+  "null_values": 0,
+  "duplicates": {
+    "address_count": 5,
+    "duplicate_groups": 33,
+    "extra_rows": 33,
+    "eth_getCode_extra_rows": 5,
+    "first_seen_extra_rows": 3,
+    "values_agree": true,
+    "addresses": [
+      {
+        "address": "0x002cfd89c5636f45e3c8576d6e35154748412bac",
+        "rows": 14,
+        "distinct_observations": 7
+      },
+      {
+        "address": "0x40e5a6647803c2dd686049dcdc5f9c34817d7a7f",
+        "rows": 12,
+        "distinct_observations": 6
+      },
+      {
+        "address": "0x80aa1fa83f7b771bf2ab815da9ba1236b1b91e3f",
+        "rows": 14,
+        "distinct_observations": 7
+      },
+      {
+        "address": "0xbd23a7e6ee1f1b8b5d5aefeb4fbde2b84c04bd5c",
+        "rows": 12,
+        "distinct_observations": 6
+      },
+      {
+        "address": "0xffff4b8da8c165b556326453446f6940c8afe0db",
+        "rows": 14,
+        "distinct_observations": 7
+      }
+    ],
+    "cause": "the same five addresses were collected twice in the same run at two observed_at timestamps; the store keys rows by id and has no unique constraint on (address, source, field), so both writes were kept",
+    "note": "16,020 rows = 15,987 distinct (address, source, field) observations + 33 duplicate rows; the duplicate eth_getCode rows are explained here, not deduplicated in the store"
+  },
+  "unknown": {
+    "stored_as_rows": false,
+    "label": "unknown = absent from the table, recorded only in the run report",
+    "policy": "a failed source emits zero observations and is recorded as status:\"unknown\" in the run report unknowns[] array, never as false or 0",
+    "report_artifact": "payee-collection-run",
+    "report_fetched": false,
+    "note": "every EVM payee carries all six network/list sources on this run; the workflow artifact was not fetched, so the absence of unknowns is inferred from that coverage"
+  }
+}

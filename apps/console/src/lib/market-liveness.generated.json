@@ -1,0 +1,127 @@
+{
+  "schema": "x402-market-liveness/v1",
+  "generatedAt": "2026-12-25T00:47:14.441Z",
+  "source": {
+    "r381": "R381 measured 2026-12-16 10:30–10:50 NZDT; root sweep of the 2026-12-13 capture",
+    "capture": "docs/state/market-snapshots/2026-12-13-3cea1eb790a4337e.json.gz",
+    "captureDate": "2026-12-13",
+    "snapshotSha256": "3cea1eb790a4337e21ff2a432a2061d9813701b621699a7433f4b9105d823397",
+    "rows": 5635,
+    "rootSweep": "R381",
+    "discovery": "R458 discovery probe of R381's 698 root-404 hosts"
+  },
+  "definition": "A liveness or dead count is a path probe at a listed path, a discovery probe at https://<host>/.well-known/x402, or a paid-path probe, dated by the probe; the host root is a separate probe — a root 200 never replaces a listed-path answer and a root 404 is not a dead provider.",
+  "pathProbe": {
+    "probe": "path",
+    "probeAt": "a listed path",
+    "datedBy": "each host's checkedAt",
+    "captureDate": "2026-12-13",
+    "total": 5635,
+    "live": 4569,
+    "notLive": 1066,
+    "liveShare": 81.1,
+    "notLiveShare": 18.9,
+    "checkedAtDistribution": {
+      "2026-11-20": 3631,
+      "2026-12-07": 1415,
+      "never": 480,
+      "2026-12-08": 109
+    },
+    "checkedRange": {
+      "from": "2026-11-20",
+      "to": "2026-12-08"
+    },
+    "neverChecked": 480
+  },
+  "rootSweep": {
+    "probe": "root",
+    "probeAt": "https://<host>/",
+    "method": "curl -sSL -m 8 https://<host>/",
+    "measuredOn": "2026-12-16",
+    "windowNz": "2026-12-16 10:30–10:50 NZDT",
+    "windowUtc": "2026-12-15T21:30:00Z–2026-12-15T21:50:00Z",
+    "hosts": 5635,
+    "statusCounts": {
+      "200": 4585,
+      "402": 61,
+      "404": 699,
+      "connectionError": 208,
+      "other4xx5xx": 82
+    },
+    "rootDead": 945,
+    "rootAlive": 4690,
+    "rootDeadShare": 16.8,
+    "note": "This is a root probe, not the capture's path-probe liveness; it is not used to replace the path-based liveness state."
+  },
+  "crossTab": {
+    "total": 5635,
+    "pathLive": 4569,
+    "pathNotLive": 1066,
+    "rootDead": 945,
+    "rootAlive": 4690,
+    "liveButRootDead": 578,
+    "liveButRootAlive": 3991,
+    "notLiveButRootAlive": 699,
+    "notLiveButRootDead": 367,
+    "disagreement": 1277,
+    "disagreementShare": 22.7,
+    "rootDeadShare": 16.8
+  },
+  "discoveryProbe": {
+    "schema": "x402-discovery-liveness/v1",
+    "probe": "discovery",
+    "probeAt": "https://<host>/.well-known/x402",
+    "measuredOn": "2026-12-16",
+    "source": "R458 discovery probe of R381's 698 root-404 hosts",
+    "hosts": 698,
+    "byStatus": {
+      "0": 3,
+      "200": 342,
+      "402": 1,
+      "404": 350,
+      "410": 1,
+      "502": 1
+    },
+    "manifestHosts": 342,
+    "live": 343,
+    "unknown": 355,
+    "dead": 0,
+    "rootSplit": {
+      "probed": 5635,
+      "root404": 698,
+      "rootUnreachable": 236,
+      "note": "The 698/236 split is root behaviour, not a dead-provider count: root 404 and unreachable are both what the root answered."
+    },
+    "rule": "A root 404 is not a dead provider: a host answering 200 or 402 at /.well-known/x402 is live at the discovery path; every other root-404 host is unknown, not dead.",
+    "paidPath": {
+      "schema": "x402-paid-path-sample/v1",
+      "probe": "paid-path",
+      "probeAt": "a resource URL listed in the discovery manifest",
+      "measuredOn": "2026-12-16",
+      "source": "R459 discovery-resources probe",
+      "sample": 400,
+      "hostsInSample": 98,
+      "hostsWithAny402": 74,
+      "resources402": 355,
+      "resources402Share": 88.8
+    }
+  },
+  "copy": {
+    "definition": "A liveness or dead count is a path probe at a listed path, a discovery probe at https://<host>/.well-known/x402, or a paid-path probe, dated by the probe; the host root is a separate probe — a root 200 never replaces a listed-path answer and a root 404 is not a dead provider.",
+    "liveness": "A liveness count on this page is a path probe at a listed path, dated by the host's own check: 4,569 of 5,635 hosts (81.1%) answered at a listed path and 1,066 (18.9%) did not, checked 2026-11-20 through 2026-12-08 (480 have no check date yet).",
+    "rootSweep": "A root sweep on 16 December 2026 (2026-12-16 10:30–10:50 NZDT) is a different probe at https://<host>/: 945 hosts are root-dead (16.8%), including 578 that answered at their listed path and 699 that did not answer at their listed path but answer 200 at the root.",
+    "queue": "A root 200 does not make a host live; the 1,066 not-live hosts are queued for a dated path re-check rather than replaced by a root probe.",
+    "discovery": "At the discovery path on 16 December 2026 (R458 discovery probe of R381's 698 root-404 hosts), of the 698 hosts whose root answered 404, 342 answered 200 at https://<host>/.well-known/x402 and 1 answered 402 — 343 are live at the discovery path; 355 are unknown (350 also answer 404 there, 1 answers 410, 1 answers 502 and 3 are unreachable) and 0 are counted dead at the root on 16 December 2026. The same root probe on 16 December 2026 gives the 698/236 split (698 root 404, 236 unreachable) — that split is root behaviour, not a dead-provider count, and a root 404 is not a dead provider.",
+    "paidPath": "In the paid-path probe on 16 December 2026 (R459 discovery-resources probe), 355 of 400 sampled resources on 74 of 98 discovery-file hosts answered 402 (88.8%), confirming the discovery path is a live-seller path."
+  },
+  "recheckQueue": {
+    "schema": "x402-market-liveness-recheck/v1",
+    "file": "docs/state/market-liveness-recheck.json",
+    "probe": "path",
+    "probeAt": "a listed path",
+    "queuedOn": "2026-12-16",
+    "count": 1066,
+    "replacedByRootProbe": false,
+    "reason": "not live at last path check — queued for a dated path re-check, not replaced by a root probe"
+  }
+}

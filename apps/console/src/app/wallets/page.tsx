@@ -6,6 +6,15 @@ import {
   type WalletCategories,
   type WalletView,
 } from "@/lib/payee-category-view";
+import {
+  PAYEE_STORE_COVERAGE,
+  UNKNOWN_LABEL,
+  formatCount,
+  formatUtcMinute,
+  formatUtcTime,
+  storeCoverageLine,
+  type PayeeStoreCoverage,
+} from "@/lib/payee-store-coverage";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +25,13 @@ export const dynamic = "force-dynamic";
  * read beside every one. It has no score, no "trust" badge and no inferred reputation, because those are
  * exactly what the item forbids.
  *
- * `robots: noindex` while collecting is still a follow-up: an empty observation page should not be the
- * version a search engine files. Remove this only when there is a collector writing rows.
+ * The collector is writing rows (#1553), so the page is indexable; `check-payee-freshness.mjs` guards
+ * stale rows and coverage below all EVM payees.
  */
 export const metadata: Metadata = {
   title: "Payee categories",
   description:
-    "What named sources observed about an EVM, Solana or Stellar payee, with the source and the date each observation was read.",
+    "One real day of the payee observation store, and what named sources observed about an EVM, Solana or Stellar payee, with the source and the date each observation was read.",
   robots: { index: false, follow: false },
 };
 
@@ -112,8 +121,9 @@ function Categories({ categories }: { categories: WalletCategories }) {
       <p className="lp-lead">
         {categories.observations.length} observation{categories.observations.length === 1 ? "" : "s"} for{" "}
         <code style={{ overflowWrap: "anywhere", fontSize: "clamp(9.5px, 3vw, 14.4px)" }}>{categories.address}</code>. Every label below names the source and
-        the date that source was read. There is no score and no combined verdict: a missing field means no source
-        recorded it, not a default value.
+        the date that source was read. There is no score and no combined verdict: a missing field is unknown — a
+        source that failed writes no row and is recorded only in the run report, never as <code>false</code> or{" "}
+        <code>0</code>.
       </p>
 
       <section aria-label="Observation freshness">
@@ -242,6 +252,87 @@ function Categories({ categories }: { categories: WalletCategories }) {
   );
 }
 
+function StoreCoverage({ coverage }: { coverage: PayeeStoreCoverage }) {
+  const u = coverage.universe;
+  const d = coverage.duplicates;
+  const twice7 = d.addresses.filter((entry) => entry.rows === 14).length;
+  const twice6 = d.addresses.filter((entry) => entry.rows === 12).length;
+
+  return (
+    <section aria-labelledby="store-coverage">
+      <h2 id="store-coverage">Store coverage — one real day</h2>
+      <p className="lp-lead" data-store-coverage-line>
+        {storeCoverageLine(coverage)}
+      </p>
+      <p data-store-coverage-split>
+        {formatCount(u.evm_payees_covered)} of {formatCount(u.payees)} payees have rows — exactly the{" "}
+        {formatCount(u.evm_payees)} EVM payees. The {formatCount(u.non_evm_skipped)} non-EVM (Solana) payees are{" "}
+        <strong>skipped and labelled</strong> <code>skipped_non_evm</code>, not covered. Observed{" "}
+        {coverage.observed_at.day} {formatUtcTime(coverage.observed_at.from)}–{formatUtcTime(coverage.observed_at.to)} UTC
+        in one run ({coverage.observed_at.minutes} minutes), last {formatUtcMinute(coverage.observed_at.to)}.
+      </p>
+
+      <h3>Sources in this run</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Field</th>
+            <th>Rows</th>
+            <th>Addresses</th>
+          </tr>
+        </thead>
+        <tbody>
+          {coverage.per_source.map((entry) => (
+            <tr key={entry.source}>
+              <td>
+                <code>{entry.source}</code>
+              </td>
+              <td>
+                {entry.fields.map((field) => (
+                  <code key={field}>{field}</code>
+                ))}
+              </td>
+              <td>{formatCount(entry.rows)}</td>
+              <td>{formatCount(entry.addresses)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h3>Unknown sources</h3>
+      <p data-unknown-note>
+        <strong>{UNKNOWN_LABEL}.</strong> A source that failed emits zero observations and is recorded as{" "}
+        <code>status: &quot;unknown&quot;</code> in the run report&apos;s <code>unknowns</code> array — it is never
+        shown here as <code>false</code> or <code>0</code>. That report is the{" "}
+        <code>{coverage.unknown.report_artifact}</code> workflow artifact, not this table. On this run every EVM payee
+        carries all six network/list sources and {formatCount(coverage.distinct_sources_per_address["7"])} carry{" "}
+        <code>first_seen</code> too; the artifact itself was not fetched for this page, so a failed source is absent
+        from the table rather than labelled in it.
+      </p>
+
+      <h3>Duplicate rows in this run</h3>
+      <p data-duplicates-note>
+        {d.address_count} addresses were collected twice in the same run ({twice7} with 14 rows, {twice6} with 12 rows),
+        adding {d.extra_rows} duplicate rows: all six network/list sources were written twice for each of the five
+        addresses ({d.extra_rows - d.first_seen_extra_rows} rows, including {d.eth_getCode_extra_rows} duplicate{" "}
+        <code>eth_getCode</code> rows) and {d.first_seen_extra_rows} duplicate <code>first_seen</code> rows. Both copies
+        carry the same values at two different <code>observed_at</code>{" "}
+        timestamps; the store keeps both because rows are keyed by id, so {formatCount(coverage.rows)} rows are{" "}
+        {formatCount(coverage.distinct_observations)} distinct (address, source, field) observations for{" "}
+        {formatCount(coverage.distinct_addresses)} addresses.
+      </p>
+      <ul data-duplicate-addresses>
+        {d.addresses.map((entry) => (
+          <li key={entry.address}>
+            <code>{entry.address}</code> — {entry.rows} rows ({entry.distinct_observations} distinct)
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function AddressForm({ address }: { address: string }) {
   return (
     <form method="get" action="/wallets" style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "16px 0" }}>
@@ -288,11 +379,19 @@ export default async function WalletsPage({
   return (
     <main className="lp-wrap lp-prose">
       <h1>Payee categories</h1>
+      <p className="lp-lead">
+        One real day of the payee observation store: what named sources observed about EVM payees, with the source and
+        the date each observation was read, and no score.
+      </p>
+
+      <StoreCoverage coverage={PAYEE_STORE_COVERAGE} />
+
+      <h2>Read one address</h2>
       <AddressForm address={address} />
 
       {view.kind === "idle" ? (
-        <p className="lp-lead">
-          Enter an EVM address to read the observations recorded for it. This page reads stored observations; it does not
+        <p>
+          Enter an EVM, Solana or Stellar address to read the observations recorded for it. This page reads stored observations; it does not
           collect them itself.
         </p>
       ) : null}

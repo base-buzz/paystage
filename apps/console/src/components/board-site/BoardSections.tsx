@@ -192,7 +192,8 @@ export function SprintCard({ board }: { board: BoardView }) {
               <span className="board-sprint-rank">{row.rank}</span>
               <span className="board-sprint-seller">{row.host}</span>
               <span className="board-sprint-num" data-source="settlements-index" data-captured-at={formatUtc(board.now).slice(0, 10)}>
-                {row.settlements} · {formatUsd(row.usd)} · {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
+                {row.settlements} {row.settlements === 1 ? "settlement" : "settlements"} · {formatUsd(row.usd)} ·{" "}
+                {row.buyers} {row.buyers === 1 ? "wallet" : "wallets"}
               </span>
             </li>
           ))}
@@ -350,7 +351,7 @@ export function BoardTable({ board }: { board: BoardView }) {
                 <th scope="col">Settlements 24h</th>
                 <th scope="col">Wallets 24h</th>
                 <th scope="col" title="Resources advertised. Shown, never ranked on: the order is settlements in the last 24 hours.">
-                  Listings
+                  Resources
                 </th>
                 <th scope="col">Last settlement</th>
                 <th scope="col">Status</th>
@@ -437,10 +438,10 @@ export function Ticker({ board }: { board: BoardView }) {
 
 function TickerItem({ line, now }: { line: TickerLine; now: number }) {
   return (
-    <li className={line.firstBlood ? "board-ticker-line board-first-blood" : "board-ticker-line"}>
-      {line.firstBlood ? (
+    <li className={line.firstObservedHere ? "board-ticker-line board-first-blood" : "board-ticker-line"}>
+      {line.firstObservedHere && line.firstObservedLabel ? (
         <p className="board-first-blood-banner">
-          <span aria-hidden="true">🏆</span> First Blood — the first attributed settlement for this payee.
+          <span aria-hidden="true">🏆</span> {line.firstObservedLabel}
         </p>
       ) : null}
       <span className="board-bolt" aria-hidden="true">
@@ -492,7 +493,7 @@ export function Coverage({ board }: { board: BoardView }) {
         <div>
           <dt>Sellers probed</dt>
           <dd data-source="probe" data-captured-at={coverage.probeDate ?? PROBE_SNAPSHOT_DATE}>
-            {coverage.probedSellers} hosts with a Base payee answered our payment challenge on{" "}
+            {coverage.probedSellers} hostnames with a Base payee answered our payment challenge on{" "}
             {coverage.probeDate ?? "an unrecorded date"}
           </dd>
         </div>
@@ -542,7 +543,7 @@ export function Coverage({ board }: { board: BoardView }) {
         <div>
           <dt>Not on this board</dt>
           <dd data-source="probe" data-captured-at={PROBE_SNAPSHOT_DATE}>
-            {coverage.excluded.length} of the {coverage.probedSellers} probed hosts list only a non-Base payee (
+            {coverage.excluded.length} of the {coverage.probedSellers} probed hostnames list only a non-Base payee (
             {coverage.excluded.map((entry) => entry.host).join(", ") || "none"}), so this Base mainnet board cannot rank
             them.
           </dd>
@@ -572,7 +573,7 @@ export function BoardMethodNote({ board, testnetSettled }: { board: BoardView; t
       <p className="board-summary">
         <Link href="/method">{BOARD_METHOD_SUMMARY}</Link>. The <strong>{board.summary.settlements24h}</strong> settlement
         {board.summary.settlements24h === 1 ? "" : "s"} our index recorded in the last 24 hours, of which{" "}
-        <strong>{board.summary.attributed24h}</strong> matched a probed seller.
+        <strong>{board.summary.attributed24h}</strong> of those settlements matched a probed seller.
       </p>
       <p className="board-summary board-scope">
         This board counts <strong>Base mainnet</strong> (<code>eip155:8453</code>).

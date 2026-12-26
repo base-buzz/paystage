@@ -57,7 +57,8 @@ const assetSchema = z.object({
    * network allow-list still decides which chains are reachable, so this widens nothing beyond what the operator already
    * listed.
    */
-  network: networkIdSchema.optional()
+  network: networkIdSchema.optional(),
+  regulated: z.boolean().optional(),
 });
 
 

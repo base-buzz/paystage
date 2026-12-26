@@ -218,7 +218,7 @@ export function observatorySplit(): SplitAvailability {
  *
  * Source: `docs/research/r57-chain-coverage.md` (2026-12-02). Two limits are part of the figure and
  * must travel with it: it covers **the top 20 only**, and **address inflow is not x402 revenue**.
- * It is never presented as the split of the 7-day market total.
+ * It is never presented as the split of the market total.
  */
 export const TOP20_CHAIN_PROBE = {
   source: "docs/research/r57-chain-coverage.md",

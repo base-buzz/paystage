@@ -23,6 +23,10 @@ agent is the caller and the payer; the person is the operator who sets the polic
 x402), not by partnership: nothing here implies we are embedded in those products, and the surfaces we are actually in are
 graded row by row in [the integration table](docs/integrations/README.md).
 
+<!-- seller-index:start -->
+**Sellers:** 13 sellers · 15 endpoints — add yours — [one file per seller](sellers/README.md). Self-declared profiles; [402board.com](https://402board.com/?channel=readme) is the measured board.
+<!-- seller-index:end -->
+
 The canary date is the day the **scheduled** `release` run last published `@paystage/mcp@canary` — the workflow rewrites `badges/canary.json` after a successful canary publish,
 so a missed or failed run leaves the old date standing rather than a fresh-looking one. It links the [scheduled runs](https://github.com/base-buzz/paystage/actions/workflows/release.yml?query=event%3Aschedule)
 where that publish happened. Sources for every non-static badge: [Badge sources](#badge-sources).
@@ -540,7 +544,7 @@ tools it bundles.
 ## Links
 
 - Website: https://paystage.xyz?channel=readme
-- X: https://x.com/paystage_xyz
+- X: https://x.com/paystage_xyz — @paystage_xyz — bio "paystage | agent payments"; last post 2026-11-18: mcp.so listing `https://mcp.so/servers/paystage-6d8a8f`; ownership asserted by Dave, not API-verified; no posts since.
 - GitHub: https://github.com/base-buzz/paystage?channel=github
 - npm: https://www.npmjs.com/org/paystage?channel=npm
 - Machine-readable: https://paystage.xyz/llms.txt?channel=readme

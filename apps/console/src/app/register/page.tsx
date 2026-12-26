@@ -4,7 +4,7 @@ import Link from "next/link";
 import { RegisterEndpointForm } from "./RegisterEndpointForm";
 
 export const metadata: Metadata = {
-  title: "Register an x402 endpoint — PayStage",
+  title: "Register an x402 endpoint",
   description:
     "Submit a seller endpoint (URL, name, price, chain) to the PayStage endpoint registry. Submissions are validated, queued as pending and reviewed by a human; only approved entries appear in the public crawlable JSON.",
   alternates: { canonical: "https://paystage.xyz/register" },

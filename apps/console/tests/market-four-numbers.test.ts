@@ -15,7 +15,7 @@ import SNAPSHOT from "@/lib/market-observatory.generated.json";
 
 /**
  * #939 — the market tab publishes **four counted numbers**, each from a committed artefact and each with that
- * artefact's own capture date: accepts, payee transfers, coverage and concentration.
+ * artefact's own capture date: accepts, payee transfers, coverage and accepts concentration.
  *
  * The guard is two failures this row exists to stop:
  *
@@ -69,10 +69,14 @@ const coverageHtml = renderToStaticMarkup(createElement(MarketCoverage, { market
 const coverageText = textOf(coverageHtml);
 
 describe("#939 the market tab's four counted numbers", () => {
-  it("labels accepts, payee transfers, coverage and concentration as four numbers", () => {
-    for (const metric of ["accepts", "payee-transfers", "coverage", "concentration"]) {
+  it("labels accepts, payee transfers, coverage and accepts concentration as four numbers", () => {
+    for (const metric of ["accepts", "payee-transfers", "coverage", "accepts-concentration"]) {
       expect(coverageHtml, `data-metric="${metric}" is missing`).toContain(`data-metric="${metric}"`);
     }
+    expect(coverageHtml).toContain("<dt>Accepts concentration</dt>");
+    expect(coverageHtml).not.toContain('<dt>Concentration</dt>');
+    expect(coverageHtml).toContain('data-figure="board.acceptsConcentration"');
+    expect(coverageText).toContain("top-10 share of accepts");
     // Each figure is the artefact's own value, not a number typed into the component.
     expect(coverageText).toContain(CENSUS.supply.accepts.toLocaleString("en-US"));
     expect(coverageText).toContain(SNAPSHOT.income7dUsd.validity.countedTransfers.toLocaleString("en-US"));

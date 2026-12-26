@@ -118,10 +118,15 @@ export function withheldPagePrices(record: PagePathLiveness = PAGE_PATH_LIVENESS
   return [...record.withheld.stalePath, ...record.withheld.deadHost];
 }
 
-/** "72 of 80 page-derived prices answered; 4 stale paths and 4 dead hosts withheld." */
+/** "72 of 80 page-derived prices answered; 4 stale paths and 4 dead hosts withheld (a path probe at each listed path on 2026-12-05, root read only on a 404)." */
 export function coverageSentence(record: PagePathLiveness = PAGE_PATH_LIVENESS): string {
   const { sampled, live, stalePath, deadHost } = record.population;
-  return `${live} of ${sampled} page-derived prices answered; ${stalePath} stale path${stalePath === 1 ? "" : "s"} and ${deadHost} dead host${deadHost === 1 ? "" : "s"} withheld.`;
+  const sampledOn = record.sampledOn ?? "an unrecorded date";
+  return (
+    `${live} of ${sampled} page-derived prices answered; ${stalePath} stale path${stalePath === 1 ? "" : "s"} and ` +
+    `${deadHost} dead host${deadHost === 1 ? "" : "s"} withheld — a path probe at each listed path on ${sampledOn}, ` +
+    `with the root read only when the path 404s to separate a stale path from a dead host.`
+  );
 }
 
 /** The named publisher whose pages list paths that 404, with its separate page/challenge disagreement. */

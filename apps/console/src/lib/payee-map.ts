@@ -181,8 +181,8 @@ export function sellerCountDisclosure(
  * the copy cannot carry a rule the payload has dropped.
  */
 export function sellerExclusionSentence(disclosure: SellerCountDisclosure = sellerCountDisclosure()): string {
-  const excluded = disclosure.exclusions
-    .map((exclusion) => `${formatCount(exclusion.count)} ${exclusion.label}`)
+  const exclusionClauses = disclosure.exclusions
+    .map((exclusion) => [formatCount(exclusion.count), exclusion.label].join(" "))
     .join("; ");
   const casing = disclosure.exclusions.find((exclusion) => exclusion.rule === "casing-duplicate-payee-strings");
   const testnet = LISTING_TOTALS.testnet ?? 0;
@@ -193,7 +193,7 @@ export function sellerExclusionSentence(disclosure: SellerCountDisclosure = sell
     `${formatCount(unclassified)} unclassified accepts separately.`;
   return (
     `${formatCount(disclosure.count)} distinct payees — ${disclosure.countPopulation}. ` +
-    `Excluded from the count: ${excluded}. ` +
+    `Excluded from the count: ${exclusionClauses}. ` +
     (casing && casing.count > 0
       ? `The ${formatCount(casing.count)} casing duplicates are one address written twice, not ${formatCount(casing.count)} seller addresses. `
       : "") +
@@ -236,7 +236,7 @@ export function assertSellerDisclosure(disclosure: SellerCountDisclosure): void 
  * a dropped, renamed or re-counted rule throws, so the two cannot drift.
  */
 export function assertExclusionsAgree(copy: SellerExclusion[], payload: SellerExclusion[]): void {
-  const key = (exclusion: SellerExclusion) => `${exclusion.rule}=${exclusion.count}`;
+  const key = (exclusion: SellerExclusion) => [exclusion.rule, exclusion.count].join("=");
   const copyKeys = copy.map(key).sort();
   const payloadKeys = payload.map(key).sort();
   if (copyKeys.join("|") !== payloadKeys.join("|")) {

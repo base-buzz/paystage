@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import snapshot from "@/lib/mcp-x402-superset.generated.json";
 import { BOARD_PAGES, boardUrl } from "@/lib/board-site";
+import {
+  MCP_TOOL_CATALOGUE,
+  MCP_TOOL_CATALOGUE_CAVEATS,
+  MCP_TOOL_CATALOGUE_READ_ON,
+  mcpToolCatalogueMatchPct,
+  mcpToolCatalogueSampleSentence,
+} from "@/lib/mcp-tool-catalogue";
 
 export const dynamic = "force-static";
 export const revalidate = 0;
@@ -146,6 +153,26 @@ export default function McpSupersetPage() {
         <code>initialize</code> to <code>/mcp</code> or read <code>/.well-known/mcp.json</code>; the result is shown per
         row. It is not a liveness claim, and a seller with no answer is not a verdict on the seller.
       </p>
+
+      <section className="bs-section" aria-labelledby="tool-catalogue" data-mcp-tool-catalogue>
+        <h2 id="tool-catalogue">MCP tools are the x402 catalogue under another name</h2>
+        <p className="bs-prose">
+          On {MCP_TOOL_CATALOGUE_READ_ON} we read the tool list of the {MCP_TOOL_CATALOGUE.hosts} <code>/mcp</code>{" "}
+          hosts: {MCP_TOOL_CATALOGUE.hostsWithToolList} answered with a list of {MCP_TOOL_CATALOGUE.toolsListed.toLocaleString("en-US")}{" "}
+          tool names, and {MCP_TOOL_CATALOGUE.namesMatched.toLocaleString("en-US")} of those names (on{" "}
+          {MCP_TOOL_CATALOGUE.hostsWhereNamesMatch} hosts, {mcpToolCatalogueMatchPct()}) share a segment with a manifest or
+          OpenAPI path. No tool list carried a price: {MCP_TOOL_CATALOGUE.hostsMentioningX402} hosts mention x402/paid
+          wording in a description — a hint, not a price. The price is on the manifest or the 402 challenge.
+        </p>
+        <p className="bs-prose">
+          {mcpToolCatalogueSampleSentence()} A validation error is not &ldquo;free&rdquo;.
+        </p>
+        <ul className="bs-prose">
+          {MCP_TOOL_CATALOGUE_CAVEATS.map((caveat) => (
+            <li key={caveat}>{caveat}</li>
+          ))}
+        </ul>
+      </section>
 
       <section className="bs-section" aria-labelledby="counts">
         <h2 id="counts">Per-source counts and the overlap</h2>

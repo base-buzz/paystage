@@ -1,0 +1,16 @@
+[
+  {
+    "host": "h.example",
+    "path": "h.example/api/paid",
+    "method": "GET",
+    "payTo": null,
+    "status": 402
+  },
+  {
+    "host": "j.example",
+    "path": "j.example/api/paid",
+    "method": "GET",
+    "payTo": null,
+    "status": 402
+  }
+]

@@ -160,9 +160,11 @@ function main() {
     console.error(`check-notice-manifest: ${MANIFEST} is not JSON — ${error instanceof Error ? error.message : error}`);
     process.exit(2);
   }
-  const doc = read(DOC);
+  // The plan document is private since the moat commit; the machine manifest and its rules are still checked here.
+  const doc = existsSync(join(ROOT, DOC)) ? read(DOC) : null;
+  if (!doc) console.error(`check-notice-manifest: ${DOC} is not in the public tree — skipping the doc half`);
 
-  const problems = [...checkManifest(manifest), ...checkDoc(doc, manifest)];
+  const problems = [...checkManifest(manifest), ...(doc ? checkDoc(doc, manifest) : [])];
 
   // Negate the rules on copies: a guard that cannot fail is not a guard.
   const noCitation = structuredClone(manifest);

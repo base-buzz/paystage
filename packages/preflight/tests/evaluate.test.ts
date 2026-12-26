@@ -226,3 +226,61 @@ describe("per-agent budgets", () => {
     expect(result.decision).toBe("pay");
   });
 });
+
+describe("regulated instruments (#1272): boundary cases", () => {
+  const NVDAc_BASE = "0xb20000000000000000000078ee7ce2fE4908108C";
+  const securitiesPolicy: Policy = {
+    version: 1,
+    max_amount: { value: "2.00", asset: "NVDAc", decimals: 18 },
+    allowed_pay_to: [KNOWN_PAY_TO],
+    allowed_assets: [
+      {
+        symbol: "NVDAc",
+        decimals: 18,
+        address: NVDAc_BASE,
+        network: "eip155:8453",
+      },
+    ],
+    allowed_networks: ["eip155:8453"],
+    max_timeout_seconds: 300,
+    require_human_above: { value: "1.50", asset: "NVDAc", decimals: 18 },
+    unknown_payee: "review",
+  };
+
+  function securitiesAccept(): AcceptOption {
+    return makeAccept({
+      network: "eip155:8453",
+      amount: "1000000000000000000",
+      asset: NVDAc_BASE,
+    });
+  }
+
+  it("reviews a securities-shaped challenge when the settlement claim is absent and names every missing claim", () => {
+    const r = evaluatePayment(makeRequest([securitiesAccept()]), securitiesPolicy);
+    expect(r.decision).toBe("review");
+    expect(r.acceptResults[0].status).toBe("review");
+    expect(r.reasons[0]).toContain("regulated instrument");
+    expect(r.reasons[0]).toContain("credential");
+    expect(r.reasons[0]).toContain("geography");
+    expect(r.reasons[0]).toContain("KYC");
+    expect(
+      r.steps.find((step) => step.rule === "accept.securities_settlement")?.outcome,
+    ).toBe("review");
+  });
+
+  it("pays a securities-shaped challenge when an explicit geography and KYC statement is present", () => {
+    const r = evaluatePayment(makeRequest([securitiesAccept()]), securitiesPolicy, {
+      securitiesSettlement: { geography: "SG", kyc: "accredited investor attestation" },
+    });
+    expect(r.decision).toBe("pay");
+    expect(
+      r.steps.find((step) => step.rule === "accept.securities_settlement")?.outcome,
+    ).toBe("pass");
+  });
+
+  it("leaves a non-security challenge unchanged", () => {
+    const r = evaluatePayment(makeRequest([makeAccept()]), policy);
+    expect(r.decision).toBe("pay");
+    expect(r.steps.some((step) => step.rule === "accept.securities_settlement")).toBe(false);
+  });
+});

@@ -6,6 +6,21 @@ known-drainer list. Every step below runs on the free tier with `curl` and `node
 
 Replace `SELLER_URL` with the endpoint your agent is paying.
 
+## 0. A 402 is not a challenge
+
+HTTP status 402 alone is not an x402 payment request. A gateway, proxy or a backend that is down can return a
+platform 402 with an HTML or JSON error body and **no `PAYMENT-REQUIRED` header and no `payTo`**. That is an outage,
+not an offer: there is no price, no payee and nothing to sign.
+
+**A response is a challenge only when it carries the x402 terms:** a `PAYMENT-REQUIRED` header (base64 JSON, or a
+JSON 402 body) whose `accepts[]` names a numeric `amount` and a non-zero `payTo`. If the header is missing, does
+not decode, or names no payee, stop — do not sign, do not pay, and do not treat the URL as a seller.
+
+The failure is common, not theoretical: on 2026-12-16, a re-probe of 20 sellers selected from an outage list (10
+previously returning 402/no `payTo`, 10 previously 5xx) found **10 returned a platform 402 with no `PAYMENT-REQUIRED`
+header and no `payTo`**. Step 1 below fails closed on those — an empty or payee-less `challenge.json` means "not a
+challenge", never "a free call".
+
 ## 1. Get the challenge the seller sends
 
 Any x402 seller answers an unpaid request with a `payment-required` header holding a base64 JSON challenge.
@@ -14,11 +29,13 @@ body-reading client sees no challenge — read the header as below, even when th
 
 ```bash
 curl -si -X POST "$SELLER_URL" -H 'content-type: application/json' -d '{}' \
-  | grep -i '^payment-required:' | cut -d' ' -f2 | tr -d '\r' \
+  | grep -i '^payment-required:' | cut -d' ' -f2- | tr -d '\r' \
   | base64 -d > challenge.json
+grep -q '"payTo"' challenge.json || { echo "not a challenge: 402 without PAYMENT-REQUIRED/payTo"; exit 1; }
 ```
 
-You now have the seller's terms: scheme, network, asset, **atomic amount**, payee and timeout.
+If the `grep` has no match, the response was a 402 but not a challenge — an outage or a platform error. Stop here.
+Otherwise you now have the seller's terms: scheme, network, asset, **atomic amount**, payee and timeout.
 
 ```json
 {

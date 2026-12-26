@@ -12,6 +12,7 @@ import {
   formatAgo,
   formatUsd,
   formatUtc,
+  formatValuePerTransfer,
   priceBand,
   sellersFromDirectory,
   shortAddress,
@@ -129,6 +130,11 @@ export default async function SellerPage({ params }: PageProps) {
   const usd = settlements.reduce((total, settlement) => total + settlement.amountUsd, 0);
   const routes = seller ? DIRECTORY.rows.filter((row) => row.host === seller.host) : [];
   const ranked = read.ok ? read.board.rows.find((row) => row.host === seller?.host) ?? null : null;
+  /**
+   * The market row is the only place a host's 7-day income and transfer count sit together (#1083), so value per transfer is read from it rather than
+   * re-derived from our own index: our settlements are a Base-only sample and would be a different denominator wearing the same label.
+   */
+  const marketRow = read.ok ? read.market.rows.find((row) => row.host === seller?.host) ?? null : null;
   const shown = settlements.slice(0, 100);
   const operatorCluster = operatorClusterForPayee(clean);
   const refundTerm = seller ? refundTermForHost(seller.host) : refundTermForPayee(clean);
@@ -305,6 +311,18 @@ export default async function SellerPage({ params }: PageProps) {
                 <div>
                   <dt>Price band</dt>
                   <dd>{priceBand(seller)}</dd>
+                </div>
+                <div>
+                  <dt>Value per transfer</dt>
+                  <dd>
+                    {!read.ok
+                      ? "not measurable this request — the market table could not be read"
+                      : marketRow
+                        ? marketRow.valuePerTransferUsd === null
+                          ? "unknown — this host has no transfers in the observatory's 7-day window"
+                          : `${formatValuePerTransfer(marketRow.valuePerTransferUsd)} — income ÷ transfers for this host listing in the observatory's 7-day window. $0.001 is a metered utility, $0.02 a normal API, $1.15 a product; it is a price-shaped figure, not a size measure.`
+                        : "not in the ranked market table this request, so no value-per-transfer is shown"}
+                  </dd>
                 </div>
                 <div>
                   <dt>Probe status</dt>

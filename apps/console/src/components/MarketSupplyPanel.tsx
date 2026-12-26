@@ -13,6 +13,13 @@ import {
 } from "@/lib/market-series";
 import type { MarketSupplyRow } from "@/lib/market-demand";
 import { asCount, UNREADABLE } from "@/lib/numeric";
+import {
+  ROTATION_DEFINITION,
+  SWEEP_ROTATIONS,
+  newPayerCorrectionAllowed,
+  rotationLine,
+} from "@/lib/sweep-rotations";
+import { formatPopulation, populationFigure } from "@/lib/population-figure";
 
 /**
  * Supply's top-10 payees table and concentration line (#322).
@@ -105,12 +112,22 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
   const observation = buildPayeeEntryExit(rows, row);
   const accepts = asCount(row.accepts);
   const runDate = String(row.run_date);
+  /** #1033 — the same population-count shape as every other /lab figure (source row + date). */
+  const acceptsFigure =
+    accepts === null
+      ? null
+      : populationFigure({
+          count: accepts,
+          population: "accepts",
+          source: { file: "market_supply", field: "accepts" },
+          date: runDate,
+        });
 
   return (
     <>
       <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "baseline", marginTop: 14 }}>
         <div data-figure="lab.supply.concentration">
-          <div style={LABEL_STYLE}>Top-10 concentration · accepts</div>
+          <div style={LABEL_STYLE}>Accepts concentration</div>
           <div style={{ fontSize: 26, fontWeight: 620, lineHeight: 1.2 }}>
             {concentrationOf(row) === null ? "—" : `${(concentrationOf(row)! * 100).toFixed(2)}%`}
           </div>
@@ -138,20 +155,44 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
               </tr>
             </thead>
           <tbody>
-            {top.map((payee, index) => (
-              <tr key={payee.payee} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
-                <td style={{ padding: "6px 4px", opacity: 0.55, whiteSpace: "nowrap" }}>{index + 1}</td>
-                <td
-                  style={{ padding: "6px 4px", fontFamily: "ui-monospace, monospace", fontSize: 12, whiteSpace: "nowrap" }}
-                  title={payee.payee}
-                >
-                  {shortAddress(payee.payee)}
-                </td>
-                <td style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.accepts.toLocaleString("en-US")}</td>
-                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.resources.toLocaleString("en-US")}</td>
-                <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{payee.hosts.toLocaleString("en-US")}</td>
-              </tr>
-              ))}
+            {top.map((payee, index) => {
+              /**
+               * #1033 — the panel runs inside `/lab`, so its population counts go through `PopulationFigure` too. The
+               * source is the `market_supply` row for `runDate`; `top_payees[]` is the per-payee split of that read.
+               */
+              const acceptsRow = populationFigure({
+                count: payee.accepts,
+                population: "accepts",
+                source: { file: "market_supply", field: "top_payees[].accepts" },
+                date: runDate,
+              });
+              const resourcesRow = populationFigure({
+                count: payee.resources,
+                population: "resources",
+                source: { file: "market_supply", field: "top_payees[].resources" },
+                date: runDate,
+              });
+              const hostsRow = populationFigure({
+                count: payee.hosts,
+                population: "hostnames",
+                source: { file: "market_supply", field: "top_payees[].hosts" },
+                date: runDate,
+              });
+              return (
+                <tr key={payee.payee} style={{ borderTop: "1px solid rgba(128,128,128,0.25)" }}>
+                  <td style={{ padding: "6px 4px", opacity: 0.55, whiteSpace: "nowrap" }}>{index + 1}</td>
+                  <td
+                    style={{ padding: "6px 4px", fontFamily: "ui-monospace, monospace", fontSize: 12, whiteSpace: "nowrap" }}
+                    title={payee.payee}
+                  >
+                    {shortAddress(payee.payee)}
+                  </td>
+                  <td style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPopulation(acceptsRow)}</td>
+                  <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPopulation(resourcesRow)}</td>
+                  <td className="hidden sm:table-cell" style={{ padding: "6px 4px", textAlign: "right", whiteSpace: "nowrap" }}>{formatPopulation(hostsRow)}</td>
+                </tr>
+              );
+            })}
             </tbody>
           </table>
         </div>
@@ -264,8 +305,43 @@ export function MarketSupplyPanel({ rows, reason }: { rows: MarketSupplyRow[]; r
         )}
       </div>
 
+      {/*
+        #1137: the payee-rotation line is derived from the dated host sweeps in docs/state, not from the
+        catalogue row above. It sits with the payee counts so "seen earliest" and "rotation" are read
+        together. An add and a coverage change are named as non-rotations; the exact-string count and the
+        EVM re-casing count are both printed, so a reader can see how many addresses actually changed.
+      */}
+      <div
+        style={{ marginTop: 16, paddingTop: 12, paddingBottom: 4, borderTop: "1px solid rgba(128,128,128,0.25)" }}
+        data-payee-rotations={SWEEP_ROTATIONS.rotationsObserved}
+        data-payee-rotation-hosts={SWEEP_ROTATIONS.hostsCompared}
+        data-payee-rotation-pair={`${SWEEP_ROTATIONS.pairs[0]?.from ?? ""}→${SWEEP_ROTATIONS.pairs.at(-1)?.to ?? ""}`}
+        data-payee-rotation-case-only={SWEEP_ROTATIONS.caseOnlyRotations}
+        data-new-payer-correction-allowed={newPayerCorrectionAllowed() ? "true" : "false"}
+      >
+        <div style={LABEL_STYLE}>Payee rotations · adjacent sweep history</div>
+        <p style={{ margin: "4px 0 0", fontSize: 14.5, lineHeight: 1.55 }}>
+          <strong>{rotationLine()}</strong>
+        </p>
+        <p style={{ margin: "4px 0 0", maxWidth: 760, fontSize: 12.5, lineHeight: 1.6, opacity: 0.82 }}>
+          Retained dated sweeps: {SWEEP_ROTATIONS.sweeps.map((sweep) => sweep.date).join(", ")}. In the pair{" "}
+          {SWEEP_ROTATIONS.pairs.map((pair) => `${pair.from} → ${pair.to}`).join("; ")} there were{" "}
+          {SWEEP_ROTATIONS.pairs.map((pair) => `${pair.added.toLocaleString("en-US")} hosts added and ${pair.removed.toLocaleString("en-US")} removed`).join("; ")}{" "}
+          — an add is not a rotation, and a host with a null payTo in either sweep is a coverage change.{" "}
+          {SWEEP_ROTATIONS.caseOnlyRotations > 0
+            ? `${SWEEP_ROTATIONS.caseOnlyRotations.toLocaleString("en-US")} of the ${SWEEP_ROTATIONS.rotationsObserved.toLocaleString("en-US")} differing payTo strings are the same EVM address re-cased, so ${(SWEEP_ROTATIONS.rotationsObserved - SWEEP_ROTATIONS.caseOnlyRotations).toLocaleString("en-US")} changed address. `
+            : ""}
+          {newPayerCorrectionAllowed()
+            ? "At least one rotation has been observed, so the correction-factor guard no longer refuses a factor; no correction factor is published on this page."
+            : "No rotation has been observed, so the correction-factor guard refuses a factor until at least one rotation is observed."}
+        </p>
+        <p style={{ margin: "6px 0 0", maxWidth: 760, fontSize: 11.5, opacity: 0.72, lineHeight: 1.55, textWrap: "pretty" }}>
+          {ROTATION_DEFINITION}
+        </p>
+      </div>
+
       <p style={{ marginTop: 8, fontSize: 11.5, opacity: 0.7, lineHeight: 1.5 }}>
-        Read {runDate}; <span data-figure="lab.supply.accepts">{accepts === null ? UNREADABLE : accepts.toLocaleString("en-US")}</span> accepts in the catalogue
+        Read {runDate}; <span data-figure="lab.supply.accepts">{acceptsFigure === null ? UNREADABLE : formatPopulation(acceptsFigure)}</span> accepts in the catalogue
         that day. A payee is an address the catalogue lists, not an identified seller. A listing is a seller&apos;s
         claim; we have not paid these endpoints.
       </p>

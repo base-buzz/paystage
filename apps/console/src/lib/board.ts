@@ -11,6 +11,7 @@ import {
   type SettlementRow,
 } from "@/lib/board-model";
 import { marketSellers } from "@/lib/listings";
+import PAYEE_FIRST_OBSERVED from "@/lib/payer-first-observed.generated.json";
 import { SEASON } from "@/lib/season";
 import { countRows, selectRowsStrict } from "@/lib/supabase";
 
@@ -126,7 +127,12 @@ async function readBoardUncached(now: number): Promise<BoardRead> {
    * read, refreshed by the page's normal poll. It is passed here rather than defaulted inside the model so the pure
    * model stays free of the settings file.
    */
-  const board = deriveBoard(settlements, sellers, now, truncated, SEASON);
+  /**
+   * The per-payee store (#1125) is committed data, not a second query: `bin/payer-seen.mjs` writes it and
+   * `scripts/gen-payer-first-observed.mjs` mirrors it. The board uses it to say "first observed <date>" instead
+   * of calling a payee new because its oldest line in this request is the oldest line in this request.
+   */
+  const board = deriveBoard(settlements, sellers, now, truncated, SEASON, PAYEE_FIRST_OBSERVED.payees);
   /**
    * The market tab (#598). Same settlement rows, a different population: the committed listings snapshot, ranked by the
    * observatory's 7-day settlement count, with our own settlements joined by lower-cased payee where we know one.

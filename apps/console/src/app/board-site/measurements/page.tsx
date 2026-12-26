@@ -52,7 +52,7 @@ function unavailableReason(reason: string): string {
 const EXAMPLE = `{
   "claim": {
     "kind": "corrected_price",
-    "target": "https://seller.example/resource",
+    "target": "https://merchant.example/api",
     "priceUsdc": "0.005",
     "payee": "0xabf4fabd7c416fb67202e5f9002389fc75e2a9d0"
   },

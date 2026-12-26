@@ -64,6 +64,9 @@ describe("versioned MCP manifest", () => {
     const http = transports.find((transport) => transport.type === "streamable-http");
     expect(http?.url).toBe("https://api.paystage.xyz/mcp");
 
+    // #1260: the registry-shaped field a crawler reads, naming the same hosted endpoint.
+    expect(body.remotes).toContainEqual({ type: "streamable-http", url: "https://api.paystage.xyz/mcp" });
+
     const stdio = transports.find((transport) => transport.type === "stdio");
     // The package name and version an aggregator would install come from the package itself.
     expect(stdio?.package).toEqual({

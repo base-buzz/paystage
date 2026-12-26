@@ -17,7 +17,13 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DISCOVERY_FILES, SURFACES, evaluateDiscoverySources, evaluateX402SourceParity } from "./check-agent-discovery.mjs";
+import {
+  DISCOVERY_FILES,
+  SURFACES,
+  evaluateDiscoverySources,
+  evaluateDiscoverySetAlignment,
+  evaluateX402SourceParity,
+} from "./check-agent-discovery.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -36,6 +42,7 @@ const FILES = [
   "apps/console/src/lib/agent-manifest.ts",
   "apps/console/public/.well-known/mcp.json",
   "packages/mcp/src/tools.ts",
+  "docs/discovery-files.md",
 ];
 
 function fixture() {
@@ -185,4 +192,53 @@ test("a followed 308 counts one card read, and the pinned path is counted too", 
   assert.equal(isMcpCardPath("/.well-known/x402"), false);
   assert.equal(isMcpCardPath("/.well-known/mcp/server-card.json"), false);
   assert.equal(isMcpCardPath(null), false);
+});
+test("the documented asserted set matches the probe's six or explains why the probe covers more", () => {
+  const root = fixture();
+  try {
+    const real = evaluateDiscoverySetAlignment(reader(root));
+    assert.equal(real.ok, true, real.detail);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a divergent asserted set without the explanatory sentence is red (#1247)", () => {
+  const root = fixture();
+  try {
+    writeFileSync(
+      join(root, "docs/discovery-files.md"),
+      [
+        "| File | The source |",
+        "| --- | --- |",
+        "| `/.well-known/paystage.json` | manifest |",
+        "| `/.well-known/x402` | x402 |",
+        "| `/.well-known/mcp.json` | card |",
+        "| `/.well-known/agent-registration.json` | registration |",
+      ].join("\n"),
+    );
+    const broken = evaluateDiscoverySetAlignment(reader(root));
+    assert.equal(broken.ok, false);
+    assert.match(broken.detail, /diverge without the sentence/);
+    assert.ok(broken.problems.some((problem) => /probe has \/llms\.txt/.test(problem)));
+
+    writeFileSync(
+      join(root, "docs/discovery-files.md"),
+      [
+        "| File | The source |",
+        "| --- | --- |",
+        "| `/.well-known/paystage.json` | manifest |",
+        "| `/.well-known/x402` | x402 |",
+        "| `/.well-known/mcp.json` | card |",
+        "| `/.well-known/agent-registration.json` | registration |",
+        "",
+        "This page asserts the four files our hosts declare; the probe covers six because llms.txt, sitemap.xml and /openapi.json are general crawler conventions.",
+      ].join("\n"),
+    );
+    const explained = evaluateDiscoverySetAlignment(reader(root));
+    assert.equal(explained.ok, true, explained.detail);
+    assert.match(explained.detail, /states why the probe covers 6/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

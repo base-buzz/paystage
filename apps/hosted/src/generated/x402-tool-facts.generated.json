@@ -1,0 +1,7 @@
+{
+  "schema": "paystage-x402-tool-facts/v1",
+  "toolCount": 10,
+  "writerTools": [
+    "request_testnet_funds"
+  ]
+}

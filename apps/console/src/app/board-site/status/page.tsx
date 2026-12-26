@@ -47,7 +47,7 @@ export default async function StatusPage() {
           <dt>Board</dt>
           <dd>
             {read.ok
-              ? `${read.board.summary.attributed24h} attributed settlements in the last 24 hours across ${read.board.rows.length} ranked seller${read.board.rows.length === 1 ? "" : "s"}`
+              ? `${read.board.summary.attributed24h} attributed settlements in the last 24 hours across ${read.board.rows.length} ranked hostname${read.board.rows.length === 1 ? "" : "s"}`
               : "Figures are not shown while the index cannot be read. An unreadable index is not an empty one."}
           </dd>
         </div>

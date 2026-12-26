@@ -89,6 +89,21 @@ function base64Url(bytes: ArrayBuffer): string {
 }
 
 /**
+ * The batch-settlement anchor, when the receipt's payment is a batch capture (#1052).
+ *
+ * It is a separate block on purpose. Under `batch-settlement` the settle response's `transaction`
+ * is the batch transaction, not a per-call anchor; a reader that only knows `ReceiptPayment.amount`
+ * must not be able to treat it as one. Mirrors `BatchSettlementCapture` in `@paystage/mandate`
+ * structurally, without adding a runtime dependency on the package just for a type.
+ */
+export interface ReceiptBatchPayment {
+  channelId: string;
+  voucher: { authorizationHash: string; cumulativeAmount: string };
+  transaction: string;
+  network: string;
+}
+
+/**
  * The payment a receipt is about.
  *
  * A receipt used to say "a verdict was issued over this request digest". That is true and it is weaker than
@@ -130,6 +145,11 @@ export interface ReceiptPayment {
   settlement?: "voucher";
   /** Atomic minimum deposit hint from the challenge, when the scheme carries one. */
   minimum_deposit?: string;
+  /**
+   * Present only for `batch-settlement`. Carried through untouched into the signed payload; the
+   * top-level `network`/`amount` keep their exact-scheme meaning.
+   */
+  batch?: ReceiptBatchPayment;
 }
 
 export interface ReceiptPayload {

@@ -2,6 +2,7 @@ import { AdminTable, Figure, FigureGrid, Panel, PanelGrid, TextCell } from "@/co
 import { formatDay, formatInteger, formatUsdc } from "@/lib/admin-format";
 import { buildMarket, readMarket, sellerSourceLine, type MarketData } from "@/lib/admin-market";
 import { adminFixtureMode, fixtureMarket } from "@/lib/admin-fixtures";
+import { MARKET_DENOMINATOR_KINDS, MARKET_DENOMINATOR_LABELS } from "@/lib/market-population";
 
 /**
  * `?tab=market` — the four market facts the console already publishes, on one screen.
@@ -34,6 +35,50 @@ export function MarketView({ data }: { data: MarketData }) {
         ) : (
           <Figure value={formatInteger(data.sellers.value)} label="distinct payout payees" />
         )}
+      </Panel>
+
+      <Panel
+        id="market-population"
+        title="The three market denominators"
+        meaning="The probe population, the answered-402 population and the real-payee population; every share names its own denominator and window."
+        source="market-population.generated.json · 2026-12-06 host sweep"
+        meta={{
+          asOf: data.population.measuredOn,
+          window: data.population.window,
+          n: data.population.probed,
+          nLabel: "probed hosts",
+        }}
+        note={`${formatInteger(data.population.never402)} probed hosts never returned a 402 (all null payTo); ${formatInteger(data.population.null402)} answered 402 with a null payTo; ${data.population.zeroAddresses.length} zero-address rows excluded from realPayee (${data.population.zeroAddresses.join(", ")}).`}
+        wide
+      >
+        <dl className="admin-population-definitions">
+          {MARKET_DENOMINATOR_KINDS.map((kind) => (
+            <div key={kind} data-market-denominator={kind} data-denominator-value={data.population[kind]}>
+              <dt>
+                <code>{kind}</code> — {formatInteger(data.population[kind])} {MARKET_DENOMINATOR_LABELS[kind]}
+              </dt>
+              <dd>{data.population.definitions[kind]}</dd>
+            </div>
+          ))}
+        </dl>
+        <ul className="admin-population-shares">
+          {data.population.shares.map((share) => (
+            <li key={share.id}>
+              <span
+                data-market-share
+                data-share-id={share.id}
+                data-share-numerator={share.numerator}
+                data-share-pct={share.pct}
+                data-denominator-kind={share.denominatorKind}
+                data-denominator-value={share.denominator}
+                data-window={share.window}
+              >
+                {share.label}: {share.pct} of {formatInteger(share.denominator)}{" "}
+                {MARKET_DENOMINATOR_LABELS[share.denominatorKind]} ({share.window})
+              </span>
+            </li>
+          ))}
+        </ul>
       </Panel>
 
       <Panel
@@ -84,7 +129,17 @@ export function MarketView({ data }: { data: MarketData }) {
         meta={{ asOf: data.windowSpread.asOf, window: data.windowSpread.window, n: data.windowSpread.n, nLabel: "hosts in the capture" }}
       >
         <p className="admin-statement" style={{ margin: 0 }}>
-          {data.windowSpread.statement}
+          <span
+            data-market-share
+            data-share-id="observatory-window-spread"
+            data-share-numerator={data.windowSpread.share?.numerator}
+            data-share-pct={data.windowSpread.share?.pct}
+            data-denominator-kind={data.windowSpread.share?.denominatorKind}
+            data-denominator-value={data.windowSpread.share?.denominator}
+            data-window={data.windowSpread.share?.window}
+          >
+            {data.windowSpread.statement}
+          </span>
         </p>
       </Panel>
 
