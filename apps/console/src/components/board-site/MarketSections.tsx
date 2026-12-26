@@ -24,6 +24,7 @@ import { X402ShareSeries } from "@/components/X402ShareSeries";
 import { CoverageLabel } from "@/components/CoverageLabel";
 import { HostPayeeCensusPanel } from "@/components/board-site/HostPayeeCensusPanel";
 import { DiscoveryIndexPanel } from "@/components/board-site/DiscoveryIndexPanel";
+import { CoverageLine } from "@/components/board-site/CoverageLine";
 import { DirectoryIncomeTable } from "@/components/board-site/DirectoryIncomeTable";
 import { MarketShapeCurve } from "@/components/board-site/MarketShapeCurve";
 import { MarketRankings } from "@/components/board-site/MarketRankings";
@@ -70,6 +71,7 @@ export function MarketTabContent({
       {/* #1273 / rule 48 — the dated trend beside the level, before the ranking tables. */}
       <MarketTrendPanel />
       <DiscoveryIndexPanel />
+      <CoverageLine />
       <MarketRankings />
       <MarketShapeCurve />
       <LastHourStrip market={market} />
@@ -82,6 +84,7 @@ export function MarketTabContent({
     </>
   );
 }
+import { censusEndpointCountFor, publishedRoutesSentence } from "@/lib/published-routes";
 
 /** `$24,831.12` — income as the observatory publishes it, with its own source beside it. */
 function money(value: number | null): string {
@@ -511,6 +514,13 @@ function MarketRowView({
         ) : null}
         <span className="board-route">
           {row.provenance.length > 0 ? `listed via ${row.provenance.join(" + ")}` : "listing provenance not recorded"}
+        </span>
+        <span
+          className="board-route board-routes"
+          data-published-routes={row.host}
+          data-endpoints-probed={censusEndpointCountFor(row.host) ?? "unknown"}
+        >
+          {publishedRoutesSentence(row.host)}
         </span>
       </td>
       <td className="board-num" data-source="observatory" data-captured-at={capturedOn}>
