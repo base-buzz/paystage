@@ -49,6 +49,11 @@ export function FacilitatorDisclosurePanel() {
                 <td style={{ padding: "6px 8px" }}>
                   {row.fee === "published" ? <strong>published</strong> : <span style={{ opacity: 0.7 }}>{row.fee}</span>}
                   <div style={{ fontSize: 12, opacity: 0.7 }}>{row.feeNote}</div>
+                  {row.feePayer ? (
+                    <div style={{ fontSize: 11.5, opacity: 0.7 }} data-fee-payer={row.feePayer}>
+                      paid by the {row.feePayer === "seller" ? "seller, deducted at their facilitator account" : row.feePayer}
+                    </div>
+                  ) : null}
                 </td>
                 <td style={{ padding: "6px 8px", opacity: 0.7 }}>{row.latency}</td>
                 <td style={{ padding: "6px 8px", opacity: 0.7 }}>{row.uptime}</td>

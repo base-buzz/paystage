@@ -2,11 +2,12 @@
 /**
  * Read x402helper's manifest as app-scoped prefixes and write the 402board atlas files (#1336).
  *
- * The manifest (`https://x402helper.xyz/.well-known/x402`, 101,422,584 bytes, `generatedAt`
- * 2026-11-25T16:59:52.095Z at the row's read) is app-scoped: 36,082 `/<prefix>/<path>` routes under
- * 1,949 `/<6-hex>/` prefixes plus 9 plain routes, and its `servers` are only the proxy's
+ * The manifest (`https://x402helper.xyz/.well-known/x402`, 101,430,830 bytes, `generatedAt`
+ * 2026-12-20T19:45:33.277Z at the #2036 refresh) is app-scoped: 36,082 `/<prefix>/<path>` routes under
+ * 1,949 `/<6-hex>/` prefixes plus 12 plain routes, and its `servers` are only the proxy's
  * (`nginx402.com`, `x402helper.xyz`). There is no per-app host, so every app route keeps
- * `origin unverified`; a prefix is never a host.
+ * `origin unverified`; a prefix is never a host. `check-x402helper-apps.mjs --live` fails when the
+ * live manifest's generatedAt/sha256 differ or its resource count moves past DRIFT_POLICY.
  *
  * Outputs:
  *   apps/console/data/x402helper-apps.generated.json      — source, generatedAt, totals, prefix

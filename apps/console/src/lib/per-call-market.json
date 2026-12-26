@@ -1,15 +1,17 @@
 {
-  "$comment": "R371 (#1250) — the measured per-call market beside the human-services catalogue on /pricing, with the R856 (#1956) per-vendor licence verdicts. Every benchmark price, licence verdict and resale-wall term carries the URL it was read from, the exact quoted words and the date it was read (rule 28). A benchmark row with a third-party price above zero must name a resale basis; `gapsFor()` and `gapsForLicenceVerdict()` refuse one that does not. None of these rows is a service we sell: only an open-upstream vendor can be wrapped, and none of the vendors below is one.",
+  "$comment": "R371 (#1250) — the measured per-call market beside the human-services catalogue on /pricing, with the R856 (#1956) per-vendor licence verdicts and the R899 (#2015) credit-bureau clauses. Every benchmark price, licence verdict, resale-wall term, unread vendor and permissible-purpose note carries the URL it was read from, the exact quoted words and the date it was read (rule 28). A benchmark row with a third-party price above zero must name a resale basis; a not-resellable verdict must carry a vendor clause, URL and read date; `gapsFor()`, `gapsForLicenceVerdict()` and `gapsForWall()` refuse one that does not, and the wall names any unread vendor.",
   "researchId": "R371",
   "licenceResearchId": "R856",
   "licenceReadOn": "2026-12-24",
+  "bureauResearchId": "R899",
+  "bureauReadOn": "2026-12-25",
   "readOn": "2026-12-14",
-  "headline": "An SMS costs 0.83¢, a phone lookup 0.8¢, a US address check 0.9–5¢, and your own credit report is free by law — and the licence to resell the call is a per-vendor question: Lob and Google Maps forbid it, Twilio and Telnyx have no blanket ban, and only an open upstream can be wrapped.",
-  "bandNote": "US prices only, read from each vendor's own pricing page on 2026-12-14. Twilio's page states \"Pricing current as of October 2026\"; Lob's tiers can change without notice, and the USPS page read on 2026-12-24 carries no resale clause. A business's per-report credit price is not public: the credit constraint is permission under FCRA §1681b(f), not a published price.",
+  "headline": "An SMS costs 0.83¢, a phone lookup 0.8¢, a US address check 0.9–5¢, and your own credit report is free by law — the licence to resell the call is a per-vendor question: Lob and Google Maps forbid it, Equifax and TransUnion forbid commercial use, Experian was not read (terms API 403), Twilio and Telnyx have no blanket ban, and only an open upstream can be wrapped.",
+  "bandNote": "US prices only, read from each vendor's own pricing page on 2026-12-14. Twilio's page states \"Pricing current as of October 2026\"; Lob's tiers can change without notice, and the USPS page read on 2026-12-24 carries no resale clause. A business's per-report credit price is not public: 'permissible purpose' is FCRA §1681b(a) (enforced by §1681b(f)), not a published price.",
   "licenceVerdicts": {
     "researchId": "R856",
     "readOn": "2026-12-24",
-    "sentence": "The licence is per vendor: Lob and Google Maps forbid resale word for word, Twilio and Telnyx have no blanket ban but address resellers rather than grant an open licence, the credit bureaus were not re-read (R708), and USPS carries no clause on the page read.",
+    "sentence": "The licence is per vendor: Lob and Google Maps forbid resale word for word, Twilio and Telnyx have no blanket ban but address resellers rather than grant an open licence, the credit bureaus were not re-read in R856 (R899 later read Equifax and TransUnion and marked Experian unread — terms API 403; see the resale wall), and USPS carries no clause on the page read.",
     "wrapRule": "Open-upstream vendors alone can be wrapped: a forbidding, no-blanket-ban, not-re-read or no-clause vendor is not a resale licence.",
     "rows": [
       {
@@ -67,7 +69,7 @@
         "quote": "A person shall not use or obtain a consumer report for any purpose unless— (1) the consumer report is obtained for a purpose for which the consumer report is authorized to be furnished under this section; and (2) the purpose is certified in accordance with section 1681e of this title by a prospective user of the report through a general or specific certification.",
         "readOn": "2026-12-14",
         "wrappable": false,
-        "note": "Not re-read in R856 (2026-12-24; Experian's terms URL 404s). R708 (2026-12-21) recorded that the credit bureaus restrict resale and carried this R371 clause forward; the verdict is R708's, not a fresh read."
+        "note": "Not re-read in R856 (2026-12-24; Experian's terms URL 404s). R708 (2026-12-21) recorded that the credit bureaus restrict resale and carried this R371 clause forward; the verdict is R708's, not a fresh read. R899 (2026-12-25) later read Equifax and TransUnion's consumer terms (quoted in the resale wall) and marked Experian unread — terms API 403."
       },
       {
         "id": "usps",
@@ -83,7 +85,7 @@
     ]
   },
   "resaleWall": {
-    "sentence": "The resale right is the scarce input, not the price: Lob and Google Maps forbid resale word for word, while Twilio and Telnyx carry no blanket ban, the credit bureaus were not re-read, and only an open-upstream vendor can be wrapped.",
+    "sentence": "The resale right is the scarce input, not the price: Lob and Google Maps forbid resale word for word, Equifax and TransUnion forbid commercial reuse in their consumer terms, Experian was not read (terms API 403), while Twilio and Telnyx carry no blanket ban, and only an open-upstream vendor can be wrapped.",
     "terms": [
       {
         "id": "lob-terms",
@@ -114,9 +116,47 @@
         "url": "https://www.law.cornell.edu/uscode/text/15/1681b",
         "quote": "A person shall not use or obtain a consumer report for any purpose unless— (1) the consumer report is obtained for a purpose for which the consumer report is authorized to be furnished under this section; and (2) the purpose is certified in accordance with section 1681e of this title by a prospective user of the report through a general or specific certification.",
         "readOn": "2026-12-14",
-        "reason": "Credit bureaus were not re-read in R856 (R708 recorded they restrict resale); this quote is R371's, carried forward. A credit check is gated on a certified permissible purpose; the constraint is permission, not a published per-report price."
+        "reason": "Credit bureaus were not re-read in R856 (R708 recorded they restrict resale); this quote is R371's, carried forward. A credit check is gated on a certified permissible purpose, which is FCRA §1681b(a), enforced by §1681b(f); the constraint is permission, not a published per-report price."
+      },
+      {
+        "id": "equifax-terms",
+        "vendor": "Equifax",
+        "term": "Equifax Terms of Use",
+        "status": "not-resellable",
+        "url": "https://www.equifax.com/terms/",
+        "quote": "We provide Products and related information solely to assist You in understanding Your financial and credit status for your personal benefit and You agree that you will not use the Products for any other purpose, especially a commercial purpose.",
+        "readOn": "2026-12-25",
+        "reason": "The consumer terms limit the Products to the user's personal benefit and forbid any other, especially commercial, use; a paid per-check pass-through is that commercial use. This is a reading of the clause, not a ruling."
+      },
+      {
+        "id": "transunion-terms",
+        "vendor": "TransUnion",
+        "term": "TransUnion Terms of Use",
+        "status": "not-resellable",
+        "url": "https://www.transunion.com/legal/terms-of-use",
+        "quote": "Except as provided in the preceding sentence, none of the TransUnion Content may be copied, displayed, distributed, downloaded, licensed, modified, published, reposted, reproduced, reused, sold, transmitted, used to create a derivative work or otherwise used for public or commercial purposes without the express written permission of TransUnion or the owner of the TransUnion Content.",
+        "readOn": "2026-12-25",
+        "reason": "The terms forbid reusing or selling TransUnion Content for public or commercial purposes without express written permission. The live page returned 403 on 2026-12-25; the quoted text was read from the Wayback snapshot of 2026-12-04. This is a reading of the clause, not a ruling."
       }
-    ]
+    ],
+    "unread": [
+      {
+        "vendor": "Experian",
+        "status": "unread",
+        "url": "https://www.experian.com/help/terms-and-conditions/",
+        "reason": "not read — terms API 403",
+        "readOn": "2026-12-25",
+        "note": "experian.com/help/terms-and-conditions/ renders a JavaScript shell; the text API usa.experian.com/api/globalterms/term returned 403 and the Wayback 2026-11-19 capture is shell only, so no Experian clause is quoted."
+      }
+    ],
+    "permissiblePurpose": {
+      "term": "FCRA §1681b(a)",
+      "statement": "'Permissible purpose' is FCRA §1681b(a): it lists the circumstances under which a consumer reporting agency may furnish a consumer report; §1681b(f) bars obtaining one without such a purpose.",
+      "url": "https://www.law.cornell.edu/uscode/text/15/1681b",
+      "quote": "Subject to subsection (c), any consumer reporting agency may furnish a consumer report under the following circumstances and no other: … (3) To a person which it has reason to believe— (A) intends to use the information in connection with a credit transaction…",
+      "readOn": "2026-12-25",
+      "note": "'Permissible purpose' has no hits in the three bureaus' consumer terms; the phrase comes from FCRA §1681b(a), quoted here."
+    }
   },
   "benchmarks": [
     {
@@ -191,11 +231,11 @@
       "url": "https://www.annualcreditreport.com",
       "quote": "You can check your credit report for free once every week from each of the three major credit reporting agencies with no credit card, subscription, or hidden fees",
       "readOn": "2026-12-14",
-      "note": "This is the consumer's own free report, not a business's per-check price. A business's per-report price is not public; the constraint is FCRA §1681b(f) permission.",
+      "note": "This is the consumer's own free report, not a business's per-check price. A business's per-report price is not public; the constraint is a permissible purpose under FCRA §1681b(a), enforced by §1681b(f).",
       "resale": {
         "status": "not re-read",
         "term": "FCRA §1681b(f) — R708",
-        "reason": "Credit bureaus were not re-read in R856 (2026-12-24); R708 recorded that they restrict resale. A consumer report may be obtained only for an authorised purpose certified by a prospective user; there is no standalone resale right.",
+        "reason": "Credit bureaus were not re-read in R856 (2026-12-24); R708 recorded that they restrict resale, and R899 (2026-12-25) later read Equifax and TransUnion (quoted in the resale wall) and marked Experian unread (terms API 403). A consumer report may be obtained only for an authorised purpose certified by a prospective user; there is no standalone resale right.",
         "url": "https://www.law.cornell.edu/uscode/text/15/1681b",
         "quote": "A person shall not use or obtain a consumer report for any purpose unless— (1) the consumer report is obtained for a purpose for which the consumer report is authorized to be furnished under this section; and (2) the purpose is certified in accordance with section 1681e of this title by a prospective user of the report through a general or specific certification.",
         "readOn": "2026-12-14"

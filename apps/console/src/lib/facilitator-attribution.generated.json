@@ -1,7 +1,7 @@
 {
   "schema": "paystage-facilitator-attribution/v2",
-  "generatedAt": "2026-12-20T00:20:08.545Z",
-  "readOn": "2026-12-20",
+  "generatedAt": "2026-12-26T04:02:12.347Z",
+  "readOn": "2026-12-26",
   "method": {
     "attribution": "A transfer is attributed to a facilitator only when its transaction sender (`tx.from`, the EIP-3009 submitter) is one of the sourced settler addresses in data/exclusions/facilitator-addresses.json. The USDC Transfer `from` is the buyer/authoriser, not the facilitator: a transfer whose tx.from equals the Transfer `from` is `self-settled`, and every other transfer whose sender is not on the map is `unattributed`. The payTo identifies the seller and is not used to infer a facilitator.",
     "fetch": "One eth_getLogs filter per block chunk over USDC on Base, topics = [Transfer, null, OR-list of the committed seller payTo addresses]. No per-address requests, no paid indexer, no key. Chunks are at most 50,000 blocks; a failed chunk is retried, halved, and then recorded as uncovered with its reason. Every unique transfer transaction hash is then joined to its transaction sender with batched eth_getTransactionByHash (up to 500 per JSON-RPC batch); a hash that cannot be resolved is recorded as unresolved and counted unattributed, never guessed from the buyer.",
@@ -54,7 +54,7 @@
   "facilitatorMap": {
     "path": "data/exclusions/facilitator-addresses.json",
     "schema": "paystage-facilitator-exclusions/v1",
-    "version": 2,
+    "version": 3,
     "readOn": "2026-12-19",
     "operators": [
       "Meridian",
@@ -70,7 +70,7 @@
       "OpenFacilitator"
     ],
     "addresses": 81,
-    "note": "The ten facilitators x402stats lists plus RelAI (carried from the 2026-12-03 map) were read from x402-trust on 2026-12-19: 81 sourced settler addresses across 11 operators. Facilitators outside that source were not checked; their absence is an unverified gap, not a finding that they have no settlement addresses.",
+    "note": "The ten facilitators x402stats lists plus RelAI (carried from the 2026-12-03 map) were read from x402-trust on 2026-12-19: 81 sourced settler addresses across 11 operators. On 2026-12-26 the Coinbase Base settler set was re-checked on chain: 20 of the 40 carry gas (0.040-0.059 ETH) and 20 hold ~1e-8 ETH, and a 200-block USDC Transfer sample sent 23 transfers from the funded 20 and 0 from the other 20. The map keeps all 40 so a settlement from a retired address is still attributed, and marks each with `activity`. Facilitators outside that source were not checked; their absence is an unverified gap, not a finding that they have no settlement addresses.",
     "entries": [
       {
         "operator": "Meridian",
@@ -571,6 +571,8 @@
     {
       "operator": "Coinbase",
       "addresses": 40,
+      "liveAddresses": 20,
+      "idleAddresses": 20,
       "transfers7d": 205935,
       "usdc": 4080.587184,
       "atomic": "4080587184"
@@ -578,6 +580,8 @@
     {
       "operator": "PayAI",
       "addresses": 15,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 2735,
       "usdc": 622.409701,
       "atomic": "622409701"
@@ -585,6 +589,8 @@
     {
       "operator": "UltravioletaDAO",
       "addresses": 1,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 5919,
       "usdc": 587.948869,
       "atomic": "587948869"
@@ -592,6 +598,8 @@
     {
       "operator": "Daydreams",
       "addresses": 2,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -599,6 +607,8 @@
     {
       "operator": "FluxA",
       "addresses": 6,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -606,6 +616,8 @@
     {
       "operator": "Meridian",
       "addresses": 2,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -613,6 +625,8 @@
     {
       "operator": "OpenFacilitator",
       "addresses": 1,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -620,6 +634,8 @@
     {
       "operator": "OpenX402",
       "addresses": 2,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -627,6 +643,8 @@
     {
       "operator": "Polymer",
       "addresses": 1,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -634,6 +652,8 @@
     {
       "operator": "RelAI",
       "addresses": 1,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -641,6 +661,8 @@
     {
       "operator": "Thirdweb",
       "addresses": 10,
+      "liveAddresses": 0,
+      "idleAddresses": 0,
       "transfers7d": 0,
       "usdc": 0,
       "atomic": "0"
@@ -678,7 +700,7 @@
     "facilitatorMap": "data/exclusions/facilitator-addresses.json",
     "limits": [
       "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-      "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
+      "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder. An address marked idle is kept on purpose so an older settlement still attributes, so the map is a superset of the addresses currently sending.",
       "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
       "The join is transaction-level, not transfer-log: the 20-address Coinbase sending pool (R801/R802) is a transaction sender, and it is 0 of 20 among the 266 token senders and 0 among the 407 payees of the R756 logs. A USDC Transfer log's `from` (buyer) or `to` (seller payTo) never identifies a facilitator, so the facilitator share is never read from a transfer-log column.",
       "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",
@@ -689,7 +711,7 @@
   "publication": {
     "lines": [
       "Volume scanned: 217,805 USDC transfers ($15,292.26) to 805 known seller payTo addresses in Base blocks 69,363,616–72,387,615.",
-      "Coinbase: 205,935 transfers, $4,080.59 (40 settler addresses on the map).",
+      "Coinbase: 205,935 transfers, $4,080.59 (40 settler addresses on the map 20 of them measured sending, 20 idle).",
       "PayAI: 2,735 transfers, $622.41 (15 settler addresses on the map).",
       "UltravioletaDAO: 5,919 transfers, $587.95 (1 settler address on the map).",
       "Daydreams: 0 transfers, $0.00 (2 settler addresses on the map).",
@@ -704,7 +726,7 @@
       "Remainder — unattributed — transaction sender not on the facilitator map: 2,348 transfers, $9,486.93 (1.1% of transfers, 62.0% of value). It is named, not dropped.",
       "Coverage: the map (81 settler addresses, 11 operators, read 2026-12-19) could address 98.5% of scanned transfers through the transaction sender (`tx.from`, the EIP-3009 submitter), and 0.4% are self-settled (tx.from = buyer). That is a floor on facilitator attribution, not a census — the seller set is the committed watchlist, not every seller, and a router, relayer or unpublished settler is counted as unattributed.",
       "The seller set is the committed watched-payTo set, not every seller: transfers to a payTo outside it are not scanned at all.",
-      "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder.",
+      "The facilitator map is 81 sourced settler addresses across 11 operators, read 2026-12-19 from x402-trust; operators and unpublished settler addresses outside it land in the unattributed remainder. An address marked idle is kept on purpose so an older settlement still attributes, so the map is a superset of the addresses currently sending.",
       "The join is the transaction sender (`tx.from`, the EIP-3009 submitter). A router, relayer, smart account or batching contract that submits a transaction is not the facilitator's published settler address even when a facilitator caused the payment; those transfers stay unattributed.",
       "The join is transaction-level, not transfer-log: the 20-address Coinbase sending pool (R801/R802) is a transaction sender, and it is 0 of 20 among the 266 token senders and 0 among the 407 payees of the R756 logs. A USDC Transfer log's `from` (buyer) or `to` (seller payTo) never identifies a facilitator, so the facilitator share is never read from a transfer-log column.",
       "A transfer whose transaction sender equals the USDC Transfer `from` is self-settled (a direct buyer send); no facilitator is visible on it, even when a facilitator helped off-chain.",

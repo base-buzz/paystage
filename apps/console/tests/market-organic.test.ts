@@ -14,6 +14,7 @@ import {
   REPORTED_DEFINITION,
   computeOrganic,
   exclusionProblems,
+  settlerActivityCounts,
   organicForCommittedCapture,
 } from "@/lib/market-organic";
 
@@ -55,6 +56,17 @@ describe("the facilitator exclusion file", () => {
     const withoutDate = structuredClone(EXCLUSIONS) as unknown as { entries: Record<string, unknown>[] };
     delete withoutDate.entries[0].readOn;
     expect(exclusionProblems(withoutDate).join(" ")).toContain("no YYYY-MM-DD read date");
+  });
+
+  it("names the measured settler activity and refuses an activity mark with no date or basis (#1777)", () => {
+    const coinbase = settlerActivityCounts().find((row) => row.operator === "Coinbase")!;
+    expect(coinbase).toMatchObject({ live: 20, idle: 20, checkedOn: EXCLUSIONS.activityCheckedOn });
+    const undated = structuredClone(EXCLUSIONS) as unknown as { entries: Record<string, unknown>[] };
+    delete undated.entries.find((entry) => entry.activity)!.observedOn;
+    expect(exclusionProblems(undated).join(" ")).toContain("no YYYY-MM-DD `observedOn`");
+    const unbasis = structuredClone(EXCLUSIONS) as unknown as { entries: Record<string, unknown>[] };
+    delete unbasis.entries.find((entry) => entry.activity)!.activityBasis;
+    expect(exclusionProblems(unbasis).join(" ")).toContain("no basis");
   });
 
   it("reports the checked and unattributed counts rather than implying the list is complete", () => {

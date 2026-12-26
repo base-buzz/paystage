@@ -166,6 +166,10 @@ jobs:
       # percentile without a population are red. Static, with fixtures.
       - run: node scripts/check-market-count-units.mjs
       - run: node --test scripts/check-market-count-units.test.mjs
+      # #1861/R820: no 30-day sum from fewer than 30 consecutive daily counts, overlapping 7-day windows
+      # or a scaled distinct-payer number; the market copy keeps the dated 7-day figure. Static, with fixtures.
+      - run: node scripts/check-market-thirty-day.mjs
+      - run: node --test scripts/check-market-thirty-day.test.mjs
       # #1136: the three market denominators re-derive from the sweep index, and every published share
       # names its own denominator (probed / answered402 / realPayee) and its cell's window.
       - run: node bin/market-population.mjs --check

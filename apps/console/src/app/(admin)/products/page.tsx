@@ -2,25 +2,48 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import "../../landing.css";
+import { loopFailureSentence, readLoopItems, type LoopItemsRead } from "@/lib/admin-loop";
 import { countProspects } from "@/lib/prospects-query";
 import {
   CATEGORY_PRODUCTS,
   DATASETS,
   DATASET_COUNT,
-  PAYING_AGENTS,
   PLAN_SOURCE,
   PRODUCTS,
+  PRODUCT_EVENTS_MAX_ROWS,
+  PRODUCT_EVENTS_PAGE_SIZE,
+  PRODUCT_EVENTS_WINDOW_DAYS,
   categoriesForProduct,
+  isProductLive,
+  productEventsQuery,
+  summariseProductEvents,
   type DatasetStatus,
+  type Product,
+  type ProductEventRow,
+  type ProductLoopItem,
 } from "@/lib/product-sources";
+import { selectRowsStrict } from "@/lib/supabase";
 
 /**
- * `/products` — the four x402 data endpoints in the plan, and the source → product pipeline.
+ * `/products` — the four x402 data endpoints in the plan, their build rows in `loop.items`, and
+ * the source → product pipeline.
  *
  * Every product fact comes from `lib/product-sources.ts`, a transcription of the internal PLAN.md
  * (prepared 2026-12-15) so this page never reads a file outside the repo at request time. The
  * pipeline strip's four counts each link to their list; the source chips are the reverse edge of
  * the committed category → product map on `/prospects`.
+ *
+ * **Build progress is read, not typed (#2066).** Each product names the `loop.items` row it is
+ * built under (`rowId`, #2054–#2057); the State column renders that row's live state from the loop
+ * API `/items` read (queued/taken/proposed/pushed/closed/…) and links to `/backlog#n<rowId>`.
+ * There is no pooled `state: "plan"` field, so the page cannot show a stale state that disagrees
+ * with the queue. An unreadable loop source renders "not read" with the named reason, never a
+ * guessed state.
+ *
+ * **Live calls come from `events` once the row is on main** (`pushed` or `closed`). Calls are
+ * `decision in (settled, pay)` rows for the endpoint's `eventTool` in the last 7 days; paying
+ * agents are distinct 40-hex `payer` addresses in those rows. Before a product is live the two
+ * cells stay `—` — and a live product whose events read failed says why rather than showing zero.
  *
  * Not a conversion-rate chart: with 0 calls that would be a chart of nothing. Not a merge with
  * Sellers: Sellers is the market's measured demand; this page is our own supply pipeline.
@@ -47,23 +70,93 @@ function statusLabel(status: DatasetStatus): string {
   }
 }
 
-function NotLiveCell({ kind }: { kind: "calls" | "agents" }) {
-  const content = (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="visually-hidden">not measured — product is not live</span>
-    </>
-  );
+type EventsRead =
+  | { state: "ok"; rows: ProductEventRow[] }
+  | { state: "not_configured" | "no_service_key" | "forbidden" | "unreachable"; rows: [] };
+
+function eventsFailureSentence(state: Exclude<EventsRead["state"], "ok">): string {
+  switch (state) {
+    case "not_configured":
+      return "the events table is not configured on this deployment";
+    case "no_service_key":
+      return "the events table needs a service key the Worker does not have";
+    case "forbidden":
+      return "the events table refused the read (401/403)";
+    case "unreachable":
+      return "the events table did not answer";
+  }
+}
+
+async function readProductEvents(liveTools: readonly string[]): Promise<EventsRead> {
+  if (liveTools.length === 0) return { state: "unreachable", rows: [] };
+  const from = new Date(Date.now() - PRODUCT_EVENTS_WINDOW_DAYS * 86_400_000).toISOString();
+  const rows: ProductEventRow[] = [];
+  for (let offset = 0; ; offset += PRODUCT_EVENTS_PAGE_SIZE) {
+    const result = await selectRowsStrict<ProductEventRow>("events", productEventsQuery(liveTools, from, offset));
+    if (!result.ok) return { state: result.reason, rows: [] };
+    rows.push(...result.rows);
+    if (rows.length > PRODUCT_EVENTS_MAX_ROWS) return { state: "unreachable", rows: [] };
+    if (result.rows.length < PRODUCT_EVENTS_PAGE_SIZE) break;
+  }
+  return { state: "ok", rows };
+}
+
+/** Development-only fixture rows: all four states visible, one live product with calls. */
+const FIXTURE_LOOP_ITEMS: readonly ProductLoopItem[] = [
+  { id: 2054, state: "queued", title: "Build /v1/screen/entity: entity screening" },
+  { id: 2055, state: "taken", title: "Build /v1/legal/litigation-profile" },
+  { id: 2056, state: "proposed", title: "Build /v1/property/underwrite" },
+  { id: 2057, state: "closed", title: "Build /v1/shipping/vessel-risk" },
+];
+
+function fixtureEvents(): ProductEventRow[] {
+  const at = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+  const a = "0x1111111111111111111111111111111111111111";
+  const b = "0x2222222222222222222222222222222222222222";
+  return [
+    { ts: at(2), tool: "vessel_risk", payer: a, decision: "settled" },
+    { ts: at(5), tool: "vessel_risk", payer: b, decision: "settled" },
+    { ts: at(9), tool: "vessel_risk", payer: a, decision: "pay" },
+    { ts: at(12), tool: "vessel_risk", payer: null, decision: "settled" },
+  ];
+}
+
+function MetricCell({
+  kind,
+  value,
+  note,
+  shortNote,
+}: {
+  kind: "calls" | "agents";
+  value: string;
+  note?: string;
+  shortNote?: string;
+}) {
+  const content =
+    value === "" ? (
+      <>
+        <span aria-hidden="true">—</span>{" "}
+        <span className="admin-cell-sub" aria-hidden="true">
+          {shortNote ?? "not live"}
+        </span>
+        <span className="visually-hidden">{note ?? "not measured — product is not live"}</span>
+      </>
+    ) : (
+      value
+    );
+  const label = kind === "calls" ? "Calls 7d" : "Paying agents 7d";
   return kind === "calls" ? (
-    <td data-calls="" data-label="Calls 7d">
+    <td className="admin-num" data-calls={value} data-label={label}>
       {content}
     </td>
   ) : (
-    <td data-agents="" data-label="Paying agents 7d">
+    <td className="admin-num" data-agents={value} data-label={label}>
       {content}
     </td>
   );
 }
+
+const PROGRESS_STATES = ["queued", "taken", "proposed", "closed"] as const;
 
 export default async function ProductsPage() {
   const liveSourceCount = await countProspects();
@@ -73,14 +166,71 @@ export default async function ProductsPage() {
   const sourceCount = fixtureMode ? 106 : liveSourceCount;
   const mappedCategories = Object.keys(CATEGORY_PRODUCTS).length;
 
+  const itemsRead: LoopItemsRead = fixtureMode
+    ? {
+        ok: true,
+        generatedAt: new Date().toISOString(),
+        items: FIXTURE_LOOP_ITEMS.map((item) => ({
+          id: item.id,
+          title: item.title ?? "",
+          state: item.state,
+          gate: null,
+          created_at: null,
+          closed_at: null,
+        })),
+      }
+    : await readLoopItems();
+  const itemsById = new Map<number, { id: number; title: string; state: string }>();
+  if (itemsRead.ok) for (const item of itemsRead.items) itemsById.set(item.id, item);
+
+  const rowStateFor = (product: Product): string | null => itemsById.get(product.rowId)?.state ?? null;
+  const liveProducts = itemsRead.ok ? PRODUCTS.filter((product) => isProductLive(rowStateFor(product))) : [];
+  const liveTools = liveProducts.map((product) => product.eventTool);
+
+  let eventsRead: EventsRead;
+  if (fixtureMode) {
+    const fixtureRows = liveTools.length > 0 ? fixtureEvents() : [];
+    eventsRead = { state: "ok", rows: fixtureRows.filter((row) => liveTools.includes(row.tool ?? "")) };
+  } else if (liveTools.length === 0) {
+    eventsRead = { state: "ok", rows: [] };
+  } else {
+    eventsRead = await readProductEvents(liveTools);
+  }
+  const eventSummary = summariseProductEvents(eventsRead.rows, { tools: liveTools });
+
+  const payingAgentsValue =
+    !itemsRead.ok ? "—" : liveProducts.length === 0 ? "0" : eventsRead.state === "ok" ? String(eventSummary.payingAgentsTotal) : "—";
+
+  const payingAgentsProse =
+    !itemsRead.ok
+      ? `paying agents could not be counted while loop.items is unread (${loopFailureSentence(itemsRead.reason)})`
+      : liveProducts.length === 0
+        ? "0 paying agents today because none is live"
+        : eventsRead.state === "ok"
+          ? `${eventSummary.payingAgentsTotal} paying agents across the ${liveProducts.length} live product${liveProducts.length === 1 ? "" : "s"} in the last 7 days`
+          : `paying agents could not be counted from events (${eventsFailureSentence(eventsRead.state)})`;
+
+  const stateCounts = new Map<string, number>();
+  if (itemsRead.ok) {
+    for (const product of PRODUCTS) {
+      const state = rowStateFor(product) ?? "missing";
+      stateCounts.set(state, (stateCounts.get(state) ?? 0) + 1);
+    }
+  }
+  const extraStates = [...stateCounts.keys()]
+    .filter((state) => !(PROGRESS_STATES as readonly string[]).includes(state))
+    .sort();
+  const progressOrder = [...PROGRESS_STATES, ...extraStates];
+
   return (
     <main>
       <h1 className="admin-title">
-        Products <span className="admin-title-note">{PRODUCTS.length} of 10 · plan</span>
+        Products <span className="admin-title-note">{PRODUCTS.length} of 10 · build progress</span>
       </h1>
       <p className="admin-lead">
         The four x402 data endpoints we are building, from the 106 researched sources through the 16 datasets on disk. Each product&apos;s
-        source chips open the filtered prospects table; each prospect&apos;s <strong>Feeds</strong> chip opens its product here.
+        row state comes from its <code>loop.items</code> build row and links to it; each product&apos;s source chips open the filtered
+        prospects table, and each prospect&apos;s <strong>Feeds</strong> chip opens its product here.
       </p>
       <p className="admin-meta">
         Plan: <code>{PLAN_SOURCE.file}</code> (prepared {PLAN_SOURCE.preparedOn}). Scope is provisional — {PLAN_SOURCE.scope}. The plan&apos;s
@@ -121,42 +271,86 @@ export default async function ProductsPage() {
           <li aria-hidden="true" className="admin-meta" style={{ margin: 0 }}>→</li>
           <li>
             <Link href="/dashboard?tab=money" data-pipeline-step="paying-agents">
-              <strong>{PAYING_AGENTS}</strong> paying agents
+              <strong>{payingAgentsValue}</strong> paying agents
             </Link>
           </li>
         </ol>
         <p className="admin-meta" style={{ margin: "var(--admin-gap-2) 0 0" }}>
           Counts are a pipeline, not a funnel chart: {sourceCount} researched sources feed {DATASET_COUNT} datasets on disk, which feed{" "}
-          {PRODUCTS.length} planned products, and {PAYING_AGENTS} paying agents today because none is live. The {mappedCategories} mapped
-          categories include every category the 106 prospects actually carry; the blanks show <code>—</code>.
+          {PRODUCTS.length} products, and {payingAgentsProse}. The {mappedCategories} mapped categories include every category the 106 prospects
+          actually carry; the blanks show an em dash (<code>—</code>).
         </p>
       </section>
 
       <h2 className="admin-section">The four products</h2>
+      {itemsRead.ok ? (
+        <p className="admin-meta" data-build-progress style={{ margin: "0 0 var(--admin-gap-2)" }}>
+          Build progress from <code>loop.items</code>
+          {itemsRead.generatedAt ? ` (read ${itemsRead.generatedAt})` : ""}:{" "}
+          {progressOrder.map((state, index) => (
+            <span key={state}>
+              {index > 0 ? " · " : null}
+              <span data-state-count={state}>
+                {state} <strong>{stateCounts.get(state) ?? 0}</strong>
+              </span>
+            </span>
+          ))}
+          . Each row&apos;s State below is its own loop row; the row link opens it on the backlog.
+        </p>
+      ) : (
+        <p className="admin-meta" data-loop-state-error={itemsRead.reason} style={{ margin: "0 0 var(--admin-gap-2)" }}>
+          Build progress could not be read from <code>loop.items</code>: {loopFailureSentence(itemsRead.reason)}. The State column shows{" "}
+          <em>not read</em> rather than a guessed state.
+        </p>
+      )}
+      {itemsRead.ok && liveProducts.length > 0 && eventsRead.state !== "ok" ? (
+        <p className="admin-meta" data-events-error={eventsRead.state} style={{ margin: "0 0 var(--admin-gap-2)" }}>
+          Live product calls could not be counted from <code>events</code>: {eventsFailureSentence(eventsRead.state)}. The live rows show{" "}
+          <code>—</code> rather than a zero.
+        </p>
+      ) : null}
       <section id="products" className="admin-card" style={{ overflowX: "auto" }}>
         <table className="admin-table" data-mobile-card>
           <caption className="visually-hidden">
-            The four planned x402 data endpoints: path, buyer, input and output, price, state, source-category chips, datasets with licences,
-            and calls/paying agents until live
+            The four planned x402 data endpoints: path, buyer, input and output, price, loop row state and link, source-category chips,
+            datasets with licences, and calls/paying agents from events once live
           </caption>
           <thead>
             <tr>
               <th scope="col" style={{ minWidth: "11rem" }}>Product</th>
               <th scope="col" style={{ minWidth: "8rem" }}>Buyer</th>
               <th scope="col" style={{ minWidth: "10.5rem" }}>Input → output</th>
-              <th scope="col" style={{ minWidth: "6.5rem" }}>Price</th>
-              <th scope="col" style={{ minWidth: "4.5rem" }}>State</th>
+              <th scope="col" style={{ minWidth: "8rem" }}>Price</th>
+              <th scope="col" style={{ minWidth: "5.5rem" }}>State</th>
               <th scope="col" style={{ minWidth: "10rem" }}>Sources</th>
               <th scope="col" style={{ minWidth: "15rem" }}>Datasets on disk</th>
-              <th scope="col" style={{ minWidth: "4rem" }}>Calls 7d</th>
-              <th scope="col" style={{ minWidth: "6rem" }}>Paying agents 7d</th>
+              <th scope="col" className="admin-num" style={{ minWidth: "4rem" }}>Calls 7d</th>
+              <th scope="col" className="admin-num" style={{ minWidth: "6rem" }}>Paying agents 7d</th>
             </tr>
           </thead>
           <tbody>
             {PRODUCTS.map((product) => {
               const categories = categoriesForProduct(product.slug);
+              const rowItem = itemsRead.ok ? itemsById.get(product.rowId) : undefined;
+              const displayedState = itemsRead.ok ? (rowItem?.state ?? null) : null;
+              const stateLabel = displayedState ?? (itemsRead.ok ? "missing" : "not read");
+              const live = isProductLive(displayedState);
+              const eventsOk = live && eventsRead.state === "ok";
+              const tally = eventSummary.bySlug[product.slug];
+              const eventsNote =
+                live && eventsRead.state !== "ok"
+                  ? `not measured — ${eventsFailureSentence(eventsRead.state)}`
+                  : "not measured — product is not live";
+              const eventsShortNote = live && eventsRead.state !== "ok" ? "events unread" : "not live";
               return (
-                <tr key={product.slug} id={product.slug} data-product={product.slug} style={{ scrollMarginTop: 72 }}>
+                <tr
+                  key={product.slug}
+                  id={product.slug}
+                  data-product={product.slug}
+                  data-row-id={product.rowId}
+                  data-row-state={displayedState ?? ""}
+                  style={{ scrollMarginTop: 72 }}
+                >
                   <td data-label="Product">
                     <strong>{product.name}</strong>
                     <div className="admin-cell-sub">
@@ -183,7 +377,18 @@ export default async function ProductsPage() {
                     <div className="admin-cell-sub">{product.priceNote}</div>
                   </td>
                   <td data-label="State">
-                    <span className="badge" style={{ whiteSpace: "nowrap" }}>{product.state}</span>
+                    <span
+                      className="badge"
+                      style={{ whiteSpace: "nowrap", color: "var(--text)" }}
+                      title={rowItem?.title || undefined}
+                    >
+                      {stateLabel}
+                    </span>
+                    <div className="admin-cell-sub">
+                      <Link href={`/backlog#n${product.rowId}`} data-row-link={product.rowId}>
+                        row #{product.rowId}
+                      </Link>
+                    </div>
                   </td>
                   <td data-label="Sources">
                     {categories.length === 0 ? (
@@ -217,8 +422,18 @@ export default async function ProductsPage() {
                       ))}
                     </ul>
                   </td>
-                  <NotLiveCell kind="calls" />
-                  <NotLiveCell kind="agents" />
+                  <MetricCell
+                    kind="calls"
+                    value={eventsOk ? String(tally.calls7d) : ""}
+                    note={eventsNote}
+                    shortNote={eventsShortNote}
+                  />
+                  <MetricCell
+                    kind="agents"
+                    value={eventsOk ? String(tally.payingAgents7d) : ""}
+                    note={eventsNote}
+                    shortNote={eventsShortNote}
+                  />
                 </tr>
               );
             })}
@@ -254,7 +469,7 @@ export default async function ProductsPage() {
                   <strong>{dataset.name}</strong>
                   <div className="admin-cell-sub">{dataset.id}</div>
                 </td>
-                <td data-label="Kind">{dataset.kind}</td>
+                <td data-label="Kind" style={{ whiteSpace: "nowrap" }}>{dataset.kind}</td>
                 <td data-label="Volume">{dataset.volume}</td>
                 <td data-label="Licence / terms">{dataset.licence}</td>
                 <td data-label="Status">{dataset.note}</td>
@@ -264,9 +479,11 @@ export default async function ProductsPage() {
         </table>
       </section>
 
-      <p className="admin-meta" style={{ marginTop: "var(--admin-gap-3)" }}>
-        Calls and paying agents stay <code>—</code> until a product is live and counted in <code>events</code>. The six other products from the
-        operator&apos;s brief appear in no workspace file, so they get no row and no page until the full list arrives.
+      <p className="admin-meta" style={{ marginTop: "var(--admin-gap-3)", marginBottom: "var(--admin-gap-4)" }}>
+        State is read from <code>loop.items</code> at request time and each row links to its build row. Calls and paying agents are read from{" "}
+        <code>events</code> (<code>decision in (settled, pay)</code>, last 7 days, the endpoint&apos;s tool) only after the product&apos;s loop
+        row is pushed or closed; before then they show <em>not live</em>. The six other products from the operator&apos;s brief appear in no
+        workspace file, so they get no row and no page until the full list arrives.
       </p>
     </main>
   );

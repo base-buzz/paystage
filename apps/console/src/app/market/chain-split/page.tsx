@@ -41,6 +41,7 @@ import {
 } from "@/lib/market-payee-split";
 import { RepeatPayerPanel } from "@/components/RepeatPayerPanel";
 import { NonFleetBuyerPanel } from "@/components/NonFleetBuyerPanel";
+import { SolanaSharedLegPanel } from "@/components/SolanaSharedLegPanel";
 import { NOT_MEASURABLE_FROM_COMMITTED_CAPTURES, repeatRowsFromSample } from "@/lib/market-repeat-payers";
 import { TRANSFERS_INDEX_NOTE } from "@/lib/transfers-index";
 import { OBSERVATORY_TRANSFERS7D_NOTE } from "@/lib/network-coverage";
@@ -321,6 +322,9 @@ export default function ChainSplitPage() {
             </details>
           ) : null}
         </header>
+
+        {/* #1951 / R808: the Solana leg of the shared bitrefill/moonbeam payee set, with its bound and two host records. */}
+        <SolanaSharedLegPanel />
 
         {/* #1557 / R452: the payee-market paid/tail split, with its chain scope and both capture dates. */}
         <section className="chain-split-panel" data-payee-split>

@@ -85,6 +85,7 @@ describe("intel402 pass-authorised call", () => {
         per_purchase_cap_usdc: string;
         amount_usdc: string;
         merchant: string;
+        quote: { amountAtomic: string; amountUsdc: string; payee: string; resource: string; network: string | null };
         authorised_at: string;
         tx?: string;
       };
@@ -94,6 +95,14 @@ describe("intel402 pass-authorised call", () => {
     expect(body.receipt.per_purchase_cap_usdc).toBe("0.03");
     expect(body.receipt.amount_usdc).toBe("0.02");
     expect(body.receipt.merchant).toBe("api.paystage.xyz");
+    // #1904: the authorisation receipt joins to the 402 quote it faced.
+    expect(body.receipt.quote).toEqual({
+      amountAtomic: "20000",
+      amountUsdc: "0.02",
+      payee: "api.paystage.xyz",
+      resource: "/v1/intel402/seller",
+      network: "eip155:84532",
+    });
     expect(Number.isFinite(Date.parse(body.receipt.authorised_at))).toBe(true);
     // No money moved and no settlement rail was touched.
     expect(body.receipt.tx).toBeUndefined();
@@ -113,13 +122,27 @@ describe("intel402 pass-authorised call", () => {
     });
 
     expect(res.status).toBe(403);
-    const body = (await res.json()) as { error: string; reason: string; cap_usdc: string; amount_usdc: string };
+    const body = (await res.json()) as {
+      error: string;
+      reason: string;
+      cap_usdc: string;
+      amount_usdc: string;
+      quote: { amountAtomic: string; amountUsdc: string; payee: string; resource: string; network: string | null };
+    };
     expect(body.error).toBe("pass_cap_exceeded");
     expect(body.reason).toBe(
       "the /v1/intel402/category route costs $0.03, which is over this pass's $0.02 per-purchase cap; no call was authorised.",
     );
     expect(body.cap_usdc).toBe("0.02");
     expect(body.amount_usdc).toBe("0.03");
+    // The refusal records the 402 it saw; it does not replace it with a cheaper quote.
+    expect(body.quote).toEqual({
+      amountAtomic: "30000",
+      amountUsdc: "0.03",
+      payee: "api.paystage.xyz",
+      resource: "/v1/intel402/category",
+      network: "eip155:84532",
+    });
     expect(facilitator.verify).not.toHaveBeenCalled();
     expect(facilitator.settle).not.toHaveBeenCalled();
   });
