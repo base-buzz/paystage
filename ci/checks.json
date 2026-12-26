@@ -18,6 +18,7 @@
           "check-count-claims",
           "check-claims",
           "check-numeric-boundary",
+          "check-package-split",
           "check-examples",
           "check-strikes",
           "check-social-claims",
@@ -320,6 +321,11 @@
     {
       "id": "check-numeric-boundary",
       "run": "node scripts/check-numeric-boundary.mjs",
+      "cwd": "."
+    },
+    {
+      "id": "check-package-split",
+      "run": "node scripts/check-package-split.mjs",
       "cwd": "."
     },
     {

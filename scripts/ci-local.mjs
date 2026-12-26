@@ -286,6 +286,8 @@ const runFast = (label, command, commandArgs, cwd) => {
     "check-copy.mjs",
     "check-doc-links.mjs",
     "check-count-claims.mjs",
+    /* #2078: packages/* count must equal README's published list plus the named private set. Offline. */
+    "check-package-split.mjs",
     /* #1226: a findings predicate that cites `R<n>` must point at a real `docs/research/r<n>-*.md`; one hop
        only, and the back catalogue before R158 is grandfathered as #1187 does. Offline, fixture-tested. */
     "check-finding-predicates.mjs",
@@ -868,6 +870,9 @@ const runFast = (label, command, commandArgs, cwd) => {
   /* #1183: the private-manifest guard's negative case — a private name on npm exits 1, a 404 passes,
      and a registry error exits 2. Local HTTP fixtures only, no external network. */
   runFast("test scripts/check-private-published", "node", ["--test", "scripts/check-private-published.test.mjs"], ROOT);
+  /* #2078: the package-split guard's fixtures — a drift between packages/* and the README split is red,
+     and missing README markers exit 2 rather than passing without reading anything. */
+  runFast("test scripts/check-package-split", "node", ["--test", "scripts/check-package-split.test.mjs"], ROOT);
   /* #1245: the profile's status comes from a build-time probe, and a 200 property cannot render as "no site". */
   runFast("test scripts/check-profile-probes", "node", ["--test", "scripts/check-profile-probes.test.mjs"], ROOT);
   /* #1117: "1,310 sellers" fails while "1,310 identical-figure groups" passes; a percentile without a population fails. */
@@ -1297,6 +1302,8 @@ try {
   run("test scripts/check-social-claims", "node", ["--test", "scripts/check-social-claims.test.mjs"], worktree);
   // #2016: the env-vars scanner's text-vs-code fixtures, in the clean checkout too.
   run("test scripts/check-env-vars", "node", ["--test", "scripts/check-env-vars.test.mjs"], worktree);
+  // #2078: the package-split guard's negative cases, in the clean checkout too.
+  run("test scripts/check-package-split", "node", ["--test", "scripts/check-package-split.test.mjs"], worktree);
 
   // The checks CI runs as separate steps.
   const coldCheckEntries = [
@@ -1537,6 +1544,7 @@ try {
     "check-canary-badge.mjs",
     "check-tarballs.mjs",
     "check-count-claims.mjs",
+    "check-package-split.mjs",
     "check-network-claims.mjs",
     "check-sanctions-live.mjs",
     "check-faucet-live.mjs",
